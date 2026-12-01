@@ -79,7 +79,7 @@ enum Event {
 	/** The player can't see the window, because it is minimized or hidden, or its page is in the background. */
 	Hidden;
 
-	/** The player or the OS asked to close the window. The program decides whether to close it.
+	/** The player or the OS asked to close the window. The application decides whether to close it.
 
 		It arrives only natively. A page never receives it, because a closing tab leaves no frame to decide in. A page's end is
 		`IWindow.onClose`. */

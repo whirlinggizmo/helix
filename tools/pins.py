@@ -27,7 +27,7 @@ def link(name,path):
 
 def use_haxelib():
     """Makes this process and what it starts build with the repository's haxelib (build/haxelib): each library a dev link to this
-    checkout's (a worktree builds its own), as a program's -lib finds them. Returns the environment."""
+    checkout's (a worktree builds its own), as an application's -lib finds them. Returns the environment."""
     HAXELIB.mkdir(parents=True,exist_ok=True)
     for name,path in LIBRARIES.items():link(name,path)
     os.environ['HAXELIB_PATH']=str(HAXELIB)

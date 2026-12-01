@@ -27,8 +27,8 @@ import helix.raylib.modules.RLights;
 		SHADER_UNIFORM_VEC3);
 	```
 
-	**Lights.** `CreateLight` makes a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the program makes. A light shines
-	on every lit draw, whichever shader it was made with: `LoadPbrShader`'s, `LoadLightingShader`'s, and a program's own that includes
+	**Lights.** `CreateLight` makes a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application makes. A light shines
+	on every lit draw, whichever shader it was made with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an application's own that includes
 	`<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`, `position`, `target`, `color`,
 	and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light moves or changes by setting
 	them, with no other call. A spot light is made with `LIGHT_SPOT` and its cone set by its angles. `UnloadLight` removes the light
@@ -41,7 +41,7 @@ import helix.raylib.modules.RLights;
 	them, it splits the instances by place into draws of their own, each lit by the 8 reaching its part most. It draws
 	`LoadLightingShader`'s and `LoadPbrShader`'s shaders placing each instance, posed and casting shadows as a mesh drawn alone.
 
-	**A program's own shader.** Including `<helix/raylib/shaders/lights.glsl>` declares `lights[MAX_LIGHTS]`, the draw's own lights
+	**An application's own shader.** Including `<helix/raylib/shaders/lights.glsl>` declares `lights[MAX_LIGHTS]`, the draw's own lights
 	(8), `ambient` and `viewPos`, and `vec4 helixLight(vec4 texelColor, vec4 tint, vec3 fragPosition, vec3 fragNormal)`, called as
 	`helixLight(texture(texture0, fragTexCoord), colDiffuse*fragColor, fragPosition, fragNormal)`. Including
 	`<helix/raylib/shaders/pbr.glsl>` declares `vec4 helixPbr(vec4 baseColor, float metallic, float roughness, float occlusion, vec3
@@ -49,7 +49,7 @@ import helix.raylib.modules.RLights;
 	`value`), and its `emissiveColor` and `alphaCutoff` (the Materials extra), each written by every draw. Both
 	accept the world position and normal as raylib's `lighting.vs` passes them: `fragPosition` is
 	`vec3(matModel*vec4(vertexPosition, 1.0))` and `fragNormal` is `normalize(vec3(matNormal*vec4(vertexNormal, 1.0)))`. A model posed
-	by `UpdateModelAnimation` under a lit shader is skinned on the GPU. A program that calls none of this links none of it.
+	by `UpdateModelAnimation` under a lit shader is skinned on the GPU. An application that calls none of this links none of it.
 
 	**Shadows.**
 
@@ -74,7 +74,7 @@ import helix.raylib.modules.RLights;
 	A light casts shadows once `EnableLightShadows` turns them on, 4 lights at most. The light's `shadows` say how they are made, each
 	field read at each shadow pass. The casting lights share one shadow map, as large as the largest `mapSize` asked
 	for. One shadow pass a frame, between `BeginShadowMode` and `EndShadowMode`, makes the shadows of every such light: its casters
-	are drawn once there and cast for each light. A frame without the pass keeps the shadows of the last one. Every lit draw receives them, and a program's own shader through
+	are drawn once there and cast for each light. A frame without the pass keeps the shadows of the last one. Every lit draw receives them, and an application's own shader through
 	`<helix/raylib/shaders/shadows.glsl>`: `float helixShadow(int light, vec3 fragPosition, vec3 fragNormal)`, its light an index of
 	`lights`, 0 in full shadow to 1 in full light. A directional light's shadows follow the camera, and a point light's fall every way
 	from it.
@@ -82,7 +82,7 @@ import helix.raylib.modules.RLights;
 	A shader compiled by `CompileShaderFile` carries its shadow variant: its own vertex stage, with a fragment stage writing depth alone
 	and cutting at the material's alpha cutoff (the Materials extra). The shadow pass draws through it. */
 class Lighting {
-	/** The lights raylib's lighting examples make room for, `MAX_LIGHTS` in their `rlights.h`. A program makes as many as it needs
+	/** The lights raylib's lighting examples make room for, `MAX_LIGHTS` in their `rlights.h`. An application makes as many as it needs
 		(`CreateLight`). */
 	public static inline final MAX_LIGHTS = 4;
 
@@ -105,7 +105,8 @@ class Lighting {
 
 	/** Makes a light of the scene, as `CreateLight` in raylib's lighting examples' `rlights.h` makes one of a shader. The light shines on every lit draw, whichever shader
 		it was made with: the Lighting extra's `LoadLightingShader` and `LoadPbrShader`, and a shader declaring rlights' `lights`, such as
-		raylib's examples' `lighting.fs` or one including `<helix/raylib/shaders/lights.glsl>`. A program makes as many lights as it needs.
+		raylib's examples' `lighting.fs` or one including `<helix/raylib/shaders/lights.glsl>`. An application makes as many lights as it
+		needs.
 
 		Each draw is lit by the lights reaching it most, as many as its shader's `lights` holds, 8 at most. The light's fields are read at
 		each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among them.
@@ -120,7 +121,7 @@ class Lighting {
 	public static inline function CreateLight(type:Int, position:Vector3, target:Vector3, color:Color, shader:Shader):Light
 		return RLights.CreateLight(type, position, target, color, shader);
 
-	/** Kept as `UpdateLightValues` in raylib's lighting examples' `rlights.h`, for a program written for it. A light's fields are read at each draw, so the draws
+	/** Kept as `UpdateLightValues` in raylib's lighting examples' `rlights.h`, for an application written for it. A light's fields are read at each draw, so the draws
 		after a change show it with or without this call.
 
 		@param shader  The shader.
@@ -143,7 +144,7 @@ class Lighting {
 		var light = CreateLight(LIGHT_POINT, new Vector3(-2, 1, -2), new Vector3(0, 0, 0), YELLOW, shader);
 		```
 
-		@return  The shader, the program's until `UnloadShader`. */
+		@return  The shader, the application's until `UnloadShader`. */
 	public static inline function LoadLightingShader():Shader
 		return RLighting.LoadLightingShader();
 
@@ -178,7 +179,7 @@ class Lighting {
 			SHADER_UNIFORM_VEC3);
 		```
 
-		@return  The shader, the program's until `UnloadShader`. */
+		@return  The shader, the application's until `UnloadShader`. */
 	public static inline function LoadPbrShader():Shader
 		return RLighting.LoadPbrShader();
 

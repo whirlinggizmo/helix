@@ -2,9 +2,9 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Provides the Jolt Physics module: loading the module, and destroying what a program made in it.
+/** Provides the Jolt Physics module: loading the module, and destroying what an application made in it.
 
-	A program loads the module once, before it constructs anything in this package:
+	An application loads the module once, before it constructs anything in this package:
 
 	```haxe
 	import helix.jolt.*;
@@ -19,7 +19,7 @@ import helix.jolt.internal.Hj;
 	});
 	```
 
-	Natively, Jolt is compiled into the program, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
+	Natively, Jolt is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
 	module (`jolt.wasm`) and calls `loaded` once the module runs.
 
 	The build of Jolt the module holds is single precision, single threaded, and cross-platform deterministic: the same steps from the
@@ -127,7 +127,7 @@ class Jolt {
 	/** The `EMotionType` value EMotionType_Static: Never moves: the ground, a wall. */
 	public static inline final EMotionType_Static:EMotionType = EMotionType.EMotionType_Static;
 
-	/** The `EMotionType` value EMotionType_Kinematic: Moved by the program (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside. */
+	/** The `EMotionType` value EMotionType_Kinematic: Moved by the application (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside. */
 	public static inline final EMotionType_Kinematic:EMotionType = EMotionType.EMotionType_Kinematic;
 
 	/** The `EMotionType` value EMotionType_Dynamic: Moved by the simulation: falling, pushed, thrown. */
@@ -321,7 +321,7 @@ class Jolt {
 		return loaded_;
 	}
 
-	/** Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the program holds
+	/** Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the application holds
 		them or not.
 
 		A call on what was destroyed (`Release` among them) is skipped after.
@@ -335,9 +335,9 @@ class Jolt {
 	}
 	#end
 
-	/** Copies the module (`jolt.wasm`) into a directory as the program builds: a build macro, called from the build's hxml.
+	/** Copies the module (`jolt.wasm`) into a directory as the application builds: a build macro, called from the build's hxml.
 
-		Skipped natively, where Jolt is compiled into the program.
+		Skipped natively, where Jolt is compiled into the application.
 		@param directory  The page's directory, relative to the build's working directory. */
 	public static macro function copyWasm(directory:String):haxe.macro.Expr {
 		#if macro

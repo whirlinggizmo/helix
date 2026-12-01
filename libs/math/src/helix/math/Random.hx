@@ -4,7 +4,7 @@ package helix.math;
 
 	It is xoshiro128**, its state made from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is
 	written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such
-	as a recorded run or a lockstep game, draws from one. A program keeps one generator per stream (play, and a title screen's
+	as a recorded run or a lockstep game, draws from one. An application keeps one generator per stream (play, and a title screen's
 	decoration), so that drawing from one doesn't change another's sequence.
 	```haxe
 	var random = new Random(42);

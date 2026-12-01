@@ -4,10 +4,10 @@ package helix.raylib;
 
 	A draw shows the diffuse map's texture and color.
 
-	The program holds a reference until `UnloadMaterial`, and each model using it holds one too. Freed when the last held reference is
+	The application holds a reference until `UnloadMaterial`, and each model using it holds one too. Freed when the last held reference is
 	released, which releases its maps' textures and its shader. */
 class Material {
-	// Its holders (docs/DECISIONS.md 25): the program from `LoadMaterialDefault` or `new` until `UnloadMaterial`, and each model whose
+	// Its holders (docs/DECISIONS.md 25): the application from `LoadMaterialDefault` or `new` until `UnloadMaterial`, and each model whose
 	// `materials` holds it. At 0 its maps let go of their textures and it of its shader (`Models.releaseMaterial`).
 	@:allow(helix.raylib)
 	var refs = 1;

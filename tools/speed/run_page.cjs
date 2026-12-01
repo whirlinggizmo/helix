@@ -1,11 +1,11 @@
-// One page run for tools/gen_speed.py: serves DIRECTORY on 127.0.0.1 (a port the system picks), opens index.html?QUERY in
-// Chromium on the GPU with its frame rate cap lifted, waits up to TIMEOUT seconds for the program's JSON line on the console, and prints
-// {result, files, renderer, errors} as JSON: result the program's line (null when none came), files the paths the page fetched with their
-// sizes (for the size column), renderer the WebGL renderer's name and the frames a second requestAnimationFrame runs at.
-// BROWSER is a Chromium to run, or "" for Playwright's own (build/tools, or the one HELIX_PLAYWRIGHT names). ANGLE is what Chromium's ANGLE draws
-// over: vulkan or gl. WIDTH and HEIGHT are the viewport's, in pixels. --headed opens the browser's window on the display; --headless, the
-// default, runs it off screen. --electron runs the page as a desktop program instead: BROWSER is Electron's binary, opening the page in
-// a window of its own (tools/speed/contenders/three/electron/main.cjs) on $DISPLAY, whatever --headed says.
+// One page run for tools/gen_speed.py: serves DIRECTORY on 127.0.0.1 (a port the system picks), opens index.html?QUERY in Chromium on
+// the GPU with its frame rate cap lifted, waits up to TIMEOUT seconds for the application's JSON line on the console, and prints
+// {result, files, renderer, errors} as JSON: result the application's line (null when none came), files the paths the page fetched with
+// their sizes (for the size column), renderer the WebGL renderer's name and the frames a second requestAnimationFrame runs at. BROWSER
+// is a Chromium to run, or "" for Playwright's own (build/tools, or the one HELIX_PLAYWRIGHT names). ANGLE is what Chromium's ANGLE
+// draws over: vulkan or gl. WIDTH and HEIGHT are the viewport's, in pixels. --headed opens the browser's window on the display;
+// --headless, the default, runs it off screen. --electron runs the page as a desktop application instead: BROWSER is Electron's binary,
+// opening the page in a window of its own (tools/speed/contenders/three/electron/main.cjs) on $DISPLAY, whatever --headed says.
 const given = require('../cli.cjs').args(__filename, ['browser', 'directory', 'query', 'timeout', 'angle', 'width', 'height'],
 	['--headed', '--headless', '--electron']);
 const [browserPath, directory, query, timeout, angle, width, height] = given;

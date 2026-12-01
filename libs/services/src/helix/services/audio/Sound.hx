@@ -18,14 +18,15 @@ class Sound {
 	var release:Null<Void->Void>;
 	var unloaded = false;
 	// What plays it (loop, volume; the output's voice), disposes of it and, for a stream, asks the platform its length: the clip's or
-	// the stream's calls, so a program that never streams links none of the output's streaming.
+	// the stream's calls, so an application that never streams links none of the output's streaming.
 	final playing:(loop:Bool, volume:Float) -> Int;
 	final disposing:Void->Void;
 	final measuring:Null<Void->Float>;
 	// A clip's length; a stream's once known, from a download's tail or the platform.
 	var seconds = 0.;
 	// Natively, a stream downloading in two parts: what reads its length from its start and its last bytes once its start has arrived,
-	// -1 until then (`measureFrom`); null for any other sound, so only a program streaming from a server links the headers' reading.
+	// -1 until then (`measureFrom`); null for any other sound, so only an application streaming from a server links the headers'
+	// reading.
 	var measure:Null<Void->Float> = null;
 
 	@:allow(helix.services.audio)

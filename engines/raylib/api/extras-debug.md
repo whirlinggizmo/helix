@@ -6,7 +6,7 @@
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Debug.hx`](../src/helix/raylib/extras/Debug.hx), `import helix.raylib.extras.Debug;`
 
-Provides drawing for looking at what a program does: a model's skeleton as posed, its posed bounds, and the frame's cost. helix-raylib's own. raylib's DrawModelWires, DrawBoundingBox, DrawGrid and DrawFPS draw the rest. Imported apart: `import helix.raylib.extras.Debug.*;`. The example `engines/raylib/examples/extras/debug` uses it.
+Provides drawing for looking at what an application does: a model's skeleton as posed, its posed bounds, and the frame's cost. helix-raylib's own. raylib's DrawModelWires, DrawBoundingBox, DrawGrid and DrawFPS draw the rest. Imported apart: `import helix.raylib.extras.Debug.*;`. The example `engines/raylib/examples/extras/debug` uses it.
 
 ### debug: a model's skeleton and bounds as posed, and the frame's cost
 
@@ -82,7 +82,7 @@ static function StopFrameStatsRecording():FrameStats
   The size includes the padding.
 
   Sized for the widest values, so it is the same from frame to frame.
-- `GetFrameStats`: Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over. See `StartFrameStatsRecording` for recording the frames of the program's choosing.
+- `GetFrameStats`: Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over. See `StartFrameStatsRecording` for recording the frames of the application's choosing.
   - returns: The frames' time, rate, draws and the memory held.
 
   A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
@@ -99,7 +99,7 @@ static function StopFrameStatsRecording():FrameStats
 - `StopFrameStatsRecording`: Stops recording the frames' stats and returns the stats of the frames recorded since `StartFrameStatsRecording`: those whose EndDrawing returned before this call.
   - returns: The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is recorded.
 
-  The GPU's and the program's memory are as they are at this call.
+  The GPU's and the application's memory are as they are at this call.
 
 ## FrameStats
 
@@ -139,7 +139,7 @@ var memoryBytes:Float = 0
 - `stateChanges`: Gets or sets how often a frame's draws switched shader, render state or textures, the mean over the frames.
 - `gpuTextureBytes`: Gets or sets the bytes of textures helix-raylib holds on the GPU. Counted as `FrameStatsStyle.gpuTextures` shows them.
 - `gpuBufferBytes`: Gets or sets the bytes of buffers helix-raylib holds on the GPU. Counted as `FrameStatsStyle.gpuBuffers` shows them.
-- `memoryBytes`: Gets or sets the bytes of memory the program holds.
+- `memoryBytes`: Gets or sets the bytes of memory the application holds.
   Natively, the process's resident memory.
 
   In a page, the script heap where the browser reports it, and 0 where it doesn't.
@@ -189,7 +189,7 @@ var backgroundColor:Color = BLANK
   Counts textures, cubemaps, render textures with their samples and depth, and the skinning palettes, as the graphics reports them, without the GPU's own padding. The screen's own aren't counted.
 - `gpuBuffers`: Gets or sets a value indicating whether the megabytes of buffers helix-raylib holds on the GPU show. Defaults to false.
   Counts meshes' vertices and indices, the frame's batch and its quad indices, and a frame's instances, as the graphics reports them.
-- `memory`: Gets or sets a value indicating whether the megabytes of memory the program holds show. Defaults to false.
+- `memory`: Gets or sets a value indicating whether the megabytes of memory the application holds show. Defaults to false.
   Natively, the process's resident memory.
 
   In a page, the script heap where the browser reports it, and nothing where it doesn't.

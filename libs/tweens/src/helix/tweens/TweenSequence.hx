@@ -3,7 +3,7 @@ package helix.tweens;
 /** Represents tweens placed in time: one after another, together, or each at a time of its own, with waits and calls between them.
 
 	A sequence is a tween, so a sequence repeats, reverses and seeks as one, and can be placed in another sequence. The sequence steps
-	the tweens in it: a program steps the sequence alone.
+	the tweens in it: an application steps the sequence alone.
 
 	```haxe
 	var intro = new TweenSequence();

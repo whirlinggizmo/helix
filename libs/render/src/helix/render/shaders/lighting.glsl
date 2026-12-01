@@ -83,7 +83,7 @@ vec3 helixToEye(vec3 position) {
 #ifdef HELIX_RENDER_SHADOWS
 #include <helix/render/shaders/shadows.glsl>
 #else
-// Built without shadows (-D helix_render_no_shadows): nothing is in shadow, and a light told to cast stops the program.
+// Built without shadows (-D helix_render_no_shadows): nothing is in shadow, and a light told to cast stops the application.
 vec3 helixShadow(int shadowIndex, vec3 position, vec3 normal, vec3 toLight) {
 	return vec3(1.0);
 }

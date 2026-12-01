@@ -19,17 +19,17 @@ import helix.render.RenderPass.RenderCommand;
 /** Provides 2D drawing: sprites, shapes and text, in a camera's world units or the viewport's pixels, through as few GPU draws as their
 	order allows.
 
-	A program constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` or `beginCamera`
-	and `end`. Units are the viewport's pixels from its top left, y down, after `begin`, or a camera's world units after `beginCamera`. Angles are radians, a positive one
-	turning clockwise on screen. Colors are 0xAARRGGBB, blended by their alpha.
+	An application constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` or
+	`beginCamera` and `end`. Units are the viewport's pixels from its top left, y down, after `begin`, or a camera's world units after
+	`beginCamera`. Angles are radians, a positive one turning clockwise on screen. Colors are 0xAARRGGBB, blended by their alpha.
 
 	Colors and texels are sRGB values. Into an RGBA8 target or the screen they are drawn as they are stored: a tint multiplies them, and
 	blending mixes them, as sRGB values, which is what 2D art is drawn expecting. Into an RGBA16F target, which holds linear light, they
 	are decoded to linear as they are drawn, so they blend with the 3D drawn there and show as they would on the screen once the target
-	is encoded. Nothing is tone mapped. A program's own shader (`shaderValues`) receives them as stored either way.
+	is encoded. Nothing is tone mapped. An application's own shader (`shaderValues`) receives them as stored either way.
 
 	**Draw state.** `transform`, `blend`, `shaderValues` and `customData` are read as each draw is made, and kept across `begin`s and
-	frames, as raylib's rlgl state is: a value set holds until the program sets another, and `resetState` puts all four back.
+	frames, as raylib's rlgl state is: a value set holds until the application sets another, and `resetState` puts all four back.
 
 	**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so what is drawn later is on top. Consecutive
 	draws become one GPU draw while they share a texture, the shader values with nothing written to them between, a blend mode, the
@@ -47,7 +47,7 @@ import helix.render.RenderPass.RenderCommand;
 	(`Camera2D.computeBounds`) or the viewport.
 	`drawTriangles`, and every draw while `shaderValues` is set, aren't culled, as their vertices may be moved where the batch can't know.
 
-	**A program's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or
+	**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or
 	`compileShaderStages`. The batch fills, by name, what it declares. Both batches fill the same names, so one shader serves `Batch2D`
 	and `Batch3D` alike (raylib's `LoadShader`, through `Batch3D.makeShaderExpr` and `Shader.withNames`); for a 2D draw they are:
 
@@ -68,15 +68,15 @@ import helix.render.RenderPass.RenderCommand;
 	| `pointSize`, `pointSizeAttenuated` | float, int | 1 and 0. |
 
 	With them the view's names (`View3D`: `viewProjection`, `linearTarget` and the rest), shared through `#include
-	<helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the program writes on its values is overwritten by the
+	<helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the application writes on its values is overwritten by the
 	batch's. A name `Shader.withNames` maps is filled exactly as the same name declared in the GLSL, and the batch shares the `View`
-	block with each draw itself, so the program sets no `ShaderValues.scene` (`Batch3D` says how). Colors are passed as stored and
+	block with each draw itself, so the application sets no `ShaderValues.scene` (`Batch3D` says how). Colors are passed as stored and
 	nothing the shader writes is encoded after it, so it works in the space it chooses; `#include <helix/render/shaders/color.glsl>` provides the
 	conversions (`View3D` lists them). The batch's vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal`
 	(vec3) and `worldPosition` (vec3), read by name in a fragment stage, as `Batch3D`'s does.
 
 	```glsl
-	// flash.frag: the sprite's texel and tint, and a flash the program sets
+	// flash.frag: the sprite's texel and tint, and a flash the application sets
 	#version 300 es
 	precision highp float;
 	in vec2 texCoord;
@@ -126,7 +126,7 @@ class Batch2D {
 		operations the platform's `Blend` accepts (multiply, screen, premultiplied alpha). */
 	public var blend(default, set):Blend = Blend.ALPHA;
 
-	/** Gets or sets the program's own shader the following draws are drawn with, as values over it carrying its own uniforms and
+	/** Gets or sets the application's own shader the following draws are drawn with, as values over it carrying its own uniforms and
 		textures, or null for the batch's default: null until set.
 
 		Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as
@@ -143,9 +143,9 @@ class Batch2D {
 	/** Gets or sets a value indicating whether draws out of view are skipped: true until set; read at each draw. */
 	public var culling:Bool = true;
 
-	/** Gets or sets four bytes each following vertex carries, for a program's shader to read as `customData`: a hit flash's amount, a
-		palette row, a dissolve's threshold, a sprite's own value without a GPU draw of its own. 0xAARRGGBB, read as red, green, blue and
-		alpha each 0 to 1; 0 until set. It is read as each draw is made and splits nothing; the batch's own shader ignores it. */
+	/** Gets or sets four bytes each following vertex carries, for an application's shader to read as `customData`: a hit flash's amount,
+		a palette row, a dissolve's threshold, a sprite's own value without a GPU draw of its own. 0xAARRGGBB, read as red, green, blue
+		and alpha each 0 to 1; 0 until set. It is read as each draw is made and splits nothing; the batch's own shader ignores it. */
 	public var customData:Int = 0;
 
 	/** Gets a value indicating whether it is open: from `begin` or `beginCamera` until `end`. */
@@ -241,7 +241,7 @@ class Batch2D {
 
 	/** Opens the batch for drawing in the renderer's current pass, in the viewport's pixels from its top left, y down.
 
-		The draw state is kept as the program left it. `beginCamera` draws in a camera's world units.
+		The draw state is kept as the application left it. `beginCamera` draws in a camera's world units.
 		@throws String  No frame being recorded, or a batch (this or another) already open. */
 	public function begin():Void {
 		var width = renderer.viewportWidth, height = renderer.viewportHeight;
@@ -253,7 +253,7 @@ class Batch2D {
 
 	/** Opens the batch for drawing in the renderer's current pass, in a camera's world units.
 
-		The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is kept as the program
+		The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is kept as the application
 		left it.
 		@param camera  The camera, whose view units are the viewport's pixels.
 		@throws String  No frame being recorded, or a batch (this or another) already open. */
@@ -593,7 +593,7 @@ class Batch2D {
 	var spriteInts:Null<js.lib.Int32Array> = null;
 	#end
 	// The GPU draw being made: whether it holds nothing yet, vertices or sprites, its first vertex or record, texture, sampling, font kind
-	// and the program's values.
+	// and the application's values.
 	var running = false;
 	var runKind = EMPTY;
 	var runFirst = 0;
@@ -610,9 +610,9 @@ class Batch2D {
 	final viewProjection = new Matrix4();
 	var linear = false;
 	var opens = 0;
-	// The program's shaders' draws (shaderValues), made by drawValues at the first shaderValues set, so a program that never sets one
-	// links none of it: at use, the values captured and compared with the run's; at the run's start, its captured values kept; at
-	// flush, the draw recorded.
+	// The application's shaders' draws (shaderValues), made by drawValues at the first shaderValues set, so an application that never
+	// sets one links none of it: at use, the values captured and compared with the run's; at the run's start, its captured values kept;
+	// at flush, the draw recorded.
 	var valuesUse:Null<ShaderValues->Void> = null;
 	var valuesStart:Null<Void->Void> = null;
 	var valuesFlush:Null<(Int, Int) -> Void> = null;
@@ -659,7 +659,7 @@ class Batch2D {
 		}
 	}
 
-	// Makes the program's shaders' draws: the View block written for them, shared through its scene, at their first draw after each
+	// Makes the application's shaders' draws: the View block written for them, shared through its scene, at their first draw after each
 	// open; each shader's names the batch fills, the attributes the vertices don't carry read as the renderer's constants; and the
 	// values a draw reads, captured and compared, so values written since start the next GPU draw.
 	function drawValues():Void {
@@ -707,7 +707,7 @@ class Batch2D {
 			return f;
 		}
 		valuesUse = values -> {
-			// The program's values as a draw reads them: through the draw's own values, the view's block shared.
+			// The application's values as a draw reads them: through the draw's own values, the view's block shared.
 			var probe = fillFor(values.shader).values;
 			probe.base = values;
 			probe.scene = view.scene;
@@ -986,7 +986,7 @@ class Batch2D {
 
 	/** Compiles a fragment stage over the batch's vertex stage, for a `Batch2D`'s draws (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.
@@ -1001,9 +1001,9 @@ class Batch2D {
 		return helix.render.RenderShaders.fragmentOver("batch.vert", fragment, options);
 	}
 
-	/** Compiles a vertex and a fragment stage, both the program's, for a `Batch2D`'s draws (`shaderValues`).
+	/** Compiles a vertex and a fragment stage, both the application's, for a `Batch2D`'s draws (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.

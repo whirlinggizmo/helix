@@ -36,7 +36,7 @@ import helix.raylib.*;
 	/** Gets or sets the bytes of buffers helix-raylib holds on the GPU. Counted as `FrameStatsStyle.gpuBuffers` shows them. */
 	public var gpuBufferBytes:Float = 0;
 
-	/** Gets or sets the bytes of memory the program holds.
+	/** Gets or sets the bytes of memory the application holds.
 
 		Natively, the process's resident memory.
 

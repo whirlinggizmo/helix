@@ -38,8 +38,8 @@ import helix.raylib.modules.RAudioAsync.*;
 @:allow(helix.raylib)
 class RTextAsync {
 	#if !macro
-	// LoadFontAsync's call where its file's name isn't known as the program builds (Raylib.LoadFontAsync): a GIF image's glyphs or the
-	// other readers, picked by its extension as it runs, so the GIF reader is in the program.
+	// LoadFontAsync's call where its file's name isn't known as the application builds (Raylib.LoadFontAsync): a GIF image's glyphs or the
+	// other readers, picked by its extension as it runs, so the GIF reader is in the application.
 	static function loadFont(fileName:String, loaded:Font->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifFont(fileName, loaded, failed);
@@ -93,7 +93,7 @@ class RTextAsync {
 
 		An asynchronously loaded font is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
@@ -165,7 +165,7 @@ class RTextAsync {
 		var wanted = codepoints == null ? [for (i in 0...count) 32 + i] : codepoints.slice(0, count);
 		var data = dataSize < fileData.length ? fileData.sub(0, dataSize) : fileData;
 		var fonts = Runtime.fonts();
-		// raylib's type is a value the program passes as it runs, so each kind's rasterizing is in the program that calls it.
+		// raylib's type is a value the application passes as it runs, so each kind's rasterizing is in the application that calls it.
 		var rasterize = type == FONT_SDF ? fonts.rasterizeDistanceField : type == FONT_BITMAP ? fonts.rasterizeBitmap : fonts.rasterize;
 		rasterize(data, fontSize, wanted, (glyphs, ascent, _, _) -> loaded(RText.fontData(glyphs, ascent, fontSize, type)),
 			message -> refuse("LoadFontDataAsync", message, failed));

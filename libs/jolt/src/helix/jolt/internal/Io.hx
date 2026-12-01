@@ -1,7 +1,7 @@
 package helix.jolt.internal;
 
 /** Provides the shared areas of hj.h on each target: `f` and `i`, a call's small values (hj_io_f's floats and hj_io_i's ints), and the
-	bulk buffer, a call's arrays, by its float or int index. Natively they are pointers into the program's memory. In a page they are
+	bulk buffer, a call's arrays, by its float or int index. Natively they are pointers into the application's memory. In a page they are
 	views of jolt.wasm's memory, made again when the memory grows. */
 #if cpp
 @:cppInclude("hj.h")

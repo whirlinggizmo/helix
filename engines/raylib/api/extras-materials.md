@@ -8,7 +8,7 @@
 
 Provides what a material emits, where it is cut out, and whether light and shadows fall on it, read by every draw with it: `DrawModel`'s, `DrawMesh`'s and `DrawMeshInstanced`'s, through helix-raylib's default shader and the Lighting extra's lit shaders. Imported apart: `import helix.raylib.extras.Materials.*;`.
 
-A program's own shader reads them as the uniforms `vec3 emissiveColor` (the color times the intensity), `vec3 modelEmissiveColor` (`SetModelEmissive`'s, 0 for a mesh drawn alone) and `float alphaCutoff`, which `<helix/raylib/shaders/lights.glsl>` and `<helix/raylib/shaders/pbr.glsl>` declare.
+An application's own shader reads them as the uniforms `vec3 emissiveColor` (the color times the intensity), `vec3 modelEmissiveColor` (`SetModelEmissive`'s, 0 for a mesh drawn alone) and `float alphaCutoff`, which `<helix/raylib/shaders/lights.glsl>` and `<helix/raylib/shaders/pbr.glsl>` declare.
 
 The example `engines/raylib/examples/extras/materials` uses it.
 
@@ -56,7 +56,7 @@ static function SetModelEmissive(model:Model, color:Color, intensity:Float):Void
   - `material`: The material.
   - `shadowed`: Whether shadows fall on it.
 
-  A program's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
+  An application's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
 - `IsMaterialShadowed`: Returns whether shadows fall on a material, as `SetMaterialShadowed` set it: true until set.
   - `material`: The material.
   - returns: Whether shadows fall on it.

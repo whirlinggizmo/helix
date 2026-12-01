@@ -5,8 +5,9 @@
      helix.math and helix.formats, which the platform is built on. It implements a platform interface and nothing else.
   2. The platform's own code (libs/platform/src/helix/platform/ outside adapters/, macros/ and tools/) uses no platform API (js.html,
      js.Browser, js.Syntax, js.lib, sys., cpp.) and no target conditional (#if js, cpp, sys, hl). The macros (macros/) run in the
-     compiler, not on a target, and the tools (tools/: the shader compiler) in the compiler or Haxe's interpreter, never in a program.
-  3. An adapter's C includes no generated shader header: programs reach adapters as data.
+     compiler, not on a target, and the tools (tools/: the shader compiler) in the compiler or Haxe's interpreter, never in an
+     application.
+  3. An adapter's C includes no generated shader header: applications reach adapters as data.
   4. Adapters of the same interface don't copy code: no run of DUPLICATE_LINES or more identical (normalized) lines in two adapters of
      one area. A call into an adapter's own extern bridge (its internal/*Bridge) is its own, as it reaches that adapter's C: two thin
      adapters over shared code in adapters/shared/ (the native hosts over NativeHost) differ in what they call. The same logic written

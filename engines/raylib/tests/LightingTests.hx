@@ -195,7 +195,7 @@ class LightingTests {
 		DrawMeshInstanced(mesh, material, [MatrixTranslate(-10, 0, 0), MatrixTranslate(10, 0, 0)], 2);
 		check(lit(instanced.program).length == 2, "an instance by the lamp: the lamp lights the draw");
 
-		// The lit and PBR shaders drawn instanced: through their instanced twins, lit as the program's own instanced shader is. The default
+		// The lit and PBR shaders drawn instanced: through their instanced twins, lit as the application's own instanced shader is. The default
 		// shader draws nothing.
 		var draws = Runtime.frame.pass.draws.length;
 		DrawMeshInstanced(mesh, LoadMaterialDefault(), [MatrixTranslate(10, 0, 0)], 1);

@@ -16,16 +16,16 @@ import sys.io.File;
 	Each directory of a tree gets a manifest listing the hash of each file in it and of each subdirectory's own manifest. An unchanged
 	directory is then known from its parent's manifest alone.
 
-	Call `write` once in the program, over the directory its files ship in and its server serves. It runs while the program builds. A
-	manifest is rewritten only when what it lists changed. A file is hashed again only when its size or modification time changed since
-	the last run. Those are kept in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden files, and names
-	`IFileSystem` refuses, are skipped.
+	Call `write` once in the application, over the directory its files ship in and its server serves. It runs while the application
+	builds. A manifest is rewritten only when what it lists changed. A file is hashed again only when its size or modification time
+	changed since the last run. Those are kept in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden
+	files, and names `IFileSystem` refuses, are skipped.
 
 	```haxe
 	AssetManifests.write("assets");
 	``` */
 class AssetManifests {
-	/** Writes the manifests of a directory and every directory under it, while the program builds.
+	/** Writes the manifests of a directory and every directory under it, while the application builds.
 
 		The build fails when the path isn't a directory.
 

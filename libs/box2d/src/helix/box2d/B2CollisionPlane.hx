@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A collision plane for `b2SolvePlanes` and `b2ClipVector`. A program usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`. */
+/** A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`. */
 class B2CollisionPlane {
 	/** The collision plane between the mover and a shape, relative to the mover's position. */
 	public var plane:B2Plane;

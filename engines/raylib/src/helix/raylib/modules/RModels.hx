@@ -691,7 +691,7 @@ class RModels {
 		asynchronously.
 
 		@param fileName  The file.
-		@return  The model, the program's until `UnloadModel`. */
+		@return  The model, the application's until `UnloadModel`. */
 	static function LoadModel(fileName:String):Model {
 		var path = keyOf(fileName);
 		// An ensured file's model is kept while the ensure's own load lives, and each load shares it.
@@ -711,7 +711,7 @@ class RModels {
 
 		@param fileName  The file.
 		@param materialCount  Receives how many, in its first element.
-		@return  The materials, each the program's until `UnloadMaterial`. */
+		@return  The materials, each the application's until `UnloadMaterial`. */
 	static function LoadMaterials(fileName:String, materialCount:Array<Int>):Array<Material> {
 		var path = keyOf(fileName);
 		var library = Runtime.materialLibraries.get(path);
@@ -738,9 +738,9 @@ class RModels {
 
 	/** Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
 
-		The model holds the mesh in the program's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+		The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
 
-		The model has no bones. Once the program sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
+		The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
 		`UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 
 		@param mesh  The mesh.
@@ -763,7 +763,7 @@ class RModels {
 	/** Lets go of a model's meshes and materials, freeing each that nothing else holds.
 
 		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same
-		file, another model and the program each hold them.
+		file, another model and the application each hold them.
 
 		Leaves the default shader and texture.
 
@@ -968,7 +968,7 @@ class RModels {
 		}
 	}
 
-	// Splits an instanced draw by place (SceneLights.group): set by the first CreateLight, null in a program making no light or in the
+	// Splits an instanced draw by place (SceneLights.group): set by the first CreateLight, null in an application making no light or in the
 	// shadow pass. Receives the program, the mesh, the instances' transforms and count, and fills the transforms in the parts' order and
 	// each part's count; returns how many parts.
 	static var grouping:Null<(p:helix.raylib.internal.Program, mesh:Mesh, transforms:Array<Matrix>, count:Int, sorted:Array<Matrix>, groups:Array<Int>) -> Int>;
@@ -1049,7 +1049,7 @@ class RModels {
 		Models.update(mesh, index, values, offset);
 	}
 
-	/** Lets go of the program's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+	/** Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
 
 		Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 
@@ -1673,7 +1673,7 @@ class RModels {
 
 		@param fileName  The file.
 		@param animCount  Optional. Receives how many, in its first element: the returned array's length.
-		@return  The animations, the program's until `UnloadModelAnimations`. */
+		@return  The animations, the application's until `UnloadModelAnimations`. */
 	static function LoadModelAnimations(fileName:String, ?animCount:Array<Int>):Array<ModelAnimation> {
 		var path = keyOf(fileName);
 		var file = Runtime.gltfFiles.get(path);
@@ -1699,7 +1699,7 @@ class RModels {
 
 		Writes each bone's matrix, its bind pose's inverse then the pose, to each mesh's `boneMatrices`.
 
-		A shader of the program's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or
+		A shader of the application's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or
 		includes `<helix/raylib/shaders/skinning.glsl>`.
 
 		Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
@@ -1726,12 +1726,12 @@ class RModels {
 		Moves a mesh by its material's shader:
 
 		- Under raylib's default shader, on the GPU by a skinned version of that shader.
-		- Under a shader of the program's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`,
+		- Under a shader of the application's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`,
 		  `vertexBoneWeights` and `uniform mat4 boneMatrices[N]`), or includes `<helix/raylib/shaders/skinning.glsl>`, on the GPU by
 		  that shader.
-		- Under a shader of the program's own without them, on the CPU, every vertex each call.
+		- Under a shader of the application's own without them, on the CPU, every vertex each call.
 
-		Moving on the CPU is slow for many vertices or many models. A lighting shader of the program's own draws an animated model fastest
+		Moving on the CPU is slow for many vertices or many models. A lighting shader of the application's own draws an animated model fastest
 		when it declares `skinning.vs`'s inputs or includes `skinning.glsl`.
 
 		`skinning.glsl` declares:
@@ -1788,7 +1788,7 @@ class RModels {
 		return model.boneCount == anim.boneCount;
 	}
 
-	/** Returns raylib's default material, which the program holds until `UnloadMaterial`.
+	/** Returns raylib's default material, which the application holds until `UnloadMaterial`.
 
 		The material has:
 
@@ -1814,11 +1814,11 @@ class RModels {
 
 	/** Lets go of a material, freeing what nothing else holds.
 
-		Releases the program's hold from `LoadMaterialDefault`, or for a model's material the model's.
+		Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
 		Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
 
-		Frees each texture once nothing else holds it. Leaves a texture the program still holds, or one another load of its file shares.
+		Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
 
 		Releasing the material again does nothing.
 
@@ -2202,7 +2202,7 @@ class RModels {
 		return shaderDefault;
 	}
 
-	/** Returns a shader made from a program compiled as the program built (`LoadShader`).
+	/** Returns a shader made from a program compiled as the application built (`LoadShader`).
 
 		@param source  The compiled shader.
 		@return  The shader. */
@@ -2238,7 +2238,7 @@ class RModels {
 		return locs;
 	}
 
-	// The numbers of a shader value as a program writes them.
+	// The numbers of a shader value as an application writes them.
 	// A value's numbers: a Color provided for a vec4 (an Int, as a Color is) its channels, 0 to 1. A haxe.io typed array's or Bytes' memory
 	// is read as the uniform's type, as raylib reads it: 32-bit ints for an int, an ivec or a sampler, 32-bit floats otherwise. Any other
 	// value is logged, and produces none.
@@ -2288,16 +2288,17 @@ class RModels {
 	static final diffuseScratch:Array<Float> = [0, 0, 0, 0];
 
 	// Writes a mesh's bones' matrices into a skinning shader's boneMatrices (Models.writeBones), set once a model with bones is made, so
-	// a program without one links none of it.
+	// an application without one links none of it.
 	static var boneWriter:Null<(mesh:Mesh, shader:Shader) -> Void>;
 
 	// Writes a material's values (the Materials extra's) for its draw, and returns the shader it is drawn with: set by the first lit or
 	// PBR shader, a compiled shader declaring them, or the Materials extra, which also draws through a variant of the default shader a
-	// material emitting light or cut out (Surfaces). Null in a program using none, whose draws are raylib's.
+	// material emitting light or cut out (Surfaces). Null in an application using none, whose draws are raylib's.
 	static var surfacing:Null<(shader:Shader, material:Material, modelEmissive:Null<Array<Float>>) -> Shader>;
 
-	// Writes the scene's lights reaching a draw into its program's lights (SceneLights): set by the first CreateLight, null in a program
-	// making no light. Receives the program, the mesh, its transform, and the instances' transforms and count for DrawMeshInstanced.
+	// Writes the scene's lights reaching a draw into its program's lights (SceneLights): set by the first CreateLight, null in an
+	// application making no light. Receives the program, the mesh, its transform, and the instances' transforms and count for
+	// DrawMeshInstanced.
 	static var lighting:Null<(p:helix.raylib.internal.Program, mesh:Mesh, model:Matrix4, transforms:Null<Array<Matrix>>, count:Int) -> Void>;
 
 	// The light the model being drawn emits (SetModelEmissive), for its meshes' draws; null outside DrawModel.

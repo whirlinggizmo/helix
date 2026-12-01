@@ -23,7 +23,7 @@ import helix.services.shaders.ShaderVertexLayout;
 	morphed and instanced; the environment's background; and the batch draws, for what has no mesh: lines, debug shapes, billboards,
 	points, triangles, and sprites, shapes and text in a plane.
 
-	A program constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` (or
+	An application constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` (or
 	`beginViews`) and `end`. Units are world units, right-handed with +y up; colors are 0xAARRGGBB, sRGB.
 
 	**What `begin` reads.** The camera or views, `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping` are read
@@ -32,25 +32,25 @@ import helix.services.shaders.ShaderVertexLayout;
 	**Draw state.** `blend`, `depthTest`, `depthWrite`, `cull`, `colorWrite`, `polygonMode`, `pointSize`, `pointSizeAttenuated`,
 	`shaderValues`, `customData`, `castShadows`, `receiveShadows`, `clipPlanes`, `fogged` and `toneMapped` are read at each draw, as
 	`culling` and `shapeRegion` are. They are kept across `begin`s, `beginViews` and frames, as raylib's rlgl state is: a value set
-	holds until the program sets another. `resetState` puts the draw state back to its defaults.
+	holds until the application sets another. `resetState` puts the draw state back to its defaults.
 
 	**Views.** `begin(camera)` draws through one view, the camera's, filling the renderer's viewport. `beginViews` draws through several
 	at once, each with its own matrices and rectangle: every draw is drawn once in each view, in the order provided, so the two eyes of a
-	headset or two split screens see one scene drawn once by the program. Lights are chosen, shadows fitted and draws culled for all the
-	views together: a draw is skipped only when it is out of every view.
+	headset or two split screens see one scene drawn once by the application. Lights are chosen, shadows fitted and draws culled for all
+	the views together: a draw is skipped only when it is out of every view.
 
 	**Light.** A material is shaded as its `shading` says by the lights in `lights` (any number; each draw by the 8 that reach it most:
 	each light's brightness through its falloff at the nearest point of the draw's box, and a spot's cone toward the box, widened by how
 	far the box reaches from its center), the ambient light and environment map of `environment`, and its own maps, in linear light. A
-	batch draw whose program's shader reads the lights is lit by the 8 that reach the first view's eye most.
+	batch draw whose application's shader reads the lights is lit by the 8 that reach the first view's eye most.
 
 	**Shadows.** At most 4 lights cast, on every target: each of the first 4 lights in `lights` that casts (`Light3D.castsShadow`) has its
 	map drawn before the pass the batch draws in, at `Renderer.endFrame`, from the meshes this batch drew casting that its volume holds,
 	and is read by those drawn receiving (`LightShadow3D` says how). A mesh casts when both the batch's `castShadows` and its material's
 	are on, and receives when both `receiveShadows` are. A caster is drawn as it is drawn in color: skinned, morphed, instanced, cut by
 	`alphaCutoff`. The batch draws neither cast nor receive. The shadow code is compiled into the lit stage (`shadows.glsl`), a few
-	kilobytes of text that compress to near nothing; a program that never casts may build with `-D helix_render_no_shadows` to leave it
-	out, and a light told to cast in such a build stops the program, naming the define.
+	kilobytes of text that compress to near nothing; an application that never casts may build with `-D helix_render_no_shadows` to leave
+	it out, and a light told to cast in such a build stops the application, naming the define.
 
 	**Targets.** What a target holds is its format's. Into an RGBA8 target or the screen, which hold sRGB, lit color and a material with
 	`toneMapped` on are exposed and tone mapped by the renderer's `exposure` and `toneMapping`, everything is encoded, and the GPU
@@ -65,7 +65,7 @@ import helix.services.shaders.ShaderVertexLayout;
 	**Points.** A point of `pointSize` 1, not attenuated, is the one pixel its position falls in, on every graphics adapter, shaded as its
 	vertex; a larger one is a square facing the screen, made in the vertex stage, with its texture across it. A mesh's larger points
 	(`polygonMode` Points) are each vertex's square, its records read one a GPU instance, so an instanced mesh's are a GPU draw for each
-	copy; a program's own vertex stage that doesn't read `vertexCorner` draws them as one-pixel points.
+	copy; an application's own vertex stage that doesn't read `vertexCorner` draws them as one-pixel points.
 
 	**Sprites, shapes and text in a plane** (`drawSprite`, `drawTextureRegion`, the shapes from `fillTriangle` to `strokePolygon`,
 	`drawText`, `drawTextLayout`) are what a layer drawing all its 2D through this batch needs, as raylib's rlgl does: wire and point
@@ -74,12 +74,12 @@ import helix.services.shaders.ShaderVertexLayout;
 	a world whose y runs up, a transform scaled by -1 in y stands it up. They make their corners on the CPU as `Batch2D` does, and join
 	one GPU draw with the batch draws around them that share their texture; shapes are drawn from `shapeRegion`. Lines, outlines and
 	curves are made of triangles, as many as keep a curve's edge within a quarter of a unit of the plane (a pixel under
-	`View3D.setFromScreen`); a thickness is in the plane's units, centered on the edge or the line. A program drawing only 2D uses
+	`View3D.setFromScreen`); a thickness is in the plane's units, centered on the edge or the line. An application drawing only 2D uses
 	`Batch2D`.
 
-	**A program's shader** for the batch draws (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex
-	stage) or `compileShaderStages`; a mesh's is its material's (`Material3D`). The batch fills, by name, what it declares; both batches
-	fill the same names, so one shader serves both (`makeShaderExpr`). For a batch draw, the attributes:
+	**An application's shader** for the batch draws (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's
+	vertex stage) or `compileShaderStages`; a mesh's is its material's (`Material3D`). The batch fills, by name, what it declares; both
+	batches fill the same names, so one shader serves both (`makeShaderExpr`). For a batch draw, the attributes:
 
 	| Name | Type | What |
 	|---|---|---|
@@ -105,24 +105,24 @@ import helix.services.shaders.ShaderVertexLayout;
 	| `clipPlanes`, `clipPlaneCount` | vec4[4], int | The draw state's planes. |
 	| `fogged`, `toneMapped` | int | The draw state's, 1 for true. |
 
-	With them the view's names (`View3D`). A name the program writes on its values is overwritten by the batch's.
+	With them the view's names (`View3D`). A name the application writes on its values is overwritten by the batch's.
 
 	**Names mapped by `Shader.withNames`** are filled exactly as names declared in the GLSL: a shader written for raylib's names, its
 	`mvp`, `matView`, `colDiffuse` and `texture0` mapped to `modelViewProjection`, `viewMatrix`, `baseColor` and `baseColorTexture`, is
 	filled as one declaring those names, a loose `viewMatrix` written per draw as `View3D` says. The batch shares the blocks itself:
 	each draw reads the view's `View` block and the batch's `Lighting` (the `ShaderScene` written at `begin`) wherever the shader
-	declares them, so the program sets no `ShaderValues.scene` and shares no block, and a scene it sets on its values is not read for
+	declares them, so the application sets no `ShaderValues.scene` and shares no block, and a scene it sets on its values is not read for
 	them.
 
 	**The batch's vertex stage** passes, read by name in a fragment stage: `texCoord` (vec2), `color` (vec4, as stored), `customData`
 	(vec4), `normal` (vec3) and `worldPosition` (vec3, what the clip planes cut by).
 
-	**A program's own vertex stage** (`compileShaderStages`, `makeShaderExpr`) may place its vertices itself, declaring the attributes,
-	uniforms and outputs it uses, as raylib's GLSL 330 vertex stages do (`gl_Position = mvp * vec4(vertexPosition, 1.0)`). It then loses
-	what the batch's stage makes from `vertexCorner`: wide lines are drawn as one-pixel lines and large points as one-pixel points,
-	their middles, as the build sees the stage doesn't call `placeBatchVertex`; and the planes cut it only where it writes
-	`worldPosition`. Or it includes `batch.glsl` (`#include <helix/render/shaders/batch.glsl>`), which includes `view.glsl` and declares the
-	attributes and uniforms above and the five outputs, so the stage declares none of them, and provides one function:
+	**An application's own vertex stage** (`compileShaderStages`, `makeShaderExpr`) may place its vertices itself, declaring the
+	attributes, uniforms and outputs it uses, as raylib's GLSL 330 vertex stages do (`gl_Position = mvp * vec4(vertexPosition, 1.0)`). It
+	then loses what the batch's stage makes from `vertexCorner`: wide lines are drawn as one-pixel lines and large points as one-pixel
+	points, their middles, as the build sees the stage doesn't call `placeBatchVertex`; and the planes cut it only where it writes
+	`worldPosition`. Or it includes `batch.glsl` (`#include <helix/render/shaders/batch.glsl>`), which includes `view.glsl` and declares
+	the attributes and uniforms above and the five outputs, so the stage declares none of them, and provides one function:
 
 	```glsl
 	// Places a batch draw's vertex as the batch's own stage does, from a position and a wide line's other end the stage may have moved
@@ -150,8 +150,8 @@ import helix.services.shaders.ShaderVertexLayout;
 	| `shadowCascadeSplits` | vec4 | Where the directional cascades end, in world units from the eye. |
 	| `environmentTexture`, `brdfTexture`, `shadowTexture` | samplerCube, sampler2D, sampler2DArrayShadow | The prefiltered cube, the split-sum table, the shadow maps: shared textures. |
 
-	Its functions are helix-render's own shaders' shading, so a program's material shades as the built-in ones do. Every vector is in
-	world space. The three shadings apply each of the draw's lights through its falloff, cone and shadow (when the draw receives), the
+	Its functions are helix-render's own shaders' shading, so an application's material shades as the built-in ones do. Every vector is
+	in world space. The three shadings apply each of the draw's lights through its falloff, cone and shadow (when the draw receives), the
 	ambient light, `bakedLight`, and the environment map's diffuse and reflected light, and return linear light toward the eye. They
 	leave out what a material adds after shading: its emissive light (`emissive`), fog (`applyFog`), the alpha cutoff (a `discard`), and
 	exposure, tone mapping and encoding (`writeColor`); `material.glsl`'s `readMaterialSurface` and `writeMaterialColor` do all four.
@@ -195,11 +195,11 @@ import helix.services.shaders.ShaderVertexLayout;
 	vec3 computeEnvironmentLight(vec3 direction, float roughness);
 	```
 
-	**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so the program draws what is opaque first
-	and what is blended after, farthest first. Each mesh is a GPU draw of its own a view, an instanced one one for all its copies. The
-	batch draws join one GPU draw while they share a texture, the draw state and the shader values with nothing written to them between,
-	and nothing else is drawn between them; a transform passed to one, and `customData`, split nothing, as they are applied to the
-	vertices as each draw is made. `Renderer.clearTarget` may be called with the batch open, and is recorded where it is called.
+	**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so the application draws what is opaque
+	first and what is blended after, farthest first. Each mesh is a GPU draw of its own a view, an instanced one one for all its copies.
+	The batch draws join one GPU draw while they share a texture, the draw state and the shader values with nothing written to them
+	between, and nothing else is drawn between them; a transform passed to one, and `customData`, split nothing, as they are applied to
+	the vertices as each draw is made. `Renderer.clearTarget` may be called with the batch open, and is recorded where it is called.
 
 	**Culling.** With `culling` on, a draw whose box is out of every view's frustum (`View3D.isInView`) is skipped: a mesh's bounds moved
 	by its transform, each instanced copy apart, a model mesh by mesh, a billboard by the sphere it can turn in, points, lines, shapes,
@@ -261,14 +261,14 @@ class Batch3D {
 		until set. */
 	public var pointSizeAttenuated(default, set):Bool = false;
 
-	/** Gets or sets the program's own shader the following batch draws are drawn with, as values over it carrying its own uniforms and
-		textures, or null for the batch's: null until set. A mesh is drawn with its material's.
+	/** Gets or sets the application's own shader the following batch draws are drawn with, as values over it carrying its own uniforms
+		and textures, or null for the batch's: null until set. A mesh is drawn with its material's.
 
 		Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as
 		each draw is made. */
 	public var shaderValues(default, set):Null<ShaderValues> = null;
 
-	/** Gets or sets four bytes each vertex of the following batch draws carries, for a program's shader to read as `customData`, as
+	/** Gets or sets four bytes each vertex of the following batch draws carries, for an application's shader to read as `customData`, as
 		`Batch2D.customData` does: 0 until set. It splits nothing; the batch's own shader ignores it. */
 	public var customData:Int = 0;
 
@@ -302,11 +302,11 @@ class Batch3D {
 		the open GPU draw. It is not draw state: `resetState` leaves it. */
 	public var shapeRegion(default, set):Null<TextureRegion2D> = null;
 
-	/** Gets the lights that light its lit materials, read at each `begin`: empty until the program adds some. */
+	/** Gets the lights that light its lit materials, read at each `begin`: empty until the application adds some. */
 	public final lights:Array<Light3D> = [];
 
 	/** Gets or sets the ambient light, the environment map and the background, read at each `begin`: until set, an environment of its
-		own with no light, so a lit material is lit by what the program sets alone, black under none. */
+		own with no light, so a lit material is lit by what the application sets alone, black under none. */
 	public var environment:Environment3D = new Environment3D();
 
 	/** Gets or sets the fog, read at each `begin`, or null for none: null until set. */
@@ -319,9 +319,9 @@ class Batch3D {
 	public var open(default, null):Bool = false;
 
 	/** Creates a batch over a renderer, with its default shaders: every shading (skinned, morphed and instanced too), the shadow casters,
-		the background, and the batch draws' (lines, points, triangles, shapes, sprites and text). A program carries the shaders of the
-		draws it calls: the meshes' with `drawMesh` or `drawModel`, the wide lines' and large points' with `drawLines` or `drawPoints`,
-		the tone-mapped batch draws' once `toneMapped` is set.
+		the background, and the batch draws' (lines, points, triangles, shapes, sprites and text). An application carries the shaders of
+		the draws it calls: the meshes' with `drawMesh` or `drawModel`, the wide lines' and large points' with `drawLines` or
+		`drawPoints`, the tone-mapped batch draws' once `toneMapped` is set.
 
 		@param renderer  The renderer it records into. */
 	public function new(renderer:Renderer) {
@@ -425,7 +425,7 @@ class Batch3D {
 	/** Opens the batch for drawing in the renderer's current pass through a camera, filling the renderer's viewport.
 
 		The camera is read now, its aspect the viewport's, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and
-		`toneMapping`: changing them after applies at the next `begin`. The draw state is kept as the program left it.
+		`toneMapping`: changing them after applies at the next `begin`. The draw state is kept as the application left it.
 		@param camera  The camera.
 		@throws String  No frame being recorded, or a batch (this or another) already open. */
 	public function begin(camera:Camera3D):Void {
@@ -438,7 +438,7 @@ class Batch3D {
 	/** Opens the batch for drawing in the renderer's current pass through views, each draw drawn once in each.
 
 		The views are read now, as `begin` reads a camera, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and
-		`toneMapping`. The draw state is kept as the program left it.
+		`toneMapping`. The draw state is kept as the application left it.
 		@param views  The views, in the order each draw is drawn in them; at least one.
 		@throws String  No frame being recorded, a batch (this or another) already open, no views, or a view's rectangle outside the
 			renderer's viewport. */
@@ -741,7 +741,7 @@ class Batch3D {
 	/** Draws triangles as provided, in world units: textured, colored by vertex, or both, unlit, for what has no mesh; as their edges or
 		corners in another `polygonMode`.
 
-		The arrays are read during the call, so they may be reused for the next. Normals are for a program's own shader
+		The arrays are read during the call, so they may be reused for the next. Normals are for an application's own shader
 		(`shaderValues`), which may light them; the batch's own ignores them.
 		@param texture  The texture, or null for white.
 		@param positions  The vertices' positions, x, y and z each.
@@ -1046,7 +1046,7 @@ class Batch3D {
 	// The renderer, the default shaders, each shader's filled names, the views drawn through, and the frame's streams: the batch draws'
 	// 40-byte vertices, wide lines' and large points' 60-byte ones, instanced meshes' copies.
 	final renderer:Renderer;
-	// The batch draws' shader; those made as the program's calls need them: the wide lines' and large points' (wideShader, at the first),
+	// The batch draws' shader; those made as the application's calls need them: the wide lines' and large points' (wideShader, at the first),
 	// the tone-mapped (tonedShader, made by the first toneMapped set, narrow or wide), and the Unlit material's (at the first mesh draw).
 	final batchShader:Shader;
 	var wideShader:Null<Shader> = null;
@@ -1098,8 +1098,8 @@ class Batch3D {
 	var pendingCount = 0;
 
 	// The lit work, hooks a BatchLighting sets at the first begin once something emitting light has installed its maker
-	// (BatchLighting.install), so a program emitting no light links none of it: reading the lights and the environment at begin and
-	// sharing the Lighting block with the views; and preparing a draw, from its program's shader or none, its material and mesh, and
+	// (BatchLighting.install), so an application emitting no light links none of it: reading the lights and the environment at begin and
+	// sharing the Lighting block with the views; and preparing a draw, from its application's shader or none, its material and mesh, and
 	// its box and transform (a batch draw has none of these but its shader): answering the shader it is drawn with (the lit materials'
 	// for a lit one, null for the unlit one), and setting lightWriter to what writes its lights, chosen by its box in the world or by
 	// the first view's eye, with its material's lit names, on its values, or to null when its shader reads none.
@@ -1116,9 +1116,9 @@ class Batch3D {
 	var shadowMesh:Null<(GpuMesh3D, Material3D, Matrix4, Null<MeshState3D>, Aabb3D, Null<Array<Matrix4>>, Int, Int) -> Void> = null;
 	var shadowInstanced:Null<(GpuMesh3D, Material3D, Array<Matrix4>, Null<Matrix4>, Int, Int) -> Void> = null;
 
-	// Meshes drawn as large points, hooks MeshPoints sets once the program sets a point size (MeshPoints.install): the pipeline a mesh's
-	// points are drawn by, and the recording of its draws in a view. A large point's six corners, each with a copy placed where it is
-	// and white, read by a mesh drawn once as large points; the corners of each copy of an instanced one.
+	// Meshes drawn as large points, hooks MeshPoints sets once the application sets a point size (MeshPoints.install): the pipeline a
+	// mesh's points are drawn by, and the recording of its draws in a view. A large point's six corners, each with a copy placed where
+	// it is and white, read by a mesh drawn once as large points; the corners of each copy of an instanced one.
 	@:allow(helix.render)
 	static var pointsPipeline:Null<(Batch3D, Shader, GpuMesh3D, Material3D, Null<MeshState3D>) -> RenderDraw.RenderPipeline> = null;
 	@:allow(helix.render)
@@ -1258,7 +1258,7 @@ class Batch3D {
 		renderer.checkReadable(handle);
 		var values = shaderValues;
 		if (values != null) {
-			// The program's values as a draw reads them: through the draw's own values, the view's block shared.
+			// The application's values as a draw reads them: through the draw's own values, the view's block shared.
 			var probe = fillFor(values.shader).values;
 			probe.base = values;
 			probe.scene = viewPool[0].scene;
@@ -1369,7 +1369,7 @@ class Batch3D {
 		var primitive:helix.platform.Primitive = runKind == 1 ? Lines : runKind == 2 ? Points : Triangles;
 		var spec = renderer.pipelineFor(s, renderer.stateFor(primitive, false, runBlend, runDepthTest, runDepthWrite, runCull, runColorWrite),
 			layoutOf(runKind == 3));
-		// A program's shader reading the lights receives those reaching the first view's eye most.
+		// An application's shader reading the lights receives those reaching the first view's eye most.
 		if (runValues != null && lightingPrepare != null)
 			lightingPrepare(s, null, null, null, null);
 		var litWrite = runValues != null ? lightWriter : null;
@@ -1664,8 +1664,8 @@ class Batch3D {
 		return renderer.pipelineFor(s, renderer.stateFor(primitive, indexBuffer != 0, blend, depthTest, depthWrite, cull, colorWrite), mesh.layout);
 	}
 
-	// A mesh's draw, once a view: its material's names or its program's shader, its state, skinned when matrices are provided; instanced
-	// copies from the frame's stream when it has some; its lights chosen by its box, in the units its transform places.
+	// A mesh's draw, once a view: its material's names or its application's shader, its state, skinned when matrices are provided;
+	// instanced copies from the frame's stream when it has some; its lights chosen by its box, in the units its transform places.
 	function meshDraw(mesh:GpuMesh3D, material:Material3D, transform:Matrix4, skinning:Null<Array<Matrix4>>, tint:Null<Int>, state:Null<MeshState3D>,
 			firstInstance:Int, instanceCount:Int, instanced:Bool, bounds:Aabb3D):Void {
 		if (mesh.disposed)
@@ -1679,7 +1679,7 @@ class Batch3D {
 				unlitShader = RenderShaders.compileOwn("mesh.vert", "unlit.frag");
 			s = unlitShader;
 		}
-		// A lit material where nothing in the program emits light (BatchLighting.install) is what no light leaves it: black.
+		// A lit material where nothing in the application emits light (BatchLighting.install) is what no light leaves it: black.
 		var dark = s == unlitShader && material.shading != Unlit;
 		var litWrite = lightWriter;
 		var fill = fillFor(s);
@@ -1862,7 +1862,7 @@ class Batch3D {
 
 	/** Compiles a fragment stage over the batch's vertex stage, for a `Batch3D`'s batch draws (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.
@@ -1878,9 +1878,9 @@ class Batch3D {
 		return helix.render.RenderShaders.fragmentOver("batch.vert", fragment, options);
 	}
 
-	/** Compiles a vertex and a fragment stage, both the program's, for a `Batch3D`'s batch draws (`shaderValues`).
+	/** Compiles a vertex and a fragment stage, both the application's, for a `Batch3D`'s batch draws (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.

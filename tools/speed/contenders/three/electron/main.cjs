@@ -1,4 +1,4 @@
-// three.js's page as a desktop program: Electron's main process, opening one window of WIDTH x HEIGHT on URL with Chromium's frame
+// three.js's page as a desktop application: Electron's main process, opening one window of WIDTH x HEIGHT on URL with Chromium's frame
 // rate cap and vsync off, --use-angle=ANGLE (vulkan, gl, or swiftshader off a GPU). tools/speed/run_page.cjs starts it with
 // --electron, and reads the page as it reads a browser's. Usage: electron main.cjs URL WIDTH HEIGHT ANGLE
 const {app, BrowserWindow} = require('electron');

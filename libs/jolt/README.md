@@ -2,7 +2,7 @@
 
 [Jolt Physics](https://github.com/jrouwe/JoltPhysics) 5.7 for Haxe, with the API of [JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js),
 Jolt's own JavaScript binding: the same classes, members and constants, in Jolt's C++ names. Natively Jolt is compiled into the
-program by hxcpp; in a page it runs as a WebAssembly module (`jolt.wasm`) the library ships, so neither needs a C++ toolchain beyond
+application by hxcpp; in a page it runs as a WebAssembly module (`jolt.wasm`) the library ships, so neither needs a C++ toolchain beyond
 hxcpp's.
 
 It depends on helix-math: `Vec3`, `Quat` and `Mat44` wrap helix-math's `Vector3`, `Quaternion` and `Matrix4`, and pass as them without
@@ -27,8 +27,9 @@ bits natively and in a page.
 ## Building it
 
 `python3 tools/gen_jolt.py` in the checkout vendors Jolt from the pinned release, writes hxcpp's list of its sources
-(`vendor/jolt/files.xml`), and builds `wasm/jolt.wasm` with Emscripten. A program's native build compiles Jolt with it, so a program
-needs nothing but hxcpp. Its tests run the same scene in Node and natively, and compare the two: `python3 helix.py test --native`.
+(`vendor/jolt/files.xml`), and builds `wasm/jolt.wasm` with Emscripten. An application's native build compiles Jolt with it, so an
+application needs nothing but hxcpp. Its tests run the same scene in Node and natively, and compare the two:
+`python3 helix.py test --native`.
 
 ## Third-party code
 

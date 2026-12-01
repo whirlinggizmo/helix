@@ -205,7 +205,7 @@ interface IAudio extends IPollable {
 
 	/** Feeds streamed voices, opens downloads that have arrived far enough, and delivers what the platform's threads finished.
 
-		The program calls it once a frame. */
+		The application calls it once a frame. */
 	function poll():Void;
 
 	/** Stops every voice, disposes every stream, queue and clip, and closes the output. */

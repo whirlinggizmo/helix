@@ -1,7 +1,8 @@
 package helix.tweens;
 
 /** Represents something that plays over time: a value moving along an easing curve (`EasedTween` and its kinds) or tweens placed in
-	time (`TweenSequence`). A program steps a tween with `update`, or adds the tween to a `Tweens` set or a sequence, which steps it.
+	time (`TweenSequence`). An application steps a tween with `update`, or adds the tween to a `Tweens` set or a sequence, which steps
+	it.
 
 	A tween's settings are its fields, read at each `update`. */
 class Tween {

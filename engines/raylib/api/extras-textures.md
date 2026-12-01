@@ -40,13 +40,13 @@ static inline var NPATCH_MODE_TILE_FIT:Int
 - `NPATCH_MODE_TILE`: A nine-patch's middle and edges are repeated at the texture's size along an axis, the last tile cut where it reaches the far side.
 - `NPATCH_MODE_TILE_FIT`: A nine-patch's middle and edges are repeated a whole number of times along an axis, each tile scaled a little to fit exactly.
 
-### Macros, run as the program builds
+### Macros, run as the application builds
 
 ```haxe
 static macro function LoadTextureAtlasAsync(fileName:String, loaded:TextureAtlas -> Void, ?failed:String -> Void):Void
 ```
 
-- `LoadTextureAtlasAsync`: Loads an atlas: a texture packed with images and the file naming each image's rectangle, calling back once its file and texture have loaded. Reads TexturePacker's JSON (hash or array, a `.json` file) and the XML of Starling and Kenney's sheets (a `.xml` file). The texture is the file the atlas names, beside it. The reader is chosen as the program builds when the file's name is a constant, as `LoadTextureAsync`'s is.
+- `LoadTextureAtlasAsync`: Loads an atlas: a texture packed with images and the file naming each image's rectangle, calling back once its file and texture have loaded. Reads TexturePacker's JSON (hash or array, a `.json` file) and the XML of Starling and Kenney's sheets (a `.xml` file). The texture is the file the atlas names, beside it. The reader is chosen as the application builds when the file's name is a constant, as `LoadTextureAsync`'s is.
   - `fileName`: The atlas's file.
   - `loaded`: Called with the atlas.
   - `failed`: Optional. Called with the reason when refused; when omitted, it is logged.

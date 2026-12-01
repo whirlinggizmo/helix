@@ -7,7 +7,7 @@ It is what an engine layer draws with: helix-raylib (raylib's API) and a three.j
 | Package | What |
 |---|---|
 | `helix.render` | `Renderer`: textures, render targets, cube textures, meshes, models and fonts on the GPU, and the frame, recorded pass by pass and drawn at its end. `Batch2D` and `DrawList2D`: sprites, shapes and text in a camera's units or the viewport's pixels, batched into as few GPU draws as their order allows. `Batch3D` and `DrawList3D`: meshes and models with their `Material3D`s, instanced and skinned, and lines, points, triangles, billboards, sprites, shapes and text, through a camera or several `View3D`s at once. `GpuFont2D` and `TextLayout2D`: text measured, wrapped and aligned. Lights, `Environment3D`, `Fog3D`. |
-| `helix.render.effects` | `PostProcess`: a linear frame brought to the screen by the renderer's exposure and tone mapping, with bloom, grading, FXAA or a program's own pass between. |
+| `helix.render.effects` | `PostProcess`: a linear frame brought to the screen by the renderer's exposure and tone mapping, with bloom, grading, FXAA or an application's own pass between. |
 
 It depends on helix-services (images, fonts, models and shaders), helix-platform, helix-formats, helix-geometry, helix-math and
 helix-log.
@@ -20,8 +20,8 @@ helix-log.
 -D helix-product=<product>
 ```
 
-The two names are required. They say where the program's saves and cache are kept, so two programs keep apart, and natively
-they name the program to the system. Each is one directory's name. A build without them fails, saying so.
+The two names are required. They say where the application's saves and cache are kept, so two applications keep apart, and natively
+they name the application to the system. Each is one directory's name. A build without them fails, saying so.
 
 Until it is on haxelib, install it and the libraries it depends on from GitHub:
 
@@ -45,12 +45,12 @@ needs them. It stays on main with its examples, tests and checks. Every member o
    render targets and cube textures, `Batch2D` and `DrawList2D` (sprites, shapes, text, draw lists, culling), fonts and text layout,
    and `Batch3D`'s unlit work: views, the batch draws (lines, points, triangles, billboards, sprites, shapes and text in a plane),
    unlit meshes and models (tints, `MeshState3D`, instancing, skinning by a bone texture, polygon modes), `DrawList3D`, and the
-   compile macros for a program's own shaders.
+   compile macros for an application's own shaders.
 2. **Done:** lit materials and lights: `Lambert`, `Phong` and `MetallicRoughness` (with clearcoat, sheen, specular and ior) shaded by
    `DirectionalLight3D`, `PointLight3D`, `SpotLight3D` and `HemisphereLight` in three.js's units and formulas, each draw by the 8
    lights reaching its box most, and by the ambient light; normal, metallic-roughness, occlusion, emissive and light maps; flat
-   shading; `lighting.glsl` and `material.glsl` for a program's own lit shader; and a mesh drawn as points larger than a pixel. A
-   program giving no light links none of it (`Light3D` says what links it), and a lit material there is drawn black.
+   shading; `lighting.glsl` and `material.glsl` for an application's own lit shader; and a mesh drawn as points larger than a pixel. An
+   application giving no light links none of it (`Light3D` says what links it), and a lit material there is drawn black.
 3. Shadows.
 4. Environment maps and the background.
 5. Post-processing.
@@ -81,15 +81,15 @@ after something read it is copied on write.
 
 ## Shaders
 
-A program's own shader is helix-services' (`Shader`, `ShaderValues`), compiled while the program builds by the type that owns its
-vertex stage: `Batch2D.compileShader` and `compileShaderStages` for sprites, shapes and text, `Batch3D`'s for the batch draws,
+An application's own shader is helix-services' (`Shader`, `ShaderValues`), compiled while the application builds by the type that owns
+its vertex stage: `Batch2D.compileShader` and `compileShaderStages` for sprites, shapes and text, `Batch3D`'s for the batch draws,
 `Material3D`'s for meshes, `ScreenEffect`'s for a screen pass, and `Batch3D.makeShaderExpr` for a layer's own macro. Each type's doc
 comment lists the names it fills; a shader reads what it declares. The includes helix-render gives:
 
 | Include | What |
 |---|---|
 | `<helix/render/shaders/view.glsl>` | The `View` block: a view's matrices, its viewport, the target's kind, exposure, tone mapping and fog (`View3D`). |
-| `<helix/render/shaders/clip.glsl>` | The clip planes, `clipPlanes` and `clipPlaneCount` (`Batch3D.clipPlanes`), for a program's own stage that reads them; declared nowhere else. |
+| `<helix/render/shaders/clip.glsl>` | The clip planes, `clipPlanes` and `clipPlaneCount` (`Batch3D.clipPlanes`), for an application's own stage that reads them; declared nowhere else. |
 | `<helix/render/shaders/color.glsl>` | `decodeSrgb`, `encodeSrgb`, `applyToneMapping`, `applyFog`, `encodeColor`, `writeColor` (`View3D`). |
 | `<helix/render/shaders/batch.glsl>` | A batch draw's attributes, uniforms and outputs, and `placeBatchVertex` (`Batch3D`). |
 | `<helix/render/shaders/mesh.glsl>` | A mesh's attributes, the per-draw uniforms and outputs, and `placeVertex`: skinned and instanced (`Material3D`). |

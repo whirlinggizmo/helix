@@ -7,12 +7,12 @@ import helix.math.Vector3;
 /** Represents 3D drawing recorded once and replayed by a `Batch3D` as often as wanted (`Batch3D.drawList`), under a transform: a debug
 	grid, a path, gizmos, a group of props placed together.
 
-	A program records into it with `Batch3D`'s calls for meshes, models and the batch draws (lines, debug shapes, billboards, points,
-	triangles, shapes, sprites and text), named alike, in the list's own units; `makeEmpty` empties it to record again. A replay draws the calls in the order recorded, batched as
-	`Batch3D` batches them, with the batch's draw state, views, lights, environment and fog at the replay; the list holds no state of its own.
-	It holds references to the meshes, models, materials, textures, regions, fonts and layouts recorded in it and owns none: one disposed after it was
-	recorded makes a replay throw, and a material is drawn as it is at each replay. Arrays, boxes and matrices passed to it are copied. It may be
-	recorded at any time, outside a frame too.
+	An application records into it with `Batch3D`'s calls for meshes, models and the batch draws (lines, debug shapes, billboards,
+	points, triangles, shapes, sprites and text), named alike, in the list's own units; `makeEmpty` empties it to record again. A replay
+	draws the calls in the order recorded, batched as `Batch3D` batches them, with the batch's draw state, views, lights, environment and
+	fog at the replay; the list holds no state of its own. It holds references to the meshes, models, materials, textures, regions, fonts
+	and layouts recorded in it and owns none: one disposed after it was recorded makes a replay throw, and a material is drawn as it is
+	at each replay. Arrays, boxes and matrices passed to it are copied. It may be recorded at any time, outside a frame too.
 
 	```haxe
 	var guides = new DrawList3D();
@@ -223,7 +223,8 @@ class DrawList3D {
 		@param texCoords  Optional. The texture coordinates, u and v each; 0, 0 for every vertex when omitted.
 		@param colors  Optional. Each vertex's color, 0xAARRGGBB; white when omitted.
 		@param indices  Optional. Three a triangle, indexing the vertices; when omitted, the vertices are the triangles in order.
-		@param normals  Optional. Each vertex's normal, x, y and z, for a program's own shader; 0, 0, 1 for every vertex when omitted.
+		@param normals Optional. Each vertex's normal, x, y and z, for an application's own shader; 0, 0, 1 for every vertex when
+		omitted.
 		@param transform  Optional. What the positions and normals are moved by, in the list's units, copied; identity when omitted. */
 	public function drawTriangles(texture:Null<Texture2D>, positions:Array<Float>, ?texCoords:Array<Float>, ?colors:Array<Int>, ?indices:Array<Int>,
 			?normals:Array<Float>, ?transform:Matrix4):Void {

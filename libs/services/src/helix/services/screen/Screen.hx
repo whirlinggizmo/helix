@@ -9,14 +9,14 @@ import helix.services.saves.Saves;
 /** Provides the window as a game draws to it: a design size fitted to the window, fullscreen asked for with the windowed size and
 	place to go back to, whether the window was resized, and the window kept as it was between runs.
 
-	The program constructs one over its `IWindow` and `IEvents`, and calls `poll` once a frame. With no design size, the design is the
-	window's own logical size. With one, the design is centred in the window, and a game draws the visible area (`visibleX` to
+	The application constructs one over its `IWindow` and `IEvents`, and calls `poll` once a frame. With no design size, the design is
+	the window's own logical size. With one, the design is centred in the window, and a game draws the visible area (`visibleX` to
 	`visibleHeight`, design pixels) into the viewport (`viewportX` to `viewportHeight`, framebuffer pixels, for
 	`IGraphics.applyViewport`). The visible area is the design itself, or more around it where the fit grows it (`visibleX` and
 	`visibleY` negative), or less where `Cover` cuts its edges off. The game turns the mouse's or a finger's framebuffer position into
 	design pixels with `toDesignX` and `toDesignY`. A HUD lays out inside the safe area (`safeAreaX` to `safeAreaHeight`, design pixels),
-	clear of a phone's notch and bars. The sizes, scales and viewport follow the window's framebuffer as it is when read, so a page's canvas resized
-	between frames is seen before the next poll.
+	clear of a phone's notch and bars. The sizes, scales and viewport follow the window's framebuffer as it is when read, so a page's
+	canvas resized between frames is seen before the next poll.
 
 	```haxe
 	var screen = new Screen(window, events, {designWidth: 320, designHeight: 180, fit: Keep, integerScale: true});
@@ -37,7 +37,7 @@ class Screen implements IPollable {
 	// The requests for the windowed size and place, asked for on leaving fullscreen, that haven't answered yet: what the window has
 	// counts again once they have, whatever the window manager reported.
 	var restoring = 0;
-	// What keeps the window in the saves, set by `remember` and null until then, so a program that never remembers never links the saves;
+	// What keeps the window in the saves, set by `remember` and null until then, so an application that never remembers never links the saves;
 	// and which call of `remember` is current.
 	var keeping:Null<Bool->Void> = null;
 	var remembering = 0;

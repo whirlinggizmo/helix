@@ -575,7 +575,7 @@ class RGuiControls {
 	/** Draws a dropdown box, its active item with its items listed below it in edit mode. See `GuiComboBox` for stepping through the
 		items in place.
 
-		The program turns edit mode on and off with the result.
+		The application turns edit mode on and off with the result.
 
 		Lists the items above the box with `DROPDOWN_ROLL_UP`.
 
@@ -666,7 +666,7 @@ class RGuiControls {
 
 	/** Draws a text box that accepts typed text in edit mode.
 
-		The program turns edit mode on and off with the result.
+		The application turns edit mode on and off with the result.
 
 		In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while held:
 
@@ -919,7 +919,7 @@ class RGuiControls {
 
 	/** Draws a value box, a whole number centered. See `GuiValueBoxFloat` for editing a number with a fraction.
 
-		The program turns edit mode on and off with the result.
+		The application turns edit mode on and off with the result.
 
 		In edit mode, the box accepts typed digits and Backspace.
 
@@ -982,7 +982,7 @@ class RGuiControls {
 	/** Draws a value box for a number with a fraction, showing and editing the number's text and reading the value from it. See
 		`GuiValueBox` for editing a whole number.
 
-		The program keeps the text.
+		The application keeps the text.
 
 		In edit mode, the box accepts digits, '.', and a sign first.
 

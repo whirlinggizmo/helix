@@ -6,7 +6,7 @@
 
 *class* in [`libs/log/src/helix/log/Log.hx`](../src/helix/log/Log.hx), `import helix.log.Log;`
 
-Provides the log: messages for whoever is developing the program, each with how much it matters and, optionally, a tag saying what it's about.
+Provides the log: messages for whoever is developing the application, each with how much it matters and, optionally, a tag saying what it's about.
 
 A line says where it was written from, as trace does (`Game.hx:42: [physics] ball at 10, 4`). In the browser it goes to the console (console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines go to the standard output and warnings and errors to the standard error, colored by level unless the `NO_COLOR` environment variable is set.
 
@@ -46,10 +46,10 @@ static function uninstall():Void
 - `info`: Writes a message as Info: what happened, worth knowing.
   - `message`: The message: anything, written as a string.
   - `tag`: Optional. What it's about.
-- `warn`: Writes a message as Warning: something went wrong and the program carried on.
+- `warn`: Writes a message as Warning: something went wrong and the application carried on.
   - `message`: The message: anything, written as a string.
   - `tag`: Optional. What it's about.
-- `error`: Writes a message as Error: something failed that the program may not recover from.
+- `error`: Writes a message as Error: something failed that the application may not recover from.
   - `message`: The message: anything, written as a string.
   - `tag`: Optional. What it's about.
 - `write`: Writes a message at a level, when `isWritten` lets it through.
@@ -65,7 +65,7 @@ static function uninstall():Void
 - `setTagLevel`: Sets a tag's own level, in place of `Log.level` for its messages.
   - `tag`: The tag.
   - `level`: The least its messages must matter to be written: Off silences it, and null resets it to `Log.level`.
-- `listen`: Adds a listener that receives each line written, for an in-program console, an overlay or a test.
+- `listen`: Adds a listener that receives each line written, for an in-application console, an overlay or a test.
   - `listener`: Receives the line's level and the line as written.
 
   Adding the same listener again does nothing.
@@ -86,8 +86,8 @@ Specifies how much a log message matters.
 
 - `LogLevel.Debug`: Detail for finding a fault, written in debug builds and gone from a release build.
 - `LogLevel.Info`: What happened, worth knowing.
-- `LogLevel.Warning`: Something went wrong and the program carried on.
-- `LogLevel.Error`: Something failed that the program may not recover from.
+- `LogLevel.Warning`: Something went wrong and the application carried on.
+- `LogLevel.Error`: Something failed that the application may not recover from.
 - `LogLevel.Off`: As a level to let through: nothing.
 
 ```haxe

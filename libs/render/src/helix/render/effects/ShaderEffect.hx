@@ -2,7 +2,7 @@ package helix.render.effects;
 
 import helix.services.shaders.ShaderValues;
 
-/** Represents a screen effect of one pass through a program's own shader, drawn over the whole frame: a fragment stage reading
+/** Represents a screen effect of one pass through an application's own shader, drawn over the whole frame: a fragment stage reading
 	`sourceTexture`, `sourceSize` and `time` (filled by the chain), and its own values.
 
 	```haxe

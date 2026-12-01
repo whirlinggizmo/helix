@@ -188,8 +188,8 @@ class Models {
 		if (mesh != null && mesh.refs > 0)
 			mesh.refs++;
 
-	/** Releases one of a mesh's holders (the program's, or a model's), freeing its GPU buffers when it was the last: those it shares with
-		its file's other loads when it was the last mesh using them. A mesh already at 0 stays there.
+	/** Releases one of a mesh's holders (the application's, or a model's), freeing its GPU buffers when it was the last: those it shares
+		with its file's other loads when it was the last mesh using them. A mesh already at 0 stays there.
 
 		@param mesh  The mesh, or null for nothing. */
 	public static function releaseMesh(mesh:Null<Mesh>):Void {
@@ -246,8 +246,8 @@ class Models {
 		if (material != null && material.refs > 0)
 			material.refs++;
 
-	/** Releases one of a material's holders (the program's, or a model's): when it was the last, its maps let go of their textures and it
-		of its shader, as raylib's `UnloadMaterial` frees them, each freed when nothing else holds it. A material already at 0 stays there.
+	/** Releases one of a material's holders (the application's, or a model's): when it was the last, its maps let go of their textures and
+		it of its shader, as raylib's `UnloadMaterial` frees them, each freed when nothing else holds it. A material already at 0 stays there.
 
 		@param material  The material, or null for nothing. */
 	public static function releaseMaterial(material:Null<Material>):Void {
@@ -271,8 +271,8 @@ class Models {
 			texture.id = 0;
 	}
 
-	/** Lets go of the program's hold on a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it lets
-		go of one of the program's holds when there is one, else of the map's, and leaves the id while the texture lives, as the map still
+	/** Lets go of the application's hold on a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it lets
+		go of one of the application's holds when there is one, else of the map's, and leaves the id while the texture lives, as the map still
 		draws it.
 
 		@param texture  The texture. */
@@ -312,8 +312,8 @@ class Models {
 		if (!shader.spent)
 			dropShader(shader, false);
 
-	/** Lets go of the program's hold on a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the program's holds
-		when there is one, else the material's. Its id and program are cleared when it is the program's own record or the program is
+	/** Lets go of the application's hold on a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the application's
+		holds when there is one, else the material's. Its id and program are cleared when it is the application's own record or the program is
 		freed. The default shader stays.
 
 		@param shader  The shader. */
@@ -333,7 +333,7 @@ class Models {
 		}
 	}
 
-	// One hold on a shader's program let go of, the program's own when held, the program freed and the record cleared at 0.
+	// One hold on a shader's program let go of, the application's own when held, the program freed and the record cleared at 0.
 	static function dropShader(shader:Shader, held:Bool):Void {
 		var p = shader.program;
 		if (p == null || p == Runtime.frame.defaultProgram || p.refs <= 0)
@@ -580,8 +580,8 @@ class Models {
 		animated(model);
 	}
 
-	/** Fills in the bone matrices at rest of a model whose bones the program set, such as a model of a mesh, as a loaded model has them,
-		so the animation calls pose it. Nothing for a model that has them or has no bones.
+	/** Fills in the bone matrices at rest of a model whose bones the application set, such as a model of a mesh, as a loaded model has
+		them, so the animation calls pose it. Nothing for a model that has them or has no bones.
 
 		@param model  The model. */
 	public static function posable(model:Model):Void {

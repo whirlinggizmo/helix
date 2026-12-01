@@ -38,8 +38,8 @@ import helix.raylib.modules.RAudioAsync.*;
 @:allow(helix.raylib)
 class RModelsAsync {
 	#if !macro
-	// LoadModelAsync's call where its file's name isn't known as the program builds (Raylib.LoadModelAsync): the reader picked by its
-	// extension as it runs, so both readers are in the program. A format helix-raylib doesn't read is refused.
+	// LoadModelAsync's call where its file's name isn't known as the application builds (Raylib.LoadModelAsync): the reader picked by its
+	// extension as it runs, so both readers are in the application. A format helix-raylib doesn't read is refused.
 	static function loadModel(fileName:String, loaded:Model->Void, ?failed:String->Void):Void {
 		var path = keyOf(fileName), lower = path.toLowerCase();
 		var extension = lower.lastIndexOf(".") >= 0 ? lower.substr(lower.lastIndexOf(".")) : "";
@@ -169,7 +169,7 @@ class RModelsAsync {
 
 		Asynchronously loaded animations are invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the animations, as many as the file has; their count is its length.
 		@param failed  Optional. Receives why they couldn't be loaded; when omitted, it is logged. */
 	static function LoadModelAnimationsAsync(fileName:String, loaded:Array<ModelAnimation>->Void, ?failed:String->Void):Void {
@@ -194,7 +194,7 @@ class RModelsAsync {
 
 	/** Asynchronously loads an .mtl file's materials with the textures they name, replacing raylib's `LoadMaterials`. See `LoadModelAsync` for loading an OBJ file with the materials its `mtllib` names.
 
-		The program holds each material until `UnloadMaterial`.
+		The application holds each material until `UnloadMaterial`.
 
 		Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 
@@ -214,7 +214,7 @@ class RModelsAsync {
 
 		Asynchronously loaded materials are invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it: an .mtl file.
+		@param fileName  The file, as the application names it: an .mtl file.
 		@param loaded  Receives the materials, in the file's order; their count is its length.
 		@param failed  Optional. Receives why they couldn't be loaded (the file isn't an .mtl file, can't be found or can't be read); when
 			omitted, it is logged. */

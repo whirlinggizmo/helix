@@ -1,13 +1,13 @@
 # helix-tweens
 
-Tweens for games: pure Haxe, built on [helix-math](../math/README.md). A program steps its tweens with the seconds since the last
+Tweens for games: pure Haxe, built on [helix-math](../math/README.md). An application steps its tweens with the seconds since the last
 frame. Stepping allocates nothing natively and makes no object in a page.
 
 - `FloatTween`, `Vector2Tween`, `Vector3Tween`, `Vector4Tween`, `QuaternionTween`, `ColorTween`: a number, a vector, a rotation or a
   color moved from a start to an end along an easing curve. The vectors and the rotation are written in place.
 - `Vector2CurveTween`, `Vector3CurveTween`: a point moved along a `Curve` by distance, or along a part of it, with its heading.
 - `append` and `appendDelay` on each of those: the value moves on to another end, or waits, as one tween with one `value`.
-- `EasedTween`: the easing curve alone, for a program that mixes values of its own.
+- `EasedTween`: the easing curve alone, for an application that mixes values of its own.
 - `Tween`: what every tween has: a delay, repeats and the wait before each, yoyo, a speed, pausing, playing backwards, seeking, and
   callbacks at the start, each step, each repeat and the end.
 - `TweenSequence`: tweens placed one after another, together, or each at a time of its own, with waits and calls between. A sequence
@@ -15,7 +15,7 @@ frame. Stepping allocates nothing natively and makes no object in a page.
 - `Tweens`: a set of tweens stepped together, each leaving the set when it is done.
 
 The easing curves are `helix.math.Ease`'s: the thirty of `Interpolate` (`Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce`), a
-straight line, and a function of the program's own through `Ease.of`.
+straight line, and a function of the application's own through `Ease.of`.
 
 ```haxe
 import helix.math.Ease;

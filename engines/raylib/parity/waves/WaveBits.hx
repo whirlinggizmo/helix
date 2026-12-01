@@ -4,7 +4,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.Runtime;
 
 // helix-raylib's waves, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py: each file read through LoadWaveFromMemoryAsync
-// with its type a constant (its reader chosen as the program builds), the last through a type known only as it runs. The files are
+// with its type a constant (its reader chosen as the application builds), the last through a type known only as it runs. The files are
 // compiled in (the manifest's resources), so the page needs no server. Natively the platform's decoder answers on its worker, in a
 // page through the browser's promises, so each wave is waited for across turns of the event loop.
 @:access(helix.raylib.internal.Runtime)

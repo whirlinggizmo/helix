@@ -39,8 +39,8 @@ import helix.raylib.modules.RGuiSkins;
 
 	A control draws its state's patch: `STATE_FOCUSED` with the pointer over it, `STATE_PRESSED` held down (and a toggle on),
 	`STATE_DISABLED` between `GuiDisable` and `GuiEnable` or under `GuiSetState(STATE_DISABLED)`. A control's text and icon are placed
-	in its bounds as raygui places them, then moved by its `GUI_SKIN_BASE` skin's text offset for its state. A program that sets no skin
-	links none of this. */
+	in its bounds as raygui places them, then moved by its `GUI_SKIN_BASE` skin's text offset for its state. An application that sets no
+	skin links none of this. */
 class GuiSkins {
 	/** A control's box: its border and background. Every control has one. */
 	public static inline final GUI_SKIN_BASE = 0;

@@ -72,7 +72,7 @@ class Callbacks {
 				worldFunctions.remove(key);
 	}
 
-	/** Box2D's log when the program set none: the process's error output natively, the console in a page. */
+	/** Box2D's log when the application set none: the process's error output natively, the console in a page. */
 	public static function print(message:String):Void {
 		#if sys
 		Sys.stderr().writeString(message);

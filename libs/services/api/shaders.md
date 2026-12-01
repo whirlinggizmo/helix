@@ -128,7 +128,7 @@ function findSharedBlock(blockName:String):Null<ShaderBlockValues>
 
 Represents a compiled shader: the program `IGraphics.createShader` builds, and what it declares, found by name.
 
-A shader is compiled while the program builds, never while it runs: `compile` from GLSL files, `compileText` from GLSL text known then, `ShaderVariants.compile` for a set of variants, `makeExpr` for a library's macro. With `ShaderOptions.file`, `Shaders.watch` replaces it in place each time its file changes, so one shader, never null, serves a release build and a development build alike. It holds no GPU resource and no values: `ShaderPrograms` builds it on the GPU, and `ShaderValues` hold what it reads, the defaults included, as values the program makes (`ShaderValues.base`).
+A shader is compiled while the application builds, never while it runs: `compile` from GLSL files, `compileText` from GLSL text known then, `ShaderVariants.compile` for a set of variants, `makeExpr` for a library's macro. With `ShaderOptions.file`, `Shaders.watch` replaces it in place each time its file changes, so one shader, never null, serves a release build and a development build alike. It holds no GPU resource and no values: `ShaderPrograms` builds it on the GPU, and `ShaderValues` hold what it reads, the defaults included, as values the application makes (`ShaderValues.base`).
 
 **Stages.** Both stages are written in one of two forms, told apart by the `#version` line:
 
@@ -139,11 +139,11 @@ A shader is compiled while the program builds, never while it runs: `compile` fr
 
 **Types.** Blocks hold `float`, `vecN`, `matN`, `int`, `ivecN`, `uint`, `uvecN`, `bool` and `bvecN` members together, structs, and arrays of any of them. Each struct field is a uniform found by its path (`material.roughness`); a field of an array of structs is one uniform whose elements are the array's (`lights.color`). An array inside an array of structs, a `double`, and a sampler array (`sampler2D maps[4]`) are refused, naming them.
 
-**Placement**, where nothing declares it. Blocks and textures are numbered apart: blocks 0 to 3 in each stage (platform proposal 10, as SDL_GPU binds four a stage; a block both stages read uses a slot in each), textures 0 to 11, as every adapter binds them; one past them is refused. Named blocks without a binding get the lowest free block bindings in the order declared, then `helix_uniforms`, then the shared blocks gathered from loose uniforms (`ShaderSharedBlock.uniforms`). Textures without a binding get the lowest free texture bindings, in the order declared. Attributes without a location get the lowest free locations in the order declared, a matrix a location a column. A block both stages declare alike is one block at one binding, read by both. Since everything is found by name, and a pipeline names the uniform it flips by its place (`ShaderPipelineState.flipUniform`, platform proposal 9), no rule of placement is the program's to keep: `findUniformPlace` says where a uniform is, and a library with a rule of its own passes a `check`.
+**Placement**, where nothing declares it. Blocks and textures are numbered apart: blocks 0 to 3 in each stage (platform proposal 10, as SDL_GPU binds four a stage; a block both stages read uses a slot in each), textures 0 to 11, as every adapter binds them; one past them is refused. Named blocks without a binding get the lowest free block bindings in the order declared, then `helix_uniforms`, then the shared blocks gathered from loose uniforms (`ShaderSharedBlock.uniforms`). Textures without a binding get the lowest free texture bindings, in the order declared. Attributes without a location get the lowest free locations in the order declared, a matrix a location a column. A block both stages declare alike is one block at one binding, read by both. Since everything is found by name, and a pipeline names the uniform it flips by its place (`ShaderPipelineState.flipUniform`, platform proposal 9), no rule of placement is the application's to keep: `findUniformPlace` says where a uniform is, and a library with a rule of its own passes a `check`.
 
 **Includes and defines.** A quoted `#include` resolves beside the including file, then in `ShaderOptions.includeDirectories`; one in angle brackets in the texts `ShaderOptions.includes` names, then in each of the build's class paths (`#include <helix/draw/color.glsl>`). No stage declares the include extension: the compiler enables it. Defines are passed to the compiler, so a line in an error is the file's; each stage also has `HELIX_VERTEX` or `HELIX_FRAGMENT`.
 
-**Macros and the program's own types.** The service's types that hold macros import nothing with a build macro, so they type in the macro context. A program's own class holding a macro, or calling one at its class level, that also names a platform enum built by a macro (`Sampling`'s `Filter`) puts that use under `#if !macro`, or keeps the macro in a class of its own, as `ShaderValueClasses` is.
+**Macros and the application's own types.** The service's types that hold macros import nothing with a build macro, so they type in the macro context. An application's own class holding a macro, or calling one at its class level, that also names a platform enum built by a macro (`Sampling`'s `Filter`) puts that use under `#if !macro`, or keeps the macro in a class of its own, as `ShaderValueClasses` is.
 
 **Strict, where GL is lenient.** A write of the wrong kind throws, where GL ignores a `glUniform` of the wrong type; a layer matching GL (helix-raylib's `SetShaderValue`) checks the handle's `type` itself and skips.
 
@@ -196,15 +196,15 @@ function withNames(names:Map<String, String>):Shader
   - `source`: The program, with its blocks' members and its attributes' types.
   - `filePath`: Optional. The asset path of its file.
 
-  The macros put a call to it in the program, and `Shaders.load` makes one for each file it loads.
-- `compile`: Compiles a vertex and a fragment stage while the program builds, and returns the shader as a value in the program.
+  The macros put a call to it in the application, and `Shaders.load` makes one for each file it loads.
+- `compile`: Compiles a vertex and a fragment stage while the application builds, and returns the shader as a value in the application.
   - `vertex`: The vertex stage's file, relative to the file holding the call.
   - `fragment`: The fragment stage's file, relative to the file holding the call.
   - `options`: Optional. Defines, includes, shared blocks, a check, and a file: a constant object, at the call or a class's static constant (`LitShader.OPTIONS`), so options many calls share live in one place.
   - returns: The shader.
 
   A browser build carries GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. Both stages are required: a layer whose users may leave one out (raylib's `LoadShader(null, "x.fs")`) supplies its own default, through `makeExpr`.
-- `compileText`: Compiles a vertex and a fragment stage from GLSL text known while the program builds, and returns the shader as a value in the program.
+- `compileText`: Compiles a vertex and a fragment stage from GLSL text known while the application builds, and returns the shader as a value in the application.
   - `vertex`: The vertex stage's GLSL.
   - `fragment`: The fragment stage's GLSL.
   - `options`: Optional. Defines, includes, shared blocks, a check, and a file.
@@ -217,7 +217,7 @@ function withNames(names:Map<String, String>):Shader
 - `samplers`: Gets every sampled texture's handle, in slot order.
 - `reloadCount`: Gets the number of times a change of its file has replaced it in place (`Shaders.watch`): 0 until then.
   After a replacement, `source` and the reflection are the new file's, and every handle and values made for it follows on its own. What was built on the GPU from it is its holder's to build again (`ShaderPrograms` does). A shader `withNames` made from it is replaced with it. A replacement happens at `Shaders.prepareFrame`, never mid-frame. Code that acts on one adds a `reloadListeners` function rather than watching this count.
-- `reloadListeners`: Gets the functions called after each replacement in place, once the reflection, every handle and every values made for it have followed, in the order added: a program adds and removes its own (`reloadListeners.push(f)`, `reloadListeners.remove(f)`). Each receives the shader. A rejected replacement (`reloadError`) calls none.
+- `reloadListeners`: Gets the functions called after each replacement in place, once the reflection, every handle and every values made for it have followed, in the order added: an application adds and removes its own (`reloadListeners.push(f)`, `reloadListeners.remove(f)`). Each receives the shader. A rejected replacement (`reloadError`) calls none.
 - `reloadError`: Gets why the last replacement wasn't applied, or null when it was: a file that doesn't read or holds another kind of shader or other features (`Shaders`), or a replaced program the GPU refused (`ShaderPrograms`). The shader, and what was built from it, stay as they were, and this says so where a holder can see it as well as in the log.
 - `filePath`: Gets the asset path of its file (`ShaderOptions.file`), which `Shaders.watch` watches, or null when it was compiled without one. It is set whatever the build, whether or not the build wrote the file.
 - `hasUniform`: Returns whether the shader declares a uniform.
@@ -275,7 +275,7 @@ function withNames(names:Map<String, String>):Shader
   - returns: The buffer's layout: its stride, the sum of the attributes' sizes, and an attribute a column.
   - throws `String`: A name the shader doesn't declare, or an integer attribute (`ivec4`), which the platform can't feed yet.
 
-  It suits a buffer a program fills for this shader (a sprite batch's, a variant's own). A mesh whose records are laid out already, drawn by any shader, is a `ShaderVertexLayout` (`ShaderVertexLayout.fromAttributes` packs one the same way for any shader). Each attribute holds its type's floats (`ShaderValueType.componentCount` times `columnCount`), and a matrix a `VertexAttribute` a column at consecutive slots, as `PipelineDesc.buffers` accepts them.
+  It suits a buffer an application fills for this shader (a sprite batch's, a variant's own). A mesh whose records are laid out already, drawn by any shader, is a `ShaderVertexLayout` (`ShaderVertexLayout.fromAttributes` packs one the same way for any shader). Each attribute holds its type's floats (`ShaderValueType.componentCount` times `columnCount`), and a matrix a `VertexAttribute` a column at consecutive slots, as `PipelineDesc.buffers` accepts them.
 
   ```haxe
   var layout = shader.computeVertexBuffer(["position", "normal", "texCoord"]);   // 32-byte records
@@ -359,7 +359,7 @@ Represents how `Shader.makeExpr` and `ShaderVariants.makeExpr` compile, for a li
 - `includes:Null<Map<String, String>>`: Texts an angle-bracket `#include` includes by name, before the build's class paths are looked in. Optional; none by default.
 - `includeDirectories:Null<Array<String>>`: Directories a quoted `#include` looks in after the including file's own. Optional; none by default.
 - `file:Null<String>`: The asset path of the file, as `ShaderOptions.file`. Optional; no file by default.
-- `everyTarget:Null<Bool>`: Whether the program is compiled for every target, whatever the build's: GLSL ES, GLSL 410 and SDL_GPU's stages, for a file one page and one native program both load. Optional; false by default, the build's target's alone.
+- `everyTarget:Null<Bool>`: Whether the program is compiled for every target, whatever the build's: GLSL ES, GLSL 410 and SDL_GPU's stages, for a file one page and one native application both load. Optional; false by default, the build's target's alone.
 - `defines:Null<Array<String>>`: Names defined in both stages, each `NAME` (defined as 1) or `NAME=VALUE`, besides each stage's `HELIX_VERTEX` or `HELIX_FRAGMENT`. Optional; none by default.
 - `clipScale:Null<Bool>`: Whether the compiler wraps the vertex stage with a clip scale, as `ShaderOptions.clipScale`. Optional; false by default.
 - `check:Null<Shader -> Null<String>>`: The library's rules, run on the compiled shader: returns why it breaks them, which stops the build, or null. Optional.
@@ -421,7 +421,7 @@ file: "shaders/lit.shader"});
 - `file:Null<String>`: The asset path of a file holding the compiled shader (`shaders/lit.shader`), which `Shaders.watch` watches, so the shader is replaced in place when the file changes. Optional; no file by default.
 - `defines:Null<Array<String>>`: Names defined in both stages, each `NAME` (defined as 1) or `NAME=VALUE`. Optional; none by default. Each stage also has its own: `HELIX_VERTEX` in the vertex stage, `HELIX_FRAGMENT` in the fragment stage, so a file both include tells them apart.
 - `clipScale:Null<Bool>`: Whether the compiler wraps the vertex stage so a draw into a render target is turned the right way up whatever the shader writes: it declares a loose `vec4 helix_clipScale` and multiplies `gl_Position` by it, component by component, after the stage's own `main`. Optional; false by default. A pipeline flips it with `flip: ClipScale, flipUniform: "helix_clipScale"` (`ShaderPipelineState.CLIP_SCALE`): a layer whose users write their own vertex stages (helix-raylib) needs no named matrix.
-- `check:Null<String>`: A static function `Shader->Null<String>`, by its dotted path (`helix.draw.ShaderRules.check`), run on the compiled shader while the program builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check by default.
+- `check:Null<String>`: A static function `Shader->Null<String>`, by its dotted path (`helix.draw.ShaderRules.check`), run on the compiled shader while the application builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check by default.
 
 ## ShaderPipeline
 
@@ -509,7 +509,7 @@ Provides shaders built on the GPU: a program for each shader, a pipeline for eac
 
 `getPipeline` returns a `ShaderPipeline`, the same object for the same shader, state and layout (the state told apart by its values, the layout by its values too, so a layout made again with the same buffers, placements and constants finds the same pipeline), which a renderer holds and draws through by its `handle`. The layout is resolved for each shader by name or slot (`ShaderVertexLayout.computeBuffers`), with what no buffer feeds read as its constant; the state's `flipUniform` is found in each shader (`Shader.findUniformPlace`). Both are done once, and again after a replacement; nothing is made per draw.
 
-**Nothing is built inside a pass**, and that is enforced. A frame runs from `prepareFrame`, which the program, or the renderer it draws through, calls before the frame's first pass (before `IGraphics.beginTargetPass`, `beginShadowPass` or `beginFrame`), to `finishFrame`, after its last. `prepareFrame` rebuilds what a replaced shader made stale; until it does, draws use the old pipeline. Between the two, a `getPipeline`, `getProgram` or `prepare` that would build throws, naming the pipeline, while `findPipeline` and a `getPipeline` of one already built never build. First builds happen at setup, or while a level loads, through `prepare` and `prepareVariants`.
+**Nothing is built inside a pass**, and that is enforced. A frame runs from `prepareFrame`, which the application, or the renderer it draws through, calls before the frame's first pass (before `IGraphics.beginTargetPass`, `beginShadowPass` or `beginFrame`), to `finishFrame`, after its last. `prepareFrame` rebuilds what a replaced shader made stale; until it does, draws use the old pipeline. Between the two, a `getPipeline`, `getProgram` or `prepare` that would build throws, naming the pipeline, while `findPipeline` and a `getPipeline` of one already built never build. First builds happen at setup, or while a level loads, through `prepare` and `prepareVariants`.
 
 ```haxe
 var programs = new ShaderPrograms(graphics);
@@ -579,11 +579,11 @@ function dispose():Void
 
 Represents a texture a shader samples, found once by name, which `writeTexture` and `shareTexture` accept.
 
-`getSampler` and `findSampler` (`IShaderHandles`) return it. The same name returns the same handle each time, updated in place when its shader is reloaded, and it works on values of any shader, resolved there once by name. A sampler array (`uniform sampler2D maps[4]`) is refused while the program builds: every adapter binds one texture a slot.
+`getSampler` and `findSampler` (`IShaderHandles`) return it. The same name returns the same handle each time, updated in place when its shader is reloaded, and it works on values of any shader, resolved there once by name. A sampler array (`uniform sampler2D maps[4]`) is refused while the application builds: every adapter binds one texture a slot.
 
 A sampler with no texture reads the platform's clear texture of its kind (`IGraphics.draw`): 0 in every channel for 2D, cube, array and data textures, and for a shadow map one cleared to the farthest depth, so a comparison reads lit (1). A render target sampled in a later pass reads the right way up on every adapter (stored top row first, texture coordinates from 0 at the top).
 
-A texture handle is an `Int`, so the values can't tell its kind: one of another kind than `kind` is the program's mistake, which `IGraphics.draw` refuses.
+A texture handle is an `Int`, so the values can't tell its kind: one of another kind than `kind` is the application's mistake, which `IGraphics.draw` refuses.
 
 ```haxe
 final name:String
@@ -783,7 +783,7 @@ Provides writing uniform values by handle, which `ShaderValues`, `ShaderBlockVal
 
 Each `write` method accepts a `ShaderUniform`, found once (`getUniform`), and writes the value at its std140 offset at once, so nothing is looked up or converted when it draws. Every name here starts with `write`, so a typed class's generated `setX` members (`ShaderValueClasses`) never meet one, whatever a uniform is called.
 
-A value of the wrong kind for the uniform's type (a float for a `mat4`, an element past its end) throws, naming the uniform: it is the program's mistake. A handle the values' shader doesn't declare now (`ShaderUniform.declared` false, in a variant without it or after a reload removed it) is kept and written once the shader declares it.
+A value of the wrong kind for the uniform's type (a float for a `mat4`, an element past its end) throws, naming the uniform: it is the application's mistake. A handle the values' shader doesn't declare now (`ShaderUniform.declared` false, in a variant without it or after a reload removed it) is kept and written once the shader declares it.
 
 Colors: `writeColor` writes 0xAARRGGBB's channels as stored, each over 255, so 0 to 1 and still sRGB-encoded, as raylib and a 2D tint want; `writeLinearColor` decodes red, green and blue from sRGB to linear light first (alpha as stored), as three.js's color management does with a hex color. A color without alpha (0xRRGGBB) is written with `writeRgb` or `writeLinearRgb`, the latter with a scale (a light's color times its intensity); `writeColor` would read its top byte as alpha 0. A color above 1 otherwise is written with `writeVector3` or `writeVector`.
 
@@ -943,7 +943,7 @@ graphics.draw(pipeline.handle, [vertices], null, indices, 0, 6, 0, 1, values.tex
 
 **Layers.** A values made over a base reads, for each uniform and texture it hasn't written and each block and texture it hasn't shared, the base's as they are now. A block it hasn't written into is the base's own bytes, shared by reference, so nothing is copied. Its first write into one of the base's blocks creates its own copy of that block (copy on write), which receives the base's later changes to the block's other uniforms at its next read, once a change, never per draw. A base may itself have a base.
 
-The layers a program makes: a scene's defaults; each material over them, its values written once; and a draw's own values over the material, its per-draw uniforms (a model's matrix, its bones) written each draw. A material-wide write then never reaches what a draw wrote, and a renderer keeps one draw values per shader, its `base` set to each draw's material, so nothing is allocated per draw:
+The layers an application makes: a scene's defaults; each material over them, its values written once; and a draw's own values over the material, its per-draw uniforms (a model's matrix, its bones) written each draw. A material-wide write then never reaches what a draw wrote, and a renderer keeps one draw values per shader, its `base` set to each draw's material, so nothing is allocated per draw:
 
 ```haxe
 var defaults = new ShaderValues(lit);
@@ -1039,7 +1039,7 @@ Represents how a set of variants compiles: `ShaderOptions`, and which combinatio
 - `defines:Null<Array<String>>`: Names defined in both stages, each `NAME` (defined as 1) or `NAME=VALUE`. Optional; none by default. Each stage also has its own: `HELIX_VERTEX` in the vertex stage, `HELIX_FRAGMENT` in the fragment stage, so a file both include tells them apart.
 - `combinations:Null<Array<Array<String>>>`: The combinations to compile, each a list of features (`[]` for none on). Optional; omitted, every combination of the features is compiled, at most 8 features (256 variants), and a larger set must list its combinations.
 - `clipScale:Null<Bool>`: Whether the compiler wraps the vertex stage so a draw into a render target is turned the right way up whatever the shader writes: it declares a loose `vec4 helix_clipScale` and multiplies `gl_Position` by it, component by component, after the stage's own `main`. Optional; false by default. A pipeline flips it with `flip: ClipScale, flipUniform: "helix_clipScale"` (`ShaderPipelineState.CLIP_SCALE`): a layer whose users write their own vertex stages (helix-raylib) needs no named matrix.
-- `check:Null<String>`: A static function `Shader->Null<String>`, by its dotted path (`helix.draw.ShaderRules.check`), run on the compiled shader while the program builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check by default.
+- `check:Null<String>`: A static function `Shader->Null<String>`, by its dotted path (`helix.draw.ShaderRules.check`), run on the compiled shader while the application builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check by default.
 
 ## ShaderVariantValues
 
@@ -1118,13 +1118,13 @@ function deleteValues():Void
 
 *class* in [`libs/services/src/helix/services/shaders/ShaderVariants.hx`](../src/helix/services/shaders/ShaderVariants.hx), `import helix.services.shaders.ShaderVariants;`, implements `IShaderHandles`
 
-Represents one shader compiled once for each combination of features while the program builds, and found by its features.
+Represents one shader compiled once for each combination of features while the application builds, and found by its features.
 
 A feature is a define a variant has on or off (`USE_MAP`, `SKINNED`): a name alone, defined as 1 when on. A value that differs between variants is a feature's business in the GLSL (`#ifdef MANY_LIGHTS`), so no two spellings of one feature exist. A feature's own uniforms are loose uniforms under its `#ifdef`, in either form of stage (`Shader`). The combinations are fixed by the build: `getShader` throws for one not compiled, naming it; `findShader` returns null.
 
 A shared block (`ShaderOptions.shared`) is laid out alike in every variant that declares it, which the build checks, refusing a feature that changes it: one `ShaderBlockValues` serves every variant.
 
-Each variant is a shader of its own, carried whole in the program, its size the size of its dialects: every combination of n features is 2^n of them, compiled when `ShaderVariantOptions.combinations` is omitted, at most 8 features. A library keeps them few by compiling only the combinations it draws with, and by making what doesn't change a stage's inputs a uniform.
+Each variant is a shader of its own, carried whole in the application, its size the size of its dialects: every combination of n features is 2^n of them, compiled when `ShaderVariantOptions.combinations` is omitted, at most 8 features. A library keeps them few by compiling only the combinations it draws with, and by making what doesn't change a stage's inputs a uniform.
 
 ```haxe
 var lit = ShaderVariants.compile("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], {combinations: [[], ["SKINNED"], ["INSTANCED"]]});
@@ -1173,7 +1173,7 @@ function findSampler(name:String):Null<ShaderSampler>
   - `shaders`: The shaders, by the same index.
   - `filePath`: Optional. The asset path of their file.
   - throws `String`: Arrays of different lengths, or one combination listed twice.
-- `compile`: Compiles a vertex and a fragment stage once for each combination of features while the program builds, and returns the variants as a value in the program.
+- `compile`: Compiles a vertex and a fragment stage once for each combination of features while the application builds, and returns the variants as a value in the application.
   - `vertex`: The vertex stage's file, relative to the file holding the call.
   - `fragment`: The fragment stage's file, relative to the file holding the call.
   - `features`: The features, each a name, bit i of a `ShaderFeatures` the i-th: a constant array at the call or a class's static constant, as the options.
@@ -1181,7 +1181,7 @@ function findSampler(name:String):Null<ShaderSampler>
   - returns: The variants.
 
   Each variant compiles as `Shader.compile` does, with its features defined and the options' defines.
-- `compileText`: Compiles stages from GLSL text known while the program builds once for each combination of features, and returns the variants.
+- `compileText`: Compiles stages from GLSL text known while the application builds once for each combination of features, and returns the variants.
   - `vertex`: The vertex stage's GLSL.
   - `fragment`: The fragment stage's GLSL.
   - `features`: The features, each a name.
@@ -1299,7 +1299,7 @@ function computeBuffers(shader:Shader):Array<VertexBuffer>
 - `new`: Creates a layout.
   - `buffers`: Each buffer's stride in bytes, whether it steps per instance (false when omitted), and its placements.
   - `constants`: Optional. What attributes no buffer feeds read; none by default.
-- `fromAttributes`: Returns a one-buffer layout packing some attributes as floats in the order provided, as `Shader.computeVertexBuffer` packs them, for a buffer a program fills (a sprite batch's): from a shader, or from a set, whose variants share the attributes' types.
+- `fromAttributes`: Returns a one-buffer layout packing some attributes as floats in the order provided, as `Shader.computeVertexBuffer` packs them, for a buffer an application fills (a sprite batch's): from a shader, or from a set, whose variants share the attributes' types.
   - `source`: The shader or variants declaring the attributes.
   - `names`: The attributes, in their order in a record.
   - `instanced`: Optional. Whether the buffer steps once an instance; defaults to false.
@@ -1330,15 +1330,15 @@ Represents where an attribute is in a vertex buffer's records, at a byte offset:
 
 Provides shaders replaced in place when their files change, and shaders that are only files, through the assets.
 
-A shader compiled into the program with `ShaderOptions.file` is watched (`watch`): each time the assets are told its file changed (`Assets.notifyChanged`), the new file replaces it in place. Nothing is compiled while the program runs: the build compiled the file. A program that is only provided shaders as files (a mod's) loads them (`load`) and they are watched alike.
+A shader compiled into the application with `ShaderOptions.file` is watched (`watch`): each time the assets are told its file changed (`Assets.notifyChanged`), the new file replaces it in place. Nothing is compiled while the application runs: the build compiled the file. An application that is only provided shaders as files (a mod's) loads them (`load`) and they are watched alike.
 
 A replacement changes the shader's `source` and reflection and moves its `reloadCount`. Its handles and every `ShaderValues` made for it follow on their own. What was built on the GPU from it is its holder's: comparing `reloadCount` with the count it built at, the holder disposes its program (and the pipelines made with it, which `IGraphics.disposeShader` disposes) and builds again, as `ShaderPrograms` does. A file that no longer reads, or holds a shader of another kind (one shader where variants were, or other features), leaves the shader as it was: its `reloadError` says why, and the log says so with the path.
 
-**Who wires it.** Nothing watches files on its own. The program wires its hot reloader to the assets, one line in a page's development build with hotreload-hx: `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Nothing is polled beyond the assets' adapters (the HTTP client and file systems the program already polls each frame): this has no `poll`.
+**Who wires it.** Nothing watches files on its own. The application wires its hot reloader to the assets, one line in a page's development build with hotreload-hx: `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Nothing is polled beyond the assets' adapters (the HTTP client and file systems the application already polls each frame): this has no `poll`.
 
-**A release build** needs no conditional. hotreload-hx's `Reloader` does nothing outside a hot JS build (`-D hotreload`), on any target, so the line above compiles in a release build and links only that empty class; a program not using hotreload-hx exports a plain function the page's own development script calls with the changed paths. A release build writes no file and tells the assets of nothing, so a watch waits and costs nothing.
+**A release build** needs no conditional. hotreload-hx's `Reloader` does nothing outside a hot JS build (`-D hotreload`), on any target, so the line above compiles in a release build and links only that empty class; an application not using hotreload-hx exports a plain function the page's own development script calls with the changed paths. A release build writes no file and tells the assets of nothing, so a watch waits and costs nothing.
 
-**When a replacement happens.** A changed file is read when the assets bring it, and held: it replaces its shader at the next `prepareFrame`, which the program, or the renderer it draws through, calls at the frame's start, before `ShaderPrograms.prepareFrame` and before any values are written for the frame. So nothing changes in the middle of a frame: values repack, handles move and pipelines are rebuilt at the same boundary. Then the shader's reload listeners (`Shader.reloadListeners`) are called; nothing need poll `reloadCount`. helix-draw and helix-raylib call both `prepareFrame`s inside their own frames.
+**When a replacement happens.** A changed file is read when the assets bring it, and held: it replaces its shader at the next `prepareFrame`, which the application, or the renderer it draws through, calls at the frame's start, before `ShaderPrograms.prepareFrame` and before any values are written for the frame. So nothing changes in the middle of a frame: values repack, handles move and pipelines are rebuilt at the same boundary. Then the shader's reload listeners (`Shader.reloadListeners`) are called; nothing need poll `reloadCount`. helix-draw and helix-raylib call both `prepareFrame`s inside their own frames.
 
 ```haxe
 var shaders = new Shaders(assets);

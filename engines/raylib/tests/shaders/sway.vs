@@ -1,6 +1,6 @@
 #version 330
-// A program's own vertex stage swaying its vertices by a uniform (ShadowsTests): the shadow pass draws through its shadow variant, given
-// the uniform as the draw is.
+// An application's own vertex stage swaying its vertices by a uniform (ShadowsTests): the shadow pass draws through its shadow variant,
+// given the uniform as the draw is.
 #include <helix/raylib/shaders/vertex.glsl>
 uniform float sway;
 void main() {

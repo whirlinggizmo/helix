@@ -17,7 +17,7 @@ import helix.services.shaders.ShaderUniform;
 	its own vertex stage writing depth alone), the batch through its program's. Every lit draw after it reads the maps, written into its
 	program once a pass (`receive`).
 
-	Linked only by a program calling `EnableLightShadows` or `BeginShadowMode`. */
+	Linked only by an application calling `EnableLightShadows` or `BeginShadowMode`. */
 @:noCompletion
 @:access(helix.raylib.extras.Light)
 @:access(helix.raylib.Material)

@@ -10,12 +10,12 @@ To use the libraries:
 - **Haxe 4.3.7.** Enough for the browser, and for writing shaders. The platform's shader compiler fetches glslang and SPIRV-Cross into
   the user's cache the first time.
 - **Natively:** hxcpp 4.3.2 (`dependencies.json`'s pin), the C/C++ compiler it drives, and SDL3. `tools/sdl3.py` finds or makes the
-  pinned release into `build/deps` for this repository. A program elsewhere names the library with `HELIX_SDL3_LIBRARY`.
+  pinned release into `build/deps` for this repository. An application elsewhere names the library with `HELIX_SDL3_LIBRARY`.
   - **Linux:** GCC or clang. SDL loads X11/Xrandr/Xi/Xcursor and GL for the window and graphics, and ALSA or PulseAudio for audio.
     `tools/sdl3.py` uses the system's SDL3, or builds the pinned release with CMake.
   - **Windows:** Visual Studio's C++ build tools (MSVC). `tools/sdl3.py` unpacks the official release, and its DLL goes beside each
-    program.
-  - **macOS:** Xcode's command line tools. `tools/sdl3.py` copies the official release's framework, which goes beside each program.
+    application.
+  - **macOS:** Xcode's command line tools. `tools/sdl3.py` copies the official release's framework, which goes beside each application.
 
 To develop them, also:
 
@@ -70,12 +70,12 @@ A check reports what ran, on which target. Nothing is called faster or smaller u
 
 ## Windows, sound and the machine
 
-- A check runs headless by default: a native program on a private display (`tools/private_display.py`), a page in headless Chromium,
-  never on the desktop, as a new window takes the keyboard focus. Every tool that runs programs takes the same options: `--native` or
+- A check runs headless by default: a native application on a private display (`tools/private_display.py`), a page in headless Chromium,
+  never on the desktop, as a new window takes the keyboard focus. Every tool that runs applications takes the same options: `--native` or
   `--page` for one kind (both by default), and `--headed` for the real display, for timing or watching (`--headless`, the default, says
   so).
 - `SDL_AUDIO_DRIVER=dummy` keeps native checks silent. The browser checks run Chromium with `--mute-audio`.
-- A native program that may open a URL runs without `DBUS_SESSION_BUS_ADDRESS`, or it opens the desktop's browser.
+- A native application that may open a URL runs without `DBUS_SESSION_BUS_ADDRESS`, or it opens the desktop's browser.
 - Each checkout's builds take its own `build/.lock`. A tool that takes the lock itself (`tools/gen_speed.py`) is never run under
   it.
 - A timing run needs a quiet machine: no other builds, a load average under 2, and the reference contender in the same run as the
@@ -88,10 +88,10 @@ An example builds from the hxml files beside it, each into a directory of its ow
 - `build-web.hxml` builds a page, `web/app.js`, which draws with WebGL2.
 - `build-native.hxml` builds `native/Main`, which draws with GL through sokol_gfx.
 - `build-native-gpu.hxml` builds `native-gpu/Main`, which draws with SDL_GPU. SDL picks SDL_GPU's graphics API (Vulkan, Direct3D 12
-  or Metal) as the program starts. Not every example has this file.
+  or Metal) as the application starts. Not every example has this file.
 
-A program draws with SDL_GPU by constructing `Sdl3GpuGraphicsAdapter`. The platform's examples construct it under `-D sdl_gpu`, and
-helix-raylib does the same for a program built with that define.
+An application draws with SDL_GPU by constructing `Sdl3GpuGraphicsAdapter`. The platform's examples construct it under `-D sdl_gpu`, and
+helix-raylib does the same for an application built with that define.
 
 ## Tools
 
@@ -103,24 +103,24 @@ helix-raylib does the same for a program built with that define.
   reflection, and its includes from the compiler's include mechanism, never from matching the GLSL's text. A library naming its own
   blocks for every shader shares them where the compiled shader declares them (`ShaderSharedBlock.whereDeclared`).
 - **Tools are named for what they are:** a runnable tool is verb_noun, words apart by underscores (`check_types.py`,
-  `gen_sizes.py`). A `check_` tool reads source, docs or the compiler's output and reports, running no program it builds; a `test_`
-  tool builds programs and runs them, and passes or fails on what they did; both exit non-zero on a failure. A `gen_` tool makes
+  `gen_sizes.py`). A `check_` tool reads source, docs or the compiler's output and reports, running no application it builds; a `test_`
+  tool builds applications and runs them, and passes or fails on what they did; both exit non-zero on a failure. A `gen_` tool makes
   files (committed ones), and the rest do what they say. The verbs are `check`, `test`, `gen`, `build`, `format`, `capture`, `watch` and
   `run`, and `tools/check_tools.py` refuses another in `tools/`. Every tool
   answers `--help` with its usage from its docstring (a Node tool's leading comment), does nothing else then, and refuses an argument
   it doesn't take (`tools/cli.py`). A module the tools import says so when it is run, and is named for what it holds, a plain noun that
   can't read as a verb (`sdl3.py`, `pins.py`). Front doors keep their noun (`helix.py`). This table names every tool, and
   `tools/check_tools.py` checks all of it.
-- **A tool that runs programs takes the same two choices** (`cli.runs`): what runs, `--native` or `--page` (each alone, both by
+- **A tool that runs applications takes the same two choices** (`cli.runs`): what runs, `--native` or `--page` (each alone, both by
   default), and where, `--headless` (the default: a private display, headless Chromium) or `--headed` (this machine's display), so CI
   and unattended runs need neither. A Node tool opening a page takes `--headed` and `--headless`. `test_raylib_parity.py` is the exception:
   its runs are compared against raylib's C off screen. A headed run keeps the screen on while it runs (`tools/screen_power.py`): on
   Linux X's blanking and power management off, XFCE's power manager in presentation mode and GNOME's idle delay 0, each put back after
   it; on Windows the process's request to keep the display on; on macOS caffeinate. A locked session refuses it, as a blanked monitor
   has no vertical blank to pace frames by and a browser throttles a page it can't show.
-- **What a program runs is Haxe,** on a library's class path under `helix.<library>.tools` (`helix.platform.tools.ShaderCompiler`), run
-  in the compiler or its interpreter, so a program needs no Python, and nothing of the tools is compiled into a program. A library's
-  examples build from hxml files beside them. Python and Node are the repository's own checks, never in a user's path.
+- **What an application runs is Haxe,** on a library's class path under `helix.<library>.tools` (`helix.platform.tools.ShaderCompiler`),
+  run in the compiler or its interpreter, so an application needs no Python, and nothing of the tools is compiled into an application. A
+  library's examples build from hxml files beside them. Python and Node are the repository's own checks, never in a user's path.
 
 | Tool | What it does |
 |---|---|
@@ -139,9 +139,9 @@ helix-raylib does the same for a program built with that define.
 | `tools/gen_jolt.py` | helix-jolt's files made from Jolt Physics: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/jolt/files.xml`), and `wasm/jolt.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_box2d.py` | helix-box2d's files made from Box2D: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/box2d/files.xml`), the calls between Haxe and Box2D made from Box2D's `api/box2d_api.json` (`internal/hb.c`, `hb.h`, `Hb.hx`, `Calls.hx`, `Init.hx`, `Dispatch.hx`), and `wasm/box2d.wasm` built by Emscripten (`--check`: the sources, the list and the calls are current) |
 | `tools/gen_sizes.py` | Each library's and engine's web size ladder (`<directory>/tests/sizes`) against `docs/sizes.json` (`--write` remakes it and `docs/benchmarks.md`'s web sizes, `--check`), and with `--check` what each rung links against what its `@:adds` declares |
-| `tools/gen_speed.py` | helix-raylib's speed and size against raylib C, Godot, three.js (in a page and in Electron), Lime and helix-legacy on the same programs (`tools/speed/contenders`), when asked, never in CI: the contenders whose rows are stale, or `--all`; `--write` remakes `docs/speed.json`, `docs/benchmarks.md`'s speed tables and its charts, once the machine is quiet and the control steady |
+| `tools/gen_speed.py` | helix-raylib's speed and size against raylib C, Godot, three.js (in a page and in Electron), Lime and helix-legacy on the same applications (`tools/speed/contenders`), when asked, never in CI: the contenders whose rows are stale, or `--all`; `--write` remakes `docs/speed.json`, `docs/benchmarks.md`'s speed tables and its charts, once the machine is quiet and the control steady |
 | `tools/gen_raylib.py` | helix-raylib's `Raylib.hx`, `Raymath.hx`, `Rlgl.hx` and the `extras` modules: forwards to each function of its sections (`engines/raylib/src/helix/raylib/modules`, read through `haxe -xml`), by section (`--check`) |
-| `tools/speed/run_page.cjs` | One page run in Chromium on the GPU (headless, or `--headed`), or in Electron (`--electron`), ANGLE over Vulkan or GL, printing the program's JSON line and the files fetched (run by `gen_speed.py`) |
+| `tools/speed/run_page.cjs` | One page run in Chromium on the GPU (headless, or `--headed`), or in Electron (`--electron`), ANGLE over Vulkan or GL, printing the application's JSON line and the files fetched (run by `gen_speed.py`) |
 | `tools/watch_job.py` | A background job's status every ten minutes, with the Eastern time, and a line when it ends, stalls or runs past its deadline (`--exit-on-trouble` exits then) |
 | `tools/screen_power.py` | Keeps the screen on while a headed run uses it, on Linux, Windows and macOS, its settings put back after (a module) |
 | `tools/native_build.py` | hxcpp's environment for the adapters' C, and the platform's C-only tests built with CMake (a module) |

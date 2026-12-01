@@ -11,33 +11,33 @@ compatibility flags or shims.
 
 ## Platform and services are constructed
 
-Platform and services offer classes a program makes: adapters, services, caches, timers. Nothing in them is a static that builds a
-service when first touched, installs itself into a loop, or is bundled with everything else, so a program carries only what it
-constructs, and `-dce full` drops the rest. A thing a program makes for itself is an ordinary class with instances; what several of
+Platform and services offer classes an application makes: adapters, services, caches, timers. Nothing in them is a static that builds a
+service when first touched, installs itself into a loop, or is bundled with everything else, so an application carries only what it
+constructs, and `-dce full` drops the rest. A thing an application makes for itself is an ordinary class with instances; what several of
 them share is passed in, not reached for.
 
 The layers above (the runner, an engine wearing a known API) may own the loop, and build a feature when its API is first touched where
 the API they match requires it. A game on them carries what it uses (DECISIONS 15).
 
-## A program links only what it names
+## An application links only what it names
 
-What a program carries is what `-dce full` can't prove unused, so a library is written for the compiler to see what each program uses
-(DECISIONS 30):
+What an application carries is what `-dce full` can't prove unused, so a library is written for the compiler to see what each application
+uses (DECISIONS 30):
 
-- **A library chooses an implementation from what the program wrote,** never from a string, an extension or an enum value the program
-  passes as it runs. Readers, decoders, codecs, cache policies and sources are classes the program constructs and passes in, or
-  functions it calls by name: `Models.loadGltf`, not a load that reads the extension and so carries every reader.
+- **A library chooses an implementation from what the application wrote,** never from a string, an extension or an enum value the
+  application passes as it runs. Readers, decoders, codecs, cache policies and sources are classes the application constructs and passes
+  in, or functions it calls by name: `Models.loadGltf`, not a load that reads the extension and so carries every reader.
 - **An optional collaborator is reached only from the call that asks for it.** Code that always runs (a poll, a frame's end) holds a
   hook that call installs, never a typed field it tests for null: a typed field links its class, and the class all it reaches.
   helix-raylib's frame keeps `Frame.ended`, which `Runtime.screenshots` adds to; its poll calls `Runtime.dropping`, which
-  `DroppedFiles` sets in its `__init__` when the program names `IsFileDropped` or `LoadDroppedFiles` (from the program's start, as
-  raylib reads every drop).
-- **Nothing inspects a value's type as the program runs** (`Type`, `ValueType`, `haxe.rtti`, `js.Boot.getClass`) outside tools and
-  macros, and nothing in a library is marked `@:keep`, which links it into every program that types it. Where an API takes a value
+  `DroppedFiles` sets in its `__init__` when the application names `IsFileDropped` or `LoadDroppedFiles` (from the application's start,
+  as raylib reads every drop).
+- **Nothing inspects a value's type as the application runs** (`Type`, `ValueType`, `haxe.rtti`, `js.Boot.getClass`) outside tools and
+  macros, and nothing in a library is marked `@:keep`, which links it into every application that types it. Where an API takes a value
   of no type (parsed JSON, raylib's `void *` and varargs), `Std.isOfType` tests it against the few kinds it can be.
-- **A layer wearing an API that chooses as the program runs narrows the choice as the program builds.** raylib's `LoadModel` reads
-  the file's extension; helix-raylib's `LoadModelAsync` is a macro that, given a constant name, calls that extension's reader alone
-  (DECISIONS 29), and chooses as the program runs only for a name it can't know.
+- **A layer wearing an API that chooses as the application runs narrows the choice as the application builds.** raylib's `LoadModel`
+  reads the file's extension; helix-raylib's `LoadModelAsync` is a macro that, given a constant name, calls that extension's reader alone
+  (DECISIONS 29), and chooses as the application runs only for a name it can't know.
 
 `tools/gen_sizes.py --check` holds the size ladders to it: each rung's `Main` declares in `@:adds` the library packages, modules
 or classes it adds (helix-math's, helix-geometry's, helix-render's and helix-services' assets by class, never a whole package, so a class
@@ -124,7 +124,7 @@ dropped.
   (`system`, `events`, `ServerSource`'s `http`).
 - **A directory is a directory,** as Haxe's standard library names it (`FileSystem.readDirectory`, `Path.directory`) and as programming
   APIs generally do: in names, doc comments and docs, never "folder" (the desktop's word) or "dir" (an abbreviation):
-  `getProgramDirectory`, `assetDirectory`. Only a third party's own name keeps its word.
+  `getApplicationDirectory`, `assetDirectory`. Only a third party's own name keeps its word.
 - **2D and 3D are named apart:** a type of one kind ends in its kind, whether or not the other kind has a counterpart yet (`Aabb2D`
   and `Aabb3D`, and as much `Mesh3D`, `Camera2D`), so no one guesses which kind a name means, and a counterpart arriving later renames
   nothing. That holds for a type that belongs to one of a kind, and for a family named by a file of one kind. A name whose word already
@@ -223,8 +223,8 @@ Code is written to be read, by people and agents, not packed.
       server for it and logs a 404 in the browser's console before `failed` answers", not "a file nobody saved yet is asked of the
       server, which logs a 404". A remark about the member itself is a fragment as the summary is, the member its implied subject and
       no pronoun ("Refused in a page.", "Written through `SaveFileTextAsync`."), as .NET's are; "it" names something else in the
-      sentence, never the member. What a member reads from the program's data is listed, not described around.
-    - What is true of the program's own files (an asset's bone names, where a model is authored) is the program's spec's, not the
+      sentence, never the member. What a member reads from the application's data is listed, not described around.
+    - What is true of the application's own files (an asset's bone names, where a model is authored) is the application's spec's, not the
       API's. A comment that needs a second screen is two members' or a README's.
     - **Every thing is named.** In a sentence with two or more things, each is named, never "it": "A physical gamepad plugged into
       the virtual gamepad's slot replaces the virtual gamepad." A part of the member is "the knob", not "its knob".
@@ -238,6 +238,14 @@ Code is written to be read, by people and agents, not packed.
       result (not "gives"), a value is "read" or "used" from somewhere (not "taken"), and a step "lasts" or "needs" a frame (not
       "takes"). This holds in `//` comments, messages and test names too, but for raylib's own log text. `tools/check_docs.py`
       checks it.
+    - **Application, never program.** What a developer builds on helix is an "application". "Program" is only a GPU program, a
+      shader program, which is a program and keeps the word. This applies to prose, messages and identifiers alike
+      (`getApplicationDirectory`).
+    - **Not-negation, never no-negation.** A negative sentence negates its verb: "doesn't emit anything", not "emits nothing";
+      "doesn't allocate", not "allocates nothing"; "isn't called", not "nothing calls it".
+    - **Latinate verbs, not Germanic ones.** A sentence uses the precise verb for what a call or a tool does, not a general
+      Germanic verb used as if the API were a person: "creates" (not "makes"), "requests" (not "asks for"), "retains" (not
+      "keeps"), "discards" (not "throws away"), "contains" (not "holds"). The rule on give and take above is one case of it.
     - **One word for one thing, the API's own.** `blockedBounds` is "the blocked bounds" throughout, never also a box, a rectangle
       or an area. A side effect says what changes ("The zone follows changes to this rectangle's fields"), not a "so" clause.
 
@@ -282,9 +290,9 @@ Code is written to be read, by people and agents, not packed.
   to an existing doc rewrites the sentence it qualifies ("A free finger (`EnableVirtualGamepad`) down counts as the left button"). Every name a
   doc gives is in the reference, or follows its owner (raylib's `LoadOBJ`, MTL's `Kd`). `gen_apidoc` fails on one that isn't.
 - **Each library's reference is what its own users write against, and nothing else.** A developer or an agent given only the
-  reference and a hello world should be able to build any program, and not be put off by machinery. Haxe has no internal, so what
+  reference and a hello world should be able to build any application, and not be put off by machinery. Haxe has no internal, so what
   another package of a library must reach is public, and the library's own is marked:
-  - helix-platform's users are programs and engines built on it: they construct its adapters and call its interfaces
+  - helix-platform's users are applications and engines built on it: they construct its adapters and call its interfaces
     (`WebGl2GraphicsAdapter`, `IGraphics`, `IFileSystem`), so those and the types they take are shown, and only its C bridges
     (`internal/`) and shared helpers (`adapters/shared/`) are marked; `tools/check_adapters.py` holds both.
   - **A type a library's users never make, name, set or get back** carries `@:noCompletion`: out of the language server's completion
@@ -303,10 +311,10 @@ Code is written to be read, by people and agents, not packed.
 
 ## Examples
 
-- An example shows one thing with its library alone, on both targets, from hxml files beside it. Work that a program would otherwise
+- An example shows one thing with its library alone, on both targets, from hxml files beside it. Work that an application would otherwise
   repeat belongs in a library; an example that has to do it by hand says so in its comment.
 - Every helix-raylib extra has an example under `engines/raylib/examples/extras/<extra>`, checked natively and in a page.
-- Every program's build names it: `-D helix-company=helix -D helix-product=<library>-<example>`, so no two share their saves.
-- An example declares each adapter with its interface's type, named for what the program uses it for: `var httpClient:IHttp = new
+- Every application's build names it: `-D helix-company=helix -D helix-product=<library>-<example>`, so no two share their saves.
+- An example declares each adapter with its interface's type, named for what the application uses it for: `var httpClient:IHttp = new
   HaxeHttpAdapter();`, `var shipped:IFileSystem = new NativeFileSystemAdapter({...})`, so a reader sees the adapter, the interface and
   its use on one line.

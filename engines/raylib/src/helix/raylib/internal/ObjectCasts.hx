@@ -7,7 +7,7 @@ import haxe.macro.TypeTools;
 import haxe.macro.TypedExprTools;
 #end
 
-/** Refuses a `cast` from an object to a class or an abstract in the program's own code, on every target: `cast {button:
+/** Refuses a `cast` from an object to a class or an abstract in the application's own code, on every target: `cast {button:
 	GAMEPAD_BUTTON_MIDDLE_RIGHT}` where a `VirtualButtonOptions` is expected, or `cast {r: 230, g: 41, b: 55, a: 255}` where a `Color` is.
 	An unchecked cast converts nothing. A page reads the object's fields by name, so a class's worked there, and natively the object is
 	read as the class and crashes. An abstract over a value, as `Color` is over `Int`, reads the object as that value on every target.
@@ -17,20 +17,20 @@ class ObjectCasts {
 	#if macro
 	static var done = false;
 
-	/** Looks at the program's code once it is typed. */
+	/** Looks at the application's code once it is typed. */
 	public static function register():Void {
 		Context.onAfterTyping(types -> {
 			if (done)
 				return;
 			done = true;
-			for (e in ProgramCode.bodies(types))
+			for (e in ApplicationCode.bodies(types))
 				walk(e);
 		});
 	}
 
 	static function walk(e:TypedExpr):Void {
 		switch e.expr {
-			case TCast(inner, null) if (ProgramCode.own(e.pos) && TypeTools.follow(inner.t).match(TAnonymous(_))):
+			case TCast(inner, null) if (ApplicationCode.own(e.pos) && TypeTools.follow(inner.t).match(TAnonymous(_))):
 				var instead = refused(TypeTools.follow(e.t));
 				if (instead != null)
 					Context.reportError('cast: Unsupported from an object to ${instead.name}. ${instead.write}', e.pos);

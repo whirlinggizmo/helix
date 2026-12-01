@@ -5,8 +5,8 @@ import helix.math.Color;
 /** Represents a light that a `Batch3D` lights its lit materials with: a `DirectionalLight3D`, a `PointLight3D`, a `SpotLight3D` or a
 	`HemisphereLight`.
 
-	A program makes its lights and puts them in `Batch3D.lights`; each `begin` reads them as they are then. Its color is 0xAARRGGBB, its
-	alpha ignored, decoded from sRGB and multiplied by its intensity into the light's radiance, which the shaders work in.
+	An application makes its lights and puts them in `Batch3D.lights`; each `begin` reads them as they are then. Its color is 0xAARRGGBB,
+	its alpha ignored, decoded from sRGB and multiplied by its intensity into the light's radiance, which the shaders work in.
 
 	**Intensity** is in three.js's units, so a three.js layer passes its lights' through: a directional or hemisphere light's is the
 	light falling on a surface facing it; a point or spot light's is that light at 1 world unit, falling off with the square of the
@@ -17,8 +17,9 @@ import helix.math.Color;
 	the first 4 casting in `lights`. A hemisphere light casts none.
 
 	**What links the lighting.** Making a light, setting an ambient light (`Environment3D.setAmbient`), writing a lit
-	`Material3D.shading`, an emissive color or a light map, or compiling a shader that reads the lighting links the lit shaders. A
-	program that does none of them links none of it, and a lit material there is drawn as no light leaves it: black, its alpha kept. */
+	`Material3D.shading`, an emissive color or a light map, or compiling a shader that reads the lighting links the lit shaders. An
+	application that does none of them links none of it, and a lit material there is drawn as no light leaves it: black, its alpha
+	kept. */
 abstract class Light3D {
 	/** Gets or sets its color: white until set. */
 	public var color:Int = 0xffffffff;
@@ -37,7 +38,7 @@ abstract class Light3D {
 		BatchLighting.install();
 	}
 
-	// Setting it links the shadow work, so a program casting none carries none of it.
+	// Setting it links the shadow work, so an application casting none carries none of it.
 	function set_castsShadow(value:Bool):Bool {
 		if (value)
 			BatchShadows.install();

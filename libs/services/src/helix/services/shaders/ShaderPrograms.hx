@@ -11,7 +11,7 @@ import helix.platform.IGraphics;
 	by name or slot (`ShaderVertexLayout.computeBuffers`), with what no buffer feeds read as its constant; the state's `flipUniform` is
 	found in each shader (`Shader.findUniformPlace`). Both are done once, and again after a replacement; nothing is made per draw.
 
-	**Nothing is built inside a pass**, and that is enforced. A frame runs from `prepareFrame`, which the program, or the renderer it
+	**Nothing is built inside a pass**, and that is enforced. A frame runs from `prepareFrame`, which the application, or the renderer it
 	draws through, calls before the frame's first pass (before `IGraphics.beginTargetPass`, `beginShadowPass` or `beginFrame`), to
 	`finishFrame`, after its last. `prepareFrame` rebuilds what a replaced shader made stale; until it does, draws use the old pipeline.
 	Between the two, a `getPipeline`, `getProgram` or `prepare` that would build throws, naming the pipeline, while `findPipeline` and a
@@ -185,8 +185,8 @@ class ShaderPrograms {
 		disposing.resize(0);
 	}
 
-	// What prepareFrame rebuilds with, installed by the first replacement of any shader (Shader.replace), so a program that never replaces
-	// one links none of it (docs/CONVENTIONS.md, "A program links only what it names").
+	// What prepareFrame rebuilds with, installed by the first replacement of any shader (Shader.replace), so an application that never replaces
+	// one links none of it (docs/CONVENTIONS.md, "An application links only what it names").
 	@:allow(helix.services.shaders)
 	static var rebuilding:Null<ShaderPrograms->Void> = null;
 

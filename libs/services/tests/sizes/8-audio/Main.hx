@@ -21,7 +21,7 @@ import helix.services.input.Keyboard;
 import helix.services.saves.Saves;
 import helix.services.time.Time;
 
-/** A program on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform.adapters.audio.webaudio", "helix.platform.adapters.audiodecoder.webaudio", "helix.services.audio")
 class Main {
 	static var window:DomWindowAdapter;

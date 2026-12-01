@@ -8,7 +8,7 @@
 
 Provides what a game needs from the device that raylib 5.5 has no call for, helix-raylib's own: the safe area around a notch, what the device is, whether the window can close or go fullscreen, the screen's orientation, and the device's tilt. Imported apart: `import helix.raylib.extras.Device.*;`. The example `engines/raylib/examples/extras/device` uses it.
 
-Each answers on every target. Where a target has no such thing the answer says so (no tilt natively, the whole window as the safe area on a desktop) rather than the call failing to compile. Each `...Async` call answers at a later poll, never during the call. A program that calls none of them links none of them.
+Each answers on every target. Where a target has no such thing the answer says so (no tilt natively, the whole window as the safe area on a desktop) rather than the call failing to compile. Each `...Async` call answers at a later poll, never during the call. An application that calls none of them links none of them.
 
 ```haxe
 static inline var ORIENTATION_ANY:Int
@@ -33,11 +33,11 @@ static function IsPlatformWeb():Bool
 - `TILT_STATUS_ON`: The tilt is read.
 - `TILT_STATUS_REFUSED`: Permission was refused.
 - `TILT_STATUS_UNAVAILABLE`: The device reports no readings: there is no sensor, or none answered.
-- `TILT_STATUS_NEEDS_HTTPS`: The program isn't served securely, and the system reports no readings.
-- `IsPlatformWeb`: Returns whether the program is built for a browser page rather than natively. See `GetPlatformOS` for naming the operating system.
+- `TILT_STATUS_NEEDS_HTTPS`: The application isn't served securely, and the system reports no readings.
+- `IsPlatformWeb`: Returns whether the application is built for a browser page rather than natively. See `GetPlatformOS` for naming the operating system.
   - returns: True in a page.
 
-  It is known as the program builds, so the code for the other target drops out of the build, as `#if js` does.
+  It is known as the application builds, so the code for the other target drops out of the build, as `#if js` does.
 
 ### device: the safe area, the device, the window's abilities, orientation and tilt
 
@@ -70,7 +70,7 @@ static function CalibrateTilt():Void
   A HUD and buttons go inside it.
 
   Where nothing covers the window, as on a desktop, it is the whole window.
-- `GetPlatformOS`: Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the program is built for a page.
+- `GetPlatformOS`: Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the application is built for a page.
   - returns: The system's name.
 
   The names are "windows", "macos", "linux", "android", "ios" and "chromeos".
@@ -106,12 +106,12 @@ static function CalibrateTilt():Void
   - `done`: Optional. Called once the screen is held, or once it is refused, at a later poll.
   - `failed`: Optional. Receives why it was refused; when omitted, it is logged.
 
-  Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so a program asks once `IsWindowFullscreen()` is true.
+  Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so an application asks once `IsWindowFullscreen()` is true.
 
   Where the lock is refused, a game shows "turn your device" when the shape is wrong (`GetScreenWidth() < GetScreenHeight()`).
 
   A value that isn't an `ORIENTATION_` value is refused.
-- `GetScreenOrientation`: Returns how the screen is held for the program, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
+- `GetScreenOrientation`: Returns how the screen is held for the application, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
   - returns: `ORIENTATION_ANY`, `ORIENTATION_LANDSCAPE` or `ORIENTATION_PORTRAIT`.
 
   The screen is let go as the window leaves fullscreen.

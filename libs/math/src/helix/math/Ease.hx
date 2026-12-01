@@ -1,7 +1,7 @@
 package helix.math;
 
 /** Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one
-	(`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of a program's own
+	(`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of an application's own
 	function.
 
 	```haxe
@@ -103,7 +103,7 @@ abstract Ease(EaseCurve) {
 	/** Gets the curve slow at both ends, bouncing to rest: `Interpolate.easeInOutBounce`. */
 	public static final inOutBounce:Ease = new Ease(new InOutBounce());
 
-	/** Returns a curve of a program's own function.
+	/** Returns a curve of an application's own function.
 
 		On hxcpp each `at` of the returned curve allocates, as hxcpp boxes a number passed to a function value. The curves named here
 		allocate nothing.
@@ -134,7 +134,7 @@ private class EaseCurve {
 		return t;
 }
 
-/** Represents a program's own function as a curve. */
+/** Represents an application's own function as a curve. */
 private class FunctionEase extends EaseCurve {
 	final curve:Float->Float;
 

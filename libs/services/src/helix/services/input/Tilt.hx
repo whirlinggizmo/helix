@@ -7,7 +7,7 @@ import helix.platform.TiltStatus;
 
 /** Provides the device's tilt, from level and turned with the screen, for a game steered by tilting a phone or a tablet.
 
-	The program constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need
+	The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need
 	permission, asked at the next tap, so a game asks before the tap that starts play. Level is measured once the
 	device is held steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
 

@@ -5,8 +5,8 @@ import haxe.macro.Expr;
 
 using StringTools;
 
-/** Chooses an image file's reader as the program builds (`LoadImageAsync`, `LoadImageFromMemoryAsync`, `LoadTextureAsync`,
-	`LoadFontAsync`, `LoadImageAnimAsync` and `LoadImageAnimFromMemoryAsync`), so a program that names no GIF file carries no GIF
+/** Chooses an image file's reader as the application builds (`LoadImageAsync`, `LoadImageFromMemoryAsync`, `LoadTextureAsync`,
+	`LoadFontAsync`, `LoadImageAnimAsync` and `LoadImageAnimFromMemoryAsync`), so an application that names no GIF file carries no GIF
 	reader. */
 @:noCompletion
 class ImageMacro {
@@ -78,22 +78,22 @@ class ImageMacro {
 			[fileType, fileData, dataSize, frames, loaded, orNull(failed)]);
 	}
 
-	// The call to one of a section's readers [choosing as the program runs, GIF, any other]: when the file's name is known as the program
-	// builds (ShaderMacro.known), the GIF reader alone for a .gif file (in any case) and the other alone for any other; otherwise the one
-	// choosing by the extension as the program runs, which brings both.
+	// The call to one of a section's readers [choosing as the application runs, GIF, any other]: when the file's name is known as the
+	// application builds (ShaderMacro.known), the GIF reader alone for a .gif file (in any case) and the other alone for any other;
+	// otherwise the one choosing by the extension as the application runs, which brings both.
 	static function byName(section:String, fileName:Expr, readers:Array<String>, args:Array<Expr>):Expr {
 		var name = ShaderMacro.known(fileName);
 		return call(section, name == null ? readers[0] : name.toLowerCase().endsWith(".gif") ? readers[1] : readers[2], args);
 	}
 
-	// As byName, by a type known as the program builds: ".gif" and ".GIF", raylib's two spellings, read as GIF.
+	// As byName, by a type known as the application builds: ".gif" and ".GIF", raylib's two spellings, read as GIF.
 	static function byType(section:String, fileType:Expr, readers:Array<String>, args:Array<Expr>):Expr {
 		var type = ShaderMacro.known(fileType);
 		return call(section, type == null ? readers[0] : type == ".gif" || type == ".GIF" ? readers[1] : readers[2], args);
 	}
 
 	static function call(section:String, reader:String, args:Array<Expr>):Expr {
-		// Placed at the program's call, so a page's source map names the program's line.
+		// Placed at the application's call, so a page's source map names the application's line.
 		return Wait.placed(macro @:privateAccess $p{["helix", "raylib", "modules", section, reader]}($a{args}));
 	}
 

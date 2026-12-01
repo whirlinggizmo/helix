@@ -2,7 +2,7 @@
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** A program on helix-jolt alone, constructing only what it uses. */
+/** An application on helix-jolt alone, constructing only what it uses. */
 @:adds("helix.jolt.Body", "helix.jolt.ConstraintSettings", "helix.jolt.HingeConstraint", "helix.jolt.HingeConstraintSettings", "helix.jolt.TwoBodyConstraint",
 	"helix.jolt.TwoBodyConstraintSettings")
 class Main {

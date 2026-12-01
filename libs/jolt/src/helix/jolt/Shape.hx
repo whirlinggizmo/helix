@@ -6,7 +6,7 @@ import helix.jolt.internal.Io;
 /** Represents a shape, which bodies share: made directly (`BoxShape`, `SphereShape`) or by a settings object's `Create`.
 
 	A shape is counted by what holds it. A body made from a shape holds it, and the shape is freed when the last body holding it is
-	destroyed. A shape kept to make bodies later is held by the program with `AddRef`, and let go with `Release`. `Jolt.destroy` frees every shape, held or not,
+	destroyed. A shape kept to make bodies later is held by the application with `AddRef`, and let go with `Release`. `Jolt.destroy` frees every shape, held or not,
 	and a shape no body ever held. */
 class Shape {
 	@:allow(helix.jolt) var handle = -1;
@@ -114,14 +114,14 @@ class Shape {
 		return properties;
 	}
 
-	/** Returns the number a program keeps with the shape.
+	/** Returns the number an application keeps with the shape.
 
 		@return  The number. */
 	public function GetUserData():Int {
 		return Hj.shapeGetUserData(handle);
 	}
 
-	/** Sets the number a program keeps with the shape.
+	/** Sets the number an application keeps with the shape.
 
 		@param inUserData  The number. */
 	public function SetUserData(inUserData:Int):Void {

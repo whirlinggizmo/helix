@@ -30,7 +30,7 @@ class RLighting {
 		var light = CreateLight(LIGHT_POINT, new Vector3(-2, 1, -2), new Vector3(0, 0, 0), YELLOW, shader);
 		```
 
-		@return  The shader, the program's until `UnloadShader`. */
+		@return  The shader, the application's until `UnloadShader`. */
 	static function LoadLightingShader():Shader {
 		var shader = @:privateAccess RModels.makeShader(Defaults.litShader());
 		// Its skinned twin, drawn for a mesh UpdateModelAnimation posed (Skinning).
@@ -74,7 +74,7 @@ class RLighting {
 			SHADER_UNIFORM_VEC3);
 		```
 
-		@return  The shader, the program's until `UnloadShader`. */
+		@return  The shader, the application's until `UnloadShader`. */
 	static function LoadPbrShader():Shader {
 		var p = new helix.raylib.internal.LitProgram(helix.raylib.internal.Runtime.graphics, Defaults.pbrShader());
 		var shader = @:privateAccess new Shader(p.handle, RModels.locations(p), p);

@@ -27,10 +27,10 @@ typedef PixelCase = {
 
 /** Checks helix-render's stages 1 to 3 on the GPU: each case draws a frame through the renderer and its batches into a render target, reads it
 	back with `IGraphics.readPixels`, and checks its pixels against what the API says they are: 2D colors and a tint multiplied as stored,
-	alpha blending as stored, shapes from a white texel, text placed by its ascent, a distance-field font's edge sharp, a program's fragment stage reading `customData`, a
+	alpha blending as stored, shapes from a white texel, text placed by its ascent, a distance-field font's edge sharp, an application's fragment stage reading `customData`, a
 	target copied on write, a clear recorded in order, a viewport and a scissor; in 3D, an unlit mesh multiplied as stored and one tone
 	mapped (Neutral), instanced copies tinted, a mesh skinned by its bone texture, points of a pixel and large ones, a wide line, a
-	triangle's edges, two views, and a program's material shader; lit materials (Lambert, Phong, MetallicRoughness, emissive) under
+	triangle's edges, two views, and an application's material shader; lit materials (Lambert, Phong, MetallicRoughness, emissive) under
 	each light kind and an ambient light, their colors computed from three.js's formulas, and a mesh drawn as large points, instanced
 	too; shadows of a directional, a spot and a point light, two cascades, a receiver and a caster turned off and a cut-out caster; and a render target's own sample count, a target with depth drawn
 	with one sample and one without depth multisampled where the GPU can.
@@ -303,7 +303,7 @@ class PixelTests {
 				}
 			},
 			{
-				name: "2D: shapes from a white texel, text, a program's shader",
+				name: "2D: shapes from a white texel, text, an application's shader",
 				draw: () -> {
 					renderer.beginTarget(canvas, 0xff000000);
 					batch.begin();
@@ -327,7 +327,7 @@ class PixelTests {
 					expect(p, 48, 16, 0x000000, "inside the outline");
 					expect(p, 3, 44, 0xff8000, "the glyph, its top at the ascent below y");
 					expect(p, 3, 38, 0x000000, "above it");
-					expect(p, 50, 50, 0x804040, "customData read by the program's shader, its uniform added");
+					expect(p, 50, 50, 0x804040, "customData read by the application's shader, its uniform added");
 				}
 			},
 			{
@@ -429,7 +429,7 @@ class PixelTests {
 				}
 			},
 			{
-				name: "3D: instanced copies, skinning, a program's material",
+				name: "3D: instanced copies, skinning, an application's material",
 				draw: () -> {
 					renderer.beginTarget(threeD, 0xff000000);
 					batch3D.beginViews([screenView()]);
@@ -450,7 +450,7 @@ class PixelTests {
 					expect(p, 24, 8, 0x00ff00, "the second, green");
 					expect(p, 10, 32, 0xffffff, "the skinned quad's unmoved corner");
 					expect(p, 22, 50, 0xffffff, "its corner moved by the second joint's matrix");
-					expect(p, 52, 8, 0x2040c0, "the program's material shader");
+					expect(p, 52, 8, 0x2040c0, "the application's material shader");
 				}
 			},
 			{
@@ -965,7 +965,7 @@ class PixelTests {
 		});
 	}
 
-	/** Frees what was made, says how it went and closes the window where the program owns one. */
+	/** Frees what was made, says how it went and closes the window where the application owns one. */
 	static function finish():Void {
 		// A case that threw leaves its frame open; what was made is then left to the process's end.
 		if (!renderer.inFrame)

@@ -30,19 +30,19 @@ var writable(get, never):Bool
 
 Provides files by path, from file systems on this machine and from HTTP servers whose files it keeps copies of, and writes files to the file systems that accept them.
 
-It asks its sources in order, and the first that has the path answers. A file missing from one source is looked for in the next: a read of a file the program hasn't written yet asks the server after the data directory, and the server answers that it has none. A game whose files never change lists its file system alone (`FileSystemSource`). A game that writes files of its own lists a writable file system over its data directory first, so a file it writes is the one it reads back. A game patched from a server lists the server first, with a `ManifestCache` provided the shipped files, and its shipped files after it. A shipped file that the server's manifest lists at the same hash is then read in place, and only what changed is downloaded. A page, whose files are on the server that served it, lists a `ServerSource` at "".
+It asks its sources in order, and the first that has the path answers. A file missing from one source is looked for in the next: a read of a file the application hasn't written yet asks the server after the data directory, and the server answers that it has none. A game whose files never change lists its file system alone (`FileSystemSource`). A game that writes files of its own lists a writable file system over its data directory first, so a file it writes is the one it reads back. A game patched from a server lists the server first, with a `ManifestCache` provided the shipped files, and its shipped files after it. A shipped file that the server's manifest lists at the same hash is then read in place, and only what changed is downloaded. A page, whose files are on the server that served it, lists a `ServerSource` at "".
 
 A path is passed to each source unchanged: a name (`levels/1.json`), a relative path (`./a.png`, `../b.png`), an absolute directory path, or a URL. Each source reads it by its own root's rules and resolves it against that root (`AssetSource.resolve`). A source the path isn't under is passed over. A relative path is under every root it doesn't climb above, and an absolute path or a URL is under the roots it is under. A source follows a path's `.` and `..`: `levels/../custom/1.json` reads `custom/1.json`. A path one file names relative to itself is made with `join`. A path not under any asset source's root is refused with "Invalid file path: <path> is outside every asset source's root", or the reason a subclass words (`outside`). The name a path resolves to under a root is the kind `IFileSystem` accepts (`FilePath`), from every source, so a name is refused alike on every target.
 
 A failure names the path as passed. A file not found in any asset source fails with "<path>: file not found in any of the asset sources". Each call answers once, on the main thread, in a later poll, never during the call. The failure callback is optional; when it is omitted, the failure is logged with the path.
 
-The program polls the assets once a frame, with the HTTP client and file systems it was provided. Downloads and copies finish in their polls, and what Assets answers with nothing of theirs to wait on (a file held in memory, a refused path) in its own. Assets that are never polled answer nothing.
+The application polls the assets once a frame, with the HTTP client and file systems it was provided. Downloads and copies finish in their polls, and what Assets answers with nothing of theirs to wait on (a file held in memory, a refused path) in its own. Assets that are never polled answer nothing.
 
-A file can change while the program runs, as a development server's do. Assets doesn't watch for it: whoever knows a file changed calls `notifyChanged` with its path or the URL it was served at, and each `watch` of that file receives the new bytes. A page's development build wires hotreload-hx in one line, `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Natively nothing calls it, and there is no watcher.
+A file can change while the application runs, as a development server's do. Assets doesn't watch for it: whoever knows a file changed calls `notifyChanged` with its path or the URL it was served at, and each `watch` of that file receives the new bytes. A page's development build wires hotreload-hx in one line, `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Natively nothing calls it, and there is no watcher.
 
 ```haxe
 var httpClient:IHttp = new HaxeHttpAdapter();
-var shipped:IFileSystem = new NativeFileSystemAdapter({directory: system.getProgramDirectory(), readOnly: true});
+var shipped:IFileSystem = new NativeFileSystemAdapter({directory: system.getApplicationDirectory(), readOnly: true});
 var data:IFileSystem = new NativeFileSystemAdapter({directory: system.getDataDirectory()});
 var downloads:IFileSystem = new NativeFileSystemAdapter({directory: system.getCacheDirectory()});
 
@@ -95,7 +95,7 @@ function dispose():Void
   - returns: The path to pass to `read`.
 
   `join("levels/1.json", "../custom/1.json")` returns `"levels/../custom/1.json"`, which reads `custom/1.json`.
-- `setSources`: Sets the sources, as a program does when a player turns a mod on. Every call made from now on asks them.
+- `setSources`: Sets the sources, as an application does when a player turns a mod on. Every call made from now on asks them.
   - `sources`: The places files are found, asked in order.
 
   A call in flight is answered by the sources it was made over. Poll their HTTP clients and file systems until it is.
@@ -158,7 +158,7 @@ function dispose():Void
 
   A file system source's file is left alone. A copy that isn't there is already deleted.
 - `poll`: Answers what finished with nothing of the platform's to wait on: a file held in memory, a refused path, a clearCache or deleteCopy.
-  The program calls it once a frame, with the HTTP client's and file systems' polls.
+  The application calls it once a frame, with the HTTP client's and file systems' polls.
 - `dispose`: Aborts every call in flight.
   Call it before disposing the HTTP client and file systems it was provided.
 
@@ -168,7 +168,7 @@ function dispose():Void
 
 Reads files as they are from a file system, and writes them there when it is writable.
 
-Natively the shipped files are usually a read-only `NativeFileSystemAdapter` over `ISystem.getProgramDirectory()`. Its files are never checked: they are what shipped. A game's own files are a `NativeFileSystemAdapter` over `ISystem.getDataDirectory()`, made writable, or in a page a `BrowserFileSystemAdapter` named for it.
+Natively the shipped files are usually a read-only `NativeFileSystemAdapter` over `ISystem.getApplicationDirectory()`. Its files are never checked: they are what shipped. A game's own files are a `NativeFileSystemAdapter` over `ISystem.getDataDirectory()`, made writable, or in a page a `BrowserFileSystemAdapter` named for it.
 
 Its root is the file system's (`IFileSystem.root`). Natively, when the root is a directory, a path is read as a directory path: `\` is a separator on Windows, where a drive letter's case is ignored, and `..` climbs a directory. A page's database stores names alone: a relative path's `.` and `..` are followed, and an absolute path is not under any database's root.
 
@@ -188,7 +188,7 @@ function new(fileSystem:IFileSystem, ?writable:Bool = false)
 
 Represents the copies a server's files are kept as in a file system, each with its record, which `RevalidateCache`, `TrustCache` and `ManifestCache` keep their copies in.
 
-A program constructs one over a cache's file system to list or empty every server's copies without a server source, as a settings screen showing the cache does. Several caches can keep their copies in one file system, and emptying one empties them all.
+An application constructs one over a cache's file system to list or empty every server's copies without a server source, as a settings screen showing the cache does. Several caches can keep their copies in one file system, and emptying one empties them all.
 
 A server's copies are under a directory of its own: the bytes at `files/<path>`, the record at `records/<path>`, and the server's URL in `url`. The pair is kept in an order that never leaves a record beside bytes it doesn't describe: a replacement deletes the old record, writes the bytes, then writes the record; a removal deletes the record, then the bytes. A copy is read only with its record, and only when it has the record's byte count; otherwise both are deleted and the file is downloaded again.
 

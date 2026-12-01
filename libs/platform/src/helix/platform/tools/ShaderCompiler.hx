@@ -85,14 +85,14 @@ class ShaderCompiler {
 	];
 	static final GL_TYPES_BY_NAME = [for (name in GL_TYPES) name];
 
-	/** Compiles a program while the build runs, and returns its `ShaderSource` as a value in the program.
+	/** Compiles a program while the build runs, and returns its `ShaderSource` as a value in the application.
 
 		A browser build carries GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. An error stops the build at the call, saying
 		where in the shader it is.
 
-		The options are an object literal at the call, read as the program builds: any of `ShaderCompileOptions` but the dialects, which
-		are the build's. Include directories are relative to the file holding the call. A field `ShaderCompileOptions` doesn't have, a
-		dialect, or a value that isn't a constant is refused.
+		The options are an object literal at the call, read as the application builds: any of `ShaderCompileOptions` but the dialects,
+		which are the build's. Include directories are relative to the file holding the call. A field `ShaderCompileOptions` doesn't
+		have, a dialect, or a value that isn't a constant is refused.
 
 		```haxe
 		var dots = graphics.createShader(ShaderCompiler.compile("dots.vert", "dots.frag", {points: true}));
@@ -170,10 +170,11 @@ class ShaderCompiler {
 	/** Compiles a program's two stages from their text, in the compiler or a tool.
 
 		A macro calls it to compile text it has made or read (a library rewriting another dialect, a library adding defines), and puts the
-		result in the program with `Context.makeExpr`.
+		result in the application with `Context.makeExpr`.
 
 		A quoted `#include` resolves beside the stage's file (its name, when that's a path), then in the include directories; the include
-		extension is enabled for every stage. It runs where the system is reachable, in the compiler or a tool; in a program it throws.
+		extension is enabled for every stage. It runs where the system is reachable, in the compiler or a tool; in an application it
+		throws.
 		@param vertex  The vertex stage: a name for messages (its file's path, when it has one) and its GLSL.
 		@param fragment  The fragment stage: a name for messages and its GLSL.
 		@param options  The dialects to make, the include directories, the defines, and whether loose uniforms are accepted.
@@ -182,7 +183,7 @@ class ShaderCompiler {
 	public static function compileText(vertex:{name:String, text:String}, fragment:{name:String, text:String},
 			options:ShaderCompileOptions):helix.platform.ShaderSource {
 		#if !sys
-		throw new CommandException("shader: compileText runs in the compiler or a tool, not in a program");
+		throw new CommandException("shader: compileText runs in the compiler or a tool, not in an application");
 		#else
 		var glslang = ShaderTools.glslang(), cross = ShaderTools.spirvCross();
 		var scratch = Scratch.make("helix-shader-");
@@ -246,7 +247,7 @@ class ShaderCompiler {
 				args.push('-D$d');
 			for (directory in besides(g.name, options.includeDirectories))
 				args.push('-I$directory');
-			calls.push({program: glslang, args: args.concat([file])});
+			calls.push({tool: glslang, args: args.concat([file])});
 		}
 		var preprocessed = [
 			for (k => run in Scratch.runAll(calls))
@@ -290,10 +291,10 @@ class ShaderCompiler {
 				"--auto-map-locations",
 				"-P#extension GL_GOOGLE_cpp_style_line_directive : enable"
 			];
-			compileCalls.push({program: glslang, args: common.concat(["-H", "-o", Path.join([scratch, '${c.stage}.spv']), file])});
+			compileCalls.push({tool: glslang, args: common.concat(["-H", "-o", Path.join([scratch, '${c.stage}.spv']), file])});
 			// glslang writes SPIR-V wherever it's asked to reflect: into the scratch, not the working directory.
 			compileCalls.push({
-				program: glslang,
+				tool: glslang,
 				args: common.concat([
 					"-q",
 					"--reflect-all-block-variables",
@@ -316,10 +317,10 @@ class ShaderCompiler {
 		var crossCalls = [];
 		var gl = ["--no-420pack-extension", "--no-support-nonzero-baseinstance"];
 		for (stage in ["vertex", "fragment"]) {
-			crossCalls.push({program: cross, args: [spv(stage), "--reflect"]});
-			crossCalls.push({program: cross, args: [spv(stage), "--version", "300", "--es"].concat(gl)});
+			crossCalls.push({tool: cross, args: [spv(stage), "--reflect"]});
+			crossCalls.push({tool: cross, args: [spv(stage), "--version", "300", "--es"].concat(gl)});
 			if (options.glsl410)
-				crossCalls.push({program: cross, args: [spv(stage), "--version", "410", "--no-es", "--glsl-emit-ubo-as-plain-uniforms"].concat(gl)});
+				crossCalls.push({tool: cross, args: [spv(stage), "--version", "410", "--no-es", "--glsl-emit-ubo-as-plain-uniforms"].concat(gl)});
 		}
 		var results = Scratch.runAll(crossCalls);
 		var per = options.glsl410 ? 3 : 2;
@@ -365,7 +366,7 @@ class ShaderCompiler {
 	}
 
 	// GLSL with each float literal SPIRV-Cross wrote with every digit of its 32-bit value (0.054999999701976776123046875) written in the
-	// fewest digits that read back as the same value (0.055), as a program carries the text.
+	// fewest digits that read back as the same value (0.055), as an application carries the text.
 	static function shortFloats(text:String):String {
 		return ~/(?<![\w.])(\d+)\.(\d+)(?:e([+-]?\d+))?(?![\w.])/g.map(text, e -> {
 			var literal = e.matched(0);
@@ -1051,9 +1052,9 @@ class ShaderCompiler {
 			var path = Path.join([scratch, '$stage-rebound.spv']);
 			File.saveBytes(path, rebound);
 			Reflect.setField(out.spirv, stage, haxe.crypto.Base64.encode(rebound));
-			calls.push({program: cross, args: [path, "--msl", "--msl-version", "20100", "--msl-decoration-binding"]});
+			calls.push({tool: cross, args: [path, "--msl", "--msl-version", "20100", "--msl-decoration-binding"]});
 			calls.push({
-				program: cross,
+				tool: cross,
 				args: [
 					path,
 					"--hlsl",

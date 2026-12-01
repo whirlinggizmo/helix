@@ -4,6 +4,6 @@ package helix.box2d;
 
 	@param shapeIdA  The first shape.
 	@param shapeIdB  The second shape.
-	@param context  The value the program provided with the callback, returned as it was.
+	@param context  The value the application provided with the callback, returned as it was.
 	@return  False to disable the collision between the shapes, true to allow it. */
 typedef B2CustomFilterCallbackFcn = (shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, context:Dynamic) -> Bool;

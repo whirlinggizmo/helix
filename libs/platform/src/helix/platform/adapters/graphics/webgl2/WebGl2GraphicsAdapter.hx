@@ -217,7 +217,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (gl == null)
 			throw new helix.platform.GraphicsUnavailableException("WebGL2 is required");
 		this.msaaSampleCount = Std.int(Math.max(1, gl.getParameter(WebGL2RenderingContext.SAMPLES)));
-		// Cancelled, so the browser restores the context (the events adapter cancels it too, and tells the program).
+		// Cancelled, so the browser restores the context (the events adapter cancels it too, and tells the application).
 		canvas = DomPage.canvas(options.canvasId);
 		cancelLoss = e -> e.preventDefault();
 		restored = _ -> restore();

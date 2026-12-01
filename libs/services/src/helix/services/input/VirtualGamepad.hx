@@ -9,10 +9,10 @@ import helix.platform.GamepadButton;
 
 /** Provides an on-screen gamepad worked by the fingers, read as a gamepad in a slot.
 
-	The program constructs one over its `Touch`, `IWindow` and `IGamepads`, and passes the virtual gamepad to `Gamepads` in place of the
-	`IGamepads`. The program calls `poll` once a frame, after `Touch.poll` and before `Gamepads.poll`. The virtual gamepad's sticks read
-	through `Gamepads.getAxis` and its buttons through `Gamepads.isButtonDown`, `isButtonPressed` and `isButtonReleased`, and both
-	through `Actions`, as any gamepad's do.
+	The application constructs one over its `Touch`, `IWindow` and `IGamepads`, and passes the virtual gamepad to `Gamepads` in place of
+	the `IGamepads`. The application calls `poll` once a frame, after `Touch.poll` and before `Gamepads.poll`. The virtual gamepad's
+	sticks read through `Gamepads.getAxis` and its buttons through `Gamepads.isButtonDown`, `isButtonPressed` and `isButtonReleased`, and
+	both through `Actions`, as any gamepad's do.
 
 	The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation
 	(`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot
@@ -51,7 +51,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 
 		@param touch  The fingers, polled before this each frame.
 		@param window  The window, whose pixel ratio sets a stick's default radius.
-		@param gamepads  The gamepads it stands in front of. They stay the program's to dispose.
+		@param gamepads  The gamepads it stands in front of. They stay the application's to dispose.
 		@param slot  The slot it's plugged into, 0 to 3.
 		@param options  Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when
 			omitted. */
@@ -158,7 +158,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	/** Gets the right stick, read as `RightX` and `RightY`. */
 	public var right(default, null):VirtualStick;
 
-	/** Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the program before the virtual gamepad. While the tilt is
+	/** Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the application before the virtual gamepad. While the tilt is
 		null, a tilt stick reads 0. */
 	public var tilt:Null<Tilt> = null;
 
@@ -327,7 +327,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	public function addMappings(mappings:String):Int
 		return gamepads.addMappings(mappings);
 
-	/** Lets go of its sticks and buttons. The gamepads it stands in front of stay the program's. */
+	/** Lets go of its sticks and buttons. The gamepads it stands in front of stay the application's. */
 	public function dispose():Void {
 		left.release();
 		right.release();

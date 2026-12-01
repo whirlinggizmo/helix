@@ -78,7 +78,7 @@ class AtomicFile {
 <target id='haxe'>
  <files id='helix-platform-shared-atomic-file'/>
 </target>")
-/** Provides `atomic_file.c`, built with the program by hxcpp. */
+/** Provides `atomic_file.c`, built with the application by hxcpp. */
 @:include("atomic_file.h")
 private extern class AtomicFileC {
 	@:native("helix_replace_file") static function replace(from:cpp.ConstCharStar, to:cpp.ConstCharStar):Int;

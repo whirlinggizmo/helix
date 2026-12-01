@@ -26,7 +26,7 @@ class BodyCreationSettings {
 	/** Gets or sets the starting angular velocity, in radians a second about each axis. */
 	public var mAngularVelocity:Vec3;
 
-	/** Gets or sets a number the program keeps with the body, such as an index into its own list. Defaults to 0. */
+	/** Gets or sets a number the application keeps with the body, such as an index into its own list. Defaults to 0. */
 	public var mUserData:Int = 0;
 
 	/** Gets or sets the body's object layer. */

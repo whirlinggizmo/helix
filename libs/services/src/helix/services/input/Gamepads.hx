@@ -9,7 +9,7 @@ import helix.platform.GamepadButton;
 /** Provides the gamepads as state, in slots 0 to 3: which buttons are held or went down or up this frame, and where each stick and trigger
 	is, past a dead zone.
 
-	The program constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so
+	The application constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so
 	they hold still for the frame. A button's state is read each poll too: a button a `VirtualGamepad` holds goes down and up as a
 	physical one does. A gamepad that disconnects lets go of its buttons.
 

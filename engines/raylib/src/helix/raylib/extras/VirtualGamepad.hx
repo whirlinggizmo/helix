@@ -27,7 +27,7 @@ import helix.raylib.modules.RVirtualGamepad;
 	does without a virtual gamepad. A captured finger is neither: the touch functions list the free fingers.
 
 	The virtual gamepad is drawn at `EndDrawing`, over everything the frame drew. On a device with touch or with touch emulation, its buttons and fixed sticks are
-	drawn from the moment it's enabled, and every other stick while it has captured a finger. A program drawing its own controls sets their `visible`
+	drawn from the moment it's enabled, and every other stick while it has captured a finger. An application drawing its own controls sets their `visible`
 	to false and draws from `IsVirtualGamepadVisible`, `IsVirtualStickHeld`, `GetVirtualStickBase` and `GetVirtualStickKnob`. The virtual gamepad is hidden while a physical
 	gamepad is in its slot.
 
@@ -94,8 +94,8 @@ class VirtualGamepad {
 		return RVirtualGamepad.IsGamepadVirtual(gamepad);
 
 	/** Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation
-		(`EnableTouchEmulation`), with no physical gamepad in its slot. A
-		program drawing its own sticks (`visible: false`) draws them while this is true.
+		(`EnableTouchEmulation`), with no physical gamepad in its slot. An
+		application drawing its own sticks (`visible: false`) draws them while this is true.
 
 		@param gamepad  The slot, 0 to 3.
 		@return  True while drawn. */

@@ -28,7 +28,7 @@ import helix.raylib.modules.RWindowAsync;
 
 /** Provides raylib 5.5's functions, constants and colors from `raylib.h`. Imported with `import helix.raylib.Raylib.*;`.
 
-	_Note that a program loops as raylib's does: `while (!WindowShouldClose()) { BeginDrawing(); ...; EndDrawing(); }`._ */
+	_Note that an application loops as raylib's does: `while (!WindowShouldClose()) { BeginDrawing(); ...; EndDrawing(); }`._ */
 class Raylib {
 	// ---- Keys (KeyboardKey) ----
 
@@ -466,7 +466,7 @@ class Raylib {
 	/** Set to try enabling V-Sync on GPU. */
 	public static inline final FLAG_VSYNC_HINT = 64;
 
-	/** Set to run program in fullscreen. */
+	/** Set to run application in fullscreen. */
 	public static inline final FLAG_FULLSCREEN_MODE = 2;
 
 	/** Set to allow resizable window. */
@@ -502,7 +502,7 @@ class Raylib {
 	/** Set to support mouse passthrough, only supported when FLAG_WINDOW_UNDECORATED. */
 	public static inline final FLAG_WINDOW_MOUSE_PASSTHROUGH = 16384;
 
-	/** Set to run program in borderless windowed mode. */
+	/** Set to run application in borderless windowed mode. */
 	public static inline final FLAG_BORDERLESS_WINDOWED_MODE = 32768;
 
 	/** Set to try enabling MSAA 4X. */
@@ -755,7 +755,7 @@ class Raylib {
 	/** Debug logging, used for internal debugging. */
 	public static inline final LOG_DEBUG = 2;
 
-	/** Info logging, used for program execution info. */
+	/** Info logging, used for application execution info. */
 	public static inline final LOG_INFO = 3;
 
 	/** Warning logging, used on recoverable failures. */
@@ -764,7 +764,7 @@ class Raylib {
 	/** Error logging, used on unrecoverable failures. */
 	public static inline final LOG_ERROR = 5;
 
-	/** Fatal logging, used to abort the program. */
+	/** Fatal logging, used to abort the application. */
 	public static inline final LOG_FATAL = 6;
 
 	/** Disable logging. */
@@ -1104,7 +1104,7 @@ class Raylib {
 	public static inline function InitWindow(width:Int, height:Int, title:String):Void
 		RCore.InitWindow(width, height, title);
 
-	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The program goes on after it: the code after the call runs.
+	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The application goes on after it: the code after the call runs.
 
 		The window shows nothing after it, and its keys, mouse, touch and gamepads are no longer read. */
 	public static inline function CloseWindow():Void
@@ -1393,7 +1393,7 @@ class Raylib {
 		`FLAG_VSYNC_HINT` shows frames at the display's refresh. Without it, frames show as soon as they are drawn.
 
 		`FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the
-		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the program clears and
+		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application clears and
 		draws opaquely where it wants no see-through.
 
 		The window is resizable whatever the flags.
@@ -1461,7 +1461,7 @@ class Raylib {
 	public static inline function BeginDrawing():Void
 		RCore.BeginDrawing();
 
-	/** Shows the frame `EndDrawing` ended, for a program built with `-D helix-raylib-custom-frame-control`.
+	/** Shows the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
 
 		Does nothing without the define, as `EndDrawing` has shown the frame already.
 
@@ -1471,7 +1471,7 @@ class Raylib {
 
 	/** Reads the input that came since the last read: each key's, button's and finger's state, and the window's events.
 
-		`EndDrawing` reads the input already, unless the program is built with `-D helix-raylib-custom-frame-control`.
+		`EndDrawing` reads the input already, unless the application is built with `-D helix-raylib-custom-frame-control`.
 
 		A second read starts a new frame of input, so a key pressed before it reads as held.
 
@@ -1482,9 +1482,9 @@ class Raylib {
 	/** Makes each frame wait for an event before the next is read. See `DisableEventWaiting` for going back to reading the events
 		there are.
 
-		An event is a key, a mouse button, the mouse moving or the window changing, from a device the program reads.
+		An event is a key, a mouse button, the mouse moving or the window changing, from a device the application reads.
 
-		The program draws nothing while waiting, and uses little time.
+		The application draws nothing while waiting, and uses little time.
 
 		The platform and helix-raylib's async loads are still served, so a load answers while waiting and is drawn after the next event. */
 	public static inline function EnableEventWaiting():Void
@@ -1945,16 +1945,16 @@ class Raylib {
 		RCore.UnloadFileData(data);
 
 	/** Returns the working directory. See `GetApplicationDirectory` for finding
-		the program's files.
+		the application's files.
 
-		helix-raylib doesn't read or write files in it. A load reads the program's files, and a save, an export or a screenshot is
+		helix-raylib doesn't read or write files in it. A load reads the application's files, and a save, an export or a screenshot is
 		written to the data directory, wherever the working directory is.
 
 		@return  The directory, without a slash at its end. */
 	public static inline function GetWorkingDirectory():String
 		return RCore.GetWorkingDirectory();
 
-	/** Returns the directory the program's files are read from.
+	/** Returns the directory the application's files are read from.
 
 		A load of a path in it reads the file the path names, so `GetApplicationDirectory() + "resources/a.png"` loads
 		"resources/a.png".
@@ -2157,7 +2157,7 @@ class Raylib {
 	public static inline function ComputeSHA1(data:haxe.io.Bytes, dataSize:Int):Array<Int>
 		return RCore.ComputeSHA1(data, dataSize);
 
-	/** Reads files through the program from now on.
+	/** Reads files through the application from now on.
 
 		Every load raylib makes of a file (textures, models, sounds, music, data) asks the callback first. A null answer reads the file as
 		it would be read without the callback.
@@ -2169,19 +2169,19 @@ class Raylib {
 	public static inline function SetLoadFileDataCallback(callback:Null<(fileName:String) -> Null<haxe.io.Bytes>>):Void
 		RCore.SetLoadFileDataCallback(callback);
 
-	/** Writes files through the program from now on (`SaveFileDataAsync`).
+	/** Writes files through the application from now on (`SaveFileDataAsync`).
 
 		@param callback  Writes a file's bytes, returning whether it did, or is null for none. */
 	public static inline function SetSaveFileDataCallback(callback:Null<(fileName:String, data:haxe.io.Bytes, dataSize:Int) -> Bool>):Void
 		RCore.SetSaveFileDataCallback(callback);
 
-	/** Reads text files through the program from now on (`LoadFileTextAsync`).
+	/** Reads text files through the application from now on (`LoadFileTextAsync`).
 
 		@param callback  Returns a file's text or null, or is null for none. */
 	public static inline function SetLoadFileTextCallback(callback:Null<(fileName:String) -> Null<String>>):Void
 		RCore.SetLoadFileTextCallback(callback);
 
-	/** Writes text files through the program from now on (`SaveFileTextAsync`).
+	/** Writes text files through the application from now on (`SaveFileTextAsync`).
 
 		@param callback  Writes a file's text, returning whether it did, or is null for none. */
 	public static inline function SetSaveFileTextCallback(callback:Null<(fileName:String, text:String) -> Bool>):Void
@@ -2239,7 +2239,7 @@ class Raylib {
 
 		Plays nothing while recording.
 
-		A program plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
+		An application plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
 		are played together.
 
 		@param event  The event. */
@@ -2263,7 +2263,7 @@ class Raylib {
 	public static inline function SetTraceLogLevel(logLevel:Int):Void
 		RCore.SetTraceLogLevel(logLevel);
 
-	/** Writes the log through the program from now on, helix-raylib's own messages among it.
+	/** Writes the log through the application from now on, helix-raylib's own messages among it.
 
 		@param callback  Receives each message's level and text, or is null for helix-raylib's own log. */
 	public static inline function SetTraceLogCallback(callback:Null<(logLevel:Int, text:String) -> Void>):Void
@@ -2467,7 +2467,7 @@ class Raylib {
 	public static inline function IsShaderValid(shader:Shader):Bool
 		return RCore.IsShaderValid(shader);
 
-	/** Lets go of the program's hold on a shader, setting its id to 0.
+	/** Lets go of the application's hold on a shader, setting its id to 0.
 
 		The shader is freed when no material holds it too, else when the last material holding it lets go.
 
@@ -2782,9 +2782,9 @@ class Raylib {
 	/** Asynchronously reads a file's bytes, replacing raylib's `LoadFileData`. See `LoadFileTextAsync` for reading a text file.
 
 		Reads the first of these that has the file:
-		- the program's `SetLoadFileDataCallback`
+		- the application's `SetLoadFileDataCallback`
 		- the data directory, where `SaveFileData` and `SaveFileText` write
-		- the program's files
+		- the application's files
 
 		@param fileName  The file.
 		@param loaded  Receives its bytes.
@@ -2795,9 +2795,9 @@ class Raylib {
 	/** Asynchronously reads a text file, replacing raylib's `LoadFileText`. See `LoadFileDataAsync` for reading a file's bytes.
 
 		Reads the first of these that has the file:
-		- the program's `SetLoadFileTextCallback`
+		- the application's `SetLoadFileTextCallback`
 		- the data directory, where `SaveFileText` and `SaveFileData` write
-		- the program's files
+		- the application's files
 
 		The text ends at the file's first NUL byte, as raylib's C string does.
 
@@ -2812,7 +2812,7 @@ class Raylib {
 	/** Asynchronously reads a saved file's bytes: one in the data directory, where `SaveFileData` and `SaveFileText` write. See
 		`LoadFileDataAsync` for any other file.
 
-		Reads the program's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+		Reads the application's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 
 		@param fileName  The file.
 		@param loaded  Receives its bytes.
@@ -2823,7 +2823,7 @@ class Raylib {
 	/** Asynchronously reads a saved text file: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
 		`LoadFileTextAsync` for any other file.
 
-		Reads the program's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+		Reads the application's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 
 		The text ends at the file's first NUL byte, and a byte that isn't UTF-8 is read as U+FFFD.
 
@@ -2835,7 +2835,7 @@ class Raylib {
 
 	/** Asynchronously writes a file's bytes, replacing raylib's `SaveFileData`. See `SaveFileTextAsync` for writing text.
 
-		They are written through the program's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
+		They are written through the application's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
 		directory, as `SaveFileTextAsync`'s are, and kept across runs.
 
 		`LoadFileDataAsync` reads them back.
@@ -2850,7 +2850,7 @@ class Raylib {
 
 	/** Asynchronously writes a text file, replacing raylib's `SaveFileText`. See `SaveFileDataAsync` for writing bytes.
 
-		Written through the program's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
+		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
 
 		Otherwise it is written to the data directory, kept across runs, and answered once the write has finished.
 
@@ -2868,7 +2868,7 @@ class Raylib {
 
 		The answer comes at a later frame, never during the call.
 
-		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the program's.
+		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the application's.
 
 		Finding a file reads it, so a load of it after answers at once.
 
@@ -2895,11 +2895,11 @@ class Raylib {
 		The answer comes at a later frame, never during the call.
 
 		A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped
-		files, or natively among the program's files. The root ("", "." or "./") always exists.
+		files, or natively among the application's files. The root ("", "." or "./") always exists.
 
 		`helix-raylib-dropped` and the directories under it contain the dropped files.
 
-		In a page the program's files are on its server, which lists no directory.
+		In a page the application's files are on its server, which lists no directory.
 
 		@param dirPath  The directory.
 		@param answer  Receives true when it exists. */
@@ -2914,7 +2914,7 @@ class Raylib {
 		These are files:
 		- a file in the data directory, where `SaveFileText` and `SaveFileData` write
 		- a dropped file
-		- a file the program has
+		- a file the application has
 
 		@param path  The path.
 		@param answer  Receives true for a file; false for a directory or nothing there. */
@@ -2929,7 +2929,7 @@ class Raylib {
 		- for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, its size
 		- for a dropped file, its own
-		- for a file of the program's, its size
+		- for a file of the application's, its size
 
 		@param fileName  The file.
 		@param answer  Receives its size in bytes; 0 when there is no file, as raylib's. */
@@ -2942,9 +2942,9 @@ class Raylib {
 
 		The time is:
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written
-		- for a file of the program's, its time on disk
+		- for a file of the application's, its time on disk
 		- for a dropped file, the time kept for it
-		- 0 for a file whose time isn't kept, such as one the program's load callback returns or one on a page's server
+		- 0 for a file whose time isn't kept, such as one the application's load callback returns or one on a page's server
 
 		@param fileName  The file.
 		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
@@ -2962,8 +2962,8 @@ class Raylib {
 		The paths are sorted by name.
 
 		The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively
-		the program's files, as raylib lists them. In a page the program's files are on its server, which lists no directory, and the log
-		says so.
+		the application's files, as raylib lists them. In a page the application's files are on its server, which lists no directory, and the
+		log says so.
 
 		@param dirPath  The directory.
 		@param loaded  Receives the list, its `capacity` its `count`; empty, with a warning, when the directory can't be listed, as
@@ -3060,7 +3060,7 @@ class Raylib {
 		load logs why and returns an empty shader (id 0). See `LoadCompiledShaderAsync` for loading it asynchronously.
 
 		@param compiledShaderFileName  The compiled shader's file.
-		@return  The shader, the program's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a
+		@return  The shader, the application's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a
 			warning. */
 	public static inline function LoadCompiledShader(compiledShaderFileName:String):Shader
 		return RCompiledShaders.LoadCompiledShader(compiledShaderFileName);
@@ -3755,18 +3755,18 @@ class Raylib {
 		asynchronously.
 
 		@param fileName  The file.
-		@return  The texture, the program's until `UnloadTexture`. */
+		@return  The texture, the application's until `UnloadTexture`. */
 	public static inline function LoadTexture(fileName:String):Texture2D
 		return RTextures.LoadTexture(fileName);
 
-	/** Lets go of the program's hold on a texture from its load, and sets the texture's id to 0.
+	/** Lets go of the application's hold on a texture from its load, and sets the texture's id to 0.
 
 		The texture and its GPU copy are freed once nothing else holds them. Another load of its file, or a material map set to it, keeps it
 		until that lets go.
 
 		For a map's texture (`map.texture`), lets go of one hold and leaves the map's id. The map draws the texture while anything holds
-		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture a program
-		set on a map without keeping it.
+		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an
+		application set on a map without keeping it.
 
 		@param texture  The texture. */
 	public static inline function UnloadTexture(texture:Texture2D):Void
@@ -5205,7 +5205,7 @@ class Raylib {
 		raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The font, the program's until `UnloadFont`. */
+		@return  The font, the application's until `UnloadFont`. */
 	public static inline function LoadFont(fileName:String):Font
 		return RText.LoadFont(fileName);
 
@@ -5219,7 +5219,7 @@ class Raylib {
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
-		@return  The font, the program's until `UnloadFont`. */
+		@return  The font, the application's until `UnloadFont`. */
 	public static inline function LoadFontEx(fileName:String, fontSize:Int, codepoints:Array<Int>, codepointCount:Int):Font
 		return RText.LoadFontEx(fileName, fontSize, codepoints, codepointCount);
 
@@ -5505,7 +5505,7 @@ class Raylib {
 
 		An asynchronously loaded font is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
@@ -5824,7 +5824,7 @@ class Raylib {
 		asynchronously.
 
 		@param fileName  The file.
-		@return  The model, the program's until `UnloadModel`. */
+		@return  The model, the application's until `UnloadModel`. */
 	public static inline function LoadModel(fileName:String):Model
 		return RModels.LoadModel(fileName);
 
@@ -5836,15 +5836,15 @@ class Raylib {
 
 		@param fileName  The file.
 		@param materialCount  Receives how many, in its first element.
-		@return  The materials, each the program's until `UnloadMaterial`. */
+		@return  The materials, each the application's until `UnloadMaterial`. */
 	public static inline function LoadMaterials(fileName:String, materialCount:Array<Int>):Array<Material>
 		return RModels.LoadMaterials(fileName, materialCount);
 
 	/** Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
 
-		The model holds the mesh in the program's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+		The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
 
-		The model has no bones. Once the program sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
+		The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
 		`UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 
 		@param mesh  The mesh.
@@ -5862,7 +5862,7 @@ class Raylib {
 	/** Lets go of a model's meshes and materials, freeing each that nothing else holds.
 
 		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same
-		file, another model and the program each hold them.
+		file, another model and the application each hold them.
 
 		Leaves the default shader and texture.
 
@@ -6017,7 +6017,7 @@ class Raylib {
 	public static inline function UpdateMeshBuffer(mesh:Mesh, index:Int, data:Dynamic, dataSize:Int, offset:Int):Void
 		RModels.UpdateMeshBuffer(mesh, index, data, dataSize, offset);
 
-	/** Lets go of the program's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+	/** Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
 
 		Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 
@@ -6175,7 +6175,7 @@ class Raylib {
 
 		@param fileName  The file.
 		@param animCount  Optional. Receives how many, in its first element: the returned array's length.
-		@return  The animations, the program's until `UnloadModelAnimations`. */
+		@return  The animations, the application's until `UnloadModelAnimations`. */
 	public static inline function LoadModelAnimations(fileName:String, ?animCount:Array<Int>):Array<ModelAnimation>
 		return RModels.LoadModelAnimations(fileName, animCount);
 
@@ -6187,7 +6187,7 @@ class Raylib {
 
 		Writes each bone's matrix, its bind pose's inverse then the pose, to each mesh's `boneMatrices`.
 
-		A shader of the program's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or
+		A shader of the application's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or
 		includes `<helix/raylib/shaders/skinning.glsl>`.
 
 		Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
@@ -6209,12 +6209,12 @@ class Raylib {
 		Moves a mesh by its material's shader:
 
 		- Under raylib's default shader, on the GPU by a skinned version of that shader.
-		- Under a shader of the program's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`,
+		- Under a shader of the application's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`,
 		  `vertexBoneWeights` and `uniform mat4 boneMatrices[N]`), or includes `<helix/raylib/shaders/skinning.glsl>`, on the GPU by
 		  that shader.
-		- Under a shader of the program's own without them, on the CPU, every vertex each call.
+		- Under a shader of the application's own without them, on the CPU, every vertex each call.
 
-		Moving on the CPU is slow for many vertices or many models. A lighting shader of the program's own draws an animated model fastest
+		Moving on the CPU is slow for many vertices or many models. A lighting shader of the application's own draws an animated model fastest
 		when it declares `skinning.vs`'s inputs or includes `skinning.glsl`.
 
 		`skinning.glsl` declares:
@@ -6255,7 +6255,7 @@ class Raylib {
 	public static inline function IsModelAnimationValid(model:Model, anim:ModelAnimation):Bool
 		return RModels.IsModelAnimationValid(model, anim);
 
-	/** Returns raylib's default material, which the program holds until `UnloadMaterial`.
+	/** Returns raylib's default material, which the application holds until `UnloadMaterial`.
 
 		The material has:
 
@@ -6279,11 +6279,11 @@ class Raylib {
 
 	/** Lets go of a material, freeing what nothing else holds.
 
-		Releases the program's hold from `LoadMaterialDefault`, or for a model's material the model's.
+		Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
 		Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
 
-		Frees each texture once nothing else holds it. Leaves a texture the program still holds, or one another load of its file shares.
+		Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
 
 		Releasing the material again does nothing.
 
@@ -6433,7 +6433,7 @@ class Raylib {
 
 		Asynchronously loaded animations are invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the animations, as many as the file has; their count is its length.
 		@param failed  Optional. Receives why they couldn't be loaded; when omitted, it is logged. */
 	public static inline function LoadModelAnimationsAsync(fileName:String, loaded:Array<ModelAnimation>->Void, ?failed:String->Void):Void
@@ -6441,7 +6441,7 @@ class Raylib {
 
 	/** Asynchronously loads an .mtl file's materials with the textures they name, replacing raylib's `LoadMaterials`. See `LoadModelAsync` for loading an OBJ file with the materials its `mtllib` names.
 
-		The program holds each material until `UnloadMaterial`.
+		The application holds each material until `UnloadMaterial`.
 
 		Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 
@@ -6461,7 +6461,7 @@ class Raylib {
 
 		Asynchronously loaded materials are invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it: an .mtl file.
+		@param fileName  The file, as the application names it: an .mtl file.
 		@param loaded  Receives the materials, in the file's order; their count is its length.
 		@param failed  Optional. Receives why they couldn't be loaded (the file isn't an .mtl file, can't be found or can't be read); when
 			omitted, it is logged. */
@@ -6536,7 +6536,7 @@ class Raylib {
 		why and returns an empty wave, as raylib's load of a missing file does. See `LoadWaveAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The wave, the program's until `UnloadWave`. */
+		@return  The wave, the application's until `UnloadWave`. */
 	public static inline function LoadWave(fileName:String):Wave
 		return RAudio.LoadWave(fileName);
 
@@ -6616,7 +6616,7 @@ class Raylib {
 		sound that doesn't play, as raylib's load of a missing file does. See `LoadSoundAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The sound, the program's until `UnloadSound`. */
+		@return  The sound, the application's until `UnloadSound`. */
 	public static inline function LoadSound(fileName:String):Sound
 		return RAudio.LoadSound(fileName);
 
@@ -6749,7 +6749,7 @@ class Raylib {
 		`LoadMusicStreamAsync` for opening it asynchronously.
 
 		@param fileName  The file.
-		@return  The music, the program's until `UnloadMusicStream`. */
+		@return  The music, the application's until `UnloadMusicStream`. */
 	public static inline function LoadMusicStream(fileName:String):Music
 		return RAudio.LoadMusicStream(fileName);
 
@@ -6872,7 +6872,7 @@ class Raylib {
 	public static inline function GetMusicTimePlayed(music:Music):Float
 		return RAudio.GetMusicTimePlayed(music);
 
-	/** Returns a stream that plays samples the program makes as it goes, each buffer as `UpdateAudioStream` provides it.
+	/** Returns a stream that plays samples the application makes as it goes, each buffer as `UpdateAudioStream` provides it.
 
 		`InitAudioDevice` must come first.
 
@@ -7004,7 +7004,7 @@ class Raylib {
 
 		An asynchronously loaded sound is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the sound.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static inline function LoadSoundAsync(fileName:String, loaded:Sound->Void, ?failed:String->Void):Void
@@ -7020,7 +7020,7 @@ class Raylib {
 
 		An asynchronously loaded music stream is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it, such as "assets/theme.ogg".
+		@param fileName  The file, as the application names it, such as "assets/theme.ogg".
 		@param loaded  Receives the music, ready to play, once enough of the file has arrived to start.
 		@param failed  Optional. Receives why it couldn't be opened; when omitted, it is logged. */
 	public static inline function LoadMusicStreamAsync(fileName:String, loaded:Music->Void, ?failed:String->Void):Void
@@ -7118,7 +7118,7 @@ class Raylib {
 		return helix.raylib.internal.Wait.section("GetClipboardImage: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.GetClipboardImage, [], false);
 
-	/** Stops the program for a time, drawing nothing and reading no input until it ends.
+	/** Stops the application for a time, drawing nothing and reading no input until it ends.
 
 		@param seconds  How long. */
 	public static macro function WaitTime(seconds:ExprOf<Float>):ExprOf<Void>
@@ -7478,7 +7478,7 @@ class Raylib {
 		return helix.platform.macros.Build.unsupported("DetachAudioMixedProcessor: Unsupported.", macro {});
 
 	// ---- generated by tools/gen_raylib.py: end ----
-	// ---- Image files, read by the readers the program names ----
+	// ---- Image files, read by the readers the application names ----
 
 	/** Loads an image file, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImage`, as the
 		file is read later. A PNG, JPEG, BMP or TGA file is decoded by the platform, so it produces `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` whatever
@@ -7486,13 +7486,13 @@ class Raylib {
 		GIF file produces its first frame, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, and nothing after it is read;
 		one with no frames, or broken before its first frame ends, fails to load.
 
-		The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program
-		naming no GIF file carries no GIF reader; a name known only as the program runs brings both, the reader chosen by its extension
-		then. The answer comes at a later frame, never during the call.
+		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
+		application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its
+		extension then. The answer comes at a later frame, never during the call.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the image, its pixels its own.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static macro function LoadImageAsync(fileName:ExprOf<String>, loaded:ExprOf<Image->Void>, ?failed:ExprOf<String->Void>):ExprOf<Void> {
@@ -7501,7 +7501,7 @@ class Raylib {
 
 	/** Decodes an image file's bytes, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImageFromMemory`, as
 		images are decoded asynchronously. The formats and channels are `LoadImageAsync`'s, a GIF file's when the type is ".gif" or
-		".GIF". The reader is chosen as the program builds when the type is a constant, as `LoadImageAsync`'s is by the name.
+		".GIF". The reader is chosen as the application builds when the type is a constant, as `LoadImageAsync`'s is by the name.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
 
@@ -7521,7 +7521,7 @@ class Raylib {
 		A screenshot the first `TakeScreenshot` left for the next frame, with none to save yet, is of this frame, and its file is
 		written before `EndDrawing` returns.
 
-		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The program then
+		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The application then
 		calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
 	public static macro function EndDrawing():ExprOf<Void> {
 		return helix.raylib.internal.Wait.frame("EndDrawing: Unsupported in a function used as a value.");
@@ -7529,12 +7529,12 @@ class Raylib {
 
 	/** Loads an image file as a texture, answering when it is ready: helix-raylib's own, in place of raylib's `LoadTexture`, as the
 		file is read later. The file is read as `LoadImageAsync` reads it, a GIF file's first frame among them, its reader chosen as
-		the program builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image goes to the GPU
+		the application builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image goes to the GPU
 		when first drawn. The answer comes at a later frame, never during the call.
 
 		An asynchronously loaded texture is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the texture.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static macro function LoadTextureAsync(fileName:ExprOf<String>, loaded:ExprOf<Texture2D->Void>, ?failed:ExprOf<String->Void>):ExprOf<Void> {
@@ -7553,13 +7553,13 @@ class Raylib {
 		frames produces the frames before the break, as raylib's does; one with no frames, or broken before its first frame ends,
 		fails to load. Any other file loads as `LoadImageAsync` loads it, as one frame.
 
-		The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program
-		naming no GIF file carries no GIF reader; a name known only as the program runs brings both, the reader chosen by its extension
-		then. The answer comes at a later frame, never during the call.
+		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
+		application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its
+		extension then. The answer comes at a later frame, never during the call.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param frames  Receives the frame count, in its first element.
 		@param loaded  Receives the frames.
 		@param failed  Optional. Receives why they couldn't be loaded; when omitted, it is logged. */
@@ -7570,7 +7570,7 @@ class Raylib {
 
 	/** Decodes an animated image file's bytes, answering when they are decoded: helix-raylib's own, in place of raylib's
 		`LoadImageAnimFromMemory`. The frames and their count are `LoadImageAnimAsync`'s, of a GIF file when the type is ".gif" or ".GIF";
-		any other type is decoded as `LoadImageFromMemoryAsync` decodes it, as one frame. The reader is chosen as the program builds when
+		any other type is decoded as `LoadImageFromMemoryAsync` decodes it, as one frame. The reader is chosen as the application builds when
 		the type is a constant, as `LoadImageAnimAsync`'s is by the name.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
@@ -7586,24 +7586,24 @@ class Raylib {
 		return helix.raylib.internal.ImageMacro.loadAnimFromMemory(fileType, fileData, dataSize, frames, loaded, failed);
 	}
 
-	// ---- Fonts, read by the readers the program names ----
+	// ---- Fonts, read by the readers the application names ----
 
 	/** Loads a font file, answering when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType
 		file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked
 		onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key
 		from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as
-		the program builds as `LoadImageAsync`'s is.
+		the application builds as `LoadImageAsync`'s is.
 
 		An asynchronously loaded font is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static macro function LoadFontAsync(fileName:ExprOf<String>, loaded:ExprOf<Font->Void>, ?failed:ExprOf<String->Void>):ExprOf<Void> {
 		return helix.raylib.internal.ImageMacro.loadFont(fileName, loaded, failed);
 	}
 
-	// ---- Models, read by the readers the program names ----
+	// ---- Models, read by the readers the application names ----
 
 	/** Loads a model from a glTF, GLB or OBJ file, with the files it points to (a glTF file's images and buffers, an OBJ file's material
 		library and its textures), answering when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again,
@@ -7621,31 +7621,31 @@ class Raylib {
 		helix-raylib does too. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib
 		reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and
 		M3D models aren't read (docs/DECISIONS.md 27).
-		The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program
-		naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the program runs
-		brings both, the reader chosen by its extension then.
+		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
+		application naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the
+		application runs brings both, the reader chosen by its extension then.
 
 		An asynchronously loaded model is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static macro function LoadModelAsync(fileName:ExprOf<String>, loaded:ExprOf<Model->Void>, ?failed:ExprOf<String->Void>):ExprOf<Void> {
 		return helix.raylib.internal.ModelMacro.load(fileName, loaded, failed);
 	}
 
-	// ---- Sound files, read by the readers the program names ----
+	// ---- Sound files, read by the readers the application names ----
 
 	/** Loads a sound file's samples, answering when they are read: helix-raylib's own, in place of raylib's `LoadWave`. The formats are
 		`LoadWaveFromMemoryAsync`'s, by the file's extension.
 
-		The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program
-		naming only Ogg files carries no WAV or QOA reader; a name known only as the program runs brings every reader, the one its
-		extension names chosen then.
+		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
+		application naming only Ogg files carries no WAV or QOA reader; a name known only as the application runs brings every reader, the one
+		its extension names chosen then.
 
 		An asynchronously loaded wave is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the wave, its samples its own.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static macro function LoadWaveAsync(fileName:ExprOf<String>, loaded:ExprOf<Wave->Void>, ?failed:ExprOf<String->Void>):ExprOf<Void> {
@@ -7665,8 +7665,8 @@ class Raylib {
 		off an Ogg stream's end (tens of them) are silence. A file of more than 2 channels is mixed to stereo. A ".flac" file isn't read
 		("WAVE: Data format not supported"). As raylib's, the extension is lower or upper case. The answer comes at a later frame.
 
-		The reader is chosen as the program builds when `fileType` is a constant, so a program reading only Ogg files carries no WAV or
-		QOA reader; a type known only as the program runs brings every reader.
+		The reader is chosen as the application builds when `fileType` is a constant, so an application reading only Ogg files carries no WAV
+		or QOA reader; a type known only as the application runs brings every reader.
 
 		An asynchronously loaded wave is invalid until `loaded` is called.
 
@@ -7698,10 +7698,10 @@ class Raylib {
 		@param fsFileName  The fragment stage's file, or null for raylib's default.
 		@param compiledShaderFileName  The file to write. */
 	public static macro function CompileShaderFile(vsFileName:Null<String>, fsFileName:Null<String>, compiledShaderFileName:String):ExprOf<Void> {
-		// Its result wanted as a value (passed to LoadCompiledShaderFromMemory, say) is refused here, at the program's line.
+		// Its result wanted as a value (passed to LoadCompiledShaderFromMemory, say) is refused here, at the application's line.
 		var expected = haxe.macro.Context.getExpectedType();
 		if (expected != null && haxe.macro.TypeTools.toString(expected) != "Void")
-			haxe.macro.Context.error("CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the program. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader",
+			haxe.macro.Context.error("CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader",
 				haxe.macro.Context.currentPos());
 		helix.raylib.internal.ShaderMacro.compileFile(vsFileName, fsFileName, compiledShaderFileName);
 		return macro {};

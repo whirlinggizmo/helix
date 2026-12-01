@@ -11,10 +11,11 @@ import helix.services.shaders.ShaderValues;
 #end
 
 /** Represents how a mesh's surface is drawn: its shading and the colors, textures and values it uses, how it is blended, culled and
-	depth-tested, and the program's own shader when it has one.
+	depth-tested, and the application's own shader when it has one.
 
-	A program makes one, or `Renderer.createModel` makes them from a model's materials. A material names its textures and environment map
-	without owning them. A draw reads the material as it is when it is called, so one material may be changed between draws.
+	An application makes one, or `Renderer.createModel` makes them from a model's materials. A material names its textures and
+	environment map without owning them. A draw reads the material as it is when it is called, so one material may be changed between
+	draws.
 
 	**Shading** (`shading`): `MetallicRoughness` (the default) shades it as glTF's model has it under the batch's lights, ambient light
 	and environment map (a GGX highlight, a Lambert diffuse, image-based light from the map's irradiance and prefiltered cube), with
@@ -29,11 +30,11 @@ import helix.services.shaders.ShaderValues;
 	the target needs (`Batch3D`), so an `Unlit` material with `colorSpace` Srgb, `toneMapped` off and no fog shows its product in an sRGB
 	target as stored: a 0x80 base color over a 0x80 texel produces 0x40, as raylib's does.
 
-	**A program's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over helix-render's mesh vertex stage) or
-	`compileShaderStages`. One shader draws every kind of mesh: `instanceModel` and `instanceColor` read identity and white where no
+	**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over helix-render's mesh vertex stage)
+	or `compileShaderStages`. One shader draws every kind of mesh: `instanceModel` and `instanceColor` read identity and white where no
 	instances feed them, and skinning and morphing are read from `skinned` and `morphTargetCount`. A fragment stage is cut by
-	`clipPlanes` before it runs, whichever compiled it. The batch fills, by name, what the shader declares; a name the program writes on
-	its values is overwritten.
+	`clipPlanes` before it runs, whichever compiled it. The batch fills, by name, what the shader declares; a name the application writes
+	on its values is overwritten.
 
 	**The material include.** `#include <helix/render/shaders/material.glsl>` (fragment stage) declares every name of the material below (its
 	colors, values and textures, as loose uniforms in the shader's own loose block) and the mesh vertex stage's outputs as inputs, and
@@ -74,7 +75,7 @@ import helix.services.shaders.ShaderValues;
 	**The mesh vertex stage** passes, read by name in a fragment stage: `worldPosition` (vec3), `normal` (vec3, world space, not yet
 	turned toward the viewer), `tangent` (vec4, world space, w the bitangent's sign), `texCoord` and `texCoord2` (vec2, moved by
 	`textureTransform`) and `color` (vec4, the vertex color as the mesh holds it: as stored when `colorSpace` is Srgb, linear otherwise).
-	A program's own vertex stage (`compileShaderStages`) gets the same by `#include <helix/render/shaders/mesh.glsl>`, which includes `view.glsl`
+	An application's own vertex stage (`compileShaderStages`) gets the same by `#include <helix/render/shaders/mesh.glsl>`, which includes `view.glsl`
 	and declares the attributes and the per-draw uniforms below and those six outputs, so the stage declares none of them, and provides
 	`vec4 placeVertex()`: the vertex skinned, morphed and instanced as `skinned`, `morphTargetCount` and the instance attributes say,
 	its clip position returned and the six outputs written. The stage may write any of them again after the call.
@@ -232,7 +233,7 @@ class Material3D {
 		KHR_texture_transform and a three.js texture's offset, repeat and rotation set it.
 
 		It is read at each draw, so changing it each frame scrolls, turns or tiles the material's textures with no shader of the
-		program's (`material.textureTransform.makeIdentity().appendTranslation(time * .1, 0, material.textureTransform)`). */
+		application's (`material.textureTransform.makeIdentity().appendTranslation(time * .1, 0, material.textureTransform)`). */
 	public final textureTransform = new Matrix3();
 
 	/** Gets or sets the alpha below which a texel isn't drawn, for cut-out leaves and fences, in the color and the shadow pass alike: 0
@@ -240,8 +241,8 @@ class Material3D {
 	public var alphaCutoff(default, set):Float = 0;
 
 	/** Gets or sets how it is combined with what is behind it: `Blend.OPAQUE` until set; any factors and operations the platform's
-		`Blend` accepts, three.js's custom blending among them. A blended surface is drawn where it is in the order, so the program draws
-		it after what is behind it, farthest first. */
+		`Blend` accepts, three.js's custom blending among them. A blended surface is drawn where it is in the order, so the application
+		draws it after what is behind it, farthest first. */
 	public var blend:Blend = Blend.OPAQUE;
 
 	/** Gets or sets the color channels it writes: all four until set; none for a depth-only draw, as three.js's `colorWrite` false. */
@@ -274,12 +275,12 @@ class Material3D {
 		too: true until set. */
 	public var receiveShadows:Bool = true;
 
-	/** Gets or sets the program's own shader that draws it, as values over it carrying the shader's own uniforms and textures, or null
-		for the batch's default for its `shading`: null until set.
+	/** Gets or sets the application's own shader that draws it, as values over it carrying the shader's own uniforms and textures, or
+		null for the batch's default for its `shading`: null until set.
 
 		Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists, this material's colors,
 		values and textures among them. Names mapped by `Shader.withNames` are filled exactly as names declared in the GLSL, and the batch
-		shares `View` and `Lighting` with each draw itself, so the program sets no `ShaderValues.scene` and shares no block. Several
+		shares `View` and `Lighting` with each draw itself, so the application sets no `ShaderValues.scene` and shares no block. Several
 		materials may share one values, or each have values of its own over a shared base (`ShaderValues.base`). */
 	public var shaderValues:Null<ShaderValues> = null;
 
@@ -287,7 +288,7 @@ class Material3D {
 	public function new() {}
 
 	// A value held to 0 to 1.
-	// Inlined, so a program writing Unlit links no lighting.
+	// Inlined, so an application writing Unlit links no lighting.
 	inline function set_shading(value:Shading3D):Shading3D {
 		if (value != Unlit)
 			BatchLighting.install();
@@ -365,7 +366,7 @@ class Material3D {
 
 	/** Compiles a fragment stage over helix-render's mesh vertex stage, for a `Material3D` (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.
@@ -381,9 +382,9 @@ class Material3D {
 		return helix.render.RenderShaders.fragmentOver("mesh.vert", fragment, options);
 	}
 
-	/** Compiles a vertex and a fragment stage, both the program's, for a `Material3D` (`shaderValues`).
+	/** Compiles a vertex and a fragment stage, both the application's, for a `Material3D` (`shaderValues`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.

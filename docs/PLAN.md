@@ -15,10 +15,10 @@ libs/                the libraries
   box2d/             Box2D 3.2 under its C names, through a C ABI             depends on math
   formats/           file formats read into plain data: glTF, BMFont, fonts   depends on math
   platform/          the hardware and the OS as interfaces and adapters        depends on math, formats
-  services/          what a program needs over the platform that isn't drawing
+  services/          what an application needs over the platform that isn't drawing
   render/            drawing: 2D and 3D batches, materials, lights, post-processing, over the services (DECISIONS 35)
   ...                later scene and UI
-engines/             the engines, each an API a program is written in
+engines/             the engines, each an API an application is written in
   raylib/            helix-raylib: raylib's API over the services (DECISIONS 16)
   ...                later Gyre, what helix-legacy's engine becomes, and a three.js-style one
 ```
@@ -34,7 +34,7 @@ once the platform has held through a second consumer and is versioned.
 - A haxelib with a README beside its `haxelib.json`: what it is, what it depends on and how to add it to a build.
 - Self-sufficient: its tests, examples and size ladder (`libs/<library>/tests/sizes/`) build with it and the libraries below, its C
   vendored in it. Its examples build from hxml files beside them with Haxe alone, each showing one thing.
-- Platform and services: a program constructs what it uses from them, and calls each thing's `poll` from its own loop. They run no
+- Platform and services: an application constructs what it uses from them, and calls each thing's `poll` from its own loop. They run no
   loop.
 - The layers above: they may own the loop, and build a feature when its API is first touched where the API they match requires it. A
   game on them carries what it uses (DECISIONS 15).
@@ -42,14 +42,14 @@ once the platform has held through a second consumer and is versioned.
 ## platform versus services
 
 **platform** is the hardware and the OS: one interface per device, one adapter per API, no policy (no queues, caches, buses, frame order
-or idea of an asset). **services** is the policy a program needs over it that another engine on the same platform would take as it is:
-assets (manifests, cache modes, bringing a file in when it's missing or stale), saves, audio buses and fades, input state and actions,
-a game clock and timers, config. If it must exist for anything to draw or be heard at all, it's platform. If it's a policy, it's
-services. If it's how one program runs (its loop, its order), it's that program's.
+or idea of an asset). **services** is the policy an application needs over it that another engine on the same platform would take as it
+is: assets (manifests, cache modes, bringing a file in when it's missing or stale), saves, audio buses and fades, input state and
+actions, a game clock and timers, config. If it must exist for anything to draw or be heard at all, it's platform. If it's a policy, it's
+services. If it's how one application runs (its loop, its order), it's that application's.
 
 ## The method
 
 1. **The API,** its types and members with their doc comments and no implementation, agreed with the user; its doc comments are the
    spec, and a trial on its reference comes before any code.
 2. **The library,** with its README, tests, examples and ladder from the first commit.
-3. **A trial:** a fresh agent on the libraries alone writes a small program; what it guessed wrong is what changes.
+3. **A trial:** a fresh agent on the libraries alone writes a small application; what it guessed wrong is what changes.

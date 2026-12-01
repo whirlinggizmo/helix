@@ -227,7 +227,7 @@ class Actions {
 	}
 
 	// Whether two bindings are the same: the same kind, with the same device, slot, key, button, axis and side. Written out rather than
-	// Type.enumEq, which links the run-time type inspection every program with actions would carry.
+	// Type.enumEq, which links the run-time type inspection every application with actions would carry.
 	static function same(a:Binding, b:Binding):Bool {
 		return switch [a, b] {
 			case [Keyboard(key), Keyboard(other)]: key == other;

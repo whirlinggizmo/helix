@@ -335,7 +335,7 @@ static inline var FLAG_INTERLACED_HINT:Int
 ```
 
 - `FLAG_VSYNC_HINT`: Set to try enabling V-Sync on GPU.
-- `FLAG_FULLSCREEN_MODE`: Set to run program in fullscreen.
+- `FLAG_FULLSCREEN_MODE`: Set to run application in fullscreen.
 - `FLAG_WINDOW_RESIZABLE`: Set to allow resizable window.
 - `FLAG_WINDOW_UNDECORATED`: Set to disable window decoration (frame and buttons).
 - `FLAG_WINDOW_HIDDEN`: Set to hide window.
@@ -347,7 +347,7 @@ static inline var FLAG_INTERLACED_HINT:Int
 - `FLAG_WINDOW_TRANSPARENT`: Set to allow transparent framebuffer.
 - `FLAG_WINDOW_HIGHDPI`: Set to support HighDPI.
 - `FLAG_WINDOW_MOUSE_PASSTHROUGH`: Set to support mouse passthrough, only supported when FLAG_WINDOW_UNDECORATED.
-- `FLAG_BORDERLESS_WINDOWED_MODE`: Set to run program in borderless windowed mode.
+- `FLAG_BORDERLESS_WINDOWED_MODE`: Set to run application in borderless windowed mode.
 - `FLAG_MSAA_4X_HINT`: Set to try enabling MSAA 4X.
 - `FLAG_INTERLACED_HINT`: Set to try enabling interlaced video format (for V3D).
 
@@ -563,10 +563,10 @@ static inline var LOG_NONE:Int
 - `LOG_ALL`: Display all logs.
 - `LOG_TRACE`: Trace logging, intended for internal use only.
 - `LOG_DEBUG`: Debug logging, used for internal debugging.
-- `LOG_INFO`: Info logging, used for program execution info.
+- `LOG_INFO`: Info logging, used for application execution info.
 - `LOG_WARNING`: Warning logging, used on recoverable failures.
 - `LOG_ERROR`: Error logging, used on unrecoverable failures.
-- `LOG_FATAL`: Fatal logging, used to abort the program.
+- `LOG_FATAL`: Fatal logging, used to abort the application.
 - `LOG_NONE`: Disable logging.
 
 ## Colors
@@ -895,7 +895,7 @@ static inline var NPATCH_THREE_PATCH_HORIZONTAL:Int
 - `NPATCH_THREE_PATCH_VERTICAL`: Npatch layout: 1x3 tiles.
 - `NPATCH_THREE_PATCH_HORIZONTAL`: Npatch layout: 3x1 tiles.
 
-## Macros, run as the program builds
+## Macros, run as the application builds
 
 
 ```haxe

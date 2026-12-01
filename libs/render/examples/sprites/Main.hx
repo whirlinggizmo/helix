@@ -30,8 +30,8 @@ import helix.platform.IHttp;
 	it; asteroids drawn as shapes from a white texel on the same sheet, so rocks and ship read one texture; and a panel of wrapped, centered text, recorded once as a draw list, replayed over it all in the screen's pixels. What is off
 	screen is culled, as `Batch2D.culling` is on.
 
-	The window, its events and the loop are the platform's, written out as a program does them until the layer above the services does.
-	Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
+	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -106,11 +106,11 @@ class Main {
 		polled.push(httpClient);
 		polled.push(downloads);
 		var assets = new Assets([
-			new ServerSource(system.getProgramDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
+			new ServerSource(system.getApplicationDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
 		]);
 		#else
 		var shipped:IFileSystem = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({
-			directory: haxe.io.Path.join([system.getProgramDirectory(), "../web/assets"]),
+			directory: haxe.io.Path.join([system.getApplicationDirectory(), "../web/assets"]),
 			readOnly: true
 		});
 		polled.push(shipped);
@@ -147,7 +147,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		for (p in polled)
 			p.poll();

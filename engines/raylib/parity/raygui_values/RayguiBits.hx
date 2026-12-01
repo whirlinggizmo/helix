@@ -32,7 +32,7 @@ class RayguiBits {
 		for (c in 0...16)
 			line('$name $c ' + [for (p in 0...24) GuiGetStyle(c, p)].join(" "));
 
-	// Polls until done says it is, as a program's frames would.
+	// Polls until done says it is, as an application's frames would.
 	static function pump(done:Void->Bool):Void {
 		for (_ in 0...10000) {
 			if (done())

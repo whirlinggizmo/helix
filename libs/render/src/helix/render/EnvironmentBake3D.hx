@@ -8,7 +8,7 @@ import helix.services.images.Image;
 
 	It makes what glTF viewers light by: the irradiance (the light a surface facing each way gets from all around) as 9
 	spherical-harmonic coefficients; a 128-texel cube prefiltered for roughness 0 to 1 (GGX, a mip a step); and a background cube at the
-	picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. A program runs it a little each frame
+	picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. An application runs it a little each frame
 	(`run`) until it is `done`, then hands it to `Renderer.createEnvironmentMap`. It is the same on every target, and needs no float
 	render target or cube pass.
 

@@ -3,12 +3,12 @@ package helix.platform.adapters.system.sdl3;
 import haxe.io.Path;
 import helix.platform.Device;
 import helix.platform.ISystem;
-import helix.platform.adapters.shared.ProgramName;
+import helix.platform.adapters.shared.ApplicationName;
 import helix.platform.adapters.shared.SystemUrl;
 import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 
 /** Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the
-	program's directory as SDL finds it, and the OS's directories by each OS's rules.
+	application's directory as SDL finds it, and the OS's directories by each OS's rules.
 
 	A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its
 	making the directory, and the same OS conventions for the cache, which SDL has no call for. Each comes from its environment variable
@@ -20,10 +20,10 @@ class Sdl3SystemAdapter implements ISystem {
 
 	public var product(default, null):String;
 
-	/** Creates the system's facts for the program the `helix-company` and `helix-product` defines name. */
+	/** Creates the system's facts for the application the `helix-company` and `helix-product` defines name. */
 	public function new() {
-		company = ProgramName.company();
-		product = ProgramName.product();
+		company = ApplicationName.company();
+		product = ApplicationName.product();
 	}
 
 	public var device(get, never):Device;
@@ -35,7 +35,7 @@ class Sdl3SystemAdapter implements ISystem {
 			case "Linux": "linux";
 			case _: "";
 		};
-		// The architecture the program was built for, which is the one it runs as.
+		// The architecture the application was built for, which is the one it runs as.
 		var architecture = #if HXCPP_ARM64 "arm64" #elseif HXCPP_M64 "x86_64" #elseif HXCPP_M32 "x86" #else "" #end;
 		return new Device(false, os, architecture, true);
 	}
@@ -58,7 +58,7 @@ class Sdl3SystemAdapter implements ISystem {
 	public function getMemoryBytes():Float
 		return Sdl3Bridge.memoryBytes();
 
-	public function getProgramDirectory():String {
+	public function getApplicationDirectory():String {
 		// SDL's, ending in a separator; the executable's own if SDL can't tell.
 		var base = Sdl3Bridge.basePath();
 		return base != null && (base : String) != "" ? Path.removeTrailingSlashes(base) : Path.directory(Sys.programPath());
@@ -79,7 +79,7 @@ class Sdl3SystemAdapter implements ISystem {
 	public function getCacheDirectory():String {
 		var system = Sys.systemName();
 		if (system == "Windows")
-			// LOCALAPPDATA\<company>\<product> is the program's own, not only its cache.
+			// LOCALAPPDATA\<company>\<product> is the application's own, not only its cache.
 			return Path.join([directory("LOCALAPPDATA", LOCAL_APP_DATA), company, product, "cache"]);
 		if (system == "Mac")
 			return Path.join([directory("HOME", HOME), "Library/Caches", company, product]);

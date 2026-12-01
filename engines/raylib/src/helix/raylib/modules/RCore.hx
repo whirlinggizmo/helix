@@ -46,7 +46,7 @@ class RCore {
 			SetRandomSeed(Std.int(Date.now().getTime() % 0x7fffffff));
 	}
 
-	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The program goes on after it: the code after the call runs.
+	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The application goes on after it: the code after the call runs.
 
 		The window shows nothing after it, and its keys, mouse, touch and gamepads are no longer read. */
 	static function CloseWindow():Void {
@@ -495,7 +495,7 @@ class RCore {
 		`FLAG_VSYNC_HINT` shows frames at the display's refresh. Without it, frames show as soon as they are drawn.
 
 		`FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the
-		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the program clears and
+		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application clears and
 		draws opaquely where it wants no see-through.
 
 		The window is resizable whatever the flags.
@@ -557,7 +557,7 @@ class RCore {
 		return Runtime.time == null ? 0 : Runtime.time.realDelta;
 	}
 
-	/** Stops the program for a time, drawing nothing and reading no input until it ends.
+	/** Stops the application for a time, drawing nothing and reading no input until it ends.
 
 		@param seconds  How long. */
 	@:waits
@@ -601,13 +601,13 @@ class RCore {
 		A screenshot the first `TakeScreenshot` left for the next frame, with none to save yet, is of this frame, and its file is
 		written before `EndDrawing` returns.
 
-		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The program then
+		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The application then
 		calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
 	static function EndDrawing():Void {
 		Runtime.endFrame();
 	}
 
-	/** Shows the frame `EndDrawing` ended, for a program built with `-D helix-raylib-custom-frame-control`.
+	/** Shows the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
 
 		Does nothing without the define, as `EndDrawing` has shown the frame already.
 
@@ -619,7 +619,7 @@ class RCore {
 
 	/** Reads the input that came since the last read: each key's, button's and finger's state, and the window's events.
 
-		`EndDrawing` reads the input already, unless the program is built with `-D helix-raylib-custom-frame-control`.
+		`EndDrawing` reads the input already, unless the application is built with `-D helix-raylib-custom-frame-control`.
 
 		A second read starts a new frame of input, so a key pressed before it reads as held.
 
@@ -632,9 +632,9 @@ class RCore {
 	/** Makes each frame wait for an event before the next is read. See `DisableEventWaiting` for going back to reading the events
 		there are.
 
-		An event is a key, a mouse button, the mouse moving or the window changing, from a device the program reads.
+		An event is a key, a mouse button, the mouse moving or the window changing, from a device the application reads.
 
-		The program draws nothing while waiting, and uses little time.
+		The application draws nothing while waiting, and uses little time.
 
 		The platform and helix-raylib's async loads are still served, so a load answers while waiting and is drawn after the next event. */
 	static function EnableEventWaiting():Void {
@@ -976,7 +976,7 @@ class RCore {
 		if (!adapter.setPosition(Runtime.screen.toScreenX(x), Runtime.screen.toScreenY(y))) {
 			if (!adapter.canSetPosition()) {
 				if (!warnedMousePage)
-					Runtime.log(LOG_WARNING, "INPUT: SetMousePosition can't move the cursor: a page doesn't let a program move it");
+					Runtime.log(LOG_WARNING, "INPUT: SetMousePosition can't move the cursor: a page doesn't let an application move it");
 				warnedMousePage = true;
 			} else {
 				if (!warnedMouseRefused)
@@ -1487,18 +1487,18 @@ class RCore {
 		RFilesAsync.SaveFileTextAsync(fileName, text, answer.bind(true), Answers.failing("SaveFileText", answer, false));
 	}
 
-	// Writes a text file as SaveFileTextAsync does: through the program's SetSaveFileTextCallback when it has one, answered at a later
+	// Writes a text file as SaveFileTextAsync does: through the application's SetSaveFileTextCallback when it has one, answered at a later
 	// poll by what it returned; else to the data directory, answered once it is written.
 	static function writeText(fileName:String, text:String, written:Void->Void, failed:String->Void):Void {
 		if (saveText != null) {
 			var wrote = saveText(keyOf(fileName), text);
-			Runtime.later(() -> wrote ? written() : failed('$fileName: the program\'s save callback didn\'t write it'));
+			Runtime.later(() -> wrote ? written() : failed('$fileName: the application\'s save callback didn\'t write it'));
 			return;
 		}
 		Runtime.write(fileName, haxe.io.Bytes.ofString(text), written, failed);
 	}
 
-	// Writes a file's bytes as SaveFileDataAsync does: through the program's SetSaveFileDataCallback when it has one, else to the data
+	// Writes a file's bytes as SaveFileDataAsync does: through the application's SetSaveFileDataCallback when it has one, else to the data
 	// directory.
 	static function writeData(fileName:String, data:Null<haxe.io.Bytes>, dataSize:Int, written:Void->Void, failed:String->Void):Void {
 		if (data == null || dataSize < 0 || dataSize > data.length) {
@@ -1507,7 +1507,7 @@ class RCore {
 		}
 		if (saveData != null) {
 			var wrote = saveData(keyOf(fileName), data, dataSize);
-			Runtime.later(() -> wrote ? written() : failed('$fileName: the program\'s save callback didn\'t write it'));
+			Runtime.later(() -> wrote ? written() : failed('$fileName: the application\'s save callback didn\'t write it'));
 			return;
 		}
 		Runtime.write(fileName, data.sub(0, dataSize), written, failed);
@@ -1587,9 +1587,9 @@ class RCore {
 	// ---- Directories ----
 
 	/** Returns the working directory. See `GetApplicationDirectory` for finding
-		the program's files.
+		the application's files.
 
-		helix-raylib doesn't read or write files in it. A load reads the program's files, and a save, an export or a screenshot is
+		helix-raylib doesn't read or write files in it. A load reads the application's files, and a save, an export or a screenshot is
 		written to the data directory, wherever the working directory is.
 
 		@return  The directory, without a slash at its end. */
@@ -1601,7 +1601,7 @@ class RCore {
 		#end
 	}
 
-	/** Returns the directory the program's files are read from.
+	/** Returns the directory the application's files are read from.
 
 		A load of a path in it reads the file the path names, so `GetApplicationDirectory() + "resources/a.png"` loads
 		"resources/a.png".
@@ -2172,7 +2172,7 @@ class RCore {
 
 	// ---- Hooks ----
 
-	/** Reads files through the program from now on.
+	/** Reads files through the application from now on.
 
 		Every load raylib makes of a file (textures, models, sounds, music, data) asks the callback first. A null answer reads the file as
 		it would be read without the callback.
@@ -2185,21 +2185,21 @@ class RCore {
 		CallbackFiles.load = callback;
 	}
 
-	/** Writes files through the program from now on (`SaveFileDataAsync`).
+	/** Writes files through the application from now on (`SaveFileDataAsync`).
 
 		@param callback  Writes a file's bytes, returning whether it did, or is null for none. */
 	static function SetSaveFileDataCallback(callback:Null<(fileName:String, data:haxe.io.Bytes, dataSize:Int) -> Bool>):Void {
 		saveData = callback;
 	}
 
-	/** Reads text files through the program from now on (`LoadFileTextAsync`).
+	/** Reads text files through the application from now on (`LoadFileTextAsync`).
 
 		@param callback  Returns a file's text or null, or is null for none. */
 	static function SetLoadFileTextCallback(callback:Null<(fileName:String) -> Null<String>>):Void {
 		loadText = callback;
 	}
 
-	/** Writes text files through the program from now on (`SaveFileTextAsync`).
+	/** Writes text files through the application from now on (`SaveFileTextAsync`).
 
 		@param callback  Writes a file's text, returning whether it did, or is null for none. */
 	static function SetSaveFileTextCallback(callback:Null<(fileName:String, text:String) -> Bool>):Void {
@@ -2315,7 +2315,7 @@ class RCore {
 
 		Plays nothing while recording.
 
-		A program plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
+		An application plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
 		are played together.
 
 		@param event  The event. */
@@ -2373,14 +2373,14 @@ class RCore {
 		Runtime.logLevel = logLevel;
 	}
 
-	/** Writes the log through the program from now on, helix-raylib's own messages among it.
+	/** Writes the log through the application from now on, helix-raylib's own messages among it.
 
 		@param callback  Receives each message's level and text, or is null for helix-raylib's own log. */
 	static function SetTraceLogCallback(callback:Null<(logLevel:Int, text:String) -> Void>):Void {
 		Runtime.logCallback = callback;
 	}
 
-	// ---- emscripten's calls, which raylib's web programs make: each refuses, saying what to write instead ----
+	// ---- emscripten's calls, which raylib's web applications make: each refuses, saying what to write instead ----
 
 	/** Unsupported. See `WindowShouldClose` for writing the loop.
 
@@ -2457,7 +2457,7 @@ class RCore {
 	static var saveText:Null<(String, String) -> Bool> = null;
 	static var saveData:Null<(String, haxe.io.Bytes, Int) -> Bool> = null;
 
-	// A file's bytes as they are at hand, without logging: the program's load callback's, then those an async load or a write brought
+	// A file's bytes as they are at hand, without logging: the application's load callback's, then those an async load or a write brought
 	// in.
 
 	static function dataNow(path:String):Null<haxe.io.Bytes> {
@@ -3176,7 +3176,7 @@ class RCore {
 		return shader.id != 0;
 	}
 
-	/** Lets go of the program's hold on a shader, setting its id to 0.
+	/** Lets go of the application's hold on a shader, setting its id to 0.
 
 		The shader is freed when no material holds it too, else when the last material holding it lets go.
 

@@ -17,11 +17,11 @@ import helix.services.assets.ServerSource;
 	(the copies kept answer), and after the server's manifest drops b.txt: its copy is deleted as that manifest arrives, so with the
 	connection lost again the shipped b.txt answers.
 
-	Natively the server is `LocalServer`, which the program starts on this machine and uses as it would a CDN; in a page there are no
+	Natively the server is `LocalServer`, which the application starts on this machine and uses as it would a CDN; in a page there are no
 	shipped files, the server that serves the page serves `cdn/` too, and it can't be updated while the page runs.
 
-	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as a
-	program does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
+	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -77,8 +77,8 @@ class Main {
 		httpClient = new helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter();
 		downloads = new helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapter({name: system.getCacheDirectory()});
 		#else
-		// The example keeps its files beside its page, a directory up from the program.
-		var example = haxe.io.Path.join([system.getProgramDirectory(), ".."]);
+		// The example keeps its files beside its page, a directory up from the application.
+		var example = haxe.io.Path.join([system.getApplicationDirectory(), ".."]);
 		cdn = new LocalServer(haxe.io.Path.join([example, "web/cdn"]));
 		httpClient = new helix.platform.adapters.http.haxehttp.HaxeHttpAdapter();
 		downloads = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({directory: system.getCacheDirectory()});
@@ -95,12 +95,12 @@ class Main {
 				#if js
 				color = DONE;
 				#else
-				cdn.directory = haxe.io.Path.join([system.getProgramDirectory(), "../web/cdn-updated"]);
+				cdn.directory = haxe.io.Path.join([system.getApplicationDirectory(), "../web/cdn-updated"]);
 				load("server updated", both, () -> {
 					cdn.losing = true;
 					load("connection lost", both, () -> {
 						cdn.losing = false;
-						cdn.directory = haxe.io.Path.join([system.getProgramDirectory(), "../web/cdn-dropped"]);
+						cdn.directory = haxe.io.Path.join([system.getApplicationDirectory(), "../web/cdn-dropped"]);
 						// a.txt alone, so b.txt's copy goes only because the new manifest dropped it: with no connection, the shipped one answers.
 						load("a name dropped", ["a.txt"], () -> {
 							cdn.losing = true;
@@ -118,7 +118,7 @@ class Main {
 	static function makeAssets():Assets {
 		#if js
 		return new Assets([
-			new ServerSource(system.getProgramDirectory() + "cdn/", httpClient, new ManifestCache(downloads))
+			new ServerSource(system.getApplicationDirectory() + "cdn/", httpClient, new ManifestCache(downloads))
 		]);
 		#else
 		return new Assets([
@@ -154,7 +154,7 @@ class Main {
 		from(0);
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the program should stop. */
+	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -172,7 +172,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		downloads.dispose();
 		httpClient.dispose();

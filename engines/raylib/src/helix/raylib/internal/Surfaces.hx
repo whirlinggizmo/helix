@@ -7,8 +7,8 @@ import helix.services.shaders.ShaderUniform;
 	`alphaCutoff`; `unlitValue`, 1 for an unlit material; `shadowed`, 1 when shadows fall on it; and `metallicValue` and `roughnessValue`,
 	`maps[MATERIAL_MAP_METALNESS].value` and `maps[MATERIAL_MAP_ROUGHNESS].value`.
 
-	Set as the draws' hook (`RModels.surfacing`) by the first lit or PBR shader and the first compiled shader declaring one of them, so a
-	program using none links none of it. The Materials extra sets its own hook, which also chooses the default shader's variant. */
+	Set as the draws' hook (`RModels.surfacing`) by the first lit or PBR shader and the first compiled shader declaring one of them, so an
+	application using none links none of it. The Materials extra sets its own hook, which also chooses the default shader's variant. */
 @:noCompletion
 @:access(helix.raylib.Material)
 class Surfaces {

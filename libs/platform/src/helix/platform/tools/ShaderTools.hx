@@ -4,14 +4,14 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 
-/** Provides the programs `ShaderCompiler` runs: glslang, which compiles GLSL to SPIR-V, and SPIRV-Cross, which translates SPIR-V to every
+/** Provides the tools `ShaderCompiler` runs: glslang, which compiles GLSL to SPIR-V, and SPIRV-Cross, which translates SPIR-V to every
 	other dialect and reflects it.
 
 	Each is pinned here and kept in the user's cache (`Downloads`), fetched the first time it's needed and checked against its SHA-256:
 	glslang's official release for the system, or for Linux on ARM, which it doesn't publish for, Whirling Gizmo's build of it
 	(github.com/whirlinggizmo/helix-tools); SPIRV-Cross, which publishes source only, from Whirling Gizmo's builds, or on a system they
-	don't cover built from its pinned source once by hxcpp with the system's C++ compiler. Windows on ARM runs the x86_64 programs.
-	`HELIX_GLSLANG` and `HELIX_SPIRV_CROSS` name programs of the user's own instead, unchecked. To move to newer releases, change a version,
+	don't cover built from its pinned source once by hxcpp with the system's C++ compiler. Windows on ARM runs the x86_64 tools.
+	`HELIX_GLSLANG` and `HELIX_SPIRV_CROSS` name tools of the user's own instead, unchecked. To move to newer releases, change a version,
 	its URLs and its hashes together (helix-tools builds the new ones from its own pins). */
 @:noCompletion
 class ShaderTools {
@@ -67,23 +67,23 @@ class ShaderTools {
 		sha256: "f708982e88b763ef5b0394ed468fc2c3628f68cdab89f2e7a946cd628c04e721"
 	};
 
-	/** Returns glslang's program, its pinned release unpacked into the cache the first time, or the one `HELIX_GLSLANG` names.
+	/** Returns glslang's executable, its pinned release unpacked into the cache the first time, or the one `HELIX_GLSLANG` names.
 
 		@throws CommandException  There's no release for this system, or it can't be fetched. */
 	public static function glslang():String {
 		var given = Downloads.given("HELIX_GLSLANG");
 		if (given != null)
 			return given;
-		var program = glslangLocation();
-		if (Files.isFile(program))
-			return program;
+		var executable = glslangLocation();
+		if (Files.isFile(executable))
+			return executable;
 		var release = GLSLANG[system()];
-		Downloads.say('shader: glslang isn\'t in the cache yet: fetched once, into ${Path.directory(Path.directory(program))}');
-		unpack(release, program);
-		return program;
+		Downloads.say('shader: glslang isn\'t in the cache yet: fetched once, into ${Path.directory(Path.directory(executable))}');
+		unpack(release, executable);
+		return executable;
 	}
 
-	/** Returns SPIRV-Cross's program, its build for this system unpacked into the cache the first time (or on a system without one, built
+	/** Returns SPIRV-Cross's executable, its build for this system unpacked into the cache the first time (or on a system without one, built
 		once from its pinned source by hxcpp), or the one `HELIX_SPIRV_CROSS` names.
 
 		@throws CommandException  It can't be fetched; or, built from source, hxcpp isn't installed or the build fails. */
@@ -91,16 +91,16 @@ class ShaderTools {
 		var given = Downloads.given("HELIX_SPIRV_CROSS");
 		if (given != null)
 			return given;
-		var program = spirvCrossLocation();
-		if (Files.isFile(program))
-			return program;
+		var executable = spirvCrossLocation();
+		if (Files.isFile(executable))
+			return executable;
 		var built = SPIRV_CROSS[system()];
 		if (built != null) {
-			Downloads.say('shader: SPIRV-Cross isn\'t in the cache yet: fetched once, into ${Path.directory(Path.directory(program))}');
-			unpack(built, program);
-			return program;
+			Downloads.say('shader: SPIRV-Cross isn\'t in the cache yet: fetched once, into ${Path.directory(Path.directory(executable))}');
+			unpack(built, executable);
+			return executable;
 		}
-		var directory = Path.directory(program);
+		var directory = Path.directory(executable);
 		var hxcpp = try Scratch.run("haxelib", ["path", "hxcpp"]).code == 0 catch (_) false;
 		if (!hxcpp)
 			throw new CommandException("shader: there's no build of SPIRV-Cross for this system, so it's built from its source once, by hxcpp, which isn't"
@@ -149,12 +149,12 @@ $files </files>
 		if (code != 0)
 			throw new CommandException('shader: building SPIRV-Cross failed (haxelib run hxcpp, exit $code)');
 		Files.removeDirectory(source);
-		if (!Files.isFile(program))
-			throw new CommandException('shader: SPIRV-Cross built, but $program is missing');
-		return program;
+		if (!Files.isFile(executable))
+			throw new CommandException('shader: SPIRV-Cross built, but $executable is missing');
+		return executable;
 	}
 
-	/** Returns where the pinned glslang's program is kept in the cache, whether it's there or not.
+	/** Returns where the pinned glslang's executable is kept in the cache, whether it's there or not.
 
 		@throws CommandException  There's no release for this system. */
 	public static function glslangLocation():String
@@ -165,7 +165,7 @@ $files </files>
 			exe("glslang")
 		]);
 
-	/** Returns where the pinned SPIRV-Cross's program is kept in the cache, whether it's there or not. */
+	/** Returns where the pinned SPIRV-Cross's executable is kept in the cache, whether it's there or not. */
 	public static function spirvCrossLocation():String
 		return Path.join([Downloads.cache(), 'spirv-cross-$SPIRV_CROSS_VERSION', "bin", exe("spirv-cross")]);
 
@@ -197,21 +197,21 @@ $files </files>
 		return key;
 	}
 
-	// Unpacks a release's zip, fetched and checked, into the directory above program's bin/. Unpacked beside it first and renamed into
-	// place, so compiles fetching at once never see a part: the first to finish places it, and the others drop theirs.
-	static function unpack(release:{url:String, sha256:String}, program:String):Void {
-		var directory = Path.directory(Path.directory(program));
+	// Unpacks a release's zip, fetched and checked, into the directory above executable's bin/. Unpacked beside it first and renamed
+	// into place, so compiles fetching at once never see a part: the first to finish places it, and the others drop theirs.
+	static function unpack(release:{url:String, sha256:String}, executable:String):Void {
+		var directory = Path.directory(Path.directory(executable));
 		var archive = Downloads.fetch([release.url], release.sha256, "shader");
 		var partial = '$directory.part-${Std.random(0x7fffffff)}';
 		Downloads.unzip(archive, partial);
 		if (Sys.systemName() != "Windows")
-			Sys.command("chmod", ["755", Path.join([partial, "bin", Path.withoutDirectory(program)])]);
-		if (!Files.isFile(program)) {
+			Sys.command("chmod", ["755", Path.join([partial, "bin", Path.withoutDirectory(executable)])]);
+		if (!Files.isFile(executable)) {
 			Files.removeDirectory(directory);
 			try
 				FileSystem.rename(partial, directory)
 			catch (e:Dynamic)
-				if (!Files.isFile(program))
+				if (!Files.isFile(executable))
 					throw new CommandException('shader: unpacking into $directory failed: $e');
 		}
 		Files.removeDirectory(partial);
@@ -220,10 +220,10 @@ $files </files>
 	static function exe(name:String):String
 		return Sys.systemName() == "Windows" ? name + ".exe" : name;
 
-	// A program's standard output, or null when it couldn't run.
-	static function output(program:String, args:Array<String>):Null<String> {
+	// A tool's standard output, or null when it couldn't run.
+	static function output(tool:String, args:Array<String>):Null<String> {
 		try {
-			var process = new sys.io.Process(program, args);
+			var process = new sys.io.Process(tool, args);
 			var out = process.stdout.readAll().toString();
 			process.close();
 			return out;

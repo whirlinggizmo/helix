@@ -17,17 +17,17 @@ class RAssets {
 	#if !macro
 	// ---- Asset hosts ----
 
-	/** Sets where the program's assets come from, unless the option `asset_hosts` names the hosts. An asset is read from the first host
+	/** Sets where the application's assets come from, unless the option `asset_hosts` names the hosts. An asset is read from the first host
 		with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts. An asset
 		being ensured or loaded during the call is read from the hosts set before it.
 
-		Each host is a URL (`https://...`, `http://...`) or a directory, relative to the program's directory when relative. A URL's assets
-		are fetched over HTTP and stored in the program's cache, and a changed file on the server replaces its cached copy. Natively a
+		Each host is a URL (`https://...`, `http://...`) or a directory, relative to the application's directory when relative. A URL's assets
+		are fetched over HTTP and stored in the application's cache, and a changed file on the server replaces its cached copy. Natively a
 		directory's assets are read in place. In a page a directory is relative to the page's, and its assets are fetched as a URL's are.
 
 		A directory before a URL overrides the URL's files, as a mod does. Natively a directory after a URL is the URL's shipped files: a
 		shipped file the server's manifest lists at the same hash is read in place, and only a changed file is downloaded. The manifests
-		are written as the program builds, by `helix.services.tools.AssetManifests.write` over the shipped directory and the served one.
+		are written as the application builds, by `helix.services.tools.AssetManifests.write` over the shipped directory and the served one.
 
 		An asset's path is relative to each host, with `.` and `..` followed. An absolute path or a URL is read from the host it is
 		under. A path outside every host is refused as an invalid file path.
@@ -35,7 +35,7 @@ class RAssets {
 		The hosts are the first of these that is set: the option `asset_hosts`, a list separated by commas
 		(`--asset_hosts=mods/bigheads/,https://example.com/game/` on the command line, the environment variable HELIX_ASSET_HOSTS,
 		`?asset_hosts=...` in a page's query), this call, the build's define (`-D helix-raylib-asset-hosts=...`), and the default:
-		natively `../web` beside the program's directory, in a page the page's own directory.
+		natively `../web` beside the application's directory, in a page the page's own directory.
 
 		@param hosts  The hosts, in the order they are asked. */
 	static function SetAssetHosts(hosts:Array<String>):Void {
@@ -61,7 +61,7 @@ class RAssets {
 
 	// ---- The cache ----
 
-	/** Asynchronously lists the assets stored in the program's cache under a directory. The cache contains every asset fetched from a
+	/** Asynchronously lists the assets stored in the application's cache under a directory. The cache contains every asset fetched from a
 		URL host, in this run or an earlier one, whatever the hosts in use now. Natively a host's manifests are listed among them.
 
 		@param path  The directory, relative to each host. "" lists the whole cache.
@@ -72,8 +72,8 @@ class RAssets {
 		Runtime.listAssetCache(path, listed, error -> Answers.refuse("ListAssetCacheAsync", error, failed));
 	}
 
-	/** Asynchronously deletes every asset stored in the program's cache, whatever the hosts in use now. Ensured assets stay ensured, and
-		the files the program saved are untouched. A later ensure of a deleted asset fetches it again.
+	/** Asynchronously deletes every asset stored in the application's cache, whatever the hosts in use now. Ensured assets stay ensured,
+		and the files the application saved are untouched. A later ensure of a deleted asset fetches it again.
 
 		@param cleared  Optional. Called once the cache is empty.
 		@param failed  Optional. Called with the reason the cache can't be emptied, in place of `cleared`. When omitted, the reason is
@@ -85,7 +85,7 @@ class RAssets {
 	// ---- Ensuring ----
 
 	/** Asynchronously ensures an asset is available for raylib's `Load*` functions. Ensuring an asset fetches its bytes (if absent) from
-		its asset host into the program's cache, then decodes the asset into memory. See `EnsureAssetsAsync` for ensuring several assets
+		its asset host into the application's cache, then decodes the asset into memory. See `EnsureAssetsAsync` for ensuring several assets
 		in parallel.
 
 		Each kind of asset is decoded to:
@@ -173,9 +173,9 @@ class RAssets {
 
 	/** Releases an ensured asset's bytes and decoded data from memory. A load of the asset then behaves as a load of an asset never
 		ensured. What a load already made from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The
-		program's cache keeps the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
+		application's cache keeps the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
 
-		A program releases a level's assets when the player leaves the level.
+		An application releases a level's assets when the player leaves the level.
 
 		@param fileName  The asset's file name, relative to the asset hosts. */
 	static function ReleaseAsset(fileName:String):Void {

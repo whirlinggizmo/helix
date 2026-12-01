@@ -6,11 +6,11 @@ import helix.services.shaders.ShaderSharedTexture;
 
 /** Represents an image on the GPU, drawn as a sprite, read by a material, or bound to a shader.
 
-	`Renderer.createTexture` makes one from an `Image`; a `RenderTarget2D` is one that draws go into. The program frees it with `dispose`.
+	`Renderer.createTexture` makes one from an `Image`; a `RenderTarget2D` is one that draws go into. The application frees it with `dispose`.
 	Texture coordinates run from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored; a render target's
 	the same way, its top the top of what was drawn into it, on every graphics adapter.
 
-	A program's own shader reads it through `sharedTexture`:
+	An application's own shader reads it through `sharedTexture`:
 
 	```haxe
 	values.shareTexture(shader.getSampler("noise"), noise.sharedTexture);
@@ -23,14 +23,14 @@ class Texture2D {
 	public var height(default, null):Int;
 
 	/** Gets or sets how its draws sample it: its filter, and how it wraps past its edges. Linear and clamped until set; `Sampling.NEAREST`
-		suits pixel art. A change applies to the draws after it, a program's shader reading `sharedTexture` among them. */
+		suits pixel art. A change applies to the draws after it, an application's shader reading `sharedTexture` among them. */
 	public var sampling(default, set):Sampling = Sampling.LINEAR;
 
 	/** Gets or sets how helix-render's own shaders read its texels: Auto until set, as the slot it fills says (sRGB in a color slot,
 		linear in a data slot). A custom shader receives its texels as they are, whatever this says. */
 	public var colorSpace:ColorSpace = Auto;
 
-	/** Gets the texture as helix-services' shared texture, for a program's own shader to read: shared on its values
+	/** Gets the texture as helix-services' shared texture, for an application's own shader to read: shared on its values
 		(`ShaderValues.shareTexture`), it reads this texture with its `sampling`.
 
 		helix-render keeps it current: its handle follows the texture through a copy made when a render target is drawn into again
@@ -84,8 +84,8 @@ class Texture2D {
 	/** Makes one of its texels opaque white and returns its region, for `Batch2D.shapeRegion`: shapes then draw from this texture, so
 		they join one GPU draw with the sprites of a sheet or the text of a font's atlas, as raylib's `SetShapesTexture` has them.
 
-		The program names a texel no sprite reads (a corner of the sheet's padding). Shapes read the texel's center alone, at full size,
-		so one texel is enough whatever the sampling, and the mipmaps, which it leaves as they were, are never read for it.
+		The application names a texel no sprite reads (a corner of the sheet's padding). Shapes read the texel's center alone, at full
+		size, so one texel is enough whatever the sampling, and the mipmaps, which it leaves as they were, are never read for it.
 		@param x  The texel's column, from the left.
 		@param y  The texel's row, from the top.
 		@return  The texel's region, one texel square.

@@ -52,7 +52,7 @@ class ScreenReadTests {
 	}
 }
 
-/** The reads, built as a program's classes are. */
+/** The reads, built as an application's classes are. */
 @:build(helix.raylib.internal.Wait.build())
 @:access(helix.raylib.internal.Runtime)
 class ScreenReads {

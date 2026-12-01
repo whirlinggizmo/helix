@@ -24,10 +24,10 @@ import helix.platform.IDecodedImage;
 import helix.services.images.Image;
 import helix.services.models.Model3D;
 
-/** Provides drawing over the platform's graphics: the textures, meshes and fonts a program draws with, and the frame they are drawn in,
-	pass by pass.
+/** Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn
+	in, pass by pass.
 
-	A program constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for
+	An application constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for
 	drawing it records once and replays. Each frame it calls
 	`beginFrame`, draws through its batches (and into render targets between `beginTarget` and `endTarget`), and calls `endFrame`, then
 	the platform's `IGraphics.present` itself. The renderer runs no loop and reads no clock.
@@ -40,13 +40,13 @@ import helix.services.models.Model3D;
 
 	**Shaders.** The renderer builds every shader its batches, materials and effects draw with on the GPU (helix-services'
 	`ShaderPrograms`, its own), when the frame is drawn at `endFrame`, before the frame's first pass, so a shader drawn for the first
-	time mid-frame is built then; a shader replaced in place (`Shaders.watch`) is built again there too. A program watching shader files
-	calls `Shaders.prepareFrame` before `beginFrame`.
+	time mid-frame is built then; a shader replaced in place (`Shaders.watch`) is built again there too. An application watching shader
+	files calls `Shaders.prepareFrame` before `beginFrame`.
 
-	What `createX` makes is the program's, and the program frees it with its `dispose()`. It may be made at any time, outside a frame or
-	in one; made in a frame, it may be drawn in that frame. Nothing is counted or shared: a texture a
-	material names is not owned by the material, and disposing one that a material still names makes that material's draws throw. Something
-	disposed while the frame being recorded holds a draw of it is freed after `endFrame`. `dispose` frees everything still held.
+	What `createX` makes is the application's, and the application frees it with its `dispose()`. It may be made at any time, outside a
+	frame or in one; made in a frame, it may be drawn in that frame. Nothing is counted or shared: a texture a material names is not
+	owned by the material, and disposing one that a material still names makes that material's draws throw. Something disposed while the
+	frame being recorded holds a draw of it is freed after `endFrame`. `dispose` frees everything still held.
 
 	```haxe
 	var renderer = new Renderer(graphics);
@@ -87,7 +87,7 @@ class Renderer {
 	/** Creates a renderer over the graphics.
 
 		It makes only what every batch shares: a white texture, the vertex buffers, and the programs it builds shaders into. Each batch
-		makes its own default shaders when it is constructed, so a program carries the shaders of the batches it uses.
+		makes its own default shaders when it is constructed, so an application carries the shaders of the batches it uses.
 		@param graphics  The graphics to draw with. */
 	public function new(graphics:IGraphics) {
 		this.graphics = graphics;
@@ -170,7 +170,8 @@ class Renderer {
 		return own(target);
 	}
 
-	/** Uploads six square images as a cube texture, without mipmaps, for a program's own shader to sample by direction (`samplerCube`).
+	/** Uploads six square images as a cube texture, without mipmaps, for an application's own shader to sample by direction
+		(`samplerCube`).
 
 		@param faces  The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their
 			pixels are copied.
@@ -183,8 +184,8 @@ class Renderer {
 		return cubeOf(levels, faces[0].width);
 	}
 
-	/** Uploads six square images as a cube texture with each face's mipmaps, made on the CPU, for a program's own shader to sample by
-		direction (`samplerCube`).
+	/** Uploads six square images as a cube texture with each face's mipmaps, made on the CPU, for an application's own shader to sample
+		by direction (`samplerCube`).
 
 		@param faces  The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their
 			pixels are copied.
@@ -304,13 +305,13 @@ class Renderer {
 
 	/** Starts recording a frame, with the screen's pass.
 
-		With a color, the screen is cleared to it and the farthest depth. Omitted, the program clears nothing: the screen starts as the
-		platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a swap chain need
-		not keep the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded before any draw of the pass
-		costs nothing past the platform's own clear. The viewport is all of it.
+		With a color, the screen is cleared to it and the farthest depth. Omitted, the application clears nothing: the screen starts as
+		the platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a swap chain
+		need not keep the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded before any draw
+		of the pass costs nothing past the platform's own clear. The viewport is all of it.
 
 		A frame may draw only into render targets, with nothing in the screen's pass: `endFrame` draws them, and `IGraphics.present`, if
-		the program calls it, shows the screen as cleared, its color or black.
+		the application calls it, shows the screen as cleared, its color or black.
 		@param width  The framebuffer's width, in framebuffer pixels (`IWindow.framebufferWidth`).
 		@param height  The framebuffer's height, in framebuffer pixels.
 		@param clearColor  Optional. The color the screen is cleared to, as 0xAARRGGBB; opaque black when omitted.
@@ -333,7 +334,7 @@ class Renderer {
 	/** Ends the frame and draws it: the shaders it draws with built where they aren't, then each shadow pass, each render target's pass, in
 		the order begun, and the screen's, then `IGraphics.endFrame`.
 
-		The frame is then submitted but not shown: the program calls `IGraphics.present`, and may read it back first
+		The frame is then submitted but not shown: the application calls `IGraphics.present`, and may read it back first
 		(`IGraphics.readPixels(0, ...)`, or helix-services' `Screenshots.frameEnded`).
 		@throws String  No frame being recorded, a batch still open, a target pass not ended, or a shader the GPU refused, with the
 			compiler's log. */
@@ -519,7 +520,7 @@ class Renderer {
 		pass.commands.push(ResetScissor);
 	}
 
-	/** Frees everything made through it that the program hasn't disposed, then its own textures and buffers.
+	/** Frees everything made through it that the application hasn't disposed, then its own textures and buffers.
 
 		It is called before `IGraphics.dispose`, outside a frame. */
 	public function dispose():Void {
@@ -618,7 +619,7 @@ class Renderer {
 		return texture;
 	}
 
-	// Forgets what the program disposed.
+	// Forgets what the application disposed.
 
 	@:allow(helix.render)
 	function forget(made:{}):Void

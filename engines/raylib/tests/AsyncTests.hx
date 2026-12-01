@@ -10,7 +10,7 @@ import helix.services.screen.Screen;
 /** Checks helix-raylib's Async requests, raylib's window and cursor requests, and writes over fakes (services' `FakeWindow`, `FakeEvents`, `FakeDevices` and
 	`FakeFileSystem`, and a clipboard here): each answers once, at a later poll and never during its call, `done` once the platform
 	reflects it and `failed` with the reason where it refuses; a request the platform can't ask is refused with why; a write is done
-	once the saves are written, or the program's save callback has said it wrote, and fails when they can't be. */
+	once the saves are written, or the application's save callback has said it wrote, and fails when they can't be. */
 @:access(helix.raylib.internal.Runtime)
 class AsyncTests {
 	static var checks = 0;
@@ -199,7 +199,7 @@ class AsyncTests {
 		pump(() -> bytes != null);
 		check(bytes.toString() == "abc", "and read back");
 
-		// The saved files alone, read with no request for the program's files: those are counted as they are read.
+		// The saved files alone, read with no request for the application's files: those are counted as they are read.
 		var shipped = new CountingFileSystem();
 		shipped.files.set("levels/1.txt", Bytes.ofString("level one"));
 		Runtime.polled.push(shipped);
@@ -221,19 +221,19 @@ class AsyncTests {
 		check(savedText("best.txt") == "failed: best.txt: no file was saved with that name"
 			&& savedData("best.bin") == "failed: best.bin: no file was saved with that name"
 			&& shipped.reads == 0,
-			"a file never saved fails, with no read of the program's files");
+			"a file never saved fails, with no read of the application's files");
 		check(savedText("levels/1.txt") == "failed: levels/1.txt: no file was saved with that name" && shipped.reads == 0,
-			"one of the program's files isn't a saved file");
+			"one of the application's files isn't a saved file");
 		read = null;
 		LoadFileTextAsync("levels/1.txt", text -> read = text, e -> throw e);
 		pump(() -> read != null);
-		check(read == "level one" && shipped.reads == 1, "LoadFileTextAsync reads it from the program's files");
+		check(read == "level one" && shipped.reads == 1, "LoadFileTextAsync reads it from the application's files");
 		function saved(fileName:String):String
 			return answer((d, f) -> SavedFileExistsAsync(fileName, yes -> yes ? d() : f("no")));
 		var readsBefore = shipped.reads;
 		check(saved("notes.txt") == "done" && saved("bytes.bin") == "done", "SavedFileExistsAsync: true for a saved file");
 		check(saved("best.txt") == "failed: no" && saved("levels/2.txt") == "failed: no" && shipped.reads == readsBefore,
-			"SavedFileExistsAsync: false for a file never saved, or one of the program's, with no read of the program's files");
+			"SavedFileExistsAsync: false for a file never saved, or one of the application's, with no read of the application's files");
 
 		// FileExistsAsync's log: the ask at LOG_DEBUG, a false answer's reason at LOG_INFO, and no load's line.
 		shipped.files.set("levels/3.txt", Bytes.ofString("level three"));
@@ -243,7 +243,7 @@ class AsyncTests {
 		function exists(fileName:String):String
 			return answer((d, f) -> FileExistsAsync(fileName, yes -> yes ? d() : f("no")));
 		check(exists("levels/3.txt") == "done" && lines.join(",") == '$LOG_DEBUG FILEIO: [levels/3.txt] Checking whether the file exists',
-			'FileExistsAsync: true for one of the program\'s files, the ask alone logged: $lines');
+			'FileExistsAsync: true for one of the application\'s files, the ask alone logged: $lines');
 		lines.resize(0);
 		check(exists("gone.txt") == "failed: no"
 			&& lines.join(",") == '$LOG_DEBUG FILEIO: [gone.txt] Checking whether the file exists,$LOG_INFO FILEIO: [gone.txt] File not found in any of the asset sources',
@@ -251,7 +251,7 @@ class AsyncTests {
 		SetTraceLogCallback(null);
 		SetTraceLogLevel(LOG_NONE);
 
-		// Listings: the files the program wrote and its own files, in their directories.
+		// Listings: the files the application wrote and its own files, in their directories.
 		check(answer((d, f) -> SaveFileTextAsync("saves/a.txt", "a", d, f)) == "done"
 			&& answer((d, f) -> SaveFileDataAsync("saves/b.dat", Bytes.ofString("b"), 1, d, f)) == "done"
 			&& answer((d, f) -> SaveFileTextAsync("saves/deep/c.txt", "c", d, f)) == "done",
@@ -262,9 +262,9 @@ class AsyncTests {
 			pump(() -> listed != null);
 			return listed.paths.join(",");
 		}
-		check(list("") == "bytes.bin,levels,notes.txt,saves", 'the root lists what was written there and the program\'s files: ${list("")}');
+		check(list("") == "bytes.bin,levels,notes.txt,saves", 'the root lists what was written there and the application\'s files: ${list("")}');
 		check(list("saves") == "saves/a.txt,saves/b.dat,saves/deep", 'a directory: ${list("saves")}');
-		check(list("levels") == "levels/1.txt,levels/3.txt", 'a directory of the program\'s files: ${list("levels")}');
+		check(list("levels") == "levels/1.txt,levels/3.txt", 'a directory of the application\'s files: ${list("levels")}');
 		check(list("nowhere") == "", "a directory not found anywhere lists nothing");
 		var filtered:Null<FilePathList> = null;
 		LoadDirectoryFilesExAsync("saves", ".txt", true, l -> filtered = l);
@@ -282,7 +282,8 @@ class AsyncTests {
 				for (host in helix.raylib.internal.Runtime.assetHosts())
 					helix.raylib.internal.Runtime.hostRoot(host)
 			].join(", ")
-				+ ")", "an absolute path outside the roots: refused, named as the program named it");
+				+ ")",
+			"an absolute path outside the roots: refused, named as the application named it");
 		check(answer((d, f) -> LoadFileDataAsync("saves/../saves/a.txt", bytes -> bytes.toString() == "a" ? d() : f(bytes.toString()), f)) == "done",
 			"a saved file read through . and ..");
 		check(answer((d, f) -> SaveFileDataAsync("none.bin", Bytes.ofString("abc"), 9, d, f)) == "failed: none.bin: there are no 9 bytes to write",
@@ -298,7 +299,7 @@ class AsyncTests {
 		check(answer((d, f) -> ExportMeshAsync(GenMeshCube(1, 1, 1), "cube.ply", d, f)) == "failed: cube.ply: only .obj files are written",
 			"ExportMeshAsync of another kind");
 
-		// Through the program's callback, which writes during the call and answers by what it returned.
+		// Through the application's callback, which writes during the call and answers by what it returned.
 		var written = "";
 		SetSaveFileTextCallback((fileName, text) -> {
 			written = fileName;
@@ -307,8 +308,8 @@ class AsyncTests {
 		check(answer((d, f) -> ExportMeshAsync(GenMeshCube(1, 1, 1), "cube.obj", d, f)) == "done"
 			&& written == "cube.obj", "ExportMeshAsync");
 		check(answer((d,
-				f) -> ExportMeshAsync(GenMeshCube(1, 1, 1), "refused.obj", d, f)) == "failed: refused.obj: the program's save callback didn't write it",
-			"what the program's callback refused");
+				f) -> ExportMeshAsync(GenMeshCube(1, 1, 1), "refused.obj", d, f)) == "failed: refused.obj: the application's save callback didn't write it",
+			"what the application's callback refused");
 		check(answer((d, f) -> ExportMeshAsCodeAsync(GenMeshCube(1, 1, 1), "cube.h", d, f)) == "done", "ExportMeshAsCodeAsync");
 		check(answer((d, f) -> ExportFontAsCodeAsync(GetFontDefault(), "font.h", d, f)) == "done", "ExportFontAsCodeAsync");
 		var list = LoadAutomationEventList(null);

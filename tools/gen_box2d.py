@@ -45,7 +45,7 @@ OBJECTS = ROOT / 'build' / 'box2d-wasm'
 DEFINES = ['NDEBUG']
 AVX2 = 'contact_solver_w8.c'
 
-# What helix-box2d leaves out (DECISIONS 88): what Box2D 3.2 calls experimental, and the parts a program doesn't call.
+# What helix-box2d leaves out (DECISIONS 88): what Box2D 3.2 calls experimental, and the parts an application doesn't call.
 EXCLUDED = re.compile(
     r'^b2(Replay|Recording|DynamicTree|MoverJoint|PogoJoint)_|^b2(CreateRecording|CreateRecordingFromFile|CreateReplay|DestroyRecording|'
     r'DestroyReplay|ValidateRecording|CreateDynamicTree|CreateTreeProxy|DestroyDynamicTree|DestroyTreeProxy|CreateMoverJoint|CreatePogoJoint|'
@@ -1019,7 +1019,7 @@ def needed_structs():
 
 
 def hb_hx(externs):
-    return ('package helix.box2d.internal;\n\n/** Written by tools/gen_box2d.py: helix-box2d\'s calls (hb.h), natively compiled with the program by hxcpp, in a page the\n'
+    return ('package helix.box2d.internal;\n\n/** Written by tools/gen_box2d.py: helix-box2d\'s calls (hb.h), natively compiled with the application by hxcpp, in a page the\n'
             '\texports of the loaded box2d.wasm, which `Box2D.loadAsync` puts in the global `helixBox2d`. */\n'
             '#if cpp\n@:include("hb.h")\n'
             '@:buildXml("<set name=\'HELIX_BOX2D\' value=\'${haxelib:helix-box2d}\' unless=\'HELIX_BOX2D\'/>\n'

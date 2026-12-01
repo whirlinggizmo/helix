@@ -22,8 +22,8 @@ import helix.services.images.Images;
 
 /** Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it
 	names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) brought in and its images decoded for
-	the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so a program carries only the reader it calls. A program
-	that receives a name as it runs chooses between them itself.
+	the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so an application carries only the reader it calls. An
+	application that receives a name as it runs chooses between them itself.
 
 	The file is read by helix-formats' `GltfFile`. Each node of its scene puts its transform, and its parents', into its meshes'
 	positions, normals and tangents (`Mesh3D.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
@@ -38,7 +38,7 @@ import helix.services.images.Images;
 	its corners. Its materials are returned as `GltfMaterial`s (`Model3D.materials` says how), and the textures they name decoded. It has
 	no skeleton or animations.
 
-	Each image, held in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the program never
+	Each image, held in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the application never
 	holds its pixels: a `ModelImage3D` carries the decoded image for what uploads it, and the image file's bytes for decoding it again.
 
 	Its answers come as the assets and images it reads through are polled.

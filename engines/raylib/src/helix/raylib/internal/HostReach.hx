@@ -7,9 +7,9 @@ import haxe.macro.Type;
 import haxe.macro.TypedExprTools;
 #end
 
-/** Warns, as the program builds, where the program's own code reaches the page for something `Raylib` answers
+/** Warns, as the application builds, where the application's own code reaches the page for something `Raylib` answers
 	on every target: the page's storage (`SaveFileTextAsync`, `LoadSavedFileTextAsync`) and its fullscreen (`IsWindowFullscreen`,
-	`ToggleFullscreen`), when the program is built with
+	`ToggleFullscreen`), when the application is built with
 	`-D helix-raylib-host-warnings`: off by default, as a person reads the README and may reach the host on purpose, and on for an agent
 	writing raylib from memory (a trial). Each warning reads as a refusal does ("js.html.Element.requestFullscreen: Works only in a
 	browser. See ToggleFullscreen()."). Each site warns once for each call, and libraries' code isn't looked at. Read from the
@@ -48,7 +48,7 @@ class HostReach {
 
 	static var done = false;
 
-	/** Looks at the program's code once it is typed. */
+	/** Looks at the application's code once it is typed. */
 	public static function register():Void {
 		if (!Context.defined("helix-raylib-host-warnings"))
 			return;
@@ -56,15 +56,15 @@ class HostReach {
 			if (done)
 				return;
 			done = true;
-			for (e in ProgramCode.bodies(types))
+			for (e in ApplicationCode.bodies(types))
 				walk(e, e.pos);
 		});
 	}
 
-	// Looks at an expression and those in it; site is where the nearest of them in the program's own code is, where a shortcut the
+	// Looks at an expression and those in it; site is where the nearest of them in the application's own code is, where a shortcut the
 	// standard library inlines (js.Browser.location) is reported.
 	static function walk(e:TypedExpr, site:Position):Void {
-		if (ProgramCode.own(e.pos))
+		if (ApplicationCode.own(e.pos))
 			site = e.pos;
 		switch e.expr {
 			case TCall({expr: TField(_, FStatic(_.get() => {pack: ["js"], name: "Syntax"}, _.get() => {name: "code"}))}, args) if (args.length > 0):
@@ -92,10 +92,10 @@ class HostReach {
 		TypedExprTools.iter(e, inner -> walk(inner, site));
 	}
 
-	// Warns at a site in the program's own code, as a refusal reads: what was reached, the one target it works on, and the call to use
-	// instead. One inlined from a library's isn't the program's.
+	// Warns at a site in the application's own code, as a refusal reads: what was reached, the one target it works on, and the call to use
+	// instead. One inlined from a library's isn't the application's.
 	static function warn(reached:String, call:String, pos:Position):Void {
-		if (!ProgramCode.own(pos))
+		if (!ApplicationCode.own(pos))
 			return;
 		var note = NOTES.exists(call) ? " " + NOTES.get(call) : "";
 		Context.warning('$reached: Works only in a browser. See $call.$note', pos);

@@ -2,8 +2,8 @@ package helix.tweens;
 
 import helix.math.Ease;
 
-/** Represents a play along an easing curve, from 0 to 1. `FloatTween`, `Vector3Tween` and the other kinds move a value by it, and a
-	program moves a value of its own by `amount`.
+/** Represents a play along an easing curve, from 0 to 1. `FloatTween`, `Vector3Tween` and the other kinds move a value by it, and an
+	application moves a value of its own by `amount`.
 
 	```haxe
 	var grow = new EasedTween(0.5, Ease.outBack);
@@ -47,7 +47,7 @@ class EasedTween extends Tween {
 	/** Creates a tween at its start.
 
 		@param duration  The seconds one play lasts, 0 or more. A play of 0 seconds jumps to its end.
-		@param ease  Optional. The easing curve, one of `Ease`'s (`Ease.outBounce`) or a function of the program's own (`Ease.of`);
+		@param ease  Optional. The easing curve, one of `Ease`'s (`Ease.outBounce`) or a function of the application's own (`Ease.of`);
 			a straight line when omitted. */
 	public function new(duration:Float, ?ease:Ease) {
 		super();

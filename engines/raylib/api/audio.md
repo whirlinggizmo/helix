@@ -85,7 +85,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
   - returns: 0 (silent) to 1, or 1 before `InitAudioDevice`.
 - `LoadWave`: Loads a wave from a sound file: WAV, Ogg Vorbis, MP3 or QOA.
   - `fileName`: The file.
-  - returns: The wave, the program's until `UnloadWave`.
+  - returns: The wave, the application's until `UnloadWave`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, a copy of the wave its ensure decoded. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns an empty wave, as raylib's load of a missing file does. See `LoadWaveAsync` for loading it asynchronously.
 - `IsWaveValid`: Returns whether a wave holds samples.
@@ -131,7 +131,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
   Does nothing, as there is nothing to free.
 - `LoadSound`: Loads and decodes a sound file, ready to play: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
   - `fileName`: The file.
-  - returns: The sound, the program's until `UnloadSound`.
+  - returns: The sound, the application's until `UnloadSound`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns a sound that doesn't play, as raylib's load of a missing file does. See `LoadSoundAsync` for loading it asynchronously.
 - `LoadSoundFromWave`: Returns a sound made from a wave, ready to play at once.
@@ -199,7 +199,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
   The range is raylib 5.5's, 0 to 1 with 0.5 the middle and 1 the right.
 - `LoadMusicStream`: Opens a music file to play as it is read: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
   - `fileName`: The file.
-  - returns: The music, the program's until `UnloadMusicStream`.
+  - returns: The music, the application's until `UnloadMusicStream`.
 
   Natively the file is opened during the call. In a page, a file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) produces its music at once, ready to play as soon as its stream has opened, within a frame or two: `IsMusicValid` is true once it has. A file not ensured logs why and produces music that doesn't play, as raylib's load of a missing file does. See `LoadMusicStreamAsync` for opening it asynchronously.
 - `LoadMusicStreamFromMemory`: Returns music opened from a file's bytes, to be played as it is read.
@@ -261,7 +261,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
   - returns: The position, in seconds from its start.
 
   Holds while paused. Is 0 once stopped, or once played to its end without looping, and starts from 0 when played again.
-- `LoadAudioStream`: Returns a stream that plays samples the program makes as it goes, each buffer as `UpdateAudioStream` provides it.
+- `LoadAudioStream`: Returns a stream that plays samples the application makes as it goes, each buffer as `UpdateAudioStream` provides it.
   - `sampleRate`: The frames a second, 8000 to 96000.
   - `sampleSize`: The bits in a sample: 8 (unsigned), 16 (signed) or 32 (float).
   - `channels`: The number of channels, 1 or 2.
@@ -332,11 +332,11 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
   - `fileName`: The file; its name, upper case, names the defines and the array.
   - returns: Whether it was written. Why it wasn't is logged.
 - `LoadWaveAsync`: Loads a sound file's samples, answering when they are read: helix-raylib's own, in place of raylib's `LoadWave`. The formats are `LoadWaveFromMemoryAsync`'s, by the file's extension.
-  - `fileName`: The file, as the program names it.
+  - `fileName`: The file, as the application names it.
   - `loaded`: Receives the wave, its samples its own.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
-  The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program naming only Ogg files carries no WAV or QOA reader; a name known only as the program runs brings every reader, the one its extension names chosen then.
+  The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming only Ogg files carries no WAV or QOA reader; a name known only as the application runs brings every reader, the one its extension names chosen then.
 
   An asynchronously loaded wave is invalid until `loaded` is called.
 - `LoadWaveFromMemoryAsync`: Reads a sound file's samples from its bytes, answering when they are read: helix-raylib's own, in place of raylib's `LoadWaveFromMemory`, as files other than WAV and QOA are decoded off the main thread. Each is read as raylib 5.5 reads it.
@@ -348,7 +348,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
 
   A ".wav" file is read as dr_wav reads it, as 16-bit samples at the file's rate and channels (ADPCM and other compressed WAV encodings aren't read). A ".qoa" file is read as qoa.h reads it, as 16-bit samples, bit for bit. An ".ogg" file (Vorbis) is decoded by the platform at its own rate and made 16-bit as stb_vorbis makes its samples, its frames the stream's length, its last page's position. An ".mp3" file is decoded by the platform at its own rate, every frame of it, as raylib 5.5's dr_mp3 decodes it (a first Xing or Info frame is silence, and the encoder's delay and padding a LAME tag records are kept), and made 16-bit and then 32-bit float samples as that dr_mp3 makes them. An MP3's samples are raylib's and an Ogg file's within 1 in 32768 of them where the platform decodes as raylib does. Where its decoders differ, the samples differ in their last bits, and the frames a decoder leaves off an Ogg stream's end (tens of them) are silence. A file of more than 2 channels is mixed to stereo. A ".flac" file isn't read ("WAVE: Data format not supported"). As raylib's, the extension is lower or upper case. The answer comes at a later frame.
 
-  The reader is chosen as the program builds when `fileType` is a constant, so a program reading only Ogg files carries no WAV or QOA reader; a type known only as the program runs brings every reader.
+  The reader is chosen as the application builds when `fileType` is a constant, so an application reading only Ogg files carries no WAV or QOA reader; a type known only as the application runs brings every reader.
 
   An asynchronously loaded wave is invalid until `loaded` is called.
 
@@ -361,7 +361,7 @@ static function ExportWaveAsCodeAsync(wave:Wave, fileName:String, ?done:() -> Vo
 ```
 
 - `LoadSoundAsync`: Asynchronously loads and decodes a sound file, ready to play at once, replacing raylib's `LoadSound`. See `LoadMusicStreamAsync` for playing a file as it is read.
-  - `fileName`: The file, as the program names it.
+  - `fileName`: The file, as the application names it.
   - `loaded`: Receives the sound.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
@@ -371,7 +371,7 @@ static function ExportWaveAsCodeAsync(wave:Wave, fileName:String, ?done:() -> Vo
 
   An asynchronously loaded sound is invalid until `loaded` is called.
 - `LoadMusicStreamAsync`: Asynchronously opens a music file to be played as it is read, replacing raylib's `LoadMusicStream`. See `LoadSoundAsync` for decoding a file whole first.
-  - `fileName`: The file, as the program names it, such as "assets/theme.ogg".
+  - `fileName`: The file, as the application names it, such as "assets/theme.ogg".
   - `loaded`: Receives the music, ready to play, once enough of the file has arrived to start.
   - `failed`: Optional. Receives why it couldn't be opened; when omitted, it is logged.
 

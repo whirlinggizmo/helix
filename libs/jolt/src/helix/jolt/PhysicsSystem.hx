@@ -20,7 +20,7 @@ class PhysicsSystem {
 		narrowPhaseQuery = new NarrowPhaseQuery(world);
 	}
 
-	/** Reads what the step recorded for the program. */
+	/** Reads what the step recorded for the application. */
 	@:allow(helix.jolt) function stepped():Void {
 		if (contactListener != null)
 			contactListener.stepped(world);

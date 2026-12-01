@@ -3,8 +3,8 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.MemoryFiles;
 import helix.raylib.internal.Runtime;
 
-/** Checks helix-raylib's dropped files, which a program naming `IsFileDropped` or `LoadDroppedFiles` links (docs/DECISIONS.md 15): the
-	drop's reading is set as the program starts, so a drop before either is first called is read; a drop's files are listed under
+/** Checks helix-raylib's dropped files, which an application naming `IsFileDropped` or `LoadDroppedFiles` links (docs/DECISIONS.md 15):
+	the drop's reading is set as the application starts, so a drop before either is first called is read; a drop's files are listed under
 	helix-raylib's own paths, which the assets read; the next drop's replace them; `UnloadDroppedFiles` lets go of the list, the files staying;
 	a dropped file that isn't text read by `LoadFileTextAsync` as raylib's `LoadFileText` reads it. On
 	a window whose dropped files the test sets (services' `FakeWindow`), without events: a drop is delivered as `Runtime`'s poll delivers
@@ -34,7 +34,7 @@ class DropTests {
 
 	static function main():Void {
 		SetTraceLogLevel(LOG_NONE);
-		check(Runtime.dropping != null, "naming IsFileDropped sets the drop's reading as the program starts");
+		check(Runtime.dropping != null, "naming IsFileDropped sets the drop's reading as the application starts");
 		var window = new FakeWindow();
 		Runtime.window = window;
 		Runtime.memory = new MemoryFiles();

@@ -48,7 +48,7 @@ class RModelsMasked {
 
 	/** Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as
 		`UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model has no bone of the name. A mask of another shape (two
-		branches, weights between 0 and 1) is an array the program fills itself.
+		branches, weights between 0 and 1) is an array the application fills itself.
 
 		@param model  The model.
 		@param maskRootBoneName  The mask's root: it and every bone below it are weighted 1.

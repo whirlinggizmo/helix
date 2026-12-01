@@ -57,7 +57,7 @@ Both targets compute each effect the same way, so a game sounds alike on both. T
 
 Represents how a pipeline's colors are combined with the colors already in the target: a factor for each side and an operation, for red, green and blue, and for alpha.
 
-The source is the color a draw writes, and the destination the color in the target. Each channel becomes `source * sourceFactor` combined by the operation with `destination * destinationFactor`, then clamped to what the target stores (0 to 1 in an RGBA8 target). Colors are straight alpha, not premultiplied, unless a program premultiplies its own. It is a small value, like `Sampling`; adapters keep a GPU blend state for each value used.
+The source is the color a draw writes, and the destination the color in the target. Each channel becomes `source * sourceFactor` combined by the operation with `destination * destinationFactor`, then clamped to what the target stores (0 to 1 in an RGBA8 target). Colors are straight alpha, not premultiplied, unless an application premultiplies its own. It is a small value, like `Sampling`; adapters keep a GPU blend state for each value used.
 
 ```haxe
 var multiply = new Blend(DestinationColor, OneMinusSourceAlpha);
@@ -243,7 +243,7 @@ function toString():String
 
 *class* in [`libs/platform/src/helix/platform/Device.hx`](../src/helix/platform/Device.hx), `import helix.platform.Device;`
 
-Represents what the program runs on, as far as the platform reports it.
+Represents what the application runs on, as far as the platform reports it.
 
 It tells a browser from native, and names the operating system and the processor's architecture. It also reports whether there is a fine pointer. `ITouch.available` reports touch.
 
@@ -256,11 +256,11 @@ final architecture:String
 final finePointer:Bool
 ```
 
-- `browser`: Gets a value indicating whether the program runs in a browser page rather than natively.
+- `browser`: Gets a value indicating whether the application runs in a browser page rather than natively.
 - `os`: Gets the operating system, in lowercase: "windows", "macos", "linux", "android", "ios" or "chromeos".
   It is "" when the platform doesn't report one.
-- `architecture`: Gets the processor architecture the program runs as, in lowercase: "x86_64", "arm64" or "x86".
-  Natively it is the architecture the program was built for. In a page it is the one the browser names, or "" when the browser names none. A browser may name none, or the wrong one. Safari on Apple silicon reports Intel.
+- `architecture`: Gets the processor architecture the application runs as, in lowercase: "x86_64", "arm64" or "x86".
+  Natively it is the architecture the application was built for. In a page it is the one the browser names, or "" when the browser names none. A browser may name none, or the wrong one. Safari on Apple silicon reports Intel.
 - `finePointer`: Gets a value indicating whether there is a fine pointer, such as a mouse, a trackpad or a pen.
   It is false on a phone or a tablet alone.
 
@@ -296,7 +296,7 @@ Positions are in framebuffer pixels from the window's top-left corner. A key is 
 - `FocusLost`: The window lost the keyboard. Just before it, each key still down arrives as a `KeyUp`.
 - `Shown`: The player can see the window again, because it was restored or its page came to the front.
 - `Hidden`: The player can't see the window, because it is minimized or hidden, or its page is in the background.
-- `CloseRequested`: The player or the OS asked to close the window. The program decides whether to close it.
+- `CloseRequested`: The player or the OS asked to close the window. The application decides whether to close it.
   It arrives only natively. A page never receives it, because a closing tab leaves no frame to decide in. A page's end is `IWindow.onClose`.
 - `FilesDropped(count:Int)`: Files were dropped on the window, count of them. `IWindow.readDroppedFile` reads each, 0 to count - 1, until the next `FilesDropped`.
   Every file dropped since the last poll is in the one event: natively from the desktop's drag and drop, in a page dropped on the canvas. A dropped directory is no file and isn't counted.
@@ -321,7 +321,7 @@ static function isDirectoryName(name:String):Bool
 - `whyInvalid`: Returns why a path isn't one `IFileSystem` accepts, or null when it is.
   - `path`: The path.
   - returns: "Invalid file path: <reason>", such as `Invalid file path: "my level.json" contains a character other than letters, digits, _, - and .`, or null.
-- `isDirectoryName`: Returns whether a name can be one directory's on every OS, as a program's company and product are: 1 to 64 characters, not `.` or `..`, no `/ \\ : * ? " < > |` or control characters, and no space or `.` at its end, which Windows drops.
+- `isDirectoryName`: Returns whether a name can be one directory's on every OS, as an application's company and product are: 1 to 64 characters, not `.` or `..`, no `/ \\ : * ? " < > |` or control characters, and no space or `.` at its end, which Windows drops.
   - `name`: The name.
   - returns: True when it can.
 
@@ -398,7 +398,7 @@ Represents the GPU and driver a graphics adapter draws with, as the graphics API
 
 Represents the error a graphics adapter throws when the GPU API it draws through is missing, such as WebGL2 in a browser without it.
 
-A caller can tell this error apart from a failure in the program's own code, and report the platform as unsupported.
+A caller can tell this error apart from a failure in the application's own code, and report the platform as unsupported.
 
 ```haxe
 function new(message:String, ?previous:haxe.Exception, ?native:Any)
@@ -604,7 +604,7 @@ function dispose():Void
   - `voice`: The voice.
   - returns: False once the voice has ended or been stopped, and for an unknown voice.
 - `poll`: Feeds streamed voices, opens downloads that have arrived far enough, and delivers what the platform's threads finished.
-  The program calls it once a frame.
+  The application calls it once a frame.
 - `dispose`: Stops every voice, disposes every stream, queue and clip, and closes the output.
 
 ## IAudioDecoder
@@ -613,7 +613,7 @@ function dispose():Void
 
 Defines audio decoding from a whole file into 32-bit float PCM at the rate asked.
 
-It reads WAV (PCM or float, at any rate), Ogg Vorbis, MP3 and FLAC files, resampled to the rate asked unless it is the file's own. A clip plays at 44100 Hz (`IAudio.createClip`), so a program decoding for one asks for 44100; one keeping a file's samples as they are asks for the rate its header records (helix-formats' `AudioHeader.readSampleRate`). A mono file decodes to mono and a stereo file to stereo, interleaved, left first. A file of more channels is mixed down to stereo by the platform's speaker mix: SDL's channel conversion natively, Web Audio's down-mix in a page, which may differ slightly. Samples are -1 to 1.
+It reads WAV (PCM or float, at any rate), Ogg Vorbis, MP3 and FLAC files, resampled to the rate asked unless it is the file's own. A clip plays at 44100 Hz (`IAudio.createClip`), so an application decoding for one asks for 44100; one keeping a file's samples as they are asks for the rate its header records (helix-formats' `AudioHeader.readSampleRate`). A mono file decodes to mono and a stereo file to stereo, interleaved, left first. A file of more channels is mixed down to stereo by the platform's speaker mix: SDL's channel conversion natively, Web Audio's down-mix in a page, which may differ slightly. Samples are -1 to 1.
 
 ```haxe
 function decode(encoded:haxe.io.Bytes, sampleRate:Int, decoded:(samples:haxe.io.Bytes, channelCount:Int) -> Void, failed:String -> Void):Void
@@ -628,7 +628,7 @@ function dispose():Void
   - `failed`: Receives why the file can't be read.
 
   One of `decoded` or `failed` is called once, on the main thread, never during this call.
-- `poll`: Delivers what finished on the platform's threads since the last poll. The program calls it once a frame.
+- `poll`: Delivers what finished on the platform's threads since the last poll. The application calls it once a frame.
 - `dispose`: Closes the decoder. A decode still running finishes without calling back.
 
 ## IAudioEffects
@@ -637,9 +637,9 @@ function dispose():Void
 
 Defines effects on what voices play, and reading what they play, over an `IAudio` output.
 
-Voices play into chains, and each chain plays into another chain or into the mix, which is a chain too (`mix`), so chains form a tree as an engine's buses do. Each chain runs its effects and analysers in the order they were added (`AudioEffect`), then plays into the chain above it. A voice plays into the mix until it is sent to another chain (`send`). A program that never constructs an `IAudioEffects` carries none of its code: every voice plays straight to the output.
+Voices play into chains, and each chain plays into another chain or into the mix, which is a chain too (`mix`), so chains form a tree as an engine's buses do. Each chain runs its effects and analysers in the order they were added (`AudioEffect`), then plays into the chain above it. A voice plays into the mix until it is sent to another chain (`send`). An application that never constructs an `IAudioEffects` carries none of its code: every voice plays straight to the output.
 
-Chain and effect ids are the adapter's. The effects run where the platform mixes, on its audio thread natively and in the page's audio graph in a browser, so nothing here runs a program's code on the audio thread.
+Chain and effect ids are the adapter's. The effects run where the platform mixes, on its audio thread natively and in the page's audio graph in a browser, so nothing here runs an application's code on the audio thread.
 
 ```haxe
 var mix(get, never):Int
@@ -710,7 +710,7 @@ function dispose():Void
   - returns: The bands written: 0 for an unknown analyser.
 
   The channels are mixed to one, windowed (Blackman) and transformed. Each band is smoothed against the last measure, 0.8 of the old to 0.2 of the new.
-- `poll`: Delivers what the audio thread kept since the last poll. The program calls it once a frame.
+- `poll`: Delivers what the audio thread kept since the last poll. The application calls it once a frame.
 - `dispose`: Removes every effect and chain, and sends every voice straight to the output again.
 
 ## IClipboard
@@ -759,9 +759,9 @@ function dispose():Void
 
 *interface* in [`libs/platform/src/helix/platform/IDecodedImage.hx`](../src/helix/platform/IDecodedImage.hx), `import helix.platform.IDecodedImage;`
 
-Represents an image decoded for the GPU: what `IImageDecoder.decodeForGpu` returns and `IGraphics.createTextureFromImage` uploads, so a program draws a file without ever holding its pixels.
+Represents an image decoded for the GPU: what `IImageDecoder.decodeForGpu` returns and `IGraphics.createTextureFromImage` uploads, so a application draws a file without ever holding its pixels.
 
-In a page it is the browser's decoded image (`bitmapHandle` names it), uploaded as it is. Natively it is the pixels. Either can return its pixels (`pixels`) when a program wants them after all, at the cost a page's readback has.
+In a page it is the browser's decoded image (`bitmapHandle` names it), uploaded as it is. Natively it is the pixels. Either can return its pixels (`pixels`) when an application wants them after all, at the cost a page's readback has.
 
 ```haxe
 var width(get, never):Int
@@ -786,7 +786,7 @@ function dispose():Void
 
 Defines the events, polled once a frame: what happens to the window, the player's first press, and what the devices built over it add.
 
-Each `poll` delivers what happened as `Event` records, in the order the OS reported them. Without a device, that is the window being resized, focused, shown, hidden or closed, its graphics lost, and `Unlocked`. A device's adapter, constructed over the events adapter, adds its own events to the same records: `IKeyboard` keys and text, `IMouse` the mouse, `ITouch` fingers, `IGamepads` gamepads and `ITilt` the tilt. A device that isn't constructed isn't listened to. Nothing is delivered between polls, and nothing calls the program. The program walks `events` itself.
+Each `poll` delivers what happened as `Event` records, in the order the OS reported them. Without a device, that is the window being resized, focused, shown, hidden or closed, its graphics lost, and `Unlocked`. A device's adapter, constructed over the events adapter, adds its own events to the same records: `IKeyboard` keys and text, `IMouse` the mouse, `ITouch` fingers, `IGamepads` gamepads and `ITilt` the tilt. A device that isn't constructed isn't listened to. Nothing is delivered between polls, and nothing calls the application. The application walks `events` itself.
 
 ```haxe
 events.poll();
@@ -814,7 +814,7 @@ function dispose():Void
 
   It does nothing in a page. A native loop calls it while the window can't be seen (after `Hidden`), so the loop doesn't spin. The loop wakes at the timeout to service what must not starve. Events that arrive stay for the next `poll`.
 - `unlocked`: Gets a value indicating whether the player has made the first press (`Event.Unlocked`): a key or a mouse button pressed, or a finger lifted. In a browser that press unlocks the page, which may then play sound, ask for tilt and go fullscreen. It is heard without a keyboard, mouse or touch adapter, follows the same rule natively, and stays true once set.
-- `dispose`: Stops listening to the window and the first press. A program disposes of the devices built over it before it.
+- `dispose`: Stops listening to the window and the first press. An application disposes of the devices built over it before it.
 
 ## IExport
 
@@ -846,7 +846,7 @@ Defines files on this machine under one root, read and written whole by path.
 
 Natively the root is a directory on disk. In a page it is an IndexedDB database. A file on a server is read through `IHttp` instead.
 
-A file is reached by its path. It is read whole or located for streaming, and written whole or not at all, with no seeking. Its size and when it was last written are found with `getInfo`, and a directory's files and subdirectories with `list`. A directory is made by writing a file under it, as a page has none of its own; there is no call that makes or deletes one. These are a page's limits, kept natively so a program works the same on both.
+A file is reached by its path. It is read whole or located for streaming, and written whole or not at all, with no seeking. Its size and when it was last written are found with `getInfo`, and a directory's files and subdirectories with `list`. A directory is made by writing a file under it, as a page has none of its own; there is no call that makes or deletes one. These are a page's limits, kept natively so an application works the same on both.
 
 A path is plain names joined by `/`, such as `audio/music.ogg`. Names use letters, digits, `_`, `-` and `.`, and the path is at most 256 characters. An absolute path, an empty name, `.` or `..` is refused through `failed`, with the reason `FilePath.whyInvalid` returns.
 
@@ -872,7 +872,7 @@ function dispose():Void
 
 - `root`: Gets the root as the adapter received it, which is a directory or a database's name.
 - `canWrite`: Gets a value indicating whether files can be written here.
-  It is false when the file system was opened read-only, as over the files a program ships with.
+  It is false when the file system was opened read-only, as over the files an application ships with.
 - `read`: Reads a whole file.
   - `path`: The file's path under the root.
   - `maxBytes`: The largest file to read; a larger one fails.
@@ -919,7 +919,7 @@ function dispose():Void
   - `failed`: Receives why it can't be located.
 
   Natively the location is the file's path. In a page it is a URL the audio output plays, kept until `release` is called.
-- `poll`: Delivers what finished on the platform's threads since the last poll. The program calls it once a frame.
+- `poll`: Delivers what finished on the platform's threads since the last poll. The application calls it once a frame.
 - `dispose`: Closes the file system. What is still running finishes without calling back.
 
 ## IFontRasterizer
@@ -975,7 +975,7 @@ function dispose():Void
   - returns: A glyph for each codepoint, in their order, and the font's metrics at the size.
 - `closeFont`: Closes a font `openFont` opened. Its id is then no font's.
   - `font`: The font.
-- `poll`: Delivers what finished on the platform's threads since the last poll. The program calls it once a frame.
+- `poll`: Delivers what finished on the platform's threads since the last poll. The application calls it once a frame.
 - `dispose`: Closes the rasterizer. A rasterize still running finishes without calling back.
 
 ## IGamepads
@@ -1130,11 +1130,11 @@ function dispose():Void
   It can be fewer than the window asked for. A render target created with a sample count of 0 is drawn with the same number, where its format supports it.
 - `maxMsaaSampleCount`: Gets the largest number of multisampling samples a window could ask for here, at most 8.
   A browser only switches antialiasing on or off, and chooses its own count. In a browser this is therefore the count the canvas has when antialiasing is on, which is 4 where the GPU supports 4, and 1 otherwise. A render target's limit is `getMaxRenderTargetMsaaSampleCount`.
-- `device`: Gets the GPU and driver drawing, as the graphics API reports them, for a program to log or show.
+- `device`: Gets the GPU and driver drawing, as the graphics API reports them, for an application to log or show.
   A browser may mask them: the adapter asks for the unmasked names (`WEBGL_debug_renderer_info`) where the browser reports them, and otherwise has the browser's own, such as "WebKit WebGL".
-- `textureBytes`: Gets the bytes the textures alive hold on the GPU, for a program to show: each texture's levels (a cube's six faces), a data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and a shadow map's layers at 4 bytes a texel. The screen's own aren't counted, nor what the GPU pads.
+- `textureBytes`: Gets the bytes the textures alive hold on the GPU, for an application to show: each texture's levels (a cube's six faces), a data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and a shadow map's layers at 4 bytes a texel. The screen's own aren't counted, nor what the GPU pads.
   Natively a data texture written more than once a frame counts each copy it keeps. In a page, a lost context's textures count until `GraphicsRestored`, and then only those remade.
-- `bufferBytes`: Gets the bytes the buffers alive hold on the GPU, for a program to show: each static buffer's bytes and each stream buffer's capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL, each one's and the copies a buffer written more than once a frame keeps). What the GPU pads isn't counted. In a page, a lost context's buffers count until `GraphicsRestored`, and then only those remade.
+- `bufferBytes`: Gets the bytes the buffers alive hold on the GPU, for an application to show: each static buffer's bytes and each stream buffer's capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL, each one's and the copies a buffer written more than once a frame keeps). What the GPU pads isn't counted. In a page, a lost context's buffers count until `GraphicsRestored`, and then only those remade.
 - `getMaxRenderTargetMsaaSampleCount`: Returns the largest number of multisampling samples a render target of a format can be drawn with here, at most 8.
   - `format`: The format.
   - returns: The largest sample count `createRenderTarget` makes for a target of the format.
@@ -1326,7 +1326,7 @@ function dispose():Void
   `done` means the body is as long as its `Content-Length`, where the platform can tell. In a page it sometimes can't: see `FetchApiHttpAdapter`.
 
   A conditional request (`If-None-Match`, `If-Modified-Since`) may be answered 200 with the whole body, as HTTP allows any server to do.
-- `poll`: Delivers what arrived on the platform's threads since the last poll. The program calls it once a frame.
+- `poll`: Delivers what arrived on the platform's threads since the last poll. The application calls it once a frame.
 - `dispose`: Aborts every transfer.
 
 ## IImageDecoder
@@ -1356,7 +1356,7 @@ function dispose():Void
   - `failed`: Receives why the file can't be read.
 
   One of `decoded` or `failed` is called once, on the main thread, never during this call.
-- `poll`: Delivers what finished on the platform's threads since the last poll. The program calls it once a frame.
+- `poll`: Delivers what finished on the platform's threads since the last poll. The application calls it once a frame.
 - `dispose`: Closes the decoder. A decode still running finishes without calling back.
 
 ## IKeyboard
@@ -1403,7 +1403,7 @@ function dispose():Void
   - returns: Whether it asked: false where the mouse can't be locked.
 
   One of `done` or `failed` is called once, never during the call, and `locked` reflects the result from then. Natively the answer comes at the next `IEvents.poll`. A page locks only soon after a key press, click or tap; without one, it asks at the player's next. In a page, the player can let it go too, with Escape.
-- `canSetPosition`: Returns whether `setPosition` can move the cursor. It is false in a page, where the browser doesn't let a program move it.
+- `canSetPosition`: Returns whether `setPosition` can move the cursor. It is false in a page, where the browser doesn't let an application move it.
 - `setPosition`: Moves the cursor to a place over the canvas or window, and a `MouseMove` there arrives at the next poll.
   - `x`: The place across, in framebuffer pixels from the left.
   - `y`: The place down, in framebuffer pixels from the top.
@@ -1416,7 +1416,7 @@ function dispose():Void
 
 Defines an interface that answers later, delivering what it was asked for in its `poll` on the main thread and at no other time.
 
-The program calls `poll` once a frame on each pollable it made. One it forgets to poll never answers. A service never polls the pollables it was provided, so one built over an `IFileSystem` or an `IAudio` leaves their polls to the program.
+The application calls `poll` once a frame on each pollable it made. One it forgets to poll never answers. A service never polls the pollables it was provided, so one built over an `IFileSystem` or an `IAudio` leaves their polls to the application.
 
 `IEvents`, `IHttp`, `IWebSocket`, `IFileSystem`, `IAudio`, `IAudioDecoder` and `IImageDecoder` are pollable. A layer above them that answers later is pollable too, and is polled the same way.
 
@@ -1424,15 +1424,15 @@ The program calls `poll` once a frame on each pollable it made. One it forgets t
 function poll():Void
 ```
 
-- `poll`: Delivers what finished since the last poll. The program calls it once a frame.
+- `poll`: Delivers what finished since the last poll. The application calls it once a frame.
 
 ## ISystem
 
 *interface* in [`libs/platform/src/helix/platform/ISystem.hx`](../src/helix/platform/ISystem.hx), `import helix.platform.ISystem;`
 
-Defines the facts about where the program runs.
+Defines the facts about where the application runs.
 
-They are the program's company and product, the device, the options the program was started with, the time, where the program's own files are, and where the OS keeps a program's files.
+They are the application's company and product, the device, the options the application was started with, the time, where the application's own files are, and where the OS keeps an application's files.
 
 ```haxe
 var company(default, null):String
@@ -1441,44 +1441,44 @@ var device(get, never):Device
 function getOption(name:String):Null<String>
 function getMemoryBytes():Float
 function getTime():Float
-function getProgramDirectory():String
+function getApplicationDirectory():String
 function getDataDirectory():String
 function getCacheDirectory():String
 function openUrl(url:String):Bool
 ```
 
-- `company`: Gets the company that makes the program: the `helix-company` define, which every program sets.
-- `product`: Gets the program's name: the `helix-product` define, which every program sets. It names the program wherever one is shown, such as a window's title or a log.
-- `device`: Gets what the program runs on, as far as the platform reports it.
-- `getOption`: Returns an option the program was started with.
+- `company`: Gets the company that makes the application: the `helix-company` define, which every application sets.
+- `product`: Gets the application's name: the `helix-product` define, which every application sets. It names the application wherever one is shown, such as a window's title or a log.
+- `device`: Gets what the application runs on, as far as the platform reports it.
+- `getOption`: Returns an option the application was started with.
   - `name`: The option's name.
   - returns: The option's value, or null when it is not set.
 
   Natively the option is the command line's `--name=value`, or a bare `--name` for an empty value. When the command line doesn't have it, it is the environment variable named HELIX_ followed by the name in capitals. In a page it is the URL's query parameter of that name.
-- `getMemoryBytes`: Returns the bytes of memory the program holds now, as far as the platform tells: natively the process's resident memory (what the OS has in RAM for it, code and data alike); in a page the script's heap where the browser reports it (Chromium), and 0 where it doesn't. A reading for a stats line, not an accounting: what it counts differs by platform, so compare readings on one.
+- `getMemoryBytes`: Returns the bytes of memory the application holds now, as far as the platform tells: natively the process's resident memory (what the OS has in RAM for it, code and data alike); in a page the script's heap where the browser reports it (Chromium), and 0 where it doesn't. A reading for a stats line, not an accounting: what it counts differs by platform, so compare readings on one.
   - returns: The bytes, or 0 when the platform can't tell.
 - `getTime`: Returns the time on a monotonic clock, for measuring how long something lasted, such as a frame.
   - returns: Seconds from an unspecified zero.
 
-  It never goes back or jumps when the system's clock is set. A pause in the program, such as at a debugger or in a hidden page, counts as time that passed. In a page the clock is `performance.now`, and natively it is SDL's.
-- `getProgramDirectory`: Returns where the files that ship with the program are, such as its assets.
+  It never goes back or jumps when the system's clock is set. A pause in the application, such as at a debugger or in a hidden page, counts as time that passed. In a page the clock is `performance.now`, and natively it is SDL's.
+- `getApplicationDirectory`: Returns where the files that ship with the application are, such as its assets.
   - returns: The directory natively, or the URL in a page.
 
   Natively it is the executable's directory, or `Contents/Resources` in a macOS app bundle, and a read-only `IFileSystem` reads it. In a page it is "./", the page's own directory on its server, as a URL relative to the page that `IHttp` fetches from.
-- `getDataDirectory`: Returns where the OS keeps a program's files that must last, such as its saves.
+- `getDataDirectory`: Returns where the OS keeps an application's files that must last, such as its saves.
   - returns: The directory natively, or the database's name in a page.
   - throws `String`: Natively, when the environment variable the directory comes from is set to a path that isn't absolute, or is unset and the OS has no such directory.
 
   Natively it is the user's data directory, then the company and the product (the `helix-company` and `helix-product` defines). The user's data directory is `$XDG_DATA_HOME` or `~/.local/share` on Linux, `~/Library/Application Support` on macOS, and `%APPDATA%` on Windows. The directory may not exist yet.
 
-  In a page it is the name of the database where the browser keeps the program's files, "company/product/data".
-- `getCacheDirectory`: Returns where the OS keeps a program's files that can be made or fetched again, such as downloaded assets.
+  In a page it is the name of the database where the browser keeps the application's files, "company/product/data".
+- `getCacheDirectory`: Returns where the OS keeps an application's files that can be made or fetched again, such as downloaded assets.
   - returns: The directory natively, or the database's name in a page.
   - throws `String`: Natively, when the environment variable the directory comes from is set to a path that isn't absolute, or is unset and the OS has no such directory.
 
   Natively it is the user's cache directory, then the company and the product (the `helix-company` and `helix-product` defines). The user's cache directory is `$XDG_CACHE_HOME` or `~/.cache` on Linux, and `~/Library/Caches` on macOS. On Windows it is `%LOCALAPPDATA%`, then the company, the product and `cache`. The directory may not exist yet.
 
-  In a page it is the name of the database where the browser keeps the program's files, "company/product/cache".
+  In a page it is the name of the database where the browser keeps the application's files, "company/product/cache".
 - `openUrl`: Opens a URL in the system's browser. In a page it opens in a new tab, which the browser allows only soon after a key press, click or tap; without one, it opens at the player's next.
   - `url`: The URL: http, https or mailto.
   - returns: False, opening nothing, for a URL of another scheme.
@@ -1549,36 +1549,36 @@ function dispose():Void
   - `failed`: Receives why the connection failed: the server refused it or couldn't be reached, or it dropped without a close.
   - returns: The connection's id.
 
-  The callbacks are called on the main thread, at `poll`, never during this call. `opened` is called once, when the server accepts the connection; then `text` or `bytes` for each message, in the order the server sent them; then one of `closed` or `failed`. A connection the program closes calls `closed` once the server answers the close, or `failed` if it never does. After `failed` or `closed`, nothing more is called, and the connection's id is no longer one.
+  The callbacks are called on the main thread, at `poll`, never during this call. `opened` is called once, when the server accepts the connection; then `text` or `bytes` for each message, in the order the server sent them; then one of `closed` or `failed`. A connection the application closes calls `closed` once the server answers the close, or `failed` if it never does. After `failed` or `closed`, nothing more is called, and the connection's id is no longer one.
 
   A message's time is when it arrived: recorded as the platform received it, on `ISystem.getTime`'s clock, not when `poll` delivered it, which waits for the frame.
 
-  A binary message is lent for the call: its bytes are the first `messageLength` of a buffer the platform reuses, so a program copies what it keeps, and a steady stream of messages allocates nothing natively.
+  A binary message is lent for the call: its bytes are the first `messageLength` of a buffer the platform reuses, so an application copies what it keeps, and a steady stream of messages allocates nothing natively.
 - `sendText`: Sends a text message, after the ones sent before it. Nothing for a connection not open yet, or closed.
   - `connectionId`: The connection.
   - `message`: The text.
-- `sendBytes`: Sends a binary message, after the ones sent before it: a buffer's first bytes, copied as it is called, so a program can send from one buffer it reuses. Nothing for a connection not open yet, or closed.
+- `sendBytes`: Sends a binary message, after the ones sent before it: a buffer's first bytes, copied as it is called, so an application can send from one buffer it reuses. Nothing for a connection not open yet, or closed.
   - `connectionId`: The connection.
   - `buffer`: The buffer holding the message.
   - `messageLength`: The message's length in bytes, from the buffer's start.
-- `getOutgoingByteCount`: Gets how many bytes sent on a connection haven't gone out yet, for a program sending faster than the network carries them; 0 for a connection not open, or closed.
+- `getOutgoingByteCount`: Gets how many bytes sent on a connection haven't gone out yet, for an application sending faster than the network carries them; 0 for a connection not open, or closed.
   - `connectionId`: The connection.
   - returns: The bytes not yet sent.
-- `getIncomingByteCount`: Gets how many bytes received on a connection the next `poll` delivers, for a program that polls late, or watches a server outpacing it; 0 for a connection not open, or closed.
+- `getIncomingByteCount`: Gets how many bytes received on a connection the next `poll` delivers, for an application that polls late, or watches a server outpacing it; 0 for a connection not open, or closed.
   - `connectionId`: The connection.
   - returns: The bytes not yet delivered.
 - `close`: Closes a connection: the messages sent before it go first, then the close. `closed` is called once the server answers.
   - `connectionId`: The connection.
-  - `code`: The close's code: 1000 for a normal close, or 3000 to 4999 for a program's own.
+  - `code`: The close's code: 1000 for a normal close, or 3000 to 4999 for an application's own.
   - `reason`: Why, at most 123 bytes as UTF-8.
-- `poll`: Delivers, in order, everything that had arrived when the call began: each connection's opening, messages and close or failure. One arriving during the call waits for the next. The program calls it once a frame.
+- `poll`: Delivers, in order, everything that had arrived when the call began: each connection's opening, messages and close or failure. One arriving during the call waits for the next. The application calls it once a frame.
 - `dispose`: Closes every connection at once, without waiting for the servers, and calls nothing more.
 
 ## IWindow
 
 *interface* in [`libs/platform/src/helix/platform/IWindow.hx`](../src/helix/platform/IWindow.hx), `import helix.platform.IWindow;`
 
-Defines the window a program draws in, with its title, size, position, fullscreen, visibility and monitors.
+Defines the window an application draws in, with its title, size, position, fullscreen, visibility and monitors.
 
 In a page the window is the page. Its title is the document's and its size is the viewport's, while fullscreen and visibility apply to the canvas. Sizes are in logical pixels unless they are named as framebuffer pixels.
 
@@ -1679,7 +1679,7 @@ var onClose(default, set):Null<() -> Void>
   - returns: False, calling neither, where it can't ask (`canFullscreen`).
 
   `fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the player's next one.
-- `orientation`: Gets the way up the screen is held for the program, as `requestOrientation` asked: `Any` when it isn't held. A page loses it as it leaves fullscreen, as browsers release the lock then; natively it is always `Any`.
+- `orientation`: Gets the way up the screen is held for the application, as `requestOrientation` asked: `Any` when it isn't held. A page loses it as it leaves fullscreen, as browsers release the lock then; natively it is always `Any`.
 - `requestOrientation`: Asks for the screen to be held one way up, or as the player holds it.
   - `orientation`: Landscape, Portrait, or Any to release a lock.
   - `done`: Optional. Called once the screen is locked.
@@ -1687,7 +1687,7 @@ var onClose(default, set):Null<() -> Void>
   - returns: False, calling neither, where it can't ask, which is natively.
 
   Only some browsers lock the screen. Chrome on Android does, but only in fullscreen, so the request belongs in `requestFullscreen`'s done. iOS Safari and desktops don't lock it. A game also shows "turn your device" when the shape is wrong. `orientation` reflects the result once the request completes.
-- `visible`: Gets a value indicating whether the program shows the window. In a page it tells whether the canvas is shown.
+- `visible`: Gets a value indicating whether the application shows the window. In a page it tells whether the canvas is shown.
   Whether the player can see the window, because it isn't minimized and its tab isn't in the background, is reported by the `Shown` and `Hidden` events.
 - `requestVisible`: Asks to show or hide the window. In a page it shows or hides the canvas.
   - `visible`: True to show it.
@@ -1782,7 +1782,7 @@ var onClose(default, set):Null<() -> Void>
 
   A menu checks it before offering Quit.
 - `close`: Closes the window natively, and does nothing in a page.
-  `onClose` runs before the window closes. The program disposes the graphics drawing in the window before calling it, and ends its loop after it.
+  `onClose` runs before the window closes. The application disposes the graphics drawing in the window before calling it, and ends its loop after it.
 - `onClose`: Gets or sets the function called once, as the window goes for good. It defaults to null, for none.
   Natively it is called in `close`. In a page it is called at the pagehide of a page going for good, with no frame after it, so a file written there isn't kept: a browser drops a write that starts as its page goes. A page kept in the browser's back-forward cache isn't going, so it isn't called then, nor when the browser later drops that page or a phone ends a tab in the background. A page receives no `CloseRequested`, so this is a page's only end.
 

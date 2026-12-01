@@ -3,7 +3,7 @@ package helix.platform.adapters.window.sdl3.internal;
 /** Provides the SDL3 window's own calls: title, size, position, fullscreen, visibility and the displays, each request returning SDL's
 	answer, and the window's events counted by kind as SDL queues them.
 
-	hxcpp builds the C with the program; on Linux it links Xlib too, to ask whether X is XWayland. The window itself is
+	hxcpp builds the C with the application; on Linux it links Xlib too, to ask whether X is XWayland. The window itself is
 	`helix.platform.adapters.shared.sdl3.Sdl3Bridge`'s. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-platform-window-sdl3' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>

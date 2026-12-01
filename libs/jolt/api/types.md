@@ -62,7 +62,7 @@ function GetUserData():Int
   - returns: True when awake.
 - `IsStatic`: Returns whether the body never moves.
   - returns: True for a static body.
-- `IsKinematic`: Returns whether the program moves the body.
+- `IsKinematic`: Returns whether the application moves the body.
   - returns: True for a kinematic body.
 - `IsDynamic`: Returns whether the simulation moves the body.
   - returns: True for a dynamic body.
@@ -101,7 +101,7 @@ function GetUserData():Int
   - `inPosition`: The point, in the world, in meters.
   - `out`: Optional. The vector to fill; a new one when omitted.
   - returns: The normal, of length 1.
-- `GetUserData`: Returns the number the program keeps with the body.
+- `GetUserData`: Returns the number the application keeps with the body.
   - returns: The number.
 
 ## BodyCreationSettings
@@ -156,7 +156,7 @@ function SetShape(inShape:Shape):Void
 - `mRotation`: Gets or sets the starting rotation.
 - `mLinearVelocity`: Gets or sets the starting velocity, in meters a second.
 - `mAngularVelocity`: Gets or sets the starting angular velocity, in radians a second about each axis.
-- `mUserData`: Gets or sets a number the program keeps with the body, such as an index into its own list. Defaults to 0.
+- `mUserData`: Gets or sets a number the application keeps with the body, such as an index into its own list. Defaults to 0.
 - `mObjectLayer`: Gets or sets the body's object layer.
 - `mMotionType`: Gets or sets how the body moves. Defaults to `EMotionType_Dynamic`.
 - `mAllowedDOFs`: Gets or sets the directions the body may move and turn in. Defaults to `EAllowedDOFs_All`.
@@ -464,10 +464,10 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
 - `IsSensor`: Returns whether a body is a sensor.
   - `inBodyID`: The body.
   - returns: True for a sensor.
-- `GetUserData`: Returns the number a program keeps with a body.
+- `GetUserData`: Returns the number an application keeps with a body.
   - `inBodyID`: The body.
   - returns: The number.
-- `SetUserData`: Sets the number a program keeps with a body.
+- `SetUserData`: Sets the number an application keeps with a body.
   - `inBodyID`: The body.
   - `inUserData`: The number.
 - `GetTransformedShape`: Returns a body's shape where the body is, for asking the shape about a query's hit.
@@ -914,7 +914,7 @@ function AddShape(inPosition:Vec3, inRotation:Quat, inShape:Shape, ?inUserData:I
   - `inPosition`: Where the part is, from the compound's origin, in meters.
   - `inRotation`: How the part is turned.
   - `inShape`: The part.
-  - `inUserData`: Optional. A number the part keeps for the program; defaults to 0.
+  - `inUserData`: Optional. A number the part keeps for the application; defaults to 0.
 
 ## ConeConstraint
 
@@ -957,7 +957,7 @@ var mHalfConeAngle:Float
 
 Represents a constraint, made by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has added it.
 
-A constraint is counted by what holds it, as a shape is: the system holds it while added, and the program holds it with `AddRef` and lets go with `Release`. `Jolt.destroy` frees every constraint, held or not.
+A constraint is counted by what holds it, as a shape is: the system holds it while added, and the application holds it with `AddRef` and lets go with `Release`. `Jolt.destroy` frees every constraint, held or not.
 
 ```haxe
 function GetRefCount():Int
@@ -983,9 +983,9 @@ function SetUserData(inUserData:Int):Void
   - `inEnabled`: Whether the constraint acts.
 - `GetEnabled`: Returns whether the constraint is on.
   - returns: True when the constraint acts.
-- `GetUserData`: Returns the number the program keeps with the constraint.
+- `GetUserData`: Returns the number the application keeps with the constraint.
   - returns: The number.
-- `SetUserData`: Sets the number the program keeps with the constraint.
+- `SetUserData`: Sets the number the application keeps with the constraint.
   - `inUserData`: The number.
 
 ## ConstraintSettings
@@ -1312,7 +1312,7 @@ Specifies how a moving body's motion is tested for collisions.
 Specifies how a body moves.
 
 - `EMotionType.EMotionType_Static`: Never moves: the ground, a wall.
-- `EMotionType.EMotionType_Kinematic`: Moved by the program (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside.
+- `EMotionType.EMotionType_Kinematic`: Moved by the application (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside.
 - `EMotionType.EMotionType_Dynamic`: Moved by the simulation: falling, pushed, thrown.
 
 ## EMotorState
@@ -1621,9 +1621,9 @@ An alias of `Array<IndexedTriangle>`.
 
 *class* in [`libs/jolt/src/helix/jolt/Jolt.hx`](../src/helix/jolt/Jolt.hx), `import helix.jolt.Jolt;`
 
-Provides the Jolt Physics module: loading the module, and destroying what a program made in it.
+Provides the Jolt Physics module: loading the module, and destroying what an application made in it.
 
-A program loads the module once, before it constructs anything in this package:
+An application loads the module once, before it constructs anything in this package:
 
 ```haxe
 import helix.jolt.*;
@@ -1638,7 +1638,7 @@ jolt = new JoltInterface(settings);
 });
 ```
 
-Natively, Jolt is compiled into the program, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`jolt.wasm`) and calls `loaded` once the module runs.
+Natively, Jolt is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`jolt.wasm`) and calls `loaded` once the module runs.
 
 The build of Jolt the module holds is single precision, single threaded, and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
 
@@ -1758,7 +1758,7 @@ static macro function copyWasm(directory:String):Void
 - `EMotionQuality_Discrete`: The `EMotionQuality` value EMotionQuality_Discrete: Tested where the body is at each step, so a fast, thin body may pass through another.
 - `EMotionQuality_LinearCast`: The `EMotionQuality` value EMotionQuality_LinearCast: Cast along its motion each step, so a fast body stops at what it would pass through: a bullet.
 - `EMotionType_Static`: The `EMotionType` value EMotionType_Static: Never moves: the ground, a wall.
-- `EMotionType_Kinematic`: The `EMotionType` value EMotionType_Kinematic: Moved by the program (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside.
+- `EMotionType_Kinematic`: The `EMotionType` value EMotionType_Kinematic: Moved by the application (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside.
 - `EMotionType_Dynamic`: The `EMotionType` value EMotionType_Dynamic: Moved by the simulation: falling, pushed, thrown.
 - `EMotorState_Off`: The `EMotorState` value EMotorState_Off: Nothing: the motor is off.
 - `EMotorState_Velocity`: The `EMotorState` value EMotorState_Velocity: A target velocity.
@@ -1813,14 +1813,14 @@ static macro function copyWasm(directory:String):Void
   ```
 - `isLoaded`: Returns whether the module has loaded.
   - returns: True once `loaded` has been called.
-- `destroy`: Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the program holds them or not.
+- `destroy`: Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the application holds them or not.
   - `inJoltInterface`: The interface to destroy.
 
   A call on what was destroyed (`Release` among them) is skipped after.
-- `copyWasm`: Copies the module (`jolt.wasm`) into a directory as the program builds: a build macro, called from the build's hxml.
+- `copyWasm`: Copies the module (`jolt.wasm`) into a directory as the application builds: a build macro, called from the build's hxml.
   - `directory`: The page's directory, relative to the build's working directory.
 
-  Skipped natively, where Jolt is compiled into the program.
+  Skipped natively, where Jolt is compiled into the application.
 
 ## JoltInterface
 
@@ -1858,11 +1858,11 @@ function GetObjectVsBroadPhaseLayerFilter():ObjectVsBroadPhaseLayerFilter
 - `sGetTotalMemory`: Returns the bytes the module has reserved.
   - returns: The bytes.
 
-  Natively, 0, as Jolt allocates from the program's own memory.
+  Natively, 0, as Jolt allocates from the application's own memory.
 - `sGetFreeMemory`: Returns the bytes of the module's reserved memory not in use.
   - returns: The bytes.
 
-  Natively, 0, as Jolt allocates from the program's own memory.
+  Natively, 0, as Jolt allocates from the application's own memory.
 - `Step`: Advances the world.
   - `inDeltaTime`: The seconds to advance. A fixed step (1 / 60) keeps the world deterministic.
   - `inCollisionSteps`: The collision steps the time is split into; 1 at 60 steps a second, more for a longer step.
@@ -2546,7 +2546,7 @@ function GetScale(?out:Vec3):Vec3
 
 Represents a shape, which bodies share: made directly (`BoxShape`, `SphereShape`) or by a settings object's `Create`.
 
-A shape is counted by what holds it. A body made from a shape holds it, and the shape is freed when the last body holding it is destroyed. A shape kept to make bodies later is held by the program with `AddRef`, and let go with `Release`. `Jolt.destroy` frees every shape, held or not, and a shape no body ever held.
+A shape is counted by what holds it. A body made from a shape holds it, and the shape is freed when the last body holding it is destroyed. A shape kept to make bodies later is held by the application with `AddRef`, and let go with `Release`. `Jolt.destroy` frees every shape, held or not, and a shape no body ever held.
 
 ```haxe
 function GetRefCount():Int
@@ -2584,9 +2584,9 @@ function SetUserData(inUserData:Int):Void
 - `GetMassProperties`: Returns the shape's mass and inertia from its density.
   - `out`: Optional. The mass properties to fill; new ones when omitted.
   - returns: The mass properties.
-- `GetUserData`: Returns the number a program keeps with the shape.
+- `GetUserData`: Returns the number an application keeps with the shape.
   - returns: The number.
-- `SetUserData`: Sets the number a program keeps with the shape.
+- `SetUserData`: Sets the number an application keeps with the shape.
   - `inUserData`: The number.
 
 ## ShapeCastResult
@@ -2677,7 +2677,7 @@ var mUserData:Int
 function Create():ShapeResult
 ```
 
-- `mUserData`: Gets or sets the number the shape keeps for the program. Defaults to 0.
+- `mUserData`: Gets or sets the number the shape keeps for the application. Defaults to 0.
 - `Create`: Builds the shape.
   - returns: The result: the shape, or why it couldn't be built.
 

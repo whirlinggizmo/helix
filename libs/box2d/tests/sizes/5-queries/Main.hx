@@ -2,7 +2,7 @@
 import helix.box2d.*;
 import helix.box2d.Box2D.*;
 
-/** A program on helix-box2d alone, constructing only what it uses. */
+/** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2QueryFilter", "helix.box2d.B2RayResult", "helix.box2d.B2TreeStats")
 class Main {
 	static function main():Void {

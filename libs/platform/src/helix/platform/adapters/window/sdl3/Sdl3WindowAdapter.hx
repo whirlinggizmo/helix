@@ -3,7 +3,7 @@ package helix.platform.adapters.window.sdl3;
 import haxe.io.Bytes;
 import helix.platform.IWindow;
 import helix.platform.Orientation;
-import helix.platform.adapters.shared.ProgramName;
+import helix.platform.adapters.shared.ApplicationName;
 import helix.platform.adapters.shared.PollAnswers;
 import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 import helix.platform.adapters.window.sdl3.internal.WindowBridge;
@@ -15,12 +15,12 @@ import helix.platform.adapters.window.sdl3.internal.WindowBridge;
 	ignores a request. Moves are refused where the compositor places windows (Wayland, XWayland); orientation is a page's alone. A
 	dropped file is read from its path at the next poll. */
 class Sdl3WindowAdapter implements IWindow {
-	/** Opens the program's window.
+	/** Opens the application's window.
 
 		@param options  The graphics adapter it is for, its samples, and whether presenting waits for the display.
 		@throws String  SDL or the window can't be had. */
 	public function new(options:Sdl3WindowAdapterOptions) {
-		Sdl3Bridge.nameApp(ProgramName.product());
+		Sdl3Bridge.nameApp(ApplicationName.product());
 		if (Sdl3Bridge.open(options.msaaSampleCount, options.graphics == Gl ? 1 : 0, options.vsync ? 1 : 0, options.transparent ? 1 : 0) != 1)
 			throw "SDL3 can't open a window here (see the log)";
 		WindowBridge.watch(1);

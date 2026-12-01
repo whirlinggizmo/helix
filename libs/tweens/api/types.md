@@ -56,7 +56,7 @@ function appendDelay(seconds:Float):ColorTween
 
 *class* in [`libs/tweens/src/helix/tweens/EasedTween.hx`](../src/helix/tweens/EasedTween.hx), `import helix.tweens.EasedTween;`, extends `Tween`
 
-Represents a play along an easing curve, from 0 to 1. `FloatTween`, `Vector3Tween` and the other kinds move a value by it, and a program moves a value of its own by `amount`.
+Represents a play along an easing curve, from 0 to 1. `FloatTween`, `Vector3Tween` and the other kinds move a value by it, and an application moves a value of its own by `amount`.
 
 ```haxe
 var grow = new EasedTween(0.5, Ease.outBack);
@@ -74,7 +74,7 @@ var amount(default, null):Float
 
 - `new`: Creates a tween at its start.
   - `duration`: The seconds one play lasts, 0 or more. A play of 0 seconds jumps to its end.
-  - `ease`: Optional. The easing curve, one of `Ease`'s (`Ease.outBounce`) or a function of the program's own (`Ease.of`); a straight line when omitted.
+  - `ease`: Optional. The easing curve, one of `Ease`'s (`Ease.outBounce`) or a function of the application's own (`Ease.of`); a straight line when omitted.
 - `ease`: Gets or sets the easing curve: the first leg's, where a kind's `append` added more legs.
 - `amount`: Gets how far along the move is, by the easing curve: 0 at the start and 1 at the end. A curve that overshoots (`Ease.outBack`) passes 1 on the way.
   Where a kind's `append` added legs, the amount is the current leg's, by that leg's curve, and 0 during a wait.
@@ -183,7 +183,7 @@ function appendDelay(seconds:Float):QuaternionTween
 
 *class* in [`libs/tweens/src/helix/tweens/Tween.hx`](../src/helix/tweens/Tween.hx), `import helix.tweens.Tween;`
 
-Represents something that plays over time: a value moving along an easing curve (`EasedTween` and its kinds) or tweens placed in time (`TweenSequence`). A program steps a tween with `update`, or adds the tween to a `Tweens` set or a sequence, which steps it.
+Represents something that plays over time: a value moving along an easing curve (`EasedTween` and its kinds) or tweens placed in time (`TweenSequence`). An application steps a tween with `update`, or adds the tween to a `Tweens` set or a sequence, which steps it.
 
 A tween's settings are its fields, read at each `update`.
 
@@ -245,7 +245,7 @@ function cancel():Void
 
 Represents tweens placed in time: one after another, together, or each at a time of its own, with waits and calls between them.
 
-A sequence is a tween, so a sequence repeats, reverses and seeks as one, and can be placed in another sequence. The sequence steps the tweens in it: a program steps the sequence alone.
+A sequence is a tween, so a sequence repeats, reverses and seeks as one, and can be placed in another sequence. The sequence steps the tweens in it: an application steps the sequence alone.
 
 ```haxe
 var intro = new TweenSequence();
@@ -295,7 +295,7 @@ function insertCall(seconds:Float, call:() -> Void):TweenSequence
 
 *class* in [`libs/tweens/src/helix/tweens/Tweens.hx`](../src/helix/tweens/Tweens.hx), `import helix.tweens.Tweens;`
 
-Provides a set of tweens stepped together. A tween leaves the set when it is done, so a program can add one and keep nothing.
+Provides a set of tweens stepped together. A tween leaves the set when it is done, so an application can add one and keep nothing.
 
 ```haxe
 var tweens = new Tweens();

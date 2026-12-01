@@ -63,7 +63,7 @@ interface IFontRasterizer extends IPollable {
 		@param font  The font. */
 	function closeFont(font:Int):Void;
 
-	/** Delivers what finished on the platform's threads since the last poll. The program calls it once a frame. */
+	/** Delivers what finished on the platform's threads since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
 	/** Closes the rasterizer. A rasterize still running finishes without calling back. */

@@ -10,7 +10,7 @@ Log.info("level 3 loaded");
 Log.warn("no save yet", "saves");              // a tag says what it's about
 Log.debug('ball at $x, $y', "physics");        // gone from a release build
 Log.setTagLevel("physics", Warning);           // that tag's debug and info quieted
-Log.listen((level, line) -> overlay.add(line)); // each line, for an in-program console
+Log.listen((level, line) -> overlay.add(line)); // each line, for an in-application console
 ```
 
 ## Using it

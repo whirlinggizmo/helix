@@ -53,8 +53,8 @@ class RVirtualGamepad {
 	}
 
 	/** Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation
-		(`EnableTouchEmulation`), with no physical gamepad in its slot. A
-		program drawing its own sticks (`visible: false`) draws them while this is true.
+		(`EnableTouchEmulation`), with no physical gamepad in its slot. An
+		application drawing its own sticks (`visible: false`) draws them while this is true.
 
 		@param gamepad  The slot, 0 to 3.
 		@return  True while drawn. */

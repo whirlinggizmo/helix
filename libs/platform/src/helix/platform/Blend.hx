@@ -8,8 +8,8 @@ import helix.platform.BlendOperation;
 
 	The source is the color a draw writes, and the destination the color in the target. Each channel becomes `source * sourceFactor`
 	combined by the operation with `destination * destinationFactor`, then clamped to what the target stores (0 to 1 in an RGBA8 target).
-	Colors are straight alpha, not premultiplied, unless a program premultiplies its own. It is a small value, like `Sampling`; adapters
-	keep a GPU blend state for each value used.
+	Colors are straight alpha, not premultiplied, unless an application premultiplies its own. It is a small value, like `Sampling`;
+	adapters keep a GPU blend state for each value used.
 
 	```haxe
 	var multiply = new Blend(DestinationColor, OneMinusSourceAlpha);

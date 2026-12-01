@@ -1,10 +1,10 @@
-// helix-render's shadows include, fragment stage, read by lighting.glsl under HELIX_RENDER_SHADOWS (set unless a program is built with
-// -D helix_render_no_shadows): a casting light's shadow at a point from the Lighting block's maps, biased in texels (docs/DECISIONS.md 49).
-// A casting light's shadowParams: x its first matrix, plus 32 times its map count, 256 times its kind (0 a directional light whose
-// cascade is picked by the view's depth, shadowCascadeSplits its ends; 1 a directional light over its own box, its map picked by where
-// the point falls; 2 a spot; 3 a point, a cube face a map) and 1024 times its filter radius in sixteenths of a texel; y its constant
-// bias, z its slope bias and w its normal offset, in texels. shadowColors: its color, linear, and its strength. A spot's or a point's
-// near plane is its far plane's distance over 512.
+// helix-render's shadows include, fragment stage, read by lighting.glsl under HELIX_RENDER_SHADOWS (set unless an application is built
+// with -D helix_render_no_shadows): a casting light's shadow at a point from the Lighting block's maps, biased in texels
+// (docs/DECISIONS.md 49). A casting light's shadowParams: x its first matrix, plus 32 times its map count, 256 times its kind (0 a
+// directional light whose cascade is picked by the view's depth, shadowCascadeSplits its ends; 1 a directional light over its own box,
+// its map picked by where the point falls; 2 a spot; 3 a point, a cube face a map) and 1024 times its filter radius in sixteenths of a
+// texel; y its constant bias, z its slope bias and w its normal offset, in texels. shadowColors: its color, linear, and its strength. A
+// spot's or a point's near plane is its far plane's distance over 512.
 const float HELIX_SHADOW_NEAR = 1.0 / 512.0;
 
 // The shadow map's comparisons at a point (x, y across the layer, z its depth, 0 to 1), filtered over a radius in texels: one lookup at

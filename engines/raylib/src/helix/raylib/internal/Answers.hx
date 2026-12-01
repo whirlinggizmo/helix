@@ -4,8 +4,8 @@ package helix.raylib.internal;
 import helix.raylib.Raylib.LOG_INFO;
 import helix.raylib.modules.RCore;
 
-/** Answers helix-raylib's async calls: a refusal to the program's `failed` or logged, a request asked of the platform, and an export's
-	file written. The async sections share it. */
+/** Answers helix-raylib's async calls: a refusal to the application's `failed` or logged, a request asked of the platform, and an
+	export's file written. The async sections share it. */
 @:noCompletion
 class Answers {
 	/** Writes an export's text as `SaveFileTextAsync` writes it, logging raylib's line once it is written, as raylib's export does.
@@ -62,7 +62,7 @@ class Answers {
 
 	/** Returns a call's `done`, which may be omitted, as a function to call.
 
-		@param done  The program's `done`, or null.
+		@param done  The application's `done`, or null.
 		@return  A function calling it, or doing nothing. */
 	public static function answered(done:Null<Void->Void>):Void->Void {
 		return () -> if (done != null) done();
@@ -94,12 +94,12 @@ class Answers {
 		};
 	}
 
-	/** Answers a load, a request or a write that failed: to the program's `failed`, or logged. Every error names the file, as the services'
-		do.
+	/** Answers a load, a request or a write that failed: to the application's `failed`, or logged. Every error names the file, as the
+		services' do.
 
 		@param name  The call, named when it is logged.
 		@param error  Why it failed.
-		@param failed  The program's `failed`, or null to log it. */
+		@param failed  The application's `failed`, or null to log it. */
 	public static function refuse(name:String, error:String, failed:Null<String->Void>):Void {
 		if (failed != null)
 			failed(error);

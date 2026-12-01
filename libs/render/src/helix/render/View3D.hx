@@ -7,7 +7,7 @@ import helix.math.Matrix4;
 /** Represents one view a `Batch3D` draws through: where the eye is and how it projects, as matrices, and the rectangle of the pass it
 	fills.
 
-	`Batch3D.begin(camera)` makes one from a camera. A program passes its own to `Batch3D.beginViews` for what a camera can't say: a
+	`Batch3D.begin(camera)` makes one from a camera. An application passes its own to `Batch3D.beginViews` for what a camera can't say: a
 	projection of its own (an off-center frustum, a view offset, a zoom, rlgl's matrix stack), 2D in pixels (`setFromScreen`), or
 	several views drawn at once, each draw drawn once in each: the two eyes of a headset (WebXR's views, raylib's stereo mode, three.js's
 	ArrayCamera), or split screens that see one scene. `isInView` tests a box against it at any time, so a scene walked before the

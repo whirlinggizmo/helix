@@ -5,15 +5,15 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 
-/** Checks helix-raylib's counting of what models hold (docs/DECISIONS.md 25), on graphics that count what is live: a texture the program
-	unloads after assigning it to a model, one assigned straight to a map and unloaded through it, a material shared by two models,
-	a mesh replaced, a material unloaded before its model, a mesh LoadModelFromMesh claims, two loads of one glTF file, and a texture
-	copied out of a map freed with its model, where raylib leaks it; two loads unloaded in either order, UnloadTexture on one load's
-	texture leaving the other's, a lone load's UnloadMaterial freeing its textures, a load after the last re-reading the file; a shader
-	shared by two models' materials, the program unloading it first and last; two loads of an OBJ file sharing its textures and buffers,
-	and an MTL file's materials, held by the program, sharing a texture the program loaded; a cubemap in a model's cubemap map, as
-	raylib's skybox holds one; a model and a texture unloaded after a draw in the frame, freed once it is drawn; IQM, VOX and M3D files
-	refused. Nothing is freed while held, nothing twice, and nothing
+/** Checks helix-raylib's counting of what models hold (docs/DECISIONS.md 25), on graphics that count what is live: a texture the
+	application unloads after assigning it to a model, one assigned straight to a map and unloaded through it, a material shared by two
+	models, a mesh replaced, a material unloaded before its model, a mesh LoadModelFromMesh claims, two loads of one glTF file, and a
+	texture copied out of a map freed with its model, where raylib leaks it; two loads unloaded in either order, UnloadTexture on one
+	load's texture leaving the other's, a lone load's UnloadMaterial freeing its textures, a load after the last re-reading the file; a
+	shader shared by two models' materials, the application unloading it first and last; two loads of an OBJ file sharing its textures
+	and buffers, and an MTL file's materials, held by the application, sharing a texture the application loaded; a cubemap in a model's
+	cubemap map, as raylib's skybox holds one; a model and a texture unloaded after a draw in the frame, freed once it is drawn; IQM, VOX
+	and M3D files refused. Nothing is freed while held, nothing twice, and nothing
 	is left. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Textures)
@@ -75,7 +75,7 @@ class CountTests {
 	static function makeShader():Shader
 		return @:privateAccess helix.raylib.modules.RModels.makeShader(helix.raylib.internal.Defaults.shader());
 
-	// A material's shader set, as raylib programs set one.
+	// A material's shader set, as raylib applications set one.
 	static function SetMaterialShader(material:Material, shader:Shader):Void
 		material.shader = shader;
 
@@ -166,7 +166,7 @@ class CountTests {
 		model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = tex;
 		UnloadTexture(tex);
 		check(tex.id == 0 && alive(id) && model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id == id,
-			"assigned: the map keeps the texture the program unloaded");
+			"assigned: the map keeps the texture the application unloaded");
 		var mesh = model.meshes[0], material = model.materials[0];
 		UnloadModel(model);
 		check(!alive(id) && mesh.refs == 0 && material.refs == 0 && model.meshCount == 0, "assigned: UnloadModel frees it, the mesh and material");
@@ -220,7 +220,7 @@ class CountTests {
 		model.meshes[0] = m2;
 		check(m1.refs == 0 && count(graphics.buffers) < before, "replaced: the old mesh's buffers freed");
 		UnloadMesh(m2);
-		check(m2.refs == 1 && model.meshes[0] == m2, "replaced: the program's UnloadMesh leaves the model's");
+		check(m2.refs == 1 && model.meshes[0] == m2, "replaced: the application's UnloadMesh leaves the model's");
 		UnloadModel(model);
 		UnloadMesh(m1);
 		check(m1.refs == 0 && m2.refs == 0, "replaced: nothing below 0");
@@ -229,12 +229,12 @@ class CountTests {
 		// A material unloaded before its model; a mesh LoadModelFromMesh claimed, unloaded after it.
 		mesh = cube();
 		model = LoadModelFromMesh(mesh);
-		check(mesh.refs == 1, "claimed: LoadModelFromMesh claims the program's hold");
+		check(mesh.refs == 1, "claimed: LoadModelFromMesh claims the application's hold");
 		model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = texture();
 		id = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id;
 		material = model.materials[0];
 		UnloadMaterial(material);
-		check(material.refs == 0 && alive(id), "before its model: the program's hold on the texture stays");
+		check(material.refs == 0 && alive(id), "before its model: the application's hold on the texture stays");
 		UnloadTexture(model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture);
 		UnloadModel(model);
 		UnloadMesh(mesh);
@@ -295,7 +295,7 @@ class CountTests {
 		UnloadModel(one);
 		clean("again");
 
-		// A shader shared by two models' materials, the program unloading it first.
+		// A shader shared by two models' materials, the application unloading it first.
 		var shader = makeShader();
 		a = LoadModelFromMesh(cube());
 		b = LoadModelFromMesh(cube());
@@ -304,14 +304,14 @@ class CountTests {
 		var handle = shader.id;
 		UnloadShader(shader);
 		check(shader.id == 0 && graphics.shaders.exists(handle) && a.materials[0].shader.id == handle,
-			"shader first: the materials keep the shader the program unloaded");
+			"shader first: the materials keep the shader the application unloaded");
 		UnloadModel(a);
 		check(graphics.shaders.exists(handle), "shader first: held by the second model's material");
 		UnloadModel(b);
 		check(!graphics.shaders.exists(handle), "shader first: freed with the second model");
 		clean("shader first");
 
-		// The same, the program unloading it last.
+		// The same, the application unloading it last.
 		shader = makeShader();
 		handle = shader.id;
 		a = LoadModelFromMesh(cube());
@@ -320,7 +320,7 @@ class CountTests {
 		b.materials[0].shader = shader;
 		UnloadModel(a);
 		UnloadModel(b);
-		check(graphics.shaders.exists(handle) && shader.id == handle, "shader last: the program's hold keeps it");
+		check(graphics.shaders.exists(handle) && shader.id == handle, "shader last: the application's hold keeps it");
 		UnloadShader(shader);
 		check(!graphics.shaders.exists(handle) && shader.id == 0, "shader last: UnloadShader frees it");
 		clean("shader last");
@@ -364,17 +364,18 @@ class CountTests {
 			&& !helix.raylib.internal.Models.isKept("hut.obj"), "OBJ: freed with the last load, the file let go");
 		clean("OBJ");
 
-		// An MTL file's materials are the program's until UnloadMaterial; a texture the program loaded too stays with its load.
+		// An MTL file's materials are the application's until UnloadMaterial; a texture the application loaded too stays with its load.
 		var materials:Array<Material> = null, own:Texture2D = null;
 		LoadTextureAsync("wood.png", t -> own = t, e -> throw e);
 		pump(() -> own != null);
 		LoadMaterialsAsync("hut.mtl", ms -> materials = ms, e -> throw e);
 		pump(() -> materials != null);
-		check(materials.length == 2 && materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id == own.id, "MTL: the program's texture shared");
+		check(materials.length == 2
+			&& materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id == own.id, "MTL: the application's texture shared");
 		var bump = materials[0].maps[MATERIAL_MAP_NORMAL].texture.id;
 		for (m in materials)
 			UnloadMaterial(m);
-		check(alive(own.id) && !alive(bump), "MTL: UnloadMaterial frees its own textures, the program's load keeps its");
+		check(alive(own.id) && !alive(bump), "MTL: UnloadMaterial frees its own textures, the application's load keeps its");
 		UnloadTexture(own);
 		clean("MTL");
 

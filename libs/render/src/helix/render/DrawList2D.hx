@@ -5,7 +5,7 @@ import helix.geometry.Aabb2D;
 /** Represents 2D drawing recorded once and replayed by a `Batch2D` as often as wanted (`Batch2D.drawList`), under a transform: a HUD
 	panel, a level's static decoration, a shape built of many calls.
 
-	A program records into it with the calls `Batch2D` draws with, named alike, in the list's own units; `makeEmpty` empties it to
+	An application records into it with the calls `Batch2D` draws with, named alike, in the list's own units; `makeEmpty` empties it to
 	record again. A replay draws the calls in the order recorded, batched as `Batch2D` batches them, with the batch's `blend`, `shaderValues` and
 	`customData` at the replay; the list holds no state of its own. It holds references to the textures, regions, fonts and layouts recorded in it and owns
 	none: a texture disposed after it was recorded makes a replay throw, and a layout is drawn as it is at each replay. Point and vertex

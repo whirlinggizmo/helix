@@ -167,7 +167,7 @@ function wait(timeout:Float):Void
 function dispose():Void
 ```
 
-- `new`: Starts listening to the page and the canvas the program draws in.
+- `new`: Starts listening to the page and the canvas the application draws in.
   - `options`: The canvas's id.
   - throws `String`: No canvas has that id.
 
@@ -187,7 +187,7 @@ Written as an object where one is expected; a field marked `?` may be left out, 
 final canvasId:String
 ```
 
-- `canvasId`: Gets the id of the canvas the program draws in: where the pointer is read and what the WebGL context belongs to.
+- `canvasId`: Gets the id of the canvas the application draws in: where the pointer is read and what the WebGL context belongs to.
 
 ## Sdl3EventsAdapter
 
@@ -345,7 +345,7 @@ final readOnly:Bool = false
 ```
 
 - `directory`: Gets the directory, made when first written.
-- `readOnly`: Gets a value indicating whether writing, removing and clearing are refused, as for the files a program ships with; false by default.
+- `readOnly`: Gets a value indicating whether writing, removing and clearing are refused, as for the files an application ships with; false by default.
 
 ## CanvasFontRasterizerAdapter
 
@@ -672,7 +672,7 @@ function dispose():Void
 
 Provides `IKeyboard` in a browser page: keys and typed text from the window.
 
-A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page gets no keyup for a key let go while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the program gets the rest.
+A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page gets no keyup for a key let go while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the application gets the rest.
 
 ```haxe
 function new(options:DomKeyboardAdapterOptions)
@@ -832,19 +832,19 @@ var device(get, never):Device
 function getOption(name:String):Null<String>
 function getTime():Float
 function getMemoryBytes():Float
-function getProgramDirectory():String
+function getApplicationDirectory():String
 function getDataDirectory():String
 function openUrl(url:String):Bool
 function getCacheDirectory():String
 ```
 
-- `new`: Creates the system's facts for the program the `helix-company` and `helix-product` defines name.
+- `new`: Creates the system's facts for the application the `helix-company` and `helix-product` defines name.
 
 ## Sdl3SystemAdapter
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/system/sdl3/Sdl3SystemAdapter.hx`](../src/helix/platform/adapters/system/sdl3/Sdl3SystemAdapter.hx), `import helix.platform.adapters.system.sdl3.Sdl3SystemAdapter;`, implements `ISystem`
 
-Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the program's directory as SDL finds it, and the OS's directories by each OS's rules.
+Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the application's directory as SDL finds it, and the OS's directories by each OS's rules.
 
 A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its making the directory, and the same OS conventions for the cache, which SDL has no call for. Each comes from its environment variable when that's set, and from the OS when it isn't (the user database's home directory, Windows' shell folders); an empty one counts as unset. A variable set to a path that isn't absolute throws, naming it, where the XDG specification would ignore it: someone set it, and quietly writing elsewhere would hide the mistake.
 
@@ -856,13 +856,13 @@ var device(get, never):Device
 function getOption(name:String):Null<String>
 function getTime():Float
 function getMemoryBytes():Float
-function getProgramDirectory():String
+function getApplicationDirectory():String
 function getDataDirectory():String
 function openUrl(url:String):Bool
 function getCacheDirectory():String
 ```
 
-- `new`: Creates the system's facts for the program the `helix-company` and `helix-product` defines name.
+- `new`: Creates the system's facts for the application the `helix-company` and `helix-product` defines name.
 
 ## DomTiltAdapter
 
@@ -1064,7 +1064,7 @@ function close():Void
 var onClose(default, set):Null<() -> Void>
 ```
 
-- `new`: Creates the page's window over the canvas the program draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
+- `new`: Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
   - `options`: The canvas's id, and whether it draws at the device's pixel ratio.
   - throws `String`: No canvas has that id.
 
@@ -1085,7 +1085,7 @@ final canvasId:String
 final highDpi:Bool = false
 ```
 
-- `canvasId`: Gets the id of the canvas the program draws in: what goes fullscreen or hides, and the drawing surface.
+- `canvasId`: Gets the id of the canvas the application draws in: what goes fullscreen or hides, and the drawing surface.
 - `highDpi`: Gets whether the drawing buffer is the canvas's size times the device's pixel ratio, sharp on a dense screen at the ratio squared in pixels filled, or the canvas's logical size, one framebuffer pixel a CSS pixel, which the browser scales to the screen. False until set.
 
 ## Sdl3WindowAdapter
@@ -1146,7 +1146,7 @@ function close():Void
 var onClose(default, set):Null<() -> Void>
 ```
 
-- `new`: Opens the program's window.
+- `new`: Opens the application's window.
   - `options`: The graphics adapter it is for, its samples, and whether presenting waits for the display.
   - throws `String`: SDL or the window can't be had.
 

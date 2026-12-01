@@ -18,8 +18,8 @@ int helix_window_safe_y(void){return safe_area().y;}
 int helix_window_safe_width(void){return safe_area().w;}
 int helix_window_safe_height(void){return safe_area().h;}
 int helix_window_set_size(int w,int h){return SDL_SetWindowSize(WINDOW,w,h);}
-/* Whether a move can work: not on Wayland, nor on X11 served by XWayland, where the compositor places windows and ignores a program's
-   moves (asked of X as the XWAYLAND extension). */
+/* Whether a move can work: not on Wayland, nor on X11 served by XWayland, where the compositor places windows and ignores an
+   application's moves (asked of X as the XWAYLAND extension). */
 int helix_window_can_move(void){
  const char *driver=SDL_GetCurrentVideoDriver();
  if(!driver)return 0;

@@ -30,8 +30,9 @@ import helix.services.shaders.ShaderMacros;
 	class (`buildBlock`).
 
 	**Statics.** A class gains its compiled `SHADER` or `VARIANTS` and a `ShaderFeatures` constant for each feature, named for it
-	(`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled program, a constant as a literal is;
-	nothing a program writes is static. Defaults are values the program makes and passes (`base`), so two renderers have their own.
+	(`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled application, a constant as a literal is;
+	nothing an application writes is static. Defaults are values the application makes and passes (`base`), so two renderers have their
+	own.
 
 	**Binding.** A class is bound to any shader of its program, the compiled-in one by default, or one replaced in place or loaded from
 	the same files (checked at construction: the shader declares what the class was generated for, with the same types), and follows a
@@ -78,7 +79,7 @@ class ShaderValueClasses {
 		var info = ShaderMacros.compiled.get(holderOf(compiled));
 		var fields = Context.getBuildFields();
 		var self = selfPath();
-		fields.push(staticField("SHADER", macro :helix.services.shaders.Shader, compiled, "The shader, compiled into the program.", pos));
+		fields.push(staticField("SHADER", macro :helix.services.shaders.Shader, compiled, "The shader, compiled into the application.", pos));
 		var declared = declarations(info.sources, info.shared, info.featureNames, info.variantFeatures);
 		fields.push({name: "new",
 			access: [APublic],
@@ -146,7 +147,7 @@ class ShaderValueClasses {
 		var compiled = ShaderMacros.variantsFrom(ShaderMacros.file(vertex, pos), ShaderMacros.file(fragment, pos), features, options, pos);
 		var info = ShaderMacros.compiled.get(holderOf(compiled));
 		var fields = Context.getBuildFields();
-		fields.push(staticField("VARIANTS", macro :helix.services.shaders.ShaderVariants, compiled, "The variants, compiled into the program.", pos));
+		fields.push(staticField("VARIANTS", macro :helix.services.shaders.ShaderVariants, compiled, "The variants, compiled into the application.", pos));
 		for (i => f in info.featureNames)
 			fields.push(staticField(f, macro :helix.services.shaders.ShaderFeatures, macro $v{1 << i},
 				'The feature `$f`, as a set of one (`ShaderVariants.getFeature("$f")`).', pos));

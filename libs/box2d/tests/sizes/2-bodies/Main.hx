@@ -2,7 +2,7 @@
 import helix.box2d.*;
 import helix.box2d.Box2D.*;
 
-/** A program on helix-box2d alone, constructing only what it uses. */
+/** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2BodyDef", "helix.box2d.B2Filter", "helix.box2d.B2MotionLocks", "helix.box2d.B2Polygon", "helix.box2d.B2ShapeDef",
 	"helix.box2d.B2SurfaceMaterial")
 class Main {

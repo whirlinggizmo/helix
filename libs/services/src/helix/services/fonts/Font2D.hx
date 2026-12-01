@@ -4,8 +4,8 @@ import helix.services.images.Image;
 
 /** Represents a font: its kind, its metrics, its glyphs, the atlas they are drawn from, and its kerning pairs.
 
-	`Fonts` makes one from a font file, or from glyph images (`Fonts.packFont`). A program or an engine layer holding a font's atlas and
-	glyphs of its own (raylib's default font) constructs one. */
+	`Fonts` makes one from a font file, or from glyph images (`Fonts.packFont`). An application or an engine layer holding a font's atlas
+	and glyphs of its own (raylib's default font) constructs one. */
 class Font2D {
 	/** Gets what its glyphs hold: coverage, hard-edged coverage, or signed distances, as it was made. */
 	public final kind:FontKind;

@@ -10,7 +10,7 @@ import sys.io.File;
 
 using StringTools;
 
-/** Compiles raylib's shaders as the program builds, through helix-services' shaders, so they run on every graphics adapter.
+/** Compiles raylib's shaders as the application builds, through helix-services' shaders, so they run on every graphics adapter.
 
 	A raylib shader is GLSL 330 (or 100, for the web) with raylib's names: the attributes `vertexPosition`, `vertexTexCoord`, `vertexNormal`,
 	`vertexColor`, `vertexTangent`, `vertexTexCoord2`, and for skinning `vertexBoneIds` (raylib 5.5's name; `vertexBoneIndices`, 6.2's)
@@ -80,8 +80,8 @@ class ShaderMacro {
 		var s = stages(vsFileName == null ? "default vertex" : vsFileName, read(vsFileName), fsFileName == null ? "default fragment" : fsFileName,
 			read(fsFileName), pos, initials);
 		var source = helix.services.shaders.ShaderMacros.compileProgram(s.vertex, s.fragment, {clipScale: true, points: true, everyTarget: true}, [], pos);
-		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1, written as an initializer would be, so a program's own
-		// shader including it shines as raylib's lights do, and a program whose shaders don't include it carries nothing for it.
+		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1, written as an initializer would be, so an application's own
+		// shader including it shines as raylib's lights do, and an application whose shaders don't include it carries nothing for it.
 		for (block in source.uniformBlocks)
 			for (member in block.members)
 				if (member.glslName == "lights.intensity")
@@ -346,7 +346,7 @@ class ShaderMacro {
 		return out;
 	}
 
-	/** Returns a string known as the program builds: a constant, or constants joined with +.
+	/** Returns a string known as the application builds: a constant, or constants joined with +.
 
 		@param e  The expression.
 		@return  The string, or null for anything else. */

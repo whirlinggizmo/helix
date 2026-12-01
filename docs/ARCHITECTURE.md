@@ -8,13 +8,13 @@ helix is layered libraries (docs/PLAN.md), and inside the bottom one, the platfo
 | Adapters | `libs/platform/src/helix/platform/adapters/<interface>/<api>/` | One platform API behind one interface: a hardware and OS abstraction layer, nothing more. |
 
 Everything above the platform (services, then the layers the chosen path asks for) is pure Haxe: no platform API, no target
-conditional. A program constructs one adapter per interface for its target, then the services it wants from them, and uses the
+conditional. An application constructs one adapter per interface for its target, then the services it wants from them, and uses the
 interfaces alone after that.
 
 **Adapter directories are named for their interface:** `adapters/<interface>/<api>/`, where `<interface>` is the interface's name without
 the `I`, lowercase, words run together (`IAudioDecoder` → `audiodecoder/`, `IEvents` → `events/`), and `<api>` is the platform API it
 uses (`webgl2/`, `sdl3/`, `dom/`). One library behind several interfaces still gives each its own directory (`window/sdl3/`,
-`events/sdl3/`), so a program chooses each interface's adapter on its own; what they share lives in `adapters/shared/<api>/`. The
+`events/sdl3/`), so an application chooses each interface's adapter on its own; what they share lives in `adapters/shared/<api>/`. The
 `<api>` directory names the exact API, not the platform, so it says where an adapter can run (`http/fetchapi` runs wherever the Fetch
 API exists: browsers, Node, Bun, Deno). An interface whose adapters differ only by the target they run on names the target instead
 (`filesystem/browser`, `filesystem/native`), since that is what a reader picks it by. **The adapter class is `<Api><Interface>Adapter`**,
@@ -24,8 +24,8 @@ Helpers beside it are named `<Api><Thing>` (`DomPage`). Native C, headers and ex
 several adapters share, in `adapters/shared/`: SDL3's window and its state (`shared/sdl3`, which also implements `surface.h`, the
 framebuffer the graphics adapters draw in and present), the page's (`shared/dom`), and the native graphics adapters' `NativeGraphics`
 over the C each implements (`graphics.h`), so `SokolGraphicsAdapter` and `Sdl3GpuGraphicsAdapter` hold only their setup and how they
-build a program. Each adapter's extern bridge carries the hxcpp build XML for its own C and libraries, so a build compiles and links
-only the adapters the program constructs.
+build an application. Each adapter's extern bridge carries the hxcpp build XML for its own C and libraries, so a build compiles and links
+only the adapters the application constructs.
 
 ## The adapter rule
 
@@ -47,7 +47,7 @@ An adapter holds only what differs because of its platform or API.
 
 1. an adapter naming code above the platform;
 2. the platform's code outside its adapters using a platform API (`js.html`, `js.Browser`, `js.Syntax`, `js.lib`, `sys.`, `cpp.`) or a
-   target conditional (its `macros/` and `tools/` excepted: they run in the compiler, never in a program);
+   target conditional (its `macros/` and `tools/` excepted: they run in the compiler, never in an application);
 3. an adapter's C including a generated shader header;
 4. two adapters of one interface sharing a run of six or more identical lines;
 5. an adapter directory not named for an interface one of its adapters implements;
@@ -66,14 +66,14 @@ The specification is docs/PLATFORM.md; this is the map.
 | Interface | Polled | Adapters | What it provides |
 | --- | --- | --- | --- |
 | `IGraphics` | | `graphics/webgl2` (browser), `graphics/sokol` + C (native, sokol_gfx on GL 4.1), `graphics/sdl3gpu` + C (native, SDL_GPU on Vulkan, Direct3D 12 or Metal) | Textures (2D, cube, data, render targets of RGBA8 or half floats with no depth, a depth buffer or a depth texture, depth arrays), buffers, programs built from a `ShaderSource`, pipelines made as a `PipelineDesc` says, passes, one draw, reading pixels back, `present`. |
-| `IWindow` | | `window/dom` (browser), `window/sdl3` + C (native) | The drawing surface (framebuffer size, pixel ratio), focus, title, sizes, position, fullscreen, displays and visibility where the platform has them, and closing. No loop: the program's owner calls each frame. |
+| `IWindow` | | `window/dom` (browser), `window/sdl3` + C (native) | The drawing surface (framebuffer size, pixel ratio), focus, title, sizes, position, fullscreen, displays and visibility where the platform has them, and closing. No loop: the application's owner calls each frame. |
 | `IEvents` | Yes | `events/dom` (browser), `events/sdl3` + `shared/sdl3` C (native) | The window's focus, visibility, size and close events and the first press as records at each `poll`, in one stream the devices add to. Edges, gestures and gamepad slots are a service's. |
 | `IKeyboard` | | `keyboard/dom`, `keyboard/sdl3` | Keys (`Key`) and typed text in the events' stream, built over the events adapter. |
 | `IMouse` | | `mouse/dom`, `mouse/sdl3` | The mouse's buttons (`MouseButton`), moves and wheel in the events' stream. |
 | `ITouch` | | `touch/dom`, `touch/sdl3` | Fingers in the events' stream. |
 | `IGamepads` | | `gamepads/dom`, `gamepads/sdl3` | Gamepads connecting and their buttons in the events' stream, and their state after each poll (`GamepadButton`, `GamepadAxis`). |
 | `ITilt` | | `tilt/dom`, `tilt/sdl3` (unavailable) | The device's orientation in the events' stream, once access is asked for. |
-| `ISystem` | | `system/dom` (browser), `system/sdl3` (native) | The device, the run options (the URL query in a page, `--name=value` or a `HELIX_*` environment variable natively), a monotonic clock (`getTime`), the directory of the files the program ships with, and where the OS keeps a program's data and cache. |
+| `ISystem` | | `system/dom` (browser), `system/sdl3` (native) | The device, the run options (the URL query in a page, `--name=value` or a `HELIX_*` environment variable natively), a monotonic clock (`getTime`), the directory of the files the application ships with, and where the OS keeps an application's data and cache. |
 | `IAudio` | Yes | `audio/webaudio` (browser), `audio/sdl3mixer` + C (native, SDL3_mixer) | Output: clips copied from PCM, streams opened from a source, voices with a volume, a pitch and a pan, each change ramped so nothing clicks; whether audio exists and runs now. In a page a voice played before the first gesture waits and starts when audio runs. Natively it decodes its streams itself as they're read, from a file or a download arriving; `playsUrls` says whether it plays a remote URL itself (a browser) or is given the download (natively). Buses, fades and lifetimes are a service's. |
 | `IAudioEffects` | Yes | not built yet (`audioeffects/webaudio`, `audioeffects/sdl3mixer` in docs/PLATFORM.md) | Effects on what voices play, and reading what they play, over an `IAudio`. |
 | `IAudioDecoder` | Yes | `audiodecoder/webaudio` (browser), `audiodecoder/sdl3mixer` + C (native) | A whole WAV, Ogg Vorbis, MP3 or FLAC file to float PCM in its channels, at its own rate or one asked for. |

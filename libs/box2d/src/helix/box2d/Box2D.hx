@@ -2,7 +2,7 @@ package helix.box2d;
 
 /** Provides Box2D 3.2: loading the module, Box2D's functions under their C names, and its constants.
 
-	A program loads the module once, then calls Box2D as C does:
+	An application loads the module once, then calls Box2D as C does:
 
 	```haxe
 	import helix.box2d.*;
@@ -24,7 +24,7 @@ package helix.box2d;
 	});
 	```
 
-	Natively, Box2D is compiled into the program, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
+	Natively, Box2D is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
 	module (`box2d.wasm`) and calls `loaded` once the module runs.
 
 	The build of Box2D the module holds is single precision and cross-platform deterministic: the same steps from the same state
@@ -1786,9 +1786,9 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2SpringDamper(hertz, dampingRatio, position, velocity, timeStep);
 	}
 
-	/** Sets the length units per meter, for programs whose units are not meters.
+	/** Sets the length units per meter, for applications whose units are not meters.
 
-		Box2D tunes its internal tolerances and thresholds for meters, and scales them by this value. Lengths are never scaled otherwise, so every length sent to and returned from Box2D is in the program's units. A good value is the height of the player character, such as 32 for a character 32 pixels high. Gravity, density and forces then need values suited to those units.
+		Box2D tunes its internal tolerances and thresholds for meters, and scales them by this value. Lengths are never scaled otherwise, so every length sent to and returned from Box2D is in the application's units. A good value is the height of the player character, such as 32 for a character 32 pixels high. Gravity, density and forces then need values suited to those units.
 
 		_Note that this must be called once at startup, before any other Box2D call._ The default is 1.
 
@@ -2531,7 +2531,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2GetGraphColor(index);
 	}
 
-	/** Returns a debug draw interface set to Box2D's defaults, so a program can implement a subset of the drawing callbacks.
+	/** Returns a debug draw interface set to Box2D's defaults, so an application can implement a subset of the drawing callbacks.
 
 		@param out  Optional. The `B2DebugDraw` to fill in place, its objects and arrays reused; a new one when omitted.
 		@return  The debug draw interface. Each drawing callback is an empty function, `drawingBounds` covers the whole world, `forceScale` and `jointScale` are 1, and `drawShapes` is true. */
@@ -2605,7 +2605,7 @@ class Box2D {
 
 	/** Returns the body events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the program keeps after that.
+		The event data is valid until the next step. Copy anything the application keeps after that.
 
 		@param worldId  The world.
 		@param out  Optional. The `B2BodyEvents` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -2616,7 +2616,7 @@ class Box2D {
 
 	/** Returns the sensor events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the program keeps after that.
+		The event data is valid until the next step. Copy anything the application keeps after that.
 
 		@param worldId  The world.
 		@param out  Optional. The `B2SensorEvents` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -2627,7 +2627,7 @@ class Box2D {
 
 	/** Returns the contact events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the program keeps after that.
+		The event data is valid until the next step. Copy anything the application keeps after that.
 
 		@param worldId  The world.
 		@param out  Optional. The `B2ContactEvents` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -2638,7 +2638,7 @@ class Box2D {
 
 	/** Returns the joint events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the program keeps after that.
+		The event data is valid until the next step. Copy anything the application keeps after that.
 
 		@param worldId  The world.
 		@param out  Optional. The `B2JointEvents` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -2761,7 +2761,7 @@ class Box2D {
 
 	/** Sets whether bodies in the world can fall asleep.
 
-		A program that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
+		An application that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
 
 		@param worldId  The world.
 		@param flag  True to let bodies sleep. */
@@ -2893,7 +2893,7 @@ class Box2D {
 
 	/** Sets the gravity vector of the world.
 
-		Box2D has no up direction. The program chooses one. The default is set by `B2WorldDef.gravity`.
+		Box2D has no up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
 
 		@param worldId  The world.
 		@param gravity  The gravity, usually in meters per second squared. */
@@ -3032,7 +3032,7 @@ class Box2D {
 
 	/** Returns the largest sizes the world has reached.
 
-		Provide the result in a `B2WorldDef` to avoid allocations and copies while the program runs.
+		Provide the result in a `B2WorldDef` to avoid allocations and copies while the application runs.
 
 		@param worldId  The world.
 		@param out  Optional. The `B2Capacity` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -3139,7 +3139,7 @@ class Box2D {
 		@param worldId  The world to restore.
 		@param image  A snapshot written by `b2World_GetSnapshot`.
 		@param size  The size of the snapshot, in bytes.
-		@return  True on success. When the image is rejected, for a bad magic number, version or layout, the world is unchanged. When a corrupt image is found after the rebuild starts, false is returned and the world is unusable, so the program must destroy it. */
+		@return  True on success. When the image is rejected, for a bad magic number, version or layout, the world is unchanged. When a corrupt image is found after the rebuild starts, false is returned and the world is unusable, so the application must destroy it. */
 	public static function b2World_RestoreFromSnapshot(worldId:B2WorldId, image:haxe.io.Bytes, size:Int):Bool {
 		return helix.box2d.internal.Calls.b2World_RestoreFromSnapshot(worldId, image, size);
 	}
@@ -4014,7 +4014,7 @@ class Box2D {
 
 	/** Returns the user data of a shape.
 
-		Useful for finding the program's object from a shape id received in an event or a query.
+		Useful for finding the application's object from a shape id received in an event or a query.
 
 		@param shapeId  The shape.
 		@return  The value set by `b2Shape_SetUserData`, or null when none was set. */
@@ -4081,7 +4081,7 @@ class Box2D {
 
 	/** Sets the user material identifier of a shape.
 
-		Box2D passes the identifier through to the program's callbacks and doesn't interpret it.
+		Box2D passes the identifier through to the application's callbacks and doesn't interpret it.
 
 		@param shapeId  The shape.
 		@param material  The identifier. */

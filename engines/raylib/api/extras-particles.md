@@ -6,7 +6,7 @@
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Particles.hx`](../src/helix/raylib/extras/Particles.hx), `import helix.raylib.extras.Particles;`
 
-Provides particle emitters, in 3D and in 2D: smoke, fire, sparks, mist, dust motes and fireflies, a 3D emitter's thousands in one draw. An emitter's settings are its fields, read each frame, so a program changes one by assigning it. A new emitter already emits a small fountain of soft white dots that fade. Imported apart: `import helix.raylib.extras.Particles.*;`.
+Provides particle emitters, in 3D and in 2D: smoke, fire, sparks, mist, dust motes and fireflies, a 3D emitter's thousands in one draw. An emitter's settings are its fields, read each frame, so an application changes one by assigning it. A new emitter already emits a small fountain of soft white dots that fade. Imported apart: `import helix.raylib.extras.Particles.*;`.
 
 The examples `engines/raylib/examples/extras/particles3d` and `engines/raylib/examples/extras/particles2d` use it.
 
@@ -30,7 +30,7 @@ A 3D emitter's particles are worked out on the GPU from their age, so thousands 
 
 A particle stays where it was born when the emitter moves, so a moving emitter leaves a trail. Particles aren't sorted among themselves: `BLEND_ALPHA` suits soft, pale particles such as smoke and dust, and `BLEND_ADDITIVE` suits glows, sparks and fire.
 
-A field read at a particle's birth (life, spawn, direction, speed, size variance, spin, orbit, palette) changes the particles born after. A field read over a particle's life (gravity, drag, wander, sizes, colors, pulse, texture, blend mode) changes every particle alive. A value out of its range is held to it where it's read. A program that calls none of this links none of it.
+A field read at a particle's birth (life, spawn, direction, speed, size variance, spin, orbit, palette) changes the particles born after. A field read over a particle's life (gravity, drag, wander, sizes, colors, pulse, texture, blend mode) changes every particle alive. A value out of its range is held to it where it's read. An application that calls none of this links none of it.
 
 ### particles: emitters in 3D, drawn on the GPU, and in 2D, drawn in the batch
 
@@ -53,7 +53,7 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
 
 - `LoadEmitter3D`: Returns a 3D emitter of at most `maxParticles` alive at once, at the origin, every field at its default. A particle born past the most alive replaces the oldest one.
   - `maxParticles`: The most alive at once, 1 or more.
-  - returns: The emitter, the program's until `UnloadEmitter3D`.
+  - returns: The emitter, the application's until `UnloadEmitter3D`.
 
   A `maxParticles` over 524288 is held to 524288.
 - `UnloadEmitter3D`: Frees a 3D emitter and its particles.
@@ -73,7 +73,7 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
   - `emitter`: The emitter.
 - `LoadEmitter2D`: Returns a 2D emitter of at most `maxParticles` alive at once, at the origin, every field at its default. A particle born past the most alive replaces the oldest one.
   - `maxParticles`: The most alive at once, 1 or more.
-  - returns: The emitter, the program's until `UnloadEmitter2D`.
+  - returns: The emitter, the application's until `UnloadEmitter2D`.
 - `UnloadEmitter2D`: Frees a 2D emitter and its particles.
   - `emitter`: The emitter.
 - `UpdateEmitter2D`: Advances a 2D emitter by the frame's time, moving each particle. The particles its rate owes are born along the way from where it was to its `position`. Call it once a frame, before `DrawEmitter2D`. An emitter not updated holds still.

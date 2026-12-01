@@ -6,8 +6,8 @@ import haxe.macro.Expr;
 	it (a renderer's camera before any material is loaded). They live here, apart from `ShaderBlockValues`, so typing them never types
 	the values classes in the macro context (`Shader`'s note on macros). */
 class ShaderBlockCompiler {
-	/** Makes values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the program
-		builds, so no shader that shares it is needed to make it (a renderer's camera before any material is loaded).
+	/** Makes values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the
+		application builds, so no shader that shares it is needed to make it (a renderer's camera before any material is loaded).
 
 		```haxe
 		var camera = ShaderBlockCompiler.compile("camera.glsl", "Camera");
@@ -24,8 +24,8 @@ class ShaderBlockCompiler {
 			blockName, uniforms, pos);
 	}
 
-	/** Makes values for a shared block from its declaration as GLSL text known while the program builds, as `Shader.compileText` accepts
-		text (a literal, or a class's string constant), so a library keeping its GLSL in constants needs no file.
+	/** Makes values for a shared block from its declaration as GLSL text known while the application builds, as `Shader.compileText`
+		accepts text (a literal, or a class's string constant), so a library keeping its GLSL in constants needs no file.
 
 		@param text  The GLSL declaring the block.
 		@param blockName  The block's name.
@@ -35,7 +35,7 @@ class ShaderBlockCompiler {
 		var pos = haxe.macro.Context.currentPos();
 		var declared = helix.services.shaders.ShaderMacros.foldText(text);
 		if (declared == null)
-			haxe.macro.Context.error("shader: the block's text is known while the program builds", pos);
+			haxe.macro.Context.error("shader: the block's text is known while the application builds", pos);
 		return block({name: declared.name, text: declared.text + "\n"}, haxe.io.Path.directory(declared.name), blockName, uniforms, pos);
 	}
 

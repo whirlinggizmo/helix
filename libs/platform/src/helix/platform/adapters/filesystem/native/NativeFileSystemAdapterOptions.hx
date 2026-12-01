@@ -6,7 +6,7 @@ class NativeFileSystemAdapterOptions {
 	/** Gets the directory, made when first written. */
 	public final directory:String;
 
-	/** Gets a value indicating whether writing, removing and clearing are refused, as for the files a program ships with; false by
+	/** Gets a value indicating whether writing, removing and clearing are refused, as for the files an application ships with; false by
 		default. */
 	public final readOnly:Bool = false;
 }

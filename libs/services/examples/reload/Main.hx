@@ -15,12 +15,12 @@ import helix.services.shaders.ShaderUniform;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.Shaders;
 
-/** Draws a quad through a shader compiled into the program, and draws with its file's new program each time the file changes.
+/** Draws a quad through a shader compiled into the application, and draws with its file's new program each time the file changes.
 
-	`Shader.compile` with `file` compiles `quad.vert` and `quad.frag` into the program and also writes them to the asset
+	`Shader.compile` with `file` compiles `quad.vert` and `quad.frag` into the application and also writes them to the asset
 	`shaders/quad.shader`, under the directory each target's build names (`-D helix-asset-directory=web/assets` in `build-web.hxml`,
 	`native/assets` in `build-native.hxml`), so the call is the same on both. `Shaders.watch` replaces the shader in place each time
-	the assets hear the file changed. The program then disposes its GPU program (with its pipeline) and builds again, when
+	the assets hear the file changed. The application then disposes its GPU program (with its pipeline) and builds again, when
 	`reloadCount` moves; its values and the `time` handle follow on their own.
 
 	In a page's development build with hotreload-hx, one line tells the assets which served files changed; editing `quad.frag` and
@@ -73,7 +73,7 @@ class Main {
 		events = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();
 		system = new helix.platform.adapters.system.sdl3.Sdl3SystemAdapter();
 		var shipped:IFileSystem = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({
-			directory: system.getProgramDirectory() + "/assets",
+			directory: system.getApplicationDirectory() + "/assets",
 			readOnly: true
 		});
 		polled = [shipped];
@@ -134,7 +134,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (p in polled)

@@ -7,7 +7,7 @@ import helix.platform.MouseButton;
 
 /** Provides the mouse as state: where it is, its wheel, and which buttons are held or went down or up this frame.
 
-	The program constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a
+	The application constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a
 	button went down.
 
 	```haxe

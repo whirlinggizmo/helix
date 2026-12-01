@@ -8,9 +8,9 @@
 
 Provides small values a game keeps between runs, by key, in one file.
 
-`load` reads the file once. After that, values are read and set in memory, without waiting. A change is written at the next `poll`: everything set in a frame as one file, one write at a time. A value set, or deleted, before the read has finished is held and made once it has, so it wins over what the file kept: a program can save as it starts, before it has asked for anything back.
+`load` reads the file once. After that, values are read and set in memory, without waiting. A change is written at the next `poll`: everything set in a frame as one file, one write at a time. A value set, or deleted, before the read has finished is held and made once it has, so it wins over what the file kept: an application can save as it starts, before it has asked for anything back.
 
-Set a value when it changes, not as the program ends. A page's end leaves a write no time to finish, so what is set there is lost. A native program leaving its loop flushes first, and leaves when the flush answers.
+Set a value when it changes, not as the application ends. A page's end leaves a write no time to finish, so what is set there is lost. A native application leaving its loop flushes first, and leaves when the flush answers.
 
 ```haxe
 saves.load(() -> {

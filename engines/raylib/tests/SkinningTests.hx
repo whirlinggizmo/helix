@@ -8,10 +8,10 @@ import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 
 /** Checks the draws `UpdateModelAnimation` poses (docs/DECISIONS.md 44, 45), on graphics that count what is live: a mesh drawn through
-	a program's own shader including `<helix/raylib/shaders/skinning.glsl>` before any pose reads no bones (its `boneOffset` 0, the bind
-	pose), posed reads its first bone plus one, and a draw after the posed one reads no bones again; and a texture or a texture unit set
-	on the default shader (`SetShaderValueTexture`, `SetShaderValue` on a sampler), before its skinned twin is made and after, is set on
-	the twin too. Each model is a model of a mesh whose bones the program set, posed as a loaded model is. */
+	an application's own shader including `<helix/raylib/shaders/skinning.glsl>` before any pose reads no bones (its `boneOffset` 0, the
+	bind pose), posed reads its first bone plus one, and a draw after the posed one reads no bones again; and a texture or a texture unit
+	set on the default shader (`SetShaderValueTexture`, `SetShaderValue` on a sampler), before its skinned twin is made and after, is set
+	on the twin too. Each model is a model of a mesh whose bones the application set, posed as a loaded model is. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Models)
@@ -29,7 +29,7 @@ class SkinningTests {
 	}
 
 	// A cube of one bone, every vertex its whole, posed by an animation of one frame raising it by one: a model of a mesh whose bones
-	// the program sets, as a raylib program does.
+	// the application sets, as a raylib application does.
 	static function skinned(shader:Shader):Model {
 		var mesh = GenMeshCube(1, 1, 1);
 		mesh.boneIds = [for (k in 0...mesh.vertexCount * 4) 0];
@@ -72,7 +72,7 @@ class SkinningTests {
 		Runtime.frame = new Frame(graphics);
 		var anim = raise();
 
-		// A program's own shader skinning from the palette (tests/shaders/own_skinning.vs, compiled ahead of time by helix.py): the bind pose
+		// An application's own shader skinning from the palette (tests/shaders/own_skinning.vs, compiled ahead of time by helix.py): the bind pose
 		// until posed, and again for a draw after the posed one.
 		var own = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_skinning.shader"));
 		var still = skinned(own), moving = skinned(own);
@@ -118,7 +118,7 @@ class SkinningTests {
 		DrawModel(dancer, new Vector3(0, 0, 0), 1, WHITE);
 		check(lastOffset(twin) >= 1, "the twin's draw reads its bones");
 		check(moving.meshes[0].boneMatrices != null && moving.meshes[0].boneMatrices[0].m13 == 1,
-			"a model of a mesh whose bones the program set is posed, its mesh's boneMatrices raised by one");
+			"a model of a mesh whose bones the application set is posed, its mesh's boneMatrices raised by one");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

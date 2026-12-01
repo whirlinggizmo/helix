@@ -6,7 +6,7 @@
   "emscripten": {
     "version": "7.0.1",
     "revision": "9146b21a8350e85c9934cf570f7a6ceb7470623b (emsdk's releases tag)",
-    "purpose": "builds libs/jolt/wasm/jolt.wasm and libs/box2d/wasm/box2d.wasm (tools/gen_jolt.py, tools/gen_box2d.py, which refuse another release) and raylib's C programs for the page in tools/gen_speed.py; found at HELIX_EMSDK or EMSDK or ~/toolchains/emsdk, never fetched, and not needed to build or test a program, as the modules are committed"
+    "purpose": "builds libs/jolt/wasm/jolt.wasm and libs/box2d/wasm/box2d.wasm (tools/gen_jolt.py, tools/gen_box2d.py, which refuse another release) and raylib's C applications for the page in tools/gen_speed.py; found at HELIX_EMSDK or EMSDK or ~/toolchains/emsdk, never fetched, and not needed to build or test an application, as the modules are committed"
   },
   "sokol": {
     "revision": "59b5c0b215ff4f2ee36b089d73e4159200852f91",
@@ -56,7 +56,7 @@
       "directory": "libs/platform/vendor/sdl3_mixer",
       "treeSha256": "34b97616b6fa2637f8486104288ccfbeebf0b159cc88af31ee7c34bf70359ba7",
       "files": "include/SDL3_mixer/SDL_mixer.h, LICENSE.txt, and from src/: SDL_mixer.c, SDL_mixer_internal.h, SDL_mixer_metadata_tags.c, SDL_mixer_spatialization.c, the raw, sinewave, wav, stb_vorbis, drmp3 and drflac decoders, stb_vorbis/ and dr_libs/",
-      "built": "with the program by hxcpp (Sdl3MixerBridge), defining DECODER_WAV, DECODER_OGGVORBIS_STB, DECODER_MP3_DRMP3 and DECODER_FLAC_DRFLAC"
+      "built": "with the application by hxcpp (Sdl3MixerBridge), defining DECODER_WAV, DECODER_OGGVORBIS_STB, DECODER_MP3_DRMP3 and DECODER_FLAC_DRFLAC"
     }
   },
   "stbImage": {
@@ -79,7 +79,7 @@
   },
   "speed": {
     "purpose": "tools/gen_speed.py, which measures helix-raylib against the others (docs/benchmarks.md); the toolchains are found, never fetched: Emscripten at EMSDK or HELIX_EMSDK or ~/toolchains/emsdk, Godot at HELIX_GODOT or on PATH or ~/toolchains/godot, helix-legacy at HELIX_LEGACY or ../helix-legacy, three.js, esbuild and Electron installed with npm into build/speed/three/npm",
-    "raylib": "5.5 (tools/test_raylib_parity.py's pinned release: its C programs, its web library, and the assets, wabbit_alpha.png and robot.glb)",
+    "raylib": "5.5 (tools/test_raylib_parity.py's pinned release: its C applications, its web library, and the assets, wabbit_alpha.png and robot.glb)",
     "godot": "4.7.2",
     "three": "0.187.0",
     "esbuild": "0.25.0",
@@ -96,7 +96,7 @@
     "vendored": {
       "directory": "libs/jolt/vendor/jolt",
       "files": "Jolt/'s .cpp, .h and .inl files, and LICENSE",
-      "built": "natively with the program by hxcpp (files.xml), and into libs/jolt/wasm/jolt.wasm by Emscripten (tools/gen_jolt.py)"
+      "built": "natively with the application by hxcpp (files.xml), and into libs/jolt/wasm/jolt.wasm by Emscripten (tools/gen_jolt.py)"
     }
   },
   "box2d": {
@@ -109,7 +109,7 @@
     "vendored": {
       "directory": "libs/box2d/vendor/box2d",
       "files": "src/'s .c, .h and .inl files, include/box2d/'s headers, api/box2d_api.json and LICENSE",
-      "built": "natively with the program by hxcpp (files.xml), and into libs/box2d/wasm/box2d.wasm by Emscripten (tools/gen_box2d.py)"
+      "built": "natively with the application by hxcpp (files.xml), and into libs/box2d/wasm/box2d.wasm by Emscripten (tools/gen_box2d.py)"
     }
   }
 }

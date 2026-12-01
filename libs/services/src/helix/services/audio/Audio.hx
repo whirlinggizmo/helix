@@ -14,9 +14,9 @@ import helix.services.assets.Assets;
 	music and other long sounds. `createSound` makes one from samples, and `createSampleQueue` a queue that plays samples as they are added.
 	Every group is under `master`.
 
-	The program calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when it
-	starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap (`IAudio.running`),
-	so a fade started before then may already have ended.
+	The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when
+	it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap
+	(`IAudio.running`), so a fade started before then may already have ended.
 
 	```haxe
 	var effects = audio.createGroup();

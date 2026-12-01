@@ -4,7 +4,7 @@ package helix.raylib.internal;
 	program's own (`Program.setTexture`), so its draws bind a texture of the sampler's kind: an empty one until a light casts shadows
 	(`Shadows`), then the frame's shadow map.
 
-	Linked by the lit shaders' loads and the compiled shaders', so a program loading neither links none of it. */
+	Linked by the lit shaders' loads and the compiled shaders', so an application loading neither links none of it. */
 @:noCompletion
 class ShadowSlots {
 	// The empty shadow map's texture id, and the graphics it was made on.

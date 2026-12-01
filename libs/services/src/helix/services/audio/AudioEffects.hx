@@ -9,10 +9,11 @@ import helix.platform.IPollable;
 	level meter or a visualizer.
 
 	A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through
-	music's effects and then master's. Each group's effects run in the order they were added. A program constructs it only when it uses
-	effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups' effects.
+	music's effects and then master's. Each group's effects run in the order they were added. An application constructs it only when it
+	uses effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups'
+	effects.
 
-	The program calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
+	The application calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
 
 	```haxe
 	var effects = new AudioEffects(audio, new WebAudioEffectsAdapter(output));
@@ -50,7 +51,7 @@ class AudioEffects implements IPollable {
 		throw new NotImplementedException();
 	}
 
-	/** Steps the effects' fades and delivers what the analysers kept. The program calls it once a frame. */
+	/** Steps the effects' fades and delivers what the analysers kept. The application calls it once a frame. */
 	public function poll():Void {
 		throw new NotImplementedException();
 	}

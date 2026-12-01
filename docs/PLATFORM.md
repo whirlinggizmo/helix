@@ -5,11 +5,11 @@ The interfaces in `libs/platform/src/helix/platform/` are the authority; this is
 
 ## Principles
 
-- **Pumped, never driving.** Nothing in the platform runs the program or calls into it on its own; the one exception is
+- **Pumped, never driving.** Nothing in the platform runs the application or calls into it on its own; the one exception is
   `IWindow.onClose`, because a browser gives no frame in which to poll it. Everything that must be serviced once a frame is its own
   small `poll`, named for what it services and doing nothing else: input, http, the file system, each decoder, audio. Each of those
-  interfaces extends `IPollable`, the one interface they share, so a program can hold them as one list. The platform never bundles them;
-  whoever owns the program does, in its own order (raylib hides the same pumps inside `EndDrawing`).
+  interfaces extends `IPollable`, the one interface they share, so an application can hold them as one list. The platform never bundles
+  them; whoever owns the application does, in its own order (raylib hides the same pumps inside `EndDrawing`).
 - **Granular, for whoever builds on it.** The platform keeps the pieces separate (end the frame, read it back, present, poll) and
   leaves their order to the layer above. A smaller surface, like raylib's `EndDrawing` that flushes, captures, swaps, waits and polls in
   one call, is a layer on top.
@@ -28,9 +28,9 @@ The interfaces in `libs/platform/src/helix/platform/` are the authority; this is
   `new DomWindowAdapter({canvasId: "canvas"})`. `check_adapters` holds both.
 - **One directory per interface, even when one library provides several.** SDL3 provides the window, the events and the system, and a
   page does the same: each still gets its own adapter in `adapters/<interface>/<api>/` (`adapters/window/sdl3/Sdl3WindowAdapter`,
-  `adapters/events/sdl3/Sdl3EventsAdapter`), so a program chooses each interface's adapter on its own. What two adapters of one library
-  share (the SDL window, the page's canvas, state seen by one and answered by another) lives in `adapters/shared/<api>/`, which both
-  reach; no adapter reaches into another's directory, but a device's adapter is given the events adapter it is built over (Events).
+  `adapters/events/sdl3/Sdl3EventsAdapter`), so an application chooses each interface's adapter on its own. What two adapters of one
+  library share (the SDL window, the page's canvas, state seen by one and answered by another) lives in `adapters/shared/<api>/`, which
+  both reach; no adapter reaches into another's directory, but a device's adapter is given the events adapter it is built over (Events).
 - **Interfaces don't know each other.** No interface or its adapters imports another interface's (http never names graphics, the file
   system never names audio); only `adapters/shared/` is common to them. `check_layers` enforces it: an interface's files are its
   interface, the types it reaches and its adapters; anything else may name at most one interface. A shared interface (`IPollable`,
@@ -89,16 +89,16 @@ actually swaps; the window only provides the surface.
   `IEvents.poll`, saying why; what it can (the canvas shown, hidden, faded or given the keyboard) is done at the next poll. Fullscreen
   and the orientation answer as the browser does.
 
-- Natively, a close asked for by the user or the OS (the close button, the OS quitting the program) is an event, `CloseRequested`,
+- Natively, a close asked for by the user or the OS (the close button, the OS quitting the application) is an event, `CloseRequested`,
   delivered by `IEvents.poll` like a key press: it happens once, and the owner decides, closing with `close()` or not (asking "quit
   without saving?" first).
 - A page never gets `CloseRequested`: a tab closing or navigating away gives no frame to decide in. Its end is `onClose`, at
-  the pagehide of a page going for good, the one call the platform makes upward; nothing of the program runs after it, so work started there must not need a later
-  frame. A browser drops a write that starts as its page goes (IndexedDB's, in Chromium every time), so a program keeps what it must
+  the pagehide of a page going for good, the one call the platform makes upward; nothing of the application runs after it, so work started there must not need a later
+  frame. A browser drops a write that starts as its page goes (IndexedDB's, in Chromium every time), so an application keeps what it must
   as it changes.
-- Quitting is the owner's loop ending, the same on both targets: natively the owner closes the window and ends its loop; in a page a
-  program doesn't offer Quit, since `canClose()` is false and a stopped program would leave the page frozen.
-- `visible` and `requestVisible` are the program's own choice to show or hide its window (in a page, the canvas). Whether the player
+- Quitting is the owner's loop ending, the same on both targets: natively the owner closes the window and ends its loop; in a page an
+  application doesn't offer Quit, since `canClose()` is false and a stopped application would leave the page frozen.
+- `visible` and `requestVisible` are the application's own choice to show or hide its window (in a page, the canvas). Whether the player
   can see it (not minimized, the tab not in the background) is a different thing, reported only as the `Shown` and `Hidden` events;
   whether it has the keyboard is `focused`. Not spinning while it can't be seen is the owner's loop's, with `IEvents.wait`.
 
@@ -113,8 +113,8 @@ delivers, built above.
 Each device is an interface of its own, built over the events: `IKeyboard`, `IMouse`, `ITouch`, `IGamepads` and `ITilt`. Its adapter is
 constructed over the events adapter of its API (`new DomKeyboardAdapter({events: events})`) and adds its events to the same stream,
 delivered by the events' `poll`. A device that isn't constructed isn't listened to: a page installs none of its listeners and doesn't
-read its gamepads; natively SDL's events for it are turned off, and SDL's gamepads aren't started, so a program links and runs only the
-devices it makes. A device's interface may name the events' types and adapters, and nothing else of another interface's.
+read its gamepads; natively SDL's events for it are turned off, and SDL's gamepads aren't started, so an application links and runs only
+the devices it makes. A device's interface may name the events' types and adapters, and nothing else of another interface's.
 
 ```haxe
 interface IEvents {
@@ -345,14 +345,14 @@ GL that doubled a frame of 2000 draws, which ANGLE on Vulkan never showed, stagi
 
 ## Shader compiler
 
-`helix.platform.tools.ShaderCompiler`: a program on `IGraphics` needs every adapter's dialect, and gets them from standard GLSL.
+`helix.platform.tools.ShaderCompiler`: an application on `IGraphics` needs every adapter's dialect, and gets them from standard GLSL.
 
-**What a program writes:** one file a stage (`triangle.vert`, `triangle.frag`), both in one of two forms, told apart by `#version`:
+**What an application writes:** one file a stage (`triangle.vert`, `triangle.frag`), both in one of two forms, told apart by `#version`:
 Vulkan-style GLSL 450, where attributes may give `layout(location = n)` and blocks and textures `layout(binding = n)`; or GL's,
 `#version 300 es` or 330 to 440, where nothing gives a location or a binding (one written is refused, as GLSL ES 3.0 has none). No
 annotations. The build macro `ShaderCompiler.compile("triangle.vert", "triangle.frag")`, paths beside the calling file, compiles them
-while Haxe builds the program and puts the `ShaderSource` in it as a literal; the program hands it to `IGraphics.createShader`. A third
-argument, an object literal of `ShaderCompileOptions` written at the call, sets the rest
+while Haxe builds the application and puts the `ShaderSource` in it as a literal; the application hands it to `IGraphics.createShader`. A
+third argument, an object literal of `ShaderCompileOptions` written at the call, sets the rest
 (`ShaderCompiler.compile("dots.vert", "dots.frag", {points: true})`): the dialects are the build's (GLSL ES 300 in a page, GLSL 410 and
 SDL_GPU's natively), so it doesn't name them, and its include directories are relative to the calling file.
 `ShaderCompiler.compileText(vertex, fragment, options)` compiles text a macro or a tool has (`ShaderCompileOptions`: the dialects, include
@@ -374,7 +374,7 @@ the lowest free bindings of their stages in the order declared, the vertex stage
 name, binding and members, as an include declares it) is one block at one slot in each (`ShaderBlock.stage` "both"), and two declarations
 of one name that differ are refused. Textures are numbered across the program, 0 to 11, at the lowest free in the order declared.
 Attributes take the lowest free locations in the order declared, a matrix a location a column; the values passed between the stages are
-matched by name. Nothing about placement is the program's to keep: the reflection says where everything is.
+matched by name. Nothing about placement is the application's to keep: the reflection says where everything is.
 
 **Loose uniforms** (`looseUniforms`): uniforms outside a block, in either form, both stages' gathered into one block, `helix_uniforms`,
 read by both, the vertex stage's in declared order then the fragment stage's not already there, at the lowest slot free in both; named
@@ -470,8 +470,8 @@ stream's length and position, and a queue's frames falling, running dry and resu
 
 ### Audio effects
 
-`IAudioEffects`: effects on what voices play, and reading what they play, over an `IAudio`. A program constructs it only when it uses
-effects (`new WebAudioEffectsAdapter(audio)`, `new Sdl3MixerAudioEffectsAdapter(audio)`), so one that doesn't carries none of it.
+`IAudioEffects`: effects on what voices play, and reading what they play, over an `IAudio`. An application constructs it only when it
+uses effects (`new WebAudioEffectsAdapter(audio)`, `new Sdl3MixerAudioEffectsAdapter(audio)`), so one that doesn't carries none of it.
 
 - `mix`, the chain everything plays through last; `createChain(?output)`, a chain playing into another or the mix; `disposeChain` (its
   voices and chains to its output); `send(voice, chain)`.
@@ -483,11 +483,11 @@ effects (`new WebAudioEffectsAdapter(audio)`, `new Sdl3MixerAudioEffectsAdapter(
 - `poll` (delivers what the audio thread kept); `dispose` (every voice straight to the output again).
 
 Chains form a tree, as engines' buses do (Godot's buses, Unity's mixer groups): services' groups are a chain each when effects are used.
-Nothing runs a program's code on the audio thread, which a page can't do.
+Nothing runs an application's code on the audio thread, which a page can't do.
 
 Both targets compute each effect alike. The filters are the Audio EQ Cookbook's biquads, as Web Audio's `BiquadFilterNode` is, and natively
 the same formulas in C. The reverbs are convolutions with a room's impulse response, as Web Audio's `ConvolverNode` is (its normalizing
-off): `Reverb`'s response is made from its size and damping by the same Haxe code on both targets, `RecordedReverb`'s is the program's. The
+off): `Reverb`'s response is made from its size and damping by the same Haxe code on both targets, `RecordedReverb`'s is the application's. The
 delay, distortion, compressor and pitch shift (a phase vocoder) are the platform's own code: natively C, in a page an
 `AudioWorkletProcessor` the adapter loads from its own source, the same algorithm.
 
@@ -506,8 +506,8 @@ delay, distortion, compressor and pitch shift (a phase vocoder) are the platform
 `IAudioDecoder`: `decode(encoded, sampleRate, decoded(samples, channelCount), failed(message))`, float32 in the file's channels (mono
 or stereo interleaved; more mixed down to stereo, by SDL's channel conversion natively and Web Audio's speaker down-mix in a page) at the
 rate asked, resampled to it unless it is the file's own; the platform reads no headers, so a layer keeping a file's own rate reads it
-first (helix-formats' `AudioHeader.readSampleRate`). A clip plays at 44100 Hz, so a program decoding for `createClip` asks for 44100.
-`poll`; `dispose`. It reads **WAV, Ogg Vorbis, MP3 and FLAC**. In a page, `audiodecoder/webaudio` (`WebAudioDecoderAdapter`,
+first (helix-formats' `AudioHeader.readSampleRate`). A clip plays at 44100 Hz, so an application decoding for `createClip` asks for
+44100. `poll`; `dispose`. It reads **WAV, Ogg Vorbis, MP3 and FLAC**. In a page, `audiodecoder/webaudio` (`WebAudioDecoderAdapter`,
 `decodeAudioData` on an `OfflineAudioContext` made at the rate asked, which may read more). Chromium's decoders trim an MP3's LAME delay and padding
 (and its Xing or Info frame), and end an Ogg Vorbis stream early: 32 and 81 frames before its last page's position in the two files
 measured, where stb_vorbis and Firefox decode to it. Natively, `audiodecoder/sdl3mixer`
@@ -516,9 +516,9 @@ at `poll`. Its built-in decoders are stb_vorbis 1.22 and dr_mp3 0.7.4, which ski
 Info frame and trims its LAME delay and padding.
 
 `IImageDecoder`: `decode(encoded, decoded(pixels, width, height), failed(message))`, the pixels 8-bit RGBA with rows top to bottom, not
-premultiplied; `decodeForGpu(encoded, decoded(image), failed(message))`, a `IDecodedImage` for `IGraphics.createTextureFromImage`, so a
-program draws a file without holding its pixels (its `width`, `height`, `bitmapHandle`: the browser's `ImageBitmap` in a page by handle,
-kept by `adapters/shared/dom/DomImages` for the graphics adapter, and 0 natively, `pixels()` read when wanted after all and kept,
+premultiplied; `decodeForGpu(encoded, decoded(image), failed(message))`, a `IDecodedImage` for `IGraphics.createTextureFromImage`, so an
+application draws a file without holding its pixels (its `width`, `height`, `bitmapHandle`: the browser's `ImageBitmap` in a page by
+handle, kept by `adapters/shared/dom/DomImages` for the graphics adapter, and 0 natively, `pixels()` read when wanted after all and kept,
 `dispose`); `poll`; `dispose`. It reads **PNG, JPEG, BMP, TGA and GIF** (the
 first frame). In a page, `imagedecoder/canvas` (`CanvasImageDecoderAdapter`): `createImageBitmap` with no color conversion or
 premultiplying, the bitmap itself for the GPU, and for pixels read back through an `OffscreenCanvas`, which stores pixels premultiplied,
@@ -527,7 +527,7 @@ so a partly transparent pixel may come back a level or two from the file's value
 `decodeForGpu` is the pixels (`adapters/shared/PixelsImage`).
 
 `IFontRasterizer`: `rasterize(encoded, size, codepoints, rasterized(glyphs, ascent, descent, lineGap), failed(message))` for coverage,
-`rasterizeDistanceField` with the same arguments for signed distances, so a program rasterizing coverage carries no distance
+`rasterizeDistanceField` with the same arguments for signed distances, so an application rasterizing coverage carries no distance
 transform; `openFont(encoded, opened(font), failed(message))`, then `rasterizeOpened(font, size, codepoints)` and
 `rasterizeDistanceFieldOpened` returning the glyphs and metrics (`RasterFont`) during the call, on the main thread, until
 `closeFont(font)`, for a font readied ahead and rasterized at once at any size (in a page, opening is the browser loading the font as a
@@ -541,8 +541,8 @@ glyphs drawn by the browser with `fillText`, whose coverage may differ by a leve
 measures, and signed distances come from a distance transform of the glyph drawn 8 times larger, within about a sixteenth of a pixel.
 
 SDL3_mixer 3.2.4 is vendored in `libs/platform/vendor/sdl3_mixer` (its sources, pinned by a tree hash in `dependencies.json` that
-`tools/sdl3.py` checks) and compiled with the program by hxcpp, with its built-in decoders only (WAV, stb_vorbis, dr_mp3, dr_flac). A
-native program links no audio library but SDL3.
+`tools/sdl3.py` checks) and compiled with the application by hxcpp, with its built-in decoders only (WAV, stb_vorbis, dr_mp3, dr_flac). A
+native application links no audio library but SDL3.
 
 ## Http
 
@@ -581,9 +581,9 @@ reason), failed(message))` returning the connection's id; `sendText(id, message)
 began, in order, and leaving what arrives during it to the next; `dispose`, which closes every connection at once and calls nothing more.
 `opened` once, then each message whole and in order, then `closed` or `failed`. A binary message is lent for the call, the first
 `messageLength` of a buffer the platform reuses, so a steady stream allocates nothing natively; in a page it is the browser's own buffer,
-wrapped without a copy. A message carries the time it arrived on `ISystem.getTime`'s clock, taken where the platform received it, so a
-program reads when it came rather than when the frame's `poll` got to it. Reconnecting, queuing while disconnected, heartbeats and what
-the messages mean are above.
+wrapped without a copy. A message carries the time it arrived on `ISystem.getTime`'s clock, taken where the platform received it, so an
+application reads when it came rather than when the frame's `poll` got to it. Reconnecting, queuing while disconnected, heartbeats and
+what the messages mean are above.
 
 In a page, `websocket/dom` (`DomWebSocketAdapter`) is the browser's `WebSocket`, on the main thread: the browser does the network's work
 off it, and stamps a message's arrival in its event. Natively, `websocket/haxe` (`HaxeWebSocketAdapter`) is written over Haxe's sockets,
@@ -592,9 +592,9 @@ handed over at `poll`. Neither is written yet: this is the contract they're held
 
 The native adapter allocates nothing once traffic is steady. A connection's outgoing messages go whole, header and payload, into a ring
 of bytes. The main thread fills it, and the connection's thread drains it to the socket. Its fill is `getOutgoingByteCount`. When it's
-full it grows once, under a lock, rather than blocking the program. Each incoming message is read into a buffer from a pool. It's then
-published as a slot (the buffer, its length, its arrival time) in a ring of slots with one writer and one reader, two atomic indices and
-no lock. `poll` walks the slots, lends each buffer, and takes it back after its callback; the bytes the slots hold are
+full it grows once, under a lock, rather than blocking the application. Each incoming message is read into a buffer from a pool. It's
+then published as a slot (the buffer, its length, its arrival time) in a ring of slots with one writer and one reader, two atomic indices
+and no lock. `poll` walks the slots, lends each buffer, and takes it back after its callback; the bytes the slots hold are
 `getIncomingByteCount`. A ring of bytes would split a message at its end, and a split message can't be lent whole, so incoming messages
 keep buffers of their own. `adapters/shared/Mailbox` allocates a closure and a node a post, so it carries only a connection's opening,
 closing and failing.
@@ -625,9 +625,9 @@ that makes or deletes one, and no seeking.
 - `poll`, delivering what finished on the platform's threads; `dispose`.
 
 Natively `filesystem/native` (`NativeFileSystemAdapter({directory: ..., readOnly: ...})`: each operation on a worker thread, each write whole or not
-at all; opened read-only over `ISystem.getProgramDirectory()` for the files a program ships with); in a page `filesystem/browser`
-(`BrowserFileSystemAdapter({name: ...})`, IndexedDB, each file a File keyed by its path). A file system holds only what is on this machine: fetching from a server is `IHttp`, and
-bringing a file in when it isn't there or is out of date is above.
+at all; opened read-only over `ISystem.getApplicationDirectory()` for the files an application ships with); in a page
+`filesystem/browser` (`BrowserFileSystemAdapter({name: ...})`, IndexedDB, each file a File keyed by its path). A file system holds only
+what is on this machine: fetching from a server is `IHttp`, and bringing a file in when it isn't there or is out of date is above.
 
 ## Clipboard
 
@@ -639,7 +639,7 @@ bringing a file in when it isn't there or is out of date is above.
   re-encodes an image put on it, so one read back is the same picture in another PNG. A page without a clipboard fails at the next
   `IEvents.poll`.
 - **Natively, `clipboard/sdl3` (`Sdl3ClipboardAdapter`):** SDL3's clipboard, made after the window; an image is offered as
-  `image/png` and handed over when another program pastes. SDL reads and writes during the call, and the answer comes at the next
+  `image/png` and handed over when another application pastes. SDL reads and writes during the call, and the answer comes at the next
   `IEvents.poll`.
 
 ## Export
@@ -651,33 +651,33 @@ goes to are the caller's.
 
 ## System
 
-`ISystem`: facts about where the program runs, no meaning attached.
+`ISystem`: facts about where the application runs, no meaning attached.
 
 ```haxe
 interface ISystem {
-	var company(default, null):String;               // helix-company, which every program sets
-	var product(default, null):String;               // helix-product, which every program sets
+	var company(default, null):String;               // helix-company, which every application sets
+	var product(default, null):String;               // helix-product, which every application sets
 	var device(get, never):Device;                  // what it runs on: browser, OS, architecture, fine pointer
 	function getOption(name:String):Null<String>;   // natively --name=value or HELIX_<NAME>; in a page the URL's query parameter
 	function getTime():Float;                       // seconds on a monotonic clock: performance.now in a page, SDL's natively
 	function getMemoryBytes():Float;                // the process's resident memory natively, the script heap in a page (Chromium), else 0
-	function getProgramDirectory():String;    // the files shipped with the program; "./" in a page, a URL
+	function getApplicationDirectory():String;    // the files shipped with the application; "./" in a page, a URL
 	function getDataDirectory():String;     // where lasting files go; a database's name in a page
 	function getCacheDirectory():String;    // where what can be fetched again goes; a database's name in a page
 	function openUrl(url:String):Bool;      // http, https or mailto in the system's browser; a page's new tab at a fresh press
 }
 ```
 
-- `getTime` never goes back or jumps when the system's clock is set; a pause in the program (a debugger, a hidden page) is time that
+- `getTime` never goes back or jumps when the system's clock is set; a pause in the application (a debugger, a hidden page) is time that
   passed.
 - `getMemoryBytes` is a reading for a stats line, not an accounting: natively the process's resident memory (Linux's `/proc/self/statm`,
   macOS's task resident size, Windows' working set), in a page `performance.memory.usedJSHeapSize` where the browser has it (Chromium)
   and 0 where it doesn't. What it counts differs by platform, so readings compare on one platform only.
-- `getProgramDirectory` is the executable's directory natively (in a macOS app bundle, its `Contents/Resources`); in a page `"./"`,
+- `getApplicationDirectory` is the executable's directory natively (in a macOS app bundle, its `Contents/Resources`); in a page `"./"`,
   the page's own directory on its server, a URL `IHttp` fetches from.
 - `getDataDirectory` is the user's data directory (`$XDG_DATA_HOME` or `~/.local/share` on Linux, `~/Library/Application Support` on
   macOS, `%APPDATA%` on Windows), then `<company>/<product>`, the names the `helix-company` and `helix-product` defines give
-  (both required, with no default, so two programs never share their files; the build fails without either, or for one that can't be
+  (both required, with no default, so two applications never share their files; the build fails without either, or for one that can't be
   a directory's name); `getCacheDirectory` the cache's (`$XDG_CACHE_HOME` or `~/.cache`,
   `~/Library/Caches`, `%LOCALAPPDATA%\<company>\<product>\cache`). Each comes from its environment variable when that's set (empty
   counts as unset) and from the OS when it isn't (the user database's home directory, Windows' shell folders); a variable set to a path

@@ -72,7 +72,7 @@ static function GetModelBoneMask(model:Model, maskRootBoneName:String, ?out:Arra
   Wraps a frame to its animation's frames before using its fraction, as `UpdateModelAnimationEx` does.
 
   Refused for a mask or an animation that doesn't match the bones of the blended model.
-- `GetModelBoneMask`: Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as `UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model has no bone of the name. A mask of another shape (two branches, weights between 0 and 1) is an array the program fills itself.
+- `GetModelBoneMask`: Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as `UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model has no bone of the name. A mask of another shape (two branches, weights between 0 and 1) is an array the application fills itself.
   - `model`: The model.
   - `maskRootBoneName`: The mask's root: it and every bone below it are weighted 1.
   - `out`: The array to fill, its length made the model's count of bones, or null for a new one.

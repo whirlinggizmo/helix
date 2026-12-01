@@ -84,7 +84,7 @@ class JoltInterface {
 
 	/** Returns the bytes the module has reserved.
 
-		Natively, 0, as Jolt allocates from the program's own memory.
+		Natively, 0, as Jolt allocates from the application's own memory.
 		@return  The bytes. */
 	public static function sGetTotalMemory():Int {
 		return Hj.totalMemory();
@@ -92,7 +92,7 @@ class JoltInterface {
 
 	/** Returns the bytes of the module's reserved memory not in use.
 
-		Natively, 0, as Jolt allocates from the program's own memory.
+		Natively, 0, as Jolt allocates from the application's own memory.
 		@return  The bytes. */
 	public static function sGetFreeMemory():Int {
 		return Hj.freeMemory();

@@ -28,7 +28,7 @@ class RShadowmaps {
 
 		@param width  The width, in texels.
 		@param height  The height, in texels.
-		@return  The render texture, the program's until `UnloadShadowmapRenderTexture`. */
+		@return  The render texture, the application's until `UnloadShadowmapRenderTexture`. */
 	static function LoadShadowmapRenderTexture(width:Int, height:Int):RenderTexture2D {
 		// One sample, as raylib's render textures have; bottom row first, as raylib's are on GL; its color unread.
 		var target = Runtime.graphics.createRenderTarget(width, height, helix.platform.TextureFormat.Rgba8, Texture, 1, true);

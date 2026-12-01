@@ -38,8 +38,8 @@ import helix.raylib.modules.RAudioAsync.*;
 @:allow(helix.raylib)
 class RTexturesAsync {
 	#if !macro
-	// LoadImageAsync's call where its file's name isn't known as the program builds (Raylib.LoadImageAsync): a GIF file's first frame
-	// or the other decodes, picked by its extension as it runs, so both are in the program.
+	// LoadImageAsync's call where its file's name isn't known as the application builds (Raylib.LoadImageAsync): a GIF file's first frame
+	// or the other decodes, picked by its extension as it runs, so both are in the application.
 	static function loadImage(fileName:String, loaded:Image->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifImage(fileName, loaded, failed);
@@ -130,8 +130,8 @@ class RTexturesAsync {
 		}, error -> refuse("LoadImageRawAsync", error, failed));
 	}
 
-	// LoadImageFromMemoryAsync's call where its type isn't known as the program builds (Raylib.LoadImageFromMemoryAsync): raylib's two
-	// spellings of ".gif" read as GIF, any other type decoded as the rest are, so both are in the program.
+	// LoadImageFromMemoryAsync's call where its type isn't known as the application builds (Raylib.LoadImageFromMemoryAsync): raylib's two
+	// spellings of ".gif" read as GIF, any other type decoded as the rest are, so both are in the application.
 	static function decodeImage(fileType:String, fileData:haxe.io.Bytes, dataSize:Int, loaded:Image->Void, ?failed:String->Void):Void {
 		if (fileType == ".gif" || fileType == ".GIF")
 			decodeGifImage(fileType, fileData, dataSize, loaded, failed);
@@ -164,8 +164,8 @@ class RTexturesAsync {
 		Runtime.later(() -> decoded("LoadImageFromMemoryAsync", fileType == null ? "" : fileType.toLowerCase(), data, loaded, failed));
 	}
 
-	// LoadImageAnimAsync's call where its file's name isn't known as the program builds (Raylib.LoadImageAnimAsync): the GIF reader or
-	// the image load picked by its extension as it runs, so both are in the program.
+	// LoadImageAnimAsync's call where its file's name isn't known as the application builds (Raylib.LoadImageAnimAsync): the GIF reader or
+	// the image load picked by its extension as it runs, so both are in the application.
 	static function loadImageAnim(fileName:String, frames:Array<Int>, loaded:Image->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifAnim(fileName, frames, loaded, failed);
@@ -192,7 +192,8 @@ class RTexturesAsync {
 		}, error -> refuse("LoadImageAnimAsync", error, failed));
 	}
 
-	// LoadImageAnimFromMemoryAsync's call where its type isn't known as the program builds: raylib's two spellings of ".gif" read as GIF.
+	// LoadImageAnimFromMemoryAsync's call where its type isn't known as the application builds: raylib's two spellings of ".gif" read as
+	// GIF.
 	static function decodeImageAnim(fileType:String, fileData:haxe.io.Bytes, dataSize:Int, frames:Array<Int>, loaded:Image->Void, ?failed:String->Void):Void {
 		if (fileType == ".gif" || fileType == ".GIF")
 			decodeGifAnim(fileType, fileData, dataSize, frames, loaded, failed);
@@ -310,8 +311,8 @@ class RTexturesAsync {
 		return rgba(pixels, width, height);
 	}
 
-	// LoadTextureAsync's call where its file's name isn't known as the program builds (Raylib.LoadTextureAsync): a GIF file's first
-	// frame or the platform's decode, picked by its extension as it runs, so both are in the program.
+	// LoadTextureAsync's call where its file's name isn't known as the application builds (Raylib.LoadTextureAsync): a GIF file's first
+	// frame or the platform's decode, picked by its extension as it runs, so both are in the application.
 	static function loadTextureFile(fileName:String, loaded:Texture2D->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifTexture(fileName, loaded, failed);

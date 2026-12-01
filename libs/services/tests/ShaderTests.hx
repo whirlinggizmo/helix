@@ -324,7 +324,7 @@ class ShaderTests {
 		quad.setTurn([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 		quad.setImage(5);
 		check(quad.uniforms[5].getFloat(16) == 2 && quad.uniforms[5].getFloat(0) == 1 && quad.textures[0] == 5, "a typed class's members");
-		check(QuadValues.SHADER == QUAD, "its SHADER the program's one shader for the files");
+		check(QuadValues.SHADER == QUAD, "its SHADER the application's one shader for the files");
 		var material = new LitMaterial();
 		material.setBaseColorArgb(0xff0000ff);
 		material.setRoughness(.25);

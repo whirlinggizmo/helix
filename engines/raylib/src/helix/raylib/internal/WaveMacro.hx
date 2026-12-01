@@ -3,12 +3,12 @@ package helix.raylib.internal;
 #if macro
 import haxe.macro.Expr;
 
-/** Chooses a wave's reader as the program builds (`LoadWaveAsync`, `LoadWaveFromMemoryAsync`), so a program carries only
+/** Chooses a wave's reader as the application builds (`LoadWaveAsync`, `LoadWaveFromMemoryAsync`), so an application carries only
 	the readers it names, as `ModelMacro` chooses a model's. */
 @:noCompletion
 class WaveMacro {
-	/** Returns the call loading a wave from a file, by the reader its extension names when the name is known as the program builds
-		(`ShaderMacro.known`), or the one choosing as the program runs otherwise.
+	/** Returns the call loading a wave from a file, by the reader its extension names when the name is known as the application builds
+		(`ShaderMacro.known`), or the one choosing as the application runs otherwise.
 
 		@param fileName  The file's name.
 		@param loaded  Receives the wave.
@@ -22,8 +22,8 @@ class WaveMacro {
 		return Wait.placed(macro @:privateAccess helix.raylib.modules.RAudioAsync.loadWave($fileName, $read, $loaded, $failed));
 	}
 
-	/** Returns the call reading a wave from a file's bytes, by the reader its type names when the type is known as the program builds,
-		or the one choosing as the program runs otherwise.
+	/** Returns the call reading a wave from a file's bytes, by the reader its type names when the type is known as the application builds,
+		or the one choosing as the application runs otherwise.
 
 		@param fileType  The file's extension with its dot.
 		@param fileData  The file's bytes.
@@ -45,7 +45,7 @@ class WaveMacro {
 	}
 
 	// The reader of a file type, compared as raylib's LoadWaveFromMemory compares it (lower or upper case); the one choosing as the
-	// program runs for a type known only then.
+	// application runs for a type known only then.
 	static function reader(fileType:Null<String>):Expr {
 		var name = switch fileType {
 			case null: "readWave";

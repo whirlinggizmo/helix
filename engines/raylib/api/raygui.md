@@ -916,7 +916,7 @@ static function GuiDrawIcon(iconId:Int, posX:Int, posY:Int, pixelSize:Int, color
   The icon is "#", the icon's number padded to three characters with a minus sign counting as one (`#012#`, `#-01#`), then "#".
 - `GuiSetIconScale`: Sets the size icons are drawn at in text, a whole multiple of their 16 pixels.
   - `scale`: The scale, 1 or more; less is ignored.
-- `GuiGetIcons`: Returns the icons' bits, which a program may change.
+- `GuiGetIcons`: Returns the icons' bits, which an application may change.
   - returns: The icons, 2048 words.
 
   The bits are laid out as:
@@ -1101,7 +1101,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `editMode`: Whether it is open.
   - returns: 1 when it was pressed closed, or an item was chosen or a press fell outside it open, else 0.
 
-  The program turns edit mode on and off with the result.
+  The application turns edit mode on and off with the result.
 
   Lists the items above the box with `DROPDOWN_ROLL_UP`.
 
@@ -1113,7 +1113,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `editMode`: Whether it is being edited.
   - returns: 1 when its edit mode should flip: while editing, Enter (a single-line box) or a click outside it; otherwise a click on it. Else 0.
 
-  The program turns edit mode on and off with the result.
+  The application turns edit mode on and off with the result.
 
   In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while held:
 
@@ -1142,7 +1142,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `editMode`: Whether it is being edited.
   - returns: 1 when it was clicked into edit mode, or editing ended, else 0.
 
-  The program turns edit mode on and off with the result.
+  The application turns edit mode on and off with the result.
 
   In edit mode, the box accepts typed digits and Backspace.
 
@@ -1155,7 +1155,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `editMode`: Whether it is being edited.
   - returns: 1 when it was clicked into edit mode, or Enter or a click outside ended editing, else 0.
 
-  The program keeps the text.
+  The application keeps the text.
 
   In edit mode, the box accepts digits, '.', and a sign first.
 - `GuiSlider`: Draws a slider, a handle along a bar dragged with the left button, and returns 1 when the value changes. See `GuiSliderBar` for drawing a bar filled to the value.

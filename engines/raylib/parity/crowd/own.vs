@@ -1,5 +1,5 @@
 #version 330
-// A program's own vertex stage skinning through helix-raylib's include, drawn where scene.c draws raylib's skinning.vs.
+// An application's own vertex stage skinning through helix-raylib's include, drawn where scene.c draws raylib's skinning.vs.
 #include <helix/raylib/shaders/skinning.glsl>
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;

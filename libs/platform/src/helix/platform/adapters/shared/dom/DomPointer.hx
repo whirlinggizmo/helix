@@ -9,7 +9,7 @@ import js.html.PointerEvent;
 class DomPointer {
 	/** Returns where a pointer is, in the canvas's framebuffer pixels from its top-left corner.
 
-		@param canvas  The canvas the program draws in.
+		@param canvas  The canvas the application draws in.
 		@param event  The pointer's event.
 		@return  The position. */
 	public static function position(canvas:CanvasElement, event:PointerEvent):{x:Float, y:Float} {
@@ -21,7 +21,7 @@ class DomPointer {
 		Prevented, the press doesn't move the keyboard's focus, so the canvas focuses itself: in a frame (itch.io's page) the keys go to the
 		page the player clicked.
 
-		@param canvas  The canvas the program draws in.
+		@param canvas  The canvas the application draws in.
 		@param event  The pointer's press. */
 	public static function capture(canvas:CanvasElement, event:PointerEvent):Void {
 		canvas.setPointerCapture(event.pointerId);

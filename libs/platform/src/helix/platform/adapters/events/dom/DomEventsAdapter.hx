@@ -26,7 +26,7 @@ class DomEventsAdapter implements IEvents {
 	// The files dropped since the last poll.
 	var dropping:Array<js.html.File> = [];
 
-	/** Starts listening to the page and the canvas the program draws in.
+	/** Starts listening to the page and the canvas the application draws in.
 
 		@param options  The canvas's id.
 		@throws String  No canvas has that id. */
@@ -49,7 +49,7 @@ class DomEventsAdapter implements IEvents {
 			stream.record(Resized(canvas.width, canvas.height));
 		});
 		listeners.add(canvas, "webglcontextlost", e -> {
-			// Cancelled, so the browser restores the context (the graphics adapter cancels it too, for a program without events).
+			// Cancelled, so the browser restores the context (the graphics adapter cancels it too, for an application without events).
 			e.preventDefault();
 			stream.record(GraphicsLost);
 		});

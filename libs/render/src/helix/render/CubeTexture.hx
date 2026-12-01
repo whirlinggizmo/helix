@@ -3,12 +3,12 @@ package helix.render;
 import helix.platform.Sampling;
 import helix.services.shaders.ShaderSharedTexture;
 
-/** Represents a cube of six square images on the GPU, sampled by direction: a skybox a program's shader draws, or a reflection it
+/** Represents a cube of six square images on the GPU, sampled by direction: a skybox an application's shader draws, or a reflection it
 	reads (`samplerCube`).
 
-	`Renderer.createCubeTexture` makes one; a program's shader reads it through `sharedTexture`
-	(`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The program frees it with `dispose`. An environment that
-	lights materials is an `EnvironmentMap3D`, baked from a picture of all around. */
+	`Renderer.createCubeTexture` makes one; an application's shader reads it through `sharedTexture`
+	(`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The application frees it with `dispose`. An environment
+	that lights materials is an `EnvironmentMap3D`, baked from a picture of all around. */
 class CubeTexture {
 	/** Gets each face's width and height, in texels. */
 	public final size:Int;
@@ -17,8 +17,8 @@ class CubeTexture {
 		draws after it. */
 	public var sampling(default, set):Sampling = Sampling.LINEAR;
 
-	/** Gets the cube as helix-services' shared texture, for a program's own shader's `samplerCube`: its handle and its `sampling`, kept
-		current by helix-render; 0, no texture, once disposed. */
+	/** Gets the cube as helix-services' shared texture, for an application's own shader's `samplerCube`: its handle and its `sampling`,
+		kept current by helix-render; 0, no texture, once disposed. */
 	public final sharedTexture:ShaderSharedTexture;
 
 	/** Gets the platform's handle, for what only `IGraphics` does with it; 0 once disposed. */

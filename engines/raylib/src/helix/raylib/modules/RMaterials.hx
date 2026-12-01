@@ -7,8 +7,8 @@ import helix.raylib.*;
 /** Holds what a material emits, where it is cut out, and whether light and shadows fall on it, read by every draw with it. Each is
 	written here, and `helix.raylib.extras.Materials` forwards to each (`tools/gen_raylib.py`).
 
-	A program naming any of them links this class, and its start sets the draws' hook (`RModels.surfacing`) to `draw`, so every draw
-	from the first frame on reads a material's values, a glTF file's among them; a program naming none draws as raylib does. */
+	An application naming any of them links this class, and its start sets the draws' hook (`RModels.surfacing`) to `draw`, so every draw
+	from the first frame on reads a material's values, a glTF file's among them; an application naming none draws as raylib does. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.Material)
@@ -122,7 +122,7 @@ class RMaterials {
 	/** Sets whether shadows fall on a material: when not, it is lit as if nothing stood between it and each light, as water, a
 		hologram or a decal often is. Shadows fall on every material until set.
 
-		A program's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
+		An application's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
 
 		@param material  The material.
 		@param shadowed  Whether shadows fall on it. */

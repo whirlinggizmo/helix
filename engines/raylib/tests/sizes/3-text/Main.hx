@@ -2,7 +2,7 @@
 import helix.raylib.Raylib.*;
 import helix.raylib.Vector2;
 
-/** A program written in raylib on helix-raylib, as a game in raylib would be. */
+/** An application written in raylib on helix-raylib, as a game in raylib would be. */
 @:adds("helix.raylib.internal.DefaultFont", "helix.raylib.internal.Pixels", "helix.raylib.modules.RText", "helix.raylib.modules.RTextures")
 class Main {
 	static function main():Void {

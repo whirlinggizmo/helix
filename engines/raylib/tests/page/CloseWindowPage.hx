@@ -72,7 +72,7 @@ class CloseWindowPage {
 		check(!cancelled(canvas, wheel()), "closed: a wheel turn reaches the page uncancelled");
 		check(!cancelled(canvas, menu()), "closed: a right click reaches the page uncancelled");
 		check(canvas.style.touchAction == "" && canvas.style.cursor == "", "closed: the canvas's style is the page's");
-		Sys.println("after CloseWindow: the program goes on");
+		Sys.println("after CloseWindow: the application goes on");
 		var result:Dynamic = {passed: failures.length == 0, checks: checks, failures: failures};
 		Reflect.setField(Browser.window, "helixResult", result);
 	}

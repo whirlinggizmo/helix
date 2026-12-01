@@ -5,12 +5,12 @@ import haxe.macro.Expr;
 
 using StringTools;
 
-/** Chooses a model's reader as the program builds (`LoadModelAsync`), so a program carries only the readers it names. */
+/** Chooses a model's reader as the application builds (`LoadModelAsync`), so an application carries only the readers it names. */
 @:noCompletion
 class ModelMacro {
-	/** Returns the call loading a model by the reader its file needs: when its name is known as the program builds (`ShaderMacro.known`),
-		the glTF reader alone for a .gltf or .glb file and the OBJ reader alone for an .obj file, so dead-code elimination leaves the other
-		out; otherwise the call choosing by the extension as the program runs, which brings both.
+	/** Returns the call loading a model by the reader its file needs: when its name is known as the application builds
+		(`ShaderMacro.known`), the glTF reader alone for a .gltf or .glb file and the OBJ reader alone for an .obj file, so dead-code
+		elimination leaves the other out; otherwise the call choosing by the extension as the application runs, which brings both.
 
 		@param fileName  The file's name.
 		@param loaded  Receives the model.

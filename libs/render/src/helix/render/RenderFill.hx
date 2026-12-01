@@ -8,8 +8,8 @@ import helix.services.shaders.ShaderSampler;
 import helix.services.shaders.ShaderUniform;
 import helix.services.shaders.ShaderValues;
 
-/** The names helix-render fills in one shader, found once by name, and the draw's own values it writes them on, its base the program's
-	values for each draw: a name the shader doesn't declare, or declares in a shared block, is skipped. */
+/** The names helix-render fills in one shader, found once by name, and the draw's own values it writes them on, its base the
+	application's values for each draw: a name the shader doesn't declare, or declares in a shared block, is skipped. */
 @:noCompletion
 @:allow(helix.render)
 class RenderFill {

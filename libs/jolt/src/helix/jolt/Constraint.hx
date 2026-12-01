@@ -7,7 +7,7 @@ import helix.jolt.Jolt.*;
 /** Represents a constraint, made by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has
 	added it.
 
-	A constraint is counted by what holds it, as a shape is: the system holds it while added, and the program holds it with `AddRef`
+	A constraint is counted by what holds it, as a shape is: the system holds it while added, and the application holds it with `AddRef`
 	and lets go with `Release`. `Jolt.destroy` frees every constraint, held or not. */
 class Constraint {
 	@:allow(helix.jolt) var world:Int;
@@ -118,14 +118,14 @@ class Constraint {
 		return Hj.constraintGetEnabled(world, handle) != 0;
 	}
 
-	/** Returns the number the program keeps with the constraint.
+	/** Returns the number the application keeps with the constraint.
 
 		@return  The number. */
 	public function GetUserData():Int {
 		return Hj.constraintGetUserData(world, handle);
 	}
 
-	/** Sets the number the program keeps with the constraint.
+	/** Sets the number the application keeps with the constraint.
 
 		@param inUserData  The number. */
 	public function SetUserData(inUserData:Int):Void {

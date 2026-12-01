@@ -35,7 +35,7 @@ class B2BodyDef {
 	/** An optional name for debugging, up to `B2_NAME_LENGTH` characters. Defaults to null. */
 	public var name:String;
 
-	/** Any Haxe value the program keeps with the body, returned as set. Defaults to null. */
+	/** Any Haxe value the application keeps with the body, returned as set. Defaults to null. */
 	public var userData:Dynamic;
 
 	/** The movement the body is locked out of. A locked direction may be solved more softly. Defaults to nothing locked. */

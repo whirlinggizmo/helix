@@ -3,13 +3,13 @@ libs/platform/vendor/sdl3's, SDL 3.4.18's (dependencies.json, sdl3), so a build 
 
 - Linux: the system's SDL3 when pkg-config finds one of 3.4.18 or newer (SDL keeps its ABI across 3.x); else the pinned source release,
   checked, built once with CMake into build/deps as a static library. CMake is needed for that build alone.
-- Windows: the pinned official SDL3-devel VC release, checked, unpacked into build/deps; its DLL goes beside each program.
-- macOS: the pinned official disk image's SDL3.xcframework, checked, copied into build/deps; its framework goes beside each program.
+- Windows: the pinned official SDL3-devel VC release, checked, unpacked into build/deps; its DLL goes beside each application.
+- macOS: the pinned official disk image's SDL3.xcframework, checked, copied into build/deps; its framework goes beside each application.
 
     python3 tools/sdl3.py      # finds or builds it, and says which
 
     import sdl3
-    sdl3.find()   # an Sdl3: the library to link, what goes beside the program, and where it came from
+    sdl3.find()   # an Sdl3: the library to link, what goes beside the application, and where it came from
 
 Standard library only."""
 import hashlib
@@ -29,7 +29,7 @@ DEPS = ROOT / 'build' / 'deps'
 
 
 class Sdl3:
-    """What a build needs of SDL3: the library to link (a path), the files a program needs beside it (none when the system provides them),
+    """What a build needs of SDL3: the library to link (a path), the files an application needs beside it (none when the system provides them),
     and where it came from, for the build to say."""
 
     def __init__(self, library, runtime, origin):
@@ -132,7 +132,7 @@ def drivers(configure_output):
 
 
 def check_drivers(found, prefix):
-    """Stops when SDL found no windowing system to build for (its program could open no window); warns, naming the packages, for the
+    """Stops when SDL found no windowing system to build for (its application could open no window); warns, naming the packages, for the
     optional parts it left out (prefix: where the build goes, deleted to build again)."""
     video, audio = found.get('Video drivers', set()), found.get('Audio drivers', set())
     if not video & {'x11', 'wayland'}:
@@ -178,7 +178,7 @@ def built_linux(entry, version):
 
 
 def windows(entry, version):
-    """The pinned SDL3-devel VC release unpacked into build/deps: its import library to link, its DLL beside the program."""
+    """The pinned SDL3-devel VC release unpacked into build/deps: its import library to link, its DLL beside the application."""
     directory = DEPS / entry['directory']
     arch = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
     lib = directory / 'lib' / arch
@@ -190,7 +190,7 @@ def windows(entry, version):
 
 def macos(entry, version):
     """The pinned disk image's SDL3.xcframework copied into build/deps: its macOS framework's library linked (found at run time through
-    the program's rpath, its own directory), and the framework beside the program."""
+    the application's rpath, its own directory), and the framework beside the application."""
     directory = DEPS / entry['directory']
     xcframework = directory / 'SDL3.xcframework'
     if not xcframework.is_dir():
@@ -226,4 +226,4 @@ if __name__ == '__main__':
     print(f'sdl3: {found.origin}')
     print(f'sdl3: link {found.library}')
     for file in found.runtime:
-        print(f'sdl3: beside the program: {file}')
+        print(f'sdl3: beside the application: {file}')

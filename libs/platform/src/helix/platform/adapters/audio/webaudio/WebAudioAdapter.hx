@@ -6,8 +6,8 @@ import helix.platform.IAudio;
 import helix.platform.StreamSource;
 
 /** What a voice plays: a clip, a stream or a queue, each its own class, made only by the call that makes one (`createClip`,
-	`openStream`, `createQueue`), so a program that never streams or queues links neither (docs/CONVENTIONS.md, "A program links only
-	what it names"). */
+	`openStream`, `createQueue`), so an application that never streams or queues links neither (docs/CONVENTIONS.md, "An application
+	links only what it names"). */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class Resource {
 	// Starts voice id of this (resource, its id) through gain at position (seconds), as playbacks[id].
@@ -604,7 +604,8 @@ class WebAudioAdapter implements IAudio {
 	}> = [];
 	var nextClip = 1;
 	var nextPlayback = 1;
-	// What a gesture does for streams (gestureStreams), set as the first stream opens, so a program that never streams links none of it.
+	// What a gesture does for streams (gestureStreams), set as the first stream opens, so an application that never streams links none
+	// of it.
 	var streamGesture:Null<Void->Void> = null;
 	var output = true;
 

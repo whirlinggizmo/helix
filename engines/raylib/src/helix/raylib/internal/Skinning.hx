@@ -6,7 +6,7 @@ import helix.math.Matrix4;
 import helix.raylib.*;
 import helix.raylib.modules.RMath.*;
 
-/** Skins what `UpdateModelAnimation` and `UpdateModelAnimationEx` pose, linked only by a program calling one of them.
+/** Skins what `UpdateModelAnimation` and `UpdateModelAnimationEx` pose, linked only by an application calling one of them.
 
 	A call stores the pose, not the vertices: each skinned mesh keeps the model's bone matrices as they are then (`MeshPose`), and is
 	drawn by them:
@@ -132,7 +132,7 @@ class Skinning {
 		}
 	}
 
-	// Draws a posed mesh: through a shader skinning from the palette (the default shader's skinned twin, or a program's own including
+	// Draws a posed mesh: through a shader skinning from the palette (the default shader's skinned twin, or an application's own including
 	// skinning.glsl), or through its own shader from buffers posed on the CPU. False for a draw left as it is: a shader reading the bone
 	// ids itself (raylib's skinning.vs), or a mesh whose vertices no bone moves (raylib's CPU skinning leaves its buffers).
 	static function draw(mesh:Mesh, shader:Shader, material:Material, transform:Matrix4, diffuse:Array<Float>, instances:Int, instanceCount:Int):Bool {

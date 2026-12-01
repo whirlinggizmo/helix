@@ -38,8 +38,8 @@ class RDevice {
 
 	// ---- Device ----
 
-	/** Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the program
-		is built for a page.
+	/** Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the
+		application is built for a page.
 
 		The names are "windows", "macos", "linux", "android", "ios" and "chromeos".
 
@@ -120,7 +120,7 @@ class RDevice {
 
 	/** Asynchronously asks for the screen to be held one way up, or released. See `GetScreenOrientation` for reading how it is held.
 
-		Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so a program
+		Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so an application
 		asks once `IsWindowFullscreen()` is true.
 
 		Where the lock is refused, a game shows "turn your device" when the shape is wrong (`GetScreenWidth() < GetScreenHeight()`).
@@ -140,7 +140,7 @@ class RDevice {
 			"the screen can't be held one way up here", done, failed);
 	}
 
-	/** Returns how the screen is held for the program, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
+	/** Returns how the screen is held for the application, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
 
 		The screen is let go as the window leaves fullscreen.
 

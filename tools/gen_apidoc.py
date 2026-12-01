@@ -4,17 +4,17 @@ index, listing its pages: a file each package with its types' public members (th
 in libs/services/api/audio.md), the platform's adapters together in libs/platform/api/adapters.md, and a library's defines in
 defines.md.
 
-The reference is what a program writes against: a type or member marked @:noCompletion is a library's own (an adapter's internals,
+The reference is what an application writes against: a type or member marked @:noCompletion is a library's own (an adapter's internals,
 checked by tools/check_adapters.py), hidden from the language server and left out here as dox leaves it out. Haxe describes the code
 once per target (XML), js and cpp; a library's code has no target conditional, so both must describe the same types with the same
 public members, and the tool fails when they differ. The adapters are each one target's: each description holds its own target's (the
 compiler says which, by the target each package types for), and the reference shows both, each marked with its target. The HTML is made from one description,
 js's with cpp's adapters added, so dox has nothing to mark as one target's. Of the tools (helix.platform.tools), which run in the compiler,
-it shows ShaderCompiler, whose compile a program calls: a macro, its signature from the compiler's macro context (tools/haxe/Fields.hx), as
+it shows ShaderCompiler, whose compile an application calls: a macro, its signature from the compiler's macro context (tools/haxe/Fields.hx), as
 Haxe's description types a macro's arguments as Dynamic. helix-raylib's facades (Raylib, Raymath, Rlgl and the extras modules) are laid out as tools/gen_raylib.py
 says: their members under headings, and what refuses to compile listed apart. Raylib, Raymath, Rlgl and Raygui each have pages of their
 own in engines/raylib/api/, Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and one for its constants. Code is read through the compiler, never as text
-(docs/CONVENTIONS.md, Tools). A @:structInit class is shown as the object a program writes, each field with its default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed with
+(docs/CONVENTIONS.md, Tools). A @:structInit class is shown as the object an application writes, each field with its default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed with
 its reference (helix.py test runs it)."""
 import json
 import re
@@ -35,7 +35,7 @@ OUT=ROOT/'build/api'
 ADAPTERS='helix.platform.adapters'
 # What the reference says of its targets, once.
 
-# The company and product every program names (ProgramName), which the adapters' code reads as it's typed.
+# The company and product every application names (ApplicationName), which the adapters' code reads as it's typed.
 NAMED=['-D','helix-company=helix','-D','helix-product=apidoc']
 
 def types_for(package,target):
@@ -65,7 +65,8 @@ def adapter_packages(target):
 def describe(target):
     """Haxe's XML description of package helix for one target, with that target's adapters."""
     output=OUT/'xml'/f'{target}.xml';output.parent.mkdir(parents=True,exist_ok=True)
-    # The tools run in the compiler or Haxe's interpreter, not on a target; a program meets ShaderCompiler alone, its compile a macro.
+    # The tools run in the compiler or Haxe's interpreter, not on a target; an application meets ShaderCompiler alone, its compile a
+    # macro.
     ignore=[ADAPTERS+'*','helix.platform.tools']
     macro="include('helix',true,["+",".join(f"'{p}'" for p in ignore)+"])"
     args=['haxe',*sum((['-lib',name] for name in pins.LIBRARIES),[]),'--macro',macro,'-xml',str(output),'-D','doc-gen',*NAMED,'--no-output']
@@ -262,9 +263,9 @@ def doc_lines(node,indent=''):
 def macro_signatures():
     """Every macro function's signature, {(class, name): signature}, as declared: the description gives a macro function no line and types
     its arguments as Dynamic, so the classes with a static of no line are compiled once more with tools/haxe/Fields.hx's build macro,
-    which reads their fields as the compiler parsed them. Its ExprOf<T> arguments are shown as the T the program passes and its result
-    as the T the program gets, a bare Expr, which gives the program nothing, as Void; a last Array<Expr>, which takes any arguments,
-    as ...name."""
+    which reads their fields as the compiler parsed them. Its ExprOf<T> arguments are shown as the T the application passes and its
+    result as the T the application gets, a bare Expr, which gives the application nothing, as Void; a last Array<Expr>, which takes any
+    arguments, as ...name."""
     root=ET.parse(OUT/'xml/js.xml').getroot()
     classes=sorted(c.get('path') for c in root if c.tag=='class' and c.get('interface')!='1' and (c.get('path') or '').startswith('helix.')
                    and any(f.get('static')=='1' and f.get('set')=='method' and f.get('line') is None for f in c))
@@ -290,7 +291,7 @@ def short_types(text):
 def member_lines(member,known,instance=()):
     """A public member as a Haxe signature and its doc, or None for a private one or the meta; instance names an abstract's properties,
     statics of its implementation whose accessors take the value."""
-    # An abstract's constructor, its implementation's _new, which the compiler hides itself: shown as the new a program calls.
+    # An abstract's constructor, its implementation's _new, which the compiler hides itself: shown as the new an application calls.
     constructor=member.tag=='_new' and bool(instance)
     if member.tag in ('haxe_doc','meta') or member.get('public')!='1' or hidden(member) and not constructor:return None
     name='new' if constructor else member.tag;static='' if constructor else 'static ' if member.get('static')=='1' else ''
@@ -310,7 +311,7 @@ def member_lines(member,known,instance=()):
             ty=type_text(k,known)
             # An optional argument is nullable as written; the compiler's XML wraps a typedef's in Null<> on Windows and not elsewhere.
             if n.startswith('?') and ty.startswith('Null<') and ty.endswith('>'):ty=ty[5:-1]
-            # A rest argument as the program writes it, not the Rest<T> it compiles to.
+            # A rest argument as the application writes it, not the Rest<T> it compiles to.
             if ty.startswith('haxe.Rest<') and ty.endswith('>'):n,ty='...'+n,ty[10:-1]
             args.append(f'{n}:{ty}'+(f' = {v}' if v else ''))
         sig=f'{static}function {name}({", ".join(args)})'+('' if name=='new' else f':{ret}')
@@ -360,7 +361,7 @@ def sectioned(members,layout=None):
     lines=[]
     for key in order:lines+=([f'### {key}',''] if key else [])+member_block(groups[key])
     if refused['unsupported']:
-        lines+=['### Unsupported in helix-raylib','','Each of these is raylib\'s name (or emscripten\'s, which raylib\'s web programs call), and a call to it is unsupported, its message saying what to use instead.','',
+        lines+=['### Unsupported in helix-raylib','','Each of these is raylib\'s name (or emscripten\'s, which raylib\'s web applications call), and a call to it is unsupported, its message saying what to use instead.','',
                 ', '.join(f'`{n}`' for n in refused['unsupported'])+'.','']
     if refused['unimplemented']:
         lines+=['### Not in helix-raylib yet','','Each of these is raylib\'s name, and a call to it doesn\'t compile, saying so.','',
@@ -635,14 +636,14 @@ def markdown(xml,native=frozenset()):
     out['engines/raylib/api/shaders.md']=includes_page()
     return out
 
-# helix-raylib's GLSL includes a program's own shader may use, each documented by the comment that opens it.
+# helix-raylib's GLSL includes an application's own shader may use, each documented by the comment that opens it.
 INCLUDES=['skinning.glsl','lights.glsl','pbr.glsl']
 
 def includes_page():
     """helix-raylib's shader includes, as their opening comments describe them: the prose as paragraphs, an indented example as GLSL,
     and the first paragraph without the include's own name before its colon."""
     lines=['# helix-raylib\'s shader includes','','[Back to the library](README.md)','',
-           'A shader of the program\'s own is raylib\'s GLSL (`#version 330`, or `100`), compiled ahead of time by '
+           'A shader of the application\'s own is raylib\'s GLSL (`#version 330`, or `100`), compiled ahead of time by '
            '`CompileShaderFile`. It may include these.','']
     for name in INCLUDES:
         text=(ROOT/'engines/raylib/src/helix/raylib/shaders'/name).read_text(encoding='utf-8')
@@ -669,9 +670,9 @@ def includes_page():
 OWNERS=r"(?:raylib(?: [\d.]+)?|rlgl|raygui|raymath|rlights|MTL|glTF)'s? $"
 
 def unknown_names(xml,pages):
-    """The names helix-raylib's pages give in backticks that no library's reference shows: (page, name) pairs. A name is one a program
-    would call or write, a type, function or constant, starting with a capital. One after its owner (OWNERS) is another's. One the shader
-    includes declare is in shaders.md. `String` is Haxe's own, the type a refusal throws."""
+    """The names helix-raylib's pages give in backticks that no library's reference shows: (page, name) pairs. A name is one an
+    application would call or write, a type, function or constant, starting with a capital. One after its owner (OWNERS) is another's.
+    One the shader includes declare is in shaders.md. `String` is Haxe's own, the type a refusal throws."""
     known={'String'}
     for node in public_types(xml).values():
         known.update((node.get('path'),node.get('path').split('.')[-1]))
@@ -741,9 +742,9 @@ def generate(check=False):
     pages=markdown(OUT/'xml/api.xml',native)
     for library,(name,macro,example) in DEFINES.items():
         pages[Path(package_file(library)).with_name('defines.md').as_posix()]=defines_section(env,name,macro,example)
-    # A departure from raylib is answered where it's met: every name a doc or a refusal gives is one the program can look up.
+    # A departure from raylib is answered where it's met: every name a doc or a refusal gives is one the application can look up.
     unknown=unknown_names(OUT/'xml/api.xml',pages)
-    if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what no reference shows; name what the program uses, or the name's owner "
+    if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what no reference shows; name what the application uses, or the name's owner "
                         "(raylib's `LoadOBJ`):\n  "+'\n  '.join(f'{n} in {p}' for p,n in unknown))
     if check:
         stale=[name for name,text in pages.items() if not (ROOT/name).is_file() or (ROOT/name).read_text(encoding='utf-8')!=text]

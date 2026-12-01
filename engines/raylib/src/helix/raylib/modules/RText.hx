@@ -447,8 +447,8 @@ class RText {
 		return rounded == 0 && (x < 0 || 1 / x < 0) ? "-0" : Std.string(Std.int(rounded));
 	}
 
-	// Keeps the image a font's texture was made from, for ExportFontAsCode: set by FontAtlases when the program names it, so a program
-	// that doesn't keeps no font's image.
+	// Keeps the image a font's texture was made from, for ExportFontAsCode: set by FontAtlases when the application names it, so an
+	// application that doesn't keeps no font's image.
 	static var keepingAtlas:Null<(font:Font, image:Image) -> Void> = null;
 
 	static function keepAtlas(font:Font, image:Image):Void
@@ -664,7 +664,7 @@ class RText {
 		raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The font, the program's until `UnloadFont`. */
+		@return  The font, the application's until `UnloadFont`. */
 	static function LoadFont(fileName:String):Font {
 		var path = keyOf(fileName);
 		var opened = Runtime.openFonts.get(path),
@@ -689,7 +689,7 @@ class RText {
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
-		@return  The font, the program's until `UnloadFont`. */
+		@return  The font, the application's until `UnloadFont`. */
 	static function LoadFontEx(fileName:String, fontSize:Int, codepoints:Array<Int>, codepointCount:Int):Font {
 		var path = keyOf(fileName);
 		var opened = Runtime.openFonts.get(path);

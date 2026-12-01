@@ -221,29 +221,29 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `tint`: The tint.
 - `LoadModel`: Loads a model from a glTF, GLB or OBJ file, with the files it points to, as `LoadModelAsync` reads it. A file loaded again, while a load of it lives, shares its meshes' GPU buffers and its textures.
   - `fileName`: The file.
-  - returns: The model, the program's until `UnloadModel`.
+  - returns: The model, the application's until `UnloadModel`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before and still loaded, loads at once. Natively any other file is read, with its images, during the call. In a page it can't be, as the browser decodes images only asynchronously: the load logs why and returns a model with no meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading it asynchronously.
 - `LoadMaterials`: Loads an .mtl file's materials with the textures they name, as `LoadMaterialsAsync` reads them.
   - `fileName`: The file.
   - `materialCount`: Receives how many, in its first element.
-  - returns: The materials, each the program's until `UnloadMaterial`.
+  - returns: The materials, each the application's until `UnloadMaterial`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read, with its textures, during the call. In a page it can't be: the load logs why and returns no materials, as raylib's load of a missing file does. See `LoadMaterialsAsync` for loading them asynchronously.
 - `LoadModelFromMesh`: Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
   - `mesh`: The mesh.
   - returns: The model.
 
-  The model holds the mesh in the program's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+  The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
 
-  The model has no bones. Once the program sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
+  The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 - `IsModelValid`: Returns whether a model has meshes.
   - `model`: The model.
   - returns: True when the model has meshes.
 - `UnloadModel`: Lets go of a model's meshes and materials, freeing each that nothing else holds.
   - `model`: The model.
 
-  Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same file, another model and the program each hold them.
+  Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same file, another model and the application each hold them.
 
   Leaves the default shader and texture.
 
@@ -343,7 +343,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `offset`: Where they go in the buffer, in raylib's bytes.
 
   Draws asked for before the call keep the old values, and those after see the change.
-- `UnloadMesh`: Lets go of the program's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+- `UnloadMesh`: Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
   - `mesh`: The mesh.
 
   Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
@@ -442,7 +442,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 - `LoadModelAnimations`: Loads a glTF or GLB file's animations, as `LoadModelAnimationsAsync` reads them.
   - `fileName`: The file.
   - `animCount`: Optional. Receives how many, in its first element: the returned array's length.
-  - returns: The animations, the program's until `UnloadModelAnimations`.
+  - returns: The animations, the application's until `UnloadModelAnimations`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read during the call. In a page it can't be: the load logs why and returns no animations, as raylib's load of a missing file does. See `LoadModelAnimationsAsync` for loading them asynchronously.
 - `UpdateModelAnimationBones`: Poses a model's bones by a frame of an animation, as raylib 6.2's does, leaving its vertices where they are. See `UpdateModelAnimation` for posing the meshes under any shader.
@@ -454,7 +454,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   Writes each bone's matrix, its bind pose's inverse then the pose, to each mesh's `boneMatrices`.
 
-  A shader of the program's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or includes `<helix/raylib/shaders/skinning.glsl>`.
+  A shader of the application's own that reads the bones draws the pose. Such a shader reads raylib's `skinning.vs`'s `boneMatrices`, or includes `<helix/raylib/shaders/skinning.glsl>`.
 
   Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
 
@@ -471,10 +471,10 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   Moves a mesh by its material's shader:
 
   - Under raylib's default shader, on the GPU by a skinned version of that shader.
-  - Under a shader of the program's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`, `vertexBoneWeights` and `uniform mat4 boneMatrices[N]`), or includes `<helix/raylib/shaders/skinning.glsl>`, on the GPU by that shader.
-  - Under a shader of the program's own without them, on the CPU, every vertex each call.
+  - Under a shader of the application's own that declares the bone inputs as raylib's `skinning.vs` does (`vertexBoneIds`, `vertexBoneWeights` and `uniform mat4 boneMatrices[N]`), or includes `<helix/raylib/shaders/skinning.glsl>`, on the GPU by that shader.
+  - Under a shader of the application's own without them, on the CPU, every vertex each call.
 
-  Moving on the CPU is slow for many vertices or many models. A lighting shader of the program's own draws an animated model fastest when it declares `skinning.vs`'s inputs or includes `skinning.glsl`.
+  Moving on the CPU is slow for many vertices or many models. A lighting shader of the application's own draws an animated model fastest when it declares `skinning.vs`'s inputs or includes `skinning.glsl`.
 
   `skinning.glsl` declares:
 
@@ -494,7 +494,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `model`: The model.
   - `anim`: The animation.
   - returns: True when their bone counts match.
-- `LoadMaterialDefault`: Returns raylib's default material, which the program holds until `UnloadMaterial`.
+- `LoadMaterialDefault`: Returns raylib's default material, which the application holds until `UnloadMaterial`.
   - returns: The material.
 
   The material has:
@@ -511,11 +511,11 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 - `UnloadMaterial`: Lets go of a material, freeing what nothing else holds.
   - `material`: The material.
 
-  Releases the program's hold from `LoadMaterialDefault`, or for a model's material the model's.
+  Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
   Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
 
-  Frees each texture once nothing else holds it. Leaves a texture the program still holds, or one another load of its file shares.
+  Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
 
   Releasing the material again does nothing.
 - `SetMaterialTexture`: Sets a texture on a material's map, which holds it from then on (`MaterialMap.texture`).
@@ -606,11 +606,11 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `fileName`: The file; its name, upper case, names the defines and the arrays.
   - returns: Whether it was written. Why it wasn't is logged.
 - `LoadModelAsync`: Loads a model from a glTF, GLB or OBJ file, with the files it points to (a glTF file's images and buffers, an OBJ file's material library and its textures), answering when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again, while a load of it lives, shares its meshes' GPU buffers and its textures, with materials of its own.
-  - `fileName`: The file, as the program names it.
+  - `fileName`: The file, as the application names it.
   - `loaded`: Receives the model.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
-  An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or `o` line with faces after it, and where a face's material differs from the face before's, unless that face had none (faces before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a normal, or naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v turned (1 - v), and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file holds; each mesh's material its last face's, or 0 when that is no material of the library. Its materials are the library's, read as `LoadMaterialsAsync` reads them, of the file's last `mtllib` line; with no library, or one that can't be read (logged), the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines against the triangles it has made, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh; helix-raylib does too. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and M3D models aren't read (docs/DECISIONS.md 27). The file's reader is chosen as the program builds when its name is a constant (a string, or constants joined with +), so a program naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the program runs brings both, the reader chosen by its extension then.
+  An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or `o` line with faces after it, and where a face's material differs from the face before's, unless that face had none (faces before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a normal, or naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v turned (1 - v), and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file holds; each mesh's material its last face's, or 0 when that is no material of the library. Its materials are the library's, read as `LoadMaterialsAsync` reads them, of the file's last `mtllib` line; with no library, or one that can't be read (logged), the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines against the triangles it has made, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh; helix-raylib does too. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and M3D models aren't read (docs/DECISIONS.md 27). The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the application runs brings both, the reader chosen by its extension then.
 
   An asynchronously loaded model is invalid until `loaded` is called.
 
@@ -623,7 +623,7 @@ static function ExportMeshAsCodeAsync(mesh:Mesh, fileName:String, ?done:() -> Vo
 ```
 
 - `LoadModelAnimationsAsync`: Asynchronously loads a glTF or GLB file's animations, replacing raylib's `LoadModelAnimations`.
-  - `fileName`: The file, as the program names it.
+  - `fileName`: The file, as the application names it.
   - `loaded`: Receives the animations, as many as the file has; their count is its length.
   - `failed`: Optional. Receives why they couldn't be loaded; when omitted, it is logged.
 
@@ -637,11 +637,11 @@ static function ExportMeshAsCodeAsync(mesh:Mesh, fileName:String, ?done:() -> Vo
 
   Asynchronously loaded animations are invalid until `loaded` is called.
 - `LoadMaterialsAsync`: Asynchronously loads an .mtl file's materials with the textures they name, replacing raylib's `LoadMaterials`. See `LoadModelAsync` for loading an OBJ file with the materials its `mtllib` names.
-  - `fileName`: The file, as the program names it: an .mtl file.
+  - `fileName`: The file, as the application names it: an .mtl file.
   - `loaded`: Receives the materials, in the file's order; their count is its length.
   - `failed`: Optional. Receives why they couldn't be loaded (the file isn't an .mtl file, can't be found or can't be read); when omitted, it is logged.
 
-  The program holds each material until `UnloadMaterial`.
+  The application holds each material until `UnloadMaterial`.
 
   Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 

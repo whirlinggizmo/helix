@@ -46,7 +46,7 @@ class B2WorldDef {
 		_Note that in a page the module runs one worker, whatever the count._ */
 	public var workerCount:Int;
 
-	/** Any Haxe value the program keeps with the world, returned as set. Defaults to null. */
+	/** Any Haxe value the application keeps with the world, returned as set. Defaults to null. */
 	public var userData:Dynamic;
 
 	/** Expected counts that let Box2D reserve memory when the world is created. Defaults to zero for all of them, reserving nothing. */

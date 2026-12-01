@@ -97,7 +97,7 @@ class ImageBits {
 		}
 	}
 
-	// A name or type made as the program runs, so the reader is chosen then.
+	// A name or type made as the application runs, so the reader is chosen then.
 	static function made(text:String):String
 		return text.split("|").join("");
 

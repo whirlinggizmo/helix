@@ -29,7 +29,7 @@ using StringTools;
 
 	raylib answers a load at once. A page can't wait for a file, so on every target helix-raylib loads through the `...Async` functions,
 	which bring files into memory here. What `SaveFileText` and `SaveFileData` write are files in the data directory, read before the
-	program's own. */
+	application's own. */
 @:noCompletion
 class Runtime {
 	public static var system:ISystem;
@@ -47,7 +47,7 @@ class Runtime {
 	public static var audioDecoder:Null<IAudioDecoder> = null;
 	public static var audio:Null<helix.services.audio.Audio> = null;
 
-	/** The program's files, as the preload found them, for what loads from them later (`Audio`, and the `...Async` loads). */
+	/** The application's files, as the preload found them, for what loads from them later (`Audio`, and the `...Async` loads). */
 	public static var assets:Null<Assets> = null;
 
 	/** The data directory, where `SaveFileText` and `SaveFileData` write, read first; made with the assets. */
@@ -56,7 +56,7 @@ class Runtime {
 	/** The assets over the data directory alone, for the saved files' own reads (`LoadSavedFileDataAsync`); made with the assets. */
 	public static var saved:Null<Assets> = null;
 
-	/** The files `LoadMusicStreamFromMemory` plays and the files dropped, read after the data directory and before the program's own,
+	/** The files `LoadMusicStreamFromMemory` plays and the files dropped, read after the data directory and before the application's own,
 		made with the assets. */
 	public static var memory:Null<MemoryFiles> = null;
 
@@ -74,12 +74,12 @@ class Runtime {
 	/** The models, reading glTF files with what they name, made when first needed (`modelling`). */
 	public static var models:Null<helix.services.models.Models> = null;
 
-	/** The images, decoding the program's image files and a model's, made when first needed (`modelling`). */
+	/** The images, decoding the application's image files and a model's, made when first needed (`modelling`). */
 	public static var decoding:Null<helix.services.images.Images> = null;
 
-	/** What reads a drop's files into memory: set by `DroppedFiles` when the program names a function that reads a drop
-		(`IsFileDropped`, `LoadDroppedFiles`, a dropped directory listed), so a program that never reads one never links what reads it.
-		While it is null a drop is ignored. It has no initial value, so the program's start never resets what `DroppedFiles` set. */
+	/** What reads a drop's files into memory: set by `DroppedFiles` when the application names a function that reads a drop
+		(`IsFileDropped`, `LoadDroppedFiles`, a dropped directory listed), so an application that never reads one never links what reads it.
+		While it is null a drop is ignored. It has no initial value, so the application's start never resets what `DroppedFiles` set. */
 	public static var dropping:Null<Int->Void>;
 
 	public static final polled:Array<IPollable> = [];
@@ -89,7 +89,7 @@ class Runtime {
 	public static final closing:Array<Void->Void> = [];
 
 	/** The files in memory, by path, as the loads brought them in: an image file decoded for the GPU (`pictures`, until its texture is
-		made, then let go of), its pixels once a program asked for them (`images`, kept), and every file's bytes (`files`). */
+		made, then let go of), its pixels once an application asked for them (`images`, kept), and every file's bytes (`files`). */
 	public static final pictures = new Map<String, helix.platform.IDecodedImage>();
 
 	public static final images = new Map<String, helix.services.images.Image>();
@@ -141,7 +141,7 @@ class Runtime {
 	static var keyboardService:Null<Keyboard> = null;
 
 	/** What reads the keyboard's keys and characters into `keysPressed` and `charsPressed` each poll: set when `keyboard` makes it, null
-		until then, so a program that never asks for the keyboard never links it from the poll. */
+		until then, so an application that never asks for the keyboard never links it from the poll. */
 	static var keyboardRead:Null<Void->Void> = null;
 
 	static var mouseService:Null<Mouse> = null;
@@ -165,9 +165,9 @@ class Runtime {
 	// The devices made so far, polled each frame; through IPollable, so a device never asked for isn't linked.
 	static final devices:Array<IPollable> = [];
 
-	/** Makes the system, then calls the program's `main`.
+	/** Makes the system, then calls the application's `main`.
 
-		@param main  The program's `main`. */
+		@param main  The application's `main`. */
 	public static function boot(main:Void->Void):Void {
 		#if js
 		system = new helix.platform.adapters.system.dom.DomSystemAdapter();
@@ -192,18 +192,19 @@ class Runtime {
 		main();
 	}
 
-	/** The asset hosts the build sets (`-D helix-raylib-asset-hosts`), as its list reads, null without one. Set as the program starts. */
+	/** The asset hosts the build sets (`-D helix-raylib-asset-hosts`), as its list reads, null without one. Set as the application
+		starts. */
 	public static var builtHosts:Null<String> = null;
 
-	/** The asset hosts the program sets (`SetAssetHosts`), null until it does. */
+	/** The asset hosts the application sets (`SetAssetHosts`), null until it does. */
 	public static var programHosts:Null<Array<String>> = null;
 
 	/** Returns the asset hosts in use, in the order they are asked, the first of these that is set: the option `asset_hosts`, the
-		program's (`SetAssetHosts`), the build's (`-D helix-raylib-asset-hosts`), and the default, natively `../web` beside the program's
-		directory, in a page the page's own directory.
+		application's (`SetAssetHosts`), the build's (`-D helix-raylib-asset-hosts`), and the default, natively `../web` beside the
+		application's directory, in a page the page's own directory.
 
 		@param out  Optional. The array to fill and return.
-		@return  The hosts: each a URL, or a directory relative to the program's. */
+		@return  The hosts: each a URL, or a directory relative to the application's. */
 	public static function assetHosts(?out:Array<String>):Array<String> {
 		if (out == null)
 			out = [];
@@ -247,11 +248,11 @@ class Runtime {
 	static final hostDirectories = new Map<String, IFileSystem>();
 	#end
 
-	// The program's cache of its URL hosts' files, made at its first use and polled from then on, whatever the hosts become.
+	// The application's cache of its URL hosts' files, made at its first use and polled from then on, whatever the hosts become.
 	static var cache:Null<IFileSystem> = null;
 
-	/** Returns the file system of the program's cache, which each URL host's fetched files are stored in. Natively it is the directory
-		`assets` of the program's cache directory, and in a page the store the cache directory names. */
+	/** Returns the file system of the application's cache, which each URL host's fetched files are stored in. Natively it is the directory
+		`assets` of the application's cache directory, and in a page the store the cache directory names. */
 	public static function cacheFiles():IFileSystem {
 		if (cache == null) {
 			#if js
@@ -266,10 +267,10 @@ class Runtime {
 		return cache;
 	}
 
-	/** Makes what loads the program's files, once, over the asset hosts (`assetHosts`): the data directory first, written to, then
-		files dropped on the window and handed in, then each host in order. A URL's files are fetched and stored in the program's cache.
+	/** Makes what loads the application's files, once, over the asset hosts (`assetHosts`): the data directory first, written to, then
+		files dropped on the window and handed in, then each host in order. A URL's files are fetched and stored in the application's cache.
 		Natively a directory's are read in place, and the directories after a URL are its shipped files, known by their manifests. In a
-		page a directory is fetched from the page's server. What decodes images is `imaging`'s, so a program loading only sounds or text
+		page a directory is fetched from the page's server. What decodes images is `imaging`'s, so an application loading only sounds or text
 		never links an image decoder. */
 	public static function loading():Void {
 		if (assets != null)
@@ -313,7 +314,7 @@ class Runtime {
 		for (host in hosts) {
 			if (copies == null)
 				copies = new RevalidateCache(cacheFiles());
-			sources.push(new ServerSource(isUrlHost(host) ? host : system.getProgramDirectory() + host, httpClient(), copies));
+			sources.push(new ServerSource(isUrlHost(host) ? host : system.getApplicationDirectory() + host, httpClient(), copies));
 		}
 		#else
 		var directories:Array<Null<IFileSystem>> = [];
@@ -322,7 +323,7 @@ class Runtime {
 				directories.push(null);
 				continue;
 			}
-			var directory = haxe.io.Path.isAbsolute(host) ? host : haxe.io.Path.join([system.getProgramDirectory(), host]);
+			var directory = haxe.io.Path.isAbsolute(host) ? host : haxe.io.Path.join([system.getApplicationDirectory(), host]);
 			var files = hostDirectories.get(directory);
 			if (files == null) {
 				files = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({directory: directory, readOnly: true});
@@ -375,18 +376,18 @@ class Runtime {
 		polled.push(saved);
 	}
 
-	/** Sets the program's asset hosts (`SetAssetHosts`). Every load made from now on asks them, through the same assets, so the
+	/** Sets the application's asset hosts (`SetAssetHosts`). Every load made from now on asks them, through the same assets, so the
 		sounds, the fonts, the images and the models read them too. A load in flight is answered by the hosts it was made over. The caller
 		releases the files in memory first.
 
-		@param hosts  The hosts, in the order they are asked: each a URL, or a directory relative to the program's. */
+		@param hosts  The hosts, in the order they are asked: each a URL, or a directory relative to the application's. */
 	public static function setAssetHosts(hosts:Array<String>):Void {
 		programHosts = hosts.copy();
 		if (hosted)
 			assets.setSources(fixedSources.concat(hostSources()));
 	}
 
-	/** Lists the files stored in the program's cache under a directory of each URL host (`ListAssetCacheAsync`), whatever the hosts in
+	/** Lists the files stored in the application's cache under a directory of each URL host (`ListAssetCacheAsync`), whatever the hosts in
 		use. Answers in a later poll.
 
 		@param path  The directory, relative to each host. "" lists the whole cache.
@@ -398,7 +399,7 @@ class Runtime {
 				{fileName: copy.path, host: copy.url.substr(0, copy.url.length - copy.path.length)}
 		]), failed);
 
-	/** Deletes every file stored in the program's cache (`ClearAssetCacheAsync`), whatever the hosts in use. Answers in a later poll.
+	/** Deletes every file stored in the application's cache (`ClearAssetCacheAsync`), whatever the hosts in use. Answers in a later poll.
 
 		@param cleared  Called once the cache is empty.
 		@param failed  Receives why the cache can't be emptied. */
@@ -436,7 +437,7 @@ class Runtime {
 		own from it, until the file is released. */
 	public static final materialLibraries = new Map<String, helix.formats.obj.MtlFile>();
 
-	/** Makes what decodes the program's images, once, over the assets (`loading`): the platform's image decoder and the images over it.
+	/** Makes what decodes the application's images, once, over the assets (`loading`): the platform's image decoder and the images over it.
 		What reads models is `modelling`'s. */
 	public static function imaging():Void {
 		loading();
@@ -452,7 +453,7 @@ class Runtime {
 		polled.push(decoding);
 	}
 
-	/** Makes what reads the program's models, once, over the assets and the images (`modelling`). */
+	/** Makes what reads the application's models, once, over the assets and the images (`modelling`). */
 	public static function modelling():Void {
 		imaging();
 		if (models == null)
@@ -465,7 +466,7 @@ class Runtime {
 	/** Writes a file to the data directory through the assets, and keeps its bytes in `files`, so a load of it after reads them at once.
 		Answers at a later poll.
 
-		@param path  The file, as the program named it.
+		@param path  The file, as the application named it.
 		@param bytes  Its bytes.
 		@param written  Called once it is written.
 		@param failed  Receives why it wasn't. */
@@ -502,9 +503,9 @@ class Runtime {
 		if (isUrlHost(host) || system == null)
 			return haxe.io.Path.addTrailingSlash(host);
 		#if js
-		return haxe.io.Path.addTrailingSlash(system.getProgramDirectory() + host);
+		return haxe.io.Path.addTrailingSlash(system.getApplicationDirectory() + host);
 		#else
-		var directory = haxe.io.Path.isAbsolute(host) ? host : haxe.io.Path.join([system.getProgramDirectory(), host]);
+		var directory = haxe.io.Path.isAbsolute(host) ? host : haxe.io.Path.join([system.getApplicationDirectory(), host]);
 		return haxe.io.Path.addTrailingSlash(haxe.io.Path.normalize(directory));
 		#end
 	}
@@ -513,7 +514,7 @@ class Runtime {
 		removed, its `.` and `..` followed, so two spellings of one file share it. An absolute path keeps its leading `/`, and a path
 		climbing above the root keeps a leading `..`.
 
-		@param path  The file, as the program named it.
+		@param path  The file, as the application named it.
 		@return  Its key. */
 	public static function keyOf(path:String):String {
 		if (system != null) {
@@ -539,9 +540,9 @@ class Runtime {
 	}
 
 	/** Brings a file into memory as bytes, in `files`, under its key (`keyOf`). Answers at a later poll, never during the call. It decodes
-		nothing, so a program loading text or data never links an image decoder; `fetchImage` is for an image file.
+		nothing, so an application loading text or data never links an image decoder; `fetchImage` is for an image file.
 
-		@param path  The file, as the program named it, which the assets are handed and the log names.
+		@param path  The file, as the application named it, which the assets are handed and the log names.
 		@param done  Receives whether it was brought in, and why not when it wasn't.
 		@param asking  Whether the call asks about the file (`FileExists`) rather than loads it. A file that isn't there is then logged as
 			information, where a load's caller warns. */
@@ -552,8 +553,8 @@ class Runtime {
 			later(() -> done(null));
 			return;
 		}
-		// Named before it's asked for, so a file that isn't there (a page's 404, which the browser reports without naming the program's call)
-		// can be told from the log.
+		// Named before it's asked for, so a file that isn't there (a page's 404, which the browser reports without naming the application's
+		// call) can be told from the log.
 		if (asking)
 			log(2, 'FILEIO: [$path] Checking whether the file exists');
 		else
@@ -575,7 +576,7 @@ class Runtime {
 	/** Brings an image file into memory: its bytes in `files` and, for a PNG, JPEG, BMP or TGA file, its pixels decoded for the GPU in
 		`pictures`, under its key (`keyOf`). Any other file is brought in as `fetch` does. Answers at a later poll, never during the call.
 
-		@param path  The file, as the program named it.
+		@param path  The file, as the application named it.
 		@param done  Receives whether it was brought in, and why not when it wasn't. */
 	public static function fetchImage(path:String, done:Null<String>->Void):Void {
 		var lower = path.toLowerCase();
@@ -605,10 +606,10 @@ class Runtime {
 	/** The least level `log` writes, as `SetTraceLogLevel` sets it: raylib's LOG_INFO (3) until set. */
 	public static var logLevel = 3;
 
-	/** The program's log, as `SetTraceLogCallback` sets it, or null for helix-raylib's. */
+	/** The application's log, as `SetTraceLogCallback` sets it, or null for helix-raylib's. */
 	public static var logCallback:Null<(level:Int, text:String) -> Void> = null;
 
-	/** Writes a message at one of raylib's levels (LOG_*): through the program's callback, or as raylib labels them.
+	/** Writes a message at one of raylib's levels (LOG_*): through the application's callback, or as raylib labels them.
 
 		@param level  The level.
 		@param text  The message. */
@@ -637,7 +638,7 @@ class Runtime {
 
 	static var waiting:Array<Void->Void> = [];
 
-	/** Returns a file's bytes, as the program's load callback returns them or an async load brought them in.
+	/** Returns a file's bytes, as the application's load callback returns them or an async load brought them in.
 
 		@param path  The file.
 		@return  Its bytes, or null when it isn't in memory. */
@@ -911,7 +912,8 @@ class Runtime {
 		devices.push(gamepadsService);
 	}
 
-	/** Gets the tilt, made when first asked for. Only the tilt's functions ask, so a program that never calls one links no tilt adapter. */
+	/** Gets the tilt, made when first asked for. Only the tilt's functions ask, so an application that never calls one links no tilt
+		adapter. */
 	public static function tilt():helix.services.input.Tilt {
 		if (tiltService == null) {
 			#if js
@@ -944,7 +946,7 @@ class Runtime {
 	/** Draws the frame, shows it, waits out the rest of the frame natively, as raylib does, and reads the next frame's input. With
 		`-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, it only draws the frame: `SwapScreenBuffer` shows it
 		and `PollInputEvents` reads the input. The input recorded for automation is recorded first, as raylib's is. In a page the wait
-		is the program's own, between `showFrame` and `countFrame` (`frameWait`). */
+		is the application's own, between `showFrame` and `countFrame` (`frameWait`). */
 	@:helix.raylib.waits
 	public static function endFrame():Void {
 		showFrame();
@@ -1239,7 +1241,7 @@ class Runtime {
 	}
 
 	/** What runs when the GPU's context is back (`graphicsRestored`), after the frame's own: the textures' and the meshes' (`Textures`,
-		`Models`), each put here when the program first makes one, so a program without them links nothing of theirs. */
+		`Models`), each put here when the application first makes one, so an application without them links nothing of theirs. */
 	public static final restoring:Array<Void->Void> = [];
 
 	/** The GPU's context is back (`Event.GraphicsRestored`): what the platform remade keeps its handles, and what it dropped (the frame's
@@ -1252,8 +1254,8 @@ class Runtime {
 			f();
 	}
 
-	/** Frees what was made, and closes the window where the program owns one. In a page, which a program can't close, the canvas is
-		cleared and stays so, and the page's input is the page's again: the input adapters made are disposed (`closing`), removing
+	/** Frees what was made, and closes the window where the application owns one. In a page, which an application can't close, the canvas
+		is cleared and stays so, and the page's input is the page's again: the input adapters made are disposed (`closing`), removing
 		their listeners and the styles they set. */
 	public static function close():Void {
 		// The screenshots TakeScreenshot asked for with no frame ended since.

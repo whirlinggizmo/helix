@@ -1,7 +1,7 @@
 package helix.log;
 
-/** Provides the log: messages for whoever is developing the program, each with how much it matters and, optionally, a tag saying what
-	it's about.
+/** Provides the log: messages for whoever is developing the application, each with how much it matters and, optionally, a tag saying
+	what it's about.
 
 	A line says where it was written from, as trace does (`Game.hx:42: [physics] ball at 10, 4`). In the browser it goes to the console
 	(console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines go to the standard output and
@@ -52,14 +52,14 @@ class Log {
 	public static function info(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
 		write(Info, message, tag, pos);
 
-	/** Writes a message as Warning: something went wrong and the program carried on.
+	/** Writes a message as Warning: something went wrong and the application carried on.
 
 		@param message  The message: anything, written as a string.
 		@param tag  Optional. What it's about. */
 	public static function warn(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
 		write(Warning, message, tag, pos);
 
-	/** Writes a message as Error: something failed that the program may not recover from.
+	/** Writes a message as Error: something failed that the application may not recover from.
 
 		@param message  The message: anything, written as a string.
 		@param tag  Optional. What it's about. */
@@ -126,7 +126,7 @@ class Log {
 			tagLevels[tag] = level;
 	}
 
-	/** Adds a listener that receives each line written, for an in-program console, an overlay or a test.
+	/** Adds a listener that receives each line written, for an in-application console, an overlay or a test.
 
 		Adding the same listener again does nothing.
 		@param listener  Receives the line's level and the line as written. */

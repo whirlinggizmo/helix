@@ -5,8 +5,9 @@ reaches an engine.
   1. A Haxe file in a library refers to no package of a library it isn't built on (its USES), by import or by a qualified name in its code
      (comments and strings aside): not one above it, nor one beside it (math and log know nothing of each other, nor log and platform, nor formats and log).
   2. A library's files declare only packages under the roots it owns; no other library declares a package under them.
-  A library's tests and examples (TESTS) are held to rule 1 too, as they build with that library alone. An engine's examples are programs
-  on it, and may name a library below the engines that their own build files add with -lib, as a game on the engine adds physics.
+  A library's tests and examples (TESTS) are held to rule 1 too, as they build with that library alone. An engine's examples are
+  applications on it, and may name a library below the engines that their own build files add with -lib, as a game on the engine adds
+  physics.
   3. In helix-platform, interfaces don't know each other (docs/PLATFORM.md): an interface's files are its interface, the types in
      helix.platform it reaches, and its adapters (adapters/<interface>/); none names another interface's. Anything else (adapters/shared/, a
      type no interface reaches) is common, and may name at most one interface, whose it then is. A shared interface (SHARED) passes
@@ -47,8 +48,8 @@ LAYERS = [
 # Each library's tests and examples, held to its layer too: they build with that library alone (an engine's examples, with what they add).
 TESTS = {'helix-math': ['libs/math/tests'], 'helix-geometry': ['libs/geometry/tests'], 'helix-tweens': ['libs/tweens/tests'], 'helix-log': ['libs/log/tests'], 'helix-formats': ['libs/formats/tests'], 'helix-platform': ['libs/platform/tests', 'libs/platform/examples'],
          'helix-services': ['libs/services/tests'], 'helix-render': ['libs/render/tests', 'libs/render/examples'], 'helix-raylib': ['engines/raylib/examples']}
-# The interfaces in helix.platform shared between interfaces (rule 3): IPollable, the poll a program calls each frame, and IDecodedImage,
-# an image the decoder gives for the graphics to upload.
+# The interfaces in helix.platform shared between interfaces (rule 3): IPollable, the poll an application calls each frame, and
+# IDecodedImage, an image the decoder gives for the graphics to upload.
 SHARED = {'IPollable', 'IDecodedImage'}
 # The interfaces built over another (rule 3): each device's adapters add their events to the events adapter of their API.
 DEVICES = {'keyboard': 'events', 'mouse': 'events', 'touch': 'events', 'gamepads': 'events', 'tilt': 'events'}

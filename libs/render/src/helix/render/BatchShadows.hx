@@ -17,8 +17,8 @@ import helix.services.shaders.ShaderUniform;
 	`Lighting` block, and a shadow pass made for each map, into a shadow map of the frame's; at each mesh drawn casting, its depth drawn
 	into the passes whose volume holds it, as its color draw places it.
 
-	It is linked only by a light casting (`install`, which `Light3D.castsShadow` calls), so a program casting no shadow carries none of
-	it. */
+	It is linked only by a light casting (`install`, which `Light3D.castsShadow` calls), so an application casting no shadow carries none
+	of it. */
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3D)

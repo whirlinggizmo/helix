@@ -11,7 +11,7 @@ import helix.platform.StreamSource;
 	to the file systems that accept them.
 
 	It asks its sources in order, and the first that has the path answers. A file missing from one source is looked for in the next: a
-	read of a file the program hasn't written yet asks the server after the data directory, and the server answers that it has none.
+	read of a file the application hasn't written yet asks the server after the data directory, and the server answers that it has none.
 	A game whose files never change lists its file system alone (`FileSystemSource`). A game that writes files of its own lists a
 	writable file system over its data directory first, so a file it writes is the one it reads back. A game patched from a server lists
 	the server first, with a `ManifestCache` provided the shipped files, and its shipped files after it. A shipped file that the server's
@@ -30,18 +30,18 @@ import helix.platform.StreamSource;
 	sources". Each call answers once, on the main thread, in a later poll, never during the call. The failure callback is optional;
 	when it is omitted, the failure is logged with the path.
 
-	The program polls the assets once a frame, with the HTTP client and file systems it was provided. Downloads and copies finish in their
+	The application polls the assets once a frame, with the HTTP client and file systems it was provided. Downloads and copies finish in their
 	polls, and what Assets answers with nothing of theirs to wait on (a file held in memory, a refused path) in its own. Assets that
 	are never polled answer nothing.
 
-	A file can change while the program runs, as a development server's do. Assets doesn't watch for it: whoever knows a file changed
+	A file can change while the application runs, as a development server's do. Assets doesn't watch for it: whoever knows a file changed
 	calls `notifyChanged` with its path or the URL it was served at, and each `watch` of that file receives the new bytes. A page's
 	development build wires hotreload-hx in one line, `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`.
 	Natively nothing calls it, and there is no watcher.
 
 	```haxe
 	var httpClient:IHttp = new HaxeHttpAdapter();
-	var shipped:IFileSystem = new NativeFileSystemAdapter({directory: system.getProgramDirectory(), readOnly: true});
+	var shipped:IFileSystem = new NativeFileSystemAdapter({directory: system.getApplicationDirectory(), readOnly: true});
 	var data:IFileSystem = new NativeFileSystemAdapter({directory: system.getDataDirectory()});
 	var downloads:IFileSystem = new NativeFileSystemAdapter({directory: system.getCacheDirectory()});
 
@@ -85,7 +85,7 @@ class Assets implements IPollable {
 		this.sources = sources.copy();
 	}
 
-	/** Sets the sources, as a program does when a player turns a mod on. Every call made from now on asks them.
+	/** Sets the sources, as an application does when a player turns a mod on. Every call made from now on asks them.
 
 		A call in flight is answered by the sources it was made over. Poll their HTTP clients and file systems until it is.
 
@@ -341,7 +341,7 @@ class Assets implements IPollable {
 
 	/** Answers what finished with nothing of the platform's to wait on: a file held in memory, a refused path, a clearCache or deleteCopy.
 
-		The program calls it once a frame, with the HTTP client's and file systems' polls. */
+		The application calls it once a frame, with the HTTP client's and file systems' polls. */
 	public function poll():Void {
 		var due = queue.splice(0, queue.length);
 		for (f in due)

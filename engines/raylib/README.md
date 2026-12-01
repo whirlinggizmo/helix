@@ -9,7 +9,7 @@
 | `helix.raylib.Rlgl` | rlgl |
 | `helix.raylib.Raygui` | raygui 4.5-dev |
 | `helix.raylib.Raylib6` | the calls raylib 6.0 adds, ahead of the move to raylib 6: `UpdateModelAnimationEx`, two animations blended |
-| `helix.raylib.extras` | features beyond raylib's API that a program opts into: lighting and shadows, PBR materials, particles, sprite batches, tweens, a virtual gamepad, the device's safe area and sensors, a design size fitted to the window, GUI skins, debug drawing and frame stats |
+| `helix.raylib.extras` | features beyond raylib's API that an application opts into: lighting and shadows, PBR materials, particles, sprite batches, tweens, a virtual gamepad, the device's safe area and sensors, a design size fitted to the window, GUI skins, debug drawing and frame stats |
 | `helix.raylib.extras.tweens` | helix-tweens' tweens, with `ColorTween` accepting raylib's `Color` |
 | `helix.raylib.Vector2`, `Color`, `Model` and the rest | raylib's structs |
 
@@ -29,7 +29,7 @@ constants and colors in unqualified, `import helix.raylib.Rlgl.*;` brings `rlgl.
 - A window or cursor request (`ToggleFullscreen`, `SetWindowSize`, `DisableCursor`) returns at once, and the window changes at a
   later frame. `IsWindowFullscreen` and the other window reads report the window as it is. A refusal is logged.
 - With `-D helix-raylib-portable-sys`, a page has a `Sys`, and Haxe's `sys.io.File`, `sys.FileSystem` and `sys.io.Process`, and the
-  `Sys` calls that wait or leave the program, are unsupported. Each names the raylib call to use.
+  `Sys` calls that wait or leave the application, are unsupported. Each names the raylib call to use.
 - Shaders are compiled ahead of time (`CompileShaderFile`) and loaded from the file (`LoadCompiledShader`, `LoadCompiledShaderAsync`) or its data
   (`LoadCompiledShaderFromMemory`).
 - Models, shapes and images follow raylib 6.2, which fixed bugs in 5.5.
@@ -40,9 +40,9 @@ See the [API reference](https://whirlinggizmo.github.io/helix/api/helix/raylib/i
 
 ## Calls that wait
 
-In a page, each function of the program that calls `EndDrawing`, `WaitTime`, a file call, a clipboard call, a screen read or `TakeScreenshot` is built as
+In a page, each function of the application that calls `EndDrawing`, `WaitTime`, a file call, a clipboard call, a screen read or `TakeScreenshot` is built as
 an async function, and each call of it is awaited. So is a function calling one that does, and a function declared in a function and only ever called by its
-name. The program writes nothing for this. Natively the same calls block.
+name. The application writes nothing for this. Natively the same calls block.
 
 These can't wait, and a call there is unsupported:
 
@@ -60,8 +60,8 @@ In a page, a function that waits gives the page's own JavaScript calling it a pr
 -D helix-product=<product>
 ```
 
-The two names are required. They say where the program's saves and cache are kept, so two programs keep apart, and natively
-they name the program to the system. Each is one directory's name. A build without them fails, saying so.
+The two names are required. They say where the application's saves and cache are kept, so two applications keep apart, and natively
+they name the application to the system. Each is one directory's name. A build without them fails, saying so.
 
 Until it is on haxelib, install it and the libraries it depends on from GitHub:
 
@@ -78,19 +78,19 @@ haxelib git helix-raylib https://github.com/whirlinggizmo/helix main engines/ray
 
 Defines, set in the build's hxml:
 
-- `-D helix-raylib-asset-hosts=<urls and directories>`: where the program's files come from, unless the program calls `SetAssetHosts`
-  or the `asset_hosts` option names the hosts (the Assets extra). The list is separated by commas, in the order the hosts are asked.
-  A URL is fetched from, natively and in a page; a directory is relative to the program's own. Default `../web` natively, the page's
-  own directory in a page.
-- `-D helix-raylib-custom-frame-control`: raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`. `EndDrawing` only draws. The program calls
+- `-D helix-raylib-asset-hosts=<urls and directories>`: where the application's files come from, unless the application calls
+  `SetAssetHosts` or the `asset_hosts` option names the hosts (the Assets extra). The list is separated by commas, in the order the hosts
+  are asked. A URL is fetched from, natively and in a page; a directory is relative to the application's own. Default `../web` natively,
+  the page's own directory in a page.
+- `-D helix-raylib-custom-frame-control`: raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`. `EndDrawing` only draws. The application calls
   `SwapScreenBuffer`, `WaitTime` and `PollInputEvents`.
-- `-D helix-raylib-portable-sys`: gives a page a `Sys` (the program's options from the URL's query, the console and the clock) and
+- `-D helix-raylib-portable-sys`: gives a page a `Sys` (the application's options from the URL's query, the console and the clock) and
   refuses on every target what a page can't answer: Haxe's file calls (`sys.io.File`, `sys.FileSystem`), `sys.io.Process` and the `Sys`
-  calls a page has no answer for. Each refusal names the raylib call to use, so a program that builds natively builds for the page. Off
-  by default, when a build is Haxe's as shipped.
-- `-D helix-raylib-host-warnings`: warns at build time where the program reaches the page or host directly for something
+  calls a page has no answer for. Each refusal names the raylib call to use, so an application that builds natively builds for the page.
+  Off by default, when a build is Haxe's as shipped.
+- `-D helix-raylib-host-warnings`: warns at build time where the application reaches the page or host directly for something
   `Raylib` provides. Off by default.
-- `-D helix-raylib-frame-stats`: for timing a program without changing it. With the `frame_stats` option (`--frame_stats=120,1200`
+- `-D helix-raylib-frame-stats`: for timing an application without changing it. With the `frame_stats` option (`--frame_stats=120,1200`
   natively, `?frame_stats=120,1200` in a page), records frames 121 to 1200 (`StartFrameStatsRecording`), prints the stats as
   `frame_stats` and a JSON object, and closes the window. In a page the object is also `window.helixResult`. Off by default.
 
@@ -119,7 +119,7 @@ helix-services, helix-platform, helix-geometry, helix-tweens and helix-math (and
 
 ## Credit
 
-helix-raylib's API and the flow of a program on it are [raylib](https://www.raylib.com)'s, by Ramon Santamaria (@raysan5) and its
+helix-raylib's API and the flow of an application on it are [raylib](https://www.raylib.com)'s, by Ramon Santamaria (@raysan5) and its
 contributors, mirrored in Haxe. A small API that a programmer can hold in their head and guess right is hard to make; raylib's is, and
 this library is built on that work. Portions are from raylib 5.5 (its default font, its default shader, its header's comments, and its
 API description, `vendor/raylib/raylib_api.json`, with `raymath_api.json` and `rlgl_api.json` made from `raymath.h` and `rlgl.h` by raylib's parser), altered; zlib

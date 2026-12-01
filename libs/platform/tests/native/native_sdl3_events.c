@@ -91,7 +91,8 @@ int main(void) {
     CHECK(next(HELIX_EVENTS_TOUCH_DOWN, 0, 0)); CHECK(next(HELIX_EVENTS_TOUCH_DOWN, 1, 0)); CHECK(next(HELIX_EVENTS_TOUCH_MOVE, 1, 0));
     CHECK(next(HELIX_EVENTS_TOUCH_UP, 0, 0)); CHECK(!helix_events_next());
 
-    /* The window: focus (kept where the window adapter reads it), visibility, size, a close asked for; the program decides about it. */
+    /* The window: focus (kept where the window adapter reads it), visibility, size, a close asked for; the application decides about
+       it. */
     e = (SDL_Event){0}; e.type = SDL_EVENT_WINDOW_FOCUS_LOST; SDL_PushEvent(&e);
     e.type = SDL_EVENT_WINDOW_MINIMIZED; SDL_PushEvent(&e);
     e.type = SDL_EVENT_WINDOW_RESTORED; SDL_PushEvent(&e);

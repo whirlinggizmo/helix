@@ -20,10 +20,10 @@ package helix.platform.adapters.shared.sdl3;
  <flag value='-Wl,-rpath,@executable_path' if='macos'/>
 </target>")
 /** Provides the C that SDL3's adapters share: the window and its GL context, the shared focus and dropped files, the clock and the
-	program's facts.
+	application's facts.
 
-	hxcpp builds the C with the program, against the SDL3 headers in `vendor/`, and links the SDL3 library that HELIX_SDL3_LIBRARY names;
-	on Windows, DWM too, to wait on the compositor, and the shell, for its folders. */
+	hxcpp builds the C with the application, against the SDL3 headers in `vendor/`, and links the SDL3 library that HELIX_SDL3_LIBRARY
+	names; on Windows, DWM too, to wait on the compositor, and the shell, for its folders. */
 @:include("sdl3.h")
 @:include("surface.h")
 @:noCompletion

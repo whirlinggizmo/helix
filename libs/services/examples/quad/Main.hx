@@ -11,7 +11,7 @@ import helix.services.shaders.ShaderValues;
 
 /** Draws a textured quad through a shader of its own, with helix-platform and helix-services' shaders alone.
 
-	The shader is `quad.vert` and `quad.frag`, compiled while the program builds. Its values are set by name: the vertex stage's
+	The shader is `quad.vert` and `quad.frag`, compiled while the application builds. Its values are set by name: the vertex stage's
 	`offsetScale` once, the fragment stage's `tint` once and its `time` each frame (its handle found once, the frame's number over 60, so
 	a frame always looks alike), and its texture `image`, a 2x2 checker. Each frame hands the values to `IGraphics.draw` as they are. The
 	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame. */
@@ -59,7 +59,7 @@ class Main {
 			framesLeft = Std.parseInt(frames);
 		var shader = Shader.compile("quad.vert", "quad.frag");
 		program = graphics.createShader(shader.source);
-		// Defaults are values the program makes: values made over them read what they don't write from them.
+		// Defaults are values the application makes: values made over them read what they don't write from them.
 		var defaults = new ShaderValues(shader);
 		defaults.writeVector(shader.getUniform("offsetScale"), 0, 0, 1, 1);
 		defaults.writeColor(shader.getUniform("tint"), 0xffffffff);
@@ -101,7 +101,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
@@ -118,7 +118,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.disposePipeline(pipeline);
 		graphics.disposeTexture(texture);

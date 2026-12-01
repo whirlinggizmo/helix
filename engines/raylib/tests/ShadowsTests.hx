@@ -14,9 +14,9 @@ import helix.raylib.internal.Runtime;
 	and a field written after casting is on applying at the next pass; a pass made for each map
 	of each light casting (a directional light's cascades, a spot light's one map, a point light's six faces) into one shadow map of
 	their layers, as large as the largest asked, each pass the whole layer; the casters drawn into the maps their bounds reach and
-	nowhere else, through a depth-only pipeline, a cut-out material's alpha cutoff and a program's own vertex stage's uniforms reaching
-	its shadow draw, a posed model cast through its caster's skinned twin, the batch cast too; a fifth light's shadows refused with a
-	warning and `EnableLightShadows` returning false, a light turned off freeing its place and keeping its options; the lit draws after the pass receiving the shadows
+	nowhere else, through a depth-only pipeline, a cut-out material's alpha cutoff and an application's own vertex stage's uniforms
+	reaching its shadow draw, a posed model cast through its caster's skinned twin, the batch cast too; a fifth light's shadows refused
+	with a warning and `EnableLightShadows` returning false, a light turned off freeing its place and keeping its options; the lit draws after the pass receiving the shadows
 	(their lights' shadow, the matrices, the strengths, the map), and `shadowed` false written for a material shadows don't fall on;
 	a frame without the pass keeping the last one's shadows. */
 @:access(helix.raylib.internal.Runtime)
@@ -215,7 +215,7 @@ class ShadowsTests {
 			&& near(drawnFloat(p, lastDraw(), "helixShadowMatrices", 0, 0), m.m0)
 			&& drawnInt(p, lastDraw(), "lights.shadow", 0) > 0,
 			"a frame without the pass keeps the last one's shadows");
-		// A program's own shader reading helixShadow alone, none of its lights' other fields: its lights' shadows written.
+		// An application's own shader reading helixShadow alone, none of its lights' other fields: its lights' shadows written.
 		var shade = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_shadows.shader"));
 		var shaded = LoadModelFromMesh(GenMeshCube(1, 1, 1));
 		shaded.materials[0].shader = shade;
@@ -227,7 +227,7 @@ class ShadowsTests {
 			"an own shader reading helixShadow alone: its lights' shadows written, the shadow map bound");
 		frame.draw(800, 450, true);
 
-		// A cut-out material's cutoff, and a program's own vertex stage's uniforms, in the shadow draw.
+		// A cut-out material's cutoff, and an application's own vertex stage's uniforms, in the shadow draw.
 		var leaf = LoadModelFromMesh(GenMeshPlane(1, 1, 1, 1));
 		leaf.materials[0].shader = shader;
 		SetMaterialAlphaCutoff(leaf.materials[0], 0.5);
@@ -248,7 +248,7 @@ class ShadowsTests {
 		check(treeCaster != null
 			&& treeCaster.shader.findUniform("sway") != null
 			&& drawnFloat(treeCaster, passes[8].draws[1], "sway") == 0.25,
-			"a program's own vertex stage's uniform in its shadow draw");
+			"an application's own vertex stage's uniform in its shadow draw");
 		SetShaderValue(sway, GetShaderLocation(sway, "sway"), 0.5, SHADER_UNIFORM_FLOAT);
 		DrawModel(tree, Vector3Zero(), 1, WHITE);
 		check(drawnFloat(treeCaster, passes[8].draws[2], "sway") == 0.5, "the uniform as it is at each draw");

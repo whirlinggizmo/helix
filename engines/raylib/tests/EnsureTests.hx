@@ -181,7 +181,7 @@ class EnsureTests {
 		check(LoadImageRaw("pixels.raw", 2, 2, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 0).data == null, "in a page, a released file doesn't load");
 		#end
 
-		// The hosts: the option's, then the program's, then the build's define's, then the default.
+		// The hosts: the option's, then the application's, then the build's define's, then the default.
 		#if js
 		check(GetAssetHosts().length == 1 && GetAssetHosts()[0] == "", 'the default in a page: ${GetAssetHosts()}');
 		#else
@@ -193,17 +193,18 @@ class EnsureTests {
 		check(GetAssetHosts(out) == out
 			&& out.join("|") == "mods/|https://built.example/", 'the hosts filled into an array provided: $out');
 		check(IsAssetEnsured("b.txt") && Runtime.files.exists("b.txt"), "a file ensured before the hosts are set");
-		var hosts = ["files/", "https://program.example/"],
+		var hosts = ["files/", "https://application.example/"],
 			before = Runtime.assets;
 		Runtime.files.set("loaded.txt", haxe.io.Bytes.ofString("a load's"));
 		SetAssetHosts(hosts);
 		hosts.push("later/");
-		check(GetAssetHosts().join("|") == "files/|https://program.example/", 'the program\'s over the build\'s, as they were when set: ${GetAssetHosts()}');
+		check(GetAssetHosts().join("|") == "files/|https://application.example/",
+			'the application\'s over the build\'s, as they were when set: ${GetAssetHosts()}');
 		check(!IsAssetEnsured("b.txt") && !Runtime.files.exists("b.txt") && !IsAssetEnsured("a.txt"), "the ensured assets released as the hosts are set");
 		check(!Runtime.files.exists("loaded.txt"), "a file a load brought into memory released too");
 		check(Runtime.assets == before, "the assets the same, for the sounds and the fonts loading through them");
 		system.options.set("asset_hosts", "https://option.example/,extra/");
-		check(GetAssetHosts().join("|") == "https://option.example/|extra/", 'the option over the program\'s: ${GetAssetHosts()}');
+		check(GetAssetHosts().join("|") == "https://option.example/|extra/", 'the option over the application\'s: ${GetAssetHosts()}');
 		SetAssetHosts(["ignored/"]);
 		check(GetAssetHosts().join("|") == "https://option.example/|extra/", "the option over a later SetAssetHosts");
 

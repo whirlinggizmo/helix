@@ -5,7 +5,7 @@ import helix.platform.IDecodedImage;
 
 /** Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
 
-	`Models` decodes each image through `Images.decodeForGpu`, so a program draws it without holding its pixels. What uploads it
+	`Models` decodes each image through `Images.decodeForGpu`, so an application draws it without holding its pixels. What uploads it
 	receives the decoded image once (`takeDecoded`) and disposes it once sent. `encoded` stays with the model, so the image can be
 	decoded again (`Images.decodeForGpu`), as a texture lost with the GPU's context is. */
 class ModelImage3D {

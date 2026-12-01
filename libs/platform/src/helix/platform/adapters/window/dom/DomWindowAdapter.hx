@@ -21,7 +21,7 @@ class DomWindowAdapter implements IWindow {
 	// The page's pagehide listener, added while onClose is set.
 	var pageHidden:js.html.PageTransitionEvent->Void;
 
-	/** Creates the page's window over the canvas the program draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
+	/** Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
 
 		@param options  The canvas's id, and whether it draws at the device's pixel ratio.
 		@throws String  No canvas has that id. */

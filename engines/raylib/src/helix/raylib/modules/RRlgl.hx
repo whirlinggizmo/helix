@@ -400,7 +400,7 @@ class RRlgl {
 
 	/** Draws the vertices waiting in rlgl's batch now, with the state as it is.
 
-		rlgl's state calls don't draw the batch, so a program calls this before and after changing one for the shapes between.
+		rlgl's state calls don't draw the batch, so an application calls this before and after changing one for the shapes between.
 
 		A change of mode, shader, blending, scissor or pass also draws the batch. */
 	static function rlDrawRenderBatchActive():Void {

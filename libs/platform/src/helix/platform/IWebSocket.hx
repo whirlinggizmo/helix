@@ -9,13 +9,13 @@ interface IWebSocket extends IPollable {
 
 		The callbacks are called on the main thread, at `poll`, never during this call. `opened` is called once, when the server accepts
 		the connection; then `text` or `bytes` for each message, in the order the server sent them; then one of `closed` or `failed`. A
-		connection the program closes calls `closed` once the server answers the close, or `failed` if it never does. After `failed` or
-		`closed`, nothing more is called, and the connection's id is no longer one.
+		connection the application closes calls `closed` once the server answers the close, or `failed` if it never does. After `failed`
+		or `closed`, nothing more is called, and the connection's id is no longer one.
 
 		A message's time is when it arrived: recorded as the platform received it, on `ISystem.getTime`'s clock, not when `poll` delivered
 		it, which waits for the frame.
 
-		A binary message is lent for the call: its bytes are the first `messageLength` of a buffer the platform reuses, so a program copies
+		A binary message is lent for the call: its bytes are the first `messageLength` of a buffer the platform reuses, so an application copies
 		what it keeps, and a steady stream of messages allocates nothing natively.
 
 		@param url  The server's URL, ws or wss, whole.
@@ -35,22 +35,22 @@ interface IWebSocket extends IPollable {
 		@param message  The text. */
 	function sendText(connectionId:Int, message:String):Void;
 
-	/** Sends a binary message, after the ones sent before it: a buffer's first bytes, copied as it is called, so a program can send from
-		one buffer it reuses. Nothing for a connection not open yet, or closed.
+	/** Sends a binary message, after the ones sent before it: a buffer's first bytes, copied as it is called, so an application can send
+		from one buffer it reuses. Nothing for a connection not open yet, or closed.
 
 		@param connectionId  The connection.
 		@param buffer  The buffer holding the message.
 		@param messageLength  The message's length in bytes, from the buffer's start. */
 	function sendBytes(connectionId:Int, buffer:Bytes, messageLength:Int):Void;
 
-	/** Gets how many bytes sent on a connection haven't gone out yet, for a program sending faster than the network carries them; 0 for
-		a connection not open, or closed.
+	/** Gets how many bytes sent on a connection haven't gone out yet, for an application sending faster than the network carries them; 0
+		for a connection not open, or closed.
 
 		@param connectionId  The connection.
 		@return  The bytes not yet sent. */
 	function getOutgoingByteCount(connectionId:Int):Int;
 
-	/** Gets how many bytes received on a connection the next `poll` delivers, for a program that polls late, or watches a server
+	/** Gets how many bytes received on a connection the next `poll` delivers, for an application that polls late, or watches a server
 		outpacing it; 0 for a connection not open, or closed.
 
 		@param connectionId  The connection.
@@ -60,12 +60,12 @@ interface IWebSocket extends IPollable {
 	/** Closes a connection: the messages sent before it go first, then the close. `closed` is called once the server answers.
 
 		@param connectionId  The connection.
-		@param code  The close's code: 1000 for a normal close, or 3000 to 4999 for a program's own.
+		@param code  The close's code: 1000 for a normal close, or 3000 to 4999 for an application's own.
 		@param reason  Why, at most 123 bytes as UTF-8. */
 	function close(connectionId:Int, code:Int = 1000, reason:String = ""):Void;
 
 	/** Delivers, in order, everything that had arrived when the call began: each connection's opening, messages and close or failure.
-		One arriving during the call waits for the next. The program calls it once a frame. */
+		One arriving during the call waits for the next. The application calls it once a frame. */
 	function poll():Void;
 
 	/** Closes every connection at once, without waiting for the servers, and calls nothing more. */

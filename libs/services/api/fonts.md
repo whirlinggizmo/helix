@@ -8,7 +8,7 @@
 
 Represents a font: its kind, its metrics, its glyphs, the atlas they are drawn from, and its kerning pairs.
 
-`Fonts` makes one from a font file, or from glyph images (`Fonts.packFont`). A program or an engine layer holding a font's atlas and glyphs of its own (raylib's default font) constructs one.
+`Fonts` makes one from a font file, or from glyph images (`Fonts.packFont`). An application or an engine layer holding a font's atlas and glyphs of its own (raylib's default font) constructs one.
 
 ```haxe
 function new(kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, atlas:Image, glyphs:Array<Glyph2D>, ?kernings:Array<Kerning2D>, ?notdef:Glyph2D)
@@ -56,7 +56,7 @@ function getKerning(first:Int, second:Int):Float
 
 *abstract* in [`libs/services/src/helix/services/fonts/FontKind.hx`](../src/helix/services/fonts/FontKind.hx), `import helix.services.fonts.FontKind;`
 
-Specifies what a font's glyphs hold (`Font2D.kind`): `Fonts.load`, `rasterize` and `loadBmFont` make Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `Font2D` a program makes what they are provided.
+Specifies what a font's glyphs hold (`Font2D.kind`): `Fonts.load`, `rasterize` and `loadBmFont` make Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `Font2D` an application makes what they are provided.
 
 - `FontKind.Coverage`: Antialiased coverage: each texel how much of it the glyph covers.
 - `FontKind.Bitmap`: Coverage made hard-edged: each texel covered or not, for pixel fonts drawn at their own size.
@@ -87,7 +87,7 @@ function toString():String
 
 *class* in [`libs/services/src/helix/services/fonts/Fonts.hx`](../src/helix/services/fonts/Fonts.hx), `import helix.services.fonts.Fonts;`
 
-Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `Font2D` with its glyphs on one atlas. A TrueType font's glyphs also come from its bytes, each on its own, for a program that places them itself (`rasterize`, `rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so a program carries only the rasterizing it asks for. A font's kerning pairs come with it: a TrueType font's between the characters asked for, a BMFont's from its .fnt. A program or an engine layer holding glyph images of its own makes a font of them with `packFont`.
+Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `Font2D` with its glyphs on one atlas. A TrueType font's glyphs also come from its bytes, each on its own, for an application that places them itself (`rasterize`, `rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application carries only the rasterizing it asks for. A font's kerning pairs come with it: a TrueType font's between the characters asked for, a BMFont's from its .fnt. An application or an engine layer holding glyph images of its own makes a font of them with `packFont`.
 
 A TrueType font's glyphs are rasterized by the platform (`IFontRasterizer`) and packed onto an atlas as `FontsOptions` says. Its answers come as the assets, images and rasterizer it uses are polled.
 
@@ -141,7 +141,7 @@ function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:
   - `loaded`: Receives the font.
   - `failed`: Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
   - returns: A function that aborts the load; neither callback is called after it, and once one was, it does nothing.
-- `rasterize`: Rasterizes a TrueType or OpenType font's glyphs from the file's bytes as antialiased coverage, each on its own, for a program that places them itself: on an atlas of its own, or one image each. `load` makes a font of them on one atlas.
+- `rasterize`: Rasterizes a TrueType or OpenType font's glyphs from the file's bytes as antialiased coverage, each on its own, for an application that places them itself: on an atlas of its own, or one image each. `load` makes a font of them on one atlas.
   - `encoded`: The font file's bytes, TTF or OTF.
   - `size`: The pixel height: the font's ascent to its descent.
   - `codepoints`: The characters wanted.
@@ -164,7 +164,7 @@ function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:
   - `rasterized`: Receives a glyph for each codepoint, in their order, and the font's ascent, descent and line gap.
   - `failed`: Optional. Receives why the font can't be read. When omitted, the failure is logged.
   - returns: A function that aborts it; neither callback is called after it, and once one was, it does nothing.
-- `openFont`: Opens a TrueType or OpenType font from the file's bytes, so its glyphs are rasterized during a call (`rasterizeOpened`, `rasterizeBitmapOpened`, `rasterizeDistanceFieldOpened`) at any size: for a font a program readies ahead, then rasterizes at once as it's asked for.
+- `openFont`: Opens a TrueType or OpenType font from the file's bytes, so its glyphs are rasterized during a call (`rasterizeOpened`, `rasterizeBitmapOpened`, `rasterizeDistanceFieldOpened`) at any size: for a font an application readies ahead, then rasterizes at once as it's asked for.
   - `encoded`: The font file's bytes, TTF or OTF.
   - `opened`: Receives the opened font, until `closeFont`.
   - `failed`: Optional. Receives why the font can't be read. When omitted, the failure is logged.
@@ -195,7 +195,7 @@ function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:
   - returns: A function that aborts the load; neither callback is called after it, and once one was, it does nothing.
 
   One of `loaded` or `failed` is called once, at a later poll, never during this call.
-- `packFont`: Returns a font made of glyph images, packed onto one atlas as `FontsOptions` says, as `load` packs a TrueType font's: the smallest power-of-two square they fit, white, each glyph's image as alpha. For a program or an engine layer holding a font's glyphs of its own (raylib's default font, the glyphs `rasterize` returns).
+- `packFont`: Returns a font made of glyph images, packed onto one atlas as `FontsOptions` says, as `load` packs a TrueType font's: the smallest power-of-two square they fit, white, each glyph's image as alpha. For an application or an engine layer holding a font's glyphs of its own (raylib's default font, the glyphs `rasterize` returns).
   - `name`: The atlas's name, its image's `path`; "" for none.
   - `kind`: What the glyphs hold.
   - `size`: The pixel height of a line from its ascent to its descent.

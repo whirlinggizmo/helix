@@ -1,7 +1,7 @@
 package helix.raylib.internal;
 
 /** Holds the PBR shader on the GPU (`LoadPbrShader`), and its skinned and instanced twins: a program whose draws compute a normal-mapped
-	mesh's tangents first. Only `LoadPbrShader` makes one, so a program without it links none of it. */
+	mesh's tangents first. Only `LoadPbrShader` makes one, so an application without it links none of it. */
 @:noCompletion
 class LitProgram extends Program {
 	/** Returns the textures a draw binds, as `Program`'s. A mesh without tangents whose material has a normal map gets them first

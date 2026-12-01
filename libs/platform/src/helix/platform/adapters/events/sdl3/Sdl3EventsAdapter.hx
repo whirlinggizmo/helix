@@ -3,7 +3,7 @@ package helix.platform.adapters.events.sdl3;
 import helix.platform.Event;
 import helix.platform.IEvents;
 import helix.platform.adapters.shared.EventStream;
-import helix.platform.adapters.shared.ProgramName;
+import helix.platform.adapters.shared.ApplicationName;
 import helix.platform.adapters.shared.PollAnswers;
 import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 import helix.platform.adapters.shared.sdl3.Sdl3EventsBridge;
@@ -20,7 +20,7 @@ class Sdl3EventsAdapter implements IEvents {
 
 	/** Sets up SDL's events, with no device's wanted yet. */
 	public function new() {
-		Sdl3Bridge.nameApp(ProgramName.product());
+		Sdl3Bridge.nameApp(ApplicationName.product());
 		Sdl3EventsBridge.setup();
 	}
 

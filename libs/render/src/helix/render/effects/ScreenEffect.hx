@@ -1,7 +1,7 @@
 package helix.render.effects;
 
 /** Represents an effect over a whole frame in a `PostProcess` chain: `BloomEffect`, `ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`,
-	or a program's own.
+	or an application's own.
 
 	An effect of its own extends this, says whether it works on linear light (`linear`) and what intermediate targets it needs
 	(`intermediates`), draws into them in `drawIntermediates`, and draws its result in `draw`, both through its `ScreenFrame`.
@@ -42,7 +42,7 @@ abstract class ScreenEffect {
 
 	/** Compiles a fragment stage over the screen triangle, for a pass over a whole frame (`ShaderEffect`, `ScreenFrame.drawPass`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.
@@ -57,9 +57,9 @@ abstract class ScreenEffect {
 		throw "helix-render: ScreenEffect.compileShader is not yet built (stage 5, post-processing)";
 	}
 
-	/** Compiles a vertex and a fragment stage, both the program's, for a pass over a whole frame (`ShaderEffect`, `ScreenFrame.drawPass`).
+	/** Compiles a vertex and a fragment stage, both the application's, for a pass over a whole frame (`ShaderEffect`, `ScreenFrame.drawPass`).
 
-		It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its
+		It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its
 		vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.

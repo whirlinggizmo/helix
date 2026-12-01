@@ -2,7 +2,7 @@ package helix.platform.adapters.shared;
 
 /** Provides the graphics calls that every native graphics adapter's C implements (graphics.h).
 
-	The C is built by the graphics adapter the program links, through its own `GraphicsBridge`. */
+	The C is built by the graphics adapter the application links, through its own `GraphicsBridge`. */
 @:include("graphics.h")
 @:noCompletion
 extern class GraphicsDeviceBridge {

@@ -1,6 +1,6 @@
 package helix.platform.adapters.clipboard.sdl3.internal;
 
-/** Provides SDL3's clipboard calls: its text, and an image as PNG. hxcpp builds the C with the program. */
+/** Provides SDL3's clipboard calls: its text, and an image as PNG. hxcpp builds the C with the application. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-platform-clipboard-sdl3' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/clipboard/sdl3/internal'/>

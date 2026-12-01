@@ -18,8 +18,8 @@ import helix.render.SpotLight3D;
 	fifth with a clear coat, on a ground, under a sun, a hemisphere light of a blue sky over brown ground, a red point light circling
 	them, and a spot light's pool on the ground; a glowing cube lit by nothing but its emissive light.
 
-	The window, its events and the loop are the platform's, written out as a program does them until the layer above the services does.
-	Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
+	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -130,7 +130,7 @@ class Main {
 		camera.transform.lookAt(0, 0, 0);
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)

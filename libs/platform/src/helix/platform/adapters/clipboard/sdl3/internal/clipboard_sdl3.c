@@ -19,7 +19,7 @@ int helix_clipboard_image_size(void){
 }
 void helix_clipboard_image_copy(void*out){if(image)memcpy(out,image,image_size);SDL_free(image);image=NULL;image_size=0;}
 
-/* An image put on the clipboard: SDL asks for its bytes when another program pastes, and frees it once the clipboard holds something
+/* An image put on the clipboard: SDL asks for its bytes when another application pastes, and frees it once the clipboard holds something
    else. */
 typedef struct{size_t size;unsigned char data[];} blob;
 static const void *SDLCALL provide(void*user,const char*mime,size_t*size){

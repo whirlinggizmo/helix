@@ -11,8 +11,8 @@ import helix.platform.IWindow;
 	or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they came. Every mouse button counts as
 	one finger. Positions and distances are fractions of the window, 0 to 1 across it.
 
-	The program constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's events
-	arrive only while their adapters exist, so the program constructs those too.
+	The application constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's
+	events arrive only while their adapters exist, so the application constructs those too.
 
 	```haxe
 	var gestures = new Gestures(events, window, system);

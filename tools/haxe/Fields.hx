@@ -15,8 +15,8 @@ import haxe.macro.Printer;
 class Fields {
 	static var found:Array<Dynamic> = [];
 
-	/** Records classes' fields as each is built, and writes them once the program is typed. Only the classes named are built so: a build
-		macro on every class of a library can break its classes' imports of each other's statics.
+	/** Records classes' fields as each is built, and writes them once the application is typed. Only the classes named are built so: a
+		build macro on every class of a library can break its classes' imports of each other's statics.
 
 		@param out  The file to write.
 		@param classes  The classes, by their full names. */

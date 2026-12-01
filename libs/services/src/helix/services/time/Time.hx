@@ -5,8 +5,8 @@ import helix.platform.ISystem;
 
 /** Provides a frame's time, in the game's seconds and in real seconds, the frames a second, and how much of a frame aimed for is left.
 
-	The game's seconds can be scaled and paused, and timers run on them. The program constructs one `Time` and calls `poll` once a frame.
-	Game code then moves by `delta`. Something that must keep time while the game is paused, such as a menu's animation, moves by
+	The game's seconds can be scaled and paused, and timers run on them. The application constructs one `Time` and calls `poll` once a
+	frame. Game code then moves by `delta`. Something that must keep time while the game is paused, such as a menu's animation, moves by
 	`realDelta`, or by a second `Time` of its own.
 
 	```haxe

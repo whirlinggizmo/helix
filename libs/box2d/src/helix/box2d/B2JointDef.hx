@@ -2,7 +2,7 @@ package helix.box2d;
 
 /** The settings every joint type shares, held in the `base` field of each joint definition. The local frames are measured from each body's origin and not its center of mass, since the center of mass may not be known yet and changes when shapes are added or removed. */
 class B2JointDef {
-	/** Any Haxe value the program keeps with the joint, returned as set. Defaults to null. */
+	/** Any Haxe value the application keeps with the joint, returned as set. Defaults to null. */
 	public var userData:Dynamic;
 
 	/** The first attached body. Defaults to the null id, which must be replaced. */

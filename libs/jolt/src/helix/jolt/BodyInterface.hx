@@ -442,7 +442,7 @@ class BodyInterface {
 		return Hj.bodyIsSensor(world, inBodyID.GetIndexAndSequenceNumber()) != 0;
 	}
 
-	/** Returns the number a program keeps with a body.
+	/** Returns the number an application keeps with a body.
 
 		@param inBodyID  The body.
 		@return  The number. */
@@ -450,7 +450,7 @@ class BodyInterface {
 		return Hj.bodyGetUserData(world, inBodyID.GetIndexAndSequenceNumber());
 	}
 
-	/** Sets the number a program keeps with a body.
+	/** Sets the number an application keeps with a body.
 
 		@param inBodyID  The body.
 		@param inUserData  The number. */

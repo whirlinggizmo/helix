@@ -52,7 +52,7 @@ var lutIntensity(default, set):Float
 
 Represents FXAA: edges smoothed by their contrast in the encoded frame, an antialiasing for a frame drawn without multisampling.
 
-A render target is multisampled as the screen is unless made with another count (`RenderTarget2D.msaaSampleCount`), so a frame drawn into one needs FXAA only where its count is 1: a phone, a program asking for no multisampling, a target made with 1. It works after the resolve, best last.
+A render target is multisampled as the screen is unless made with another count (`RenderTarget2D.msaaSampleCount`), so a frame drawn into one needs FXAA only where its count is 1: a phone, an application asking for no multisampling, a target made with 1. It works after the resolve, best last.
 
 ```haxe
 function new()
@@ -66,7 +66,7 @@ function new()
 
 Provides post-processing: a frame drawn into a texture, carried through a chain of screen effects and resolved into the current pass.
 
-A program draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`), whose 3D is then linear light neither exposed nor tone mapped (`Batch3D`), and calls `draw` with it where the result belongs: the screen's pass, usually, before the HUD. The chain runs in three steps:
+An application draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`), whose 3D is then linear light neither exposed nor tone mapped (`Batch3D`), and calls `draw` with it where the result belongs: the screen's pass, usually, before the HUD. The chain runs in three steps:
 
 1. its **linear** effects (`ScreenEffect.linear`: `BloomEffect`, a linear `ShaderEffect`), in their order in `effects`, on linear light; 2. the **resolve**: the renderer's `exposure`, then its `toneMapping`, then the sRGB encode, every chain's, so a chain with no effects is the resolve alone; the same pair `Batch3D` applies drawing straight into an sRGB target, read at each `draw`; 3. its **display** effects (`ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`), in their order, on encoded colors, the last drawn into the current pass.
 
@@ -100,7 +100,7 @@ function dispose():Void
 
 - `new`: Creates a chain of no effects over a renderer: the resolve alone.
   - `renderer`: The renderer it records into.
-- `effects`: Gets the effects, in order; the program adds, removes and reorders them. Each is drawn while its `enabled` is set.
+- `effects`: Gets the effects, in order; the application adds, removes and reorders them. Each is drawn while its `enabled` is set.
 - `draw`: Carries a frame through the chain and draws the result over the current pass's viewport.
   - `source`: The frame: a render target drawn this frame, or any texture.
   - `time`: Optional. Seconds the effects animate by; defaults to 0.
@@ -111,7 +111,7 @@ function dispose():Void
 
 *class* in [`libs/render/src/helix/render/effects/ScreenEffect.hx`](../src/helix/render/effects/ScreenEffect.hx), `import helix.render.effects.ScreenEffect;`
 
-Represents an effect over a whole frame in a `PostProcess` chain: `BloomEffect`, `ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`, or a program's own.
+Represents an effect over a whole frame in a `PostProcess` chain: `BloomEffect`, `ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`, or an application's own.
 
 An effect of its own extends this, says whether it works on linear light (`linear`) and what intermediate targets it needs (`intermediates`), draws into them in `drawIntermediates`, and draws its result in `draw`, both through its `ScreenFrame`.
 
@@ -132,14 +132,14 @@ function draw(frame:ScreenFrame):Void
   - `options`: Optional. Defines, includes and a file to watch, as `Shader.compile` accepts them.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the screen triangle's vertex stage provided in the same form; GLSL ES 100 is not accepted. The vertex stage passes `texCoord` (vec2), 0 to 1 across the frame, v down, read by name.
-- `compileShaderStages`: Compiles a vertex and a fragment stage, both the program's, for a pass over a whole frame (`ShaderEffect`, `ScreenFrame.drawPass`).
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the screen triangle's vertex stage provided in the same form; GLSL ES 100 is not accepted. The vertex stage passes `texCoord` (vec2), 0 to 1 across the frame, v down, read by name.
+- `compileShaderStages`: Compiles a vertex and a fragment stage, both the application's, for a pass over a whole frame (`ShaderEffect`, `ScreenFrame.drawPass`).
   - `vertex`: The vertex stage's file, relative to the file holding the call.
   - `fragment`: The fragment stage's file, relative to the file holding the call.
   - `options`: Optional. Defines, includes and a file to watch.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the program builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the program: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage is drawn for the three corners of one triangle covering the frame.
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage is drawn for the three corners of one triangle covering the frame.
 - `enabled`: Gets or sets a value indicating whether the chain draws it: true until set.
 - `linear`: Gets a value indicating whether it works on linear light, before the chain's resolve, rather than on encoded colors after it.
 - `intermediates`: Gets the intermediate targets it draws through before its result, each its size as a fraction of the frame's each way (0.5 half, at least a pixel): empty for an effect of one pass. The chain makes them RGBA16F for a linear effect, RGBA8 otherwise.
@@ -179,7 +179,7 @@ function drawPass(values:ShaderValues, source:Texture2D, ?target:RenderTarget2D)
 
 *class* in [`libs/render/src/helix/render/effects/ShaderEffect.hx`](../src/helix/render/effects/ShaderEffect.hx), `import helix.render.effects.ShaderEffect;`, extends `ScreenEffect`
 
-Represents a screen effect of one pass through a program's own shader, drawn over the whole frame: a fragment stage reading `sourceTexture`, `sourceSize` and `time` (filled by the chain), and its own values.
+Represents a screen effect of one pass through an application's own shader, drawn over the whole frame: a fragment stage reading `sourceTexture`, `sourceSize` and `time` (filled by the chain), and its own values.
 
 ```haxe
 var vignetteShader = ScreenEffect.compileShader("vignette.frag");

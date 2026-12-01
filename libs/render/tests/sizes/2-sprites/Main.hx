@@ -7,7 +7,7 @@ import helix.render.Renderer;
 import helix.render.TextureRegion2D;
 import helix.services.images.Image;
 
-/** A program on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.geometry.Aabb2D", "helix.math.Matrix3", "helix.math.Matrix4", "helix.render.Batch2D", "helix.render.PlaneDrawing2D",
 	"helix.render.TextureRegion2D", "helix.services.images.Image", "helix.services.shaders.ShaderScene", "helix.services.shaders.ShaderUniformValues",
 	"helix.services.shaders.ShaderValues", "helix.services.shaders.ShaderWritten", "helix.services.shaders.compiled")

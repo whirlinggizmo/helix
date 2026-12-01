@@ -11,8 +11,8 @@ import helix.render.Renderer;
 	a red bar drawn and then cleared away (`Renderer.clearTarget`, recorded in order with the batch open), a strip drawn in a viewport
 	of its own, and a disc clipped by a scissor to its left half.
 
-	The window, its events and the loop are the platform's, written out as a program does them until the layer above the services does.
-	Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
+	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -65,7 +65,7 @@ class Main {
 		canvas = renderer.createRenderTarget(160, 160);
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)

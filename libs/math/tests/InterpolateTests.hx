@@ -8,7 +8,7 @@ import helix.math.Interpolate;
 class InterpolateTests {
 	static var checks = 0;
 
-	// A curve held in a static, set as the program starts.
+	// A curve held in a static, set as the application starts.
 	static final held = Ease.outBounce;
 
 	static function check(value:Bool, message:String):Void {
@@ -116,7 +116,7 @@ class InterpolateTests {
 				same = same && c.ease.at(i / 20) == c.curve(i / 20);
 		check(same, "Ease: each of the thirty curves is its function");
 		check(Ease.linear.at(0) == 0 && Ease.linear.at(.3) == .3 && Ease.linear.at(1) == 1, "Ease: linear is a straight line");
-		check(Ease.of(t -> t * t).at(.5) == .25, "Ease: a curve of a function of the program's own");
+		check(Ease.of(t -> t * t).at(.5) == .25, "Ease: a curve of a function of the application's own");
 		check(held.at(.4) == Interpolate.easeOutBounce(.4), "Ease: a curve held in a static");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

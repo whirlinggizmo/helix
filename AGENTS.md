@@ -6,11 +6,11 @@ next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Rules
 
-- **Platform and services are constructed.** A program constructs the adapters and services it uses; nothing in them installs itself,
-  runs a loop, is reached through a static that builds it, or is bundled with everything else. When a design answer for them starts
-  from "the engine does it this way", ask instead what a program using them directly would construct. The layers above (the runner, an
-  engine wearing a known API) may own the loop, and build a feature when its API is first touched where the API they match requires it
-  (DECISIONS 15).
+- **Platform and services are constructed.** An application constructs the adapters and services it uses; nothing in them installs
+  itself, runs a loop, is reached through a static that builds it, or is bundled with everything else. When a design answer for them
+  starts from "the engine does it this way", ask instead what an application using them directly would construct. The layers above (the
+  runner, an engine wearing a known API) may own the loop, and build a feature when its API is first touched where the API they match
+  requires it (DECISIONS 15).
 - **helix-legacy is prior art.** Everything here is helix: the repository, its packages and its libraries (`helix-raylib`). HeliX,
   capital H and X (for Haxe), is the brand, in prose. [helix-legacy](https://github.com/whirlinggizmo/helix-legacy) (`../helix-legacy`),
   the framework that held the name before, and the earlier C frameworks (`../wgrender-c`, `../libwgf`), are read for how they did a

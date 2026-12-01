@@ -41,7 +41,7 @@ Provides sounds by path, played as voices in groups whose volumes and fades appl
 
 A sound is loaded in one of two ways. `load` decodes it whole, for short sounds played often. `stream` plays it as it is read, for music and other long sounds. `createSound` makes one from samples, and `createSampleQueue` a queue that plays samples as they are added. Every group is under `master`.
 
-The program calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap (`IAudio.running`), so a fade started before then may already have ended.
+The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap (`IAudio.running`), so a fade started before then may already have ended.
 
 ```haxe
 var effects = audio.createGroup();
@@ -123,9 +123,9 @@ function dispose():Void
 
 Provides effects on what groups play, such as a low pass on the music while the game is paused, and reads what a group plays, for a level meter or a visualizer.
 
-A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through music's effects and then master's. Each group's effects run in the order they were added. A program constructs it only when it uses effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups' effects.
+A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through music's effects and then master's. Each group's effects run in the order they were added. An application constructs it only when it uses effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups' effects.
 
-The program calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
+The application calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
 
 ```haxe
 var effects = new AudioEffects(audio, new WebAudioEffectsAdapter(output));
@@ -156,7 +156,7 @@ function dispose():Void
   - `frameCount`: How many of the latest frames it keeps, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
   - returns: The analyser.
   - throws `String`: When the frame count isn't a power of two from 32 to 32768.
-- `poll`: Steps the effects' fades and delivers what the analysers kept. The program calls it once a frame.
+- `poll`: Steps the effects' fades and delivers what the analysers kept. The application calls it once a frame.
 - `dispose`: Removes every effect and analyser. Every voice is heard without effects again.
 
 ## Effect
@@ -211,7 +211,7 @@ function fadeTo(volume:Float, seconds:Float, ?done:() -> Void):Void
 
 *class* in [`libs/services/src/helix/services/audio/SampleQueue.hx`](../src/helix/services/audio/SampleQueue.hx), `import helix.services.audio.SampleQueue;`
 
-Represents samples played as they are added (`Audio.createSampleQueue`), for sound a program makes as it goes.
+Represents samples played as they are added (`Audio.createSampleQueue`), for sound an application makes as it goes.
 
 Samples added ahead of what is heard play back to back without a gap. A queue that runs out keeps playing, silent, and goes on when more are added. It has one voice at a time, which plays in a group like any other: its group's volume, mute and fades apply.
 

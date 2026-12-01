@@ -359,7 +359,7 @@ class WindowTests {
 	}
 
 	/** Drops a file named dropped.txt holding `DROPPED` on the window, as the player would: natively SDL's drop events for a file
-		written beside the program, in a page a drop event on the canvas. */
+		written beside the application, in a page a drop event on the canvas. */
 	static function drop():Void {
 		#if js
 		js.Syntax.code("(function(){var t=new DataTransfer();t.items.add(new File([{0}],'dropped.txt'));

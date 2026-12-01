@@ -3,7 +3,7 @@ package helix.raylib.internal;
 import helix.math.Matrix4;
 
 /** Holds rlgl's stereo rendering: each eye's projection and view offset, and the frame's `eyes` while it is on, drawing what is added
-	once for each eye in its half of what is drawn into, as rlgl 5.5's `rlDrawRenderBatch` and raylib's `DrawMesh` do. A program naming
+	once for each eye in its half of what is drawn into, as rlgl 5.5's `rlDrawRenderBatch` and raylib's `DrawMesh` do. An application naming
 	none of rlgl's stereo calls links none of it. */
 @:noCompletion
 class Stereo {

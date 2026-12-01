@@ -101,13 +101,13 @@ interface IGraphics {
 		`getMaxRenderTargetMsaaSampleCount`. */
 	var maxMsaaSampleCount(get, never):Int;
 
-	/** Gets the GPU and driver drawing, as the graphics API reports them, for a program to log or show.
+	/** Gets the GPU and driver drawing, as the graphics API reports them, for an application to log or show.
 
 		A browser may mask them: the adapter asks for the unmasked names (`WEBGL_debug_renderer_info`) where the browser reports them, and
 		otherwise has the browser's own, such as "WebKit WebGL". */
 	var device(get, never):GraphicsDevice;
 
-	/** Gets the bytes the textures alive hold on the GPU, for a program to show: each texture's levels (a cube's six faces), a data
+	/** Gets the bytes the textures alive hold on the GPU, for an application to show: each texture's levels (a cube's six faces), a data
 		texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and a
 		shadow map's layers at 4 bytes a texel. The screen's own aren't counted, nor what the GPU pads.
 
@@ -115,7 +115,7 @@ interface IGraphics {
 		`GraphicsRestored`, and then only those remade. */
 	var textureBytes(get, never):Float;
 
-	/** Gets the bytes the buffers alive hold on the GPU, for a program to show: each static buffer's bytes and each stream buffer's
+	/** Gets the bytes the buffers alive hold on the GPU, for an application to show: each static buffer's bytes and each stream buffer's
 		capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL, each one's and
 		the copies a buffer written more than once a frame keeps). What the GPU pads isn't counted. In a page, a lost context's buffers count
 		until `GraphicsRestored`, and then only those remade. */

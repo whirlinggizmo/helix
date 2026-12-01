@@ -13,8 +13,8 @@ import helix.raylib.modules.RDevice;
 	The example `engines/raylib/examples/extras/device` uses it.
 
 	Each answers on every target. Where a target has no such thing the answer says so (no tilt natively, the whole window as the safe
-	area on a desktop) rather than the call failing to compile. Each `...Async` call answers at a later poll, never during the call. A
-	program that calls none of them links none of them. */
+	area on a desktop) rather than the call failing to compile. Each `...Async` call answers at a later poll, never during the call. An
+	application that calls none of them links none of them. */
 class Device {
 	// ---- Screen orientation ----
 
@@ -46,13 +46,13 @@ class Device {
 	/** The device reports no readings: there is no sensor, or none answered. */
 	public static inline final TILT_STATUS_UNAVAILABLE = 5;
 
-	/** The program isn't served securely, and the system reports no readings. */
+	/** The application isn't served securely, and the system reports no readings. */
 	public static inline final TILT_STATUS_NEEDS_HTTPS = 6;
 
-	/** Returns whether the program is built for a browser page rather than natively. See `GetPlatformOS` for naming the operating
+	/** Returns whether the application is built for a browser page rather than natively. See `GetPlatformOS` for naming the operating
 		system.
 
-		It is known as the program builds, so the code for the other target drops out of the build, as `#if js` does.
+		It is known as the application builds, so the code for the other target drops out of the build, as `#if js` does.
 
 		@return  True in a page. */
 	public static inline function IsPlatformWeb():Bool
@@ -76,8 +76,8 @@ class Device {
 	public static inline function GetWindowSafeArea(?out:Rectangle):Rectangle
 		return RDevice.GetWindowSafeArea(out);
 
-	/** Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the program
-		is built for a page.
+	/** Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the
+		application is built for a page.
 
 		The names are "windows", "macos", "linux", "android", "ios" and "chromeos".
 
@@ -146,7 +146,7 @@ class Device {
 
 	/** Asynchronously asks for the screen to be held one way up, or released. See `GetScreenOrientation` for reading how it is held.
 
-		Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so a program
+		Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so an application
 		asks once `IsWindowFullscreen()` is true.
 
 		Where the lock is refused, a game shows "turn your device" when the shape is wrong (`GetScreenWidth() < GetScreenHeight()`).
@@ -159,7 +159,7 @@ class Device {
 	public static inline function SetScreenOrientationAsync(orientation:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RDevice.SetScreenOrientationAsync(orientation, done, failed);
 
-	/** Returns how the screen is held for the program, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
+	/** Returns how the screen is held for the application, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
 
 		The screen is let go as the window leaves fullscreen.
 

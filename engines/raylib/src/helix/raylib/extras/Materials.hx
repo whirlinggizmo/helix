@@ -11,7 +11,7 @@ import helix.raylib.modules.RMaterials;
 	`DrawModel`'s, `DrawMesh`'s and `DrawMeshInstanced`'s, through helix-raylib's default shader and the Lighting extra's lit shaders.
 	Imported apart: `import helix.raylib.extras.Materials.*;`.
 
-	A program's own shader reads them as the uniforms `vec3 emissiveColor` (the color times the intensity), `vec3 modelEmissiveColor`
+	An application's own shader reads them as the uniforms `vec3 emissiveColor` (the color times the intensity), `vec3 modelEmissiveColor`
 	(`SetModelEmissive`'s, 0 for a mesh drawn alone) and `float alphaCutoff`, which `<helix/raylib/shaders/lights.glsl>` and
 	`<helix/raylib/shaders/pbr.glsl>` declare.
 
@@ -85,7 +85,7 @@ class Materials {
 	/** Sets whether shadows fall on a material: when not, it is lit as if nothing stood between it and each light, as water, a
 		hologram or a decal often is. Shadows fall on every material until set.
 
-		A program's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
+		An application's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
 
 		@param material  The material.
 		@param shadowed  Whether shadows fall on it. */

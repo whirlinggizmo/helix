@@ -2,7 +2,7 @@
 import helix.box2d.*;
 import helix.box2d.Box2D.*;
 
-/** A program on helix-box2d alone, constructing only what it uses. */
+/** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2ContactBeginTouchEvent", "helix.box2d.B2ContactEndTouchEvent", "helix.box2d.B2ContactEvents", "helix.box2d.B2ContactHitEvent",
 	"helix.box2d.B2ContactId", "helix.box2d.B2SensorBeginTouchEvent", "helix.box2d.B2SensorEndTouchEvent", "helix.box2d.B2SensorEvents")
 class Main {

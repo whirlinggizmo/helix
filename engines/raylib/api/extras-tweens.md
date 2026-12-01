@@ -54,7 +54,7 @@ function appendDelay(seconds:Float):ColorTween
 
 *typedef* in [`engines/raylib/src/helix/raylib/extras/tweens/Ease.hx`](../src/helix/raylib/extras/tweens/Ease.hx), `import helix.raylib.extras.tweens.Ease;`
 
-Represents an easing curve, the shape a tween moves by: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, `Ease.linear`, or a function of the program's own through `Ease.of`. It is helix-math's `Ease`.
+Represents an easing curve, the shape a tween moves by: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, `Ease.linear`, or a function of the application's own through `Ease.of`. It is helix-math's `Ease`.
 
 An alias of [`Ease`](../../../libs/math/api/types.md#ease).
 
@@ -62,9 +62,9 @@ An alias of [`Ease`](../../../libs/math/api/types.md#ease).
 
 *typedef* in [`engines/raylib/src/helix/raylib/extras/tweens/EasedTween.hx`](../src/helix/raylib/extras/tweens/EasedTween.hx), `import helix.raylib.extras.tweens.EasedTween;`
 
-Represents a play along an easing curve, from 0 to 1, for a value the program mixes itself by `amount`. It is helix-tweens' `EasedTween`.
+Represents a play along an easing curve, from 0 to 1, for a value the application mixes itself by `amount`. It is helix-tweens' `EasedTween`.
 
-The easing curves are `Ease`'s: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, or a function of the program's own through `Ease.of`.
+The easing curves are `Ease`'s: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, or a function of the application's own through `Ease.of`.
 
 An alias of [`EasedTween`](../../../libs/tweens/api/types.md#easedtween).
 

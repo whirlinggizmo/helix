@@ -8,8 +8,8 @@ import helix.platform.IFileSystem;
 /** Represents the copies a server's files are kept as in a file system, each with its record, which `RevalidateCache`, `TrustCache` and
 	`ManifestCache` keep their copies in.
 
-	A program constructs one over a cache's file system to list or empty every server's copies without a server source, as a settings
-	screen showing the cache does. Several caches can keep their copies in one file system, and emptying one empties them all.
+	An application constructs one over a cache's file system to list or empty every server's copies without a server source, as a
+	settings screen showing the cache does. Several caches can keep their copies in one file system, and emptying one empties them all.
 
 	A server's copies are under a directory of its own: the bytes at `files/<path>`, the record at `records/<path>`, and the server's URL
 	in `url`. The pair is kept in an order that never leaves a record beside bytes it doesn't describe: a replacement deletes the old

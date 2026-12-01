@@ -9,7 +9,7 @@ import haxe.macro.Expr;
 import helix.raylib.modules.RDebug;
 #end
 
-/** Provides drawing for looking at what a program does: a model's skeleton as posed, its posed bounds, and the frame's cost.
+/** Provides drawing for looking at what an application does: a model's skeleton as posed, its posed bounds, and the frame's cost.
 	helix-raylib's own. raylib's DrawModelWires, DrawBoundingBox, DrawGrid and DrawFPS draw the rest.
 	Imported apart: `import helix.raylib.extras.Debug.*;`.
 	The example `engines/raylib/examples/extras/debug` uses it. */
@@ -106,7 +106,7 @@ class Debug {
 		return RDebug.MeasureFrameStats(style, out);
 
 	/** Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over.
-		See `StartFrameStatsRecording` for recording the frames of the program's choosing.
+		See `StartFrameStatsRecording` for recording the frames of the application's choosing.
 
 		A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
 
@@ -132,7 +132,7 @@ class Debug {
 	/** Stops recording the frames' stats and returns the stats of the frames recorded since `StartFrameStatsRecording`: those whose
 		EndDrawing returned before this call.
 
-		The GPU's and the program's memory are as they are at this call.
+		The GPU's and the application's memory are as they are at this call.
 
 		@return  The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is
 			recorded. */

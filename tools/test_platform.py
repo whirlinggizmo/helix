@@ -10,7 +10,7 @@ tolerance per channel); the graphics and audio tests check their own results, an
 
 BROWSER is a Chromium to run (Edge on Windows), or "" for Playwright's own. The names are examples', "graphics", "audio", "window" and "http"; they default
 to all of them. --native or --page runs that kind alone (both by default). --headed runs them on this machine's own display, the native
-programs' windows and the browser's, instead of a private display and headless Chromium, for a machine kept for checks (Windows over
+applications' windows and the browser's, instead of a private display and headless Chromium, for a machine kept for checks (Windows over
 tools/test_windows.py --headed): never on a display someone is using. --headless, the default, says so."""
 import json
 import os
@@ -32,7 +32,7 @@ FRAMES = 60
 # as Windows over tools/test_windows.py --headed. A real display paces its frames, so a native run lasts at most PACED_FRAMES.
 HEADED = False
 
-# The kinds of program run (--native, --page): both by default.
+# The kinds of application run (--native, --page): both by default.
 NATIVE = True
 PAGE = True
 PACED_FRAMES = 600
@@ -98,13 +98,13 @@ def build(directory, hxml, env):
 
 def run(name, directory, main, browser, native_run, page_run, native_frames=FRAMES, native_extra=None, query='', expected_errors=(), site=None,
         native_args=None, page_quits=True):
-    """Builds and runs one program both ways, in directory with its main class main, the page in browser: native_run(label, completed) and
+    """Builds and runs one application both ways, in directory with its main class main, the page in browser: native_run(label, completed) and
     page_run(printed, screenshot) say what's wrong with each run, as a list of problems. native_frames is how many frames a native run
     lasts, which a private display doesn't pace; native_extra what a native run's environment adds; native_args(label) the arguments a
     native run adds; query what the page's query adds
     (tools/capture_page.cjs reads safeArea from it); expected_errors the console errors the page is meant to cause (each named by a part of it);
     site the URL the page is opened at, or None to have tools/capture_page.cjs serve its web directory; page_quits whether the page is
-    given quit_after_frame, which a program clearing its canvas as it quits (helix-raylib's CloseWindow) isn't, as the screenshot is
+    given quit_after_frame, which an application clearing its canvas as it quits (helix-raylib's CloseWindow) isn't, as the screenshot is
     taken after a second of frames. The problems found."""
     import pins
     from native_build import env as native_env
@@ -127,9 +127,9 @@ def run(name, directory, main, browser, native_run, page_run, native_frames=FRAM
                 continue
             build(directory, hxml, env)
             place_runtimes(directory / output, found)
-            program = directory / output / (main + '.exe' if sys.platform == 'win32' else main)
+            application = directory / output / (main + '.exe' if sys.platform == 'win32' else main)
             with (nullcontext(dict(os.environ)) if HEADED else private_display()) as display:
-                ran = subprocess.run([str(program), f'--quit_after_frame={frames}'] + (native_args(label) if native_args else []), cwd=directory, env=dict(display, **(native_extra or {}), SDL_AUDIO_DRIVER='dummy'), capture_output=True, text=True, encoding='utf-8', timeout=300)
+                ran = subprocess.run([str(application), f'--quit_after_frame={frames}'] + (native_args(label) if native_args else []), cwd=directory, env=dict(display, **(native_extra or {}), SDL_AUDIO_DRIVER='dummy'), capture_output=True, text=True, encoding='utf-8', timeout=300)
             problems += [f'native {label}: {p}' for p in native_run(label, ran)]
     else:
         print(f'{name}: native runs skipped here (a private display needs Linux; --headed runs them on this machine\'s own)', flush=True)
@@ -173,7 +173,7 @@ def example(name, browser):
 
 
 def tests(name, directory, main, page, browser, adapters=True, native_extra=None, query='', expected_errors=(), site=None):
-    """Builds and runs a test program both ways (one that ends with {passed, checks, failures}), the page's run on page, natively on
+    """Builds and runs a test application both ways (one that ends with {passed, checks, failures}), the page's run on page, natively on
     each graphics adapter it builds for (adapters) or none, native_extra, query, expected_errors and site as run's; the problems found."""
 
     def outcome(where, result):

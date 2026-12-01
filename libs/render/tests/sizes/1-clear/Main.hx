@@ -4,7 +4,7 @@ import helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.render.Renderer;
 
-/** A program on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.math.Color", "helix.platform", "helix.platform.adapters.events.dom", "helix.platform.adapters.graphics.webgl2",
 	"helix.platform.adapters.window.dom", "helix.platform.adapters.shared", "helix.platform.adapters.shared.dom", "helix.render.RenderCommand",
 	"helix.render.RenderDraw", "helix.render.RenderPass", "helix.render.RenderPipeline", "helix.render.RenderStream", "helix.render.RenderTarget2D",

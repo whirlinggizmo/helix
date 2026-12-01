@@ -6,8 +6,8 @@ package helix.platform;
 	Each `poll` delivers what happened as `Event` records, in the order the OS reported them. Without a device, that is the window being
 	resized, focused, shown, hidden or closed, its graphics lost, and `Unlocked`. A device's adapter, constructed over the events adapter,
 	adds its own events to the same records: `IKeyboard` keys and text, `IMouse` the mouse, `ITouch` fingers, `IGamepads` gamepads and
-	`ITilt` the tilt. A device that isn't constructed isn't listened to. Nothing is delivered between polls, and nothing calls the program.
-	The program walks `events` itself.
+	`ITilt` the tilt. A device that isn't constructed isn't listened to. Nothing is delivered between polls, and nothing calls the application.
+	The application walks `events` itself.
 
 	```haxe
 	events.poll();
@@ -40,6 +40,6 @@ interface IEvents extends IPollable {
 		without a keyboard, mouse or touch adapter, follows the same rule natively, and stays true once set. */
 	var unlocked(get, never):Bool;
 
-	/** Stops listening to the window and the first press. A program disposes of the devices built over it before it. */
+	/** Stops listening to the window and the first press. An application disposes of the devices built over it before it. */
 	function dispose():Void;
 }

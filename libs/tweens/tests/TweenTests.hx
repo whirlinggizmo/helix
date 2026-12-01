@@ -362,7 +362,7 @@ class TweenTests {
 		check(eased.amount > 1, "a curve that overshoots passes 1 on the way");
 		eased.ease = Ease.of(t -> t * t);
 		eased.update(.25);
-		check(eased.amount == .5625, "a function of the program's own is a curve, and can be set");
+		check(eased.amount == .5625, "a function of the application's own is a curve, and can be set");
 
 		// Vectors, written in place.
 		var position = new Vector3(1, 2, 3), open = new Vector3(5, 2, -1);

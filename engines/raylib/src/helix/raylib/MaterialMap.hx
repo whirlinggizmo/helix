@@ -2,7 +2,7 @@ package helix.raylib;
 
 /** Represents raylib's `MaterialMap`: one of a material's maps (`MATERIAL_MAP_*`), a texture with a color and a value.
 
-	Holds a reference to its texture, so a texture the program unloads lives until the map's reference is released. */
+	Holds a reference to its texture, so a texture the application unloads lives until the map's reference is released. */
 @:structInit
 class MaterialMap {
 	/** Gets or sets the texture, id 0 for none, which draws as white.

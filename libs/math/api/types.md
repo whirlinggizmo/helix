@@ -255,7 +255,7 @@ static function transform(grid:Array<Float>, width:Int, height:Int):Void
 
 *abstract* in [`libs/math/src/helix/math/Ease.hx`](../src/helix/math/Ease.hx), `import helix.math.Ease;`
 
-Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one (`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of a program's own function.
+Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one (`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of an application's own function.
 
 ```haxe
 var ease = Ease.outBack;
@@ -330,7 +330,7 @@ function at(t:Float):Float
 - `inBounce`: Gets the curve slow at the start, bouncing to rest: `Interpolate.easeInBounce`.
 - `outBounce`: Gets the curve slow at the end, bouncing to rest: `Interpolate.easeOutBounce`.
 - `inOutBounce`: Gets the curve slow at both ends, bouncing to rest: `Interpolate.easeInOutBounce`.
-- `of`: Returns a curve of a program's own function.
+- `of`: Returns a curve of an application's own function.
   - `curve`: The function: it accepts a fraction from 0 to 1 and returns the eased fraction, 0 at 0 and 1 at 1.
   - returns: The curve.
 
@@ -1347,7 +1347,7 @@ function toMatrix(?out:Matrix4):Matrix4
 
 Represents a seeded random number generator that produces the same sequence on every target.
 
-It is xoshiro128**, its state made from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such as a recorded run or a lockstep game, draws from one. A program keeps one generator per stream (play, and a title screen's decoration), so that drawing from one doesn't change another's sequence.
+It is xoshiro128**, its state made from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such as a recorded run or a lockstep game, draws from one. An application keeps one generator per stream (play, and a title screen's decoration), so that drawing from one doesn't change another's sequence.
 
 ```haxe
 var random = new Random(42);

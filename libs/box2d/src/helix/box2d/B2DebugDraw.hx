@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The functions and options `b2World_Draw` uses to draw a world. The program sets the functions it wants and Box2D calls them with world coordinates, so a program shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so a program may set only some of them. */
+/** The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it wants and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so an application may set only some of them. */
 class B2DebugDraw {
 	/** Draws the outline of a closed polygon. Box2D calls it when drawing weld joints, once for the box of each joint frame. `transform` is the joint frame in the world, `vertices` are in that frame in counter-clockwise order from index 0 up to `vertexCount`, and `color` is the color to draw with. `context` is the debug draw object's `context`. */
 	public var DrawPolygonFcn:(transform:B2WorldTransform, vertices:Array<B2Vec2>, vertexCount:Int, color:B2HexColor, context:Dynamic) -> Void;
@@ -21,7 +21,7 @@ class B2DebugDraw {
 	/** Draws a line segment. Box2D calls it for segment and chain segment shapes when `drawShapes` is true, and for joints, chain normals, the movement of the center of mass and force arrows when their options are on. `p1` and `p2` are the end points in the world, and `color` is the color to draw with. `context` is the debug draw object's `context`. */
 	public var DrawLineFcn:(p1:B2Pos, p2:B2Pos, color:B2HexColor, context:Dynamic) -> Void;
 
-	/** Draws the axes of a transform, with a length of the program's choosing. Box2D calls it for the center of mass of each dynamic body when `drawMass` is true. `transform` is the center of mass and rotation in the world. `context` is the debug draw object's `context`. */
+	/** Draws the axes of a transform, with a length of the application's choosing. Box2D calls it for the center of mass of each dynamic body when `drawMass` is true. `transform` is the center of mass and rotation in the world. `context` is the debug draw object's `context`. */
 	public var DrawTransformFcn:(transform:B2WorldTransform, context:Dynamic) -> Void;
 
 	/** Draws a point. Box2D calls it for the ends of chain segments, joint anchors and contact points when their options are on. `p` is the point in the world, `size` is its size, and `color` is the color to draw with. `context` is the debug draw object's `context`. */
@@ -87,7 +87,7 @@ class B2DebugDraw {
 	/** Whether simulation islands are drawn as bounding boxes. Defaults to false. */
 	public var drawIslands:Bool;
 
-	/** Any Haxe value the program keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null. */
+	/** Any Haxe value the application keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null. */
 	public var context:Dynamic;
 
 	/** Creates one holding Box2D's defaults, as `b2DefaultDebugDraw()` returns. The structs it holds are made with it. */

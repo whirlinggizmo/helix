@@ -10,7 +10,7 @@ Provides a build-time macro that writes the manifests `Assets` reads.
 
 Each directory of a tree gets a manifest listing the hash of each file in it and of each subdirectory's own manifest. An unchanged directory is then known from its parent's manifest alone.
 
-Call `write` once in the program, over the directory its files ship in and its server serves. It runs while the program builds. A manifest is rewritten only when what it lists changed. A file is hashed again only when its size or modification time changed since the last run. Those are kept in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden files, and names `IFileSystem` refuses, are skipped.
+Call `write` once in the application, over the directory its files ship in and its server serves. It runs while the application builds. A manifest is rewritten only when what it lists changed. A file is hashed again only when its size or modification time changed since the last run. Those are kept in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden files, and names `IFileSystem` refuses, are skipped.
 
 ```haxe
 AssetManifests.write("assets");
@@ -20,7 +20,7 @@ AssetManifests.write("assets");
 static macro function write(directory:String, name:String = "manifest.json"):Void
 ```
 
-- `write`: Writes the manifests of a directory and every directory under it, while the program builds.
+- `write`: Writes the manifests of a directory and every directory under it, while the application builds.
   - `directory`: The tree's root, relative to where the build runs.
   - `name`: Optional. Each manifest's file name, which matches `ManifestCacheOptions.manifestName`. Defaults to "manifest.json".
 
@@ -37,7 +37,7 @@ static macro function compile(file:String, blockName:String, ?uniforms:Array<Str
 static macro function compileText(text:String, blockName:String, ?uniforms:Array<String>):ShaderBlockValues
 ```
 
-- `compile`: Makes values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the program builds, so no shader that shares it is needed to make it (a renderer's camera before any material is loaded).
+- `compile`: Makes values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the application builds, so no shader that shares it is needed to make it (a renderer's camera before any material is loaded).
   - `file`: The GLSL file declaring the block (a named `uniform` block, or the loose uniforms `uniforms` names), relative to the file holding the call.
   - `blockName`: The block's name.
   - `uniforms`: Optional. Loose uniforms in the file gathered into the block, as `ShaderSharedBlock.uniforms`.
@@ -46,7 +46,7 @@ static macro function compileText(text:String, blockName:String, ?uniforms:Array
   ```haxe
   var camera = ShaderBlockCompiler.compile("camera.glsl", "Camera");
   ```
-- `compileText`: Makes values for a shared block from its declaration as GLSL text known while the program builds, as `Shader.compileText` accepts text (a literal, or a class's string constant), so a library keeping its GLSL in constants needs no file.
+- `compileText`: Makes values for a shared block from its declaration as GLSL text known while the application builds, as `Shader.compileText` accepts text (a literal, or a class's string constant), so a library keeping its GLSL in constants needs no file.
   - `text`: The GLSL declaring the block.
   - `blockName`: The block's name.
   - `uniforms`: Optional. Loose uniforms in the text gathered into the block.
@@ -68,7 +68,7 @@ Provides the build macros that make typed values classes, as sokol-shdc's genera
 
 Every generated member starts with `set` or `share`, and nothing of the values classes does but `shareBlock`, `shareTexture` and their `unshare` forms (their handle methods are `write`), so any uniform's name works (`color`, `matrix`, `texture`); a texture named `block` or `texture` (`shareBlock`, `shareTexture`) fails the build, as do two uniforms whose members would share a name. A uniform of a shared block (`ShaderOptions.shared`) gets no member on a shader's or a material's class: it is written once on the block's own class (`buildBlock`).
 
-**Statics.** A class gains its compiled `SHADER` or `VARIANTS` and a `ShaderFeatures` constant for each feature, named for it (`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled program, a constant as a literal is; nothing a program writes is static. Defaults are values the program makes and passes (`base`), so two renderers have their own.
+**Statics.** A class gains its compiled `SHADER` or `VARIANTS` and a `ShaderFeatures` constant for each feature, named for it (`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled application, a constant as a literal is; nothing an application writes is static. Defaults are values the application makes and passes (`base`), so two renderers have their own.
 
 **Binding.** A class is bound to any shader of its program, the compiled-in one by default, or one replaced in place or loaded from the same files (checked at construction: the shader declares what the class was generated for, with the same types), and follows a replacement as `ShaderValues` does. The same files and options compile once a build, so every class over them shares one `SHADER` or `VARIANTS`.
 

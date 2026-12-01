@@ -19,7 +19,7 @@ import helix.raylib.modules.RGuiControls.*;
 
 	`Raygui` forwards to each function here (`tools/gen_raylib.py`).
 
-	A program that calls no raygui function links none of this state. */
+	An application that calls no raygui function links none of this state. */
 @:noCompletion
 @:allow(helix.raylib)
 class RGui {
@@ -300,7 +300,7 @@ class RGui {
 			guiIconScale = scale;
 	}
 
-	/** Returns the icons' bits, which a program may change.
+	/** Returns the icons' bits, which an application may change.
 
 		The bits are laid out as:
 
@@ -406,8 +406,8 @@ class RGui {
 	}
 
 	// Draws a part of a control from its skin, returning whether it drew: false, drawing nothing, until helix.raylib.extras.GuiSkins
-	// replaces it at the first skin, fill mode or fill edge set, so a program setting none links none of the skins. A fill (part 1) up to
-	// its value receives its whole track and its color, drawn in its fill mode with its fill edge.
+	// replaces it at the first skin, fill mode or fill edge set, so an application setting none links none of the skins. A fill (part 1) up
+	// to its value receives its whole track and its color, drawn in its fill mode with its fill edge.
 	static dynamic function drawSkin(control:Int, part:Int, state:Int, rec:Rectangle, whole:Null<Rectangle>, color:Color):Bool
 		return false;
 

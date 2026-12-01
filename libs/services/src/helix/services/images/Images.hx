@@ -8,8 +8,8 @@ import helix.services.assets.Assets;
 
 /** Provides images by path: each file found through the assets, decoded off the main thread where the platform can, into pixels.
 
-	Images draws nothing and holds nothing on the GPU: what a program draws with is its own (`IGraphics.createTexture` accepts an image's
-	pixels as they are). The program polls it once a frame, as it does the decoder.
+	Images draws nothing and holds nothing on the GPU: what an application draws with is its own (`IGraphics.createTexture` accepts an
+	image's pixels as they are). The application polls it once a frame, as it does the decoder.
 
 	```haxe
 	var images = new Images(decoder, assets);
@@ -62,7 +62,7 @@ class Images implements IPollable {
 	}
 
 	/** Decodes an image file for the GPU (`IImageDecoder.decodeForGpu`): in a page the browser's decoded image, uploaded as it is by
-		`IGraphics.createTextureFromImage`, so the program never holds its pixels; natively the pixels.
+		`IGraphics.createTextureFromImage`, so the application never holds its pixels; natively the pixels.
 
 		One of `decoded` or `failed` is called once, at a later `poll`, never during this call.
 		@param encoded  The image file's bytes.

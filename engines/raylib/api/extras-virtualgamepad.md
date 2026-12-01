@@ -14,7 +14,7 @@ A physical gamepad plugged into the virtual gamepad's slot replaces the virtual 
 
 A free finger is a finger that is not currently captured. A stick captures a finger landing in its touch zone, and the buttons a finger landing on one of them. A finger landing within the blocked bounds (`VirtualGamepadOptions.blockedBounds`) stays a free finger. A free finger counts as the mouse, and as a touch point, as every finger does without a virtual gamepad. A captured finger is neither: the touch functions list the free fingers.
 
-The virtual gamepad is drawn at `EndDrawing`, over everything the frame drew. On a device with touch or with touch emulation, its buttons and fixed sticks are drawn from the moment it's enabled, and every other stick while it has captured a finger. A program drawing its own controls sets their `visible` to false and draws from `IsVirtualGamepadVisible`, `IsVirtualStickHeld`, `GetVirtualStickBase` and `GetVirtualStickKnob`. The virtual gamepad is hidden while a physical gamepad is in its slot.
+The virtual gamepad is drawn at `EndDrawing`, over everything the frame drew. On a device with touch or with touch emulation, its buttons and fixed sticks are drawn from the moment it's enabled, and every other stick while it has captured a finger. An application drawing its own controls sets their `visible` to false and draws from `IsVirtualGamepadVisible`, `IsVirtualStickHeld`, `GetVirtualStickBase` and `GetVirtualStickKnob`. The virtual gamepad is hidden while a physical gamepad is in its slot.
 
 ```haxe
 InitWindow(800, 450, "twin stick");
@@ -67,7 +67,7 @@ static function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector
 - `IsGamepadVirtual`: Returns whether the gamepad in a slot is a virtual one (`EnableVirtualGamepad`).
   - `gamepad`: The slot, 0 to 3.
   - returns: True while a virtual gamepad is plugged in there. False for a physical one or an empty slot.
-- `IsVirtualGamepadVisible`: Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation (`EnableTouchEmulation`), with no physical gamepad in its slot. A program drawing its own sticks (`visible: false`) draws them while this is true.
+- `IsVirtualGamepadVisible`: Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation (`EnableTouchEmulation`), with no physical gamepad in its slot. An application drawing its own sticks (`visible: false`) draws them while this is true.
   - `gamepad`: The slot, 0 to 3.
   - returns: True while drawn.
 - `IsVirtualStickHeld`: Returns whether a finger holds a stick of the virtual gamepad in a slot.

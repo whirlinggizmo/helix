@@ -1,7 +1,7 @@
 package helix.raylib.internal;
 
 /** Holds the pose `UpdateModelAnimation` left a mesh in (`Skinning`), made by the first call that poses the mesh. A structure, not a
-	class, so `Mesh.pose`, which every program drawing a mesh links, links no class of it. */
+	class, so `Mesh.pose`, which every application drawing a mesh links, links no class of it. */
 @:noCompletion
 typedef MeshPose = {
 	/** The bone matrices, 16 floats a bone, column by column: one array shared by the meshes one call posed, as a model's meshes are

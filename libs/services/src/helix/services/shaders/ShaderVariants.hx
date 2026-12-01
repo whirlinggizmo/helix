@@ -2,7 +2,7 @@ package helix.services.shaders;
 
 import haxe.macro.Expr;
 
-/** Represents one shader compiled once for each combination of features while the program builds, and found by its features.
+/** Represents one shader compiled once for each combination of features while the application builds, and found by its features.
 
 	A feature is a define a variant has on or off (`USE_MAP`, `SKINNED`): a name alone, defined as 1 when on. A value that differs
 	between variants is a feature's business in the GLSL (`#ifdef MANY_LIGHTS`), so no two spellings of one feature exist. A feature's
@@ -12,7 +12,7 @@ import haxe.macro.Expr;
 	A shared block (`ShaderOptions.shared`) is laid out alike in every variant that declares it, which the build checks, refusing a
 	feature that changes it: one `ShaderBlockValues` serves every variant.
 
-	Each variant is a shader of its own, carried whole in the program, its size the size of its dialects: every combination of n
+	Each variant is a shader of its own, carried whole in the application, its size the size of its dialects: every combination of n
 	features is 2^n of them, compiled when `ShaderVariantOptions.combinations` is omitted, at most 8 features. A library keeps them few
 	by compiling only the combinations it draws with, and by making what doesn't change a stage's inputs a uniform.
 
@@ -81,8 +81,8 @@ class ShaderVariants implements IShaderHandles {
 		return samplerList;
 	}
 
-	/** Compiles a vertex and a fragment stage once for each combination of features while the program builds, and returns the variants
-		as a value in the program.
+	/** Compiles a vertex and a fragment stage once for each combination of features while the application builds, and returns the
+		variants as a value in the application.
 
 		Each variant compiles as `Shader.compile` does, with its features defined and the options' defines.
 		@param vertex  The vertex stage's file, relative to the file holding the call.
@@ -98,7 +98,8 @@ class ShaderVariants implements IShaderHandles {
 		return ShaderMacros.variantsFrom(ShaderMacros.file(vertex, pos), ShaderMacros.file(fragment, pos), features, options, pos);
 	}
 
-	/** Compiles stages from GLSL text known while the program builds once for each combination of features, and returns the variants.
+	/** Compiles stages from GLSL text known while the application builds once for each combination of features, and returns the
+		variants.
 
 		Each stage's text is as `Shader.compileText` accepts it.
 		@param vertex  The vertex stage's GLSL.
@@ -118,7 +119,7 @@ class ShaderVariants implements IShaderHandles {
 
 	#if macro
 	/** Returns the expression of variants compiled from two stages' text, for a library's macro (a material system choosing its
-		combinations from what the program's code sets and a list in its build).
+		combinations from what the application's code sets and a list in its build).
 
 		@param vertex  The vertex stage: a name for messages and its GLSL.
 		@param fragment  The fragment stage: a name for messages and its GLSL.

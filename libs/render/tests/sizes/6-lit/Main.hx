@@ -25,7 +25,7 @@ import helix.services.fonts.Fonts;
 import helix.services.images.Image;
 import helix.services.images.Images;
 
-/** A program on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.render.BatchLighting", "helix.render.DirectionalLight3D", "helix.render.Environment3D", "helix.render.EnvironmentMap3D", "helix.render.Light3D",
 	"helix.render.LitFill")
 class Main {

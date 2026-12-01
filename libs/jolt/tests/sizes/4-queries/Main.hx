@@ -2,7 +2,7 @@
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** A program on helix-jolt alone, constructing only what it uses. */
+/** An application on helix-jolt alone, constructing only what it uses. */
 @:adds("helix.jolt.BodyFilter", "helix.jolt.BroadPhaseLayerFilter", "helix.jolt.CastRayClosestHitCollisionCollector", "helix.jolt.CastRayCollector",
 	"helix.jolt.CollideShapeAllHitCollisionCollector", "helix.jolt.CollideShapeCollector", "helix.jolt.CollideShapeResult", "helix.jolt.CollideShapeSettings",
 	"helix.jolt.IgnoreMultipleBodiesFilter", "helix.jolt.ObjectLayerFilter", "helix.jolt.RRayCast", "helix.jolt.RayCastResult", "helix.jolt.RayCastSettings",

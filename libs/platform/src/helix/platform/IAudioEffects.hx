@@ -6,11 +6,11 @@ import haxe.io.Bytes;
 
 	Voices play into chains, and each chain plays into another chain or into the mix, which is a chain too (`mix`), so chains form a
 	tree as an engine's buses do. Each chain runs its effects and analysers in the order they were added (`AudioEffect`), then plays into
-	the chain above it. A voice plays into the mix until it is sent to another chain (`send`). A program that never constructs
+	the chain above it. A voice plays into the mix until it is sent to another chain (`send`). An application that never constructs
 	an `IAudioEffects` carries none of its code: every voice plays straight to the output.
 
 	Chain and effect ids are the adapter's. The effects run where the platform mixes, on its audio thread natively and in the page's audio
-	graph in a browser, so nothing here runs a program's code on the audio thread. */
+	graph in a browser, so nothing here runs an application's code on the audio thread. */
 interface IAudioEffects extends IPollable {
 	/** Gets the chain everything plays through last, on its way to the output. It can't be disposed. */
 	var mix(get, never):Int;
@@ -98,7 +98,7 @@ interface IAudioEffects extends IPollable {
 		@return  The bands written: 0 for an unknown analyser. */
 	function getSpectrum(effect:Int, into:Bytes):Int;
 
-	/** Delivers what the audio thread kept since the last poll. The program calls it once a frame. */
+	/** Delivers what the audio thread kept since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
 	/** Removes every effect and chain, and sends every voice straight to the output again. */

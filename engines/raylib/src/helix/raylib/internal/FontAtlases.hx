@@ -6,8 +6,8 @@ import helix.raylib.modules.RTextures.*;
 
 /** Keeps the image each font's texture is made from, for `ExportFontAsCode`, which reads its atlas through it.
 
-	A program naming `ExportFontAsCode` links this class, and its start sets `RText.keepingAtlas`, so every font from the first on keeps its
-	image; a program not naming it keeps none, as raylib keeps no font's pixels on the CPU. */
+	An application naming `ExportFontAsCode` links this class, and its start sets `RText.keepingAtlas`, so every font from the first on
+	keeps its image; an application not naming it keeps none, as raylib keeps no font's pixels on the CPU. */
 @:noCompletion
 @:allow(helix.raylib)
 class FontAtlases {

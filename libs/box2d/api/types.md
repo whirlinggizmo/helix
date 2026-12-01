@@ -61,7 +61,7 @@ var enableContactRecycling:Bool
 - `sleepThreshold`: The speed below which the body may fall asleep, in meters per second. Defaults to 0.05 meters per second.
 - `safetyFactor`: How far the body may move in one step, as a fraction of the distance that risks tunneling, before it gets continuous collision. Non-dimensional, recommended 0.01 to 0.5. Defaults to 0.5, for high performance with low tunneling risk.
 - `name`: An optional name for debugging, up to `B2_NAME_LENGTH` characters. Defaults to null.
-- `userData`: Any Haxe value the program keeps with the body, returned as set. Defaults to null.
+- `userData`: Any Haxe value the application keeps with the body, returned as set. Defaults to null.
 - `motionLocks`: The movement the body is locked out of. A locked direction may be solved more softly. Defaults to nothing locked.
 - `enableSleep`: Whether the body may fall asleep. Set it to false for a body that must never sleep. Defaults to true.
 - `isAwake`: Whether the body starts awake. Defaults to true.
@@ -90,7 +90,7 @@ var moveCount:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyId.hx`](../src/helix/box2d/B2BodyId.hx), `import helix.box2d.B2BodyId;`
 
-References a body. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a body. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -100,15 +100,15 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the object plus one. Opaque to a program.
-- `world0`: Box2D's index of the world the object belongs to. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the object plus one. Opaque to an application.
+- `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2BodyMoveEvent
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyMoveEvent.hx`](../src/helix/box2d/B2BodyMoveEvent.hx), `import helix.box2d.B2BodyMoveEvent;`
 
-Reports a body that moved in the simulation, with its new transform. It is not reported for a body the program moved. It is an efficient way to update the program's own objects, as only the bodies that moved are listed. With sleeping disabled, every dynamic and kinematic body is reported each step.
+Reports a body that moved in the simulation, with its new transform. It is not reported for a body the application moved. It is an efficient way to update the application's own objects, as only the bodies that moved are listed. With sleeping disabled, every dynamic and kinematic body is reported each step.
 
 ```haxe
 function new()
@@ -212,7 +212,7 @@ A callback for ray and shape casts. Box2D calls it for each shape the cast finds
 - `point`: The point where the cast first meets the shape, in world coordinates.
 - `normal`: The unit normal of the shape at that point. Zero for a shape cast that starts overlapping.
 - `fraction`: How far along the cast the hit is, from 0 to 1. Zero for a shape cast that starts overlapping.
-- `context`: The value the program provided to the cast call, returned as it was.
+- `context`: The value the application provided to the cast call, returned as it was.
 - returns: -1 to ignore the shape, 0 to stop, the fraction to clip the ray, or 1 to continue.
 
 An alias of `(shapeId:B2ShapeId, point:B2Pos, normal:B2Vec2, fraction:Float, context:Dynamic) -> Float`.
@@ -238,7 +238,7 @@ var enableSensorEvents:Bool
 ```
 
 - `new`: Creates one holding Box2D's defaults, as `b2DefaultChainDef()` returns. The structs it holds are made with it.
-- `userData`: Any Haxe value the program keeps with the chain, returned as set. Defaults to null.
+- `userData`: Any Haxe value the application keeps with the chain, returned as set. Defaults to null.
 - `points`: The chain's points, read from index 0 up to `pointCount`. Each consecutive pair is a segment, and for a loop the last and first point are a segment too. Box2D copies them. Defaults to none.
 - `pointCount`: The number of points to use. At least 2 for an open chain and at least 3 for a loop. Defaults to 0.
 - `ghost1`: The leading ghost point of an open chain. Its distance from the first point must exceed `B2_LINEAR_SLOP`. Ignored for a loop. Defaults to a point at infinity, which is not valid until it's set.
@@ -253,7 +253,7 @@ var enableSensorEvents:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2ChainId.hx`](../src/helix/box2d/B2ChainId.hx), `import helix.box2d.B2ChainId;`
 
-References a chain shape. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a chain shape. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -263,9 +263,9 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the object plus one. Opaque to a program.
-- `world0`: Box2D's index of the world the object belongs to. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the object plus one. Opaque to an application.
+- `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2ChainSegment
 
@@ -285,7 +285,7 @@ var chainId:Int
 - `ghost1`: The ghost vertex before the segment.
 - `segment`: The line segment.
 - `ghost2`: The ghost vertex after the segment.
-- `chainId`: Box2D's index of the chain that owns the segment. Opaque to a program.
+- `chainId`: Box2D's index of the chain that owns the segment. Opaque to an application.
 
 ## B2Circle
 
@@ -309,7 +309,7 @@ var radius:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2CollisionPlane.hx`](../src/helix/box2d/B2CollisionPlane.hx), `import helix.box2d.B2CollisionPlane;`
 
-A collision plane for `b2SolvePlanes` and `b2ClipVector`. A program usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`.
+A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`.
 
 ```haxe
 function new(?plane:B2Plane, ?pushLimit:Float = 0., ?push:Float = 0., ?clipVelocity:Bool = false)
@@ -362,7 +362,7 @@ var manifold:B2Manifold
 ```
 
 - `new`: Creates one, its fields zero.
-- `contactId`: The id of the contact. The program may keep it to follow a contact across steps, but it can become orphaned, so check it with `b2Contact_IsValid` before use.
+- `contactId`: The id of the contact. The application may keep it to follow a contact across steps, but it can become orphaned, so check it with `b2Contact_IsValid` before use.
 - `shapeIdA`: The id of the first shape.
 - `shapeIdB`: The id of the second shape.
 - `manifold`: A copy of the contact's manifold.
@@ -437,7 +437,7 @@ var approachSpeed:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactId.hx`](../src/helix/box2d/B2ContactId.hx), `import helix.box2d.B2ContactId;`
 
-References a contact. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a contact. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -448,10 +448,10 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the object plus one. Opaque to a program.
-- `world0`: Box2D's index of the world the object belongs to. Opaque to a program.
-- `padding`: Box2D's padding field. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the object plus one. Opaque to an application.
+- `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
+- `padding`: Box2D's padding field. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2CosSin
 
@@ -517,7 +517,7 @@ A callback that decides whether two shapes collide. Box2D calls it when two shap
 
 - `shapeIdA`: The first shape.
 - `shapeIdB`: The second shape.
-- `context`: The value the program provided with the callback, returned as it was.
+- `context`: The value the application provided with the callback, returned as it was.
 - returns: False to disable the collision between the shapes, true to allow it.
 
 An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, context:Dynamic) -> Bool`.
@@ -526,7 +526,7 @@ An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, context:Dynamic) -> Bool`.
 
 *class* in [`libs/box2d/src/helix/box2d/B2DebugDraw.hx`](../src/helix/box2d/B2DebugDraw.hx), `import helix.box2d.B2DebugDraw;`
 
-The functions and options `b2World_Draw` uses to draw a world. The program sets the functions it wants and Box2D calls them with world coordinates, so a program shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so a program may set only some of them.
+The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it wants and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so an application may set only some of them.
 
 ```haxe
 function new()
@@ -568,7 +568,7 @@ var context:Dynamic
 - `DrawSolidCircleFcn`: Draws a filled circle. Box2D calls it for each circle shape when `drawShapes` is true. `transform` is the body's transform in the world, `center` is the circle's center in the body's frame, `radius` its radius, and `color` the color to draw with. `context` is the debug draw object's `context`.
 - `DrawSolidCapsuleFcn`: Draws a filled capsule. Box2D calls it for each capsule shape when `drawShapes` is true. `p1` and `p2` are the centers of the two semicircles in the world, `radius` is their radius, and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawLineFcn`: Draws a line segment. Box2D calls it for segment and chain segment shapes when `drawShapes` is true, and for joints, chain normals, the movement of the center of mass and force arrows when their options are on. `p1` and `p2` are the end points in the world, and `color` is the color to draw with. `context` is the debug draw object's `context`.
-- `DrawTransformFcn`: Draws the axes of a transform, with a length of the program's choosing. Box2D calls it for the center of mass of each dynamic body when `drawMass` is true. `transform` is the center of mass and rotation in the world. `context` is the debug draw object's `context`.
+- `DrawTransformFcn`: Draws the axes of a transform, with a length of the application's choosing. Box2D calls it for the center of mass of each dynamic body when `drawMass` is true. `transform` is the center of mass and rotation in the world. `context` is the debug draw object's `context`.
 - `DrawPointFcn`: Draws a point. Box2D calls it for the ends of chain segments, joint anchors and contact points when their options are on. `p` is the point in the world, `size` is its size, and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawStringFcn`: Draws text. Box2D calls it for body names, masses, contact features and forces, and joint forces when their options are on. `p` is the text's position in the world, `s` is the text, and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawBoundsFcn`: Draws a bounding box. Box2D calls it for each shape's box when `drawBounds` is true, and for each island's box when `drawIslands` is true. `aabb` is the box in the world, and `color` is the color to draw with. `context` is the debug draw object's `context`.
@@ -590,7 +590,7 @@ var context:Dynamic
 - `drawContactForces`: Whether the normal forces of contacts are drawn. Defaults to false.
 - `drawFrictionForces`: Whether the friction forces of contacts are drawn. Defaults to false.
 - `drawIslands`: Whether simulation islands are drawn as bounding boxes. Defaults to false.
-- `context`: Any Haxe value the program keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null.
+- `context`: Any Haxe value the application keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null.
 
 ## B2DistanceInput
 
@@ -710,7 +710,7 @@ var groupIndex:Int
 ```
 
 - `new`: Creates one holding Box2D's defaults, as `b2DefaultFilter()` returns. The structs it holds are made with it.
-- `categoryBits`: The categories the shape belongs to, usually one bit for each kind of object in the program, such as static, dynamic or player. Defaults to 1.
+- `categoryBits`: The categories the shape belongs to, usually one bit for each kind of object in the application, such as static, dynamic or player. Defaults to 1.
 - `maskBits`: The categories the shape collides with. A player might collide with static objects and other players only. Defaults to all bits.
 - `groupIndex`: A group of shapes that never collide (negative) or always collide (positive), whatever the mask bits say. 0 has no effect. A ragdoll whose shapes share one unique negative index does not collide with itself. Defaults to 0.
 
@@ -732,7 +732,7 @@ var base:B2JointDef
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2FrictionCallbackFcn.hx`](../src/helix/box2d/B2FrictionCallbackFcn.hx), `import helix.box2d.B2FrictionCallbackFcn;`
 
-A callback that mixes the friction of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the program's.
+A callback that mixes the friction of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
 
 - `frictionA`: The friction coefficient of the first shape.
 - `userMaterialIdA`: The user material id of the first shape's material.
@@ -932,7 +932,7 @@ var collideConnected:Bool
 ```
 
 - `new`: Creates one holding the base values that every joint's default definition starts from, as `b2DefaultDistanceJointDef()` and the other default functions set in their `base`.
-- `userData`: Any Haxe value the program keeps with the joint, returned as set. Defaults to null.
+- `userData`: Any Haxe value the application keeps with the joint, returned as set. Defaults to null.
 - `bodyIdA`: The first attached body. Defaults to the null id, which must be replaced.
 - `bodyIdB`: The second attached body. Defaults to the null id, which must be replaced.
 - `localFrameA`: The joint's frame in the first body, measured from the body's origin. Defaults to the body's origin with no rotation.
@@ -980,7 +980,7 @@ var count:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2JointId.hx`](../src/helix/box2d/B2JointId.hx), `import helix.box2d.B2JointId;`
 
-References a joint. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a joint. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -990,9 +990,9 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the object plus one. Opaque to a program.
-- `world0`: Box2D's index of the world the object belongs to. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the object plus one. Opaque to an application.
+- `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2JointType
 
@@ -1209,7 +1209,7 @@ var maxSpringTorque:Float
 A callback for overlap queries. Box2D calls it for each shape the query finds.
 
 - `shapeId`: The shape found.
-- `context`: The value the program provided to the query call, returned as it was.
+- `context`: The value the application provided to the query call, returned as it was.
 - returns: True to continue the query, false to stop it.
 
 An alias of `(shapeId:B2ShapeId, context:Dynamic) -> Bool`.
@@ -1257,8 +1257,8 @@ var hit:Bool
 A callback for `b2World_CollideMover`. Box2D calls it for each collision plane it finds between the mover and a shape.
 
 - `shapeId`: The shape the mover collides with.
-- `plane`: The collision plane and point, relative to the query's origin. Box2D reuses it after the callback returns, so a program copies what it keeps.
-- `context`: The value the program provided to `b2World_CollideMover`, returned as it was.
+- `plane`: The collision plane and point, relative to the query's origin. Box2D reuses it after the callback returns, so an application copies what it keeps.
+- `context`: The value the application provided to `b2World_CollideMover`, returned as it was.
 - returns: True to go on gathering planes, false to stop.
 
 An alias of `(shapeId:B2ShapeId, plane:B2PlaneResult, context:Dynamic) -> Bool`.
@@ -1319,7 +1319,7 @@ A callback that can skip a continuous collision event. Box2D calls it when a tim
 - `shapeIdB`: The second shape.
 - `point`: The point of the event, in world coordinates.
 - `normal`: The unit normal of the event.
-- `context`: The value the program provided with the callback, returned as it was.
+- `context`: The value the application provided with the callback, returned as it was.
 - returns: False to skip the time of impact event, true to keep it.
 
 An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, point:B2Pos, normal:B2Vec2, context:Dynamic) -> Bool`.
@@ -1333,7 +1333,7 @@ A callback that inspects a contact manifold before it goes to the solver. Box2D 
 - `shapeIdA`: The first shape.
 - `shapeIdB`: The second shape.
 - `manifold`: The contact manifold, which the callback may modify.
-- `context`: The value the program provided with the callback, returned as it was.
+- `context`: The value the application provided with the callback, returned as it was.
 
 An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, manifold:B2Manifold, context:Dynamic) -> Void`.
 
@@ -1496,7 +1496,7 @@ var hit:Bool
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2RestitutionCallbackFcn.hx`](../src/helix/box2d/B2RestitutionCallbackFcn.hx), `import helix.box2d.B2RestitutionCallbackFcn;`
 
-A callback that mixes the restitution of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the program's.
+A callback that mixes the restitution of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
 
 - `restitutionA`: The restitution of the first shape.
 - `userMaterialIdA`: The user material id of the first shape's material.
@@ -1717,7 +1717,7 @@ var updateBodyMass:Bool
 ```
 
 - `new`: Creates one holding Box2D's defaults, as `b2DefaultShapeDef()` returns. The structs it holds are made with it.
-- `userData`: Any Haxe value the program keeps with the shape, returned as set. Defaults to null.
+- `userData`: Any Haxe value the application keeps with the shape, returned as set. Defaults to null.
 - `material`: The surface material of the shape. Defaults to a friction of 0.6 and zero for the rest.
 - `density`: The density of the shape's interior, usually in kilograms per square meter. Defaults to 1.
 - `filter`: Which shapes this shape collides with, and which queries find it. Defaults to category 1, colliding with all categories, in group 0.
@@ -1735,7 +1735,7 @@ var updateBodyMass:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2ShapeId.hx`](../src/helix/box2d/B2ShapeId.hx), `import helix.box2d.B2ShapeId;`
 
-References a shape. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a shape. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -1745,9 +1745,9 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the object plus one. Opaque to a program.
-- `world0`: Box2D's index of the world the object belongs to. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the object plus one. Opaque to an application.
+- `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2ShapeProxy
 
@@ -1863,7 +1863,7 @@ var customColor:Int
 - `restitution`: The coefficient of restitution (bounce), usually 0 to 1. Defaults to 0.
 - `rollingResistance`: The rolling resistance, usually 0 to 1. Defaults to 0.
 - `tangentSpeed`: The speed of the surface along its tangent, in meters per second, as on a conveyor belt. Defaults to 0.
-- `userMaterialId`: A number the program chooses to identify the material. It is passed to the friction and restitution callbacks and returned with query results, and Box2D doesn't use it otherwise. Defaults to 0.
+- `userMaterialId`: A number the application chooses to identify the material. It is passed to the friction and restitution callbacks and returned with query results, and Box2D doesn't use it otherwise. Defaults to 0.
 - `customColor`: The color to debug draw the shape with, as 0xRRGGBB. Defaults to 0, which draws the usual color.
 
 ## B2Sweep
@@ -2111,14 +2111,14 @@ var capacity:B2Capacity
 - `enableContinuous`: Whether continuous collision is used to stop fast bodies from tunneling. Defaults to true.
 - `workerCount`: The number of workers for multithreading. Natively, a count above 1 runs Box2D's own threads, and 0 or 1 runs one thread. The count is limited to Box2D's maximum number of workers. Defaults to 0.
   _Note that in a page the module runs one worker, whatever the count._
-- `userData`: Any Haxe value the program keeps with the world, returned as set. Defaults to null.
+- `userData`: Any Haxe value the application keeps with the world, returned as set. Defaults to null.
 - `capacity`: Expected counts that let Box2D reserve memory when the world is created. Defaults to zero for all of them, reserving nothing.
 
 ## B2WorldId
 
 *class* in [`libs/box2d/src/helix/box2d/B2WorldId.hx`](../src/helix/box2d/B2WorldId.hx), `import helix.box2d.B2WorldId;`
 
-References a world. A program treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and a program doesn't read or set them. A new one is the null id until Box2D fills it.
+References a world. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
 
 ```haxe
 function new()
@@ -2127,8 +2127,8 @@ var generation:Int
 ```
 
 - `new`: Creates one, its fields zero.
-- `index1`: Box2D's index of the world plus one. Opaque to a program.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to a program.
+- `index1`: Box2D's index of the world plus one. Opaque to an application.
+- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
 
 ## B2WorldTransform
 
@@ -2144,7 +2144,7 @@ An alias of [`B2Transform`](types.md#b2transform).
 
 Provides Box2D 3.2: loading the module, Box2D's functions under their C names, and its constants.
 
-A program loads the module once, then calls Box2D as C does:
+An application loads the module once, then calls Box2D as C does:
 
 ```haxe
 import helix.box2d.*;
@@ -2166,7 +2166,7 @@ b2World_Step(worldId, 1 / 60, 4);
 });
 ```
 
-Natively, Box2D is compiled into the program, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`box2d.wasm`) and calls `loaded` once the module runs.
+Natively, Box2D is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`box2d.wasm`) and calls `loaded` once the module runs.
 
 The build of Box2D the module holds is single precision and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
 
@@ -3584,10 +3584,10 @@ static macro function copyWasm(directory:String):Void
   - returns: The new velocity.
 
   Compute the new position with `position += timeStep * newVelocity`. The solution is stable because it uses implicit integration, and needs no transcendental functions.
-- `b2SetLengthUnitsPerMeter`: Sets the length units per meter, for programs whose units are not meters.
+- `b2SetLengthUnitsPerMeter`: Sets the length units per meter, for applications whose units are not meters.
   - `lengthUnits`: The length units per meter. Must be finite and greater than zero.
 
-  Box2D tunes its internal tolerances and thresholds for meters, and scales them by this value. Lengths are never scaled otherwise, so every length sent to and returned from Box2D is in the program's units. A good value is the height of the player character, such as 32 for a character 32 pixels high. Gravity, density and forces then need values suited to those units.
+  Box2D tunes its internal tolerances and thresholds for meters, and scales them by this value. Lengths are never scaled otherwise, so every length sent to and returned from Box2D is in the application's units. A good value is the height of the player character, such as 32 for a character 32 pixels high. Gravity, density and forces then need values suited to those units.
 
   _Note that this must be called once at startup, before any other Box2D call._ The default is 1.
 - `b2GetLengthUnitsPerMeter`: Returns the length units per meter.
@@ -3977,7 +3977,7 @@ static macro function copyWasm(directory:String):Void
   - returns: The color, as a hex value.
 
   The last slot, `B2_GRAPH_COLOR_COUNT` minus 1, is the overflow color.
-- `b2DefaultDebugDraw`: Returns a debug draw interface set to Box2D's defaults, so a program can implement a subset of the drawing callbacks.
+- `b2DefaultDebugDraw`: Returns a debug draw interface set to Box2D's defaults, so an application can implement a subset of the drawing callbacks.
   - `out`: Optional. The `B2DebugDraw` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The debug draw interface. Each drawing callback is an empty function, `drawingBounds` covers the whole world, `forceScale` and `jointScale` are 1, and `drawShapes` is true.
 - `b2CreateWorld`: Creates a world for rigid body simulation.
@@ -4017,25 +4017,25 @@ static macro function copyWasm(directory:String):Void
   - `out`: Optional. The `B2BodyEvents` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The body events.
 
-  The event data is valid until the next step. Copy anything the program keeps after that.
+  The event data is valid until the next step. Copy anything the application keeps after that.
 - `b2World_GetSensorEvents`: Returns the sensor events from the most recent time step.
   - `worldId`: The world.
   - `out`: Optional. The `B2SensorEvents` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The sensor events.
 
-  The event data is valid until the next step. Copy anything the program keeps after that.
+  The event data is valid until the next step. Copy anything the application keeps after that.
 - `b2World_GetContactEvents`: Returns the contact events from the most recent time step.
   - `worldId`: The world.
   - `out`: Optional. The `B2ContactEvents` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact events.
 
-  The event data is valid until the next step. Copy anything the program keeps after that.
+  The event data is valid until the next step. Copy anything the application keeps after that.
 - `b2World_GetJointEvents`: Returns the joint events from the most recent time step.
   - `worldId`: The world.
   - `out`: Optional. The `B2JointEvents` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The joint events.
 
-  The event data is valid until the next step. Copy anything the program keeps after that.
+  The event data is valid until the next step. Copy anything the application keeps after that.
 - `b2World_OverlapAABB`: Calls a callback for each shape whose bounds may overlap a box.
   - `worldId`: The world.
   - `origin`: The origin the box is relative to.
@@ -4112,7 +4112,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `flag`: True to let bodies sleep.
 
-  A program that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
+  An application that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
 - `b2World_IsSleepingEnabled`: Returns whether bodies in the world can fall asleep.
   - `worldId`: The world.
   - returns: True when sleeping is enabled.
@@ -4173,7 +4173,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `gravity`: The gravity, usually in meters per second squared.
 
-  Box2D has no up direction. The program chooses one. The default is set by `B2WorldDef.gravity`.
+  Box2D has no up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
 - `b2World_GetGravity`: Returns the gravity vector of the world.
   - `worldId`: The world.
   - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
@@ -4238,7 +4238,7 @@ static macro function copyWasm(directory:String):Void
   - `out`: Optional. The `B2Capacity` to fill in place, its objects and arrays reused; a new one when omitted.
   - returns: The capacities.
 
-  Provide the result in a `B2WorldDef` to avoid allocations and copies while the program runs.
+  Provide the result in a `B2WorldDef` to avoid allocations and copies while the application runs.
 - `b2World_SetUserData`: Sets the value stored in the world.
   - `worldId`: The world.
   - `userData`: Any value.
@@ -4289,7 +4289,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world to restore.
   - `image`: A snapshot written by `b2World_GetSnapshot`.
   - `size`: The size of the snapshot, in bytes.
-  - returns: True on success. When the image is rejected, for a bad magic number, version or layout, the world is unchanged. When a corrupt image is found after the rebuild starts, false is returned and the world is unusable, so the program must destroy it.
+  - returns: True on success. When the image is rejected, for a bad magic number, version or layout, the world is unchanged. When a corrupt image is found after the rebuild starts, false is returned and the world is unusable, so the application must destroy it.
 
   Ids from this world stay valid for objects that existed when the snapshot was written. Callbacks and the worker count are kept. User data on shapes, bodies and joints is cleared.
 - `b2CreateWorldFromSnapshot`: Creates a world from a snapshot.
@@ -4724,7 +4724,7 @@ static macro function copyWasm(directory:String):Void
   - `shapeId`: The shape.
   - returns: The value set by `b2Shape_SetUserData`, or null when none was set.
 
-  Useful for finding the program's object from a shape id received in an event or a query.
+  Useful for finding the application's object from a shape id received in an event or a query.
 - `b2Shape_SetDensity`: Sets the mass density of a shape, in kg/m^2.
   - `shapeId`: The shape.
   - `density`: The density in kg/m^2, zero or more.
@@ -4756,7 +4756,7 @@ static macro function copyWasm(directory:String):Void
   - `shapeId`: The shape.
   - `material`: The identifier.
 
-  Box2D passes the identifier through to the program's callbacks and doesn't interpret it.
+  Box2D passes the identifier through to the application's callbacks and doesn't interpret it.
 - `b2Shape_GetUserMaterial`: Returns the user material identifier of a shape.
   - `shapeId`: The shape.
   - returns: The identifier.

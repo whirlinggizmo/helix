@@ -43,7 +43,7 @@ class ShaderVertexLayout {
 	}
 
 	/** Returns a one-buffer layout packing some attributes as floats in the order provided, as `Shader.computeVertexBuffer` packs them,
-		for a buffer a program fills (a sprite batch's): from a shader, or from a set, whose variants share the attributes' types.
+		for a buffer an application fills (a sprite batch's): from a shader, or from a set, whose variants share the attributes' types.
 
 		@param source  The shader or variants declaring the attributes.
 		@param names  The attributes, in their order in a record.

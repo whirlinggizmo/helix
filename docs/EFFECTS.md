@@ -2,7 +2,7 @@
 
 Visual effects, shaders and particle systems found in the earlier projects, listed as candidates for helix's libraries. Nothing here
 is committed to. Before any entry is built, it is judged by what other engines provide (Godot, Unity, three.js, raylib's examples) and
-whether a program using the library directly would want it.
+whether an application using the library directly would want it.
 
 "Where it was" paths are relative to the `whirlinggizmo/` projects directory. `helix/` is helix-legacy, `wgrender-c/` the earlier C framework,
 `gamejams/` the two games. "In helix already?" paths are relative to this repository. Where a source did not say, the cell says
@@ -11,10 +11,10 @@ whether a program using the library directly would want it.
 Fit labels:
 
 - **render, built in**: part of helix-render's batches or materials.
-- **render, include**: a GLSL include a program's own shader pulls in.
+- **render, include**: a GLSL include an application's own shader pulls in.
 - **render, effect class**: a class beside `FxaaEffect` in `libs/render/src/helix/render/effects/`.
 - **raylib, shader or example**: a shader in helix-raylib's shaders (a directory that does not exist yet) or a helix-raylib example.
-- **example only**: a small program in a library's `examples/`, not a library member.
+- **example only**: a small application in a library's `examples/`, not a library member.
 
 ## Particles and emitters
 
@@ -46,13 +46,14 @@ a particle, one draw an emitter. `wgrender-c/` is where it started and helix-leg
 ## Material shaders
 
 helix-legacy's were surface shaders over its stage's shading, packed with `ShaderPacker`. The C framework's were custom materials against
-`wgr.glsl`. In helix a program's shader is a fragment stage with `Material3D.shaderValues`, using `lighting.glsl` and `material.glsl`.
+`wgr.glsl`. In helix an application's shader is a fragment stage with `Material3D.shaderValues`, using `lighting.glsl` and
+`material.glsl`.
 
 | Effect | Where it was | What it does | Fit in helix | In helix already? |
 |---|---|---|---|---|
 | Toon | `helix/src/helix/shader/toon.glsl`, `wgrender-c/examples/shaders/toon.glsl` | Each light's lambert term quantized to N bands, the unlit side held at a shadow color. helix-legacy's bands its shadow term too, so shadows band with the light. | raylib, shader or example, or render, include (a banding helper in `lighting.glsl`) | no |
 | Rim light | `helix/src/helix/shader/Rim.hx`, `wgrender-c/examples/shaders/toon.glsl` | A color added by `pow(1 - dot(n, v), power)`, brightest at grazing angles. In helix-legacy it is a field on every material, off until set. | render, include | no |
-| Hit flash on a material | `helix/src/helix/shader/HitFlash.hx` | A color mixed over the lit result after exposure, all at a trigger and fading over some seconds, so it works on the stage's own shading and on every library shader. | render, include (a flash value in the material block), or an example | no. Needs a program's shader: `Material3D.shaderValues`. |
+| Hit flash on a material | `helix/src/helix/shader/HitFlash.hx` | A color mixed over the lit result after exposure, all at a trigger and fading over some seconds, so it works on the stage's own shading and on every library shader. | render, include (a flash value in the material block), or an example | no. Needs an application's shader: `Material3D.shaderValues`. |
 | Pulsing white flash | `wgrender-c/examples/shaders/sprite_fx.glsl` | White mixed over a sprite by a sine pulse. | merged with Hit flash | no |
 | Dissolve | `helix/src/helix/shader/dissolve.glsl`, `wgrender-c/examples/shaders/dissolve.glsl` | Discards where noise is below a rising threshold with a glowing edge. helix-legacy's reads the noise triplanar in model space (so it needs no UVs), dithers the edge's opacity with a 4 x 4 Bayer pattern so the model stays opaque and unsorted, and its discard reaches the shadow caster. | raylib, shader or example. A discard that reaches the shadow pass wants a hook in helix-render's shadow caster: unclear how. | no |
 | Water | `helix/src/helix/shader/water.glsl`, `wgrender-c/examples/shaders/wave.glsl` | A vertex hook moves the surface along its normals in travelling waves and tilts the normals by the slope. The fragment shades deep to shallow by view angle, reflects the environment at grazing angles (Fresnel) and adds glints. | example only (needs a vertex stage: `compileShaderStages`) | no |
@@ -78,7 +79,7 @@ neighbor never leaks in.
 
 | Effect | Where it was | What it does | Fit in helix | In helix already? |
 |---|---|---|---|---|
-| Sprite outline | `helix/src/helix/shader/sprite_outline.glsl`, `wgrender-c/examples/shaders/sprite_fx.glsl` | Eight reads around each pixel (sides and diagonals), only inside the sprite's region, drawing a color where the sprite is see-through next to an opaque texel. The C one used 8 reads on a circle and a hard 0.5 alpha test. | raylib, shader or example | no. A program's `Batch2D` shader is possible: unclear if its sprites keep their region. |
+| Sprite outline | `helix/src/helix/shader/sprite_outline.glsl`, `wgrender-c/examples/shaders/sprite_fx.glsl` | Eight reads around each pixel (sides and diagonals), only inside the sprite's region, drawing a color where the sprite is see-through next to an opaque texel. The C one used 8 reads on a circle and a hard 0.5 alpha test. | raylib, shader or example | no. An application's `Batch2D` shader is possible: unclear if its sprites keep their region. |
 | Sprite flash | `helix/src/helix/shader/sprite_flash.glsl` | A color mixed over the sprite's, alpha kept. | raylib, shader or example | no |
 | Sprite ring | `helix/src/helix/shader/sprite_ring.glsl` | A ring drawn across a sprite's quad from where the pixel is in it, with inner and outer radius, edge softness, an inside fill alpha, dashes that turn, and a pulse. It reads no texel, so a 1 x 1 white texture does. Edges smooth over at least a pixel by `fwidth`. | render, include or raylib, shader | no |
 | Sprite dissolve | `helix/src/helix/shader/sprite_dissolve.glsl` | Dissolve with a noise laid across the sprite's region. | merged with Dissolve | no |
@@ -132,4 +133,4 @@ From the Effects section of `docs/trials/templates/wardens/spec.md`.
 | Death bursts: 40 red sparks flying out and falling, added to what is behind, fading in 0.6 s, up to 2,000 alive | Birth-record GPU emitter, 3D; emission (burst); spawn shape and velocity cone; gravity and drag; size and color over life; stretch along motion; alpha mode (added); the Sparks preset as a model |
 | Target ring: thin ring around the warden at sword reach, pulsing once a second, by a shader the game writes from ground coordinates | Sprite ring (shape, pulse, `fwidth` edge smoothing), as a procedural shader: Ground and world effects, Ground ring |
 | Spawn warnings: red circle on the ground filling from the middle out over 1 s, fill passed in by the game | Sprite ring (the inside fill), as a procedural shader with a value from the game |
-| Hit flash: white for 0.1 s on an animated, lit enemy | Hit flash on a material; Pulsing white flash; a program's shader on a skinned, lit mesh (`Material3D.shaderValues`) |
+| Hit flash: white for 0.1 s on an animated, lit enemy | Hit flash on a material; Pulsing white flash; an application's shader on a skinned, lit mesh (`Material3D.shaderValues`) |

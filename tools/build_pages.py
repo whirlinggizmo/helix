@@ -28,7 +28,7 @@ INDEX = '''<!doctype html>
 '''
 
 
-# The examples published: every libs/<library>/examples/ and engines/<engine>/examples/ program with a build-web.hxml (its page in
+# The examples published: every libs/<library>/examples/ and engines/<engine>/examples/ application with a build-web.hxml (its page in
 # web/), each under its library, as the README orders them, and each linked to its source.
 EXAMPLES = SITE / 'examples'
 SOURCE = 'https://github.com/whirlinggizmo/helix/blob/main/'

@@ -40,9 +40,9 @@ class RFilesAsync {
 	/** Asynchronously reads a file's bytes, replacing raylib's `LoadFileData`. See `LoadFileTextAsync` for reading a text file.
 
 		Reads the first of these that has the file:
-		- the program's `SetLoadFileDataCallback`
+		- the application's `SetLoadFileDataCallback`
 		- the data directory, where `SaveFileData` and `SaveFileText` write
-		- the program's files
+		- the application's files
 
 		@param fileName  The file.
 		@param loaded  Receives its bytes.
@@ -60,9 +60,9 @@ class RFilesAsync {
 	/** Asynchronously reads a text file, replacing raylib's `LoadFileText`. See `LoadFileDataAsync` for reading a file's bytes.
 
 		Reads the first of these that has the file:
-		- the program's `SetLoadFileTextCallback`
+		- the application's `SetLoadFileTextCallback`
 		- the data directory, where `SaveFileText` and `SaveFileData` write
-		- the program's files
+		- the application's files
 
 		The text ends at the file's first NUL byte, as raylib's C string does.
 
@@ -93,7 +93,7 @@ class RFilesAsync {
 	/** Asynchronously reads a saved file's bytes: one in the data directory, where `SaveFileData` and `SaveFileText` write. See
 		`LoadFileDataAsync` for any other file.
 
-		Reads the program's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+		Reads the application's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 
 		@param fileName  The file.
 		@param loaded  Receives its bytes.
@@ -110,7 +110,7 @@ class RFilesAsync {
 	/** Asynchronously reads a saved text file: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
 		`LoadFileTextAsync` for any other file.
 
-		Reads the program's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+		Reads the application's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 
 		The text ends at the file's first NUL byte, and a byte that isn't UTF-8 is read as U+FFFD.
 
@@ -134,7 +134,7 @@ class RFilesAsync {
 
 	/** Asynchronously writes a file's bytes, replacing raylib's `SaveFileData`. See `SaveFileTextAsync` for writing text.
 
-		They are written through the program's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
+		They are written through the application's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
 		directory, as `SaveFileTextAsync`'s are, and kept across runs.
 
 		`LoadFileDataAsync` reads them back.
@@ -150,7 +150,7 @@ class RFilesAsync {
 
 	/** Asynchronously writes a text file, replacing raylib's `SaveFileText`. See `SaveFileDataAsync` for writing bytes.
 
-		Written through the program's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
+		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
 
 		Otherwise it is written to the data directory, kept across runs, and answered once the write has finished.
 
@@ -169,7 +169,7 @@ class RFilesAsync {
 
 		The answer comes at a later frame, never during the call.
 
-		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the program's.
+		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the application's.
 
 		Finding a file reads it, so a load of it after answers at once.
 
@@ -202,11 +202,11 @@ class RFilesAsync {
 		The answer comes at a later frame, never during the call.
 
 		A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped
-		files, or natively among the program's files. The root ("", "." or "./") always exists.
+		files, or natively among the application's files. The root ("", "." or "./") always exists.
 
 		`helix-raylib-dropped` and the directories under it contain the dropped files.
 
-		In a page the program's files are on its server, which lists no directory.
+		In a page the application's files are on its server, which lists no directory.
 
 		@param dirPath  The directory.
 		@param answer  Receives true when it exists. */
@@ -223,7 +223,7 @@ class RFilesAsync {
 		These are files:
 		- a file in the data directory, where `SaveFileText` and `SaveFileData` write
 		- a dropped file
-		- a file the program has
+		- a file the application has
 
 		@param path  The path.
 		@param answer  Receives true for a file; false for a directory or nothing there. */
@@ -252,7 +252,7 @@ class RFilesAsync {
 		- for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, its size
 		- for a dropped file, its own
-		- for a file of the program's, its size
+		- for a file of the application's, its size
 
 		@param fileName  The file.
 		@param answer  Receives its size in bytes; 0 when there is no file, as raylib's. */
@@ -284,9 +284,9 @@ class RFilesAsync {
 
 		The time is:
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written
-		- for a file of the program's, its time on disk
+		- for a file of the application's, its time on disk
 		- for a dropped file, the time kept for it
-		- 0 for a file whose time isn't kept, such as one the program's load callback returns or one on a page's server
+		- 0 for a file whose time isn't kept, such as one the application's load callback returns or one on a page's server
 
 		@param fileName  The file.
 		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
@@ -305,8 +305,8 @@ class RFilesAsync {
 		The paths are sorted by name.
 
 		The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively
-		the program's files, as raylib lists them. In a page the program's files are on its server, which lists no directory, and the log
-		says so.
+		the application's files, as raylib lists them. In a page the application's files are on its server, which lists no directory, and the
+		log says so.
 
 		@param dirPath  The directory.
 		@param loaded  Receives the list, its `capacity` its `count`; empty, with a warning, when the directory can't be listed, as
@@ -403,7 +403,7 @@ class RFilesAsync {
 	}
 
 	// Lists a directory through the assets, a subdirectory's name ending in a slash: the data directory's, the dropped files' and natively
-	// the program's files. Null when the path is refused, with a warning, at a later poll.
+	// the application's files. Null when the path is refused, with a warning, at a later poll.
 	static function listOf(dirPath:String, listed:Null<Array<String>>->Void):Void {
 		Runtime.loading();
 		Runtime.assets.list(dirPath == null ? "" : dirPath, names -> listed(names), error -> {

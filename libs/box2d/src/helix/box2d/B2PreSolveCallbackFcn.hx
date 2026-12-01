@@ -5,5 +5,5 @@ package helix.box2d;
 	@param shapeIdA  The first shape.
 	@param shapeIdB  The second shape.
 	@param manifold  The contact manifold, which the callback may modify.
-	@param context  The value the program provided with the callback, returned as it was. */
+	@param context  The value the application provided with the callback, returned as it was. */
 typedef B2PreSolveCallbackFcn = (shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, manifold:B2Manifold, context:Dynamic) -> Void;

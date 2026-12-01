@@ -5,9 +5,9 @@ import helix.render.Texture2D;
 
 /** Provides post-processing: a frame drawn into a texture, carried through a chain of screen effects and resolved into the current pass.
 
-	A program draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`), whose
-	3D is then linear light neither exposed nor tone mapped (`Batch3D`), and calls `draw` with it where the result belongs: the screen's
-	pass, usually, before the HUD. The chain runs in three steps:
+	An application draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`),
+	whose 3D is then linear light neither exposed nor tone mapped (`Batch3D`), and calls `draw` with it where the result belongs: the
+	screen's pass, usually, before the HUD. The chain runs in three steps:
 
 	1. its **linear** effects (`ScreenEffect.linear`: `BloomEffect`, a linear `ShaderEffect`), in their order in `effects`, on linear light;
 	2. the **resolve**: the renderer's `exposure`, then its `toneMapping`, then the sRGB encode, every chain's, so a chain with no
@@ -38,7 +38,7 @@ import helix.render.Texture2D;
 	renderer.endFrame();
 	``` */
 class PostProcess {
-	/** Gets the effects, in order; the program adds, removes and reorders them. Each is drawn while its `enabled` is set. */
+	/** Gets the effects, in order; the application adds, removes and reorders them. Each is drawn while its `enabled` is set. */
 	public final effects:Array<ScreenEffect> = [];
 
 	/** Creates a chain of no effects over a renderer: the resolve alone.

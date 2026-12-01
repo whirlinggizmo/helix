@@ -13,7 +13,7 @@ behind it is an adapter in `helix.platform.adapters.<interface>.<api>`. Note tha
 | `ITouch` | Fingers | | `touch.dom.DomTouchAdapter` | `touch.sdl3.Sdl3TouchAdapter` |
 | `IGamepads` | Gamepads | | `gamepads.dom.DomGamepadsAdapter` | `gamepads.sdl3.Sdl3GamepadsAdapter` |
 | `ITilt` | The device's tilt | | `tilt.dom.DomTiltAdapter` | `tilt.sdl3.Sdl3TiltAdapter` (unavailable) |
-| `ISystem` | The device, the clock and the program's directories | | `system.dom.DomSystemAdapter` | `system.sdl3.Sdl3SystemAdapter` |
+| `ISystem` | The device, the clock and the application's directories | | `system.dom.DomSystemAdapter` | `system.sdl3.Sdl3SystemAdapter` |
 | `IAudio` | Sound | Yes | `audio.webaudio.WebAudioAdapter` | `audio.sdl3mixer.Sdl3MixerAudioAdapter` |
 | `IAudioEffects` | Effects on what voices play | Yes | not built yet | not built yet |
 | `IAudioDecoder` | Audio files to samples | Yes | `audiodecoder.webaudio.WebAudioDecoderAdapter` | `audiodecoder.sdl3mixer.Sdl3MixerAudioDecoderAdapter` |
@@ -32,8 +32,8 @@ behind it is an adapter in `helix.platform.adapters.<interface>.<api>`. Note tha
 -D helix-product=<product>
 ```
 
-The two names are required by a program using a system adapter, or SDL3's window, events or audio adapters. They say where the program's saves and cache are kept, so two programs keep apart, and natively
-they name the program to the system. Each is one directory's name. A build without them fails, saying so.
+The two names are required by an application using a system adapter, or SDL3's window, events or audio adapters. They say where the application's saves and cache are kept, so two applications keep apart, and natively
+they name the application to the system. Each is one directory's name. A build without them fails, saying so.
 
 Until it is on haxelib, install it and the libraries it depends on from GitHub:
 
@@ -43,13 +43,13 @@ haxelib git helix-formats https://github.com/whirlinggizmo/helix main libs/forma
 haxelib git helix-platform https://github.com/whirlinggizmo/helix main libs/platform
 ```
 
-A program constructs one adapter for each interface it uses, for its target, and after that uses the interface alone. Native builds link
-SDL3: `HELIX_SDL3_LIBRARY` names the library.
+An application constructs one adapter for each interface it uses, for its target, and after that uses the interface alone. Native builds
+link SDL3: `HELIX_SDL3_LIBRARY` names the library.
 
 ## Shaders
 
 A shader is standard GLSL 450, a `.vert` and a `.frag` file. `ShaderCompiler.compile("x.vert", "x.frag")`, in `helix.platform.tools`,
-compiles it while the program builds, into the `ShaderSource` that `IGraphics.createShader` takes on every adapter. What a shader may
+compiles it while the application builds, into the `ShaderSource` that `IGraphics.createShader` takes on every adapter. What a shader may
 declare is in [docs/PLATFORM.md](https://github.com/whirlinggizmo/helix/blob/main/docs/PLATFORM.md).
 
 ## Examples
@@ -93,5 +93,5 @@ in the repository's `dependencies.json`:
 - [dr_mp3 and dr_flac](https://github.com/mackron/dr_libs), by David Reid: MP3 and FLAC decoding. Public domain, or MIT No
   Attribution, `vendor/sdl3_mixer/src/dr_libs/LICENSE`.
 - [glslang](https://github.com/KhronosGroup/glslang), by the Khronos Group, and [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross),
-  by Arm: the shader compiler's tools, run as a program builds; their code isn't in builds, and the shaders they make are the
-  program's. BSD-3-Clause and others, and Apache-2.0, in their own repositories.
+  by Arm: the shader compiler's tools, run as an application builds; their code isn't in builds, and the shaders they make are the
+  application's. BSD-3-Clause and others, and Apache-2.0, in their own repositories.

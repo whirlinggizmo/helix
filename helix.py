@@ -77,18 +77,19 @@ def test(native,audio_device):
         print(subprocess.check_output([str(tool('native-sdl3-events-test'))],text=True,encoding='utf-8'),end='')
         if audio_device:print(subprocess.check_output([str(tool('native-sdl3mixer-device-probe'))],text=True,encoding='utf-8'),end='')
 
-# helix-raylib's own tests, built as the parity harnesses are: from its source, without its program loop (tools/test_raylib_parity.py).
+# helix-raylib's own tests, built as the parity harnesses are: from its source, without its application loop
+# (tools/test_raylib_parity.py).
 RAYLIB_TESTS=('CountTests','EnsureTests','DropTests','AudioStreamTests','RefusalTests','AsyncTests','SkinningTests','RestoreTests','ShaderFileTests','StructTests','TouchTests','SysTests','ModelMergeTests','PbrTests','VirtualGamepadExtraTests','DeviceTests','DebugTests','GuiSkinsTests','TexturesTests','FontTests','ScreenshotTests','SpritesTests','WaitTests','ScreenReadTests','ShaderValueTests','AnimationMaskTests','LightingTests','MaterialsTests','ShadowsTests','ShadowmapsTests','ParticlesTests','TweensTests','RaymathTests')
-# The tests' shaders (engines/raylib/tests/shaders): each compiled ahead of time as a program's is (CompileShaderFile), into
+# The tests' shaders (engines/raylib/tests/shaders): each compiled ahead of time as an application's is (CompileShaderFile), into
 # build/tests, and embedded in every test as a resource of its file's name.
 TEST_SHADERS=[('glow.vs','glow.fs','glow.shader'),('glow.vs','emissive.fs','emissive.shader'),('own_skinning.vs',None,'own_skinning.shader'),('own_lights.vs','own_lights.fs','own_lights.shader'),('own_lights.vs','four_lights.fs','four_lights.shader'),('instanced_lights.vs','own_lights.fs','instanced_lights.shader'),('sway.vs','own_lights.fs','sway.shader'),('own_lights.vs','own_shadows.fs','own_shadows.shader'),('own_lights.vs','own_pbr.fs','own_pbr.shader')]
 
 def named(product):
-    """The defines naming a test program, which every program sets: the company and the product."""
+    """The defines naming a test application, which every application sets: the company and the product."""
     return ['-D','helix-company=helix','-D',f'helix-product={product}']
 
-# What each program in engines/raylib/tests/refused must be refused with, each the start of a refusal's message or a compiler error.
-# The refused programs calling Haxe's own Sys and sys package, refused only with -D helix-raylib-portable-sys.
+# What each application in engines/raylib/tests/refused must be refused with, each the start of a refusal's message or a compiler error.
+# The refused applications calling Haxe's own Sys and sys package, refused only with -D helix-raylib-portable-sys.
 PORTABLE_SYS={'FileCalls','SingleCalls'}
 REFUSED={'FileCalls':('sys.io.File.getContent: Use LoadFileText(fileName:String):Null<String> instead.',
     'sys.io.File.saveContent: Use SaveFileText(fileName:String, text:String):Bool instead.','sys.io.File.getBytes: Use LoadFileData(',
@@ -98,7 +99,7 @@ REFUSED={'FileCalls':('sys.io.File.getContent: Use LoadFileText(fileName:String)
     'SingleCalls.hx:13: characters 3-27 : Single: Unsupported. Use Float instead.'),
     'ShaderCalls':('LoadShader: Unsupported. Use LoadCompiledShader(compiledShaderFileName:String):Shader instead. It loads a shader precompiled by the helix.raylib.Raylib.CompileShaderFile(vsFileName:Null<String>, fsFileName:Null<String>, compiledShaderFileName:String) macro',
     'LoadShaderFromMemory: Unsupported. Use LoadCompiledShader(compiledShaderFileName:String):Shader,','or LoadCompiledShaderFromMemory(compiledShaderData:haxe.io.Bytes) for its bytes',
-    'ShaderCalls.hx:11:','CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the program. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader'),
+    'ShaderCalls.hx:11:','CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader'),
     'GuessedCalls':('GuessedCalls.hx:9: characters 16-41 : LoadImageFromMemory: Unsupported. Use LoadImageFromMemoryAsync(','GuessedCalls.hx:10: characters 16-37 : LoadShader: Unsupported. Use LoadCompiledShader(',
     'GuessedCalls.hx:11: characters 15-40 : GetMonitorPhysicalWidth: Unsupported. Use GetMonitorWidth(','GuessedCalls.hx:12: characters 3-26 : TextCopy: Unsupported. Assign it instead'),
     'ObjectCasts':('ObjectCasts.hx:11: characters 16-71 : cast: Unsupported from an object to VirtualButtonOptions, a class. Write the object in braces where a VirtualButtonOptions is expected, without cast.',
@@ -120,7 +121,7 @@ REFUSED={'FileCalls':('sys.io.File.getContent: Use LoadFileText(fileName:String)
     'WaitCalls.hx:97: characters 24-31 : start(): Unsupported in a function used as a value. It calls play(), which calls save(), which calls SaveFileText, which waits.')}
 
 def refused(base):
-    """Each program in engines/raylib/tests/refused refused for JS and natively (typed alone), each of its refusals in the compiler's
+    """Each application in engines/raylib/tests/refused refused for JS and natively (typed alone), each of its refusals in the compiler's
     errors, those of PORTABLE_SYS (Haxe's own calls) with -D helix-raylib-portable-sys and the rest (raylib's calls) without it; FileCalls typed natively without the define, Haxe's own calls; PageSys for JS without it,
     Haxe's error for its Sys call; and AsyncTests typed natively
     with it, with the libraries' own sys.io.File calls in it (the native saves), which aren't refused."""
@@ -157,7 +158,8 @@ def raylib_tests(native):
             import native_build,sdl3
             found=sdl3.find()
             run(['haxe',*base,*extra,*named(main),'-main',main,'-cpp',f'build/tests/{main}-cpp','-D','analyzer-optimize','-D',native_build.ARCH,'-D','helix-raylib-portable-sys'],env=native_build.env(found))
-            # helix-raylib links SDL3 (its runtime's adapters): on Windows its DLL goes beside the program, or the program doesn't start.
+            # helix-raylib links SDL3 (its runtime's adapters): on Windows its DLL goes beside the application, or the application
+            # doesn't start.
             native_build.place_runtimes(ROOT/'build/tests'/f'{main}-cpp',found)
             result([str(ROOT/'build/tests'/f'{main}-cpp'/(f'{main}.exe' if sys.platform=='win32' else main))])
         print(f'{main}: {value["checks"]} checks (Node{" and hxcpp" if native else ""})',flush=True)
@@ -210,7 +212,7 @@ def trig(native):
 
 def jolt_tests(native):
     """helix-jolt's tests (libs/jolt/tests' JoltTests) on Node, over the library's jolt.wasm, and with native in hxcpp, Jolt compiled into
-    the program; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
+    the application; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
     args=['haxe','-lib','helix-jolt','-cp','libs/jolt/tests','-main','JoltTests',*named('JoltTests')]
     run(args+['-js','build/tests/JoltTests.js','-dce','full'])
     value=result(['node','build/tests/JoltTests.js'])
@@ -224,7 +226,7 @@ def jolt_tests(native):
 
 def box2d_tests(native):
     """helix-box2d's tests (libs/box2d/tests' Box2DTests) on Node, over the library's box2d.wasm, and with native in hxcpp, Box2D compiled into
-    the program; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
+    the application; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
     args=['haxe','-lib','helix-box2d','-cp','libs/box2d/tests','-main','Box2DTests',*named('Box2DTests')]
     run(args+['-js','build/tests/Box2DTests.js','-dce','full'])
     value=result(['node','build/tests/Box2DTests.js'])

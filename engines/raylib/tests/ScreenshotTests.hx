@@ -46,7 +46,7 @@ class ScreenshotTests {
 	}
 }
 
-/** The screenshots, built as a program's classes are. */
+/** The screenshots, built as an application's classes are. */
 @:build(helix.raylib.internal.Wait.build())
 @:access(helix.raylib.internal.Runtime)
 class Screenshots {
@@ -61,7 +61,7 @@ class Screenshots {
 		#if js
 		Runtime.exportAdapter = written;
 		#else
-		// Natively a screenshot is written to the data directory, as the exports are, through the program's save callback when it has one.
+		// Natively a screenshot is written to the data directory, as the exports are, through the application's save callback when it has one.
 		SetSaveFileDataCallback((fileName, data, dataSize) -> {
 			written.export(fileName,
 				StringTools.endsWith(fileName, ".png") ? "image/png" : StringTools.endsWith(fileName, ".qoi") ? "image/qoi" : "application/octet-stream",

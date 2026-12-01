@@ -2,7 +2,7 @@ import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.extras.VirtualButtonOptions;
 
-/** A program casting objects to classes and to `Color`, which doesn't build on any target: `helix.py test` builds it for JS and natively and checks
+/** An application casting objects to classes and to `Color`, which doesn't build on any target: `helix.py test` builds it for JS and natively and checks
 	that each cast is refused with the way to write it, and that writing the object where the class is expected, or casting a value
 	that isn't an object, isn't refused. */
 class ObjectCasts {

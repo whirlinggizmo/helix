@@ -47,7 +47,7 @@ class RAudioAsync {
 
 		An asynchronously loaded sound is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it.
+		@param fileName  The file, as the application names it.
 		@param loaded  Receives the sound.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	static function LoadSoundAsync(fileName:String, loaded:Sound->Void, ?failed:String->Void):Void {
@@ -90,8 +90,8 @@ class RAudioAsync {
 		loaded(wave);
 	}
 
-	// The reader chosen as the program runs, for a file type known only then: raylib's, by the type as raylib compares it (lower or
-	// upper case), so every reader is in the program.
+	// The reader chosen as the application runs, for a file type known only then: raylib's, by the type as raylib compares it (lower or
+	// upper case), so every reader is in the application.
 	static function readWave(fileType:String, data:haxe.io.Bytes, done:Wave->Void, failed:String->Void):Void {
 		var read:WaveReader = switch fileType {
 			case ".wav" | ".WAV": readWav;
@@ -164,7 +164,7 @@ class RAudioAsync {
 
 		An asynchronously loaded music stream is invalid until `loaded` is called.
 
-		@param fileName  The file, as the program names it, such as "assets/theme.ogg".
+		@param fileName  The file, as the application names it, such as "assets/theme.ogg".
 		@param loaded  Receives the music, ready to play, once enough of the file has arrived to start.
 		@param failed  Optional. Receives why it couldn't be opened; when omitted, it is logged. */
 	static function LoadMusicStreamAsync(fileName:String, loaded:Music->Void, ?failed:String->Void):Void {

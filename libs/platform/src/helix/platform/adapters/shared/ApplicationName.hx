@@ -5,11 +5,11 @@ import haxe.macro.Context;
 import haxe.macro.Expr;
 #end
 
-/** Provides the program's company and product, from the `helix-company` and `helix-product` defines, for the system adapters' directories
-	and SDL's name for the program. Both are required: a build without either fails, saying what to add (`Defines` checks each is a
+/** Provides the application's company and product, from the `helix-company` and `helix-product` defines, for the system adapters' directories
+	and SDL's name for the application. Both are required: a build without either fails, saying what to add (`Defines` checks each is a
 	directory's name). */
 @:noCompletion
-class ProgramName {
+class ApplicationName {
 	/** Returns the company: the `helix-company` define. */
 	public static macro function company():ExprOf<String>
 		return macro $v{name("helix-company")};
@@ -23,11 +23,11 @@ class ProgramName {
 	static function name(define:String):String {
 		var value = Context.definedValue(define);
 		if (value == null)
-			Context.fatalError('$define isn\'t defined. Every program names its company and product with two defines, as '
+			Context.fatalError('$define isn\'t defined. Every application names its company and product with two defines, as '
 				+ '-D helix-company=<company> -D helix-product=<product> (in an hxml, or on the haxe command line). They name where the '
-				+ 'program\'s saves and cache are kept (natively <company>/<product> in the user\'s data and cache directories, in a page '
-				+ 'the browser\'s databases "<company>/<product>/data" and "/cache"), so two programs keep apart, and natively the name '
-				+ 'the system shows for the program.',
+				+ 'application\'s saves and cache are kept (natively <company>/<product> in the user\'s data and cache directories, in a page '
+				+ 'the browser\'s databases "<company>/<product>/data" and "/cache"), so two applications keep apart, and natively the '
+				+ 'name the system shows for the application.',
 				Context.currentPos());
 		return value;
 	}

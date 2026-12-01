@@ -182,7 +182,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   At most 256 glyphs are read.
 - `LoadFont`: Loads a font from a file: TrueType or OpenType at 32 pixels with the printable ASCII characters, an AngelCode BMFont file, or an image of glyphs (PNG, BMP, TGA, JPEG or GIF) as raylib reads one.
   - `fileName`: The file.
-  - returns: The font, the program's until `UnloadFont`.
+  - returns: The font, the application's until `UnloadFont`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
 - `LoadFontEx`: Loads a TrueType or OpenType font at a size, with the characters asked for.
@@ -190,7 +190,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `fontSize`: The glyphs' size: the height of a line, in pixels.
   - `codepoints`: The characters, or null for those from the space on.
   - `codepointCount`: How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
-  - returns: The font, the program's until `UnloadFont`.
+  - returns: The font, the application's until `UnloadFont`.
 
   A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
 - `DrawFPS`: Draws the frames a second as "60 FPS", 20 pixels high in the default font.
@@ -360,8 +360,8 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `font`: The font.
   - `fileName`: The file.
   - returns: Whether it was written. Why it wasn't is logged.
-- `LoadFontAsync`: Loads a font file, answering when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as the program builds as `LoadImageAsync`'s is.
-  - `fileName`: The file, as the program names it.
+- `LoadFontAsync`: Loads a font file, answering when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as the application builds as `LoadImageAsync`'s is.
+  - `fileName`: The file, as the application names it.
   - `loaded`: Receives the font.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
@@ -376,7 +376,7 @@ static function ExportFontAsCodeAsync(font:Font, fileName:String, ?done:() -> Vo
 ```
 
 - `LoadFontExAsync`: Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for making a font from bytes already loaded.
-  - `fileName`: The file, as the program names it.
+  - `fileName`: The file, as the application names it.
   - `fontSize`: The glyphs' size: the height of a line, in pixels.
   - `codepoints`: The characters, or null for those from the space on.
   - `codepointCount`: How many characters; 0 for 95, the printable ASCII when `codepoints` is null.

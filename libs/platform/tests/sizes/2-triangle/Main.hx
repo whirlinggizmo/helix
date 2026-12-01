@@ -6,7 +6,7 @@ import helix.platform.adapters.events.dom.DomEventsAdapter;
 import helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 
-/** A program on helix-platform alone, constructing only what it uses, as a game built on the platform would. */
+/** An application on helix-platform alone, constructing only what it uses, as a game built on the platform would. */
 class Main {
 	static var window:DomWindowAdapter;
 	static var events:DomEventsAdapter;

@@ -8,7 +8,7 @@ that counts and indices say they are (7):
   2. Every public type in a module named for a kind (Node3D.hx, AnimationClip3D.hx) ends in that kind, in every library: a module's
      subtypes are its kind's too (Attachment3D, Track3D).
   3. 2D code names no 3D type: a 2d package's code (its comments aside) uses nothing ending in 3D, so a type both kinds use is a neutral
-     one, living outside the kinds, and a 2D program never reaches 3D through a name.
+     one, living outside the kinds, and a 2D application never reaches 3D through a name.
   4. No method is named onX: a call made on its own is an `onX` property (`window.onClose = save`), assigned, not passed to a method.
   5. No method is named clear: removing one or all names what goes (`files.deleteFile`, `deleteFiles`; `assets.clearCache()`).
   6. No method is named has: whether something is there names what it looks for (`saves.hasKey`, `config.hasOption`).

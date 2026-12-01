@@ -3,7 +3,7 @@
 #
 #   cmake -S libs/platform/tests/native -B build/native-tests -DHELIX_ROOT=<checkout> -DSDL3_LIBRARY=<library> "-DSDL3_RUNTIME=<files>"
 #
-# SDL3_LIBRARY is the library to link (tools/sdl3.py's find), SDL3_RUNTIME what each program needs beside it (SDL3.dll on Windows).
+# SDL3_LIBRARY is the library to link (tools/sdl3.py's find), SDL3_RUNTIME what each application needs beside it (SDL3.dll on Windows).
 cmake_minimum_required(VERSION 3.20)
 project(helix_native_tests C)
 set(CMAKE_C_STANDARD 11)

@@ -31,7 +31,7 @@ class RCompiledShaders {
 		load logs why and returns an empty shader (id 0). See `LoadCompiledShaderAsync` for loading it asynchronously.
 
 		@param compiledShaderFileName  The compiled shader's file.
-		@return  The shader, the program's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a
+		@return  The shader, the application's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a
 			warning. */
 	static function LoadCompiledShader(compiledShaderFileName:String):Shader {
 		var path = RCore.keyOf(compiledShaderFileName);
@@ -61,7 +61,7 @@ class RCompiledShaders {
 		@param loaded  Receives the shader.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	static function LoadCompiledShaderAsync(compiledShaderFileName:String, loaded:Shader->Void, ?failed:String->Void):Void {
-		// One of the program's files, fetched as a texture's or a model's is.
+		// One of the application's files, fetched as a texture's or a model's is.
 		var path = RCore.keyOf(compiledShaderFileName);
 		Runtime.fetch(compiledShaderFileName, error -> {
 			if (error != null) {

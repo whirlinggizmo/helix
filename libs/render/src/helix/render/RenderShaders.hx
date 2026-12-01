@@ -16,14 +16,15 @@ using StringTools;
 #end
 
 /** helix-render's build-time shader work, which the compile macros of `Batch2D`, `Batch3D` and `Material3D` call: its own stages written
-	in the form of the program's, its includes added, the `View` block shared where a shader declares it, a fragment stage wrapped so the
-	clip planes cut it, every shader compiled with `clipScale` and `points`, and the names helix-render fills checked for their types. */
+	in the form of the application's, its includes added, the `View` block shared where a shader declares it, a fragment stage wrapped so
+	the clip planes cut it, every shader compiled with `clipScale` and `points`, and the names helix-render fills checked for their
+	types. */
 @:noCompletion
 class RenderShaders {
 	/** Compiles one of helix-render's own pairs of stages, beside this file, as every helix-render shader is compiled. */
 	public static macro function compileOwn(vertex:String, fragment:String):ExprOf<helix.services.shaders.Shader> {
 		var pos = Context.currentPos();
-		// The shadows are compiled into the lit stage unless the program is built without them (-D helix_render_no_shadows), for a program
+		// The shadows are compiled into the lit stage unless the application is built without them (-D helix_render_no_shadows), for an application
 		// that never casts and counts its raw bytes: the shadow GLSL is a few kilobytes of text, near nothing compressed.
 		return make(own(vertex), own(fragment), {defines: Context.defined("helix_render_no_shadows") ? [] : ["HELIX_RENDER_SHADOWS"]}, pos);
 	}
@@ -140,7 +141,7 @@ class RenderShaders {
 		return {name: FileSystem.fullPath(path), text: File.getContent(path)};
 	}
 
-	/** A program's file, relative to the file holding the call. */
+	/** An application's file, relative to the file holding the call. */
 	public static function file(path:String, pos:Position):{name:String, text:String} {
 		return ShaderMacros.file(path, pos);
 	}
@@ -154,7 +155,7 @@ class RenderShaders {
 		return make(v, f, ShaderMacros.buildOptions(options, pos), pos);
 	}
 
-	/** `compileShaderStages`: both stages the program's. */
+	/** `compileShaderStages`: both stages the application's. */
 	public static function stages(vertex:String, fragment:String, options:Null<Expr>):Expr {
 		var pos = Context.currentPos();
 		return make(file(vertex, pos), file(fragment, pos), ShaderMacros.buildOptions(options, pos), pos);
@@ -228,7 +229,7 @@ class RenderShaders {
 		return null;
 	}
 
-	// A stage's text with its version line the other stage's, so helix-render's stage is in the form of the program's.
+	// A stage's text with its version line the other stage's, so helix-render's stage is in the form of the application's.
 	static function inForm(text:String, other:String):String {
 		var version = ~/^[ \t]*#version[^\n]*/m;
 		if (!version.match(other))

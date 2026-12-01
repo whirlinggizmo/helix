@@ -2,8 +2,8 @@ package helix.platform.tools;
 
 import haxe.io.Path;
 
-/** The packer's scratch: a new directory under the system's temporary one, and programs run with their output read (line ends as LF, as a
-	program on Windows writes CRLF to a text stream). */
+/** The packer's scratch: a new directory under the system's temporary one, and tools run with their output read (line ends as LF, as a
+	tool on Windows writes CRLF to a text stream). */
 @:noCompletion
 class Scratch {
 	/** A new, empty directory under the system's temporary directory, its name starting with prefix; the caller removes it. */
@@ -23,9 +23,9 @@ class Scratch {
 		}
 	}
 
-	/** program run with args: its exit code, standard output and standard error. */
-	public static function run(program:String, args:Array<String>):{code:Int, out:String, err:String} {
-		var process = new sys.io.Process(program, args);
+	/** tool run with args: its exit code, standard output and standard error. */
+	public static function run(tool:String, args:Array<String>):{code:Int, out:String, err:String} {
+		var process = new sys.io.Process(tool, args);
 		var out = process.stdout.readAll().toString();
 		var err = process.stderr.readAll().toString();
 		var code = process.exitCode();
@@ -33,9 +33,9 @@ class Scratch {
 		return {code: code, out: lf(out), err: lf(err)};
 	}
 
-	/** Runs several programs at once, each with its args, and returns each one's exit code, standard output and standard error, in order. */
-	public static function runAll(calls:Array<{program:String, args:Array<String>}>):Array<{code:Int, out:String, err:String}> {
-		var processes = [for (c in calls) new sys.io.Process(c.program, c.args)];
+	/** Runs several tools at once, each with its args, and returns each one's exit code, standard output and standard error, in order. */
+	public static function runAll(calls:Array<{tool:String, args:Array<String>}>):Array<{code:Int, out:String, err:String}> {
+		var processes = [for (c in calls) new sys.io.Process(c.tool, c.args)];
 		return [
 			for (process in processes) {
 				var out = process.stdout.readAll().toString();
@@ -47,11 +47,11 @@ class Scratch {
 		];
 	}
 
-	/** program's standard output, run with args; refuses a failure, saying its error. */
-	public static function output(program:String, args:Array<String>):String {
-		var result = run(program, args);
+	/** tool's standard output, run with args; refuses a failure, saying its error. */
+	public static function output(tool:String, args:Array<String>):String {
+		var result = run(tool, args);
 		if (result.code != 0)
-			throw new CommandException('${Path.withoutDirectory(program)} failed (exit ${result.code}):\n${result.out}${result.err}');
+			throw new CommandException('${Path.withoutDirectory(tool)} failed (exit ${result.code}):\n${result.out}${result.err}');
 		return result.out;
 	}
 

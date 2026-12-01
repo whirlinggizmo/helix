@@ -86,7 +86,7 @@ class VirtualGamepads implements IPollable {
 	/** The slot it's in. */
 	public final slot:Int;
 
-	// The blocked bounds as the program set them, and in framebuffer pixels; each stick's look and rectangles; and each button's.
+	// The blocked bounds as the application set them, and in framebuffer pixels; each stick's look and rectangles; and each button's.
 	var rects:Array<Rectangle> = [];
 	final blocked:Array<Aabb2D> = [];
 	final left:Stick;

@@ -8,8 +8,8 @@ import haxe.io.Bytes;
 
 	A file is reached by its path. It is read whole or located for streaming, and written whole or not at all, with no seeking. Its size and
 	when it was last written are found with `getInfo`, and a directory's files and subdirectories with `list`. A directory is made by writing a file under
-	it, as a page has none of its own; there is no call that makes or deletes one. These are a page's limits, kept natively so a program
-	works the same on both.
+	it, as a page has none of its own; there is no call that makes or deletes one. These are a page's limits, kept natively so an
+	application works the same on both.
 
 	A path is plain names joined by `/`, such as `audio/music.ogg`. Names use letters, digits, `_`, `-` and `.`, and the path is at most
 	256 characters. An absolute path, an empty name, `.` or `..` is refused through `failed`, with the reason `FilePath.whyInvalid` returns.
@@ -27,7 +27,7 @@ interface IFileSystem extends IPollable {
 
 	/** Gets a value indicating whether files can be written here.
 
-		It is false when the file system was opened read-only, as over the files a program ships with. */
+		It is false when the file system was opened read-only, as over the files an application ships with. */
 	var canWrite(get, never):Bool;
 
 	/** Reads a whole file.
@@ -97,7 +97,7 @@ interface IFileSystem extends IPollable {
 		@param failed  Receives why it can't be located. */
 	function locate(path:String, located:(location:String, release:Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void;
 
-	/** Delivers what finished on the platform's threads since the last poll. The program calls it once a frame. */
+	/** Delivers what finished on the platform's threads since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
 	/** Closes the file system. What is still running finishes without calling back. */

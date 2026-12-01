@@ -212,7 +212,8 @@ class DebugTests {
 			drawCalls: false,
 			gpuTextures: true
 		}).y == 10, "a memory stat is a line");
-		// The program's memory, as the platform tells it: a line of megabytes where it can (natively, Chromium), no line where it can't.
+		// The application's memory, as the platform tells it: a line of megabytes where it can (natively, Chromium), no line where it
+		// can't.
 		var held = RDebug.plain({
 			fps: false,
 			frameTime: false,

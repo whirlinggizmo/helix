@@ -71,7 +71,7 @@ def main():
     failures=subprocess.run([sys.executable,'tools/check_adapters.py'],cwd=ROOT).returncode!=0
     failures+=subprocess.run([sys.executable,'tools/check_layers.py'],cwd=ROOT).returncode!=0
     for label,args in targets(web):
-        # Every program names its company and product (ProgramName); the label names the product.
+        # Every application names its company and product (ApplicationName); the label names the product.
         named=['-D','helix-company=helix','-D','helix-product='+'-'.join(label.split())]
         result=subprocess.run(['haxe',*args,*named,'--no-output'],cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
         ok=result.returncode==0

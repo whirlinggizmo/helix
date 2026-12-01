@@ -2,8 +2,8 @@ package helix.platform.adapters.graphics.sokol.internal;
 
 /** Provides sokol_gfx's own calls: setup, dispose, and programs from GLSL 410.
 
-	hxcpp builds the C with the program: sokol_gfx on GL 4.1 core in the window's GL context (its size from surface.h), and sokol_log. It
-	implements the shared graphics calls (graphics.h, `GraphicsDeviceBridge`). */
+	hxcpp builds the C with the application: sokol_gfx on GL 4.1 core in the window's GL context (its size from surface.h), and
+	sokol_log. It implements the shared graphics calls (graphics.h, `GraphicsDeviceBridge`). */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-graphics-sokol' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/shared'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/graphics/sokol/internal'/>

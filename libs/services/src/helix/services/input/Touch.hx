@@ -7,9 +7,9 @@ import helix.platform.MouseButton;
 
 /** Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
 
-	The program constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is known
-	by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus, every
-	finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
+	The application constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is
+	known by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus,
+	every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
 
 	```haxe
 	var touch = new Touch(events, touchAdapter);

@@ -8,8 +8,8 @@ import helix.math.Matrix4;
 /** Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as wanted (`Batch3D.drawMesh`).
 
 	`Renderer.createMesh` makes one from helix-geometry's `Mesh3D`, and `Renderer.createModel` one for each of a model's meshes. The
-	program frees it with `dispose`. It keeps its positions on the CPU, and a skinned mesh its joints and weights, for `computeBounds`;
-	for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3D` culls by. */
+	application frees it with `dispose`. It keeps its positions on the CPU, and a skinned mesh its joints and weights, for
+	`computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3D` culls by. */
 class GpuMesh3D {
 	/** Gets the number of vertices. */
 	public var vertexCount(default, null):Int;

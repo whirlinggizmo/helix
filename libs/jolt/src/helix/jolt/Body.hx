@@ -36,7 +36,7 @@ class Body {
 		return GetMotionType() == EMotionType_Static;
 	}
 
-	/** Returns whether the program moves the body.
+	/** Returns whether the application moves the body.
 
 		@return  True for a kinematic body. */
 	public function IsKinematic():Bool {
@@ -157,7 +157,7 @@ class Body {
 		return Io.vec3(0, out);
 	}
 
-	/** Returns the number the program keeps with the body.
+	/** Returns the number the application keeps with the body.
 
 		@return  The number. */
 	public function GetUserData():Int {

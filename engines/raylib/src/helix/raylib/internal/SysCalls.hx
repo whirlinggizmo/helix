@@ -5,11 +5,11 @@ import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.macro.Type;
 
-/** With `-D helix-raylib-portable-sys`, adds a `Sys` to a page and holds a program to what a page can answer: the `Sys` calls a page
-	has no answer for, Haxe's file calls (`sys.io.File`, `sys.FileSystem`), `sys.io.Process` and the type `Single` are refused on every target, each
-	refusal naming what to use, so a program that builds natively builds for the page. A page's `Sys` is the library's
-	`_std/Sys.js.hx` (the program's options from the URL's query, the console and the clock), and its `Single`, put on the class path for JS, where Haxe
-	has none. For JS the `sys` package is allowed, so a program naming it gets the refusal; any other part of it is refused there too.
+/** With `-D helix-raylib-portable-sys`, adds a `Sys` to a page and holds an application to what a page can answer: the `Sys` calls a
+	page has no answer for, Haxe's file calls (`sys.io.File`, `sys.FileSystem`), `sys.io.Process` and the type `Single` are refused on every
+	target, each refusal naming what to use, so an application that builds natively builds for the page. A page's `Sys` is the library's
+	`_std/Sys.js.hx` (the application's options from the URL's query, the console and the clock), and its `Single`, put on the class path for JS, where Haxe
+	has none. For JS the `sys` package is allowed, so an application naming it gets the refusal; any other part of it is refused there too.
 	Without the define a build is Haxe's as shipped. Run by the library's `extraParams.hxml`. */
 class SysCalls {
 	/** Adds a page's `Sys` and the refusals to a build with `-D helix-raylib-portable-sys`. */
@@ -29,13 +29,13 @@ class SysCalls {
 	static final REFUSED = [
 		"putEnv" => "The environment can't be changed.",
 		"sleep" => "Use WaitTime(seconds:Float) instead.",
-		"getCwd" => "Files are named relative to the program.",
-		"setCwd" => "Files are named relative to the program.",
-		"systemName" => "The program runs the same everywhere.",
-		"command" => "Other programs can't be run.",
-		"exit" => "End the program's loop, and what follows it runs.",
-		"executablePath" => "Files are named relative to the program.",
-		"programPath" => "Files are named relative to the program.",
+		"getCwd" => "Files are named relative to the application.",
+		"setCwd" => "Files are named relative to the application.",
+		"systemName" => "The application runs the same everywhere.",
+		"command" => "Other executables can't be run.",
+		"exit" => "End the application's loop, and what follows it runs.",
+		"executablePath" => "Files are named relative to the application.",
+		"programPath" => "Files are named relative to the application.",
 		"getChar" => "Read keys with IsKeyPressed and GetCharPressed.",
 		"stdin" => "Read keys with IsKeyPressed and GetCharPressed.",
 		"stdout" => "Write with Sys.println or TraceLog.",
@@ -70,8 +70,8 @@ class SysCalls {
 		"readDirectory" => "Use LoadDirectoryFiles(dirPath:String):FilePathList instead.",
 		"createDirectory" => "Directories are made by raylib. See MakeDirectory(dirPath:String):Int.",
 		"stat" => "Use GetFileLength(fileName:String):Int and GetFileModTime(fileName:String):Int instead.",
-		"fullPath" => "Files are named relative to the program.",
-		"absolutePath" => "Files are named relative to the program.",
+		"fullPath" => "Files are named relative to the application.",
+		"absolutePath" => "Files are named relative to the application.",
 		"deleteFile" => SAVE_OVER,
 		"deleteDirectory" => SAVE_OVER,
 		"rename" => SAVE_OVER
@@ -79,7 +79,7 @@ class SysCalls {
 
 	static inline final SINGLE = "Single: Unsupported. Use Float instead.";
 
-	// Refuses a refused call in the program's classes; the libraries' own (package helix, Haxe's standard library) are left alone.
+	// Refuses a refused call in the application's classes; the libraries' own (package helix, Haxe's standard library) are left alone.
 	static function refuse(types:Array<ModuleType>):Void {
 		var js = Context.defined("js");
 		for (type in types)

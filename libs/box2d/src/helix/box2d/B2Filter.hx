@@ -2,7 +2,7 @@ package helix.box2d;
 
 /** Decides which shapes collide. It applies to shape against shape and to shapes found by a query such as `b2World_CastRay`. */
 class B2Filter {
-	/** The categories the shape belongs to, usually one bit for each kind of object in the program, such as static, dynamic or player. Defaults to 1. */
+	/** The categories the shape belongs to, usually one bit for each kind of object in the application, such as static, dynamic or player. Defaults to 1. */
 	public var categoryBits:haxe.Int64;
 
 	/** The categories the shape collides with. A player might collide with static objects and other players only. Defaults to all bits. */

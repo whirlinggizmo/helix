@@ -1,5 +1,5 @@
-/** Haxe's `Sys` in a page: the program's options, the console and the clock, so a program that reads them natively reads them here.
-	Haxe has no `Sys` in a page. With `-D helix-raylib-portable-sys` this file is on the class path for JS (`SysCalls`), and natively
+/** Haxe's `Sys` in a page: the application's options, the console and the clock, so an application that reads them natively reads them
+	here. Haxe has no `Sys` in a page. With `-D helix-raylib-portable-sys` this file is on the class path for JS (`SysCalls`), and natively
 	`Sys` is Haxe's own. The calls that can't be answered here (`sleep`, `command`, `exit` and the rest) are unsupported
 	with the define, each naming itself. */
 class Sys {
@@ -25,7 +25,7 @@ class Sys {
 		print(Std.string(v) + "\n");
 	}
 
-	/** Returns the program's options, the URL's query as a command line: each `name=value` as `--name=value` and a bare `name` as
+	/** Returns the application's options, the URL's query as a command line: each `name=value` as `--name=value` and a bare `name` as
 		`--name`, in order, decoded.
 
 		@return  The options, empty without a query. */
@@ -72,7 +72,7 @@ class Sys {
 		return js.Syntax.code("Date.now()") / 1000;
 	}
 
-	/** Returns the time the program has run, in seconds.
+	/** Returns the time the application has run, in seconds.
 
 		@return  The time. */
 	public static function cpuTime():Float {

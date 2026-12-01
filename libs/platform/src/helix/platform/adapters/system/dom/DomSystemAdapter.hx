@@ -2,7 +2,7 @@ package helix.platform.adapters.system.dom;
 
 import helix.platform.Device;
 import helix.platform.ISystem;
-import helix.platform.adapters.shared.ProgramName;
+import helix.platform.adapters.shared.ApplicationName;
 import helix.platform.adapters.shared.SystemUrl;
 import helix.platform.adapters.shared.dom.DomActivation;
 import js.Browser;
@@ -13,11 +13,11 @@ import js.Browser;
 class DomSystemAdapter implements ISystem {
 	var params = new js.html.URLSearchParams(Browser.window.location.search);
 
-	public var company(default, null):String = ProgramName.company();
+	public var company(default, null):String = ApplicationName.company();
 
-	public var product(default, null):String = ProgramName.product();
+	public var product(default, null):String = ApplicationName.product();
 
-	/** Creates the system's facts for the program the `helix-company` and `helix-product` defines name. */
+	/** Creates the system's facts for the application the `helix-company` and `helix-product` defines name. */
 	public function new() {}
 
 	public var device(get, never):Device;
@@ -70,7 +70,7 @@ class DomSystemAdapter implements ISystem {
 		return memory != null && memory.usedJSHeapSize != null ? memory.usedJSHeapSize : 0;
 	}
 
-	public function getProgramDirectory():String
+	public function getApplicationDirectory():String
 		return "./";
 
 	public function getDataDirectory():String

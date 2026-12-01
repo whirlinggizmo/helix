@@ -3,7 +3,7 @@ package helix.services.audio;
 import haxe.io.Bytes;
 import helix.platform.IAudio;
 
-/** Represents samples played as they are added (`Audio.createSampleQueue`), for sound a program makes as it goes.
+/** Represents samples played as they are added (`Audio.createSampleQueue`), for sound an application makes as it goes.
 
 	Samples added ahead of what is heard play back to back without a gap. A queue that runs out keeps playing, silent, and goes on when
 	more are added. It has one voice at a time, which plays in a group like any other: its group's volume, mute and fades apply.

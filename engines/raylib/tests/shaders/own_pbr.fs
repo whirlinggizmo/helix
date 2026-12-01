@@ -1,5 +1,5 @@
 #version 330
-// A program's own fragment stage lit by helix-raylib's pbr.glsl, as its comment shows (PbrTests).
+// An application's own fragment stage lit by helix-raylib's pbr.glsl, as its comment shows (PbrTests).
 #include <helix/raylib/shaders/pbr.glsl>
 in vec3 fragPosition;
 in vec2 fragTexCoord;

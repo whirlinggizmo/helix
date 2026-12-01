@@ -74,7 +74,7 @@ class Light {
 	/** Creates a light that is off, each of rlights' fields 0, as C's `Light light = { 0 }`. See `CreateLight` for making a light of the scene. */
 	public function new() {}
 
-	// The shadow options, made when first read, so a program that never reads them links none of them.
+	// The shadow options, made when first read, so an application that never reads them links none of them.
 	function get_shadows():ShadowOptions {
 		if (shadows == null)
 			shadows = new ShadowOptions();

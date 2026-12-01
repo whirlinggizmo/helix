@@ -2,8 +2,9 @@
    SDL3 host's window (surface.h).
 
    SDL_GPU differs from GL in ways this file absorbs:
-   - Copies can't happen inside a render pass, and a program writes stream buffers and data textures between draws. So a pass's draws are
-     recorded, its writes staged; when the pass ends, one copy pass uploads what was staged and the render pass replays the draws.
+   - Copies can't happen inside a render pass, and an application writes stream buffers and data textures between draws. So a pass's
+     draws are recorded, its writes staged; when the pass ends, one copy pass uploads what was staged and the render pass replays the
+     draws.
    - A stream buffer's every write is a new range of one frame-wide vertex buffer (the arena), so a draw keeps the range it was given; a
      data texture written after a draw read it this frame goes to a spare, as under sokol.
    - Its origin is the top left, as every texture's rows are stored: the screen and render targets are drawn unflipped, and shadow maps,

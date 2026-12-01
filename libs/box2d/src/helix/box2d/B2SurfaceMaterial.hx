@@ -14,7 +14,7 @@ class B2SurfaceMaterial {
 	/** The speed of the surface along its tangent, in meters per second, as on a conveyor belt. Defaults to 0. */
 	public var tangentSpeed:Float;
 
-	/** A number the program chooses to identify the material. It is passed to the friction and restitution callbacks and returned with query results, and Box2D doesn't use it otherwise. Defaults to 0. */
+	/** A number the application chooses to identify the material. It is passed to the friction and restitution callbacks and returned with query results, and Box2D doesn't use it otherwise. Defaults to 0. */
 	public var userMaterialId:haxe.Int64;
 
 	/** The color to debug draw the shape with, as 0xRRGGBB. Defaults to 0, which draws the usual color. */

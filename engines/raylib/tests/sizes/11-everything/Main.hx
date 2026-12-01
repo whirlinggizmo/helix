@@ -1,9 +1,9 @@
-// helix-raylib's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras a program can call, and every file reader.
+// helix-raylib's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader.
 import helix.raylib.Raylib.*;
 import helix.raylib.extras.Textures.*;
 
-/** helix-raylib's high-water mark: a program calling every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles (`Everything.calls`
-	writes them as the program builds), and each macro function that chooses a reader by a constant file name (DECISIONS 29) once for each
+/** helix-raylib's high-water mark: an application calling every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles (`Everything.calls`
+	writes them as the application builds), and each macro function that chooses a reader by a constant file name (DECISIONS 29) once for each
 	reader, so nothing of helix-raylib can be left out. A game approaches it from below. It is built and measured, never run: its calls are
 	provided nothing, and its files aren't there. */
 @:adds("helix.math.Color", "helix.formats.deflate", "helix.formats.gif", "helix.formats.obj", "helix.formats.png", "helix.formats.qoa", "helix.formats.wav",
@@ -31,8 +31,8 @@ class Main {
 		while (!WindowShouldClose()) {
 			BeginDrawing();
 			Everything.calls();
-			// The readers chosen by a constant name as the program builds, each once: models, images, textures, fonts, animated images
-			// and waves, from files and from memory.
+			// The readers chosen by a constant name as the application builds, each once: models, images, textures, fonts, animated
+			// images and waves, from files and from memory.
 			LoadModelAsync("a.glb", loaded -> Everything.result = loaded);
 			LoadModelAsync("a.gltf", loaded -> Everything.result = loaded);
 			LoadModelAsync("a.obj", loaded -> Everything.result = loaded);

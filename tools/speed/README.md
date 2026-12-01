@@ -1,9 +1,10 @@
 # Speed
 
-`tools/gen_speed.py` measures helix-raylib against raylib C, Godot, three.js, Lime and helix-legacy on the same two programs and writes
-the numbers into `docs/speed.json`, and `docs/benchmarks.md`'s speed tables and charts. `gen_speed.py --help` has the command line.
+`tools/gen_speed.py` measures helix-raylib against raylib C, Godot, three.js, Lime and helix-legacy on the same two applications and
+writes the numbers into `docs/speed.json`, and `docs/benchmarks.md`'s speed tables and charts. `gen_speed.py --help` has the command
+line.
 
-## The programs
+## The applications
 
 Each contender's are in `contenders/<name>/`.
 
@@ -25,13 +26,14 @@ one JSON line with `"contender"`, `mean_ms` and `p95_ms`. An `incrementCount=N` 
 and adds N every 60 frames while those averaged 59 frames a second or better, and prints the largest count that held as `max_count`.
 `gen_speed.py` ramps by 1000 from 1000. With `--ramp-start` it starts at half the row's last most held, since the frames below it are
 far faster than 59 a second, and from 1000 again when it didn't hold that: a ramp takes 12 to 27% less time. Each cell in the tables
-is the median over the runs (three by default), the runs taken round-robin over every program and count so a drift in the machine
+is the median over the runs (three by default), the runs taken round-robin over every application and count so a drift in the machine
 spreads over all of them.
 
-Pages run in Chromium with its frame rate cap lifted, on ANGLE over Vulkan or over GL. Native programs run in windows with vsync off.
-three.js's native program is its page in Electron (`contenders/three/electron/main.cjs`), run by `run_page.cjs --electron`. By default
-both run headless: the pages in headless Chromium, the native programs on a private display with software GL (not representative, and
-the tool says so, and won't write them). `--headed` runs the native programs on the real display, and the pages over GL in a window.
+Pages run in Chromium with its frame rate cap lifted, on ANGLE over Vulkan or over GL. Native applications run in windows with vsync off.
+three.js's native application is its page in Electron (`contenders/three/electron/main.cjs`), run by `run_page.cjs --electron`. By
+default both run headless: the pages in headless Chromium, the native applications on a private display with software GL (not
+representative, and the tool says so, and won't write them). `--headed` runs the native applications on the real display, and the pages
+over GL in a window.
 
 ## When it runs
 
@@ -43,7 +45,7 @@ CPU held back by its firmware slows), and after the run that the control stayed 
 ## Sizes
 
 A page's size is every file it fetched but the assets (`.png`, `.glb`, Emscripten's `.data`, Godot's `.pck`), raw, gzip -9 and brotli
--q 11. three.js's is also its page bundled and minified with esbuild, the size a three.js game ships. A native program's size is its
+-q 11. three.js's is also its page bundled and minified with esbuild, the size a three.js game ships. A native application's size is its
 binary stripped, and Electron's is its files as installed, with the page bundled.
 
 ## Toolchains

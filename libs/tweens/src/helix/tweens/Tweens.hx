@@ -1,6 +1,6 @@
 package helix.tweens;
 
-/** Provides a set of tweens stepped together. A tween leaves the set when it is done, so a program can add one and keep nothing.
+/** Provides a set of tweens stepped together. A tween leaves the set when it is done, so an application can add one and keep nothing.
 
 	```haxe
 	var tweens = new Tweens();

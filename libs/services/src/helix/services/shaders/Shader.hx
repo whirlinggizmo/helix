@@ -8,11 +8,11 @@ import helix.platform.VertexBuffer;
 
 /** Represents a compiled shader: the program `IGraphics.createShader` builds, and what it declares, found by name.
 
-	A shader is compiled while the program builds, never while it runs: `compile` from GLSL files, `compileText` from GLSL text known
+	A shader is compiled while the application builds, never while it runs: `compile` from GLSL files, `compileText` from GLSL text known
 	then, `ShaderVariants.compile` for a set of variants, `makeExpr` for a library's macro. With `ShaderOptions.file`, `Shaders.watch`
 	replaces it in place each time its file changes, so one shader, never null, serves a release build and a development build alike.
 	It holds no GPU resource and no values: `ShaderPrograms` builds it on the GPU, and `ShaderValues` hold what it reads, the defaults
-	included, as values the program makes (`ShaderValues.base`).
+	included, as values the application makes (`ShaderValues.base`).
 
 	**Stages.** Both stages are written in one of two forms, told apart by the `#version` line:
 
@@ -39,7 +39,7 @@ import helix.platform.VertexBuffer;
 	(`ShaderSharedBlock.uniforms`). Textures without a binding get the lowest free texture bindings, in the order declared. Attributes
 	without a location get the lowest free locations in the order declared, a matrix a location a column. A block both stages declare
 	alike is one block at one binding, read by both. Since everything is found by name, and a pipeline names the uniform it flips by its
-	place (`ShaderPipelineState.flipUniform`, platform proposal 9), no rule of placement is the program's to keep: `findUniformPlace`
+	place (`ShaderPipelineState.flipUniform`, platform proposal 9), no rule of placement is the application's to keep: `findUniformPlace`
 	says where a uniform is, and a library with a rule of its own passes a `check`.
 
 	**Includes and defines.** A quoted `#include` resolves beside the including file, then in `ShaderOptions.includeDirectories`; one in
@@ -47,9 +47,10 @@ import helix.platform.VertexBuffer;
 	No stage declares the include extension: the compiler enables it. Defines are passed to the compiler, so a line in an error is the
 	file's; each stage also has `HELIX_VERTEX` or `HELIX_FRAGMENT`.
 
-	**Macros and the program's own types.** The service's types that hold macros import nothing with a build macro, so they type in the
-	macro context. A program's own class holding a macro, or calling one at its class level, that also names a platform enum built by a
-	macro (`Sampling`'s `Filter`) puts that use under `#if !macro`, or keeps the macro in a class of its own, as `ShaderValueClasses` is.
+	**Macros and the application's own types.** The service's types that hold macros import nothing with a build macro, so they type in
+	the macro context. An application's own class holding a macro, or calling one at its class level, that also names a platform enum
+	built by a macro (`Sampling`'s `Filter`) puts that use under `#if !macro`, or keeps the macro in a class of its own, as
+	`ShaderValueClasses` is.
 
 	**Strict, where GL is lenient.** A write of the wrong kind throws, where GL ignores a `glUniform` of the wrong type; a layer matching
 	GL (helix-raylib's `SetShaderValue`) checks the handle's `type` itself and skips.
@@ -94,8 +95,8 @@ class Shader implements IShaderHandles {
 	public var reloadCount(default, null):Int = 0;
 
 	/** Gets the functions called after each replacement in place, once the reflection, every handle and every values made for it have
-		followed, in the order added: a program adds and removes its own (`reloadListeners.push(f)`, `reloadListeners.remove(f)`). Each
-		receives the shader. A rejected replacement (`reloadError`) calls none. */
+		followed, in the order added: an application adds and removes its own (`reloadListeners.push(f)`, `reloadListeners.remove(f)`).
+		Each receives the shader. A rejected replacement (`reloadError`) calls none. */
 	public final reloadListeners:Array<Shader->Void> = [];
 
 	/** Gets why the last replacement wasn't applied, or null when it was: a file that doesn't read or holds another kind of shader or
@@ -109,7 +110,7 @@ class Shader implements IShaderHandles {
 
 	/** Creates a shader from a compiled program, reading its reflection.
 
-		The macros put a call to it in the program, and `Shaders.load` makes one for each file it loads.
+		The macros put a call to it in the application, and `Shaders.load` makes one for each file it loads.
 		@param source  The program, with its blocks' members and its attributes' types.
 		@param filePath  Optional. The asset path of its file. */
 	public function new(source:ShaderSource, ?filePath:String) {
@@ -125,7 +126,7 @@ class Shader implements IShaderHandles {
 		return samplerList;
 	}
 
-	/** Compiles a vertex and a fragment stage while the program builds, and returns the shader as a value in the program.
+	/** Compiles a vertex and a fragment stage while the application builds, and returns the shader as a value in the application.
 
 		A browser build carries GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. Both stages are required: a layer
 		whose users may leave one out (raylib's `LoadShader(null, "x.fs")`) supplies its own default, through `makeExpr`.
@@ -138,8 +139,8 @@ class Shader implements IShaderHandles {
 		return ShaderMacros.compileFiles(vertex, fragment, options);
 	}
 
-	/** Compiles a vertex and a fragment stage from GLSL text known while the program builds, and returns the shader as a value in the
-		program.
+	/** Compiles a vertex and a fragment stage from GLSL text known while the application builds, and returns the shader as a value in
+		the application.
 
 		Each stage's text is a string literal, a static `String` constant of a class (`static inline final` or `static final` with a
 		constant value), or such strings joined with `+`, so a class can keep its GLSL where it is used (`StandardMaterial.VERTEX`). A
@@ -153,15 +154,15 @@ class Shader implements IShaderHandles {
 	}
 
 	#if macro
-	/** Returns the GLSL text an expression stands for while the program builds, for a library's macro that forwards a program's shader
-		text (helix-raylib's `LoadShaderFromMemory`) to `makeExpr`.
+	/** Returns the GLSL text an expression stands for while the application builds, for a library's macro that forwards an application's
+		shader text (helix-raylib's `LoadShaderFromMemory`) to `makeExpr`.
 
 		The expression is as `compileText` accepts it: a literal, a static `String` constant, or such strings joined with `+`, typed where it
-		was written. A `null` returns null: a stage the program left out (raylib's `LoadShader(null, "x.fs")`) is the caller's to supply, as
+		was written. A `null` returns null: a stage the application left out (raylib's `LoadShader(null, "x.fs")`) is the caller's to supply, as
 		helix-raylib supplies rlgl's default.
 		@param text  The expression.
 		@return  The text, and the file a quoted include in it resolves beside (the file declaring it), or null for `null`.
-		@throws String  An expression whose value isn't known while the program builds. */
+		@throws String  An expression whose value isn't known while the application builds. */
 	public static function foldText(text:Expr):Null<{name:String, text:String}> {
 		return ShaderMacros.foldText(text);
 	}
@@ -380,10 +381,10 @@ class Shader implements IShaderHandles {
 	/** Returns the layout of a vertex buffer built for this shader, its records holding the attributes named, packed as floats in the
 		order provided.
 
-		It suits a buffer a program fills for this shader (a sprite batch's, a variant's own). A mesh whose records are laid out already,
-		drawn by any shader, is a `ShaderVertexLayout` (`ShaderVertexLayout.fromAttributes` packs one the same way for any shader). Each attribute holds its
-		type's floats (`ShaderValueType.componentCount` times `columnCount`), and a matrix a `VertexAttribute` a column at consecutive
-		slots, as `PipelineDesc.buffers` accepts them.
+		It suits a buffer an application fills for this shader (a sprite batch's, a variant's own). A mesh whose records are laid out
+		already, drawn by any shader, is a `ShaderVertexLayout` (`ShaderVertexLayout.fromAttributes` packs one the same way for any
+		shader). Each attribute holds its type's floats (`ShaderValueType.componentCount` times `columnCount`), and a matrix a
+		`VertexAttribute` a column at consecutive slots, as `PipelineDesc.buffers` accepts them.
 
 		```haxe
 		var layout = shader.computeVertexBuffer(["position", "normal", "texCoord"]);   // 32-byte records

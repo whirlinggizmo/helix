@@ -6,7 +6,7 @@ import helix.platform.IFileSystem;
 /** Holds the files `LoadMusicStreamFromMemory` plays and the files dropped on the window, as a file system read first, so `Assets` and
 	`Audio.stream` find them by path as any file.
 
-	A file located for a stream is a Blob's URL in a page, which the media element reads; natively it is written to the program's cache
+	A file located for a stream is a Blob's URL in a page, which the media element reads; natively it is written to the application's cache
 	directory (`ISystem.getCacheDirectory`) and read from there, as a native stream reads a file. Releasing it lets go of the URL or
 	deletes the file, and forgets a stream's bytes; a dropped file's are kept until `remove`. It answers at the next poll, as every file system does, and can't be written. */
 @:noCompletion

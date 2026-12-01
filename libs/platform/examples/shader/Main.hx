@@ -9,7 +9,7 @@ import helix.platform.tools.ShaderCompiler;
 
 /** Draws a checkered square through a compiled shader with helix-platform alone: a texture, and uniforms set each frame.
 
-	The shader is `shader.vert` and `shader.frag`, compiled while the program builds. The texture is 2 x 2 texels made here, repeated
+	The shader is `shader.vert` and `shader.frag`, compiled while the application builds. The texture is 2 x 2 texels made here, repeated
 	across the square by the shader and sampled nearest. Each frame the vertex stage's block moves the square from side to side and the
 	fragment stage's block darkens and brightens it, both from the frame's number. Natively it draws with GL, or with SDL_GPU when built
 	with `-D sdl_gpu` (`build-native-gpu.hxml`). The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in
@@ -97,7 +97,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame; false once the program should stop. */
+	/** Runs one frame; false once the application should stop. */
 	static function tick():Bool {
 		if (hidden)
 			events.wait(.25);
@@ -129,7 +129,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.disposePipeline(pipeline);
 		graphics.disposeBuffer(buffer);

@@ -34,8 +34,8 @@ class FilePath {
 		return null;
 	}
 
-	/** Returns whether a name can be one directory's on every OS, as a program's company and product are: 1 to 64 characters, not `.` or
-		`..`, no `/ \\ : * ? " < > |` or control characters, and no space or `.` at its end, which Windows drops.
+	/** Returns whether a name can be one directory's on every OS, as an application's company and product are: 1 to 64 characters, not
+		`.` or `..`, no `/ \\ : * ? " < > |` or control characters, and no space or `.` at its end, which Windows drops.
 
 		@param name  The name.
 		@return  True when it can. */

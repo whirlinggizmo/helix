@@ -35,8 +35,8 @@ class FakeSystem implements ISystem {
 	public function getMemoryBytes():Float
 		return 0;
 
-	public function getProgramDirectory():String
-		return "program";
+	public function getApplicationDirectory():String
+		return "application";
 
 	public function getDataDirectory():String
 		return '$company/$product/data';

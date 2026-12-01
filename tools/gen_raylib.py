@@ -5,10 +5,10 @@ helix.raylib.extras, and the types helix-raylib doesn't have yet.
 Raylib.hx has RCore, RShapes, RTextures, RText, RModels and RAudio, in raylib's module order; Raymath.hx has RMath, Rlgl.hx RRlgl, and
 Raygui.hx RGui and RGuiControls, raygui's API apart as raylib's examples include it, Raylib6.hx RModels6, the calls raylib 6.0 adds
 that helix-raylib has before its version moves past 5.5. The calls a refusal names in place of raylib's are in the file of the call they replace, each section after
-the raylib module it serves, so a program's import of raylib's header brings them: in Raylib.hx the window requests (RWindowAsync), the
-file calls (RFilesAsync) and the compiled shaders (RCompiledShaders) after RCore, RTexturesAsync after RTextures, RTextAsync after
+the raylib module it serves, so an application's import of raylib's header brings them: in Raylib.hx the window requests (RWindowAsync),
+the file calls (RFilesAsync) and the compiled shaders (RCompiledShaders) after RCore, RTexturesAsync after RTextures, RTextAsync after
 RText, RModelsAsync after RModels, RAudioAsync after RAudio; in Raygui.hx RGuiAsync after RGui.
-What a program opts into that raylib has no call for is in the package helix.raylib.extras, a module and a section of its own each
+What an application opts into that raylib has no call for is in the package helix.raylib.extras, a module and a section of its own each
 (extras.Lighting from RLighting, extras.Materials from RMaterials, extras.VirtualGamepad from RVirtualGamepad, extras.Device from RDevice, extras.Screen from RScreen, extras.Assets from RAssets, extras.GuiSkins from
 RGuiSkins, extras.Debug from RDebug, extras.Sprites from RSprites, extras.Shadowmaps from RShadowmaps, extras.Particles from RParticles, a model's posed bounds, merge and masked blend in extras.Models from
 RModelsPosed, RModelsMerged and RModelsMasked, and the fills, tiled and patched draws, atlases and fitted render texture in
@@ -22,7 +22,7 @@ The sections (engines/raylib/src/helix/raylib/modules/) are read as the compiler
   - its functions: every function of its sections as an inline forward with its doc comment, under a heading naming its module and file;
     then each function a section marks `@:waits` and writes with an answer parameter after raylib's own, as a macro with raylib's
     parameters and result whose call waits in the function calling it (helix.raylib.internal.Wait);
-    then each function a program can't call, as a macro taking any arguments (so a call guessing them reports the refusal, not a
+    then each function an application can't call, as a macro taking any arguments (so a call guessing them reports the refusal, not a
     mismatch) whose call reports its message where it is (helix.platform.macros.Build), so the build stops there and the call still has
     raylib's result type. A section's function marked
     `@:unsupported("...")` is one helix-raylib won't have (Build.unsupported), one marked `@:unimplemented("...")` one it doesn't have yet
@@ -30,12 +30,12 @@ The sections (engines/raylib/src/helix/raylib/modules/) are read as the compiler
 
 So each file reads like its header, and a call costs nothing more. A refusal's message names the call beside it with no import, as the
 file holding the refused call holds it too; a message naming a function of an extras module would name that module's import
-(`import helix.raylib.extras.Models.*;`), as a program reaching for raylib's call doesn't import it yet, and the module it names must be
-the one holding the function. An extras module is kept to MODULE_LINES lines, so none grows into a monster, and holds
-no static variable with an initializer, which every program importing it would link, so dead-code elimination keeps only the functions a
-program calls. The sections are compiled with the files' generated functions left out, so a stale file doesn't stop its own making. A
-struct of raylib's that helix-raylib has no type for is written as a type of its own, with raylib's fields, in a file that says it is
-generated; a type written by hand in its place is left alone.
+(`import helix.raylib.extras.Models.*;`), as an application reaching for raylib's call doesn't import it yet, and the module it names
+must be the one holding the function. An extras module is kept to MODULE_LINES lines, so none grows into a monster, and holds
+no static variable with an initializer, which every application importing it would link, so dead-code elimination keeps only the
+functions an application calls. The sections are compiled with the files' generated functions left out, so a stale file doesn't stop its
+own making. A struct of raylib's that helix-raylib has no type for is written as a type of its own, with raylib's fields, in a file that
+says it is generated; a type written by hand in its place is left alone.
 
     python3 tools/gen_raylib.py [--check]
 
@@ -117,7 +117,7 @@ EXTRAS = 'helix.raylib.extras'
 MODULE_LINES = 300
 SECTIONS = [s for sections, _, _ in TARGETS.values() for s in sections]
 # A function of raylib's: capitalized, as raylib's names are, or rl (or rlgl) and a capital, as rlgl's; or one of emscripten's, which
-# raylib's web programs call, refused.
+# raylib's web applications call, refused.
 FUNCTION = re.compile(r'(?:rlgl|rl)?[A-Z]\w*|emscripten_\w+')
 # The section metas that make a function a refusal, and the helper (helix.platform.macros.Build) each calls.
 REFUSALS = {':unsupported': 'unsupported', ':unimplemented': 'unimplemented'}
@@ -207,7 +207,7 @@ def wrapped(line):
 
 
 def qualified(haxe):
-    """A Haxe type with helix-raylib's types given their package, as an expression typed in the program's own scope needs them."""
+    """A Haxe type with helix-raylib's types given their package, as an expression typed in the application's own scope needs them."""
     names = {p.stem for p in RAY.glob('*.hx')}
     return re.sub(r'\b([A-Z]\w*)\b', lambda m: f'helix.raylib.{m.group(1)}' if m.group(1) in names else m.group(1), haxe)
 
@@ -360,7 +360,7 @@ def described(texts):
         files = {class_path(n): n for n in texts}
         declared = [f for f in json.loads(fields.read_text(encoding='utf-8')) if f['isStatic'] and f['owner'] in files]
         facade_fields = [(f['owner'], f['name'], f['line'], f['isMacro']) for f in declared]
-        # A static variable an extras module gives a value, which every program importing the module would link.
+        # A static variable an extras module gives a value, which every application importing the module would link.
         initialized = sorted(f"{f['owner']}.{f['name']}" for f in declared if f['owner'].startswith(EXTRAS + '.') and f.get('hasValue')
                              and not f.get('isInline'))
         # A macro function written by hand (LoadModelAsync), its parameters as a section writes them: each ExprOf<T> as T, its arrows bare.
@@ -384,7 +384,7 @@ def described(texts):
 
 def generated(file_sections, functions, api, header, written, by_hand=()):
     """A file's generated part, between and including its markers: its header's constants not written by hand, then forwards to its
-    sections' functions, then the functions that wait (the sections' marked `@:waits`), then the functions a program can't call: the
+    sections' functions, then the functions that wait (the sections' marked `@:waits`), then the functions an application can't call: the
     sections' marked `@:unsupported` or `@:unimplemented`, and the header's no section writes."""
     if api is None:
         # A header without an API description (raylib 6.0's calls) has its functions alone, as helix-raylib's own modules do.
@@ -394,8 +394,8 @@ def generated(file_sections, functions, api, header, written, by_hand=()):
     else:
         out = [BEGIN, f"\t// {header}'s constants that aren't written above, then its functions; edit a function in its section, then run",
                '\t// python3 tools/gen_raylib.py.']
-    # The header's enum values: plain constants, as raylib's are, so a program's BLEND_ADDITIVE names the value even where the function
-    # taking it is unsupported.
+    # The header's enum values: plain constants, as raylib's are, so an application's BLEND_ADDITIVE names the value even where the
+    # function taking it is unsupported.
     for e in api.get('enums', []):
         values = [v for v in e['values'] if v['name'] not in written]
         if values:
@@ -423,11 +423,11 @@ def generated(file_sections, functions, api, header, written, by_hand=()):
             if f.name in by_hand:
                 continue
             if f.waits:
-                # Declared here as a macro, so the wait is in the program's function calling it.
+                # Declared here as a macro, so the wait is in the application's function calling it.
                 waits.extend(waiting(name, f))
                 continue
             if f.refusal:
-                # Declared here as a macro, so the build stops at the program's call, with the section's message.
+                # Declared here as a macro, so the build stops at the application's call, with the section's message.
                 kind, message = f.refusal
                 doc = ' '.join(f.doc.split('@param')[0].split('@return')[0].split())
                 (unsupported if kind == 'unsupported' else unimplemented).extend(
@@ -491,7 +491,7 @@ def layout():
         for field, is_macro in own[name].items():
             if is_macro:
                 headings.setdefault(field, replaced.get(field[:-len('Async')]) if field.endswith('Async') and field[:-len('Async')] in replaced
-                                    else 'Macros, run as the program builds')
+                                    else 'Macros, run as the application builds')
         written = every | set(own[name])
         refused['unimplemented'] += [f['name'] for f in api['functions'] if f['name'] not in written]
         out[class_path(name)] = (headings, refused)
@@ -531,7 +531,7 @@ def main():
             return 1
     functions, own, macros, initialized = described(texts)
     if initialized:
-        print('gen_raylib: an extras module holds a static variable with an initializer, which every program importing it links; make it '
+        print('gen_raylib: an extras module holds a static variable with an initializer, which every application importing it links; make it '
               'inline, or keep it in a section: ' + ', '.join(initialized))
         return 1
     # A refusal's message naming what to use instead gives its parameters as the section writes them, or as a facade's macro function

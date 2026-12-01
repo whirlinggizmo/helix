@@ -21,7 +21,7 @@ import helix.services.shaders.ShaderLayout.ShaderBlockLayout;
 	copied. Its first write into one of the base's blocks creates its own copy of that block (copy on write), which receives the base's
 	later changes to the block's other uniforms at its next read, once a change, never per draw. A base may itself have a base.
 
-	The layers a program makes: a scene's defaults; each material over them, its values written once; and a draw's own values over
+	The layers an application makes: a scene's defaults; each material over them, its values written once; and a draw's own values over
 	the material, its per-draw uniforms (a model's matrix, its bones) written each draw. A material-wide write then never reaches what
 	a draw wrote, and a renderer keeps one draw values per shader, its `base` set to each draw's material, so nothing is allocated per
 	draw:
@@ -436,7 +436,8 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 	}
 
 	// Reads a shared block's bytes for a values and a layout, or null when it is shared nowhere. ShaderBlockValues' constructor sets
-	// it, so a program that makes no shared block links none of it (docs/CONVENTIONS.md, "A program links only what it names").
+	// it, so an application that makes no shared block links none of it (docs/CONVENTIONS.md, "An application links only what it
+	// names").
 	@:allow(helix.services.shaders)
 	static var readShared:Null<(ShaderValues, ShaderBlockLayout) -> Null<Bytes>>;
 

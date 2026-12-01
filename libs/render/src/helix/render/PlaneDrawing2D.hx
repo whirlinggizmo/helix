@@ -25,7 +25,7 @@ class PlaneDrawing2D {
 	/** The region shapes read the center of, or null for the white texture. */
 	var shapeRegion:Null<TextureRegion2D> = null;
 
-	// The shapes' tessellator, made at the first shape, so a program drawing only sprites and text links none of it.
+	// The shapes' tessellator, made at the first shape, so an application drawing only sprites and text links none of it.
 	var tessellator:Null<Tessellator2D> = null;
 	var shapeU = .5;
 	var shapeV = .5;

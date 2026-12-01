@@ -15,7 +15,7 @@ using StringTools;
 
 /** The shaders' build-time work, which the macros of `Shader`, `ShaderVariants`, `ShaderValueClasses` and `ShaderBlockCompiler` call:
 	reading the options a call passes, folding text, compiling through the platform's compiler, writing a shader's file, and putting one
-	static a compile into the program.
+	static a compile into the application.
 
 	It imports nothing a build macro makes, so it types in the macro context. */
 @:noCompletion
@@ -35,7 +35,7 @@ class ShaderMacros {
 		return shaderExpr(file(vertex, pos), file(fragment, pos), buildOptions(options, pos), pos);
 	}
 
-	/** `Shader.compileText`: both stages' text, known while the program builds. */
+	/** `Shader.compileText`: both stages' text, known while the application builds. */
 	public static function compileTexts(vertex:Expr, fragment:Expr, options:Null<Expr>):Expr {
 		var pos = Context.currentPos();
 		var v = foldText(vertex), f = foldText(fragment);
@@ -72,11 +72,11 @@ class ShaderMacros {
 				return null;
 			case _:
 		}
-		var typed = try Context.typeExpr(text) catch (e:Dynamic) Context.error('shader: the text isn\'t known while the program builds: $e', text.pos);
+		var typed = try Context.typeExpr(text) catch (e:Dynamic) Context.error('shader: the text isn\'t known while the application builds: $e', text.pos);
 		var name = Context.getPosInfos(text.pos).file;
 		var folded = fold(typed, f -> name = f);
 		if (folded == null)
-			Context.error("shader: a stage's text is known while the program builds: a string literal, a static String constant, or such strings "
+			Context.error("shader: a stage's text is known while the application builds: a string literal, a static String constant, or such strings "
 				+ "joined with +",
 				text.pos);
 		if (!Path.isAbsolute(name))
@@ -103,7 +103,7 @@ class ShaderMacros {
 		}
 	}
 
-	/** A constant expression's value while the program builds: literals, arrays, objects, and static constants holding them. */
+	/** A constant expression's value while the application builds: literals, arrays, objects, and static constants holding them. */
 	public static function constant(e:Expr, pos:Position):Dynamic {
 		switch e.expr {
 			case EConst(CIdent("null")):
@@ -133,7 +133,7 @@ class ShaderMacros {
 			case TField(_, FStatic(_, field)):
 				var expr = field.get().expr();
 				if (expr == null)
-					Context.error('shader: ${field.get().name} isn\'t a constant known while the program builds', pos);
+					Context.error('shader: ${field.get().name} isn\'t a constant known while the application builds', pos);
 				value(expr, pos);
 			case _: Context.error("shader: options are a constant object (or an array of them), at the call or a class's static constant", t.pos);
 		}
@@ -217,7 +217,7 @@ class ShaderMacros {
 		return out;
 	}
 
-	// A static function by its dotted path, called while the program builds.
+	// A static function by its dotted path, called while the application builds.
 	static function checkFunction(path:String, pos:Position):Shader->Null<String> {
 		var dot = path.lastIndexOf(".");
 		var className = path.substr(0, dot), name = path.substr(dot + 1);
@@ -428,7 +428,7 @@ class ShaderMacros {
 				helix.platform.tools.Files.removeDirectory(scratch);
 			var message = error.message;
 			if (message.indexOf("initializer") >= 0)
-				message += "; a uniform's starting value is written on values a program makes, as a base (ShaderValues.base)";
+				message += "; a uniform's starting value is written on values an application makes, as a base (ShaderValues.base)";
 			return Context.error(features.length > 0 ? '$message\n(compiled with ${features.join(", ")})' : message, pos);
 		}
 	}

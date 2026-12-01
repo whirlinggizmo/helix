@@ -119,7 +119,7 @@ class RAudio {
 		why and returns an empty wave, as raylib's load of a missing file does. See `LoadWaveAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The wave, the program's until `UnloadWave`. */
+		@return  The wave, the application's until `UnloadWave`. */
 	static function LoadWave(fileName:String):Wave {
 		var path = keyOf(fileName);
 		return SyncLoads.load(fileName, Runtime.waves.exists(path), () -> WaveCopy(Runtime.waves.get(path)),
@@ -363,7 +363,7 @@ class RAudio {
 		sound that doesn't play, as raylib's load of a missing file does. See `LoadSoundAsync` for loading it asynchronously.
 
 		@param fileName  The file.
-		@return  The sound, the program's until `UnloadSound`. */
+		@return  The sound, the application's until `UnloadSound`. */
 	static function LoadSound(fileName:String):Sound {
 		var path = keyOf(fileName);
 		if (Runtime.audio == null) {
@@ -721,7 +721,7 @@ class RAudio {
 		`LoadMusicStreamAsync` for opening it asynchronously.
 
 		@param fileName  The file.
-		@return  The music, the program's until `UnloadMusicStream`. */
+		@return  The music, the application's until `UnloadMusicStream`. */
 	static function LoadMusicStream(fileName:String):Music {
 		var path = keyOf(fileName);
 		if (Runtime.audio == null) {
@@ -943,7 +943,7 @@ class RAudio {
 
 	// ---- Audio streams ----
 
-	/** Returns a stream that plays samples the program makes as it goes, each buffer as `UpdateAudioStream` provides it.
+	/** Returns a stream that plays samples the application makes as it goes, each buffer as `UpdateAudioStream` provides it.
 
 		`InitAudioDevice` must come first.
 
@@ -1205,7 +1205,7 @@ class RAudio {
 	// The streams' default buffer frames (SetAudioStreamBufferSizeDefault), 0 for raylib's own.
 	static var bufferSizeDefault = 0;
 
-	// The streams with callbacks, made and polled with the first (SetAudioStreamCallback), so a program setting none never links their
+	// The streams with callbacks, made and polled with the first (SetAudioStreamCallback), so an application setting none never links their
 	// topping up; null until then and after CloseAudioDevice. A stream fed by UpdateAudioStream needs no poll: its samples are queued as
 	// they arrive.
 	static var streams:Null<AudioStreams> = null;

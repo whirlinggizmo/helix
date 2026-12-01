@@ -6,6 +6,6 @@ package helix.box2d;
 	@param shapeIdB  The second shape.
 	@param point  The point of the event, in world coordinates.
 	@param normal  The unit normal of the event.
-	@param context  The value the program provided with the callback, returned as it was.
+	@param context  The value the application provided with the callback, returned as it was.
 	@return  False to skip the time of impact event, true to keep it. */
 typedef B2PreContinuousCallbackFcn = (shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, point:B2Pos, normal:B2Vec2, context:Dynamic) -> Bool;

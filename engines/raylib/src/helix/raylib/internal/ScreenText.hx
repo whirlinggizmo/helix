@@ -10,15 +10,15 @@ import helix.raylib.modules.RTextures.*;
 /** Draws text sharp under a screen fit drawn at the window's resolution (`SCREEN_STRETCH_CANVAS`): each glyph made at the size it lands
 	on the screen, in framebuffer pixels, and drawn one texel to a pixel, where the font's own texture, made at its size, would be scaled
 	by the fit. A TrueType or OpenType font's glyphs are rasterized from the font again, and the default font's resampled from its bitmap,
-	each stroke covering the same share of the pixels it lands on. Fonts made otherwise (from an image, a BMFont, glyphs a program made)
-	draw from their own texture, as without a fit.
+	each stroke covering the same share of the pixels it lands on. Fonts made otherwise (from an image, a BMFont, glyphs an application
+	made) draw from their own texture, as without a fit.
 
 	Glyphs are made the first time they're drawn at a size, onto one texture shared by every font: 512 x 512, made twice as large each
 	time it's full up to 2048 x 2048, then emptied and filled again from what's drawn next. Sizes are rounded to steps (a whole pixel up to 64, 4 pixels past it) so
 	a window being resized makes a glyph at each step rather than every size between. The texture isn't kept in memory: once the GPU's
 	context is lost and restored, it's emptied, and glyphs are made again as they're drawn.
 
-	Linked by `SetScreenFit`, whose program sets the hooks `RText` calls at its start. */
+	Linked by `SetScreenFit`, whose application sets the hooks `RText` calls at its start. */
 @:noCompletion
 @:allow(helix.raylib)
 class ScreenText {
@@ -53,10 +53,10 @@ class ScreenText {
 	static var dest:Rectangle;
 	static var origin:Vector2;
 
-	/** Links this class into a program setting a fit, so its start sets the hooks. */
+	/** Links this class into an application setting a fit, so its start sets the hooks. */
 	public static function link():Void {}
 
-	// Opens a TrueType or OpenType font's bytes for its glyphs to be made at any size, once a program loads one.
+	// Opens a TrueType or OpenType font's bytes for its glyphs to be made at any size, once an application loads one.
 	static function open(font:Font, bytes:haxe.io.Bytes):Void {
 		Runtime.fonts().openFont(bytes, opened -> {
 			font.opened = opened;

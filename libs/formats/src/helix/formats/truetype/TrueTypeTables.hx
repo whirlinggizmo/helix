@@ -23,7 +23,7 @@ class TrueTypeTables {
 	final loca:Int;
 	final glyf:Int;
 	final indexMap:Int;
-	// The kerning tables' places, found when kerning is first read, so a program never kerning carries nothing of it.
+	// The kerning tables' places, found when kerning is first read, so an application never kerning carries nothing of it.
 	var kernAt:Null<Int>;
 	var gposAt:Null<Int>;
 	var kern(get, never):Int;

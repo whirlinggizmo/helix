@@ -14,7 +14,7 @@ import helix.raylib.internal.Textures;
 	texture made from pixels (`LoadTextureFromImage`) and a cubemap are sent again from the pixels a page keeps, with what
 	`UpdateTexture` wrote since (natively, where none are kept, drawn as nothing with one warning each), a model's textures held in its file (its base color, and
 	the roughness and metalness split from one image) are decoded again from the model's bytes and sent, as is one a load makes after
-	the program unloaded the last load's, and a texture set on a shader (`SetShaderValueTexture`) is bound by the handle it was sent
+	the application unloaded the last load's, and a texture set on a shader (`SetShaderValueTexture`) is bound by the handle it was sent
 	again with. A restore read from the platform's events is acted on where it's read, at a frame's end as at its start, and delivered
 	once. */
 @:access(helix.raylib.internal.Runtime)
@@ -188,7 +188,7 @@ class RestoreTests {
 		check(Textures.handle(albedo) == albedoAgain && Textures.handle(rough) == roughAgain && graphics.textureCreations == textures,
 			"a model's textures: sent once");
 
-		// A load's texture the program unloads while the model stays kept: the next load's is made with no picture in hand, from the file
+		// A load's texture the application unloads while the model stays kept: the next load's is made with no picture in hand, from the file
 		// decoded again.
 		UnloadTexture(maps[MATERIAL_MAP_ALBEDO].texture);
 		check(Textures.onGpu(albedo) == 0 && !Textures.hasPath("ship.gltf#0"), "a model's texture unloaded: freed");

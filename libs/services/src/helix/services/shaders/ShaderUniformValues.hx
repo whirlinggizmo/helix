@@ -11,8 +11,8 @@ import helix.services.shaders.ShaderLayout.ShaderShape;
 	(`ShaderValueClasses`) never meet one, whatever a uniform is called.
 
 	A value of the wrong kind for the uniform's type (a float for a `mat4`, an element past its end) throws, naming the uniform: it is
-	the program's mistake. A handle the values' shader doesn't declare now (`ShaderUniform.declared` false, in a variant without it or
-	after a reload removed it) is kept and written once the shader declares it.
+	the application's mistake. A handle the values' shader doesn't declare now (`ShaderUniform.declared` false, in a variant without it
+	or after a reload removed it) is kept and written once the shader declares it.
 
 	Colors: `writeColor` writes 0xAARRGGBB's channels as stored, each over 255, so 0 to 1 and still sRGB-encoded, as raylib and a 2D
 	tint want; `writeLinearColor` decodes red, green and blue from sRGB to linear light first (alpha as stored), as three.js's color

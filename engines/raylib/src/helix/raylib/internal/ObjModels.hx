@@ -182,7 +182,7 @@ class ObjModels {
 					width = picture.width;
 					height = picture.height;
 				} else {
-					// A file whose pixels a program already asked for is in memory as pixels.
+					// A file whose pixels an application already asked for is in memory as pixels.
 					var image = Runtime.image(path);
 					if (image == null) {
 						Runtime.log(4, 'IMAGE: Failed to load image data');

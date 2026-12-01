@@ -11,7 +11,7 @@ class Shader {
 
 	/** Gets the locations of the values raylib sets itself, by `SHADER_LOC_*`, -1 for each the shader doesn't declare.
 
-		A program may set them, as raylib's programs do. Values are found by name here, so setting them changes nothing. */
+		An application may set them, as raylib's applications do. Values are found by name here, so setting them changes nothing. */
 	public var locs(default, null):Array<Int>;
 
 	@:allow(helix.raylib)

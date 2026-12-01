@@ -1,5 +1,5 @@
 #version 330
-// A program's own vertex stage for DrawMeshInstanced under own_lights.fs (LightingTests): each instance placed by its transform.
+// An application's own vertex stage for DrawMeshInstanced under own_lights.fs (LightingTests): each instance placed by its transform.
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;

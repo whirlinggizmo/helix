@@ -49,7 +49,7 @@ class ShaderFileTests {
 		var graphics = new CountingGraphics();
 		Runtime.graphics = graphics;
 		Runtime.frame = new Frame(graphics);
-		// The files: the compiled shader the build embeds, and a text file, read as a program's files are.
+		// The files: the compiled shader the build embeds, and a text file, read as an application's files are.
 		var files = new FakeFileSystem();
 		files.write("glow.shader", haxe.Resource.getBytes("glow.shader"), () -> {}, e -> throw e);
 		files.write("notes.txt", Bytes.ofString("not a shader"), () -> {}, e -> throw e);
@@ -84,7 +84,7 @@ class ShaderFileTests {
 		check(bytes.getFloat(place.offset) == 0.5, "a uniform's initializer: written");
 		check([for (_ => id in p.pipelines) id].indexOf(draw.pipeline) >= 0, "a draw through it: its pipeline");
 
-		// A program's own shader including lights.glsl: each light starts at intensity 1, as the built-in lit shaders' do.
+		// An application's own shader including lights.glsl: each light starts at intensity 1, as the built-in lit shaders' do.
 		var lit = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_lights.shader"));
 		var intensities = [for (i in 0...8) lit.program.written[lit.program.locate('lights[$i].intensity')]];
 		check([for (v in intensities) if (v != null && v[0] == 1) v].length == 8, "an own shader including lights.glsl: each of its 8 lights at intensity 1");

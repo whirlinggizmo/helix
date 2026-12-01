@@ -25,7 +25,7 @@ struct ContactRecord {
 	float normal[3], point[3], depth;
 };
 
-// Records a step's contacts, when the program has set a queue, in the order Jolt reports them.
+// Records a step's contacts, when the application has set a queue, in the order Jolt reports them.
 class ContactQueue : public JPH::ContactListener {
 public:
 	bool enabled = false;
@@ -68,7 +68,7 @@ struct World {
 	~World() { delete object_vs_broad_phase; }
 };
 
-// A shape the tables hold. A shape is freed once the table holds it alone and something else (a body, another shape, the program)
+// A shape the tables hold. A shape is freed once the table holds it alone and something else (a body, another shape, the application)
 // has held it since it was made.
 struct ShapeEntry {
 	JPH::Ref<JPH::Shape> ref;

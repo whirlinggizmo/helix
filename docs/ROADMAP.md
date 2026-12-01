@@ -2,7 +2,7 @@
 
 The order (DECISIONS 40, 53, 60): raygui on helix-raylib (done, DECISIONS 41), then helix-render's stages 1 to 3 (done, and set aside,
 DECISIONS 53), then a retained-mode engine tried on helix-raylib, Gyre's or a three.js-style one as the jam decides. helix-raylib itself
-is raylib 5.5's API, the calls its refusals name, and the extras a program opts into (DECISIONS 60, 61). Whatever comes next keeps helix-raylib's size and
+is raylib 5.5's API, the calls its refusals name, and the extras an application opts into (DECISIONS 60, 61). Whatever comes next keeps helix-raylib's size and
 speed where docs/benchmarks.md records them.
 
 - **helix-render, set aside (DECISIONS 53)** (directory `libs/render/`, packages `helix.render` and `helix.render.effects`; DECISIONS
@@ -34,9 +34,9 @@ speed where docs/benchmarks.md records them.
   transitions, the autopilot) into a three.js-style engine on the same scene is the jam's question (DECISIONS 40). Whatever of the
   scene proves engine-neutral moves down into a library of its own once a second engine wants it, as `Images` did.
 - **helix-raylib (DECISIONS 16, 19, 20, 21, 38, 72, 75):** raylib's API over the services, merged to `main`. Every raylib 5.5 function
-  is in. A page waits where the program calls `EndDrawing`, `WaitTime`, the file calls, the clipboard's and the screen reads, as a
+  is in. A page waits where the application calls `EndDrawing`, `WaitTime`, the file calls, the clipboard's and the screen reads, as a
   native build does (DECISIONS 72, 75). raylib's loads are synchronous: natively they read the file during the call, and in a page they read a file the
-  Assets extra ensured first (`EnsureAssetsAsync`), any other failing as a missing file does. Shaders are compiled as the program
+  Assets extra ensured first (`EnsureAssetsAsync`), any other failing as a missing file does. Shaders are compiled as the application
   builds (`CompileShaderFile`) and loaded with `LoadCompiledShader`. What refuses to compile does so on purpose, naming itself: the
   loads from memory, `LoadShader` from GLSL, rlgl's GL handles, and what a page can't do. Next: reloading and placeholders under raylib's
   own names (the assets, resources and objects below). A `Future` of our own over the callbacks, cross-target, may serve the managed
@@ -84,8 +84,8 @@ speed where docs/benchmarks.md records them.
   stable handle its table maps to the current resource; helix-render's `Texture2D`, `GpuModel3D` and `GpuFont2D` are the stable
   identities, their platform handles internal; the helix-legacy engine's and a three.js layer's objects are their own nodes and meshes.
   Underneath, an internal registry in the services for layer authors: one resource per path (or generator's parameters), reference
-  counted, replaced in place while the program runs (the changed file loaded beside the old, swapped at a frame boundary, a failure
-  keeping the old, as `Shaders.watch` replaces a shader), a placeholder while it first loads. Linked only by a program that loads or
+  counted, replaced in place while the application runs (the changed file loaded beside the old, swapped at a frame boundary, a failure
+  keeping the old, as `Shaders.watch` replaces a shader), a placeholder while it first loads. Linked only by an application that loads or
   watches that kind; a game reads nothing new. What each kind shares, as the earlier C frameworks' keyed resources did and as
   helix-raylib's textures already do (`Textures.byPath`, counted by holders, DECISIONS 25): a model file's decoded meshes and their
   GPU buffers, loaded twice or a hundred times one resident copy; an animation file's decoded clips (every frame's pose of every bone,
@@ -94,21 +94,21 @@ speed where docs/benchmarks.md records them.
   Shader record's locations its own; music never, a stream being one playback; images never, a load being a mutable copy as raylib's
   is. Each engine's per-load records stay as its API has them; the sharing is underneath. After the jam, which measures the engine as
   it is.
-- **A pack of a program's assets, deferred:** one file made at build time from an asset directory, downloaded with a page or installed
-  beside a native program, and opened as a read-only file system. A `ManifestCache` accepts it as shipped files, so a packed file at
-  the hash the server's manifest lists is read from the pack, and only a changed file is downloaded. A page's first visit then costs one
-  request for its assets. The format, the tool that writes it and the file system that reads it are to be designed.
+- **A pack of an application's assets, deferred:** one file made at build time from an asset directory, downloaded with a page or
+  installed beside a native application, and opened as a read-only file system. A `ManifestCache` accepts it as shipped files, so a
+  packed file at the hash the server's manifest lists is read from the pack, and only a changed file is downloaded. A page's first visit
+  then costs one request for its assets. The format, the tool that writes it and the file system that reads it are to be designed.
 - **Services features an engine needs and helix-raylib now reaches the platform for:** the mouse cursor (shape, visibility, lock) on
   `Mouse`, gamepad vibration and mappings on `Gamepads`, and a clipboard service.
 - **The layer above the services:** constructs the platform and the services for a target, runs the frame in order and ends with the
-  saves written, so a program knows none of that; its spec is the `Main.hx` the services trial's three agents each wrote the same way.
-  Whether it wears a known API or an engine's is GOALS' open path.
+  saves written, so an application knows none of that; its spec is the `Main.hx` the services trial's three agents each wrote the same
+  way. Whether it wears a known API or an engine's is GOALS' open path.
 - **Separate repositories:** each library and engine in a repository of its own, each engine pinning a library version, once the
   platform has held through a second consumer and is versioned.
 - **Audio effects, low priority:** the API is agreed and committed (`IAudioEffects`, `AudioEffect`, PLATFORM.md's plan, and helix-services'
   `AudioEffects`, `Effect` and `Analyser` with their bodies unimplemented). Still to build: the two adapters (`WebAudioEffectsAdapter`,
   `Sdl3MixerAudioEffectsAdapter`) and the services' bodies, for an engine above. raylib has no effects of its own, so helix-raylib has
-  no call for them (DECISIONS 60). Its programs write them as audio processors (`AttachAudioStreamProcessor`,
+  no call for them (DECISIONS 60). Its applications write them as audio processors (`AttachAudioStreamProcessor`,
   `AttachAudioMixedProcessor`), which helix-raylib refuses, as they run on the audio thread.
 - **A compiled shader per dialect, low priority (DECISIONS 54):** `CompileShaderFile` writes every dialect into one file, so a page
   fetches GLSL 410 and SDL_GPU's code it never reads (about 13 KB raw a shader, 3 KB gzip). Each graphics adapter would name the
@@ -169,9 +169,9 @@ speed where docs/benchmarks.md records them.
 
 ## Known size leaks
 
-What a rung's `@:adds` or a program's bytes show a program links without naming (docs/CONVENTIONS.md, "A program links only what it names"):
+What a rung's `@:adds` or an application's bytes show an application links without naming (docs/CONVENTIONS.md, "An application links only what it names"):
 
 - helix-raylib's `LoadImageFromMemoryAsync` and `LoadMusicStreamFromMemory` choose by their `fileType`, as raylib's do, and
-  `LoadWaveAsync` and `LoadWaveFromMemoryAsync` by a name or type known only as the program runs: raylib's API, so they stay. And in a
-  page its assets are made over the server and its cache whatever a program loads: a program can't be told from its calls whether it
-  reads anything from the server.
+  `LoadWaveAsync` and `LoadWaveFromMemoryAsync` by a name or type known only as the application runs: raylib's API, so they stay. And in
+  a page its assets are made over the server and its cache whatever an application loads: an application can't be told from its calls
+  whether it reads anything from the server.

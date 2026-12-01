@@ -185,14 +185,15 @@ class PbrTests {
 			"a light's range and intensity written into the draw's lights");
 		UnloadLight(lamp);
 
-		// A program's own shader including pbr.glsl: the material's metalness and roughness values written, as through LoadPbrShader's.
+		// An application's own shader including pbr.glsl: the material's metalness and roughness values written, as through
+		// LoadPbrShader's.
 		var own = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_pbr.shader"));
 		material.shader = own;
 		material.maps[MATERIAL_MAP_METALNESS].value = 0.5;
 		material.maps[MATERIAL_MAP_ROUGHNESS].value = 0.125;
 		DrawModel(cube, new Vector3(0, 0, 0), 1, WHITE);
 		check(drawnFloat(own.program, "metallicValue") == 0.5 && drawnFloat(own.program, "roughnessValue") == 0.125,
-			"a program's own pbr.glsl shader: the metalness and roughness values written");
+			"an application's own pbr.glsl shader: the metalness and roughness values written");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

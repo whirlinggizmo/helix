@@ -44,7 +44,7 @@ static macro function compile(vertex:String, fragment:String, ?options:ShaderCom
 static function compileText(vertex:{text:String, name:String}, fragment:{text:String, name:String}, options:ShaderCompileOptions):ShaderSource
 ```
 
-- `compile`: Compiles a program while the build runs, and returns its `ShaderSource` as a value in the program.
+- `compile`: Compiles a program while the build runs, and returns its `ShaderSource` as a value in the application.
   - `vertex`: The vertex stage's file, relative to the file holding the call.
   - `fragment`: The fragment stage's file, relative to the file holding the call.
   - `options`: Optional. Include directories, defines, loose uniforms, gathered blocks, the clip-scale wrap and the point size, as `ShaderCompileOptions` has them; none by default.
@@ -52,7 +52,7 @@ static function compileText(vertex:{text:String, name:String}, fragment:{text:St
 
   A browser build carries GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. An error stops the build at the call, saying where in the shader it is.
 
-  The options are an object literal at the call, read as the program builds: any of `ShaderCompileOptions` but the dialects, which are the build's. Include directories are relative to the file holding the call. A field `ShaderCompileOptions` doesn't have, a dialect, or a value that isn't a constant is refused.
+  The options are an object literal at the call, read as the application builds: any of `ShaderCompileOptions` but the dialects, which are the build's. Include directories are relative to the file holding the call. A field `ShaderCompileOptions` doesn't have, a dialect, or a value that isn't a constant is refused.
 
   ```haxe
   var dots = graphics.createShader(ShaderCompiler.compile("dots.vert", "dots.frag", {points: true}));
@@ -64,6 +64,6 @@ static function compileText(vertex:{text:String, name:String}, fragment:{text:St
   - returns: The program, with its reflection.
   - throws `CommandException`: A stage doesn't compile (glslang's errors, named for the stage), or the program breaks a rule above.
 
-  A macro calls it to compile text it has made or read (a library rewriting another dialect, a library adding defines), and puts the result in the program with `Context.makeExpr`.
+  A macro calls it to compile text it has made or read (a library rewriting another dialect, a library adding defines), and puts the result in the application with `Context.makeExpr`.
 
-  A quoted `#include` resolves beside the stage's file (its name, when that's a path), then in the include directories; the include extension is enabled for every stage. It runs where the system is reachable, in the compiler or a tool; in a program it throws.
+  A quoted `#include` resolves beside the stage's file (its name, when that's a path), then in the include directories; the include extension is enabled for every stage. It runs where the system is reachable, in the compiler or a tool; in an application it throws.

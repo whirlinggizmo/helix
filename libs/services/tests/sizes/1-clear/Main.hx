@@ -3,7 +3,7 @@ import helix.platform.adapters.events.dom.DomEventsAdapter;
 import helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 
-/** A program on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform", "helix.platform.adapters.events.dom", "helix.platform.adapters.graphics.webgl2", "helix.platform.adapters.window.dom",
 	"helix.platform.adapters.shared", "helix.platform.adapters.shared.dom")
 class Main {

@@ -4,8 +4,8 @@ import helix.raylib.internal.Runtime;
 import helix.services.screen.Screen;
 import helix.services.time.Time;
 
-/** Checks the calls a page waits for (helix-raylib's Wait), written as raylib's programs write them: a loop calling `EndDrawing()` in a
-	function of its own, one frame an iteration, with `continue` and `break`, a `do`-`while`, and loops over a range and an array; the clipboard written, then read; `WaitTime`; a frame ended in a function the loop
+/** Checks the calls a page waits for (helix-raylib's Wait), written as raylib's applications write them: a loop calling `EndDrawing()`
+	in a function of its own, one frame an iteration, with `continue` and `break`, a `do`-`while`, and loops over a range and an array; the clipboard written, then read; `WaitTime`; a frame ended in a function the loop
 	calls; a load in a function returning its value, used as a statement, a value, an argument and in a string; functions calling each
 	other; a method of an object, and one overriding it that calls it; a `throw` after a wait caught by the caller; and a function reaching no wait, which returns its value at
 	once, as do functions calling each other that reach none. In a page the frames come from the test's own timer and a function that waits returns at its first wait; natively each call
@@ -31,7 +31,7 @@ class WaitTests {
 
 	static function main():Void {
 		SetTraceLogLevel(LOG_NONE);
-		// No key ends the program, which has no keyboard.
+		// No key ends the application, which has no keyboard.
 		Runtime.exitKey = 0;
 		Runtime.system = new FakeSystem();
 		Runtime.time = new Time(Runtime.system);
@@ -69,7 +69,7 @@ class WaitTests {
 	}
 }
 
-/** The shapes, built as a program's classes are. */
+/** The shapes, built as an application's classes are. */
 @:build(helix.raylib.internal.Wait.build())
 @:access(helix.raylib.internal.Runtime)
 class WaitShapes {

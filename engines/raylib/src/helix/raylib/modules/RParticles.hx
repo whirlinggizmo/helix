@@ -21,7 +21,7 @@ class RParticles {
 		A `maxParticles` over 524288 is held to 524288.
 
 		@param maxParticles  The most alive at once, 1 or more.
-		@return  The emitter, the program's until `UnloadEmitter3D`. */
+		@return  The emitter, the application's until `UnloadEmitter3D`. */
 	static function LoadEmitter3D(maxParticles:Int):Emitter3D {
 		var e = @:privateAccess new Emitter3D(maxParticles);
 		e.seed = @:privateAccess RCore.random.nextBits();
@@ -83,7 +83,7 @@ class RParticles {
 		most alive replaces the oldest one.
 
 		@param maxParticles  The most alive at once, 1 or more.
-		@return  The emitter, the program's until `UnloadEmitter2D`. */
+		@return  The emitter, the application's until `UnloadEmitter2D`. */
 	static function LoadEmitter2D(maxParticles:Int):Emitter2D {
 		helix.raylib.internal.Sprites.register();
 		var e = @:privateAccess new Emitter2D(maxParticles);

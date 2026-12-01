@@ -4,10 +4,10 @@ package helix.raylib;
 
 	`Raylib.UploadMesh` sends a mesh to the GPU. `LoadModelAsync` and the `GenMesh*` functions upload theirs themselves.
 
-	The program holds a reference until `UnloadMesh`, and each model using it holds one too. Its GPU buffers are freed when the last held
-	reference is released. */
+	The application holds a reference until `UnloadMesh`, and each model using it holds one too. Its GPU buffers are freed when the last
+	held reference is released. */
 class Mesh {
-	// Its holders: the program until UnloadMesh, and each model whose meshes holds it. At 0 its GPU buffers go (`Models.releaseMesh`).
+	// Its holders: the application until UnloadMesh, and each model whose meshes holds it. At 0 its GPU buffers go (`Models.releaseMesh`).
 	@:allow(helix.raylib)
 	var refs = 1;
 

@@ -8,8 +8,8 @@ import helix.platform.IWindow;
 
 /** Shows Saves: the number of times it has run, loaded, counted up and written.
 
-	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as a
-	program does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
+	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -73,7 +73,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the program should stop. */
+	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -89,7 +89,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		saves.dispose();
 		files.dispose();

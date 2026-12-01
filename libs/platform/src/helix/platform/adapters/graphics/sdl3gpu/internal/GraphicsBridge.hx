@@ -2,8 +2,8 @@ package helix.platform.adapters.graphics.sdl3gpu.internal;
 
 /** Provides SDL_GPU's own calls: setup, dispose, and programs in the device's dialect.
 
-	hxcpp builds the C with the program. It presents to the SDL3 window (surface.h), implements the shared graphics calls (graphics.h,
-	`GraphicsDeviceBridge`) and links the SDL3 library that HELIX_SDL3_LIBRARY names. */
+	hxcpp builds the C with the application. It presents to the SDL3 window (surface.h), implements the shared graphics calls
+	(graphics.h, `GraphicsDeviceBridge`) and links the SDL3 library that HELIX_SDL3_LIBRARY names. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <error value='HELIX_SDL3_LIBRARY is unset. It names the SDL3 library a native build links (CONTRIBUTING.md, Prerequisites): python3 tools/sdl3.py in the helix checkout finds or builds it, and prints its path after sdl3: link.' unless='HELIX_SDL3_LIBRARY'/>
 <files id='helix-graphics-sdl3gpu' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>

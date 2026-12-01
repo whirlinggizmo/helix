@@ -105,12 +105,12 @@ class Frame {
 	var spriteQuad = 0;
 	var spriteIndices = 0;
 
-	/** Returns the sprite shader (`Defaults.spriteShader`): set by `Sprites.register` as a module adding quads starts, null in a
-		program adding none, which then links neither the shader nor the sprite path. It has no initial value, so Frame's own start
+	/** Returns the sprite shader (`Defaults.spriteShader`): set by `Sprites.register` as a module adding quads starts, null in an
+		application adding none, which then links neither the shader nor the sprite path. It has no initial value, so Frame's own start
 		(hxcpp boots the classes in its order) never resets what the module set. */
 	public static var spriteShader:Null<Void->helix.services.shaders.Shader>;
 
-	/** Lights a run of immediate vertices drawn through a program (`SceneLights`), set by the first `CreateLight`, null in a program
+	/** Lights a run of immediate vertices drawn through a program (`SceneLights`), set by the first `CreateLight`, null in an application
 		making no light. Receives the program, the batch's bytes, the run's first vertex, its vertex count and a vertex's bytes. It has no
 		initial value, as `spriteShader` has none. */
 	public static var lighting:Null<(p:Program, data:Bytes, first:Int, count:Int, stride:Int) -> Void>;
@@ -183,7 +183,7 @@ class Frame {
 	public var wire = false;
 
 	/** Returns the points a run of the batch's triangles is drawn as, in rlgl's point mode (`rlEnablePointMode`): null while it is
-		off. `rlEnablePointMode` sets it to `pointsOfRun`, so a program drawing no points links none of it. It receives the run's first
+		off. `rlEnablePointMode` sets it to `pointsOfRun`, so an application drawing no points links none of it. It receives the run's first
 		vertex, its vertex count and whether they are quads, and returns the first vertex and the count of the points. */
 	public var pointRun:Null<(first:Int, count:Int, quads:Bool) -> Array<Int>> = null;
 
@@ -253,20 +253,20 @@ class Frame {
 	public var scissor:Null<Array<Float>> = null;
 
 	/** What runs each frame as the screen's pass ends, before the frame is shown, in the order added: what reads the frame back, as the
-		screenshots do once a program asks for one (`Runtime.screenshots`). A program asking for none links none. */
+		screenshots do once an application asks for one (`Runtime.screenshots`). An application asking for none links none. */
 	public final ended:Array<() -> Void> = [];
 
 	/** Leads the screen's pass into the fit's render target and adds the pass copying it to the screen (`FrameFit`): set by the first
-		`SetScreenFit`, null before, so a program setting no fit links none of it. Runs as the frame's passes are drawn, and part way
+		`SetScreenFit`, null before, so an application setting no fit links none of it. Runs as the frame's passes are drawn, and part way
 		through a frame when the screen is read. */
 	public var fitScreen:Null<() -> Void> = null;
 
-	/** What runs each frame before its passes are drawn, in the order added: what the passes read and only a program asking for it
-		writes, as the bone palette once a program poses a model (`Skinning`). */
+	/** What runs each frame before its passes are drawn, in the order added: what the passes read and only an application asking for it
+		writes, as the bone palette once an application poses a model (`Skinning`). */
 	public final drawing:Array<() -> Void> = [];
 
-	/** Draws a mesh `UpdateModelAnimation` posed, skinned: set by the first call (`Skinning`), null before, so a program without one links
-		none of it. Receives the mesh, the shader, the material, the transform, the diffuse color, and the instances' buffer and count;
+	/** Draws a mesh `UpdateModelAnimation` posed, skinned: set by the first call (`Skinning`), null before, so an application without one
+		links none of it. Receives the mesh, the shader, the material, the transform, the diffuse color, and the instances' buffer and count;
 		returns false for a draw it leaves to be drawn as it is. */
 	public var skinned:Null<(mesh:helix.raylib.Mesh, shader:helix.raylib.Shader, material:helix.raylib.Material, model:Matrix4, diffuse:Array<Float>,
 			instances:Int, instanceCount:Int) -> Bool> = null;
@@ -460,9 +460,9 @@ class Frame {
 		screen2D();
 	}
 
-	/** Begins a shadow pass, depth alone into a layer of a shadow map: set by the first `BeginShadowMode` (`Shadows`), null in a program
-		casting no shadow, so it links none of it. Receives the pass's target, -2 less its number (`addShadowPass`). It has no initial value,
-		as `spriteShader` has none. */
+	/** Begins a shadow pass, depth alone into a layer of a shadow map: set by the first `BeginShadowMode` (`Shadows`), null in an
+		application casting no shadow, so it links none of it. Receives the pass's target, -2 less its number (`addShadowPass`). It has no
+		initial value, as `spriteShader` has none. */
 	public static var beginShadow:Null<Int->Void>;
 
 	/** Adds a pass drawing depth alone (`beginShadow`), after the render texture passes begun so far and before the screen's; the draws go
@@ -614,7 +614,7 @@ class Frame {
 	}
 
 	/** Draws what is added once for each eye, as rlgl's stereo rendering does: null while it is off, set by `rlEnableStereoRender`
-		(`Stereo`), so a program not drawing in stereo links none of it. It receives what adds the draws, called once an eye, and whether
+		(`Stereo`), so an application not drawing in stereo links none of it. It receives what adds the draws, called once an eye, and whether
 		they are a mesh's (raylib's `DrawMesh` moves only its mvp to each eye, through `meshView` and `meshProjection`). */
 	public var eyes:Null<(add:() -> Void, mesh:Bool)->Void> = null;
 
@@ -1809,7 +1809,7 @@ private class Run {
 
 /** Reads what a frame has drawn part way through it, for `LoadImageFromTexture`, `LoadImageFromScreen` and `TakeScreenshot`: the
 	passes recorded so far drawn (`submit`), and the screen's passes kept in a render target from the first screen read on
-	(`readScreen`), so a read between frames finds the frame last shown. Only those calls reach it, so a program calling neither links none of it. */
+	(`readScreen`), so a read between frames finds the frame last shown. Only those calls reach it, so an application calling neither links none of it. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.internal.Frame)
@@ -2079,7 +2079,7 @@ class FrameReads {
 
 /** Fits the screen to the window under a design size (`helix.raylib.extras.Screen`): each frame, the screen's pass is drawn into a
 	render target and copied into the screen's viewport (`helix.services.screen.Screen.viewportX`), the bars around it in `barColor`. Only
-	`SetScreenFit` reaches it, so a program setting no fit links none of it. */
+	`SetScreenFit` reaches it, so an application setting no fit links none of it. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.internal.Frame)

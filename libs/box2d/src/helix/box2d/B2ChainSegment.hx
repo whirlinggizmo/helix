@@ -11,7 +11,7 @@ class B2ChainSegment {
 	/** The ghost vertex after the segment. */
 	public var ghost2:B2Vec2;
 
-	/** Box2D's index of the chain that owns the segment. Opaque to a program. */
+	/** Box2D's index of the chain that owns the segment. Opaque to an application. */
 	public var chainId:Int;
 
 	/** Creates one, its fields zero. */

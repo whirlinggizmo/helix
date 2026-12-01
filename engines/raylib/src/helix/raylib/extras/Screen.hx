@@ -7,8 +7,8 @@ package helix.raylib.extras;
 import helix.raylib.modules.RScreen;
 #end
 
-/** Provides a design size for the screen, fitted to the window: a program draws in the design's pixels whatever the window's size, with
-	Godot's stretch modes and aspects. Imported apart, with its constants: `import helix.raylib.extras.Screen.*;`.
+/** Provides a design size for the screen, fitted to the window: an application draws in the design's pixels whatever the window's size,
+	with Godot's stretch modes and aspects. Imported apart, with its constants: `import helix.raylib.extras.Screen.*;`.
 
 	```haxe
 	InitWindow(1280, 720, "fitted");
@@ -37,11 +37,11 @@ import helix.raylib.modules.RScreen;
 	- **Orientation:** a device turned is a window resized, and the fit follows it. A game with a layout for each orientation sets a
 	  design for each when `IsWindowResized` is true, and one with a single layout holds the orientation with the Device extra.
 	- **3D:** `BeginMode3D` projects at the visible area's shape, and `GetScreenToWorldRay` and `GetWorldToScreen` read in the design's
-	  pixels. A visible area taller or shorter than the design shows a camera's framing changed unless the program sets
+	  pixels. A visible area taller or shorter than the design shows a camera's framing changed unless the application sets
 	  `camera.fovy = GetScreenFitFovy(fovy)`.
 	- **Text:** under `SCREEN_STRETCH_CANVAS`, the default font's and a TrueType or OpenType font's glyphs are made at the size they are
 	  shown, so text is sharp at any scale. They are kept on one texture, 512 x 512 at first and at most 2048 x 2048. A font made from
-	  an image or glyphs a program made is drawn from its own texture, scaled.
+	  an image or glyphs an application made is drawn from its own texture, scaled.
 	- **High DPI:** the design is fitted to the framebuffer, in its pixels (`GetRenderWidth`), which a high-DPI window has more of than
 	  its logical size (`GetWindowScaleDPI`). The pointer is mapped through that scale, so the design pixel under it is the one read.
 	- **Render textures:** between `BeginTextureMode` and `EndTextureMode`, drawing is in the render texture's own pixels, as in raylib,

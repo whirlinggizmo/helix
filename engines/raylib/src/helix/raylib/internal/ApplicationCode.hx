@@ -9,15 +9,15 @@ import sys.FileSystem;
 using StringTools;
 #end
 
-/** Finds the program's own code among the compiler's typed code, for the checks that look at it after typing (`HostReach`,
-	`ObjectCasts`). Libraries' code and the standard library's aren't the program's. */
+/** Finds the application's own code among the compiler's typed code, for the checks that look at it after typing (`HostReach`,
+	`ObjectCasts`). Libraries' code and the standard library's aren't the application's. */
 @:noCompletion
-class ProgramCode {
+class ApplicationCode {
 	#if macro
 	static var libraries:Array<String>;
 	static final files = new Map<String, Bool>();
 
-	/** Returns the code of each class of the program's among `types`: each field's, its constructor's and its static initialization's.
+	/** Returns the code of each class of the application's among `types`: each field's, its constructor's and its static initialization's.
 		An extern class has none.
 
 		@param types  The types `Context.onAfterTyping` provides. */
@@ -45,7 +45,7 @@ class ProgramCode {
 		return out;
 	}
 
-	/** Returns whether a position is in the program's own code: in a file under none of the libraries' class paths.
+	/** Returns whether a position is in the application's own code: in a file under none of the libraries' class paths.
 
 		@param pos  The position. */
 	public static function own(pos:Position):Bool {
@@ -62,7 +62,7 @@ class ProgramCode {
 	}
 
 	// The class paths that are libraries' (a haxelib library's: its haxelib.json there, or a directory up naming it as its classPath, so
-	// a library's tests beside it are a program's) or the standard library's (StdTypes.hx there, or one or two directories up, as
+	// a library's tests beside it are an application's) or the standard library's (StdTypes.hx there, or one or two directories up, as
 	// std/js/_std is), each a full path ending in a separator.
 	static function libraryPaths():Array<String> {
 		var out = [];

@@ -4,9 +4,9 @@ import helix.services.assets.Assets;
 
 /** Provides shaders replaced in place when their files change, and shaders that are only files, through the assets.
 
-	A shader compiled into the program with `ShaderOptions.file` is watched (`watch`): each time the assets are told its file changed
-	(`Assets.notifyChanged`), the new file replaces it in place. Nothing is compiled while the program runs: the build compiled the
-	file. A program that is only provided shaders as files (a mod's) loads them (`load`) and they are watched alike.
+	A shader compiled into the application with `ShaderOptions.file` is watched (`watch`): each time the assets are told its file changed
+	(`Assets.notifyChanged`), the new file replaces it in place. Nothing is compiled while the application runs: the build compiled the
+	file. An application that is only provided shaders as files (a mod's) loads them (`load`) and they are watched alike.
 
 	A replacement changes the shader's `source` and reflection and moves its `reloadCount`. Its handles and every `ShaderValues` made
 	for it follow on their own. What was built on the GPU from it is its holder's: comparing `reloadCount` with the count it built at,
@@ -14,20 +14,20 @@ import helix.services.assets.Assets;
 	`ShaderPrograms` does. A file that no longer reads, or holds a shader of another kind (one shader where variants were, or other
 	features), leaves the shader as it was: its `reloadError` says why, and the log says so with the path.
 
-	**Who wires it.** Nothing watches files on its own. The program wires its hot reloader to the assets, one line in a page's
+	**Who wires it.** Nothing watches files on its own. The application wires its hot reloader to the assets, one line in a page's
 	development build with hotreload-hx: `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Nothing is
-	polled beyond the assets' adapters (the HTTP client and file systems the program already polls each frame): this has no `poll`.
+	polled beyond the assets' adapters (the HTTP client and file systems the application already polls each frame): this has no `poll`.
 
 	**A release build** needs no conditional. hotreload-hx's `Reloader` does nothing outside a hot JS build (`-D hotreload`), on any
-	target, so the line above compiles in a release build and links only that empty class; a program not using hotreload-hx exports a
-	plain function the page's own development script calls with the changed paths. A release build writes no file and tells the assets
+	target, so the line above compiles in a release build and links only that empty class; an application not using hotreload-hx exports
+	a plain function the page's own development script calls with the changed paths. A release build writes no file and tells the assets
 	of nothing, so a watch waits and costs nothing.
 
 	**When a replacement happens.** A changed file is read when the assets bring it, and held: it replaces its shader at the next
-	`prepareFrame`, which the program, or the renderer it draws through, calls at the frame's start, before `ShaderPrograms.prepareFrame`
-	and before any values are written for the frame. So nothing changes in the middle of a frame: values repack, handles move and
-	pipelines are rebuilt at the same boundary. Then the shader's reload listeners (`Shader.reloadListeners`) are called; nothing need
-	poll `reloadCount`. helix-draw and helix-raylib call both `prepareFrame`s inside their own frames.
+	`prepareFrame`, which the application, or the renderer it draws through, calls at the frame's start, before
+	`ShaderPrograms.prepareFrame` and before any values are written for the frame. So nothing changes in the middle of a frame: values
+	repack, handles move and pipelines are rebuilt at the same boundary. Then the shader's reload listeners (`Shader.reloadListeners`)
+	are called; nothing need poll `reloadCount`. helix-draw and helix-raylib call both `prepareFrame`s inside their own frames.
 
 	```haxe
 	var shaders = new Shaders(assets);

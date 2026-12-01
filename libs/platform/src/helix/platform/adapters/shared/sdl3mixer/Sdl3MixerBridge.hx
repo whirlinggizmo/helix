@@ -23,10 +23,10 @@ package helix.platform.adapters.shared.sdl3mixer;
  <lib name='${HELIX_SDL3_LIBRARY}'/>
  <section if='linux'><lib name='-lm'/><lib name='-ldl'/><lib name='-lpthread'/></section>
 </target>")
-/** Provides SDL3_mixer, which the SDL3_mixer adapters share: built from `vendor/sdl3_mixer` with the program, with its built-in decoders only
+/** Provides SDL3_mixer, which the SDL3_mixer adapters share: built from `vendor/sdl3_mixer` with the application, with its built-in decoders only
 	(WAV, stb_vorbis, dr_mp3, dr_flac), and linked with the SDL3 library HELIX_SDL3_LIBRARY names.
 
-	hxcpp builds what a program's code names, so each adapter calls `version` once to bring the library into its build. */
+	hxcpp builds what an application's code names, so each adapter calls `version` once to bring the library into its build. */
 @:include("SDL3_mixer/SDL_mixer.h")
 @:noCompletion
 extern class Sdl3MixerBridge {

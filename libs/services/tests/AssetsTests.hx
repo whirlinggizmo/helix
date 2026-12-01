@@ -450,8 +450,8 @@ class AssetsTests {
 		check(refused != null && refused.indexOf("Invalid file path") >= 0, "a path the file systems refuse: refused");
 	}
 
-	// A file changed while the program runs: watched without reading, brought in again past every cache when told, by path or by the URL
-	// it's served at, its new copy kept; a failure keeping the old and calling no watch; a stopped watch called no more.
+	// A file changed while the application runs: watched without reading, brought in again past every cache when told, by path or by the
+	// URL it's served at, its new copy kept; a failure keeping the old and calling no watch; a stopped watch called no more.
 	static function watching(base:String):Void {
 		var files = new FakeFileSystem();
 		files.files.set("shaders/glow.shader", text("glow v1"));

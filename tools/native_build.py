@@ -1,5 +1,6 @@
-"""Native builds: hxcpp compiles the adapters' C with each program (the build XML on each adapter's extern bridge), and the platform's
-C-only tests (libs/platform/tests/native) are built by CMake from their CMakeLists.txt, with GCC or Clang, or MSVC on Windows."""
+"""Native builds: hxcpp compiles the adapters' C with each application (the build XML on each adapter's extern bridge), and the
+platform's C-only tests (libs/platform/tests/native) are built by CMake from their CMakeLists.txt, with GCC or Clang, or MSVC on
+Windows."""
 import os
 from pathlib import Path
 import platform
@@ -13,8 +14,8 @@ TESTS=ROOT/'build/native-tests'
 ARCH='HXCPP_ARM64' if platform.machine().lower() in ('arm64','aarch64') else 'HXCPP_M64'
 
 def place_runtimes(directory,sdl3=None):
-    """Copies what a program built into directory loads from beside it: on Windows SDL3's DLL, on macOS its framework; nothing on Linux,
-    where SDL3 is linked statically or is the system's."""
+    """Copies what an application built into directory loads from beside it: on Windows SDL3's DLL, on macOS its framework; nothing on
+    Linux, where SDL3 is linked statically or is the system's."""
     import shutil
     for runtime in (sdl3.runtime if sdl3 else []):
         runtime=Path(runtime)

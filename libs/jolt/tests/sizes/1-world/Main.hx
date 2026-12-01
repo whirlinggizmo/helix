@@ -2,7 +2,7 @@
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** A program on helix-jolt alone, constructing only what it uses. */
+/** An application on helix-jolt alone, constructing only what it uses. */
 @:adds("helix.jolt.BodyInterface", "helix.jolt.BodyLockInterfaceNoLock", "helix.jolt.BroadPhaseLayerInterface", "helix.jolt.BroadPhaseLayerInterfaceTable",
 	"helix.jolt.Constraint", "helix.jolt.ContactListener", "helix.jolt.Jolt", "helix.jolt.JoltInterface", "helix.jolt.JoltSettings",
 	"helix.jolt.MotorSettings", "helix.jolt.NarrowPhaseQuery", "helix.jolt.ObjectLayerPairFilter", "helix.jolt.ObjectLayerPairFilterTable",

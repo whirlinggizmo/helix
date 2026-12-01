@@ -7,7 +7,7 @@ import helix.platform.Key;
 
 /** Provides the keyboard as state: what is held, what went down or up this frame, which keys the OS repeated, and the text typed.
 
-	The program constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then holds until the next poll. `poll` reads
+	The application constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then holds until the next poll. `poll` reads
 	the events the last `IEvents.poll` delivered, so the two may be polled in either order. When the keyboard is polled first, it is a
 	frame behind. "Pressed" is true for the frame a key went down, once per press however long it is held.
 

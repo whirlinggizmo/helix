@@ -2,7 +2,7 @@ package helix.platform.adapters.imagedecoder.stb.internal;
 
 /** Provides image decoding over stb_image (`images.c`), callable from any thread.
 
-	hxcpp builds the C with the program, against `vendor/stb`. */
+	hxcpp builds the C with the application, against `vendor/stb`. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-platform-imagedecoder-stb' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor/stb'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/imagedecoder/stb/internal'/>

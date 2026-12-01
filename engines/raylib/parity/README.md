@@ -1,7 +1,7 @@
 # helix-raylib's parity suites
 
 helix-raylib behaves as raylib does, and these suites check it against raylib's own C. Each suite is a C reference built against a raylib
-release and a Haxe harness or program doing the same with helix-raylib. raygui's suites build raygui's C (the `raygui.h` raylib 5.5 ships in its
+release and a Haxe harness or application doing the same with helix-raylib. raygui's suites build raygui's C (the `raygui.h` raylib 5.5 ships in its
 examples) into their reference. `tools/test_raylib_parity.py` builds and runs both and compares what they
 give: numbers line by line (value suites), or the frames they draw (pixel suites).
 
@@ -21,7 +21,7 @@ python3 tools/test_raylib_parity.py shapes2d     # the suites named
 python3 tools/test_raylib_parity.py --list       # the suites, their oracles and what each covers
 ```
 
-Linux only. The C references and native programs run on a private display (`tools/private_display.py`, Xvfb and Openbox), with SDL's dummy
+Linux only. The C references and native applications run on a private display (`tools/private_display.py`, Xvfb and Openbox), with SDL's dummy
 audio driver and no session bus. raylib's desktop build needs a C compiler, make, X11 and GL headers. The first run fetches each release
 from GitHub, checks it against its sha256 and builds `libraylib.a` into `build/raylib/<version>/`. Everything the suites build goes in
 `build/raylib-parity/<suite>/`: the generated sources (`src/`), the reference (`ref`, `ref.txt` or `raylib.png`), the harness's output (`js.txt`,
@@ -71,7 +71,7 @@ from GitHub, checks it against its sha256 and builds `libraylib.a` into `build/r
 | `points` | 5.5 | pixels | rlgl's point mode: `DrawModelPoints` and `DrawModelPointsEx` (a cloud, indexed meshes), point mode with culling, the batch as points |
 | `skinning` | 6.2 | pixels | greenman skinned by the default shader (on the GPU, raylib's CPU skinning its oracle), by raylib's skinning shader, and blended |
 | `crowd` | 6.2 | pixels | one greenman posed and drawn 240 times in a frame, each in its own pose, by the default shader and by raylib's skinning shader |
-| `lighting` | 6.2 | pixels | raylib's lighting example (rlights.h, lighting.vs and lighting.fs, compiled ahead of time): point and directional lights, one off; greenman lit and posed twice in a frame (on the CPU, as raylib skins it), and lit by a program's own vertex stage over `<helix/raylib/shaders/skinning.glsl>` (on the GPU, raylib's CPU skinning its oracle), both shaders lit by the same lights |
+| `lighting` | 6.2 | pixels | raylib's lighting example (rlights.h, lighting.vs and lighting.fs, compiled ahead of time): point and directional lights, one off; greenman lit and posed twice in a frame (on the CPU, as raylib skins it), and lit by an application's own vertex stage over `<helix/raylib/shaders/skinning.glsl>` (on the GPU, raylib's CPU skinning its oracle), both shaders lit by the same lights |
 | `modular_scene` | 6.2 | pixels | the modular woman dressed and holding the sword, CPU-skinned |
 | `waves` | 5.5 | values | `LoadWave` on WAV, Ogg Vorbis, MP3 (with a LAME tag and without), QOA and FLAC (refused): frames, rate, sample size, channels and every sample, natively and in a page; FLAC music refused |
 | `shadowmap` | 6.2 | pixels | raylib's shadowmap example: `LoadShadowmapRenderTexture` (the Shadowmaps extra), its depth bound with `SetShaderValueTexture` and read by the example's own shaders, over a cube floor, a cube and the animated robot |
@@ -105,7 +105,7 @@ Each suite's manifest says in full what it covers (`covers`), and `notes` say wh
   a section's own (`worst`, a target's own by its name, and `nonfinite`, how many numbers may be NaN or infinite where the other
   side's are not). `hex`: numbers printed as a double's bits. `sections`: how lines are
   grouped (below).
-- Pixel suites: `frames`, how long helix-raylib's program runs (`HELIX_QUIT_AFTER_FRAME`); `adapters`, for each graphics adapter it is built for (`gl`, `sdl_gpu`),
+- Pixel suites: `frames`, how long helix-raylib's application runs (`HELIX_QUIT_AFTER_FRAME`); `adapters`, for each graphics adapter it is built for (`gl`, `sdl_gpu`),
   how many pixels may differ from raylib's frame at all.
 
 ### Value suites
@@ -127,10 +127,10 @@ PNG files decoded in Haxe, for a harness that reads an image's pixels on every t
 ### Pixel suites
 
 The C reference draws three frames and saves the third as `ref.png`, drawing rlgl's batch and reading the screen before `EndDrawing`.
-helix-raylib's program draws the same and saves its third as `helix.png`, read from the screen as that frame ends
-(`LoadImageFromScreenAsync`), so a program drawing straight to the screen is what's compared. `TakeScreenshot` and `LoadImageFromScreen`
-would keep its frames in a texture from then on; render reads the screen part way through its frame, and checks that path. Both run
-on the private display's software renderers (Mesa), so a frame is the same from run to run.
+helix-raylib's application draws the same and saves its third as `helix.png`, read from the screen as that frame ends
+(`LoadImageFromScreenAsync`), so an application drawing straight to the screen is what's compared. `TakeScreenshot` and
+`LoadImageFromScreen` would keep its frames in a texture from then on; render reads the screen part way through its frame, and checks
+that path. Both run on the private display's software renderers (Mesa), so a frame is the same from run to run.
 
 ## Adding a case
 

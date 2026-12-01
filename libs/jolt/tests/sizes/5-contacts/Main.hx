@@ -2,7 +2,7 @@
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** A program on helix-jolt alone, constructing only what it uses. */
+/** An application on helix-jolt alone, constructing only what it uses. */
 @:adds("helix.jolt.ContactEvent", "helix.jolt.ContactEventQueue")
 class Main {
 	static function main():Void {

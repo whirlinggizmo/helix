@@ -17,8 +17,8 @@ import helix.platform.IWindow;
 
 /** Shows Audio: one sound loaded whole and played.
 
-	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as a
-	program does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
+	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -80,13 +80,14 @@ class Main {
 		polled.push(httpClient);
 		polled.push(downloads);
 		assets = new Assets([
-			new ServerSource(system.getProgramDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
+			new ServerSource(system.getApplicationDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
 		]);
 		#else
 		output = new helix.platform.adapters.audio.sdl3mixer.Sdl3MixerAudioAdapter();
 		decoder = new helix.platform.adapters.audiodecoder.sdl3mixer.Sdl3MixerAudioDecoderAdapter();
-		// The example keeps one copy of its files for both builds, beside its page: a directory up from the program, then web/assets.
-		var files = haxe.io.Path.join([system.getProgramDirectory(), "../web/assets"]);
+		// The example keeps one copy of its files for both builds, beside its page: a directory up from the application, then
+		// web/assets.
+		var files = haxe.io.Path.join([system.getApplicationDirectory(), "../web/assets"]);
 		shipped = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({directory: files, readOnly: true});
 		polled.push(shipped);
 		assets = new Assets([new FileSystemSource(shipped)]);
@@ -103,7 +104,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the program should stop. */
+	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -119,7 +120,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		audio.dispose();
 		decoder.dispose();

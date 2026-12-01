@@ -13,7 +13,7 @@ import helix.services.shaders.ShaderUniform;
 	(the shaders' inverse square windowed to nothing at its range, none past the range, and none for a light without one), times a spot
 	light's cone toward the bounds' sphere, unless the light is inside it. A directional light scores its brightness everywhere.
 
-	Linked only by a program calling `CreateLight`, whose first call sets the draws' hooks (`RModels.lighting`, `Frame.lighting`). */
+	Linked only by an application calling `CreateLight`, whose first call sets the draws' hooks (`RModels.lighting`, `Frame.lighting`). */
 @:noCompletion
 @:access(helix.raylib.Mesh)
 @:access(helix.raylib.extras.Light)
@@ -47,8 +47,8 @@ class SceneLights {
 	];
 	static final NONE:Array<Null<ShaderUniform>> = [];
 
-	/** Writes the shadows into a program its draw's lights are written into (`Shadows`): set by the first `EnableLightShadows`, null in a
-		program casting none. It has no initial value, as `Frame.spriteShader` has none. */
+	/** Writes the shadows into a program its draw's lights are written into (`Shadows`): set by the first `EnableLightShadows`, null in an
+		application casting none. It has no initial value, as `Frame.spriteShader` has none. */
 	public static var receiving:Null<Program->Void>;
 
 	/** Adds a light to the scene, the draws' hooks set with the first.

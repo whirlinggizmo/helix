@@ -26,7 +26,8 @@ interface IMouse {
 		@return  Whether it asked: false where the mouse can't be locked. */
 	function requestLock(locked:Bool, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Returns whether `setPosition` can move the cursor. It is false in a page, where the browser doesn't let a program move it. */
+	/** Returns whether `setPosition` can move the cursor. It is false in a page, where the browser doesn't let an application
+		move it. */
 	function canSetPosition():Bool;
 
 	/** Moves the cursor to a place over the canvas or window, and a `MouseMove` there arrives at the next poll.

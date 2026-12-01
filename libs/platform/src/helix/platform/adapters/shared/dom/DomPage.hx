@@ -13,7 +13,7 @@ class DomPage {
 	/** Gets or sets the files the last `FilesDropped` counted; the events adapter sets it at the poll delivering it. */
 	public static var dropped:Array<js.html.File> = [];
 
-	/** Finds the canvas the program draws in.
+	/** Finds the canvas the application draws in.
 
 		@param id  The canvas element's id.
 		@return  The canvas.
@@ -32,7 +32,7 @@ class DomPage {
 		page doesn't size it) times the ratio its window chose, 1 or the device's pixel ratio. A canvas laid out smaller than the viewport
 		(a game in a page of other things, a 800 x 450 canvas on a phone's screen) is drawn at its own size, not the screen's.
 
-		@param canvas  The canvas the program draws in.
+		@param canvas  The canvas the application draws in.
 		@param ratio  Optional. The framebuffer pixels a CSS pixel gets, kept for the fits to come (a resize); omitted, the one kept, or 1. */
 	public static function fit(canvas:CanvasElement, ?ratio:Float):Void {
 		if (ratio != null)

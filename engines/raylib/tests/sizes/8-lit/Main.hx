@@ -9,7 +9,7 @@ import helix.raylib.Texture2D;
 import helix.raylib.Vector2;
 import helix.raylib.Vector3;
 
-/** A program written in raylib on helix-raylib, as a game in raylib would be. Its image is docs/trials/templates/assets/player.png,
+/** An application written in raylib on helix-raylib, as a game in raylib would be. Its image is docs/trials/templates/assets/player.png,
 	its model and animations engines/raylib/parity/assets/robot.glb. */
 @:adds("helix.raylib.extras.Light", "helix.raylib.modules.RLights", "helix.raylib.modules.RCompiledShaders", "helix.raylib.internal.SceneLights",
 	"helix.raylib.internal.Surfaces", "helix.raylib.internal.ShadowSlots")

@@ -1928,7 +1928,7 @@ class GraphicsTests {
 		return bytes;
 	}
 
-	/** Frees what setup made, says how it went and closes the window where the program owns one. */
+	/** Frees what setup made, says how it went and closes the window where the application owns one. */
 	static function finish():Void {
 		for (p in pipelines)
 			graphics.disposePipeline(p);

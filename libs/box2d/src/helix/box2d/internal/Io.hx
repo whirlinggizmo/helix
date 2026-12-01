@@ -2,7 +2,7 @@ package helix.box2d.internal;
 
 /** Provides hb_io.h's two buffers on each target: the call buffer, a call's structs, arrays and strings, and the callback buffer, a
 	callback's. A read or a write goes to the buffer the last `begin` named, from its first word. Natively the buffers are the
-	program's memory. In a page they are views of box2d.wasm's memory, made again when the memory grows. */
+	application's memory. In a page they are views of box2d.wasm's memory, made again when the memory grows. */
 #if cpp
 @:cppInclude("hb.h")
 #end

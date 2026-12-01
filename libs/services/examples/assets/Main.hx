@@ -12,10 +12,10 @@ import helix.platform.IPollable;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
 
-/** Shows Assets: one file loaded by path, from the files the program ships natively and from beside the page in a page.
+/** Shows Assets: one file loaded by path, from the files the application ships natively and from beside the page in a page.
 
-	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as a
-	program does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
+	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -64,7 +64,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the assets over the program's files, and loads one. */
+	/** Makes the assets over the application's files, and loads one. */
 	static function setup():Void {
 		#if js
 		httpClient = new helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter();
@@ -72,11 +72,12 @@ class Main {
 		polled.push(httpClient);
 		polled.push(downloads);
 		assets = new Assets([
-			new ServerSource(system.getProgramDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
+			new ServerSource(system.getApplicationDirectory() + "assets/", httpClient, new RevalidateCache(downloads))
 		]);
 		#else
-		// The example keeps one copy of its files for both builds, beside its page: a directory up from the program, then web/assets.
-		var files = haxe.io.Path.join([system.getProgramDirectory(), "../web/assets"]);
+		// The example keeps one copy of its files for both builds, beside its page: a directory up from the application, then
+		// web/assets.
+		var files = haxe.io.Path.join([system.getApplicationDirectory(), "../web/assets"]);
 		shipped = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({directory: files, readOnly: true});
 		polled.push(shipped);
 		assets = new Assets([new FileSystemSource(shipped)]);
@@ -88,7 +89,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the program should stop. */
+	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -104,7 +105,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the program owns one. */
+	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		assets.dispose();
 		#if js

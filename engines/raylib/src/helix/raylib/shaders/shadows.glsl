@@ -10,7 +10,7 @@
 // helixShadow returns 1. Each light's lights[i].shadow is its shadows' index plus 1, 0 for none. The shadow maps and how each light's
 // are read (helixShadowMap, the block HelixShadows) are written by each draw too.
 //
-// A fragment stage of the program's own lights with it like this:
+// A fragment stage of the application's own lights with it like this:
 //
 //     #version 330
 //     #include <helix/raylib/shaders/shadows.glsl>

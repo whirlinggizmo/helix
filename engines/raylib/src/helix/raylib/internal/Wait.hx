@@ -10,10 +10,10 @@ using haxe.macro.TypedExprTools;
 using haxe.macro.ExprTools;
 #end
 
-/** Lets a program call what a page has to wait for (`EndDrawing`, `LoadTexture`) as raylib's programs do, in any function.
+/** Lets an application call what a page has to wait for (`EndDrawing`, `LoadTexture`) as raylib's applications do, in any function.
 
-	A waiting call is marked where it expands (`call`). In a page, each function of the program whose body holds one, or calls a
-	function of the program's that does, becomes an async function, and each call of it is awaited. A function declared in one becomes
+	A waiting call is marked where it expands (`call`). In a page, each function of the application whose body holds one, or calls a
+	function of the application's that does, becomes an async function, and each call of it is awaited. A function declared in one becomes
 	an async function too, when it is only ever called by its name. A function calling one whose body isn't typed yet has both bodies,
 	the one run chosen as the page starts (`resolve`). A call of `super`'s function, and a read or a write of `super`'s property,
 	goes through a function of the class's own (`forward`). Natively a waiting call blocks, and nothing is rewritten. A waiting call in a
@@ -27,7 +27,7 @@ class Wait {
 	// Each waiting call's message refusing it in a function used as a value, by the call's position.
 	static final refusals:Map<String, String> = [];
 
-	// Each function of the program's, by its field's position: what its body calls, and whether it waits.
+	// Each function of the application's, by its field's position: what its body calls, and whether it waits.
 	static final states:Map<String, State> = [];
 
 	// Each function's declared return type, by its field's position, for the async function wrapping its body.
@@ -52,10 +52,10 @@ class Wait {
 	static var hooked = false;
 	static var resolved = false;
 
-	// The program's classes, each named by its module and its name: those `build` was added to.
+	// The application's classes, each named by its module and its name: those `build` was added to.
 	static final built:Map<String, Bool> = [];
 
-	/** Adds `build` to the program's classes: every module in a class path that isn't Haxe's own or a library's (package helix). Run
+	/** Adds `build` to the application's classes: every module in a class path that isn't Haxe's own or a library's (package helix). Run
 		by the library's `extraParams.hxml`. */
 	public static function install():Void {
 		var std = sys.FileSystem.absolutePath(haxe.io.Path.directory(Context.resolvePath("StdTypes.hx")));
@@ -84,12 +84,12 @@ class Wait {
 		return c.module + "." + c.name;
 	}
 
-	// Whether a class is the program's.
-	static function program(c:ClassType):Bool {
+	// Whether a class is the application's.
+	static function application(c:ClassType):Bool {
 		return built.exists(id(c));
 	}
 
-	/** Wraps each function body of a class of the program's in `body`, and `main` to run once the system is made. */
+	/** Wraps each function body of a class of the application's in `body`, and `main` to run once the system is made. */
 	public static function build():Null<Array<Field>> {
 		var local = Context.getLocalClass();
 		if (local == null || local.get().isExtern || local.get().isInterface)
@@ -249,10 +249,10 @@ class Wait {
 		return macro @:pos(e.pos) helix.raylib.internal.Wait.body(${t == null ? e : macro @:pos(e.pos) ($e : $t)}, $v{Std.string(e.pos)}, true, false);
 	}
 
-	/** Returns a call of a function that waits (Runtime's, marked with the metadata), placed at the program's call being expanded, so
+	/** Returns a call of a function that waits (Runtime's, marked with the metadata), placed at the application's call being expanded, so
 		that call is known as a waiting call.
 
-		@param refusal  The message refusing the program's call in a function used as a value.
+		@param refusal  The message refusing the application's call in a function used as a value.
 		@param waiting  The call of the function that waits.
 		@return  The call, placed. */
 	public static function call(refusal:String, waiting:Expr):Expr {
@@ -260,8 +260,8 @@ class Wait {
 		return {expr: waiting.expr, pos: Context.currentPos()};
 	}
 
-	/** Returns an expansion with every part a macro wrote placed at the program's call being expanded, so a page's source map names the
-		program's line for each. The parts the program wrote, its arguments, stay where they are.
+	/** Returns an expansion with every part a macro wrote placed at the application's call being expanded, so a page's source map names the
+		application's line for each. The parts the application wrote, its arguments, stay where they are.
 
 		@param expansion  The expansion.
 		@return  The expansion, placed. */
@@ -318,13 +318,13 @@ class Wait {
 		return placed(Context.defined("js") ? macro helix.raylib.internal.Await.finished($wait) : wait);
 	}
 
-	// A function of the program's that an access names, or null.
+	// A function of the application's that an access names, or null.
 	static function method(access:FieldAccess):Null<{key:String, field:ClassField}> {
 		var found = switch access {
 			case FStatic(c, cf) | FInstance(c, _, cf) | FClosure({c: c}, cf): {c: c.get(), field: cf.get()};
 			case _: null;
 		}
-		if (found == null || !found.field.kind.match(FMethod(_)) || !program(found.c))
+		if (found == null || !found.field.kind.match(FMethod(_)) || !application(found.c))
 			return null;
 		return {key: Std.string(found.field.pos), field: found.field};
 	}
@@ -389,7 +389,7 @@ class Wait {
 		}
 	}
 
-	// Why a function waits: "It calls EndDrawing, which waits.", or through the program's functions to it, "It calls play(), which
+	// Why a function waits: "It calls EndDrawing, which waits.", or through the application's functions to it, "It calls play(), which
 	// calls SaveFileText, which waits."
 	static function through(key:String, field:ClassField):String {
 		var names = [];

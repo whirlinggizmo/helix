@@ -80,7 +80,7 @@ class AssetHostsTests {
 			"served/levels/b.txt" => "b v2",
 			"served/levels/c.txt" => "c",
 			"cache/stream.tmp" => "another's file",
-			"program/placeholder" => ""
+			"application/placeholder" => ""
 		]);
 		helix.services.tools.AssetManifests.writeTree(Path.join([root, "shipped"]), "manifest.json");
 		helix.services.tools.AssetManifests.writeTree(Path.join([root, "served"]), "manifest.json");
@@ -88,7 +88,7 @@ class AssetHostsTests {
 		Runtime.system = new HostsSystem(root);
 		Runtime.time = new Time(Runtime.system);
 
-		// The default host, ../web beside the program's directory.
+		// The default host, ../web beside the application's directory.
 		check(ensure(["a.txt", "only.txt"]) == "default a|only in the default", "the default host's files read");
 		check(GetApplicationDirectory() == Path.join([root, "web"]) + "/", 'the application directory, the first host\'s: ${GetApplicationDirectory()}');
 
@@ -180,8 +180,8 @@ private class HostsSystem extends FakeSystem {
 		this.root = root;
 	}
 
-	override public function getProgramDirectory():String
-		return Path.join([root, "program"]) + "/";
+	override public function getApplicationDirectory():String
+		return Path.join([root, "application"]) + "/";
 
 	override public function getDataDirectory():String
 		return Path.join([root, "data"]);

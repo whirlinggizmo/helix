@@ -9,8 +9,8 @@ import helix.services.shaders.ShaderVertexLayout;
 /** `Batch3D`'s meshes drawn as points larger than a pixel: each vertex a square of six corners made in the vertex stage, the mesh's
 	records one an instance, the corners carrying an instanced copy's matrix and color.
 
-	It is linked only by a program setting `Batch3D.pointSize` or `pointSizeAttenuated` (`install`), so a program drawing no large points
-	carries none of it. */
+	It is linked only by an application setting `Batch3D.pointSize` or `pointSizeAttenuated` (`install`), so an application drawing no
+	large points carries none of it. */
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3D)

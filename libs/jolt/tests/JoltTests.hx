@@ -183,7 +183,7 @@ class JoltTests {
 		var box = new BoxShape(new Vec3(1, 1, 1));
 		check(near(box.GetDensity(), 1000) && near(box.GetMassProperties().mMass, 8000, 1), "a box of 2 meters weighs 8000 kg");
 		box.SetUserData(7);
-		check(box.GetUserData() == 7, "a shape keeps a number for the program");
+		check(box.GetUserData() == 7, "a shape keeps a number for the application");
 
 		var tapered = new TaperedCapsuleShapeSettings(1, 0.3, 0.6).Create();
 		check(tapered.IsValid() && tapered.Get().GetSubType() == EShapeSubType_TaperedCapsule, "a tapered capsule");
@@ -225,7 +225,7 @@ class JoltTests {
 		check(moved.GetSubType() == EShapeSubType_RotatedTranslated && near(moved.GetCenterOfMass().y, 2), "a shape moved and turned");
 		var held = new SphereShape(1);
 		held.AddRef();
-		check(held.GetRefCount() == 1, "a shape held by the program counts it");
+		check(held.GetRefCount() == 1, "a shape held by the application counts it");
 		held.Release();
 	}
 
@@ -370,7 +370,7 @@ class JoltTests {
 		check(!doorHinge.GetEnabled(), "a constraint is turned off");
 		system.RemoveConstraint(doorHinge);
 		doorHinge.AddRef();
-		check(doorHinge.GetRefCount() == 1, "a removed constraint the program holds counts it");
+		check(doorHinge.GetRefCount() == 1, "a removed constraint the application holds counts it");
 		doorHinge.Release();
 	}
 

@@ -10,7 +10,7 @@ import helix.raylib.Texture2D;
 import helix.raylib.Vector2;
 import helix.raylib.Vector3;
 
-/** A program written in raylib on helix-raylib, as a game in raylib would be. Its image and sound are
+/** An application written in raylib on helix-raylib, as a game in raylib would be. Its image and sound are
 	docs/trials/templates/assets/player.png and coin.wav, its model and animations engines/raylib/parity/assets/robot.glb. */
 @:adds("helix.platform.adapters.audio.webaudio", "helix.platform.adapters.audiodecoder.webaudio", "helix.raylib.modules.RAudio",
 	"helix.raylib.modules.RAudioAsync", "helix.services.audio")

@@ -116,7 +116,7 @@ Specifies what an action is bound to (`Actions.bind`).
 
 Provides the gamepads as state, in slots 0 to 3: which buttons are held or went down or up this frame, and where each stick and trigger is, past a dead zone.
 
-The program constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so they hold still for the frame. A button's state is read each poll too: a button a `VirtualGamepad` holds goes down and up as a physical one does. A gamepad that disconnects lets go of its buttons.
+The application constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so they hold still for the frame. A button's state is read each poll too: a button a `VirtualGamepad` holds goes down and up as a physical one does. A gamepad that disconnects lets go of its buttons.
 
 ```haxe
 var gamepads = new Gamepads(events, gamepadsAdapter);
@@ -194,7 +194,7 @@ Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to sa
 
 Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they came. Every mouse button counts as one finger. Positions and distances are fractions of the window, 0 to 1 across it.
 
-The program constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's events arrive only while their adapters exist, so the program constructs those too.
+The application constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's events arrive only while their adapters exist, so the application constructs those too.
 
 ```haxe
 var gestures = new Gestures(events, window, system);
@@ -250,7 +250,7 @@ A game passes its devices to `Actions` and never calls these itself.
 
 Provides the keyboard as state: what is held, what went down or up this frame, which keys the OS repeated, and the text typed.
 
-The program constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then holds until the next poll. `poll` reads the events the last `IEvents.poll` delivered, so the two may be polled in either order. When the keyboard is polled first, it is a frame behind. "Pressed" is true for the frame a key went down, once per press however long it is held.
+The application constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then holds until the next poll. `poll` reads the events the last `IEvents.poll` delivered, so the two may be polled in either order. When the keyboard is polled first, it is a frame behind. "Pressed" is true for the frame a key went down, once per press however long it is held.
 
 ```haxe
 var keyboard = new Keyboard(events, keyboardAdapter);
@@ -297,7 +297,7 @@ function isKeyRepeated(key:Key):Bool
 
 Provides the mouse as state: where it is, its wheel, and which buttons are held or went down or up this frame.
 
-The program constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a button went down.
+The application constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a button went down.
 
 ```haxe
 var mouse = new Mouse(events, mouseAdapter);
@@ -342,7 +342,7 @@ function isButtonReleased(button:MouseButton):Bool
 
 Provides the device's tilt, from level and turned with the screen, for a game steered by tilting a phone or a tablet.
 
-The program constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need permission, asked at the next tap, so a game asks before the tap that starts play. Level is measured once the device is held steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
+The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need permission, asked at the next tap, so a game asks before the tap that starts play. Level is measured once the device is held steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
 
 ```haxe
 var tilt = new Tilt(events, tiltAdapter);
@@ -401,7 +401,7 @@ Specifies an axis of the device's tilt, turned with the screen (`Tilt.getAxis`).
 
 Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
 
-The program constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is known by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus, every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
+The application constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is known by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus, every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
 
 ```haxe
 var touch = new Touch(events, touchAdapter);
@@ -511,7 +511,7 @@ final radius:Null<Float>
 
 Provides an on-screen gamepad worked by the fingers, read as a gamepad in a slot.
 
-The program constructs one over its `Touch`, `IWindow` and `IGamepads`, and passes the virtual gamepad to `Gamepads` in place of the `IGamepads`. The program calls `poll` once a frame, after `Touch.poll` and before `Gamepads.poll`. The virtual gamepad's sticks read through `Gamepads.getAxis` and its buttons through `Gamepads.isButtonDown`, `isButtonPressed` and `isButtonReleased`, and both through `Actions`, as any gamepad's do.
+The application constructs one over its `Touch`, `IWindow` and `IGamepads`, and passes the virtual gamepad to `Gamepads` in place of the `IGamepads`. The application calls `poll` once a frame, after `Touch.poll` and before `Gamepads.poll`. The virtual gamepad's sticks read through `Gamepads.getAxis` and its buttons through `Gamepads.isButtonDown`, `isButtonPressed` and `isButtonReleased`, and both through `Actions`, as any gamepad's do.
 
 The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation (`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. Physical gamepads fill the slots from 0, whatever slot the virtual gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and `GamepadDisconnected` come from physical gamepads alone.
 
@@ -555,7 +555,7 @@ function dispose():Void
 - `new`: Creates the virtual gamepad, enabled and not plugged in.
   - `touch`: The fingers, polled before this each frame.
   - `window`: The window, whose pixel ratio sets a stick's default radius.
-  - `gamepads`: The gamepads it stands in front of. They stay the program's to dispose.
+  - `gamepads`: The gamepads it stands in front of. They stay the application's to dispose.
   - `slot`: The slot it's plugged into, 0 to 3.
   - `options`: Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when omitted.
 - `configure`: Applies options, as the constructor does. Each stick and the buttons keep the fingers they captured.
@@ -570,7 +570,7 @@ function dispose():Void
 - `hintVisible`: Gets a value indicating whether an engine draws a hint at the base of each unheld stick read by fingers: enabled, untouched, its slot free of physical gamepads, and on a device with touch (`Touch.available`) or with touch emulation (`Touch.emulated`). The first touch ends every stick's hint.
 - `left`: Gets the left stick, read as `LeftX` and `LeftY`.
 - `right`: Gets the right stick, read as `RightX` and `RightY`.
-- `tilt`: Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the program before the virtual gamepad. While the tilt is null, a tilt stick reads 0.
+- `tilt`: Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the application before the virtual gamepad. While the tilt is null, a tilt stick reads 0.
 - `buttons`: Gets the buttons, as the options set them.
 - `blockedBounds`: Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these bounds' fields. A finger holding a stick keeps the stick when the finger moves into a blocked bound.
 - `poll`: Reads the fingers `Touch` read this frame, and moves each stick and button. Call it once a frame, after `Touch.poll`.
@@ -597,7 +597,7 @@ function dispose():Void
 - `addMappings`: Adds mappings for the physical gamepads, in SDL's controller database format.
   - `mappings`: The mappings.
   - returns: How many were added.
-- `dispose`: Lets go of its sticks and buttons. The gamepads it stands in front of stay the program's.
+- `dispose`: Lets go of its sticks and buttons. The gamepads it stands in front of stay the application's.
 
 ## VirtualGamepadOptions
 

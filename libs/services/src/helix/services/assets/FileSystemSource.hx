@@ -6,7 +6,7 @@ import helix.platform.StreamSource;
 
 /** Reads files as they are from a file system, and writes them there when it is writable.
 
-	Natively the shipped files are usually a read-only `NativeFileSystemAdapter` over `ISystem.getProgramDirectory()`. Its files are
+	Natively the shipped files are usually a read-only `NativeFileSystemAdapter` over `ISystem.getApplicationDirectory()`. Its files are
 	never checked: they are what shipped. A game's own files are a `NativeFileSystemAdapter` over `ISystem.getDataDirectory()`, made
 	writable, or in a page a `BrowserFileSystemAdapter` named for it.
 

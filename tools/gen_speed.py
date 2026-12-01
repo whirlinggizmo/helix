@@ -1,41 +1,41 @@
 #!/usr/bin/env python3
-"""helix-raylib's speed and size against raylib C, Godot, three.js, Lime and helix-legacy on the same two programs, written for each in
-tools/speed/contenders/<name>/: raylib's textures_bunnymark (bunnies of one texture bouncing in an 800 x 450 window) and its
+"""helix-raylib's speed and size against raylib C, Godot, three.js, Lime and helix-legacy on the same two applications, written for each
+in tools/speed/contenders/<name>/: raylib's textures_bunnymark (bunnies of one texture bouncing in an 800 x 450 window) and its
 models_animation many at once (the robots: a grid of robot.glb, each posed at its own frame, in 1280 x 720). It makes docs/speed.json and
 docs/benchmarks.md's speed tables and charts (docs/benchmarks/*.svg). It runs when asked, never in CI: a run takes minutes to hours.
 
     python3 tools/gen_speed.py [--native | --page] [--headless | --headed] [--angle vulkan|gl] [--all] [--runs 3] [--browser PATH]
                                [--write] [--unchecked] [--no-control] [bunnymark] [robots] [CONTENDER ...]
 
-The programs are bunnymark and robots, both when none is named. The contenders are helix-raylib, raylib-c, godot, three, lime (the
+The applications are bunnymark and robots, both when none is named. The contenders are helix-raylib, raylib-c, godot, three, lime (the
 bunnymark alone) and helix-legacy. With none named, a run takes helix-raylib, raylib C as the control (not with --no-control), and each
 other contender whose rows are missing or were measured at another version than dependencies.json's speed entry pins; --all takes every
-contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock, with the assets taken from raylib's own release
-(the bunny's texture, the robot). A contender whose toolchain this machine lacks is skipped with one line saying so: raylib-c's page
-needs Emscripten (EMSDK, or HELIX_EMSDK, or ~/toolchains/emsdk), godot needs its binary (HELIX_GODOT, or godot on PATH, or
-~/toolchains/godot/Godot_v<version>-stable_linux.x86_64), three needs npm (and installs three.js, esbuild and, for its desktop program,
-Electron), lime needs Lime installed in the user's haxelib at the pinned version (its own BunnyMark demo's renderer), helix-legacy needs
-helix-legacy's checkout (HELIX_LEGACY, or ../helix-legacy beside this one).
+contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock, with the assets taken from
+raylib's own release (the bunny's texture, the robot). A contender whose toolchain this machine lacks is skipped with one line saying so:
+raylib-c's page needs Emscripten (EMSDK, or HELIX_EMSDK, or ~/toolchains/emsdk), godot needs its binary (HELIX_GODOT, or godot on PATH,
+or ~/toolchains/godot/Godot_v<version>-stable_linux.x86_64), three needs npm (and installs three.js, esbuild and, for its desktop
+application, Electron), lime needs Lime installed in the user's haxelib at the pinned version (its own BunnyMark demo's renderer),
+helix-legacy needs helix-legacy's checkout (HELIX_LEGACY, or ../helix-legacy beside this one).
 
 --page runs the pages (in Chromium with its frame rate cap lifted, on ANGLE over Vulkan, or over GL with --angle gl) and --native the
-native programs (one at a time, with vsync off), three.js's in Electron; neither flag runs both. --headless, the default, runs them off
-screen (the native programs on a private display with software GL, whose times aren't representative; the pages in headless Chromium);
---headed runs the native programs in windows on $DISPLAY, and the pages over GL in the browser's (over Vulkan a visible window loses its
-WebGL context at startup, so those stay headless). Every program spawns from the same seed. Each count draws 120 frames to warm up and
-times 600: the mean and the 95th percentile frame time, the median over --runs of each. A ramp adds INCREMENT_COUNT bunnies every
-60 frames while those averaged 59 frames a second or better, and reports the most held (max_count), starting at one increment. With
---ramp-start it starts at half its row's last most held (start_count), as the frames below that are far faster than 59 a second, and
-from one increment again when it didn't hold that. The bunnymark's counts are 10k, 50k, 100k, 150k and 200k and a ramp, the robots' 50, 200 and 400. Every run is a JSON line
-in build/speed/runs/<stamp>.jsonl.
+native applications (one at a time, with vsync off), three.js's in Electron; neither flag runs both. --headless, the default, runs them
+off screen (the native applications on a private display with software GL, whose times aren't representative; the pages in headless
+Chromium); --headed runs the native applications in windows on $DISPLAY, and the pages over GL in the browser's (over Vulkan a visible
+window loses its WebGL context at startup, so those stay headless). Every application spawns from the same seed. Each count draws 120
+frames to warm up and times 600: the mean and the 95th percentile frame time, the median over --runs of each. A ramp adds INCREMENT_COUNT
+bunnies every 60 frames while those averaged 59 frames a second or better, and reports the most held (max_count), starting at one
+increment. With --ramp-start it starts at half its row's last most held (start_count), as the frames below that are far faster than 59 a
+second, and from one increment again when it didn't hold that. The bunnymark's counts are 10k, 50k, 100k, 150k and 200k and a ramp, the
+robots' 50, 200 and 400. Every run is a JSON line in build/speed/runs/<stamp>.jsonl.
 
 --write puts the run's medians, sizes, versions, date and machine into docs/speed.json, replacing the rows of the contenders it ran and
 leaving the others, and remakes docs/benchmarks.md's speed tables between their markers and the charts: a row measured on another date
-than the table's newest says so. Before it times anything, the machine must be quiet: a load average of QUIET_LOAD at most, and a
-pinned loop within QUIET_LOOP_SECONDS, and the GPU no busier than QUIET_GPU. After, the control must be within CONTROL_DRIFT of its
-last rows; native times are written from --headed runs alone, and with the control in the run. --unchecked skips the checks. A page's
-size is every file it fetched but the assets (gzip and brotli too, where the brotli tool is there); three's is also its page bundled
-and minified with esbuild, the size a three.js game ships. A native program's size is its binary stripped, and Electron's its files as
-installed with the page bundled.
+than the table's newest says so. Before it times anything, the machine must be quiet: a load average of QUIET_LOAD at most, and a pinned
+loop within QUIET_LOOP_SECONDS, and the GPU no busier than QUIET_GPU. After, the control must be within CONTROL_DRIFT of its last rows;
+native times are written from --headed runs alone, and with the control in the run. --unchecked skips the checks. A page's size is every
+file it fetched but the assets (gzip and brotli too, where the brotli tool is there); three's is also its page bundled and minified with
+esbuild, the size a three.js game ships. A native application's size is its binary stripped, and Electron's its files as installed with
+the page bundled.
 
 Linux only. Standard library only."""
 import gzip
@@ -65,7 +65,7 @@ OUT = ROOT / 'build/speed'
 LOCK = ROOT / 'build/.lock'
 STORE = ROOT / 'docs/speed.json'
 PAGE = ROOT / 'docs/benchmarks.md'
-PROGRAMS = ['bunnymark', 'robots']
+APPLICATIONS = ['bunnymark', 'robots']
 CONTENDERS = ['helix-raylib', 'raylib-c', 'godot', 'three', 'lime', 'helix-legacy']
 BUNNY_COUNTS = [10000, 50000, 100000, 150000, 200000]
 # The bunnies a ramp adds each 60 frames that held 59 a second.
@@ -74,7 +74,7 @@ ROBOT_COUNTS = [50, 200, 400]
 # A page's run: seconds before it is given up; native runs the same.
 PAGE_SECONDS = {'count': 600, 'ramp': 1500}
 NATIVE_SECONDS = {'count': 180, 'ramp': 900}
-# Files a page fetches that aren't its code: the assets each program loads.
+# Files a page fetches that aren't its code: the assets each application loads.
 ASSET_SUFFIXES = ('.png', '.glb', '.data', '.pck', '.ico')
 RAYLIB = '5.5'
 # One file fetched by helix-legacy's page that is its code, under a name the suffix rule would count out.
@@ -89,7 +89,7 @@ WHERES = {'helix-raylib': ['page-vulkan', 'page-gl', 'native-gl', 'native-sdlgpu
 # seconds (0.83 on coinspinner; a CPU its firmware clamps takes 0.9 and up, docs/benchmarks.md).
 QUIET_LOAD = 2.0
 # The GPU's utilization the machine may show, in percent, over QUIET_GPU_SECONDS: a desktop and an editor idle near 10 to 20; another
-# program drawing every frame (a browser's WebGL demo) takes more, and slows the GPU-bound programs most (docs/benchmarks.md).
+# application drawing every frame (a browser's WebGL demo) takes more, and slows the GPU-bound applications most (docs/benchmarks.md).
 QUIET_GPU = 30
 QUIET_GPU_SECONDS = 5
 QUIET_LOOP_SECONDS = 0.9
@@ -171,8 +171,8 @@ def write_page(directory, title, width, height):
         '<canvas id="canvas"></canvas><script src="app.js"></script></html>\n', encoding='utf-8')
 
 
-def build_helix_raylib(programs, page, native):
-    """helix-raylib's programs: a page (release, unminified, as tools/gen_sizes.py builds) and natively for GL and SDL_GPU."""
+def build_helix_raylib(applications, page, native):
+    """helix-raylib's applications: a page (release, unminified, as tools/gen_sizes.py builds) and natively for GL and SDL_GPU."""
     import native_build
     import pins as repo_pins
     import sdl3
@@ -184,31 +184,31 @@ def build_helix_raylib(programs, page, native):
     source = raylib_source()
     assets = {'bunnymark': [source / 'examples/textures/resources/wabbit_alpha.png'], 'robots': [source / 'examples/models/resources/models/gltf/robot.glb']}
     sizes = {'bunnymark': (800, 450), 'robots': (1280, 720)}
-    for program in programs:
-        home = OUT / 'helix-raylib' / program
-        common = ['-lib', 'helix-raylib', '-cp', CONTENDERS_DIR / 'helix-raylib' / program, '-main', 'Main', '-D', 'helix-company=helix',
-                  '-D', f'helix-product=speed-{program}', '-dce', 'full', '-D', 'analyzer-optimize', '-D', 'helix-raylib-portable-sys']
+    for application in applications:
+        home = OUT / 'helix-raylib' / application
+        common = ['-lib', 'helix-raylib', '-cp', CONTENDERS_DIR / 'helix-raylib' / application, '-main', 'Main', '-D', 'helix-company=helix',
+                  '-D', f'helix-product=speed-{application}', '-dce', 'full', '-D', 'analyzer-optimize', '-D', 'helix-raylib-portable-sys']
         if page:
-            say(f'building helix-raylib {program} page')
+            say(f'building helix-raylib {application} page')
             web = home / 'web'
-            write_page(web, f'helix-raylib {program}', *sizes[program])
+            write_page(web, f'helix-raylib {application}', *sizes[application])
             haxe(common + ['-js', web / 'app.js'], env)
-            for asset in assets[program]:
+            for asset in assets[application]:
                 shutil.copy(asset, web / asset.name)
         if native:
-            # A native helix-raylib program reads its files from ../web beside its directory (its default asset host), as the examples are laid out, so
+            # A native helix-raylib application reads its files from ../web beside its directory (its default asset host), as the examples are laid out, so
             # the assets go there too, whether or not the page was built.
             (home / 'web').mkdir(parents=True, exist_ok=True)
-            for asset in assets[program]:
+            for asset in assets[application]:
                 shutil.copy(asset, home / 'web' / asset.name)
             for where, defines in (('native-gl', []), ('native-sdlgpu', ['-D', 'sdl_gpu'])):
-                say(f'building helix-raylib {program} {where}')
+                say(f'building helix-raylib {application} {where}')
                 haxe(common + defines + ['-D', jobs, '-cpp', home / where], env)
 
 
-def build_raylib_c(programs, page, native):
-    """raylib's own C programs: natively against the release's libraylib.a (its default -O1, the program -O2), and with Emscripten -O3 as
-    raylib's web build is (WebGL1). Skipped for the page without Emscripten."""
+def build_raylib_c(applications, page, native):
+    """raylib's own C applications: natively against the release's libraylib.a (its default -O1, the application -O2), and with
+    Emscripten -O3 as raylib's web build is (WebGL1). Skipped for the page without Emscripten."""
     import test_raylib_parity
     source = raylib_source()
     here = CONTENDERS_DIR / 'raylib-c'
@@ -226,9 +226,9 @@ def build_raylib_c(programs, page, native):
             for made in list(web_lib.glob('*.o')) + list(web_lib.glob('*.a')):
                 made.unlink()
             run(['make', '-C', web_lib, 'PLATFORM=PLATFORM_WEB', 'CUSTOM_CFLAGS=-O3', f'RAYLIB_RELEASE_PATH={web_lib}', f'-j{os.cpu_count() or 4}'], env=emsdk)
-    for program in programs:
-        home = OUT / 'raylib-c' / program
-        if program == 'bunnymark':
+    for application in applications:
+        home = OUT / 'raylib-c' / application
+        if application == 'bunnymark':
             variants = [('', [])]
             file, asset = 'bunnymark.c', source / 'examples/textures/resources/wabbit_alpha.png'
             asset_dir, asset_name = 'resources', 'wabbit_alpha.png'
@@ -241,21 +241,21 @@ def build_raylib_c(programs, page, native):
                 directory = home / ('native-' + variant if variant else 'native')
                 (directory / asset_dir).mkdir(parents=True, exist_ok=True)
                 shutil.copy(asset, directory / asset_dir / asset_name)
-                say(f'building raylib-c {program} {variant} natively')
+                say(f'building raylib-c {application} {variant} natively')
                 run(['cc', '-O2', '-std=c99', '-D_GNU_SOURCE', '-DPLATFORM_DESKTOP', *defines, '-I', source / 'src', here / file,
-                     source / 'src/libraylib.a', *test_raylib_parity.LINK, '-lm', '-o', directory / 'program'])
+                     source / 'src/libraylib.a', *test_raylib_parity.LINK, '-lm', '-o', directory / 'application'])
             if page and emsdk is not None:
                 directory = home / ('web-' + variant if variant else 'web')
                 work = directory / 'preload'
                 (work / asset_dir).mkdir(parents=True, exist_ok=True)
                 shutil.copy(asset, work / asset_dir / asset_name)
-                say(f'building raylib-c {program} {variant} page')
+                say(f'building raylib-c {application} {variant} page')
                 run(['emcc', '-O3', '-std=gnu99', '-DPLATFORM_WEB', *defines, '-I', web_lib, here / file, web_lib / 'libraylib.a', '-sUSE_GLFW=3',
                      '-sALLOW_MEMORY_GROWTH=1', '--preload-file', (asset_dir or asset_name), '--shell-file', here / 'shell.html', '-o', directory / 'index.html'],
                     cwd=work, env=emsdk)
 
 
-def build_godot(programs, page, native):
+def build_godot(applications, page, native):
     """Godot's projects imported and exported, natively and for the web, with its binary."""
     binary = godot_binary()
     if binary is None:
@@ -263,29 +263,29 @@ def build_godot(programs, page, native):
         return False
     source = raylib_source()
     projects = {'bunnymark': ['bunnymark-nodes', 'bunnymark-multimesh'], 'robots': ['robots']}
-    for program in programs:
-        for project in projects[program]:
+    for application in applications:
+        for project in projects[application]:
             home = OUT / 'godot' / project
             work = home / 'project'
             if work.exists():
                 shutil.rmtree(work)
             shutil.copytree(CONTENDERS_DIR / 'godot' / project, work)
-            asset = source / ('examples/textures/resources/wabbit_alpha.png' if program == 'bunnymark' else 'examples/models/resources/models/gltf/robot.glb')
+            asset = source / ('examples/textures/resources/wabbit_alpha.png' if application == 'bunnymark' else 'examples/models/resources/models/gltf/robot.glb')
             shutil.copy(asset, work / asset.name)
             say(f'exporting godot {project}')
             run([binary, '--headless', '--import'], cwd=work, timeout=600)
             if native:
                 (home / 'linux').mkdir(parents=True, exist_ok=True)
-                run([binary, '--headless', '--export-release', GODOT_PRESETS['linux'], home / 'linux' / 'program.x86_64'], cwd=work, timeout=900)
+                run([binary, '--headless', '--export-release', GODOT_PRESETS['linux'], home / 'linux' / 'application.x86_64'], cwd=work, timeout=900)
             if page:
                 (home / 'web').mkdir(parents=True, exist_ok=True)
                 run([binary, '--headless', '--export-release', GODOT_PRESETS['web'], home / 'web' / 'index.html'], cwd=work, timeout=900)
     return True
 
 
-def build_three(programs, native):
+def build_three(applications, native):
     """three.js's pages: its module and addons installed with npm at the pinned version beside them, and each page bundled with esbuild for
-    the size it would ship at. With native, Electron too, which runs each page as a desktop program."""
+    the size it would ship at. With native, Electron too, which runs each page as a desktop application."""
     if shutil.which('npm') is None:
         say('three skipped: no npm')
         return False
@@ -311,15 +311,15 @@ def build_three(programs, native):
         run(['node', npm / 'node_modules/electron/install.js'], cwd=npm, timeout=900)
     modules = npm / 'node_modules/three'
     source = raylib_source()
-    for program in programs:
-        name = 'bunny' if program == 'bunnymark' else 'robots'
+    for application in applications:
+        name = 'bunny' if application == 'bunnymark' else 'robots'
         home = OUT / 'three' / name
         home.mkdir(parents=True, exist_ok=True)
         for file in (CONTENDERS_DIR / 'three' / name).iterdir():
             shutil.copy(file, home / file.name)
         for file in ('three.module.js', 'three.core.js'):
             shutil.copy(modules / 'build' / file, home / file)
-        if program == 'robots':
+        if application == 'robots':
             for addon in ('loaders/GLTFLoader.js', 'utils/SkeletonUtils.js', 'utils/BufferGeometryUtils.js'):
                 (home / 'addons' / addon).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(modules / 'examples/jsm' / addon, home / 'addons' / addon)
@@ -332,10 +332,10 @@ def build_three(programs, native):
     return True
 
 
-def build_lime(programs):
+def build_lime(applications):
     """Lime's own BunnyMark demo shaped as the bunnymark (tools/speed/contenders/lime/bunnymark), built with `haxelib run lime build html5
     -release` from the user's haxelib, where lime is installed at the version dependencies.json pins; skipped without it."""
-    if 'bunnymark' not in programs:
+    if 'bunnymark' not in applications:
         return False
     env = dict(os.environ)
     env.pop('HAXELIB_PATH', None)
@@ -361,7 +361,7 @@ def build_lime(programs):
 
 
 def build_legacy():
-    """helix-legacy's bunnymark page, built as one of its examples by its tools/example.py (the program copied in as examples/bunnymark while it
+    """helix-legacy's bunnymark page, built as one of its examples by its tools/example.py (the application copied in as examples/bunnymark while it
     builds, and taken out again), its site and assets into build/speed/helix-legacy."""
     checkout = legacy_checkout()
     if checkout is None:
@@ -388,7 +388,7 @@ def build_legacy():
     return True
 
 
-def build(programs, contenders, page, native):
+def build(applications, contenders, page, native):
     """Builds what the run needs under build/.lock; the contenders that built."""
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     built = []
@@ -398,101 +398,102 @@ def build(programs, contenders, page, native):
             fcntl.flock(lock, fcntl.LOCK_EX)
         for contender in contenders:
             if contender == 'helix-raylib':
-                build_helix_raylib(programs, page, native)
+                build_helix_raylib(applications, page, native)
             elif contender == 'raylib-c':
-                build_raylib_c(programs, page, native)
+                build_raylib_c(applications, page, native)
             elif contender == 'godot':
-                if not build_godot(programs, page, native):
+                if not build_godot(applications, page, native):
                     continue
             elif contender == 'three':
-                if not build_three(programs, native):
+                if not build_three(applications, native):
                     continue
             elif contender == 'lime':
-                if not page or not build_lime(programs):
+                if not page or not build_lime(applications):
                     continue
             elif contender == 'helix-legacy':
-                if not page or 'bunnymark' not in programs or not build_legacy():
+                if not page or 'bunnymark' not in applications or not build_legacy():
                     continue
             built.append(contender)
     return built
 
 
-# ---- The programs to run ----
+# ---- The applications to run ----
 
 
-def pages(programs, contenders):
-    """Each page to run: (contender, variant, program, directory, query maker, viewport). A variant is the contender's way of drawing."""
+def pages(applications, contenders):
+    """Each page to run: (contender, variant, application, directory, query maker, viewport). A variant is the contender's way of
+    drawing."""
     found = []
-    for program in programs:
-        size = (800, 450) if program == 'bunnymark' else (1280, 720)
+    for application in applications:
+        size = (800, 450) if application == 'bunnymark' else (1280, 720)
         plain = lambda mode: mode  # noqa: E731
         if 'helix-raylib' in contenders:
-            found.append(('helix-raylib', '', program, OUT / 'helix-raylib' / program / 'web', plain, size))
+            found.append(('helix-raylib', '', application, OUT / 'helix-raylib' / application / 'web', plain, size))
         if 'raylib-c' in contenders:
-            if program == 'bunnymark':
-                found.append(('raylib-c', '', program, OUT / 'raylib-c/bunnymark/web', plain, size))
+            if application == 'bunnymark':
+                found.append(('raylib-c', '', application, OUT / 'raylib-c/bunnymark/web', plain, size))
             else:
                 for variant in ('gpu', 'cpu'):
-                    found.append(('raylib-c', variant.upper() + ' skinning', program, OUT / 'raylib-c/robots' / f'web-{variant}', plain, size))
+                    found.append(('raylib-c', variant.upper() + ' skinning', application, OUT / 'raylib-c/robots' / f'web-{variant}', plain, size))
         if 'godot' in contenders:
-            if program == 'bunnymark':
-                found.append(('godot', 'MultiMesh', program, OUT / 'godot/bunnymark-multimesh/web', plain, size))
-                found.append(('godot', 'a Sprite2D each', program, OUT / 'godot/bunnymark-nodes/web', plain, size))
+            if application == 'bunnymark':
+                found.append(('godot', 'MultiMesh', application, OUT / 'godot/bunnymark-multimesh/web', plain, size))
+                found.append(('godot', 'a Sprite2D each', application, OUT / 'godot/bunnymark-nodes/web', plain, size))
             else:
-                found.append(('godot', '', program, OUT / 'godot/robots/web', plain, size))
+                found.append(('godot', '', application, OUT / 'godot/robots/web', plain, size))
         if 'three' in contenders:
-            if program == 'bunnymark':
-                found.append(('three', 'InstancedMesh', program, OUT / 'three/bunny', plain, size))
-                found.append(('three', 'a Sprite each', program, OUT / 'three/bunny', lambda mode: mode + '&variant=sprite', size))
+            if application == 'bunnymark':
+                found.append(('three', 'InstancedMesh', application, OUT / 'three/bunny', plain, size))
+                found.append(('three', 'a Sprite each', application, OUT / 'three/bunny', lambda mode: mode + '&variant=sprite', size))
             else:
-                found.append(('three', '', program, OUT / 'three/robots', plain, size))
-        if 'lime' in contenders and program == 'bunnymark':
-            found.append(('lime', '', program, OUT / 'lime/bunnymark/web', plain, size))
-        if 'helix-legacy' in contenders and program == 'bunnymark':
-            found.append(('helix-legacy', 'a Sprite2D each', program, OUT / 'helix-legacy', plain, size))
+                found.append(('three', '', application, OUT / 'three/robots', plain, size))
+        if 'lime' in contenders and application == 'bunnymark':
+            found.append(('lime', '', application, OUT / 'lime/bunnymark/web', plain, size))
+        if 'helix-legacy' in contenders and application == 'bunnymark':
+            found.append(('helix-legacy', 'a Sprite2D each', application, OUT / 'helix-legacy', plain, size))
     return [p for p in found if (p[3] / 'index.html').is_file()]
 
 
 def options(mode):
-    """A mode as a native program's command line: count=N as --count=N, incrementCount=N&startCount=M as --incrementCount=N --startCount=M."""
+    """A mode as a native application's command line: count=N as --count=N, incrementCount=N&startCount=M as --incrementCount=N --startCount=M."""
     return ['--' + part for part in mode.split('&')]
 
 
-def natives(programs, contenders):
-    """Each native program to run: (contender, variant, program, where, command maker, directory)."""
+def natives(applications, contenders):
+    """Each native application to run: (contender, variant, application, where, command maker, directory)."""
     found = []
     godot_args = ['--audio-driver', 'Dummy']
-    for program in programs:
+    for application in applications:
         if 'helix-raylib' in contenders:
             for where in ('native-gl', 'native-sdlgpu'):
-                home = OUT / 'helix-raylib' / program / where
-                found.append(('helix-raylib', '', program, where, lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
+                home = OUT / 'helix-raylib' / application / where
+                found.append(('helix-raylib', '', application, where, lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
         if 'raylib-c' in contenders:
-            if program == 'bunnymark':
+            if application == 'bunnymark':
                 home = OUT / 'raylib-c/bunnymark/native'
-                found.append(('raylib-c', '', program, 'native-gl', lambda mode, h=home: [str(h / 'program'), *options(mode)], home))
+                found.append(('raylib-c', '', application, 'native-gl', lambda mode, h=home: [str(h / 'application'), *options(mode)], home))
             else:
                 for variant in ('gpu', 'cpu'):
                     home = OUT / 'raylib-c/robots' / f'native-{variant}'
-                    found.append(('raylib-c', variant.upper() + ' skinning', program, 'native-gl', lambda mode, h=home: [str(h / 'program'), *options(mode)], home))
+                    found.append(('raylib-c', variant.upper() + ' skinning', application, 'native-gl', lambda mode, h=home: [str(h / 'application'), *options(mode)], home))
         if 'three' in contenders and ELECTRON.is_file():
-            size = (800, 450) if program == 'bunnymark' else (1280, 720)
-            home = OUT / 'three' / ('bunny' if program == 'bunnymark' else 'robots')
-            variants = [('InstancedMesh', ''), ('a Sprite each', '&variant=sprite')] if program == 'bunnymark' else [('', '')]
+            size = (800, 450) if application == 'bunnymark' else (1280, 720)
+            home = OUT / 'three' / ('bunny' if application == 'bunnymark' else 'robots')
+            variants = [('InstancedMesh', ''), ('a Sprite each', '&variant=sprite')] if application == 'bunnymark' else [('', '')]
             for variant, extra in variants:
-                found.append(('three', variant, program, 'native-electron',
+                found.append(('three', variant, application, 'native-electron',
                               lambda mode, angle='gl', h=home, e=extra, z=size: ['node', str(HERE / 'run_page.cjs'), '--electron', str(ELECTRON), str(h),
                                                                                   mode + e, str(PAGE_SECONDS['ramp' if is_ramp(mode) else 'count']),
                                                                                   angle, str(z[0]), str(z[1])], home))
         if 'godot' in contenders:
-            projects = [('bunnymark-multimesh', 'MultiMesh'), ('bunnymark-nodes', 'a Sprite2D each')] if program == 'bunnymark' else [('robots', '')]
+            projects = [('bunnymark-multimesh', 'MultiMesh'), ('bunnymark-nodes', 'a Sprite2D each')] if application == 'bunnymark' else [('robots', '')]
             for project, variant in projects:
                 home = OUT / 'godot' / project / 'linux'
                 for where, method in (('native-vulkan', 'forward_plus'), ('native-gl', 'gl_compatibility')):
-                    if program == 'robots' and where == 'native-vulkan':
+                    if application == 'robots' and where == 'native-vulkan':
                         continue
-                    found.append(('godot', variant, program, where,
-                                  lambda mode, h=home, m=method: [str(h / 'program.x86_64'), *godot_args, '--rendering-method', m, '--', *options(mode)], home))
+                    found.append(('godot', variant, application, where,
+                                  lambda mode, h=home, m=method: [str(h / 'application.x86_64'), *godot_args, '--rendering-method', m, '--', *options(mode)], home))
     return [n for n in found if n[5].is_dir() and any(n[5].iterdir())]
 
 
@@ -500,7 +501,7 @@ def natives(programs, contenders):
 
 
 def found_line(output):
-    """The program's JSON line in its output, or None."""
+    """The application's JSON line in its output, or None."""
     lines = [line for line in output.splitlines() if line.startswith('{') and '"contender"' in line]
     try:
         return json.loads(lines[-1]) if lines else None
@@ -534,7 +535,8 @@ def lost(printed):
 
 
 def run_native(command, directory, display, mode, where):
-    """One native run in the program's directory; its result and the output's tail. Electron's is run_page.cjs's, its line the page's."""
+    """One native run in the application's directory; its result and the output's tail. Electron's is run_page.cjs's, its line the
+    page's."""
     seconds = (PAGE_SECONDS if where == 'native-electron' else NATIVE_SECONDS)['ramp' if is_ramp(mode) else 'count'] + 120
     env = dict(display, SDL_AUDIO_DRIVER='dummy')
     env.pop('DBUS_SESSION_BUS_ADDRESS', None)
@@ -548,9 +550,9 @@ def run_native(command, directory, display, mode, where):
     return line, (done.stdout + done.stderr)[-600:]
 
 
-def modes_of(program):
-    counts = BUNNY_COUNTS if program == 'bunnymark' else ROBOT_COUNTS
-    return [f'count={n}' for n in counts] + ([f'incrementCount={INCREMENT_COUNT}'] if program == 'bunnymark' else [])
+def modes_of(application):
+    counts = BUNNY_COUNTS if application == 'bunnymark' else ROBOT_COUNTS
+    return [f'count={n}' for n in counts] + ([f'incrementCount={INCREMENT_COUNT}'] if application == 'bunnymark' else [])
 
 
 def is_ramp(mode):
@@ -558,10 +560,10 @@ def is_ramp(mode):
     return mode.startswith('incrementCount=')
 
 
-def start_count(store, contender, variant, program, where):
+def start_count(store, contender, variant, application, where):
     """Where a ramp starts: half its row's last most held, in increments, or one increment without one. The frames skipped are far
     faster than 59 a second, so where it ends is the same."""
-    row = next((r for r in store['rows'] if (r['contender'], r['variant'], r['program'], r['where']) == (contender, variant, program, where)), None)
+    row = next((r for r in store['rows'] if (r['contender'], r['variant'], r['application'], r['where']) == (contender, variant, application, where)), None)
     most = row.get('maxCount') if row else None
     return max(most // 2 // INCREMENT_COUNT * INCREMENT_COUNT, INCREMENT_COUNT) if most else INCREMENT_COUNT
 
@@ -576,37 +578,37 @@ def ramped(run, mode, start_at):
     return result, other
 
 
-def measure(programs, contenders, page, native, angles, runs, headed, browser, record, ramp_start=False):
-    """Every run, round-robin so a drift in the machine's state spreads over every program, each recorded. Pages over Vulkan run headless
-    even when headed: a visible window loses its WebGL context at startup there. With ramp_start a ramp starts near where it ended last
-    (start_count)."""
+def measure(applications, contenders, page, native, angles, runs, headed, browser, record, ramp_start=False):
+    """Every run, round-robin so a drift in the machine's state spreads over every application, each recorded. Pages over Vulkan run
+    headless even when headed: a visible window loses its WebGL context at startup there. With ramp_start a ramp starts near where it
+    ended last (start_count)."""
     # Without ramp_start every ramp starts at one increment, as every row before start_count was measured.
     store = load_store() if ramp_start else {'rows': []}
     for angle in angles if page else []:
         for run_index in range(1, runs + 1):
-            for contender, variant, program, directory, query, size in pages(programs, contenders):
-                for mode in modes_of(program):
+            for contender, variant, application, directory, query, size in pages(applications, contenders):
+                for mode in modes_of(application):
                     go = lambda m: run_page(browser, directory, query(m), angle, size, m, headed and angle == 'gl')  # noqa: E731
                     if is_ramp(mode):
-                        result, printed = ramped(go, mode, start_count(store, contender, variant, program, f'page-{angle}'))
+                        result, printed = ramped(go, mode, start_count(store, contender, variant, application, f'page-{angle}'))
                     else:
                         result, printed = go(mode)
-                    record({'where': f'page-{angle}', 'contender': contender, 'variant': variant, 'program': program, 'mode': mode, 'run': run_index,
+                    record({'where': f'page-{angle}', 'contender': contender, 'variant': variant, 'application': application, 'mode': mode, 'run': run_index,
                             'result': result, 'files': printed.get('files'), 'renderer': printed.get('renderer'), 'errors': printed.get('errors')})
     if native:
         def every(display):
             for run_index in range(1, runs + 1):
-                for contender, variant, program, where, command, directory in natives(programs, contenders):
-                    for mode in modes_of(program):
+                for contender, variant, application, where, command, directory in natives(applications, contenders):
+                    for mode in modes_of(application):
                         # Electron draws over GL on the display, and off it in software (SwiftShader), as the others do there.
                         def go(m):
                             given = command(m, 'gl' if headed else 'swiftshader') if where == 'native-electron' else command(m)
                             return run_native(given, directory, display, m, where)
                         if is_ramp(mode):
-                            result, tail = ramped(go, mode, start_count(store, contender, variant, program, where))
+                            result, tail = ramped(go, mode, start_count(store, contender, variant, application, where))
                         else:
                             result, tail = go(mode)
-                        record({'where': where, 'contender': contender, 'variant': variant, 'program': program, 'mode': mode, 'run': run_index,
+                        record({'where': where, 'contender': contender, 'variant': variant, 'application': application, 'mode': mode, 'run': run_index,
                                 'result': result, 'tail': None if result else tail})
         if headed:
             say('native runs in windows on $DISPLAY=' + os.environ['DISPLAY'])
@@ -641,21 +643,21 @@ def page_size(directory, fetched):
     return compressed(files) if files else None
 
 
-def native_size(program):
-    """A native program's size stripped, in MB, or None."""
-    if not Path(program).is_file():
+def native_size(application):
+    """A native application's size stripped, in MB, or None."""
+    if not Path(application).is_file():
         return None
     copy = OUT / 'stripped.tmp'
-    done = subprocess.run(['strip', '-o', str(copy), str(program)], capture_output=True)
-    size = (copy if done.returncode == 0 and copy.is_file() else Path(program)).stat().st_size
+    done = subprocess.run(['strip', '-o', str(copy), str(application)], capture_output=True)
+    size = (copy if done.returncode == 0 and copy.is_file() else Path(application)).stat().st_size
     copy.unlink(missing_ok=True)
     return round(size / 1e6, 2)
 
 
-def electron_size(program):
-    """three.js's program as a desktop one: Electron's files, as installed, and the page bundled, in MB."""
+def electron_size(application):
+    """three.js's application as a desktop one: Electron's files, as installed, and the page bundled, in MB."""
     files = [f for f in ELECTRON.parent.rglob('*') if f.is_file()]
-    bundled = OUT / 'three' / ('bunny' if program == 'bunnymark' else 'robots') / 'bundled'
+    bundled = OUT / 'three' / ('bunny' if application == 'bunnymark' else 'robots') / 'bundled'
     files += [f for f in bundled.rglob('*') if f.is_file()]
     return round(sum(f.stat().st_size for f in files) / 1e6, 1)
 
@@ -690,14 +692,14 @@ def median(rows, key):
 
 
 def summarize(rows, date, built):
-    """The run's rows for the store: each contender x variant x program x where with its counts' medians, its most held, its size."""
+    """The run's rows for the store: each contender x variant x application x where with its counts' medians, its most held, its size."""
     versions = versions_of(built)
     host = machine()
     groups = {}
     for row in rows:
-        groups.setdefault((row['contender'], row['variant'], row['program'], row['where']), []).append(row)
+        groups.setdefault((row['contender'], row['variant'], row['application'], row['where']), []).append(row)
     out = []
-    for (contender, variant, program, where), runs in groups.items():
+    for (contender, variant, application, where), runs in groups.items():
         counts = {}
         for mode in dict.fromkeys(r['mode'] for r in runs):
             same = [r for r in runs if r['mode'] == mode]
@@ -705,23 +707,23 @@ def summarize(rows, date, built):
                 counts[mode[6:]] = {'meanMs': median(same, 'mean_ms'), 'p95Ms': median(same, 'p95_ms'), 'runs': sum(1 for r in same if r['result'])}
         ramps = [r for r in runs if is_ramp(r['mode'])]
         max_count = median(ramps, 'max_count')
-        entry = {'contender': contender, 'variant': variant, 'program': program, 'where': where, 'version': versions[contender], 'date': date, 'machine': host,
+        entry = {'contender': contender, 'variant': variant, 'application': application, 'where': where, 'version': versions[contender], 'date': date, 'machine': host,
                  'counts': counts, 'maxCount': int(max_count) if max_count is not None else None}
         if where == 'native-electron':
             entry['electron'] = pins()['electron']
         if where.startswith('page'):
             first = next((r for r in runs if r.get('files')), None)
-            directory = next(p[3] for p in pages([program], [contender]) if p[0] == contender and p[1] == variant) if first else None
+            directory = next(p[3] for p in pages([application], [contender]) if p[0] == contender and p[1] == variant) if first else None
             entry['size'] = page_size(directory, first['files']) if first else None
             if contender == 'three' and directory is not None:
-                bundled = directory / 'bundled' / (('bunny' if program == 'bunnymark' else 'robots') + '.min.js')
+                bundled = directory / 'bundled' / (('bunny' if application == 'bunnymark' else 'robots') + '.min.js')
                 entry['bundledSize'] = compressed([bundled]) if bundled.is_file() else None
             renderer = next((r['renderer'] for r in runs if r.get('renderer')), None)
             entry['renderer'] = renderer.get('webgl2') if isinstance(renderer, dict) else renderer
         elif where == 'native-electron':
-            entry['size'] = {'appMB': electron_size(program)}
+            entry['size'] = {'appMB': electron_size(application)}
         else:
-            spec = next((n for n in natives([program], [contender]) if n[0] == contender and n[1] == variant and n[3] == where), None)
+            spec = next((n for n in natives([application], [contender]) if n[0] == contender and n[1] == variant and n[3] == where), None)
             entry['size'] = {'strippedMB': native_size(spec[4]('count=1')[0])} if spec else None
         out.append(entry)
     return out
@@ -734,9 +736,9 @@ def load_store():
 def write_store(entries):
     """docs/speed.json with these rows in place of the ones they name, the others kept."""
     store = load_store()
-    keys = {(e['contender'], e['variant'], e['program'], e['where']) for e in entries}
-    kept = [r for r in store['rows'] if (r['contender'], r['variant'], r['program'], r['where']) not in keys]
-    store['rows'] = sorted(kept + entries, key=lambda r: (r['program'], r['where'].startswith('native'), r['where'], CONTENDERS.index(r['contender']), r['variant']))
+    keys = {(e['contender'], e['variant'], e['application'], e['where']) for e in entries}
+    kept = [r for r in store['rows'] if (r['contender'], r['variant'], r['application'], r['where']) not in keys]
+    store['rows'] = sorted(kept + entries, key=lambda r: (r['application'], r['where'].startswith('native'), r['where'], CONTENDERS.index(r['contender']), r['variant']))
     STORE.write_text(json.dumps(store, indent=1) + '\n', encoding='utf-8')
     return store
 
@@ -782,16 +784,16 @@ def cell(count):
     return f'{count["meanMs"]:.2f}' if count and count.get('meanMs') is not None else ''
 
 
-def table(rows, program, wheres):
-    """A markdown table of the rows of a program at these wheres, pages first, each contender in order."""
-    rows = [r for r in rows if r['program'] == program and r['where'] in wheres]
+def table(rows, application, wheres):
+    """A markdown table of the rows of an application at these wheres, pages first, each contender in order."""
+    rows = [r for r in rows if r['application'] == application and r['where'] in wheres]
     if not rows:
         return ['(no rows yet)']
     newest = max(r['date'] for r in rows)
-    counts = [str(n) for n in (BUNNY_COUNTS if program == 'bunnymark' else ROBOT_COUNTS)]
+    counts = [str(n) for n in (BUNNY_COUNTS if application == 'bunnymark' else ROBOT_COUNTS)]
     heads = [f'{int(n) // 1000}k' if int(n) >= 1000 else n for n in counts]
-    ramps = program == 'bunnymark'
-    lines = ['| program | where | ' + ' | '.join(heads) + (' | most held' if ramps else '') + ' | size |',
+    ramps = application == 'bunnymark'
+    lines = ['| application | where | ' + ' | '.join(heads) + (' | most held' if ramps else '') + ' | size |',
              '|---|---|' + '---:|' * len(counts) + ('---:|' if ramps else '') + '---:|']
     order = {w: i for i, w in enumerate(wheres)}
     for row in sorted(rows, key=lambda r: (order[r['where']], CONTENDERS.index(r['contender']), r['variant'])):
@@ -846,24 +848,24 @@ def ceiling(value):
 
 
 def chart_size(row):
-    """A row's size for the charts: a page's gzipped code (three's bundled), a native program's MB."""
+    """A row's size for the charts: a page's gzipped code (three's bundled), a native application's MB."""
     size = row.get('size') or {}
     if row['where'].startswith('page'):
         return (row.get('bundledSize') or size).get('gzipKB')
     return size.get('strippedMB') or size.get('appMB')
 
 
-def bars(program, rows, measure):
-    """One horizontal bar chart of a program's rows, pages and native programs apart, each group sorted from the best: frame time at
-    the largest count (measure 'speed') or size ('size'). An axis ends near ten times its group's best; a longer bar breaks at the
-    edge and says its value."""
-    count = str((BUNNY_COUNTS if program == 'bunnymark' else ROBOT_COUNTS)[-1])
-    shown = f'{int(count) // 1000}k bunnies' if program == 'bunnymark' else f'{count} robots'
+def bars(application, rows, measure):
+    """One horizontal bar chart of an application's rows, pages and native applications apart, each group sorted from the best: frame
+    time at the largest count (measure 'speed') or size ('size'). An axis ends near ten times its group's best; a longer bar breaks at
+    the edge and says its value."""
+    count = str((BUNNY_COUNTS if application == 'bunnymark' else ROBOT_COUNTS)[-1])
+    shown = f'{int(count) // 1000}k bunnies' if application == 'bunnymark' else f'{count} robots'
     order = {w: i for i, w in enumerate(CHART_WHERES)}
-    rows = [r for r in rows if r['program'] == program and r['where'] in order]
+    rows = [r for r in rows if r['application'] == application and r['where'] in order]
     newest = max(r['date'] for r in rows)
     value_of = (lambda r: r['counts'].get(count, {}).get('meanMs')) if measure == 'speed' else chart_size
-    name = 'The bunnymark' if program == 'bunnymark' else 'Animated robots'
+    name = 'The bunnymark' if application == 'bunnymark' else 'Animated robots'
     title = f'{name}: frame time at {shown}, ms (shorter is faster)' if measure == 'speed' else f'{name}: size (shorter is smaller)'
     width, label_width, plot, row_height, bar = 1040, 400, 520, 24, 14
     groups = []
@@ -922,23 +924,23 @@ def bars(program, rows, measure):
 
 
 def write_charts(store):
-    """docs/benchmarks/<program>-speed.svg and <program>-size.svg for each program, from the store."""
+    """docs/benchmarks/<application>-speed.svg and <application>-size.svg for each application, from the store."""
     CHARTS.mkdir(parents=True, exist_ok=True)
-    for program in PROGRAMS:
+    for application in APPLICATIONS:
         for measure in ('speed', 'size'):
-            (CHARTS / f'{program}-{measure}.svg').write_text(bars(program, store['rows'], measure), encoding='utf-8')
+            (CHARTS / f'{application}-{measure}.svg').write_text(bars(application, store['rows'], measure), encoding='utf-8')
 
 
 # ---- Main ----
 
 
-def stale(programs, wheres, store, control):
+def stale(applications, wheres, store, control):
     """The contenders a run takes when none is named: helix-raylib, raylib C as the control unless not control, and each other one with a
     row missing here or measured at another version than its pin."""
     versions = versions_of(CONTENDERS)
     found = ['helix-raylib'] + (['raylib-c'] if control else [])
     for contender in CONTENDERS[2:]:
-        rows = [r for r in store['rows'] if r['contender'] == contender and r['program'] in programs]
+        rows = [r for r in store['rows'] if r['contender'] == contender and r['application'] in applications]
         for where in set(wheres) & set(WHERES[contender]):
             here = [r for r in rows if r['where'] == where]
             if not here or any(r['version'] != versions[contender] or (where == 'native-electron' and r.get('electron') != pins()['electron'])
@@ -970,7 +972,7 @@ def unquiet():
         return f'the load average is {load:.2f}, over {QUIET_LOAD}: something else is running'
     busy = gpu_busy()
     if busy is not None and busy > QUIET_GPU:
-        return f'the GPU is {busy:.0f}% busy over {QUIET_GPU_SECONDS} s, over {QUIET_GPU}%: another program is drawing'
+        return f'the GPU is {busy:.0f}% busy over {QUIET_GPU_SECONDS} s, over {QUIET_GPU}%: another application is drawing'
     loop = 'x=0\nfor i in range(20_000_000):x+=i'
     pinned = ['taskset', '-c', '2'] if shutil.which('taskset') else []
     started = time.perf_counter()
@@ -984,10 +986,10 @@ def unquiet():
 
 def drift(entries, store):
     """How far the control moved from its rows in the store: the median of its counts' ratios, new to old, or None without both."""
-    old = {(r['variant'], r['program'], r['where']): r for r in store['rows'] if r['contender'] == 'raylib-c'}
+    old = {(r['variant'], r['application'], r['where']): r for r in store['rows'] if r['contender'] == 'raylib-c'}
     ratios = []
     for entry in entries:
-        before = old.get((entry['variant'], entry['program'], entry['where'])) if entry['contender'] == 'raylib-c' else None
+        before = old.get((entry['variant'], entry['application'], entry['where'])) if entry['contender'] == 'raylib-c' else None
         for count, now in entry['counts'].items() if before else []:
             then = before['counts'].get(count, {}).get('meanMs')
             if then and now.get('meanMs'):
@@ -1000,27 +1002,27 @@ def main():
     cli.runs(parser)
     parser.add_argument('--angle', choices=['vulkan', 'gl'], default='vulkan', help="what ANGLE draws the pages over (default vulkan)")
     parser.add_argument('--all', action='store_true', help='every contender, and the pages over Vulkan and GL')
-    parser.add_argument('--runs', type=int, default=3, help='runs of each program and count (default 3)')
+    parser.add_argument('--runs', type=int, default=3, help='runs of each application and count (default 3)')
     parser.add_argument('--browser', default='', help="a Chromium to run the pages in (default Playwright's own)")
     parser.add_argument('--write', action='store_true', help="update docs/speed.json, docs/benchmarks.md's tables and its charts with the run")
     parser.add_argument('--ramp-start', action='store_true', help="start each ramp at half its row's last most held (start_count)")
     parser.add_argument('--no-control', action='store_true', help='leave raylib C, the control, out of a run naming no contender')
     parser.add_argument('--unchecked', action='store_true', help="write without the quiet machine's check and the control's")
-    parser.add_argument('names', nargs='*', metavar='NAME', help='programs (bunnymark, robots) and contenders (helix-raylib, raylib-c, godot, three, lime, helix-legacy)')
+    parser.add_argument('names', nargs='*', metavar='NAME', help='applications (bunnymark, robots) and contenders (helix-raylib, raylib-c, godot, three, lime, helix-legacy)')
     a = parser.parse_args()
     if not sys.platform.startswith('linux'):
         print('gen_speed: Linux only')
         return 1
-    unknown = [n for n in a.names if n not in PROGRAMS + CONTENDERS]
+    unknown = [n for n in a.names if n not in APPLICATIONS + CONTENDERS]
     if unknown:
-        print(f'gen_speed: unknown {", ".join(unknown)}: programs are {", ".join(PROGRAMS)}, contenders {", ".join(CONTENDERS)}')
+        print(f'gen_speed: unknown {", ".join(unknown)}: applications are {", ".join(APPLICATIONS)}, contenders {", ".join(CONTENDERS)}')
         return 2
-    programs = [n for n in PROGRAMS if n in a.names] or PROGRAMS
+    applications = [n for n in APPLICATIONS if n in a.names] or APPLICATIONS
     native, page = cli.targets(a)
     angles = ['vulkan', 'gl'] if a.all else [a.angle]
     wheres = ([f'page-{b}' for b in angles] if page else []) + (['native-gl', 'native-sdlgpu', 'native-vulkan', 'native-electron'] if native else [])
     named = [n for n in CONTENDERS if n in a.names]
-    contenders = named or (CONTENDERS if a.all else stale(programs, wheres, load_store(), not a.no_control))
+    contenders = named or (CONTENDERS if a.all else stale(applications, wheres, load_store(), not a.no_control))
     say('contenders: ' + ', '.join(contenders))
     if a.headed and not os.environ.get('DISPLAY'):
         print('gen_speed: --headed needs $DISPLAY')
@@ -1036,7 +1038,7 @@ def main():
         if why:
             print(f'gen_speed: not timed, as {why} (--unchecked times it anyway)')
             return 1
-    built = build(programs, contenders, page, native)
+    built = build(applications, contenders, page, native)
     stamp = time.strftime('%Y-%m-%d-%H%M%S')
     runs_file = OUT / 'runs' / f'{stamp}.jsonl'
     runs_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1048,16 +1050,16 @@ def main():
             f.write(json.dumps(row) + '\n')
         result = row['result']
         shown = f'{result["mean_ms"]:.2f} ms' if result and 'mean_ms' in result else f'held {result["max_count"]}' if result and 'max_count' in result else 'FAILED'
-        print(f'  {row["where"]:14} {row["contender"]:13} {row["variant"]:16} {row["program"]:10} {row["mode"]:13} run {row["run"]}: {shown}', flush=True)
+        print(f'  {row["where"]:14} {row["contender"]:13} {row["variant"]:16} {row["application"]:10} {row["mode"]:13} run {row["run"]}: {shown}', flush=True)
 
     import screen_power
     with screen_power.kept_on(a.headed):
-        measure(programs, built, page, native, angles, a.runs, a.headed, a.browser, record, a.ramp_start)
+        measure(applications, built, page, native, angles, a.runs, a.headed, a.browser, record, a.ramp_start)
     say(f'{len(rows)} runs in {runs_file.relative_to(ROOT)}')
     entries = summarize(rows, time.strftime('%Y-%m-%d'), built)
     for e in entries:
         counts = ', '.join(f'{n}: {c["meanMs"]}' for n, c in e['counts'].items() if c['meanMs'] is not None)
-        print(f'  {e["program"]} {e["where"]:14} {label(e):40} {counts}' + (f', held {e["maxCount"]}' if e.get('maxCount') else '') + f'  size {size_text(e)}')
+        print(f'  {e["application"]} {e["where"]:14} {label(e):40} {counts}' + (f', held {e["maxCount"]}' if e.get('maxCount') else '') + f'  size {size_text(e)}')
     if a.write:
         moved = drift(entries, load_store())
         if moved is not None and abs(moved - 1) > CONTROL_DRIFT and not a.unchecked:

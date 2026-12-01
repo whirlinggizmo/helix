@@ -4,7 +4,7 @@ import helix.raylib.extras.Screen.*;
 import helix.raylib.extras.Debug.*;
 import helix.raylib.extras.FrameStats;
 
-/** Reads the frame stats (`helix.raylib.extras.Debug`): the last half second's at the top left, in the program's own text, and a
+/** Reads the frame stats (`helix.raylib.extras.Debug`): the last half second's at the top left, in the application's own text, and a
 	recording printed as one line. It records frames 30 to 50 as it starts, and R starts a recording of its own, R again stops and
 	prints it. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that
 	frame. */

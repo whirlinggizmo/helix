@@ -5,9 +5,9 @@ import helix.raylib.extras.Light;
 import helix.raylib.extras.Lighting.*;
 
 // scene.c drawn by helix-raylib: its lighting shader is raylib's example's lighting.vs and lighting.fs, compiled ahead of time into
-// lighting.shader, and its second a program's own (own.vs, over <helix/raylib/shaders/skinning.glsl>, with lighting.fs, compiled into
-// own.shader), lit by the same lights, the scene's. greenman is skinned on the CPU under the first, as raylib skins it, and on the GPU
-// under the second. The third frame after its loads saved as helix.png.
+// lighting.shader, and its second an application's own (own.vs, over <helix/raylib/shaders/skinning.glsl>, with lighting.fs, compiled
+// into own.shader), lit by the same lights, the scene's. greenman is skinned on the CPU under the first, as raylib skins it, and on the
+// GPU under the second. The third frame after its loads saved as helix.png.
 class Main {
 	static function main():Void {
 		InitWindow(640, 360, "lighting");

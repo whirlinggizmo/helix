@@ -42,7 +42,7 @@ typedef ShaderOptions = {
 	@:optional var points:Bool;
 
 	/** A static function `Shader->Null<String>`, by its dotted path (`helix.draw.ShaderRules.check`), run on the compiled shader while the
-		program builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check
+		application builds: it returns why the shader breaks a library's rules, which stops the build at the call, or null. Optional; no check
 		by default. */
 	@:optional var check:String;
 

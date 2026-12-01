@@ -6,7 +6,7 @@
 
 *class* in [`engines/raylib/src/helix/raylib/AudioStream.hx`](../src/helix/raylib/AudioStream.hx), `import helix.raylib.AudioStream;`
 
-Represents raylib's `AudioStream`: samples a program makes as it goes, played as `UpdateAudioStream` receives them.
+Represents raylib's `AudioStream`: samples an application makes as it goes, played as `UpdateAudioStream` receives them.
 
 It has two buffers of `SetAudioStreamBufferSizeDefault` frames each, 1470 until set. Each update fills one while the other plays.
 
@@ -342,7 +342,7 @@ Represents raylib's `Material`: a shader and its maps (`MATERIAL_MAP_*`).
 
 A draw shows the diffuse map's texture and color.
 
-The program holds a reference until `UnloadMaterial`, and each model using it holds one too. Freed when the last held reference is released, which releases its maps' textures and its shader.
+The application holds a reference until `UnloadMaterial`, and each model using it holds one too. Freed when the last held reference is released, which releases its maps' textures and its shader.
 
 ```haxe
 function new(shader:Shader, maps:Array<MaterialMap>, ?params:Array<Float>)
@@ -368,7 +368,7 @@ var params:Array<Float>
 
 Represents raylib's `MaterialMap`: one of a material's maps (`MATERIAL_MAP_*`), a texture with a color and a value.
 
-Holds a reference to its texture, so a texture the program unloads lives until the map's reference is released.
+Holds a reference to its texture, so a texture the application unloads lives until the map's reference is released.
 
 Written as an object where one is expected; a field marked `?` may be left out, for its default:
 
@@ -470,7 +470,7 @@ Represents raylib's `Mesh`: vertices, and its triangles' indices when it has the
 
 `Raylib.UploadMesh` sends a mesh to the GPU. `LoadModelAsync` and the `GenMesh*` functions upload theirs themselves.
 
-The program holds a reference until `UnloadMesh`, and each model using it holds one too. Its GPU buffers are freed when the last held reference is released.
+The application holds a reference until `UnloadMesh`, and each model using it holds one too. Its GPU buffers are freed when the last held reference is released.
 
 ```haxe
 function new()
@@ -744,7 +744,7 @@ Its members are on their own page: [raygui.md](raygui.md).
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web programs call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
 
 `GuiLoadIcons`.
 
@@ -754,7 +754,7 @@ Each of these is raylib's name (or emscripten's, which raylib's web programs cal
 
 Provides raylib 5.5's functions, constants and colors from `raylib.h`. Imported with `import helix.raylib.Raylib.*;`.
 
-_Note that a program loops as raylib's does: `while (!WindowShouldClose()) { BeginDrawing(); ...; EndDrawing(); }`._
+_Note that an application loops as raylib's does: `while (!WindowShouldClose()) { BeginDrawing(); ...; EndDrawing(); }`._
 
 Its members are on their own pages:
 
@@ -768,7 +768,7 @@ Its members are on their own pages:
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web programs call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
 
 `GetWindowHandle`, `GetMonitorPhysicalWidth`, `GetMonitorPhysicalHeight`, `MemAlloc`, `MemRealloc`, `MemFree`, `emscripten_set_main_loop`, `emscripten_set_main_loop_arg`, `emscripten_cancel_main_loop`, `emscripten_run_script`, `emscripten_run_script_int`, `emscripten_run_script_string`, `emscripten_get_now`, `emscripten_sleep`, `LoadShader`, `LoadShaderFromMemory`, `LoadImageFromMemory`, `LoadImageAnimFromMemory`, `LoadFontFromMemory`, `LoadFontData`, `TextCopy`, `TextAppend`, `LoadWaveFromMemory`, `AttachAudioStreamProcessor`, `DetachAudioStreamProcessor`, `AttachAudioMixedProcessor`, `DetachAudioMixedProcessor`.
 
@@ -877,7 +877,7 @@ Its members are on their own page: [rlgl.md](rlgl.md).
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web programs call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
 
 `rlEnableVertexArray`, `rlDisableVertexArray`, `rlEnableVertexBuffer`, `rlDisableVertexBuffer`, `rlEnableVertexBufferElement`, `rlDisableVertexBufferElement`, `rlEnableVertexAttribute`, `rlDisableVertexAttribute`, `rlEnableStatePointer`, `rlDisableStatePointer`, `rlActiveTextureSlot`, `rlEnableTexture`, `rlDisableTexture`, `rlEnableTextureCubemap`, `rlDisableTextureCubemap`, `rlTextureParameters`, `rlCubemapParameters`, `rlEnableShader`, `rlDisableShader`, `rlEnableFramebuffer`, `rlDisableFramebuffer`, `rlGetActiveFramebuffer`, `rlActiveDrawBuffers`, `rlBlitFramebuffer`, `rlBindFramebuffer`, `rlCheckErrors`, `rlglInit`, `rlglClose`, `rlLoadExtensions`, `rlGetVersion`, `rlGetTextureIdDefault`, `rlGetShaderIdDefault`, `rlGetShaderLocsDefault`, `rlLoadRenderBatch`, `rlUnloadRenderBatch`, `rlDrawRenderBatch`, `rlSetRenderBatchActive`, `rlLoadVertexArray`, `rlLoadVertexBuffer`, `rlLoadVertexBufferElement`, `rlUpdateVertexBuffer`, `rlUpdateVertexBufferElements`, `rlUnloadVertexArray`, `rlUnloadVertexBuffer`, `rlSetVertexAttribute`, `rlSetVertexAttributeDivisor`, `rlSetVertexAttributeDefault`, `rlDrawVertexArray`, `rlDrawVertexArrayElements`, `rlDrawVertexArrayInstanced`, `rlDrawVertexArrayElementsInstanced`, `rlLoadTexture`, `rlLoadTextureDepth`, `rlLoadTextureCubemap`, `rlUpdateTexture`, `rlGetGlTextureFormats`, `rlUnloadTexture`, `rlGenTextureMipmaps`, `rlReadTexturePixels`, `rlReadScreenPixels`, `rlLoadFramebuffer`, `rlFramebufferAttach`, `rlFramebufferComplete`, `rlUnloadFramebuffer`, `rlLoadShaderCode`, `rlCompileShader`, `rlLoadShaderProgram`, `rlUnloadShaderProgram`, `rlGetLocationUniform`, `rlGetLocationAttrib`, `rlSetUniform`, `rlSetUniformMatrix`, `rlSetUniformMatrices`, `rlSetUniformSampler`, `rlSetShader`, `rlLoadComputeShaderProgram`, `rlComputeShaderDispatch`, `rlLoadShaderBuffer`, `rlUnloadShaderBuffer`, `rlUpdateShaderBuffer`, `rlBindShaderBuffer`, `rlReadShaderBuffer`, `rlCopyShaderBuffer`, `rlGetShaderBufferSize`, `rlBindImageTexture`, `rlLoadDrawCube`, `rlLoadDrawQuad`.
 
@@ -896,7 +896,7 @@ var locs(default, null):Array<Int>
 
 - `id`: Gets the program's handle, 0 for none.
 - `locs`: Gets the locations of the values raylib sets itself, by `SHADER_LOC_*`, -1 for each the shader doesn't declare.
-  A program may set them, as raylib's programs do. Values are found by name here, so setting them changes nothing.
+  An application may set them, as raylib's applications do. Values are found by name here, so setting them changes nothing.
 
 ## Sound
 

@@ -24,8 +24,8 @@ class Program {
 		(`bindTextures`), so a texture sent again after the GPU's context was restored is found by the draws after. */
 	public final textures:Array<Int> = [];
 
-	/** Finds a texture's GPU handle by its id (`Textures.handle`), set by `SetShaderValueTexture` with the first texture it sets, so a
-		program that sets none links nothing of the textures' sending; or by the first `LoadShadowmapRenderTexture`, which answers 0 for a
+	/** Finds a texture's GPU handle by its id (`Textures.handle`), set by `SetShaderValueTexture` with the first texture it sets, so an
+		application that sets none links nothing of the textures' sending; or by the first `LoadShadowmapRenderTexture`, which answers 0 for a
 		render texture's own depth while it is drawn into. */
 	public static var resolve:Null<Int->Int>;
 
@@ -218,7 +218,7 @@ class Program {
 
 	/** Makes a program a twin of this one (a skinned version of a built-in shader, `Skinning`, `LoadLightingShader` and `LoadPbrShader`;
 		the shadow pass's caster, `Shadows`): every uniform written here, and every one written after, is written there by name, and every
-		texture and unit set here is set there, so a draw through the twin reads what the program set on this one. The skinned twin is
+		texture and unit set here is set there, so a draw through the twin reads what the application set on this one. The skinned twin is
 		`twin`.
 
 		@param program  The twin. */
@@ -350,11 +350,11 @@ class Program {
 	public function cached(key:String):Int
 		return pipelines.exists(key) ? pipelines.get(key) : -1;
 
-	/** How many hold it (docs/DECISIONS.md 25): the program from `LoadShader` until `UnloadShader`, and each material using it. It is
+	/** How many hold it (docs/DECISIONS.md 25): the application from `LoadShader` until `UnloadShader`, and each material using it. It is
 		freed when the last lets go; the default program is never counted. */
 	public var refs = 1;
 
-	/** How many of `refs` are the program's own, from `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, so `UnloadShader` on a material's copy lets go of one of those first. */
+	/** How many of `refs` are the application's own, from `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, so `UnloadShader` on a material's copy lets go of one of those first. */
 	public var held = 1;
 
 	// What mapTextures fills for each draw, read as the draw is recorded, so one array serves every draw.

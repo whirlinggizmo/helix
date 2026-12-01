@@ -32,7 +32,7 @@ interface IHttp extends IPollable {
 	function get(url:String, noCache:Bool, headers:Map<String, String>, head:(status:Int, headers:Map<String, String>) -> Void, body:Bytes->Void,
 		done:Void->Void, failed:String->Void, ?idleTimeout:Float):Void->Void;
 
-	/** Delivers what arrived on the platform's threads since the last poll. The program calls it once a frame. */
+	/** Delivers what arrived on the platform's threads since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
 	/** Aborts every transfer. */

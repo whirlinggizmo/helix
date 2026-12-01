@@ -10,10 +10,10 @@ enum abstract LogLevel(Int) to Int {
 	/** What happened, worth knowing. */
 	var Info;
 
-	/** Something went wrong and the program carried on. */
+	/** Something went wrong and the application carried on. */
 	var Warning;
 
-	/** Something failed that the program may not recover from. */
+	/** Something failed that the application may not recover from. */
 	var Error;
 
 	/** As a level to let through: nothing. */

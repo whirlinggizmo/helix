@@ -234,7 +234,7 @@ class ManifestCache extends AssetCache {
 	}
 
 	// Whether a parsed JSON value is an object: not null, a string, a bool, a number or an array. Without Type.typeof, which links the
-	// run-time type inspection every program with the assets would carry.
+	// run-time type inspection every application with the assets would carry.
 	static function isRecord(value:Dynamic):Bool {
 		return value != null && !Std.isOfType(value, String) && !Std.isOfType(value, Bool) && !Std.isOfType(value, Float) && !Std.isOfType(value, Array);
 	}
@@ -248,7 +248,7 @@ private typedef Manifest = {
 	dirs:Map<String, String>
 }
 
-/** Represents a file system's manifests, as `AssetManifests` writes them beside a program's files.
+/** Represents a file system's manifests, as `AssetManifests` writes them beside an application's files.
 
 	Each directory's manifest is read once a run, when first needed. It tells whether a file there is the one a server's manifest
 	lists. */

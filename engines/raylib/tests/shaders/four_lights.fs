@@ -1,5 +1,5 @@
 #version 330
-// A program's own fragment stage declaring rlights' lights as raylib's examples' lighting.fs does, four of them (LightingTests).
+// An application's own fragment stage declaring rlights' lights as raylib's examples' lighting.fs does, four of them (LightingTests).
 #define MAX_LIGHTS 4
 struct Light {
     int enabled;

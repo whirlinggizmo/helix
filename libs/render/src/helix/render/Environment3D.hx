@@ -4,12 +4,12 @@ package helix.render;
 	reflecting the lit materials, and the background behind everything.
 
 	A `Batch3D` lights by its `environment`, which several batches may share; each `begin` reads it as it is then. It starts with no
-	light at all: lighting is what the program sets. */
+	light at all: lighting is what the application sets. */
 class Environment3D {
 	/** Gets the ambient light's color, 0xAARRGGBB, its alpha ignored: white until set. */
 	public var ambientColor(default, null):Int = 0xffffffff;
 
-	/** Gets the ambient light's intensity: 0 until set, so there is none until the program sets it. */
+	/** Gets the ambient light's intensity: 0 until set, so there is none until the application sets it. */
 	public var ambientIntensity(default, null):Float = 0;
 
 	/** Gets the environment map lighting the lit materials, or null for none: null until set. */

@@ -1,5 +1,5 @@
 #version 330
-// A program's own fragment stage lit by helix-raylib's lights.glsl, as its comment shows (ShaderFileTests).
+// An application's own fragment stage lit by helix-raylib's lights.glsl, as its comment shows (ShaderFileTests).
 #include <helix/raylib/shaders/lights.glsl>
 in vec3 fragPosition;
 in vec2 fragTexCoord;

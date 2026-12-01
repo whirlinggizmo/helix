@@ -8,8 +8,8 @@ import js.Browser;
 /** Provides `IKeyboard` in a browser page: keys and typed text from the window.
 
 	A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page gets no keyup for a key let go
-	while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the program gets the
-	rest. */
+	while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the application gets
+	the rest. */
 class DomKeyboardAdapter implements IKeyboard {
 	final stream:EventStream;
 	final listeners = new DomListeners();

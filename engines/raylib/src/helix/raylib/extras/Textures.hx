@@ -58,7 +58,7 @@ class Textures {
 
 	/** Loads an atlas: a texture packed with images and the file naming each image's rectangle, calling back once its file and texture
 		have loaded. Reads TexturePacker's JSON (hash or array, a `.json` file) and the XML of Starling and Kenney's sheets (a `.xml`
-		file). The texture is the file the atlas names, beside it. The reader is chosen as the program builds when the file's name is a
+		file). The texture is the file the atlas names, beside it. The reader is chosen as the application builds when the file's name is a
 		constant, as `LoadTextureAsync`'s is.
 
 		Refused for a file of another format, an image packed rotated, a GIF texture or a texture that doesn't load.

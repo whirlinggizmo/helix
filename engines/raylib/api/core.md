@@ -210,7 +210,7 @@ static macro function EndDrawing():Void
   - `title`: The window's title.
 
   Seeds `GetRandomValue` from the time, unless `SetRandomSeed` was called first.
-- `CloseWindow`: Closes the window, after keeping what `SaveFileTextAsync` wrote. The program goes on after it: the code after the call runs.
+- `CloseWindow`: Closes the window, after keeping what `SaveFileTextAsync` wrote. The application goes on after it: the code after the call runs.
   The window shows nothing after it, and its keys, mouse, touch and gamepads are no longer read.
 - `WindowShouldClose`: Returns whether the window should close, after the exit key is pressed or the window is asked to close.
   - returns: True once the window should close.
@@ -338,7 +338,7 @@ static macro function EndDrawing():Void
 
   `FLAG_VSYNC_HINT` shows frames at the display's refresh. Without it, frames show as soon as they are drawn.
 
-  `FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the program clears and draws opaquely where it wants no see-through.
+  `FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application clears and draws opaquely where it wants no see-through.
 
   The window is resizable whatever the flags.
 - `SetWindowState`: Sets flags on the open window (`FLAG_*`).
@@ -365,20 +365,20 @@ static macro function EndDrawing():Void
 
   Escape until set.
 - `BeginDrawing`: Begins a frame's drawing.
-- `SwapScreenBuffer`: Shows the frame `EndDrawing` ended, for a program built with `-D helix-raylib-custom-frame-control`.
+- `SwapScreenBuffer`: Shows the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
   Does nothing without the define, as `EndDrawing` has shown the frame already.
 
   A frame not shown by the next `EndDrawing` is shown then.
 - `PollInputEvents`: Reads the input that came since the last read: each key's, button's and finger's state, and the window's events.
-  `EndDrawing` reads the input already, unless the program is built with `-D helix-raylib-custom-frame-control`.
+  `EndDrawing` reads the input already, unless the application is built with `-D helix-raylib-custom-frame-control`.
 
   A second read starts a new frame of input, so a key pressed before it reads as held.
 
   With `EnableEventWaiting`, waits for an event first.
 - `EnableEventWaiting`: Makes each frame wait for an event before the next is read. See `DisableEventWaiting` for going back to reading the events there are.
-  An event is a key, a mouse button, the mouse moving or the window changing, from a device the program reads.
+  An event is a key, a mouse button, the mouse moving or the window changing, from a device the application reads.
 
-  The program draws nothing while waiting, and uses little time.
+  The application draws nothing while waiting, and uses little time.
 
   The platform and helix-raylib's async loads are still served, so a load answers while waiting and is drawn after the next event.
 - `DisableEventWaiting`: Makes each frame read the events there are and go on, the default until `EnableEventWaiting`.
@@ -600,11 +600,11 @@ static macro function EndDrawing():Void
   - `data`: The bytes.
 
   Has nothing to free.
-- `GetWorkingDirectory`: Returns the working directory. See `GetApplicationDirectory` for finding the program's files.
+- `GetWorkingDirectory`: Returns the working directory. See `GetApplicationDirectory` for finding the application's files.
   - returns: The directory, without a slash at its end.
 
-  helix-raylib doesn't read or write files in it. A load reads the program's files, and a save, an export or a screenshot is written to the data directory, wherever the working directory is.
-- `GetApplicationDirectory`: Returns the directory the program's files are read from.
+  helix-raylib doesn't read or write files in it. A load reads the application's files, and a save, an export or a screenshot is written to the data directory, wherever the working directory is.
+- `GetApplicationDirectory`: Returns the directory the application's files are read from.
   - returns: The directory, with a slash at its end.
 
   A load of a path in it reads the file the path names, so `GetApplicationDirectory() + "resources/a.png"` loads "resources/a.png".
@@ -717,17 +717,17 @@ static macro function EndDrawing():Void
   - `data`: The bytes.
   - `dataSize`: How many of them.
   - returns: Its 5 words, the first the hash's first 4 bytes, the highest first. One above 0x7fffffff is negative.
-- `SetLoadFileDataCallback`: Reads files through the program from now on.
+- `SetLoadFileDataCallback`: Reads files through the application from now on.
   - `callback`: Returns a file's bytes or null, or is null for none.
 
   Every load raylib makes of a file (textures, models, sounds, music, data) asks the callback first. A null answer reads the file as it would be read without the callback.
 
   A texture's or model's images decode asynchronously, so `LoadTextureAsync` and `LoadModelAsync` load the ones the callback returns.
-- `SetSaveFileDataCallback`: Writes files through the program from now on (`SaveFileDataAsync`).
+- `SetSaveFileDataCallback`: Writes files through the application from now on (`SaveFileDataAsync`).
   - `callback`: Writes a file's bytes, returning whether it did, or is null for none.
-- `SetLoadFileTextCallback`: Reads text files through the program from now on (`LoadFileTextAsync`).
+- `SetLoadFileTextCallback`: Reads text files through the application from now on (`LoadFileTextAsync`).
   - `callback`: Returns a file's text or null, or is null for none.
-- `SetSaveFileTextCallback`: Writes text files through the program from now on (`SaveFileTextAsync`).
+- `SetSaveFileTextCallback`: Writes text files through the application from now on (`SaveFileTextAsync`).
   - `callback`: Writes a file's text, returning whether it did, or is null for none.
 - `UnloadAutomationEventList`: Frees a list's events.
   - `list`: The list.
@@ -762,7 +762,7 @@ static macro function EndDrawing():Void
 
   Plays nothing while recording.
 
-  A program plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events are played together.
+  An application plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events are played together.
 - `TraceLog`: Writes a message to the log when its level is at least `SetTraceLogLevel`'s.
   - `logLevel`: The level (`LOG_*`).
   - `text`: The message.
@@ -772,7 +772,7 @@ static macro function EndDrawing():Void
   - `logLevel`: The level (`LOG_*`).
 
   `LOG_INFO` until set.
-- `SetTraceLogCallback`: Writes the log through the program from now on, helix-raylib's own messages among it.
+- `SetTraceLogCallback`: Writes the log through the application from now on, helix-raylib's own messages among it.
   - `callback`: Receives each message's level and text, or is null for helix-raylib's own log.
 - `BeginMode2D`: Draws through a 2D camera until `EndMode2D`.
   - `camera`: The camera.
@@ -886,7 +886,7 @@ static macro function EndDrawing():Void
 - `IsShaderValid`: Returns whether a shader was made.
   - `shader`: The shader.
   - returns: True when it was.
-- `UnloadShader`: Lets go of the program's hold on a shader, setting its id to 0.
+- `UnloadShader`: Lets go of the application's hold on a shader, setting its id to 0.
   - `shader`: The shader.
 
   The shader is freed when no material holds it too, else when the last material holding it lets go.
@@ -977,7 +977,7 @@ static macro function EndDrawing():Void
   - returns: The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when the clipboard holds none or can't be read. Why it couldn't is logged.
 
   A page may need permission, which the browser may ask the user for.
-- `WaitTime`: Stops the program for a time, drawing nothing and reading no input until it ends.
+- `WaitTime`: Stops the application for a time, drawing nothing and reading no input until it ends.
   - `seconds`: How long.
 - `FileExists`: Returns whether a file exists. See `DirectoryExists` for a directory.
   - `fileName`: The file.
@@ -1033,7 +1033,7 @@ static macro function EndDrawing():Void
 - `EndDrawing`: Ends a frame's drawing and shows it, then waits out the rest of the frame (`SetTargetFPS`) and reads the next frame's input. In a page the wait is for the browser's next frame.
   A screenshot the first `TakeScreenshot` left for the next frame, with none to save yet, is of this frame, and its file is written before `EndDrawing` returns.
 
-  Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The program then calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input.
+  Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The application then calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input.
 
 
 ```haxe
@@ -1201,13 +1201,13 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
   - `loaded`: Receives its bytes.
   - `failed`: Optional. Receives why it couldn't be read; when omitted, it is logged.
 
-  Reads the first of these that has the file: - the program's `SetLoadFileDataCallback` - the data directory, where `SaveFileData` and `SaveFileText` write - the program's files
+  Reads the first of these that has the file: - the application's `SetLoadFileDataCallback` - the data directory, where `SaveFileData` and `SaveFileText` write - the application's files
 - `LoadFileTextAsync`: Asynchronously reads a text file, replacing raylib's `LoadFileText`. See `LoadFileDataAsync` for reading a file's bytes.
   - `fileName`: The file.
   - `loaded`: Receives its text.
   - `failed`: Optional. Receives why it couldn't be read; when omitted, it is logged.
 
-  Reads the first of these that has the file: - the program's `SetLoadFileTextCallback` - the data directory, where `SaveFileText` and `SaveFileData` write - the program's files
+  Reads the first of these that has the file: - the application's `SetLoadFileTextCallback` - the data directory, where `SaveFileText` and `SaveFileData` write - the application's files
 
   The text ends at the file's first NUL byte, as raylib's C string does.
 
@@ -1217,13 +1217,13 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
   - `loaded`: Receives its bytes.
   - `failed`: Optional. Receives why it couldn't be read; when omitted, it is logged.
 
-  Reads the program's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+  Reads the application's `SetLoadFileDataCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 - `LoadSavedFileTextAsync`: Asynchronously reads a saved text file: one in the data directory, where `SaveFileText` and `SaveFileData` write. See `LoadFileTextAsync` for any other file.
   - `fileName`: The file.
   - `loaded`: Receives its text.
   - `failed`: Optional. Receives why it couldn't be read; when omitted, it is logged.
 
-  Reads the program's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
+  Reads the application's `SetLoadFileTextCallback` first when it has one. A file that wasn't saved fails, at a later frame.
 
   The text ends at the file's first NUL byte, and a byte that isn't UTF-8 is read as U+FFFD.
 - `SaveFileDataAsync`: Asynchronously writes a file's bytes, replacing raylib's `SaveFileData`. See `SaveFileTextAsync` for writing text.
@@ -1233,7 +1233,7 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
   - `done`: Optional. Called once the file is written, or once it is refused, at a later poll.
   - `failed`: Optional. Receives why it wasn't; when omitted, it is logged.
 
-  They are written through the program's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data directory, as `SaveFileTextAsync`'s are, and kept across runs.
+  They are written through the application's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data directory, as `SaveFileTextAsync`'s are, and kept across runs.
 
   `LoadFileDataAsync` reads them back.
 - `SaveFileTextAsync`: Asynchronously writes a text file, replacing raylib's `SaveFileText`. See `SaveFileDataAsync` for writing bytes.
@@ -1242,7 +1242,7 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
   - `done`: Optional. Called once the file is written, or once it is refused, at a later poll.
   - `failed`: Optional. Receives why it wasn't; when omitted, it is logged.
 
-  Written through the program's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
+  Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
 
   Otherwise it is written to the data directory, kept across runs, and answered once the write has finished.
 
@@ -1253,7 +1253,7 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
 
   The answer comes at a later frame, never during the call.
 
-  A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the program's.
+  A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the application's.
 
   Finding a file reads it, so a load of it after answers at once.
 
@@ -1269,32 +1269,32 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
 
   The answer comes at a later frame, never during the call.
 
-  A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped files, or natively among the program's files. The root ("", "." or "./") always exists.
+  A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped files, or natively among the application's files. The root ("", "." or "./") always exists.
 
   `helix-raylib-dropped` and the directories under it contain the dropped files.
 
-  In a page the program's files are on its server, which lists no directory.
+  In a page the application's files are on its server, which lists no directory.
 - `IsPathFileAsync`: Asynchronously answers whether a path is a file, not a directory, replacing raylib's `IsPathFile`. See `DirectoryExistsAsync` for a directory.
   - `path`: The path.
   - `answer`: Receives true for a file; false for a directory or nothing there.
 
   The answer comes at a later frame, never during the call.
 
-  These are files: - a file in the data directory, where `SaveFileText` and `SaveFileData` write - a dropped file - a file the program has
+  These are files: - a file in the data directory, where `SaveFileText` and `SaveFileData` write - a dropped file - a file the application has
 - `GetFileLengthAsync`: Asynchronously answers a file's size, replacing raylib's `GetFileLength`.
   - `fileName`: The file.
   - `answer`: Receives its size in bytes; 0 when there is no file, as raylib's.
 
   The answer comes at a later frame, never during the call.
 
-  The size is: - for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size - for a file in the data directory, where `SaveFileText` and `SaveFileData` write, its size - for a dropped file, its own - for a file of the program's, its size
+  The size is: - for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size - for a file in the data directory, where `SaveFileText` and `SaveFileData` write, its size - for a dropped file, its own - for a file of the application's, its size
 - `GetFileModTimeAsync`: Asynchronously answers when a file was last written, replacing raylib's `GetFileModTime`.
   - `fileName`: The file.
   - `answer`: Receives the time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's.
 
   The answer comes at a later frame, never during the call.
 
-  The time is: - for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written - for a file of the program's, its time on disk - for a dropped file, the time kept for it - 0 for a file whose time isn't kept, such as one the program's load callback returns or one on a page's server
+  The time is: - for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written - for a file of the application's, its time on disk - for a dropped file, the time kept for it - 0 for a file whose time isn't kept, such as one the application's load callback returns or one on a page's server
 - `LoadDirectoryFilesAsync`: Asynchronously lists a directory's files and subdirectories, replacing raylib's `LoadDirectoryFiles`. See `LoadDirectoryFilesExAsync` for a filter by extension and the subdirectories' files.
   - `dirPath`: The directory.
   - `loaded`: Receives the list, its `capacity` its `count`; empty, with a warning, when the directory can't be listed, as raylib's.
@@ -1305,7 +1305,7 @@ static function ExportAutomationEventListAsync(list:AutomationEventList, fileNam
 
   The paths are sorted by name.
 
-  The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively the program's files, as raylib lists them. In a page the program's files are on its server, which lists no directory, and the log says so.
+  The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively the application's files, as raylib lists them. In a page the application's files are on its server, which lists no directory, and the log says so.
 - `LoadDirectoryFilesExAsync`: Asynchronously lists a directory's files with some extensions, and with `scanSubdirs` its subdirectories' too, replacing raylib's `LoadDirectoryFilesEx`. See `LoadDirectoryFilesAsync` for listing one directory's every file and subdirectory.
   - `basePath`: The directory.
   - `filter`: The extensions kept, such as ".png;.jpg;DIR", or null for every file.
@@ -1362,7 +1362,7 @@ static function LoadCompiledShaderFromMemory(compiledShaderData:haxe.io.Bytes):S
 
 - `LoadCompiledShader`: Loads a shader compiled ahead of time by `CompileShaderFile`, replacing raylib's `LoadShader`. See `LoadCompiledShaderFromMemory` for making one from compiled data in memory.
   - `compiledShaderFileName`: The compiled shader's file.
-  - returns: The shader, the program's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a warning.
+  - returns: The shader, the application's until `UnloadShader`, or an empty one (id 0) when the file isn't a compiled shader, with a warning.
 
   Its stages are raylib's GLSL (`#version 330`), and may include helix-raylib's shader includes, such as `<helix/raylib/shaders/skinning.glsl>`. Compile each shader with a line in the build's hxml:
 

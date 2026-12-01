@@ -9,7 +9,7 @@ import helix.raylib.internal.Runtime;
 #end
 
 /** Provides helix-raylib's texture atlases, written here and forwarded by `helix.raylib.extras.Textures` (`tools/gen_raylib.py`). Its
-	load is `Textures.LoadTextureAtlasAsync`, a macro choosing the atlas's reader by its file's extension as the program builds. */
+	load is `Textures.LoadTextureAtlasAsync`, a macro choosing the atlas's reader by its file's extension as the application builds. */
 @:noCompletion
 @:allow(helix.raylib)
 class RTextureAtlases {
@@ -45,8 +45,8 @@ class RTextureAtlases {
 		return out;
 	}
 
-	// LoadTextureAtlasAsync's call where the atlas's file name isn't known as the program builds: its reader chosen by its extension as
-	// it runs, so both are in the program.
+	// LoadTextureAtlasAsync's call where the atlas's file name isn't known as the application builds: its reader chosen by its extension as
+	// it runs, so both are in the application.
 	static function loadAtlas(fileName:String, loaded:TextureAtlas->Void, ?failed:String->Void):Void {
 		var extension = haxe.io.Path.extension(fileName).toLowerCase();
 		if (extension == "json")

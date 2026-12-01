@@ -2,7 +2,7 @@ package helix.box2d;
 
 /** Everything needed to create a shape on a body, such as with `b2CreateCircleShape`. The definition can be reused for more shapes. */
 class B2ShapeDef {
-	/** Any Haxe value the program keeps with the shape, returned as set. Defaults to null. */
+	/** Any Haxe value the application keeps with the shape, returned as set. Defaults to null. */
 	public var userData:Dynamic;
 
 	/** The surface material of the shape. Defaults to a friction of 0.6 and zero for the rest. */

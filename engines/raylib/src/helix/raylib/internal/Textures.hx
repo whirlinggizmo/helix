@@ -4,11 +4,11 @@ import haxe.io.Bytes;
 import helix.platform.IDecodedImage;
 import helix.services.images.Image;
 
-/** Holds every texture a program has, by the id its `Texture2D` carries: one GPU texture for each file however often it is loaded,
+/** Holds every texture an application has, by the id its `Texture2D` carries: one GPU texture for each file however often it is loaded,
 	counted by its holders (docs/DECISIONS.md 25) and freed when the last lets go, and sent to the GPU when first drawn rather than when
-	loaded; a cubemap (`fromCube`) is one too. A holder is the program, from each load of it (`fromImage`, `fromDecoded`, `fromEncoded`,
-	`fromHandle`, `fromCube`) until `releaseHeld`, or a material map using it (`retain`, `release`); the program's holds are counted apart
-	too, so `UnloadTexture` on a map's copy lets go of one of them first. */
+	loaded; a cubemap (`fromCube`) is one too. A holder is the application, from each load of it (`fromImage`, `fromDecoded`, `fromEncoded`,
+	`fromHandle`, `fromCube`) until `releaseHeld`, or a material map using it (`retain`, `release`); the application's holds are counted
+	apart too, so `UnloadTexture` on a map's copy lets go of one of them first. */
 @:noCompletion
 class Textures {
 	/** The id of raylib's default texture, rlgl's 1x1 white pixel (`rlGetTextureIdDefault`): the frame's white texture, which
@@ -22,7 +22,7 @@ class Textures {
 	static final entries = new Map<Int, Entry>();
 	static final byPath = new Map<String, Int>();
 
-	/** Returns the id of a file's texture, shared with its earlier loads while any holds it, held by the program: the image goes to the
+	/** Returns the id of a file's texture, shared with its earlier loads while any holds it, held by the application: the image goes to the
 		GPU when first drawn.
 
 		@param path  The file (or a key of its own, as a model's image's), or "" for an image of no file, which is never shared.
@@ -54,7 +54,8 @@ class Textures {
 	}
 
 	/** Returns the id of a file's texture from its image decoded for the GPU (`Runtime.picture`), shared with its earlier loads while any
-		holds it, held by the program: the image goes to the GPU as it is when first drawn, and is let go of then (`Runtime.forgetPicture`).
+		holds it, held by the application: the image goes to the GPU as it is when first drawn, and is let go of then
+		(`Runtime.forgetPicture`).
 
 		@param path  The file.
 		@param picture  Its image decoded for the GPU, used when no load of the file is held, and null when one is.
@@ -86,8 +87,8 @@ class Textures {
 	}
 
 	/** Returns the id of a texture kept by a key of its own, a model's image's (`Models.give`), shared with its earlier makes while any
-		holds it, held by the program. It is made from the image decoded for the GPU, which goes to the GPU as it is when first drawn and is
-		disposed then, or from pixels made of it (`derive`). With no picture, and after the GPU's context is lost and restored
+		holds it, held by the application. It is made from the image decoded for the GPU, which goes to the GPU as it is when first drawn and
+		is disposed then, or from pixels made of it (`derive`). With no picture, and after the GPU's context is lost and restored
 		(`graphicsRestored`), the image file is decoded again (`Runtime.decoding`), the texture drawn as nothing until it is.
 
 		@param key  The key.
@@ -169,7 +170,7 @@ class Textures {
 		return e == null ? 0 : e.height;
 	}
 
-	// Claims a texture's pixels from its image decoded for the GPU, as its own, when a program touches them before it is drawn: the
+	// Claims a texture's pixels from its image decoded for the GPU, as its own, when an application touches them before it is drawn: the
 	// picture is let go of, a load of the file again decoding it again.
 	static function materialize(e:Entry):Void {
 		var picture = e.decoded;
@@ -193,7 +194,7 @@ class Textures {
 			picture.dispose();
 	}
 
-	/** Returns an id for a texture already on the GPU, held by the program: a render texture's, or the default font's.
+	/** Returns an id for a texture already on the GPU, held by the application: a render texture's, or the default font's.
 
 		@param gpu  Its handle.
 		@return  The id. */
@@ -227,16 +228,16 @@ class Textures {
 	// Whether graphicsRestored is in Runtime.restoring: put there as the first texture is made.
 	static var restoring = false;
 
-	// Decodes a file again after a restore (Runtime.fetchImage), set as the first file's texture is made (fromDecoded), so a program loading no
+	// Decodes a file again after a restore (Runtime.fetchImage), set as the first file's texture is made (fromDecoded), so an application loading no
 	// file links no loading.
 	static var refetch:Null<(path:String, failed:Void->Void) -> Void> = null;
 
-	// Makes a texture's mipmaps again from its picture after a restore, set as the first are made (generateMipmaps), so a program making
-	// none links no mipmap builder.
+	// Makes a texture's mipmaps again from its picture after a restore, set as the first are made (generateMipmaps), so an application
+	// making none links no mipmap builder.
 	static var remipmap:Null<Entry->Void> = null;
 
-	// Decodes a keyed texture's image file again (Runtime.decoding), set as the first is made (fromEncoded), so a program loading no model
-	// links no decoding here.
+	// Decodes a keyed texture's image file again (Runtime.decoding), set as the first is made (fromEncoded), so an application loading no
+	// model links no decoding here.
 	static var redecode:Null<(e:Entry, id:Int) -> Void> = null;
 
 	static function restores():Void {
@@ -258,7 +259,7 @@ class Textures {
 
 	/** Sends every texture again, after the GPU's context was lost and restored (`Event.GraphicsRestored`): its GPU copy is gone, so each
 		goes to the GPU again when next drawn, from what is in memory. A file's is decoded again from its bytes (`Runtime.fetchImage`), or made
-		from its pixels when a program asked for them; a model's image's from its file's bytes kept with it (`fromEncoded`); one kept
+		from its pixels when an application asked for them; a model's image's from its file's bytes kept with it (`fromEncoded`); one kept
 		(`keepPixels`) from them; a render texture's handle the platform remade, blank. The rest, pixels sent once and let go of
 		(`LoadTextureFromImage`'s, a cubemap's), can't come back: each is drawn as nothing and warned of once. */
 	public static function graphicsRestored():Void {
@@ -302,7 +303,7 @@ class Textures {
 		}
 	}
 
-	/** Returns the id of a cubemap, held by the program: its faces go to the GPU when first drawn. It is sampled linearly, through its
+	/** Returns the id of a cubemap, held by the application: its faces go to the GPU when first drawn. It is sampled linearly, through its
 		mipmaps when it has them, as rlgl's cubemaps are, and `setSampling` leaves it so.
 
 		@param size  Each face's width and height, in pixels.
@@ -352,7 +353,7 @@ class Textures {
 	public static function hasPath(path:String):Bool
 		return byPath.exists(path);
 
-	/** Returns whether the program holds a texture: whether a load of it hasn't been let go of (`releaseHeld`).
+	/** Returns whether the application holds a texture: whether a load of it hasn't been let go of (`releaseHeld`).
 
 		@param id  The texture's id.
 		@return  True when it does. */
@@ -361,7 +362,7 @@ class Textures {
 		return e != null && e.held > 0;
 	}
 
-	/** Lets go of one of the program's holds on a texture, freeing it when it was the last holder.
+	/** Lets go of one of the application's holds on a texture, freeing it when it was the last holder.
 
 		@param id  The texture's id.
 		@return  True when the texture is gone, as `release` answers. */

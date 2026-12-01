@@ -10,7 +10,7 @@ import helix.raylib.modules.RShadowmaps;
 #end
 
 /** Provides raylib's shadowmap example's render texture: a depth buffer a shader can sample, which `BeginTextureMode` draws into. See
-	`Lighting.BeginShadowMode` for shadows the lit shaders receive without a shader of the program's own. Imported apart:
+	`Lighting.BeginShadowMode` for shadows the lit shaders receive without a shader of the application's own. Imported apart:
 	`import helix.raylib.extras.Shadowmaps.*;`. The example `engines/raylib/examples/extras/shadowmaps` is raylib's, written with it.
 
 	```haxe
@@ -52,7 +52,7 @@ class Shadowmaps {
 
 		@param width  The width, in texels.
 		@param height  The height, in texels.
-		@return  The render texture, the program's until `UnloadShadowmapRenderTexture`. */
+		@return  The render texture, the application's until `UnloadShadowmapRenderTexture`. */
 	public static inline function LoadShadowmapRenderTexture(width:Int, height:Int):RenderTexture2D
 		return RShadowmaps.LoadShadowmapRenderTexture(width, height);
 

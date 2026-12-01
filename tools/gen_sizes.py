@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Web sizes, measured (GOALS.md, 1): each library's and engine's ladder of programs (libs/<library>/tests/sizes/, engines/<engine>/tests/sizes/), each rung adding one thing to the one
+"""Web sizes, measured (GOALS.md, 1): each library's and engine's ladder of applications (libs/<library>/tests/sizes/, engines/<engine>/tests/sizes/), each rung adding one thing to the one
 before and constructing only what it uses, so a rung's increment is what its feature costs; built for the browser as a release (-dce
 full, the analyzer's optimizations; a haxelib path holding this checkout's libraries), in docs/benchmarks.md's web sizes; and a check
 against the committed baseline, docs/sizes.json. A library adds its ladder to LADDERS as it moves.
@@ -15,9 +15,9 @@ alone (Terser, when a build runs it, takes some 15% of the gzipped size more).
   --write  write docs/sizes.json (the baseline: every number, and the Haxe and commit measured) and docs/benchmarks.md's web sizes (the
            tables, between its <!-- gen_sizes --> markers)
   --check  measure and compare with the baseline: a rung more than TOLERANCE larger (gzip) fails; one smaller says to --write a new
-           baseline. And check what each rung links (links(), docs/CONVENTIONS.md "A program links only what it names"): a library
-           class no rung up to it declares in its Main's @:adds, a declaration it doesn't link, run-time type inspection linked, or
-           a library's @:keep fails. helix.py test runs it.
+           baseline. And check what each rung links (links(), docs/CONVENTIONS.md "An application links only what it names"): a
+           library class no rung up to it declares in its Main's @:adds, a declaration it doesn't link, run-time type inspection
+           linked, or a library's @:keep fails. helix.py test runs it.
 
 Standard library only."""
 import argparse
@@ -34,7 +34,7 @@ import tempfile
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-# Each library's ladder: its programs' directory and how a rung is built.
+# Each library's ladder: its applications' directory and how a rung is built.
 LADDERS = {
     'platform': (ROOT / 'libs/platform/tests/sizes', ['-lib', 'helix-platform']),
     'services': (ROOT / 'libs/services/tests/sizes', ['-lib', 'helix-services']),
@@ -54,7 +54,7 @@ from pins import LIBRARIES  # noqa: E402  the libraries' directories, by haxelib
 LIBRARY_PREFIX = 'helix.'
 # Packages a rung declares by their classes, never whole: a package would declare every class in it, so a class a later rung links
 # without naming it would pass (helix-math's and helix-geometry's, which every library above reaches into, helix-render's, and
-# helix-services' assets, whose sources and caches each program links only those of it constructs).
+# helix-services' assets, whose sources and caches each application links only those of it constructs).
 BY_CLASS = ('helix.math', 'helix.geometry', 'helix.render', 'helix.services.assets')
 # Standard library classes a rung declares in @:adds as it does a library's, being large or slow enough that only what asks for them should
 # link them: SHA-256, which a ManifestCache hashes with natively alone (a page uses the browser's digest), so no page links it.
@@ -113,7 +113,7 @@ def package(source):
     """The package a source file's bytes are counted under: the platform's by interface (its adapters under their interface), the services'
     by service, helix-render's by source file (its effects by package), helix-raylib's by source file (raylib's modules, R*, and its
     internals; its facade and structs as raylib), another library's by
-    its name, Haxe's standard library, the program's."""
+    its name, Haxe's standard library, the application's."""
     path = source.replace('\\', '/')
     for library in ('jolt', 'box2d'):
         if f'/src/helix/{library}/' in path:
@@ -135,7 +135,7 @@ def package(source):
     if '/std/' in path:
         parts = path.split('/std/', 1)[1].split('/')
         return 'std/' + (parts[0] if len(parts) > 1 and parts[0] not in ('js', '_std') else 'js' if parts[0] == 'js' else 'core')
-    return 'program'
+    return 'application'
 
 
 def breakdown(js, source_map):
@@ -182,7 +182,7 @@ def unit(path, module):
 
 
 def links(ladder):
-    """The links' check on a ladder's rungs as built (docs/CONVENTIONS.md, "A program links only what it names"): each rung's Main
+    """The links' check on a ladder's rungs as built (docs/CONVENTIONS.md, "An application links only what it names"): each rung's Main
     declares, in @:adds, the library packages, modules or classes it adds to the rungs before, and the WATCHED standard library classes
     (read from its build's -xml, as the compiler has the metadata); a rung linking a library or WATCHED class that no declaration up to
     it names, a declaration naming nothing the
@@ -224,7 +224,7 @@ def links(ladder):
                 problems.append(f'{name} links {path}, which no rung up to it declares in @:adds')
                 reported.add(path)
         for marked in json.loads((OUT / ladder / rung.name / 'kept.json').read_text(encoding='utf-8')):
-            problems.append(f'{marked} is marked @:keep, so every program typing it links it')
+            problems.append(f'{marked} is marked @:keep, so every application typing it links it')
     return list(dict.fromkeys(problems))
 
 
@@ -269,22 +269,22 @@ def kb(n):
 
 INTRODUCTIONS = {
     'platform': ('helix-platform',
-                 'Programs on helix-platform alone (`libs/platform/tests/sizes/`), each constructing only the adapters it uses and adding one to '
+                 'Applications on helix-platform alone (`libs/platform/tests/sizes/`), each constructing only the adapters it uses and adding one to '
                  'the one before: what a feature costs is its row\'s increment, gzip; brotli in brackets. The adapters\' bytes are counted '
                  'under their interface.'),
     'services': ('helix-services',
-                 'Programs on helix-services and what it sits on (`libs/services/tests/sizes/`), each adding one service, with the platform\'s '
+                 'Applications on helix-services and what it sits on (`libs/services/tests/sizes/`), each adding one service, with the platform\'s '
                  'adapters it needs, to the one before, from a window cleared each frame: what a service costs is its row\'s increment, gzip; '
                  'brotli in brackets. Each service\'s bytes are counted under its package; the adapters\' under their interface.'),
     'render': ('helix-render',
-               'Programs on helix-render and what it sits on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the '
+               'Applications on helix-render and what it sits on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the '
                'renderer\'s frame clearing the screen: what a feature costs is its row\'s increment, gzip; brotli in brackets. Its first '
-               'draw brings the batches\' shader (GLSL ES carried in the program) and helix-services\' shaders; its text the assets, the '
+               'draw brings the batches\' shader (GLSL ES carried in the application) and helix-services\' shaders; its text the assets, the '
                'images and the fonts it loads a TrueType font through; its 3D the 3D batch, a mesh and an unlit material; its light the '
                'lights and the lit materials\' one shader, every shading, counted under `BatchLighting`, which compiles it. helix-render\'s '
                'bytes are counted by source file, or by package for `effects`.'),
     'raylib': ('helix-raylib',
-            'Programs written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), each adding one feature to the one before, from a window '
+            'Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), each adding one feature to the one before, from a window '
             'cleared each frame: what a feature costs through raylib\'s API is its row\'s increment, gzip; brotli in brackets. Against '
             'the services\' ladder this is what the familiar API costs (DECISIONS 15): helix-raylib\'s window brings its time, the screen '
             '(with the saves it keeps its state in) and the keyboard, so its first rung holds them; the rest (the assets its files load '
@@ -294,18 +294,18 @@ INTRODUCTIONS = {
             'helix-raylib\'s bytes are counted by source file: raylib\'s modules (R*) and its internals, its facade and structs as raylib. '
             'The last two rungs are its high-water marks. The game is what a real game uses, one file format of each kind (a skinned, '
             'blended glTF model, PNG textures, a TTF font, WAV sounds and Ogg music, every input, a save, a shader and a render '
-            'texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the program '
+            'texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the application '
             'builds (its `Everything.hx`), and every reader by a constant name of each extension, so nothing of helix-raylib is left out: '
             'it is the comparison point for whole-library sizes, such as an Emscripten build of raylib exporting everything.'),
     'jolt': ('helix-jolt',
-             'Programs on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js\'s API to the one before, '
+             'Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js\'s API to the one before, '
              'from a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `jolt.wasm` '
              'beside the JavaScript, the whole of Jolt and the same module for every rung, so a feature costs JavaScript alone; the last '
              'column is a page\'s whole download. Its first rung brings what every step and `Jolt.destroy` reach: the constraints\' '
              'motors, written before each step, and the shapes and constraints forgotten with the world. helix-jolt\'s bytes are counted '
              'as its API and its internals.'),
     'box2d': ('helix-box2d',
-              'Programs on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one feature of Box2D\'s API to the one before, from '
+              'Applications on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one feature of Box2D\'s API to the one before, from '
               'a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `box2d.wasm` beside '
               'the JavaScript, the whole of Box2D and the same module for every rung, so a feature costs JavaScript alone; the last column '
               'is a page\'s whole download. Its first rung brings every callback\'s dispatch, as the module imports them all. helix-box2d\'s '

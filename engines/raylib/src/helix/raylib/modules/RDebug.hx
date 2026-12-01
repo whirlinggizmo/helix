@@ -15,14 +15,15 @@ import helix.raylib.extras.FrameStats;
 import helix.raylib.extras.FrameStatsStyle;
 #end
 
-/** Provides the drawing that shows what a program does: a model's skeleton and bounds as posed, and the frame's cost, drawn or read.
+/** Provides the drawing that shows what an application does: a model's skeleton and bounds as posed, and the frame's cost, drawn or
+	read.
 
 	Each member is written here. `helix.raylib.extras.Debug` forwards to it (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RDebug {
 	#if !macro
-	// The frame times of the last half second, newest last, in a ring made once: RING frames at most, so a program running above 2000
+	// The frame times of the last half second, newest last, in a ring made once: RING frames at most, so an application running above 2000
 	// frames a second keeps the last RING of them.
 	static inline final RING = 1024;
 
@@ -43,7 +44,7 @@ class RDebug {
 
 	static var kept = 0;
 
-	// What else each frame recorded keeps, set once the stats are read or recorded, so a program drawing them alone links none of it.
+	// What else each frame recorded keeps, set once the stats are read or recorded, so an application drawing them alone links none of it.
 	static var keeping:Null<Float->Void> = null;
 
 	static final slowest = [for (_ in 0...TOP) 0.];
@@ -60,7 +61,7 @@ class RDebug {
 
 	static var changes = 0;
 
-	// The frame whose drawing records each frame's time, once a program draws or reads the stats (a frame made again is hooked again).
+	// The frame whose drawing records each frame's time, once an application draws or reads the stats (a frame made again is hooked again).
 	static var hooked:Null<Frame> = null;
 
 	// The system's time at the last frame's drawing, from which the next frame's time is measured; negative before the first.
@@ -241,7 +242,7 @@ class RDebug {
 	}
 
 	/** Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over.
-		See `StartFrameStatsRecording` for recording the frames of the program's choosing.
+		See `StartFrameStatsRecording` for recording the frames of the application's choosing.
 
 		A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
 
@@ -290,7 +291,7 @@ class RDebug {
 	/** Stops recording the frames' stats and returns the stats of the frames recorded since `StartFrameStatsRecording`: those whose
 		EndDrawing returned before this call.
 
-		The GPU's and the program's memory are as they are at this call.
+		The GPU's and the application's memory are as they are at this call.
 
 		@return  The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is
 			recorded. */
@@ -315,7 +316,7 @@ class RDebug {
 		return statsOf(n, sum, k == 0 ? 0 : sorted[k - 1], n == 0 ? 0 : sorted[0], draws, tris, switched);
 	}
 
-	// Frame stats from n frames' total time, p95, slowest and total counts, with the GPU's and the program's memory now.
+	// Frame stats from n frames' total time, p95, slowest and total counts, with the GPU's and the application's memory now.
 	static function statsOf(n:Int, sum:Float, p95:Float, slowest:Float, draws:Float, tris:Float, switched:Float):FrameStats {
 		if (n == 0)
 			return {};

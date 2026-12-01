@@ -2,7 +2,7 @@
 import helix.box2d.*;
 import helix.box2d.Box2D.*;
 
-/** A program on helix-box2d alone, constructing only what it uses. */
+/** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2AABB", "helix.box2d.B2BodyId", "helix.box2d.B2Capacity", "helix.box2d.B2DebugDraw", "helix.box2d.B2JointId", "helix.box2d.B2Manifold",
 	"helix.box2d.B2ManifoldPoint", "helix.box2d.B2Plane", "helix.box2d.B2PlaneResult", "helix.box2d.B2Rot", "helix.box2d.B2ShapeId",
 	"helix.box2d.B2Transform", "helix.box2d.B2WorldDef", "helix.box2d.B2WorldId", "helix.box2d.Box2D", "helix.box2d.internal.Callbacks",

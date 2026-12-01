@@ -63,7 +63,7 @@ class GpuModel3D {
 
 	/** Frees its meshes and textures, after the frame being recorded when it holds a draw of them. A second call does nothing.
 
-		A texture of it a program assigned to another material is freed too. */
+		A texture of it an application assigned to another material is freed too. */
 	public function dispose():Void {
 		if (disposed)
 			return;

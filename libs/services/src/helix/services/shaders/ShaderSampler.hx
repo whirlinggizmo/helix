@@ -4,13 +4,13 @@ package helix.services.shaders;
 
 	`getSampler` and `findSampler` (`IShaderHandles`) return it. The same name returns the same handle each time, updated in place when its
 	shader is reloaded, and it works on values of any shader, resolved there once by name. A sampler array (`uniform sampler2D maps[4]`)
-	is refused while the program builds: every adapter binds one texture a slot.
+	is refused while the application builds: every adapter binds one texture a slot.
 
 	A sampler with no texture reads the platform's clear texture of its kind (`IGraphics.draw`): 0 in every channel for 2D, cube,
 	array and data textures, and for a shadow map one cleared to the farthest depth, so a comparison reads lit (1). A render target
 	sampled in a later pass reads the right way up on every adapter (stored top row first, texture coordinates from 0 at the top).
 
-	A texture handle is an `Int`, so the values can't tell its kind: one of another kind than `kind` is the program's mistake, which
+	A texture handle is an `Int`, so the values can't tell its kind: one of another kind than `kind` is the application's mistake, which
 	`IGraphics.draw` refuses. */
 class ShaderSampler {
 	/** Gets the name it is found by: its GLSL name, or the name `Shader.withNames` assigned it. */

@@ -16,7 +16,7 @@
 #endif
 
 #if defined(_WIN32)
-/* Read by the NVIDIA and AMD drivers when the program loads: on a machine with integrated and discrete GPUs, the program's GL context is on
+/* Read by the NVIDIA and AMD drivers when the application loads: on a machine with integrated and discrete GPUs, the application's GL context is on
    the discrete one. */
 __declspec(dllexport) DWORD NvOptimusEnablement=1;
 __declspec(dllexport) int AmdPowerXpressRequestHighPerformance=1;
@@ -59,7 +59,7 @@ static int open_gl(int sample_count,SDL_WindowFlags flags){
 
 /* Opens the window, asking for sample_count samples a pixel (1: none), with a GL context made current (with_gl) or without one (SDL_GPU
    claims the window and makes its own multisampled textures), see-through where drawing leaves alpha below 1 when transparent, where the
-   window system allows it. 0 when SDL or the window can't be had. Windows is told the program isn't DPI aware, so sizes are logical
+   window system allows it. 0 when SDL or the window can't be had. Windows is told the application isn't DPI aware, so sizes are logical
    pixels. */
 int helix_sdl3_open(int sample_count,int with_gl,int with_vsync,int transparent){
  SDL_WindowFlags flags=SDL_WINDOW_RESIZABLE|(transparent?SDL_WINDOW_TRANSPARENT:0);
@@ -130,7 +130,7 @@ double helix_sdl3_memory_bytes(void){
 #endif
 }
 
-/* Names the program for SDL, which uses the name where the OS shows one (its audio mixer, a Wayland compositor): once, before any of
+/* Names the application for SDL, which uses the name where the OS shows one (its audio mixer, a Wayland compositor): once, before any of
    SDL's subsystems starts, by whichever adapter starts one first. */
 void helix_sdl3_name_app(const char *name){
  static int named;

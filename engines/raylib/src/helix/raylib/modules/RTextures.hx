@@ -39,7 +39,7 @@ class RTextures {
 		asynchronously.
 
 		@param fileName  The file.
-		@return  The texture, the program's until `UnloadTexture`. */
+		@return  The texture, the application's until `UnloadTexture`. */
 	static function LoadTexture(fileName:String):Texture2D {
 		var path = keyOf(fileName);
 		return SyncLoads.load(fileName, imageReady(path), () -> loadTexture(path),
@@ -67,7 +67,7 @@ class RTextures {
 		var picture = Runtime.picture(path);
 		if (picture != null)
 			return new Texture2D(Textures.fromDecoded(path, picture), picture.width, picture.height);
-		// A GIF's first frame, or a file whose pixels a program already asked for, is in memory as pixels.
+		// A GIF's first frame, or a file whose pixels an application already asked for, is in memory as pixels.
 		var image = Runtime.image(path);
 		if (image == null) {
 			Runtime.log(4, 'LoadTextureAsync: $path couldn\'t be read');
@@ -76,14 +76,14 @@ class RTextures {
 		return new Texture2D(Textures.fromImage(path, image), image.width, image.height);
 	}
 
-	/** Lets go of the program's hold on a texture from its load, and sets the texture's id to 0.
+	/** Lets go of the application's hold on a texture from its load, and sets the texture's id to 0.
 
 		The texture and its GPU copy are freed once nothing else holds them. Another load of its file, or a material map set to it, keeps it
 		until that lets go.
 
 		For a map's texture (`map.texture`), lets go of one hold and leaves the map's id. The map draws the texture while anything holds
-		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture a program
-		set on a map without keeping it.
+		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an
+		application set on a map without keeping it.
 
 		@param texture  The texture. */
 	static function UnloadTexture(texture:Texture2D):Void {
@@ -114,7 +114,7 @@ class RTextures {
 		if (texture.id == 0)
 			return;
 		// The whole texture unturned: the corners and rectangle quad works out for it, the same numbers without its arithmetic. The frame's
-		// quad and the handle are inlined here alone, as this is the draw a program makes most often.
+		// quad and the handle are inlined here alone, as this is the draw an application makes most often.
 		var x:Float = posX, y:Float = posY;
 		var handle = inline Textures.handle(texture.id);
 		inline Runtime.frame.quad(handle, x, y, x, y + h, x + w, y + h, x + w, y, 0, 0, 1, 1, tint);
@@ -505,7 +505,7 @@ class RTextures {
 	}
 
 	// Frees a shadowmap render texture and its depth (RShadowmaps.UnloadShadowmapRenderTexture), set by the first
-	// LoadShadowmapRenderTexture, null in a program making none, so it links none of it; it skips any other render texture. No initial
+	// LoadShadowmapRenderTexture, null in an application making none, so it links none of it; it skips any other render texture. No initial
 	// value, as Frame.beginShadow has none.
 	static var unloadShadowmap:Null<RenderTexture2D->Void>;
 

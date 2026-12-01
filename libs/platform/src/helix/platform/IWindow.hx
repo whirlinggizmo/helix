@@ -2,7 +2,7 @@ package helix.platform;
 
 import haxe.io.Bytes;
 
-/** Defines the window a program draws in, with its title, size, position, fullscreen, visibility and monitors.
+/** Defines the window an application draws in, with its title, size, position, fullscreen, visibility and monitors.
 
 	In a page the window is the page. Its title is the document's and its size is the viewport's, while fullscreen and visibility apply to
 	the canvas. Sizes are in logical pixels unless they are named as framebuffer pixels.
@@ -109,8 +109,8 @@ interface IWindow {
 		@return  False, calling neither, where it can't ask (`canFullscreen`). */
 	function requestFullscreen(enabled:Bool, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Gets the way up the screen is held for the program, as `requestOrientation` asked: `Any` when it isn't held. A page loses it as
-		it leaves fullscreen, as browsers release the lock then; natively it is always `Any`. */
+	/** Gets the way up the screen is held for the application, as `requestOrientation` asked: `Any` when it isn't held. A page loses it
+		as it leaves fullscreen, as browsers release the lock then; natively it is always `Any`. */
 	var orientation(get, never):Orientation;
 
 	/** Asks for the screen to be held one way up, or as the player holds it.
@@ -124,7 +124,7 @@ interface IWindow {
 		@return  False, calling neither, where it can't ask, which is natively. */
 	function requestOrientation(orientation:Orientation, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Gets a value indicating whether the program shows the window. In a page it tells whether the canvas is shown.
+	/** Gets a value indicating whether the application shows the window. In a page it tells whether the canvas is shown.
 
 		Whether the player can see the window, because it isn't minimized and its tab isn't in the background, is reported by the `Shown`
 		and `Hidden` events. */
@@ -282,8 +282,8 @@ interface IWindow {
 
 	/** Closes the window natively, and does nothing in a page.
 
-		`onClose` runs before the window closes. The program disposes the graphics drawing in the window before calling it, and ends its
-		loop after it. */
+		`onClose` runs before the window closes. The application disposes the graphics drawing in the window before calling it, and ends
+		its loop after it. */
 	function close():Void;
 
 	/** Gets or sets the function called once, as the window goes for good. It defaults to null, for none.

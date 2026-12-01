@@ -2,7 +2,7 @@
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** A program on helix-jolt alone, constructing only what it uses. */
+/** An application on helix-jolt alone, constructing only what it uses. */
 @:adds("helix.jolt.BodyCreationSettings", "helix.jolt.BoxShape", "helix.jolt.ConvexShape", "helix.jolt.MassProperties", "helix.math.Matrix4",
 	"helix.math.Matrix4Storage", "helix.math.Quaternion", "helix.math.Vector3")
 class Main {
