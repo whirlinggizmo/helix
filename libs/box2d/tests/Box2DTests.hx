@@ -102,7 +102,7 @@ class Box2DTests {
 		var filter = b2DefaultQueryFilter();
 		var high = new B2Capsule(new B2Vec2(0, 3.5), new B2Vec2(0, 4.5), 0.5);
 		var fraction = b2World_CastMover(worldId, new B2Vec2(), high, new B2Vec2(0, -5), filter);
-		check(fraction > 0.45 && fraction < 0.55, 'a mover 2.5 m above the ground and cast 5 m down stops about halfway (got $fraction)');
+		check(fraction > 0.45 && fraction < 0.55, 'a mover 2.5 m above the ground and cast 5 m down stops about halfway (was $fraction)');
 		check(near(b2World_CastMover(worldId, new B2Vec2(), high, new B2Vec2(5, 0), filter), 1), "a mover cast along the ground doesn't hit anything");
 		var sunk = new B2Capsule(new B2Vec2(0, 0.9), new B2Vec2(0, 1.9), 0.5);
 		var planes = [];
@@ -116,7 +116,7 @@ class Box2DTests {
 		check(planes.length == 1 && near(planes[0].plane.normal.y, 1, 1e-3), "a mover sunk into the ground detects the ground's plane, facing up");
 		var solved = b2SolvePlanes(new B2Vec2(1, -1), planes, planes.length);
 		check(near(solved.delta.x, 1, 1e-3) && solved.delta.y > 0.05,
-			'the solver moves the mover along the ground and out of it (got ${solved.delta.x}, ${solved.delta.y})');
+			'the solver moves the mover along the ground and out of it (was ${solved.delta.x}, ${solved.delta.y})');
 		check(planes[0].push > 0, "the solver sets the plane's push");
 		var clipped = b2ClipVector(new B2Vec2(2, -3), planes, planes.length);
 		check(near(clipped.x, 2, 1e-3) && near(clipped.y, 0, 1e-3), "a velocity into the ground is clipped to move along it");

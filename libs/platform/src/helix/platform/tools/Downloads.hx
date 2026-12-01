@@ -154,7 +154,7 @@ class Downloads {
 		FileSystem.rename(partial, path);
 	}
 
-	/** The zip archive's files written under directory, at their paths in it; only those keep returns true for, when provided. */
+	/** The zip archive's files written under directory, at their paths in it; only those `keep` returns true for, when provided. */
 	public static function unzip(archive:Bytes, directory:String, ?keep:String->Bool):Void {
 		for (entry in haxe.zip.Reader.readZip(new haxe.io.BytesInput(archive))) {
 			if (StringTools.endsWith(entry.fileName, "/") || (keep != null && !keep(entry.fileName)))
@@ -166,7 +166,7 @@ class Downloads {
 		}
 	}
 
-	/** A gzipped tar archive's regular files, as (name, bytes), those keep returns true for (its pax headers skipped). */
+	/** A gzipped tar archive's regular files, as (name, bytes), those `keep` returns true for (its pax headers skipped). */
 	public static function untarGz(archive:Bytes, keep:String->Bool):Array<{name:String, data:Bytes}> {
 		var tar = gunzip(archive);
 		var out = [];

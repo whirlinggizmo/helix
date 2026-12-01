@@ -16,7 +16,7 @@ class DomTiltAdapter implements ITilt {
 	final asking = new DomListeners();
 	var listening = false;
 	var waiting = false;
-	// The request's answers, called at the poll that delivers its outcome, once: done for the first reading, failed for a refusal.
+	// The request's responses, called at the poll that delivers its outcome, once: done for the first reading, failed for a refusal.
 	var whenDone:Null<Void->Void>;
 	var whenFailed:Null<String->Void>;
 	var answers:Array<Void->Void> = [];

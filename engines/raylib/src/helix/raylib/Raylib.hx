@@ -6031,7 +6031,7 @@ class Raylib {
 	public static inline function UpdateMeshBuffer(mesh:Mesh, index:Int, data:Dynamic, dataSize:Int, offset:Int):Void
 		RModels.UpdateMeshBuffer(mesh, index, data, dataSize, offset);
 
-	/** Releases the application's hold on a mesh, freeing its GPU buffers unless a model still retains it.
+	/** Releases the application's reference to a mesh, freeing its GPU buffers unless a model still retains it.
 
 		Doesn't do anything for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 
@@ -6294,7 +6294,7 @@ class Raylib {
 
 	/** Releases a material, freeing what isn't retained by anything else.
 
-		Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
+		Releases the application's reference from `LoadMaterialDefault`, or for a model's material the model's.
 
 		Once the material isn't retained by anything else, unloads its shader unless it is the default one, and releases its maps'
 		textures.
@@ -7718,7 +7718,8 @@ class Raylib {
 		@param fsFileName  The fragment stage's file, or null for raylib's default.
 		@param compiledShaderFileName  The file to write. */
 	public static macro function CompileShaderFile(vsFileName:Null<String>, fsFileName:Null<String>, compiledShaderFileName:String):ExprOf<Void> {
-		// Its result expected as a value (passed to LoadCompiledShaderFromMemory, say) is refused here, at the application's line.
+		// Its result expected as a value (passed to `LoadCompiledShaderFromMemory`, for example) is refused here, at the application's
+		// line.
 		var expected = haxe.macro.Context.getExpectedType();
 		if (expected != null && haxe.macro.TypeTools.toString(expected) != "Void")
 			haxe.macro.Context.error("CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and doesn't return anything to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader",

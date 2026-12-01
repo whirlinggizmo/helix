@@ -1,6 +1,7 @@
 """List the libraries' public types and members that don't have a doc comment (docs/CONVENTIONS.md), and fail if there are any; fail if a
 doc comment's note ("Note that ...") isn't in italics; fail if a comment or a string uses give or take (given, takes, gives ...) where it
-means provided, accepts or returns; and fail if the code, the examples, the tools or the docs name the earlier C frameworks (wgrender, libwgf, libwgt): what they
+means provided, accepts or returns; fail if a comment or a string uses no-negation ("nothing", "none", "no" before a noun ...) or a
+general Germanic verb ("makes", "holds", "keeps" ...), which docs/CONVENTIONS.md's wording rules replace; and fail if the code, the examples, the tools or the docs name the earlier C frameworks (wgrender, libwgf, libwgt): what they
 taught is recorded in DECISIONS.md, which may name them, and AGENTS.md, which states where to read them, may too.
 
 Covers each library and engine (libs/<library>/src/helix, engines/<engine>/src/helix). A member that implements an interface's is documented on the
@@ -22,8 +23,66 @@ NOTE=re.compile(r'^[ \t]*(?:/\*\*[ \t]*)?Note that\b',re.M)
 GIVE_TAKE=re.compile(r'\b(?:give|gives|given|giving|gave|take|takes|taken|taking|took)\b',re.I)
 COMMENT=re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*',re.S)
 INTERPOLATED=re.compile(r'\$\{[^}]*\}|\$\w+')
-RAYLIB_TEXT={"'SYSTEM: [$where] Screenshot taken successfully'"}
+RAYLIB_TEXT={"'SYSTEM: [$where] Screenshot taken successfully'",'"WAVE: Failed to get frame count for format conversion"',
+            '"SOUND: Failed to get frame count for format conversion"',
+            '"FONT: Font is not supported by LoadFontEx/LoadFontFromMemory or no glyphs found, reverted to default font"',
+            '"IMAGE: Format is already 16bpp or lower, dithering could have no effect"','"// NOTE: No glyphs.image data provided\\n"'}
 QUOTED=re.compile(r'`[^`\n]*`|"[^"\n]*"')
+# The words the wording rules replace (docs/CONVENTIONS.md): no-negation, and general Germanic verbs. A property summary's "Gets" (or
+# "Gets or sets") stays, as do: a capitalized word inside a sentence or one in capitals (an identifier: None, Keep, GET) or one after
+# a dot (IHttp.get); an @param's name and that name in its comment's prose; a word in a file name (none.wav); a fenced code block;
+# raylib's own text (its descriptions in vendor/raylib's *_api.json, and RAYLIB_TEXT); a licence; the parity applications' strings,
+# which print as ref.c does; a string that contains a file's lines (\n); a table cell reading "none"; and the domain terms in TERMS.
+WORDS=re.compile(r'(?<![-\w.])(?:no one|no(?= +[a-z])|nothing|none|nobody|nowhere|neither|nor|'+'|'.join(
+    'make makes made making get gets got gotten getting hold holds held holding keep keeps kept keeping ask asks asked asking tell tells told '
+    'telling say says said saying hands handed handing want wants wanted wanting let lets letting put puts putting pick picks picked '
+    'bring brings brought bringing carry carries carried carrying sits sitting sat wears wearing wore goes went gone going comes came '
+    'coming find finds finding sees needs needed needing shows showed showing answers answered answering knows knew'.split())+r')\b(?!\.\w)',re.I)
+SENTENCE_START=re.compile(r'(?:^|[.!?]\s+|/\*\*\s*|//\s*|\n\s*\*?\s*|^[\'"])$')
+SUMMARY_GETS=re.compile(r'@param\s+\w+(?:\s+Gets(?: or sets)?\b)?|/\*\*\s*Gets(?: or sets)?\b')
+FENCED=re.compile(r'```.*?```',re.S)
+LICENCE=re.compile(r'Permission is hereby granted|public domain',re.I)
+# A body put to sleep (Box2D's and Jolt's term); picking (selecting with a pointer); the hold gesture (raylib's GESTURE_HOLD); a
+# window shown or hidden (its event); a stick worn by use; the screen fits keep, keep width and keep height (`ScreenFit`).
+TERMS=re.compile(r'\b(?:puts?|putting|Putting|Puts) (?:a body |the body |it |islands |that whole island )?to sleep|\bput to sleep|'
+                 r'\bpicking\b|\b(?:a|the) hold\b|\bhold gestures?\b|\bshown, hidden\b|\bworn stick\b|'
+                 r'\bkeep(?: width| height)?(?=["\':])')
+
+def raylib_descriptions():
+    """raylib's own descriptions, from its API files under vendor, which helix-raylib's doc comments repeat."""
+    import json
+    found=set()
+    def walk(o):
+        if isinstance(o,dict):
+            for k,v in o.items():
+                if k=='description' and isinstance(v,str):found.add(v.strip().rstrip('.'))
+                else:walk(v)
+        elif isinstance(o,list):
+            for v in o:walk(v)
+    for path in (ROOT/'engines/raylib/vendor').rglob('*_api.json'):walk(json.loads(path.read_text(encoding='utf-8')))
+    return found
+
+def wording(path,found,raylib):
+    """The words the wording rules replace in a comment or a string, as (offset, word), what stays omitted."""
+    def blank(m):return re.sub(r'[^\n]',' ',m.group(0))
+    if found[0] in '"\'':
+        if found in RAYLIB_TEXT or ' ' not in found or '\\n' in found or '/parity/' in path.as_posix():return []
+        if found[1:-1].strip().rstrip('.') in raylib:return []
+        text=INTERPOLATED.sub(blank,found)
+    else:
+        body=re.sub(r'^/\*\*?|\*/$|^//','',found).strip().rstrip('.')
+        if LICENCE.search(found) or body in raylib:return []
+        text=SUMMARY_GETS.sub(blank,QUOTED.sub(blank,FENCED.sub(blank,found)))
+        for name in re.findall(r'@param\s+(\w+)',found):text=re.sub(r'\b'+name+r'\b',lambda m:' '*len(m.group(0)),text)
+    text=TERMS.sub(blank,re.sub(r'\|\s*none\s*(?=\|)',blank,text))
+    words=[]
+    for m in WORDS.finditer(text):
+        word=m.group(0)
+        if len(word)>1 and word.isupper():continue
+        if word[0].isupper() and not SENTENCE_START.search(text[:m.start()]):continue
+        words.append((m.start(),word))
+    return words
+
 TYPE=re.compile(r'^\s*(?:@:[^\n]*\s)*(?:extern\s+|final\s+|private\s+)*(class|interface|typedef|enum abstract|enum|abstract)\s+(\w+)')
 MEMBER=re.compile(r'^\s*(?:@:[\w.]+(?:\([^)]*\))?\s*)*((?:public\s+|static\s+|inline\s+|override\s+|final\s+|extern\s+|dynamic\s+)*)(function|var|final)\s+(\w+)')
 
@@ -112,6 +171,14 @@ def main():
                 worded.append(f'{path.relative_to(ROOT)}:{text[:m.start()+word.start()].count(chr(10))+1}: {word.group(0)}')
     for item in worded:print(item)
     if worded:print(f'{len(worded)} comment(s) or string(s) say give or take: provided, accepts, returns (docs/CONVENTIONS.md)',file=sys.stderr)
-    sys.exit(1 if missing or named or plain or worded else 0)
+    raylib=raylib_descriptions();ruled=[]
+    for path in sorted(p for d in ('libs','engines','tools/haxe') for p in (ROOT/d).rglob('*.hx') if 'vendor' not in p.parts):
+        text=path.read_text(encoding='utf-8')
+        for m in COMMENT.finditer(text):
+            for offset,word in wording(path,m.group(0),raylib):
+                ruled.append(f'{path.relative_to(ROOT)}:{text[:m.start()+offset].count(chr(10))+1}: {word}')
+    for item in ruled:print(item)
+    if ruled:print(f'{len(ruled)} word(s) the wording rules replace: not-negation, Latinate verbs (docs/CONVENTIONS.md)',file=sys.stderr)
+    sys.exit(1 if missing or named or plain or worded or ruled else 0)
 
 if __name__=='__main__':main()

@@ -239,7 +239,7 @@ Code is written to be read, by people and agents, not packed.
     - **Provided, accepts and returns, never give or take.** Give and take read as borrowing or a transfer. An argument is
       "provided" ("when provided", not "when given"), a member "accepts" a value (not "takes"), a call "returns" or "produces" a
       result (not "gives"), a value is "read" or "used" from somewhere (not "taken"), and a step "lasts" or "needs" a frame (not
-      "takes"). This holds in `//` comments, messages and test names too, but for raylib's own log text. `tools/check_docs.py`
+      "takes"). This applies to `//` comments, messages and test names too, but not to raylib's own log text. `tools/check_docs.py`
       checks it.
     - **Application, never program.** What a developer builds on helix is an "application". "Program" is only a GPU program, a
       shader program, which is a program and keeps the word. This applies to prose, messages and identifiers alike
@@ -250,6 +250,8 @@ Code is written to be read, by people and agents, not packed.
       Germanic verb used as if the API were a person: "creates" (not "makes"), "requests" (not "asks for"), "retains" (not
       "keeps"), "discards" (not "throws away"), "contains" (not "holds"). The rule on give and take above is one case of it. A
       property summary's "Gets" stays: it names the property's `get` accessor.
+    - `tools/check_docs.py` checks the last two in the libraries' and engines' Haxe source, and lists what it leaves out: raylib's
+      own text, identifiers, file names, code, and the domain terms it names (a body put to sleep, picking, the hold gesture).
     - **One word for one thing, the API's own.** `blockedBounds` is "the blocked bounds" throughout, never also a box, a rectangle
       or an area. A side effect states what changes ("The zone follows changes to this rectangle's fields"), not a "so" clause.
 

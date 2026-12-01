@@ -18,7 +18,7 @@ import helix.platform.Sampling;
 	**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a
 	creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under
 	the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers
-	(rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are gone,
+	(rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are lost,
 	those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost
 	context (rare) is currently unrecoverable. */
 interface IGraphics {

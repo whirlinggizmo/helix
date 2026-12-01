@@ -8,7 +8,7 @@ import helix.math.Vector3;
 	point in the view, perspective and orthographic, pinned to values computed apart from Haxe (the ray from the inverse view-projection,
 	not the way the camera determines it), the view and projections also to raylib 5.5's MatrixLookAt, MatrixPerspective and MatrixOrtho;
 	its scale and a rotation of another length ignored; each result into a new value or one provided, alike, even when the one
-	provided is its own position; a point on the ray projecting back to where it was picked; and what its frustum contains. */
+	provided is its own position; a point on the ray projecting back to where it was selected; and what its frustum contains. */
 class Camera3DTests {
 	static var checks = 0;
 
@@ -231,7 +231,7 @@ class Camera3DTests {
 				for (distance in [.5, 10., 300.]) {
 					var onRay = picked.computePoint(distance);
 					var shown = c.project(onRay.x, onRay.y, onRay.z, aspect);
-					check(near(shown.x, point[0], 1e-9) && near(shown.y, point[1], 1e-9), 'a point on the ray lands where it was picked (${point})');
+					check(near(shown.x, point[0], 1e-9) && near(shown.y, point[1], 1e-9), 'a point on the ray lands where it was selected (${point})');
 				}
 				check(near(picked.direction.length, 1), "the direction of length 1");
 			}

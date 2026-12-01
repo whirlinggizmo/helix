@@ -82,7 +82,7 @@ class RandomTests {
 		check(!r.nextBool(0) && r.nextBool(1), "nextBool with 0 is never, with 1 always");
 
 		// Selections, weights, shuffles.
-		check(r.pick([]) == null && r.pick([4]) == 4, "pick returns null for an empty list and the one item for one");
+		check(r.pick([]) == null && r.pick([4]) == 4, "Random.pick returns null for an empty list and the one item for one");
 		var counts = [0, 0, 0];
 		for (_ in 0...3000)
 			counts[r.pickWeighted([1, 0, 3])]++;

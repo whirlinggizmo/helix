@@ -84,7 +84,7 @@ class DomMouseAdapter implements IMouse {
 		return to;
 	}
 
-	// The canvas's CSS cursor for the shape, or none while hidden.
+	// The canvas's CSS cursor for the shape, or `none` while hidden.
 	function applyCursor():Void {
 		canvas.style.cursor = !visible ? "none" : switch asked {
 			case Text: "text";

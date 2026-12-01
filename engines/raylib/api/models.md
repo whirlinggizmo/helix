@@ -343,7 +343,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `offset`: Where they are placed in the buffer, in raylib's bytes.
 
   Draws requested before the call retain the old values, and those after receive the change.
-- `UnloadMesh`: Releases the application's hold on a mesh, freeing its GPU buffers unless a model still retains it.
+- `UnloadMesh`: Releases the application's reference to a mesh, freeing its GPU buffers unless a model still retains it.
   - `mesh`: The mesh.
 
   Doesn't do anything for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
@@ -511,7 +511,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 - `UnloadMaterial`: Releases a material, freeing what isn't retained by anything else.
   - `material`: The material.
 
-  Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
+  Releases the application's reference from `LoadMaterialDefault`, or for a model's material the model's.
 
   Once the material isn't retained by anything else, unloads its shader unless it is the default one, and releases its maps' textures.
 

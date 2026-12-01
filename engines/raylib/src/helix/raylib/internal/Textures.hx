@@ -8,7 +8,7 @@ import helix.services.images.Image;
 	loaded, counted by its holders (docs/DECISIONS.md 25) and freed when the last releases it, and sent to the GPU when first drawn
 	rather than when loaded; a cubemap (`fromCube`) is one too. A holder is the application, from each load of it (`fromImage`,
 	`fromDecoded`, `fromEncoded`, `fromHandle`, `fromCube`) until `releaseHeld`, or a material map using it (`retain`, `release`); the
-	application's holds are counted apart too, so `UnloadTexture` on a map's copy releases one of them first. */
+	application's references are counted apart too, so `UnloadTexture` on a map's copy releases one of them first. */
 @:noCompletion
 class Textures {
 	/** The id of raylib's default texture, rlgl's 1x1 white pixel (`rlGetTextureIdDefault`): the frame's white texture, which
@@ -367,7 +367,7 @@ class Textures {
 		return e != null && e.held > 0;
 	}
 
-	/** Releases one of the application's holds on a texture, freeing it when it was the last holder.
+	/** Releases one of the application's references to a texture, freeing it when it was the last.
 
 		@param id  The texture's id.
 		@return  True when the texture is freed, as `release` reports. */

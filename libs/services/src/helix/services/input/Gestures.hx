@@ -37,7 +37,7 @@ class Gestures implements IPollable {
 
 		@param events  The platform's events, whose last `poll` this one reads.
 		@param window  The window, whose framebuffer's size positions are fractions of.
-		@param system  The system, whose clock times holds, double taps and swipes. */
+		@param system  The system, whose clock times hold gestures, double taps and swipes. */
 	public function new(events:IEvents, window:IWindow, system:ISystem) {
 		this.events = events;
 		this.window = window;

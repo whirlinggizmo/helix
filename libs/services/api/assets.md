@@ -6,7 +6,7 @@
 
 *class* in [`libs/services/src/helix/services/assets/AssetCache.hx`](../src/helix/services/assets/AssetCache.hx), `import helix.services.assets.AssetCache;`
 
-Decides whether a server's kept copy of a file is current, and stores the copies. Construct one of its kinds.
+Decides whether a server's stored copy of a file is current, and stores the copies. Construct one of its kinds.
 
 ## AssetSource
 
@@ -147,11 +147,11 @@ function dispose():Void
   - `failed`: Optional. Receives why the file can't be found.
   - returns: The abort: the call's callbacks aren't called after it.
 
-  A file system's file is located where it is. A server's file is its kept copy when there is one. Otherwise, natively, it plays as it downloads, and the copy is stored; in a page it is located once it is stored. A native download requests the file's last 64 KiB first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A server that doesn't accept range requests sends the whole file at the first request.
+  A file system's file is located where it is. A server's file is its stored copy when there is one. Otherwise, natively, it plays as it downloads, and the copy is stored; in a page it is located once it is stored. A native download requests the file's last 64 KiB first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A server that doesn't accept range requests sends the whole file at the first request.
 - `clearCache`: Empties each server source's cache, so its files are downloaded again.
   - `cleared`: Optional. Called once the caches are empty.
   - `failed`: Optional. Receives why a cache can't be emptied. When omitted, the failure is logged.
-- `deleteCopy`: Deletes every server source's kept copy of a file, and its record, so the next load downloads it.
+- `deleteCopy`: Deletes every server source's stored copy of a file, and its record, so the next load downloads it.
   - `path`: The file's path: a name, a relative or absolute directory path, or a URL.
   - `deleted`: Optional. Called once the copies are deleted.
   - `failed`: Optional. Receives why a copy can't be deleted. When omitted, the failure is logged with the path.
@@ -299,7 +299,7 @@ function new(url:String, http:IHttp, cache:AssetCache)
 - `new`: Creates the source.
   - `url`: The directory the paths are under.
   - `http`: The HTTP client that downloads the files.
-  - `cache`: Decides whether a kept copy is current, and stores copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or `ManifestCache`.
+  - `cache`: Decides whether a stored copy is current, and stores copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or `ManifestCache`.
 
 ## TrustCache
 

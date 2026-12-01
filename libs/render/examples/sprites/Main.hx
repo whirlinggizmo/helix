@@ -36,7 +36,7 @@ import helix.platform.IHttp;
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
-	static inline final STORY = "The belt is thick tonight. Steer with the arrow keys, keep clear of the rocks, and bring the cargo home before the fuel runs out.";
+	static inline final STORY = "The belt is thick tonight. Steer with the arrow keys, stay clear of the rocks, and fly the cargo home before the fuel runs out.";
 
 	static var window:IWindow;
 	static var events:IEvents;

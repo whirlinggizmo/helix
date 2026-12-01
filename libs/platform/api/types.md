@@ -300,8 +300,8 @@ Positions are in framebuffer pixels from the window's top-left corner. A key is 
   It arrives only natively. A page never receives it, because a closing tab doesn't provide a frame to decide in. A page's end is `IWindow.onClose`.
 - `FilesDropped(count:Int)`: Files were dropped on the window, count of them. `IWindow.readDroppedFile` reads each, 0 to count - 1, until the next `FilesDropped`.
   Every file dropped since the last poll is in the one event: natively from the desktop's drag and drop, in a page dropped on the canvas. A dropped directory isn't a file and isn't counted.
-- `GraphicsLost`: The GPU's context is gone. In a page, the WebGL context was lost to a GPU reset or an evicted tab. Until `GraphicsRestored`, the graphics accept every call and don't draw anything.
-- `GraphicsRestored`: The GPU's context is restored after `GraphicsLost`, and the graphics have recreated what they could under their handles (`IGraphics`): textures and static buffers are gone, for their owner to create again.
+- `GraphicsLost`: The GPU's context is lost. In a page, the WebGL context was lost to a GPU reset or an evicted tab. Until `GraphicsRestored`, the graphics accept every call and don't draw anything.
+- `GraphicsRestored`: The GPU's context is restored after `GraphicsLost`, and the graphics have recreated what they could under their handles (`IGraphics`): textures and static buffers are lost, for their owner to create again.
 
 ## FilePath
 
@@ -889,12 +889,12 @@ function dispose():Void
   A reader never receives half of it. The directories above the file are created.
 - `deleteFile`: Deletes a file.
   - `path`: The file's path under the root.
-  - `deleted`: Called once the file is gone.
+  - `deleted`: Called once the file is deleted.
   - `failed`: Receives why the file can't be deleted.
 
   Deleting a file that isn't there succeeds.
 - `deleteFiles`: Deletes every file under the root, as when clearing a cache.
-  - `deleted`: Called once the files are gone.
+  - `deleted`: Called once the files are deleted.
   - `failed`: Receives why the files can't be deleted.
 
   A link under the root is deleted as an entry, and what it points to is retained, as `rm -r` retains it. A path naming a file through a link reads, writes and deletes that file.
@@ -1037,7 +1037,7 @@ An adapter doesn't have information about its caller's programs, layouts or pipe
 
 A call that cannot be performed throws before it has any effect.
 
-**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers (rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are gone, those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost context (rare) is currently unrecoverable.
+**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers (rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are lost, those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost context (rare) is currently unrecoverable.
 
 ```haxe
 function createTexture(width:Int, height:Int, levels:Array<haxe.io.Bytes>, ?format:TextureFormat = Rgba8):Int
@@ -1680,7 +1680,7 @@ var onClose(default, set):Null<() -> Void>
 
   `fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the player's next one.
 - `orientation`: Gets the way up the screen is locked for the application, as `requestOrientation` requested: `Any` when it isn't locked. A page loses it as it exits fullscreen, as browsers release the lock then; natively it is always `Any`.
-- `requestOrientation`: Requests the screen to be locked one way up, or as the device is held.
+- `requestOrientation`: Requests the screen to be locked one way up, or as the device is oriented.
   - `orientation`: Landscape, Portrait, or Any to release a lock.
   - `done`: Optional. Called once the screen is locked.
   - `failed`: Optional. Receives the browser's reason when it refuses.
@@ -1859,9 +1859,9 @@ function toString():String
 
 Specifies which way up a game requests the screen to be (`IWindow.requestOrientation`).
 
-- `Orientation.Any`: As the device is held, with any lock released.
+- `Orientation.Any`: As the device is oriented, with any lock released.
 - `Orientation.Landscape`: Wider than tall, with the long side across.
-- `Orientation.Portrait`: Taller than wide, as a phone held upright.
+- `Orientation.Portrait`: Taller than wide, as an upright phone.
 
 ```haxe
 function toString():String

@@ -35,7 +35,7 @@ import helix.platform.tools.ShaderText.ShaderDeclaration;
 	both declare is one member; with two types it is refused, and so is an initializer, which the compiler would discard. Loose uniforms
 	named in `ShaderCompileOptions.gatheredBlocks` are placed in their own blocks, read by both. Gathering is a strict text step over
 	glslang's preprocessed output (`-E`): each global `uniform` declaration is one statement there and is moved whole, and glslang then
-	compiles and validates the result, so a rewrite gone wrong fails the build.
+	compiles and validates the result, so a faulty rewrite fails the build.
 
 	**Placement**, where a source doesn't declare them: named blocks at the lowest free block bindings of their stages in the order
 	declared (the vertex stage's first), then `helix_uniforms`, then the gathered blocks, each at the lowest binding free in both stages;

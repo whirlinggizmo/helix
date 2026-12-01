@@ -5,7 +5,8 @@ import haxe.io.Path;
 import helix.platform.IExport;
 import helix.platform.adapters.shared.AtomicFile;
 
-/** Provides `IExport` natively: the file is written into a directory, made when first needed, whole or not at all (`AtomicFile`). */
+/** Provides `IExport` natively: the file is written into a directory, created when first required, whole or not at all
+	(`AtomicFile`). */
 class FileSystemExportAdapter implements IExport {
 	var directory:String;
 

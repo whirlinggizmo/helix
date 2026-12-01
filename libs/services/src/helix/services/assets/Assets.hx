@@ -272,9 +272,9 @@ class Assets implements IPollable {
 
 	/** Locates a file to be played as it is read, without loading it whole, in the form `IAudio.openStream` accepts.
 
-		A file system's file is located where it is. A server's file is its kept copy when there is one. Otherwise, natively, it plays as
-		it downloads, and the copy is stored; in a page it is located once it is stored. A native download requests the file's last
-		64 KiB first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A
+		A file system's file is located where it is. A server's file is its stored copy when there is one. Otherwise, natively, it plays
+		as it downloads, and the copy is stored; in a page it is located once it is stored. A native download requests the file's last 64
+		KiB first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A
 		server that doesn't accept range requests sends the whole file at the first request.
 
 		@param path  The file's path: a name, a relative or absolute directory path, or a URL.
@@ -306,7 +306,7 @@ class Assets implements IPollable {
 	public function clearCache(?cleared:Void->Void, ?failed:String->Void):Void
 		each((source, done, fail) -> source.clearCache(done, fail), cleared, failed, 'the cache can\'t be emptied');
 
-	/** Deletes every server source's kept copy of a file, and its record, so the next load downloads it.
+	/** Deletes every server source's stored copy of a file, and its record, so the next load downloads it.
 
 		A file system source's file remains unchanged. A copy that isn't there is already deleted.
 		@param path  The file's path: a name, a relative or absolute directory path, or a URL.

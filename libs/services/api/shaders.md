@@ -291,7 +291,7 @@ function withNames(names:Map<String, String>):Shader
   - returns: The shader with the names changed.
   - throws `String`: Two names mapped to one, or a new name that another attribute, uniform or texture of the same kind already has.
 
-  The program is the same: only the names the find and get methods accept change. A renamed thing is located by its new name alone; a struct's name renames the paths that start with it (`light` the `light.color`); a name in the map that the shader doesn't declare is skipped, so one map serves shaders that declare different parts of it. The shader returned is replaced with it; this one is unchanged.
+  The program is the same: only the names its `find...`, `get...` and `has...` methods accept change. A renamed thing is located by its new name alone; a struct's name renames the paths that start with it (`light` the `light.color`); a name in the map that the shader doesn't declare is skipped, so one map serves shaders that declare different parts of it. The shader returned is replaced with it; this one is unchanged.
 
   ```haxe
   // raylib's names, as helix-draw populates them

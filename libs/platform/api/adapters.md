@@ -212,9 +212,9 @@ function dispose():Void
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/export/download/DownloadExportAdapter.hx`](../src/helix/platform/adapters/export/download/DownloadExportAdapter.hx), `import helix.platform.adapters.export.download.DownloadExportAdapter;`, implements `IExport`
 
-Provides `IExport` in a page: the file is downloaded, as a link with the download attribute does it; the browser may ask where, or keep it in its downloads.
+Provides `IExport` in a page: the file is downloaded, as a link with the download attribute does it; the browser may request where, or store it in its downloads.
 
-The page can't know whether the user kept it: `exported` says only that the download began.
+The page can't know whether the user saved it: `exported` reports only that the download began.
 
 ```haxe
 function new()
@@ -227,7 +227,7 @@ function export(name:String, mimeType:String, bytes:haxe.io.Bytes, exported:(whe
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/export/filesystem/FileSystemExportAdapter.hx`](../src/helix/platform/adapters/export/filesystem/FileSystemExportAdapter.hx), `import helix.platform.adapters.export.filesystem.FileSystemExportAdapter;`, implements `IExport`
 
-Provides `IExport` natively: the file is written into a directory, made when first needed, whole or not at all (`AtomicFile`).
+Provides `IExport` natively: the file is written into a directory, created when first required, whole or not at all (`AtomicFile`).
 
 ```haxe
 function new(options:FileSystemExportAdapterOptions)
@@ -253,7 +253,7 @@ Written as an object where one is expected; a field marked `?` may be omitted, f
 final directory:String
 ```
 
-- `directory`: Gets the directory files go to, made when first needed.
+- `directory`: Gets the directory files go to, created when first required.
 
 ## BrowserFileSystemAdapter
 

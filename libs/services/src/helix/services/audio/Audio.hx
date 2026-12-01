@@ -94,7 +94,7 @@ class Audio implements IPollable {
 
 	/** Opens a sound to be played as it is read, never stored whole.
 
-		The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept
+		The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its stored
 		copy, or played as it downloads while the copy is stored.
 
 		@param path  The file's path in `Assets`.

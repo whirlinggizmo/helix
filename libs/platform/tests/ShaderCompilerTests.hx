@@ -365,7 +365,7 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 		check(block(plain, "helix_uniforms") == null && plain.glsl300es.fragment.indexOf("helix_") < 0,
 			"A stage that doesn't read either is unwrapped: " + plain.glsl300es.fragment);
 		// An error's line is the stage's own.
-		var message = refusal(vertex, fragment("450", "gl_FragCoord.xy, nothing, 1.0"));
+		var message = refusal(vertex, fragment("450", "gl_FragCoord.xy, undeclared, 1.0"));
 		check(message.indexOf("test.frag:5:") >= 0, "An error at the stage's line: " + message);
 		// Four blocks in the fragment stage occupy every binding the uniform could use.
 		var full = refusal(vertex,

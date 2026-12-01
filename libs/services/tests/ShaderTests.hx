@@ -93,7 +93,7 @@ class ShaderTests {
 			"integers, bools and uints reflected");
 		throws(() -> s.getUniform("lights[0].color"), "getUniformPath", "a bracketed name points at getUniformPath");
 		throws(() -> s.getUniform("missing"), "tint", "an unknown name lists what is declared");
-		check(s.findUniform("missing") == null && !s.hasUniform("missing") && s.hasUniform("tint"), "find and has");
+		check(s.findUniform("missing") == null && !s.hasUniform("missing") && s.hasUniform("tint"), "findUniform and hasUniform");
 		var path = s.getUniformPath("lights[1].color");
 		check(path.uniform == lights && path.elementIndex == 1 && s.getUniformPath("lights[1].color") == path, "a path, once");
 		check(s.findUniformPath("lights[2].color") == null && s.findUniformPath("lights[1]") == null && s.findUniformPath("image") == null,

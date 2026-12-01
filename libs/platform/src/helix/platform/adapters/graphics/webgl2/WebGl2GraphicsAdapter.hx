@@ -711,7 +711,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				gl.uniformBlockBinding(p, index, point);
 			blocks.push({point: point, size: b.size, bound: index != WebGL2RenderingContext.INVALID_INDEX});
 		}
-		// Made current to set its sampler units, which the next draw must be aware of.
+		// Bound to set its sampler units, which the next draw must be aware of.
 		gl.useProgram(p);
 		boundProgram = p;
 		for (t in source.textures) {

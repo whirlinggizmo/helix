@@ -11,7 +11,7 @@ import helix.math.Vector2;
 	It is steered by its transform as any object is: `transform.moveForward`, `rotate`, `lookAt`. Turning it turns the world the other
 	way in the view. Its transform's scale is ignored; `zoom` sizes what it displays. A view is measured in view units from its top left,
 	y downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they are computed
-	identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point picked is where it was
+	identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point selected is where it was
 	drawn.
 
 	raylib's `Camera2D` is one whose position is raylib's target, whose rotation is raylib's in radians and negated (raylib's turns the
@@ -77,7 +77,7 @@ class Camera2D {
 		return computeViewMatrix(shared()).transformPoint(x, y, out);
 	}
 
-	/** Returns where in the world a point in the view is, as a pointer picks.
+	/** Returns where in the world a point in the view is, as a pointer selects.
 
 		@param x  The point's x, in view units.
 		@param y  The point's y.

@@ -126,7 +126,7 @@
   },
   "services": {
    "1-clear": {
-    "adds": "a window cleared each frame: the platform's window, its events and the GPU, no service",
+    "adds": "a window cleared each frame: the platform's window, its events and the GPU, without a service",
     "raw": 37567,
     "gzip": 8231,
     "brotli": 7332,
@@ -262,7 +262,7 @@
     }
    },
    "7-server": {
-    "adds": "a server after the file system, its files downloaded and kept (RevalidateCache)",
+    "adds": "a server after the file system, its files downloaded and stored (RevalidateCache)",
     "raw": 114502,
     "gzip": 24838,
     "brotli": 21356,
@@ -383,7 +383,7 @@
     }
    },
    "2-sprites": {
-    "adds": "sprites: a texture made from an image in memory, drawn turned by the 2D batch",
+    "adds": "sprites: a texture created from an image in memory, drawn turned by the 2D batch",
     "raw": 159932,
     "gzip": 33528,
     "brotli": 28683,
@@ -497,7 +497,7 @@
     }
    },
    "5-mesh": {
-    "adds": "3D: a cube made in memory, drawn unlit through a camera by the 3D batch, over the 2D",
+    "adds": "3D: a cube created in memory, drawn unlit through a camera by the 3D batch, over the 2D",
     "raw": 373232,
     "gzip": 77964,
     "brotli": 64498,
@@ -753,7 +753,7 @@
     }
    },
    "5-cube": {
-    "adds": "3D: a cube made with GenMeshCube and LoadModelFromMesh, drawn with a camera",
+    "adds": "3D: a cube created with GenMeshCube and LoadModelFromMesh, drawn with a camera",
     "raw": 343527,
     "gzip": 72194,
     "brotli": 59294,

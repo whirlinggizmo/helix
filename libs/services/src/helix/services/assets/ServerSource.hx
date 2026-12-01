@@ -41,7 +41,7 @@ class ServerSource extends AssetSource {
 
 		@param url  The directory the paths are under.
 		@param http  The HTTP client that downloads the files.
-		@param cache  Decides whether a kept copy is current, and stores copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or
+		@param cache  Decides whether a stored copy is current, and stores copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or
 			`ManifestCache`. */
 	public function new(url:String, http:IHttp, cache:AssetCache) {
 		super();
@@ -112,7 +112,7 @@ class ServerSource extends AssetSource {
 	}
 
 	function locate(path:String, request:AssetRequest, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void {
-		// After a download: the kept copy located, or natively the bytes stored in memory.
+		// After a download: the stored copy located, or natively the bytes stored in memory.
 		function downloaded(bytes:Bytes, growing:Null<GrowingSource>)
 			if (growing == null) {
 				if (cache.keepsFiles)
@@ -179,7 +179,7 @@ class ServerSource extends AssetSource {
 	override function listCopies(path:String, request:AssetRequest, listed:Array<String>->Void, failed:String->Void):Void
 		cache.listCopies(this, path, listed, failed);
 
-	// The kept copy, read whole; one that isn't there whole is downloaded again, to its label when it has one.
+	// The stored copy, read whole; one that isn't there whole is downloaded again, to its label when it has one.
 	function readCopy(path:String, request:AssetRequest, record:CopyRecord, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void
 		cache.readCopy(this, path, request, record, loaded,
 			() -> download(path, request, null, record.label, false, false, (bytes, _) -> loaded(bytes), missing, failed, null, OnceKeptOrLogged));
@@ -193,7 +193,7 @@ class ServerSource extends AssetSource {
 		A 304 response uses the copy. A 4xx response removes the copy, and the file is missing from this source. A request that fails,
 		because the machine is offline or the server returned 5xx, uses the copy when there is one. A label is the hash the bytes must
 		have, and is stored in their record. replacing deletes the old record before the bytes are written. Natively, growing receives a
-		download of known length to play as it arrives. got receives the bytes, and the source they grew in, if any, when answer
+		download of known length to play as it arrives. `got` receives the bytes, and the source they grew in, if any, when `answer`
 		specifies. noCache bypasses the HTTP caches. */
 	function download(path:String, request:AssetRequest, record:Null<CopyRecord>, label:Null<String>, replacing:Bool, noCache:Bool,
 			got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void, failed:String->Void, ?growing:GrowingSource->Void, answer = AtOnce):Void {
@@ -255,7 +255,8 @@ class ServerSource extends AssetSource {
 		});
 	}
 
-	// Stores a download and calls kept, when answer specifies. A copy that can't be stored is logged, or fails when answer is OnceKept.
+	// Stores a download and calls `kept`, when `answer` specifies. A copy that can't be stored is logged, or fails when `answer` is
+	// `OnceKept`.
 	function keep(path:String, request:AssetRequest, bytes:Bytes, record:CopyRecord, replacing:Bool, answer:Answer, kept:Void->Void, failed:String->Void):Void {
 		if (answer == OnceKept)
 			cache.keep(this, path, bytes, record, replacing, () -> if (!request.aborted) kept(), message -> if (!request.aborted) failed(message));
@@ -276,8 +277,8 @@ class ServerSource extends AssetSource {
 		The rest is appended to the source growing receives, and the last bytes after it, so it reads as one download; meanwhile the last
 		bytes are in `tails`, for the stream's length. Each byte is downloaded once. A server that responds to the first request with the
 		whole file (200, ignoring the range) is read as one download. The rest is requested only while the file is unchanged
-		(`If-Range`); a server that sends it otherwise fails the source. got receives the bytes once they are stored; missing and failed
-		are download's. */
+		(`If-Range`); a server that sends it otherwise fails the source. `got` receives the bytes once they are stored; `missing` and
+		`failed` are `download`'s. */
 	function downloadTailFirst(path:String, request:AssetRequest, replacing:Bool, got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void,
 			failed:String->Void, growing:GrowingSource->Void):Void {
 		var status = 0, responseHeaders:Map<String, String> = null, buffer = new BytesBuffer(), whole:GrowingSource = null;

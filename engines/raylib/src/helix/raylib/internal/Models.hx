@@ -217,7 +217,7 @@ class Models {
 		uploaded.resize(0);
 	}
 
-	// Releases a mesh's hold on a holder of GPU buffers, freeing them when it was the last (`Frame.freeAfterDraws`).
+	// Releases a mesh's reference to a holder of GPU buffers, freeing them when it was the last (`Frame.freeAfterDraws`).
 	static function freeGpu(gpu:MeshGpu):Void {
 		if (--gpu.holders > 0)
 			return;
@@ -262,8 +262,8 @@ class Models {
 				releaseTexture(map.texture);
 	}
 
-	/** Releases a map's hold on its texture, unless `UnloadTexture` released it already (`Texture2D.spent`): its id set to 0 when the
-		texture is freed. The default texture and a missing one (id 0) remain unchanged.
+	/** Releases a map's reference to its texture, unless `UnloadTexture` released it already (`Texture2D.spent`): its id set to 0 when
+		the texture is freed. The default texture and a missing one (id 0) remain unchanged.
 
 		@param texture  The map's texture. */
 	public static function releaseTexture(texture:Texture2D):Void {
@@ -273,9 +273,9 @@ class Models {
 			texture.id = 0;
 	}
 
-	/** Releases the application's hold on a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it
-		releases one of the application's holds when there is one, else the map's, and the id remains unchanged while the texture lives,
-		as the map still draws it.
+	/** Releases the application's reference to a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it
+		releases one of the application's references when there is one, else the map's, and the id remains unchanged while the texture
+		lives, as the map still draws it.
 
 		@param texture  The texture. */
 	public static function unloadTexture(texture:Texture2D):Void {
@@ -306,7 +306,7 @@ class Models {
 		if (shader.program != null && shader.program != Runtime.frame.defaultProgram && shader.program.refs > 0)
 			shader.program.refs++;
 
-	/** Releases a material's hold on its shader, unless `UnloadShader` released it already (`Shader.spent`), freeing the program
+	/** Releases a material's reference to its shader, unless `UnloadShader` released it already (`Shader.spent`), freeing the program
 		when it was the last holder. The default shader is never freed.
 
 		@param shader  The material's shader. */
@@ -314,9 +314,9 @@ class Models {
 		if (!shader.spent)
 			dropShader(shader, false);
 
-	/** Releases the application's hold on a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the application's
-		holds when there is one, else the material's. Its id and program are cleared when it is the application's own record or the program is
-		freed. The default shader stays.
+	/** Releases the application's reference to a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the
+		application's references when there is one, else the material's. Its id and program are cleared when it is the application's own
+		record or the program is freed. The default shader stays.
 
 		@param shader  The shader. */
 	public static function unloadShader(shader:Shader):Void {
@@ -335,7 +335,7 @@ class Models {
 		}
 	}
 
-	// One hold on a shader's program released, the application's own when retained, the program freed and the record cleared at 0.
+	// One reference to a shader's program released, the application's own when retained, the program freed and the record cleared at 0.
 	static function dropShader(shader:Shader, held:Bool):Void {
 		var p = shader.program;
 		if (p == null || p == Runtime.frame.defaultProgram || p.refs <= 0)
@@ -493,7 +493,7 @@ class Models {
 	}
 
 	/** Places on a map the texture of one of a model's images, stored by a key (`Textures.fromEncoded`): the map retains it, the
-		creation's hold released.
+		creation's reference released.
 
 		@param map  The map.
 		@param key  The texture's key: the image's file, or the model's path and the image's index.

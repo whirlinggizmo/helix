@@ -54,7 +54,7 @@ interface IFileSystem extends IPollable {
 
 		Deleting a file that isn't there succeeds.
 		@param path  The file's path under the root.
-		@param deleted  Called once the file is gone.
+		@param deleted  Called once the file is deleted.
 		@param failed  Receives why the file can't be deleted. */
 	function deleteFile(path:String, deleted:Void->Void, failed:String->Void):Void;
 
@@ -63,7 +63,7 @@ interface IFileSystem extends IPollable {
 		A link under the root is deleted as an entry, and what it points to is retained, as `rm -r` retains it. A path naming a file
 		through a link reads, writes and deletes that file.
 
-		@param deleted  Called once the files are gone.
+		@param deleted  Called once the files are deleted.
 		@param failed  Receives why the files can't be deleted. */
 	function deleteFiles(deleted:Void->Void, failed:String->Void):Void;
 

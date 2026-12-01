@@ -94,11 +94,11 @@ enum Event {
 		canvas. A dropped directory isn't a file and isn't counted. */
 	FilesDropped(count:Int);
 
-	/** The GPU's context is gone. In a page, the WebGL context was lost to a GPU reset or an evicted tab. Until `GraphicsRestored`, the
+	/** The GPU's context is lost. In a page, the WebGL context was lost to a GPU reset or an evicted tab. Until `GraphicsRestored`, the
 		graphics accept every call and don't draw anything. */
 	GraphicsLost;
 
 	/** The GPU's context is restored after `GraphicsLost`, and the graphics have recreated what they could under their handles
-		(`IGraphics`): textures and static buffers are gone, for their owner to create again. */
+		(`IGraphics`): textures and static buffers are lost, for their owner to create again. */
 	GraphicsRestored;
 }

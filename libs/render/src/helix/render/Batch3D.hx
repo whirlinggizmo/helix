@@ -1340,7 +1340,7 @@ class Batch3D {
 		bytesOf(b, at + 36, customData);
 	}
 
-	// A wide line's or a large point's vertex: as put, with its corner and the line's other end.
+	// A wide line's or a large point's vertex: as `put`, with its corner and the line's other end.
 	function putWide(x:Float, y:Float, z:Float, u:Float, v:Float, color:Int, cornerX:Float, cornerY:Float, endX:Float, endY:Float, endZ:Float):Void {
 		var at = wide.reserve(1), b = wide.bytes;
 		b.setFloat(at, x);

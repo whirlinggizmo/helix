@@ -23,8 +23,8 @@ class LogTests {
 			&& StringTools.endsWith(written[0], "LogTests.hx:21: hello")
 			&& StringTools.startsWith(written[0], "Info "),
 			"A line states its level, where it was written and what");
-		Log.warn("no save", "saves");
-		check(StringTools.endsWith(written[1], ": [saves] no save")
+		Log.warn("missing save", "saves");
+		check(StringTools.endsWith(written[1], ": [saves] missing save")
 			&& StringTools.startsWith(written[1], "Warning "), "A tag before the message");
 		Log.debug("detail");
 		check(written.length == 2, "Log.debug is omitted from a release build");

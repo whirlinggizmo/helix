@@ -254,7 +254,7 @@ final rest:Transform3D
 
 Represents a view of a 2D world: where it looks and how it is turned (a `Transform2D`), how near it is, and where in the view the point it looks at appears.
 
-It is steered by its transform as any object is: `transform.moveForward`, `rotate`, `lookAt`. Turning it turns the world the other way in the view. Its transform's scale is ignored; `zoom` sizes what it displays. A view is measured in view units from its top left, y downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they are computed identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point picked is where it was drawn.
+It is steered by its transform as any object is: `transform.moveForward`, `rotate`, `lookAt`. Turning it turns the world the other way in the view. Its transform's scale is ignored; `zoom` sizes what it displays. A view is measured in view units from its top left, y downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they are computed identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point selected is where it was drawn.
 
 raylib's `Camera2D` is one whose position is raylib's target, whose rotation is raylib's in radians and negated (raylib's turns the world, this one turns itself), and whose zoom and offset are raylib's.
 
@@ -295,7 +295,7 @@ function computeBounds(viewWidth:Float, viewHeight:Float, ?out:Aabb2D):Aabb2D
   - `y`: The point's y.
   - `out`: Optional. The vector to write into; a new one when omitted.
   - returns: The point, in view units.
-- `viewToWorld`: Returns where in the world a point in the view is, as a pointer picks.
+- `viewToWorld`: Returns where in the world a point in the view is, as a pointer selects.
   - `x`: The point's x, in view units.
   - `y`: The point's y.
   - `out`: Optional. The vector to write into; a new one when omitted.
@@ -383,7 +383,7 @@ function computeRay(viewX:Float, viewY:Float, aspect:Float, ?out:Ray3D):Ray3D
 
 Represents the volume in a view: six planes bounding a volume, from any view-projection matrix.
 
-It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a light's that casts shadows, or a box dragged out to pick with. Each test errs toward "in view": something near a corner outside it may be counted in, but a thing in it is never counted out.
+It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a light's that casts shadows, or a box dragged out to select with. Each test errs toward "in view": something near a corner outside it may be counted in, but a thing in it is never counted out.
 
 ```haxe
 camera.computeFrustum(aspect, frustum);

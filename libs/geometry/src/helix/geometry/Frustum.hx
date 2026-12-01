@@ -5,8 +5,8 @@ import helix.math.Matrix4;
 /** Represents the volume in a view: six planes bounding a volume, from any view-projection matrix.
 
 	It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a
-	light's that casts shadows, or a box dragged out to pick with. Each test errs toward "in view": something near a corner outside it may
-	be counted in, but a thing in it is never counted out.
+	light's that casts shadows, or a box dragged out to select with. Each test errs toward "in view": something near a corner outside it
+	may be counted in, but a thing in it is never counted out.
 
 	```haxe
 	camera.computeFrustum(aspect, frustum);

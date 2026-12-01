@@ -194,13 +194,13 @@ Applications on helix-services and what it's built on (`libs/services/tests/size
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-clear | a window cleared each frame: the platform's window, its events and the GPU, no service | 36.7 | 8.0 (7.2) |  |
+| 1-clear | a window cleared each frame: the platform's window, its events and the GPU, without a service | 36.7 | 8.0 (7.2) |  |
 | 2-time | the game's time and a timer | 40.2 | 8.8 (7.8) | +0.8 |
 | 3-config | an option read | 42.6 | 9.5 (8.5) | +0.7 |
 | 4-input | an action bound to a key and a gamepad button, read each frame | 65.9 | 14.0 (12.2) | +4.4 |
 | 5-saves | a value loaded, set and written | 81.4 | 17.6 (15.3) | +3.6 |
 | 6-assets | a file loaded from a file system | 86.9 | 18.8 (16.3) | +1.2 |
-| 7-server | a server after the file system, its files downloaded and kept (RevalidateCache) | 111.8 | 24.3 (20.9) | +5.5 |
+| 7-server | a server after the file system, its files downloaded and stored (RevalidateCache) | 111.8 | 24.3 (20.9) | +5.5 |
 | 8-audio | a sound loaded through the assets and played | 131.8 | 28.5 (24.4) | +4.3 |
 | 9-manifest | the server's copies known by its manifests (ManifestCache) | 142.7 | 30.8 (26.4) | +2.3 |
 
@@ -240,10 +240,10 @@ Applications on helix-render and what it's built on (`libs/render/tests/sizes/`)
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
 | 1-clear | the renderer's frame, the screen cleared each frame through it | 103.2 | 21.8 (19.0) |  |
-| 2-sprites | sprites: a texture made from an image in memory, drawn turned by the 2D batch | 156.2 | 32.7 (28.0) | +10.9 |
+| 2-sprites | sprites: a texture created from an image in memory, drawn turned by the 2D batch | 156.2 | 32.7 (28.0) | +10.9 |
 | 3-text | text: a TrueType font loaded from beside the page, rasterized by the page's canvas, measured and drawn, and wrapped in a layout | 234.7 | 50.8 (42.6) | +18.1 |
 | 4-shapes | shapes: lines, a polyline, rectangles rounded and not, circles, ellipses and polygons, filled and stroked | 249.7 | 54.0 (45.3) | +3.2 |
-| 5-mesh | 3D: a cube made in memory, drawn unlit through a camera by the 3D batch, over the 2D | 364.5 | 76.1 (63.0) | +22.1 |
+| 5-mesh | 3D: a cube created in memory, drawn unlit through a camera by the 3D batch, over the 2D | 364.5 | 76.1 (63.0) | +22.1 |
 | 6-lit | light: the cube drawn lit, metallic-roughness, under a sun and an ambient light | 427.1 | 88.4 (70.8) | +12.2 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
@@ -307,7 +307,7 @@ Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), 
 | 2-shapes | 2D shapes: a rectangle, a circle, a line and a triangle | 196.9 | 40.3 (34.0) | +4.8 |
 | 3-text | text in raylib's default font | 222.8 | 46.9 (39.1) | +6.5 |
 | 4-texture | a texture loaded with LoadTextureAsync and drawn | 283.6 | 59.6 (49.4) | +12.7 |
-| 5-cube | 3D: a cube made with GenMeshCube and LoadModelFromMesh, drawn with a camera | 335.5 | 70.5 (57.9) | +10.9 |
+| 5-cube | 3D: a cube created with GenMeshCube and LoadModelFromMesh, drawn with a camera | 335.5 | 70.5 (57.9) | +10.9 |
 | 6-model | a glTF model loaded with LoadModelAsync and drawn beside the cube | 412.5 | 86.8 (70.6) | +16.3 |
 | 7-skinned | the model's animations loaded with LoadModelAnimationsAsync and one played | 458.6 | 95.3 (77.1) | +8.5 |
 | 8-lit | light: the model lit by raylib's examples' lighting shader, compiled ahead of time and loaded with LoadCompiledShaderAsync, and one light from the Lighting extra's CreateLight | 486.0 | 100.3 (81.0) | +5.0 |

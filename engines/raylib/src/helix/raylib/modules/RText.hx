@@ -1122,7 +1122,7 @@ class RText {
 	static function exponent(x:Float, places:Int, upper:Bool):String {
 		var e = x == 0 ? 0 : Math.floor(Math.log(x) / Math.log(10));
 		var mantissa = x == 0 ? "0" : fixed(x / Math.pow(10, e), places);
-		// The logarithm can miss by one, and rounding can carry to 10.
+		// The logarithm can miss by one, and rounding can reach 10.
 		if (x != 0 && Std.parseFloat(mantissa) >= 10) {
 			e++;
 			mantissa = fixed(x / Math.pow(10, e), places);

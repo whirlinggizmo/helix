@@ -88,7 +88,7 @@ function dispose():Void
   - `failed`: Optional. Receives why the sound can't be located or opened. When omitted, the failure is logged with the path.
   - returns: The abort: the call's callbacks aren't called after it.
 
-  The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept copy, or played as it downloads while the copy is stored.
+  The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its stored copy, or played as it downloads while the copy is stored.
 - `createSound`: Creates a sound from samples, stored whole as a loaded sound is.
   - `samples`: 32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo: the platform's clip format (`IAudio.createClip`).
   - `channelCount`: The channels, 1 (mono) or 2 (stereo).

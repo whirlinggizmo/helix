@@ -4,10 +4,10 @@ import haxe.io.Bytes;
 import helix.platform.IExport;
 import js.Browser;
 
-/** Provides `IExport` in a page: the file is downloaded, as a link with the download attribute does it; the browser may ask where, or keep it
-	in its downloads.
+/** Provides `IExport` in a page: the file is downloaded, as a link with the download attribute does it; the browser may request where,
+	or store it in its downloads.
 
-	The page can't know whether the user kept it: `exported` says only that the download began. */
+	The page can't know whether the user saved it: `exported` reports only that the download began. */
 class DownloadExportAdapter implements IExport {
 	/** Creates the adapter, downloading through the page's document. */
 	public function new() {}

@@ -28,7 +28,7 @@ class Texture2D {
 	var rendered = false;
 
 	// A material map's copy (`MaterialMap.texture`), which retains the map's count: `UnloadTexture` called with it releases one of
-	// the application's holds when there is one, else the map's (`spent`), and preserves its id while the texture lives, as the map
+	// the application's references when there is one, else the map's (`spent`), and preserves its id while the texture lives, as the map
 	// still draws it.
 	@:allow(helix.raylib)
 	var mapped = false;

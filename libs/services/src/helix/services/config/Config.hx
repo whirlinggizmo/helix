@@ -45,7 +45,8 @@ class Config {
 
 	/** Returns an option as true or false.
 
-		1, true, yes and on are true. 0, false, no and off are false. Case is ignored, and so are spaces around the value.
+		`1`, `true`, `yes` and `on` are true. `0`, `false`, `no` and `off` are false. Case is ignored, and so are spaces around the
+		value.
 
 		@param name  The option's name.
 		@param fallback  The value to return when the option wasn't provided, or isn't one of those words.

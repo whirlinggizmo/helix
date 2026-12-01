@@ -221,7 +221,7 @@ function poll():Void
 - `new`: Creates the gestures, before any is detected.
   - `events`: The platform's events, whose last `poll` this one reads.
   - `window`: The window, whose framebuffer's size positions are fractions of.
-  - `system`: The system, whose clock times holds, double taps and swipes.
+  - `system`: The system, whose clock times hold gestures, double taps and swipes.
 - `enabled`: Gets or sets the gestures detected, as flags or'd together. Defaults to `All`.
 - `current`: Gets the gesture detected now, or `None`: one that isn't enabled isn't.
 - `isDetected`: Returns whether a gesture is the one detected now.

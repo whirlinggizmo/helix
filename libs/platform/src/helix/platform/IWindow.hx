@@ -115,7 +115,7 @@ interface IWindow {
 		loses it as it exits fullscreen, as browsers release the lock then; natively it is always `Any`. */
 	var orientation(get, never):Orientation;
 
-	/** Requests the screen to be locked one way up, or as the device is held.
+	/** Requests the screen to be locked one way up, or as the device is oriented.
 
 		Only some browsers lock the screen. Chrome on Android does, but only in fullscreen, so the request belongs in
 		`requestFullscreen`'s done. iOS Safari and desktops don't lock it. A game also displays "turn your device" when the shape is
