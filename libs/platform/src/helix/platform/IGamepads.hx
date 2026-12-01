@@ -3,9 +3,9 @@ package helix.platform;
 /** Defines the gamepads, in slots 0 to 3: `GamepadConnected`, `GamepadDisconnected`, `GamepadButtonDown` and `GamepadButtonUp` in `IEvents.events`
 	while it exists, and each gamepad's state as of the last `IEvents.poll`.
 
-	Its adapter is constructed over the events adapter, whose `poll` delivers its events and reads the gamepads. Natively, a button pressed and
-	released between two polls arrives as both events. A page reads its gamepads only at each poll, so it sees a press only if the button is
-	down then.
+	Its adapter is constructed over the events adapter, whose `poll` delivers its events and reads the gamepads. Natively, a button
+	pressed and released between two polls arrives as both events. A page reads its gamepads only at each poll, so it detects a press
+	only if the button is down then.
 
 	```haxe
 	var stick = gamepads.getAxis(0, LeftX);
@@ -38,7 +38,7 @@ interface IGamepads {
 			0. */
 	function getAxis(slot:Int, axis:GamepadAxis):Float;
 
-	/** Shakes a gamepad: its low-frequency (heavy) and high-frequency (light) motors for a while, replacing any shaking it was doing.
+	/** Shakes a gamepad: its low-frequency (heavy) and high-frequency (light) motors for a while, replacing any shaking in progress.
 
 		@param slot  The slot, 0 to 3.
 		@param low  The heavy motor's strength, 0 to 1.
@@ -47,13 +47,13 @@ interface IGamepads {
 		@return  Whether the gamepad shakes: false for an empty slot or a gamepad without motors, and in a browser without vibration (Firefox). */
 	function setVibration(slot:Int, low:Float, high:Float, seconds:Float):Bool;
 
-	/** Adds mappings that say how gamepads the system doesn't know lay out their buttons and axes, in SDL's controller database format
-		(one per line, as `gamecontrollerdb.txt` has them).
+	/** Adds mappings that specify how gamepads the system doesn't recognize lay out their buttons and axes, in SDL's controller database
+		format (one per line, as `gamecontrollerdb.txt` has them).
 
 		@param mappings  The mappings.
 		@return  How many were added or updated; 0 in a page, whose browser maps gamepads itself. */
 	function addMappings(mappings:String):Int;
 
-	/** Stops reading the gamepads and lets them go. */
+	/** Stops reading the gamepads and releases them. */
 	function dispose():Void;
 }

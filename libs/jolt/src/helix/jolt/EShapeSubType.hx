@@ -11,25 +11,25 @@ enum abstract EShapeSubType(Int) {
 	/** `CapsuleShape`. */
 	var EShapeSubType_Capsule = 2;
 
-	/** A shape made by `TaperedCapsuleShapeSettings`. */
+	/** A shape created by `TaperedCapsuleShapeSettings`. */
 	var EShapeSubType_TaperedCapsule = 3;
 
 	/** `CylinderShape`. */
 	var EShapeSubType_Cylinder = 4;
 
-	/** A tapered cylinder, which this module doesn't make. */
+	/** A tapered cylinder, which this module doesn't create. */
 	var EShapeSubType_TaperedCylinder = 5;
 
-	/** A shape made by `ConvexHullShapeSettings`. */
+	/** A shape created by `ConvexHullShapeSettings`. */
 	var EShapeSubType_ConvexHull = 6;
 
-	/** A shape made by `StaticCompoundShapeSettings`. */
+	/** A shape created by `StaticCompoundShapeSettings`. */
 	var EShapeSubType_StaticCompound = 7;
 
-	/** A mutable compound, which this module doesn't make. */
+	/** A mutable compound, which this module doesn't create. */
 	var EShapeSubType_MutableCompound = 8;
 
-	/** A shape made by `RotatedTranslatedShapeSettings`. */
+	/** A shape created by `RotatedTranslatedShapeSettings`. */
 	var EShapeSubType_RotatedTranslated = 9;
 
 	/** `ScaledShape`. */
@@ -38,10 +38,10 @@ enum abstract EShapeSubType(Int) {
 	/** `OffsetCenterOfMassShape`. */
 	var EShapeSubType_OffsetCenterOfMass = 11;
 
-	/** A shape made by `MeshShapeSettings`. */
+	/** A shape created by `MeshShapeSettings`. */
 	var EShapeSubType_Mesh = 12;
 
-	/** A shape made by `HeightFieldShapeSettings`. */
+	/** A shape created by `HeightFieldShapeSettings`. */
 	var EShapeSubType_HeightField = 13;
 
 	/** `PlaneShape`. */

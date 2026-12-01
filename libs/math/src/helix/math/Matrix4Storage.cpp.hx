@@ -1,7 +1,7 @@
 package helix.math;
 
-/** Holds a `Matrix4`'s 16 numbers as 16 fields, which hxcpp makes as one object and reads without a bounds check.
-	`Matrix4Storage.hx` holds them for the other targets. */
+/** Stores a `Matrix4`'s 16 numbers as 16 fields, which hxcpp allocates as one object and reads without a bounds check.
+	`Matrix4Storage.hx` stores them for the other targets. */
 @:noCompletion
 class Matrix4Storage {
 	var n0:Float;
@@ -21,7 +21,7 @@ class Matrix4Storage {
 	var n14:Float;
 	var n15:Float;
 
-	// Makes the 16 numbers the identity's, for the constructor of `Matrix4`: each starts at 0. A constructor here would be a call for
+	// Sets the 16 numbers to the identity's, for the constructor of `Matrix4`: each starts at 0. A constructor here would be a call for
 	// each new matrix.
 	inline function start():Void {
 		n0 = 1;

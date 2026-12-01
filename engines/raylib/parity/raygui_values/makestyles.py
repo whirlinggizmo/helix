@@ -1,6 +1,6 @@
-"""Writes one of raygui_values' style and icon files, chosen by the name it is given: style.rgs, a text style (its properties, a font line
-naming a font that isn't there, a property after it, and a last line with no break after it); dark.rgs, a binary style of properties and
-no font; icons.rgi, two icons and their names.
+"""Writes one of raygui_values' style and icon files, chosen by the name it is given: style.rgs, a text style (its properties, a font
+line naming a font that isn't there, a property after it, and a last line without a break after it); dark.rgs, a binary style of
+properties without a font; icons.rgi, two icons and their names.
 
     python3 makestyles.py <destination>"""
 import struct

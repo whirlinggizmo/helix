@@ -7,14 +7,15 @@ import helix.log.Log;
 import helix.platform.IFileSystem;
 import helix.platform.IPollable;
 
-/** Provides small values a game keeps between runs, by key, in one file.
+/** Provides small values a game stores between runs, by key, in one file.
 
 	`load` reads the file once. After that, values are read and set in memory, without waiting. A change is written at the next `poll`:
-	everything set in a frame as one file, one write at a time. A value set, or deleted, before the read has finished is held and made
-	once it has, so it wins over what the file kept: an application can save as it starts, before it has asked for anything back.
+	everything set in a frame as one file, one write at a time. A value set, or deleted, before the read has finished is retained and
+	applied once it has, so it wins over what the file contained: an application can save as it starts, before it has requested anything
+	back.
 
-	Set a value when it changes, not as the application ends. A page's end leaves a write no time to finish, so what is set there is
-	lost. A native application leaving its loop flushes first, and leaves when the flush answers.
+	Set a value when it changes, not as the application ends. A page's end doesn't allow a write any time to finish, so what is set
+	there is lost. A native application exiting its loop flushes first, and exits when the flush completes.
 
 	```haxe
 	saves.load(() -> {
@@ -25,11 +26,11 @@ import helix.platform.IPollable;
 	saves.setFloat("x", x);
 	saves.setFloat("y", y);
 
-	// natively, ending: the loop runs on until running is false
+	// natively, ending: the loop continues until running is false
 	case CloseRequested: saves.flush(() -> running = false, error -> running = false);
 	``` */
 class Saves implements IPollable {
-	/** The largest saves file read. It is far more than small values need, so a larger file doesn't hold saves. */
+	/** The largest saves file read. It is far more than small values require, so a larger file doesn't contain saves. */
 	static inline final MAX_BYTES = 1 << 20;
 
 	final fileSystem:IFileSystem;
@@ -44,29 +45,30 @@ class Saves implements IPollable {
 	// Flushes waiting for the write in flight, and for the next one.
 	var current:Array<Flush> = [];
 	var waiting:Array<Flush> = [];
-	// Flushes with nothing pending, answered at the next poll.
+	// Flushes requested while there isn't a change pending, completed at the next poll.
 	var answered:Array<Flush> = [];
-	// The loads asked for while the first is in flight, answered together.
+	// The loads requested while the first is in flight, completed together.
 	var loads:Array<Flush> = [];
-	// What was set or deleted before the read finished, made after it, in order.
+	// What was set or deleted before the read finished, applied after it, in order.
 	var held:Array<Void->Void> = [];
 
-	/** Creates the saves over a file system, holding nothing until `load`.
+	/** Creates the saves over a file system, empty until `load`.
 
-		@param fileSystem  The file system the file is kept in. Make it over `ISystem.getDataDirectory`: a `NativeFileSystemAdapter`
-			natively, and a `BrowserFileSystemAdapter` in a page.
+		@param fileSystem  The file system the file is stored in. Construct it over `ISystem.getDataDirectory`: a
+			`NativeFileSystemAdapter` natively, and a `BrowserFileSystemAdapter` in a page.
 		@param name  Optional. The file's path in the file system. Defaults to "saves.json". */
 	public function new(fileSystem:IFileSystem, name = "saves.json") {
 		this.fileSystem = fileSystem;
 		this.name = name;
 	}
 
-	/** Reads the file. A file that doesn't exist yet loads as no values.
+	/** Reads the file. A file that doesn't exist yet loads as an empty set of values.
 
-		Calling it again answers too: with the first load's outcome while that is in flight, and at the next `poll` once it has finished.
+		Calling it again completes too: with the first load's outcome while that is in flight, and at the next `poll` once it has
+		finished.
 
 		@param loaded  Called once the values can be read.
-		@param failed  Optional. Receives why the file can't be read or doesn't hold saves. When omitted, the failure is logged. */
+		@param failed  Optional. Receives why the file can't be read or doesn't contain saves. When omitted, the failure is logged. */
 	public function load(loaded:Void->Void, ?failed:String->Void):Void {
 		var asked = new Flush(loaded, failed);
 		if (this.loaded) {
@@ -132,7 +134,7 @@ class Saves implements IPollable {
 	/** Returns a key's value as a string.
 
 		@param key  The key.
-		@param fallback  The value to return when the key has no value, or one that isn't a string.
+		@param fallback  The value to return when the key doesn't have a value, or has one that isn't a string.
 		@return  The value, or the fallback.
 		@throws String  Before `load` has finished. */
 	public function getString(key:String, fallback:String):String {
@@ -143,7 +145,7 @@ class Saves implements IPollable {
 	/** Returns a key's value as a whole number.
 
 		@param key  The key.
-		@param fallback  The value to return when the key has no value, or one that isn't a whole number in Int's range.
+		@param fallback  The value to return when the key doesn't have a value, or has one that isn't a whole number in Int's range.
 		@return  The value, or the fallback.
 		@throws String  Before `load` has finished. */
 	public function getInt(key:String, fallback:Int):Int {
@@ -155,7 +157,7 @@ class Saves implements IPollable {
 	/** Returns a key's value as a number.
 
 		@param key  The key.
-		@param fallback  The value to return when the key has no value, or one that isn't a finite number.
+		@param fallback  The value to return when the key doesn't have a value, or has one that isn't a finite number.
 		@return  The value, or the fallback.
 		@throws String  Before `load` has finished. */
 	public function getFloat(key:String, fallback:Float):Float {
@@ -166,7 +168,7 @@ class Saves implements IPollable {
 	/** Returns a key's value as true or false.
 
 		@param key  The key.
-		@param fallback  The value to return when the key has no value, or one that isn't true or false.
+		@param fallback  The value to return when the key doesn't have a value, or has one that isn't true or false.
 		@return  The value, or the fallback.
 		@throws String  Before `load` has finished. */
 	public function getBool(key:String, fallback:Bool):Bool {
@@ -174,7 +176,7 @@ class Saves implements IPollable {
 		return value != null && Std.isOfType(value, Bool) ? value : fallback;
 	}
 
-	/** Sets a key to a string, kept at the next `poll`.
+	/** Sets a key to a string, stored at the next `poll`.
 
 		@param key  The key.
 		@param value  The value. */
@@ -182,7 +184,7 @@ class Saves implements IPollable {
 		write(key, value);
 	}
 
-	/** Sets a key to a whole number, kept at the next `poll`.
+	/** Sets a key to a whole number, stored at the next `poll`.
 
 		@param key  The key.
 		@param value  The value. */
@@ -190,7 +192,7 @@ class Saves implements IPollable {
 		write(key, value);
 	}
 
-	/** Sets a key to a number, kept at the next `poll`.
+	/** Sets a key to a number, stored at the next `poll`.
 
 		@param key  The key.
 		@param value  The value. Must be finite.
@@ -201,7 +203,7 @@ class Saves implements IPollable {
 		write(key, value);
 	}
 
-	/** Sets a key to true or false, kept at the next `poll`.
+	/** Sets a key to true or false, stored at the next `poll`.
 
 		@param key  The key.
 		@param value  The value. */
@@ -209,7 +211,7 @@ class Saves implements IPollable {
 		write(key, value);
 	}
 
-	/** Deletes a key and its value, kept at the next `poll`. Does nothing for a key with no value.
+	/** Deletes a key and its value, stored at the next `poll`. Ignored for a key without a value.
 
 		@param key  The key. */
 	public function deleteKey(key:String):Void {
@@ -221,9 +223,9 @@ class Saves implements IPollable {
 			change();
 	}
 
-	/** Deletes every key, kept at the next `poll`, resetting the saves.
+	/** Deletes every key, stored at the next `poll`, resetting the saves.
 
-		Only the saves file changes. Nothing else in the file system belongs to the saves. */
+		Only the saves file changes. The saves don't own anything else in the file system. */
 	public function deleteKeys():Void {
 		if (!loaded) {
 			held.push(() -> values = {});
@@ -233,7 +235,7 @@ class Saves implements IPollable {
 		change();
 	}
 
-	/** Gets a value indicating whether a change isn't kept yet, because it was set since the last write or is being written. */
+	/** Gets a value indicating whether a change isn't stored yet, because it was set since the last write or is being written. */
 	public var pending(get, never):Bool;
 
 	function get_pending():Bool {
@@ -242,10 +244,10 @@ class Saves implements IPollable {
 
 	/** Starts writing the current values without waiting for the next `poll`. Never blocks.
 
-		Before `load`, nothing is pending. A write that has started still finishes when the saves or their file system are disposed
-		straight after, but then nothing is called.
+		Before `load`, there isn't a change pending. A write that has started still finishes when the saves or their file system are
+		disposed straight after, but then the callbacks aren't called.
 
-		@param written  Optional. Called once the values are kept, or at the next `poll` when nothing was pending.
+		@param written  Optional. Called once the values are stored, or at the next `poll` when there wasn't a change pending.
 		@param failed  Optional. Receives why the values can't be written. When omitted, the failure is logged. */
 	public function flush(?written:Void->Void, ?failed:String->Void):Void {
 		var flush = new Flush(written, failed);
@@ -320,7 +322,7 @@ class Saves implements IPollable {
 		lastFailed = false;
 	}
 
-	// Writes the values as they are now; the flushes waiting are answered by this write.
+	// Writes the values as they are now; this write completes the flushes waiting.
 	function start():Void {
 		changed = false;
 		writing = true;
@@ -335,7 +337,7 @@ class Saves implements IPollable {
 			for (flush in done)
 				if (flush.written != null)
 					flush.written();
-			// A flush asked for while this write was in flight wants what was set since: written now, not at the next poll.
+			// A flush requested while this write was in flight requires what was set since: written now, not at the next poll.
 			if (waiting.length > 0)
 				start();
 		}, message -> {
@@ -363,7 +365,7 @@ class Saves implements IPollable {
 	}
 
 	// Whether a parsed JSON value is an object: not null, a string, a bool, a number or an array. Without Type.typeof, which links the
-	// run-time type inspection every application with saves would carry.
+	// run-time type inspection every application with saves would include.
 	static function isRecord(value:Dynamic):Bool {
 		return value != null && !Std.isOfType(value, String) && !Std.isOfType(value, Bool) && !Std.isOfType(value, Float) && !Std.isOfType(value, Array);
 	}
@@ -371,7 +373,7 @@ class Saves implements IPollable {
 
 /** Represents a flush's callbacks. */
 private class Flush {
-	/** Gets the function called once the write is kept. */
+	/** Gets the function called once the write is stored. */
 	public final written:Null<Void->Void>;
 
 	/** Gets the function that receives why the write failed. */

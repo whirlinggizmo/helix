@@ -24,56 +24,59 @@ import helix.render.RenderPass.RenderCommand;
 	`beginCamera`. Angles are radians, a positive one turning clockwise on screen. Colors are 0xAARRGGBB, blended by their alpha.
 
 	Colors and texels are sRGB values. Into an RGBA8 target or the screen they are drawn as they are stored: a tint multiplies them, and
-	blending mixes them, as sRGB values, which is what 2D art is drawn expecting. Into an RGBA16F target, which holds linear light, they
-	are decoded to linear as they are drawn, so they blend with the 3D drawn there and show as they would on the screen once the target
-	is encoded. Nothing is tone mapped. An application's own shader (`shaderValues`) receives them as stored either way.
+	blending mixes them, as sRGB values, which is what 2D art is drawn expecting. Into an RGBA16F target, which stores linear light, they
+	are decoded to linear as they are drawn, so they blend with the 3D drawn there and appear as they would on the screen once the target
+	is encoded. Colors aren't tone mapped. An application's own shader (`shaderValues`) receives them as stored either way.
 
-	**Draw state.** `transform`, `blend`, `shaderValues` and `customData` are read as each draw is made, and kept across `begin`s and
-	frames, as raylib's rlgl state is: a value set holds until the application sets another, and `resetState` puts all four back.
+	**Draw state.** `transform`, `blend`, `shaderValues` and `customData` are read as each draw is issued, and retained across `begin`s
+	and frames, as raylib's rlgl state is: a value set remains until the application sets another, and `resetState` restores all four.
 
-	**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so what is drawn later is on top. Consecutive
-	draws become one GPU draw while they share a texture, the shader values with nothing written to them between, a blend mode, the
-	renderer's clip, and a kind. A quad of one color is one kind: a texture, a sprite, a glyph or a filled rectangle, kept as one record
-	and drawn as an instance of one quad. Every other draw is the other kind, made of triangles: lines, outlines, the other shapes and
-	`drawTriangles`. While `shaderValues` is set, every draw is made of triangles. A draw that differs in one of them starts the next GPU
-	draw, and so do assigning `blend` or `shaderValues`, `Renderer.applyScissor`, and `end`. `transform` and `customData` split nothing:
-	they are written into the records and vertices as each draw is made. Sprites, shapes and text of every kind of font are drawn by one
-	fragment stage, so only their textures and kinds part them: shapes are drawn from `shapeRegion`, the batch's own white texture until
-	set, so a white texel on a sheet (`Texture2D.writeWhiteTexel`) or a font's atlas lets its sprites or its text and the filled
-	rectangles between them be one GPU draw.
+	**Order and batching.** Draws are drawn in the order they are called; they aren't sorted, so what is drawn later is on top.
+	Consecutive draws become one GPU draw while they share a texture, the shader values without a write to them between, a blend mode,
+	the renderer's clip, and a kind. A quad of one color is one kind: a texture, a sprite, a glyph or a filled rectangle, stored as one
+	record and drawn as an instance of one quad. Every other draw is the other kind, composed of triangles: lines, outlines, the other
+	shapes and `drawTriangles`. While `shaderValues` is set, every draw is composed of triangles. A draw that differs in one of them
+	starts the next GPU draw, and so do assigning `blend` or `shaderValues`, `Renderer.applyScissor`, and `end`. `transform` and
+	`customData` don't split a GPU draw: they are written into the records and vertices as each draw is issued. Sprites, shapes and text
+	of every kind of font are drawn by one fragment stage, so only their textures and kinds part them: shapes are drawn from
+	`shapeRegion`, the batch's own white texture until set, so a white texel on a sheet (`Texture2D.writeWhiteTexel`) or a font's atlas
+	allows its sprites or its text and the filled rectangles between them to be one GPU draw.
 
 	**Culling.** With `culling` on, read at each draw, a draw wholly outside the view is skipped: the box of a quad's corners (a turned
 	sprite's turned) moved by `transform`, or a shape's or a text's lines' box so moved, against the camera's visible rectangle
 	(`Camera2D.computeBounds`) or the viewport.
-	`drawTriangles`, and every draw while `shaderValues` is set, aren't culled, as their vertices may be moved where the batch can't know.
+	`drawTriangles`, and every draw while `shaderValues` is set, aren't culled, as their vertices may be moved where the batch can't
+	determine.
 
 	**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or
-	`compileShaderStages`. The batch fills, by name, what it declares. Both batches fill the same names, so one shader serves `Batch2D`
-	and `Batch3D` alike (raylib's `LoadShader`, through `Batch3D.makeShaderExpr` and `Shader.withNames`); for a 2D draw they are:
+	`compileShaderStages`. The batch populates, by name, what it declares. Both batches populate the same names, so one shader serves
+	`Batch2D` and `Batch3D` alike (raylib's `LoadShader`, through `Batch3D.makeShaderExpr` and `Shader.withNames`); for a 2D draw they
+	are:
 
 	| Name | Type | What |
 	|---|---|---|
 	| `vertexPosition` | vec3 | The vertex, in the batch's units, moved by `transform`; z 0. |
 	| `vertexTexCoord` | vec2 | The texture coordinates, 0 to 1 across the texture, v down. |
 	| `vertexColor` | vec4 | The vertex's color times the tint, 0 to 1, as stored. |
-	| `vertexCustomData` | vec4 | `customData` as the draw was made: its red, green, blue and alpha bytes, each 0 to 1. |
+	| `vertexCustomData` | vec4 | `customData` as the draw was issued: its red, green, blue and alpha bytes, each 0 to 1. |
 	| `vertexNormal` | vec3 | 0, 0, 1. |
-	| `vertexCorner`, `vertexLineEnd` | vec2, vec3 | 0: the batch makes its lines and shapes as triangles itself. |
+	| `vertexCorner`, `vertexLineEnd` | vec2, vec3 | 0: the batch generates its lines and shapes as triangles itself. |
 	| `baseColorTexture` | sampler2D | The sprite's texture, the font's atlas, the draw's texture, or `shapeRegion`'s for shapes. |
 	| `fontKind` | int | The kind (helix-services' `FontKind`) of the font whose atlas the draw reads: 0 Coverage, 1 Bitmap, 2 Distance; 0 for any other texture. |
 	| `model`, `normalMatrix` | mat4 | Identity: the batch moves the vertices itself. |
 	| `modelViewProjection` | mat4 | The view's `viewProjection`. |
-	| `baseColor` | vec4 | White: a 2D draw has no material. |
+	| `baseColor` | vec4 | White: a 2D draw doesn't have a material. |
 	| `clipPlanes`, `clipPlaneCount` | vec4[4], int | None: 0. |
 	| `pointSize`, `pointSizeAttenuated` | float, int | 1 and 0. |
 
-	With them the view's names (`View3D`: `viewProjection`, `linearTarget` and the rest), shared through `#include
-	<helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the application writes on its values is overwritten by the
-	batch's. A name `Shader.withNames` maps is filled exactly as the same name declared in the GLSL, and the batch shares the `View`
-	block with each draw itself, so the application sets no `ShaderValues.scene` (`Batch3D` says how). Colors are passed as stored and
-	nothing the shader writes is encoded after it, so it works in the space it chooses; `#include <helix/render/shaders/color.glsl>` provides the
-	conversions (`View3D` lists them). The batch's vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal`
-	(vec3) and `worldPosition` (vec3), read by name in a fragment stage, as `Batch3D`'s does.
+	With them the view's names (`View3D`: `viewProjection`, `linearTarget` and the rest), shared through
+	`#include <helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the application writes on its values is
+	overwritten by the batch's. A name `Shader.withNames` maps is populated exactly as the same name declared in the GLSL, and the batch
+	shares the `View` block with each draw itself, so the application doesn't set `ShaderValues.scene` (`Batch3D` explains how). Colors
+	are passed as stored and what the shader writes isn't encoded after it, so it works in the space it chooses;
+	`#include <helix/render/shaders/color.glsl>` provides the conversions (`View3D` lists them). The batch's vertex stage passes
+	`texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3), read by name in a fragment stage,
+	as `Batch3D`'s does.
 
 	```glsl
 	// flash.frag: the sprite's texel and tint, and a flash the application sets
@@ -101,8 +104,8 @@ import helix.render.RenderPass.RenderCommand;
 	batch.shaderValues = null;
 	```
 
-	Lines, outlines and shapes are made of triangles, as many as keep a curve's edge within a quarter of a pixel where it is drawn. A
-	thickness is in the batch's units, centered on the edge or the line.
+	Lines, outlines and shapes are composed of triangles, as many as maintain a curve's edge within a quarter of a pixel where it is
+	drawn. A thickness is in the batch's units, centered on the edge or the line.
 
 	```haxe
 	var batch = new Batch2D(renderer);
@@ -119,33 +122,35 @@ class Batch2D {
 	#if !macro
 	/** Gets the matrix the following draws are moved by, before the camera: identity until changed.
 
-		It is changed in place (`batch.transform.makeIdentity().appendRotation(turn, batch.transform)`), and read as each draw is made. */
+		It is changed in place (`batch.transform.makeIdentity().appendRotation(turn, batch.transform)`), and read as each draw is
+		issued. */
 	public final transform = new Matrix3();
 
 	/** Gets or sets how the following draws are combined with what is under them: `Blend.ALPHA` until set; any factors and
 		operations the platform's `Blend` accepts (multiply, screen, premultiplied alpha). */
 	public var blend(default, set):Blend = Blend.ALPHA;
 
-	/** Gets or sets the application's own shader the following draws are drawn with, as values over it carrying its own uniforms and
+	/** Gets or sets the application's own shader the following draws are drawn with, as values over it containing its own uniforms and
 		textures, or null for the batch's default: null until set.
 
 		Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as
-		each draw is made. */
+		each draw is issued. */
 	public var shaderValues(default, set):Null<ShaderValues> = null;
 
 	/** Gets or sets the region shapes, lines and outlines are drawn with: null until set, for the batch's own white texture.
 
-		Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` makes one on a sheet
-		or an atlas, and its sprites and filled rectangles then share GPU draws, as raylib's `SetShapesTexture` lets them. Assigning it
-		ends the open GPU draw. It is not draw state: `resetState` leaves it. */
+		Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` creates one on a sheet
+		or an atlas, and its sprites and filled rectangles then share GPU draws, as raylib's `SetShapesTexture` allows them. Assigning it
+		ends the open GPU draw. It is not draw state: `resetState` doesn't change it. */
 	public var shapeRegion(default, set):Null<TextureRegion2D> = null;
 
 	/** Gets or sets a value indicating whether draws out of view are skipped: true until set; read at each draw. */
 	public var culling:Bool = true;
 
-	/** Gets or sets four bytes each following vertex carries, for an application's shader to read as `customData`: a hit flash's amount,
+	/** Gets or sets four bytes each following vertex stores, for an application's shader to read as `customData`: a hit flash's amount,
 		a palette row, a dissolve's threshold, a sprite's own value without a GPU draw of its own. 0xAARRGGBB, read as red, green, blue
-		and alpha each 0 to 1; 0 until set. It is read as each draw is made and splits nothing; the batch's own shader ignores it. */
+		and alpha each 0 to 1; 0 until set. It is read as each draw is issued and doesn't split a GPU draw; the batch's own shader
+		ignores it. */
 	public var customData:Int = 0;
 
 	/** Gets a value indicating whether it is open: from `begin` or `beginCamera` until `end`. */
@@ -227,9 +232,9 @@ class Batch2D {
 		return shaderValues = value;
 	}
 
-	/** Puts the draw state back to its defaults: `transform` identity, `blend` Alpha, no `shaderValues`, `customData` 0.
+	/** Restores the draw state to its defaults: `transform` identity, `blend` Alpha, `shaderValues` null, `customData` 0.
 
-		It may be called at any time, open or not. `shapeRegion` and `culling` are left as they are. */
+		It may be called at any time, open or not. `shapeRegion` and `culling` remain unchanged. */
 	public function resetState():Void {
 		transform.makeIdentity();
 		blend = Blend.ALPHA;
@@ -241,8 +246,8 @@ class Batch2D {
 
 	/** Opens the batch for drawing in the renderer's current pass, in the viewport's pixels from its top left, y down.
 
-		The draw state is kept as the application left it. `beginCamera` draws in a camera's world units.
-		@throws String  No frame being recorded, or a batch (this or another) already open. */
+		The draw state is retained as the application last set it. `beginCamera` draws in a camera's world units.
+		@throws String  A frame isn't being recorded, or a batch (this or another) is already open. */
 	public function begin():Void {
 		var width = renderer.viewportWidth, height = renderer.viewportHeight;
 		viewMatrix.makeIdentity();
@@ -253,10 +258,10 @@ class Batch2D {
 
 	/** Opens the batch for drawing in the renderer's current pass, in a camera's world units.
 
-		The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is kept as the application
-		left it.
+		The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is retained as the
+		application last set it.
 		@param camera  The camera, whose view units are the viewport's pixels.
-		@throws String  No frame being recorded, or a batch (this or another) already open. */
+		@throws String  A frame isn't being recorded, or a batch (this or another) is already open. */
 	public function beginCamera(camera:Camera2D):Void {
 		var width = renderer.viewportWidth, height = renderer.viewportHeight;
 		camera.computeViewMatrix(cameraMatrix).toMatrix4(viewMatrix);
@@ -298,8 +303,8 @@ class Batch2D {
 		plane.textureRegion(texture, 0, 0, texture.width, texture.height, x, y, texture.width, texture.height, 0, 0, 0, tint);
 	}
 
-	/** Draws a rectangle of a texture into a rectangle, turned about an origin, as raylib's `DrawTexturePro` draws it: no region is
-		made for it.
+	/** Draws a rectangle of a texture into a rectangle, turned about an origin, as raylib's `DrawTexturePro` draws it: a region isn't
+		created for it.
 
 		A negative width or height of the part drawn mirrors it that way.
 		@param texture  The texture.
@@ -307,8 +312,8 @@ class Batch2D {
 		@param regionY  The part's top edge, in texels from the texture's top.
 		@param regionWidth  The part's width, in texels; negative mirrors it left to right.
 		@param regionHeight  The part's height, in texels; negative mirrors it top to bottom.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down.
 		@param width  The width it is drawn at, in the batch's units.
 		@param height  The height it is drawn at, in the batch's units.
 		@param rotation  Optional. The turn about the origin, in radians; defaults to 0.
@@ -326,8 +331,8 @@ class Batch2D {
 		A negative scale flips the sprite about its origin: -1 across mirrors it left to right. `flipX` and `flipY` flip it the same way
 		again, so they mirror a sprite whatever its scale: true with a scale of -1 draws it unflipped.
 		@param region  The region of the texture.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down.
 		@param rotation  Optional. The turn about the origin, in radians; defaults to 0.
 		@param scaleX  Optional. The scale across; defaults to 1, the region's size in texels.
 		@param scaleY  Optional. The scale down; defaults to 1.
@@ -357,7 +362,7 @@ class Batch2D {
 	/** Draws lines through points, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice
 		the thickness.
 
-		@param points  The points, x and y each; fewer than two draws nothing.
+		@param points  The points, x and y each; fewer than two don't draw anything.
 		@param thickness  The width, in the batch's units.
 		@param color  The color. */
 	public function drawPolyline(points:Array<Float>, thickness:Float, color:Int):Void {
@@ -471,9 +476,9 @@ class Batch2D {
 
 	/** Fills a polygon, convex or not, whose edges don't cross.
 
-		@param points  The corners in order, x and y each, either way round; fewer than three draws nothing.
+		@param points  The corners in order, x and y each, either way round; fewer than three don't draw anything.
 		@param color  The color.
-		@return  False when its edges cross, and nothing is drawn. */
+		@return  False when its edges cross, and the polygon isn't drawn. */
 	public function fillPolygon(points:Array<Float>, color:Int):Bool {
 		requireOpen();
 		return plane.polygon(points, color);
@@ -481,14 +486,14 @@ class Batch2D {
 
 	/** Draws a polygon's outline: lines through its corners and back to the first, joined as `drawPolyline` joins them.
 
-		@param points  The corners in order, x and y each; fewer than two draws nothing.
+		@param points  The corners in order, x and y each; fewer than two don't draw anything.
 		@param thickness  The outline's width, centered on the edges.
 		@param color  The color. */
 	public function strokePolygon(points:Array<Float>, thickness:Float, color:Int):Void {
 		plane.polyline(points, thickness, color, true);
 	}
 
-	/** Draws triangles as provided: textured, colored by vertex, or both, for what the shapes here don't make.
+	/** Draws triangles as provided: textured, colored by vertex, or both, for what the shapes here don't produce.
 
 		The arrays are read during the call, so they may be reused for the next.
 		@param texture  The texture, or null for white.
@@ -506,7 +511,7 @@ class Batch2D {
 		A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font
 		specifies them, unless `kerned` is false.
 		@param font  The font.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` describes.
 		@param x  The left edge.
 		@param y  The top of the first line: its ascent above the baseline.
 		@param color  Optional. The color; defaults to white.
@@ -518,7 +523,7 @@ class Batch2D {
 		plane.text(font, text, x, y, color, size, letterSpacing, kerned);
 	}
 
-	/** Draws laid-out text, wrapped and aligned as its layout says, the layout's top left at a point.
+	/** Draws laid-out text, wrapped and aligned as its layout specifies, the layout's top left at a point.
 
 		@param layout  The layout.
 		@param x  The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest
@@ -535,7 +540,7 @@ class Batch2D {
 		`shaderValues` is set isn't culled. Its calls are drawn with the batch's `blend`, `shaderValues` and `customData` as they are now.
 		@param list  The list.
 		@param placement  Optional. Its place in the batch's units; identity when omitted.
-		@throws String  A texture it holds disposed. */
+		@throws String  A texture it contains disposed. */
 	public function drawList(list:DrawList2D, ?placement:Matrix3):Void {
 		requireOpen();
 		if (placement != null && list.bounds.isEmpty == false) {
@@ -565,7 +570,8 @@ class Batch2D {
 		transform.copyFrom(held);
 	}
 
-	// The renderer, the default shader, the values its draws are filled on and the names it fills, the stream the vertices go in.
+	// The renderer, the default shader, the values its draws are populated on and the names it populates, the stream the vertices are
+	// written to.
 	final renderer:Renderer;
 	final shader:Shader;
 	final values:ShaderValues;
@@ -575,8 +581,8 @@ class Batch2D {
 	final baseColorTexture:ShaderSampler;
 	final stream:RenderStream;
 	final plane:PlaneDrawing2D;
-	// The sprite path: the shader drawing a quad a record, its values and the names it fills, the stream of records, and the quad they
-	// are instances of, its four corner numbers and six indices (0 until the first run of sprites is drawn).
+	// The sprite path: the shader drawing a quad a record, its values and the names it populates, the stream of records, and the quad
+	// they are instances of, its four corner numbers and six indices (0 until the first run of sprites is drawn).
 	final spriteShader:Shader;
 	final spriteValues:ShaderValues;
 	final spriteModelViewProjection:ShaderUniform;
@@ -592,8 +598,8 @@ class Batch2D {
 	var spriteFloats:Null<js.lib.Float32Array> = null;
 	var spriteInts:Null<js.lib.Int32Array> = null;
 	#end
-	// The GPU draw being made: whether it holds nothing yet, vertices or sprites, its first vertex or record, texture, sampling, font kind
-	// and the application's values.
+	// The GPU draw being assembled: whether it is empty or contains vertices or sprites, its first vertex or record, texture, sampling,
+	// font kind and the application's values.
 	var running = false;
 	var runKind = EMPTY;
 	var runFirst = 0;
@@ -601,7 +607,7 @@ class Batch2D {
 	var runSampling = Sampling.LINEAR;
 	var runFontKind = 0;
 	var runValues:Null<ShaderValues> = null;
-	// What is in view, in the batch's units before the transform; the camera's zoom; the view and projection, whether the pass holds
+	// What is in view, in the batch's units before the transform; the camera's zoom; the view and projection, whether the pass stores
 	// linear light, and the number of opens.
 	final viewBounds = new Aabb2D();
 	var zoom = 1.;
@@ -610,9 +616,9 @@ class Batch2D {
 	final viewProjection = new Matrix4();
 	var linear = false;
 	var opens = 0;
-	// The application's shaders' draws (shaderValues), made by drawValues at the first shaderValues set, so an application that never
-	// sets one links none of it: at use, the values captured and compared with the run's; at the run's start, its captured values kept;
-	// at flush, the draw recorded.
+	// The application's shaders' draws (shaderValues), created by drawValues at the first shaderValues set, so an application that never
+	// sets one doesn't link any of it: at use, the values captured and compared with the run's; at the run's start, its captured values
+	// retained; at flush, the draw recorded.
 	var valuesUse:Null<ShaderValues->Void> = null;
 	var valuesStart:Null<Void->Void> = null;
 	var valuesFlush:Null<(Int, Int) -> Void> = null;
@@ -626,7 +632,7 @@ class Batch2D {
 	static var spriteLayout:Null<ShaderVertexLayout> = null;
 
 	static inline final SPRITE_BYTES = 56;
-	// What the GPU draw being made holds: nothing yet, vertices, or sprites.
+	// Whether the GPU draw being assembled is empty or contains vertices or sprites.
 	static inline final EMPTY = 0;
 	static inline final VERTICES = 1;
 	static inline final SPRITES = 2;
@@ -635,8 +641,8 @@ class Batch2D {
 		if (!open)
 			throw "helix-render: a Batch2D draw outside begin and end";
 
-	// Makes the following vertices read a texture: a texture, sampling or font kind other than the GPU draw's, or values written since,
-	// starts the next GPU draw.
+	// Sets the following vertices to read a texture: a texture, sampling or font kind other than the GPU draw's, or values written
+	// since, starts the next GPU draw.
 	function use(texture:Null<Texture2D>, fontKind:Int):Void {
 		requireOpen();
 		var t = texture == null ? renderer.white : texture;
@@ -659,9 +665,9 @@ class Batch2D {
 		}
 	}
 
-	// Makes the application's shaders' draws: the View block written for them, shared through its scene, at their first draw after each
-	// open; each shader's names the batch fills, the attributes the vertices don't carry read as the renderer's constants; and the
-	// values a draw reads, captured and compared, so values written since start the next GPU draw.
+	// Creates the application's shaders' draws: the View block written for them, shared through its scene, at their first draw after
+	// each open; each shader's names the batch populates, the attributes the vertices don't include read as the renderer's constants;
+	// and the values a draw reads, captured and compared, so values written since start the next GPU draw.
 	function drawValues():Void {
 		var view = new RenderView(RenderShaders.compileOwn("batch3d.vert", "batch3d.frag"));
 		var fills = new haxe.ds.ObjectMap<Shader, RenderFill>();
@@ -747,7 +753,7 @@ class Batch2D {
 		};
 	}
 
-	// Whether two captures of values hold the same bytes and textures.
+	// Whether two captures of values contain the same bytes and textures.
 	static function sameValues(a:ShaderSnapshot, b:ShaderSnapshot):Bool {
 		if (a.uniforms.length != b.uniforms.length || a.textures.length != b.textures.length)
 			return false;
@@ -788,8 +794,8 @@ class Batch2D {
 		b.set(at + 23, d >>> 24);
 	}
 
-	// Makes the GPU draw being made hold vertices or sprites: one holding the other kind is recorded, and the next, of the same texture
-	// and values, starts where the kind's stream is.
+	// Sets the GPU draw being assembled to contain vertices or sprites: one containing the other kind is recorded, and the next, of the
+	// same texture and values, starts where the kind's stream is.
 	function startKind(kind:Int):Void {
 		if (runKind != EMPTY)
 			record();
@@ -917,7 +923,7 @@ class Batch2D {
 			|| Math.min(Math.min(y0, y1), Math.min(y2, y3)) > b.maxY);
 	}
 
-	// Ends the GPU draw being made, recording it.
+	// Ends the GPU draw being assembled, recording it.
 	function flush():Void {
 		if (!running)
 			return;
@@ -925,7 +931,7 @@ class Batch2D {
 		record();
 	}
 
-	// Records the GPU draw being made, with the names the batch fills: its vertices, or its sprites as instances of one quad.
+	// Records the GPU draw being assembled, with the names the batch populates: its vertices, or its sprites as instances of one quad.
 	function record():Void {
 		if (runKind == SPRITES) {
 			recordSprites();
@@ -952,7 +958,7 @@ class Batch2D {
 		renderer.record(d);
 	}
 
-	// Records the run of sprites being made: instances of one quad, a record each, through the sprite stage.
+	// Records the run of sprites being assembled: instances of one quad, a record each, through the sprite stage.
 	function recordSprites():Void {
 		var count = sprites.count - runFirst;
 		if (count <= 0)
@@ -993,7 +999,7 @@ class Batch2D {
 		The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or
 		`#version 450` (Vulkan's), the batch's vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer
 		adapts it first. The vertex stage passes `texCoord` (vec2), `color` (vec4) and `customData` (vec4), read by name.
-		@param fragment  The fragment stage's file, relative to the file holding the call.
+		@param fragment  The fragment stage's file, relative to the file containing the call.
 		@param options  Optional. Defines, includes and a file to watch, as `Shader.compile` accepts them.
 		@return  The shader, for a `ShaderValues` over it. */
 	public static macro function compileShader(fragment:String,
@@ -1008,11 +1014,11 @@ class Batch2D {
 		one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class
 		lists declared with another type stops the build at the call.
 		Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or
-		`#version 450`. The batch makes its lines and shapes as triangles itself, so the vertex stage need only place each vertex and
-		write what its fragment stage reads; `#include <helix/render/shaders/batch.glsl>` declares the names and outputs `Batch3D` lists, and its
-		`placeBatchVertex(vertexPosition, vertexLineEnd)` does both, as for `Batch3D`.
-		@param vertex  The vertex stage's file, relative to the file holding the call.
-		@param fragment  The fragment stage's file, relative to the file holding the call.
+		`#version 450`. The batch generates its lines and shapes as triangles itself, so the vertex stage is only required to place each
+		vertex and write what its fragment stage reads; `#include <helix/render/shaders/batch.glsl>` declares the names and outputs
+		`Batch3D` lists, and its `placeBatchVertex(vertexPosition, vertexLineEnd)` performs both, as for `Batch3D`.
+		@param vertex  The vertex stage's file, relative to the file containing the call.
+		@param fragment  The fragment stage's file, relative to the file containing the call.
 		@param options  Optional. Defines, includes and a file to watch.
 		@return  The shader, for a `ShaderValues` over it. */
 	public static macro function compileShaderStages(vertex:String, fragment:String,

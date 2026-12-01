@@ -6,7 +6,8 @@ import helix.platform.adapters.shared.PollAnswers;
 import helix.platform.adapters.clipboard.sdl3.internal.ClipboardBridge;
 
 /** Provides `IClipboard` on SDL3, natively: the system's clipboard, its text and an image as `image/png`. SDL reads and writes during
-	the call, and the answer comes at the next `Sdl3EventsAdapter` poll. It is made after the window, as SDL's clipboard needs its video. */
+	the call, and the result arrives at the next `Sdl3EventsAdapter` poll. It is created after the window, as SDL's clipboard requires
+	its video. */
 class Sdl3ClipboardAdapter implements IClipboard {
 	/** Uses SDL's clipboard. */
 	public function new() {}
@@ -18,12 +19,12 @@ class Sdl3ClipboardAdapter implements IClipboard {
 	}
 
 	public function setText(text:String, ?done:Void->Void, ?failed:String->Void):Void
-		answer(ClipboardBridge.setText(text) != 0, done, failed, "SDL couldn't put the text on the clipboard");
+		answer(ClipboardBridge.setText(text) != 0, done, failed, "SDL couldn't place the text on the clipboard");
 
 	public function requestImage(read:Bytes->Void, ?failed:String->Void):Bool {
 		var size = ClipboardBridge.imageSize();
 		if (size <= 0) {
-			answer(false, null, failed, "The clipboard holds no image");
+			answer(false, null, failed, "The clipboard doesn't contain an image");
 			return true;
 		}
 		var png = Bytes.alloc(size);
@@ -34,7 +35,7 @@ class Sdl3ClipboardAdapter implements IClipboard {
 
 	public function setImage(png:Bytes, ?done:Void->Void, ?failed:String->Void):Void
 		answer(png.length > 0 && ClipboardBridge.setImage(cast cpp.Pointer.arrayElem(png.getData(), 0).raw, png.length) != 0, done, failed,
-			"SDL couldn't put the image on the clipboard");
+			"SDL couldn't place the image on the clipboard");
 
 	public function dispose():Void
 		ClipboardBridge.dispose();
@@ -46,7 +47,7 @@ class Sdl3ClipboardAdapter implements IClipboard {
 			return true;
 		});
 
-	// Answers at the next poll: done where it was done, else failed with why.
+	// Reports the result at the next poll: done where it succeeded, else failed with why.
 	static function answer(succeeded:Bool, done:Null<Void->Void>, failed:Null<String->Void>, why:String):Void
 		later(() -> if (succeeded) {
 			if (done != null)

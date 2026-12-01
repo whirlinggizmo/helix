@@ -20,7 +20,7 @@ class RRayCast {
 	/** Returns the point a fraction of the way along the ray, such as a hit's.
 
 		@param inFraction  The fraction, from a result's `mFraction`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point, in meters. */
 	public function GetPointOnRay(inFraction:Float, ?out:RVec3):RVec3 {
 		return (mOrigin : helix.math.Vector3).addScaled(mDirection, inFraction, out == null ? new helix.math.Vector3() : out);

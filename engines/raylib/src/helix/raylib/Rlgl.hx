@@ -650,7 +650,7 @@ class Rlgl {
 
 		`RL_PROJECTION` is the projection.
 
-		@param mode  The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` changes nothing. */
+		@param mode  The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` doesn't change anything. */
 	public static inline function rlMatrixMode(mode:Int):Void
 		RRlgl.rlMatrixMode(mode);
 
@@ -658,15 +658,15 @@ class Rlgl {
 
 		In `RL_MODELVIEW`, the matrix calls until `rlPopMatrix` move the vertices drawn after them.
 
-		At most 32 are saved at once. A push past them saves nothing, changes nothing and logs an error. */
+		At most 32 are saved at once. A push past them doesn't save or change anything, and logs an error. */
 	public static inline function rlPushMatrix():Void
 		RRlgl.rlPushMatrix();
 
-	/** Goes back to the matrix last saved by `rlPushMatrix`. */
+	/** Reverts to the matrix last saved by `rlPushMatrix`. */
 	public static inline function rlPopMatrix():Void
 		RRlgl.rlPopMatrix();
 
-	/** Makes the current matrix the identity. */
+	/** Sets the current matrix to the identity. */
 	public static inline function rlLoadIdentity():Void
 		RRlgl.rlLoadIdentity();
 
@@ -725,21 +725,21 @@ class Rlgl {
 
 	/** Returns the view, which is the screen's, `BeginMode2D`'s or `BeginMode3D`'s.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function rlGetMatrixModelview(?out:Matrix):Matrix
 		return RRlgl.rlGetMatrixModelview(out);
 
 	/** Returns the projection.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function rlGetMatrixProjection(?out:Matrix):Matrix
 		return RRlgl.rlGetMatrixProjection(out);
 
-	/** Returns the transform `rlPushMatrix` started, or the identity when none is pushed.
+	/** Returns the transform `rlPushMatrix` started, or the identity when there isn't one.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function rlGetMatrixTransform(?out:Matrix):Matrix
 		return RRlgl.rlGetMatrixTransform(out);
@@ -756,13 +756,13 @@ class Rlgl {
 	public static inline function rlSetMatrixProjection(proj:Matrix):Void
 		RRlgl.rlSetMatrixProjection(proj);
 
-	/** Returns the near distance cameras see from, 0.01 until `rlSetClipPlanes` sets it.
+	/** Returns the near distance cameras view from, 0.01 until `rlSetClipPlanes` sets it.
 
 		@return  The distance. */
 	public static inline function rlGetCullDistanceNear():Float
 		return RRlgl.rlGetCullDistanceNear();
 
-	/** Returns the far distance cameras see to, 1000 until `rlSetClipPlanes` sets it.
+	/** Returns the far distance cameras view to, 1000 until `rlSetClipPlanes` sets it.
 
 		@return  The distance. */
 	public static inline function rlGetCullDistanceFar():Float
@@ -773,7 +773,7 @@ class Rlgl {
 		A mode other than the last one's starts a new draw call, which uses the texture `rlSetTexture` last set and sets the white
 		texture for the next. A second change of mode without another `rlSetTexture` then draws untextured.
 
-		The same mode again keeps the draw call and its texture.
+		The same mode again retains the draw call and its texture.
 
 		@param mode  `RL_LINES`, `RL_TRIANGLES` or `RL_QUADS`. */
 	public static inline function rlBegin(mode:Int):Void
@@ -814,7 +814,7 @@ class Rlgl {
 	public static inline function rlTexCoord2f(x:Float, y:Float):Void
 		RRlgl.rlTexCoord2f(x, y);
 
-	/** Sets the next vertices' normal, made length 1.
+	/** Sets the next vertices' normal, normalized.
 
 		The transform `rlPushMatrix` started, when there is one, turns the normal.
 
@@ -854,9 +854,9 @@ class Rlgl {
 
 		The draw call the next change of mode (`rlBegin`) starts also draws with the texture.
 
-		0 keeps the texture the next vertices have, and the next change of mode starts with the white texture.
+		0 retains the texture the next vertices have, and the next change of mode starts with the white texture.
 
-		@param id  The texture's id (`Texture2D.id`), or 0 to keep the texture the next vertices have. */
+		@param id  The texture's id (`Texture2D.id`), or 0 to retain the texture the next vertices have. */
 	public static inline function rlSetTexture(id:Int):Void
 		RRlgl.rlSetTexture(id);
 
@@ -871,9 +871,9 @@ class Rlgl {
 
 		The factors apply at the next `rlSetBlendMode(RL_BLEND_CUSTOM)`, even in that mode already.
 
-		A value GL doesn't have leaves the factors, or the equation, unchanged.
+		For a value GL doesn't have, the factors, or the equation, remain unchanged.
 
-		raylib sets no blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
+		raylib doesn't set a blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
 
 		@param glSrcFactor  The source's factor (`RL_ZERO`, `RL_ONE`, `RL_SRC_COLOR`, ...).
 		@param glDstFactor  The destination's factor.
@@ -918,7 +918,7 @@ class Rlgl {
 
 	/** Returns whether the next vertices would overflow rlgl's batch, which is never.
 
-		The batch has no such limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
+		The batch doesn't have such a limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
 
 		@param vCount  The vertices.
 		@return  False. */
@@ -939,7 +939,7 @@ class Rlgl {
 	public static inline function rlDisableColorBlend():Void
 		RRlgl.rlDisableColorBlend();
 
-	/** Tests the next draws' depth, keeping only what is as near as or nearer than what is drawn there.
+	/** Tests the next draws' depth, retaining only what is as near as or nearer than what is drawn there.
 
 		`BeginMode3D` turns the test on.
 
@@ -955,7 +955,7 @@ class Rlgl {
 	public static inline function rlDisableDepthTest():Void
 		RRlgl.rlDisableDepthTest();
 
-	/** Lets the next draws that test depth write it.
+	/** Allows the next draws that test depth to write it.
 
 		On when raylib starts.
 
@@ -987,7 +987,7 @@ class Rlgl {
 	public static inline function rlDisableBackfaceCulling():Void
 		RRlgl.rlDisableBackfaceCulling();
 
-	/** Chooses which side of triangles culling leaves out.
+	/** Chooses which side of triangles culling omits.
 
 		The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
 
@@ -1000,7 +1000,7 @@ class Rlgl {
 		A model drawn after the call is drawn so at once, and the shapes in rlgl's batch when the batch is next drawn
 		(`rlDrawRenderBatchActive`).
 
-		Culling still leaves out the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves
+		Culling still omits the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves
 		the vertices.
 
 		Ends point mode.
@@ -1019,7 +1019,7 @@ class Rlgl {
 
 		Lines are still drawn as lines.
 
-		Culling still leaves out the triangles GL would cull, by their facing on the screen.
+		Culling still omits the triangles GL would cull, by their facing on the screen.
 
 		A shader's own `gl_PointSize` is ignored. Every point is one pixel, the size every graphics adapter draws.
 
@@ -1055,9 +1055,9 @@ class Rlgl {
 	public static inline function rlScissor(x:Int, y:Int, width:Int, height:Int):Void
 		RRlgl.rlScissor(x, y, width, height);
 
-	/** Sets the rectangle the next draws fill, as GL accepts it, until the next pass begins.
+	/** Sets the rectangle the next draws occupy, as GL accepts it, until the next pass begins.
 
-		The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) fills the whole framebuffer again.
+		The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) occupies the whole framebuffer again.
 
 		The projection is unchanged, so what is drawn is squeezed into the rectangle.
 
@@ -1103,13 +1103,13 @@ class Rlgl {
 	public static inline function rlGetLineWidth():Float
 		return RRlgl.rlGetLineWidth();
 
-	/** Asks for smoothed lines, which changes nothing. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
+	/** Requests smoothed lines, which doesn't change anything. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
 
 		GL 3.3's core profile and WebGL don't smooth lines. */
 	public static inline function rlEnableSmoothLines():Void
 		RRlgl.rlEnableSmoothLines();
 
-	/** Stops asking for smoothed lines, which changes nothing. */
+	/** Stops requesting smoothed lines, which doesn't change anything. */
 	public static inline function rlDisableSmoothLines():Void
 		RRlgl.rlDisableSmoothLines();
 
@@ -1180,7 +1180,7 @@ class Rlgl {
 		Zero until set, and for an eye other than 0 or 1.
 
 		@param eye  The eye: 0, drawn in the left half, or 1.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function rlGetMatrixProjectionStereo(eye:Int, ?out:Matrix):Matrix
 		return RRlgl.rlGetMatrixProjectionStereo(eye, out);
@@ -1190,7 +1190,7 @@ class Rlgl {
 		Zero until set, and for an eye other than 0 or 1.
 
 		@param eye  The eye: 0, drawn in the left half, or 1.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function rlGetMatrixViewOffsetStereo(eye:Int, ?out:Matrix):Matrix
 		return RRlgl.rlGetMatrixViewOffsetStereo(eye, out);
@@ -1212,441 +1212,441 @@ class Rlgl {
 		RRlgl.rlSetMatrixViewOffsetStereo(right, left);
 	#end
 
-	// ---- rlgl.h's functions helix-raylib won't have: each is unsupported, saying what to use ----
+	// ---- rlgl.h's functions helix-raylib won't have: each is unsupported, stating what to use ----
 
 	/** Unsupported: rlgl's `rlEnableVertexArray` (enabling a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlEnableVertexArray(args:Array<Expr>):ExprOf<Bool>
-		return helix.platform.macros.Build.unsupported("rlEnableVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlEnableVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro(false : Bool));
 
 	/** Unsupported: rlgl's `rlDisableVertexArray` (disabling a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDisableVertexArray(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDisableVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlEnableVertexBuffer` (enabling a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlEnableVertexBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlEnableVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDisableVertexBuffer` (disabling a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDisableVertexBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDisableVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlEnableVertexBufferElement` (enabling an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlEnableVertexBufferElement(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlEnableVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDisableVertexBufferElement` (disabling an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDisableVertexBufferElement(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDisableVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlEnableVertexAttribute` (enabling a vertex attribute). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlEnableVertexAttribute(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlEnableVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDisableVertexAttribute` (disabling a vertex attribute). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDisableVertexAttribute(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDisableVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlEnableStatePointer` (enabling an attribute state pointer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlEnableStatePointer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableStatePointer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlEnableStatePointer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDisableStatePointer` (disabling an attribute state pointer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDisableStatePointer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableStatePointer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDisableStatePointer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlActiveTextureSlot` (choosing a texture slot). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlActiveTextureSlot` (choosing a texture slot). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlActiveTextureSlot(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlActiveTextureSlot: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlActiveTextureSlot: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlEnableTexture` (binding a texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlEnableTexture` (binding a texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlEnableTexture(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlEnableTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlDisableTexture` (unbinding the texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlDisableTexture` (unbinding the texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlDisableTexture(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlDisableTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlEnableTextureCubemap` (binding a cubemap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlEnableTextureCubemap` (binding a cubemap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlEnableTextureCubemap(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlEnableTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlDisableTextureCubemap` (unbinding the cubemap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlDisableTextureCubemap` (unbinding the cubemap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlDisableTextureCubemap(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlDisableTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlTextureParameters` (setting a texture's filter or wrap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlTextureParameters` (setting a texture's filter or wrap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlTextureParameters(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlTextureParameters: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlTextureParameters: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlCubemapParameters` (setting a cubemap's filter or wrap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlCubemapParameters` (setting a cubemap's filter or wrap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlCubemapParameters(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlCubemapParameters: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlCubemapParameters: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlEnableShader(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlEnableShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlDisableShader` (unbinding the shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlDisableShader` (unbinding the shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlDisableShader(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlDisableShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlEnableFramebuffer` (binding a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlEnableFramebuffer` (binding a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlEnableFramebuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlEnableFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlEnableFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlDisableFramebuffer` (going back to the default framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlDisableFramebuffer` (reverting to the default framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlDisableFramebuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDisableFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlDisableFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGetActiveFramebuffer` (getting the bound framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlGetActiveFramebuffer` (retrieving the bound framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlGetActiveFramebuffer(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetActiveFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlGetActiveFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlActiveDrawBuffers` (choosing several color buffers to draw into). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlActiveDrawBuffers` (choosing several color buffers to draw into). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlActiveDrawBuffers(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlActiveDrawBuffers: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlActiveDrawBuffers: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlBlitFramebuffer` (copying the bound framebuffer to the main one). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlBlitFramebuffer` (copying the bound framebuffer to the main one). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlBlitFramebuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlBlitFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlBlitFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlBindFramebuffer` (binding a framebuffer to a target). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlBindFramebuffer` (binding a framebuffer to a target). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlBindFramebuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlBindFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlBindFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlCheckErrors` (logging OpenGL's error codes). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlCheckErrors(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlCheckErrors: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlCheckErrors: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlglInit` (setting up rlgl's buffers, shaders, textures and state). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlglInit(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlglInit: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlglInit: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlglClose` (closing rlgl's buffers, shaders and textures). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlglClose(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlglClose: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlglClose: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlLoadExtensions` (loading OpenGL's extensions). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlLoadExtensions(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlLoadExtensions: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlLoadExtensions: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGetVersion` (getting the OpenGL version). See `InitWindow` for setting up what helix-raylib draws with. */
+	/** Unsupported: rlgl's `rlGetVersion` (retrieving the OpenGL version). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlGetVersion(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetVersion: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlGetVersion: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlGetTextureIdDefault` (getting the default texture's id). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlGetTextureIdDefault` (retrieving the default texture's id). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlGetTextureIdDefault(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetTextureIdDefault: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlGetTextureIdDefault: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlGetShaderIdDefault` (getting the default shader's id). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlGetShaderIdDefault` (retrieving the default shader's id). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlGetShaderIdDefault(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetShaderIdDefault: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlGetShaderIdDefault: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlGetShaderLocsDefault` (getting the default shader's locations). See `LoadShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlGetShaderLocsDefault` (retrieving the default shader's locations). See `LoadShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlGetShaderLocsDefault(args:Array<Expr>):ExprOf<Array<Int>>
-		return helix.platform.macros.Build.unsupported("rlGetShaderLocsDefault: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlGetShaderLocsDefault: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(null : Array<Int>));
 
-	/** Unsupported: rlgl's `rlLoadRenderBatch` (making a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch. */
+	/** Unsupported: rlgl's `rlLoadRenderBatch` (creating a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch. */
 	public static macro function rlLoadRenderBatch(args:Array<Expr>):ExprOf<Dynamic>
-		return helix.platform.macros.Build.unsupported("rlLoadRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
+		return helix.platform.macros.Build.unsupported("rlLoadRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
 			macro(null : Dynamic));
 
 	/** Unsupported: rlgl's `rlUnloadRenderBatch` (unloading a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch. */
 	public static macro function rlUnloadRenderBatch(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
+		return helix.platform.macros.Build.unsupported("rlUnloadRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDrawRenderBatch` (drawing a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch. */
 	public static macro function rlDrawRenderBatch(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDrawRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
+		return helix.platform.macros.Build.unsupported("rlDrawRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlSetRenderBatchActive` (choosing the render batch rlgl adds to). See `rlDrawRenderBatchActive` for drawing the frame's one batch. */
 	public static macro function rlSetRenderBatchActive(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetRenderBatchActive: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
+		return helix.platform.macros.Build.unsupported("rlSetRenderBatchActive: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlLoadVertexArray` (making a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
+	/** Unsupported: rlgl's `rlLoadVertexArray` (creating a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlLoadVertexArray(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlLoadVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlLoadVertexBuffer` (making a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
+	/** Unsupported: rlgl's `rlLoadVertexBuffer` (creating a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlLoadVertexBuffer(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlLoadVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlLoadVertexBufferElement` (making an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
+	/** Unsupported: rlgl's `rlLoadVertexBufferElement` (creating an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlLoadVertexBufferElement(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlLoadVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro(0 : Int));
 
 	/** Unsupported: rlgl's `rlUpdateVertexBuffer` (updating a vertex buffer's data). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlUpdateVertexBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUpdateVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlUpdateVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlUpdateVertexBufferElements` (updating an element buffer's data). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlUpdateVertexBufferElements(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUpdateVertexBufferElements: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlUpdateVertexBufferElements: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlUnloadVertexArray` (unloading a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlUnloadVertexArray(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlUnloadVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlUnloadVertexBuffer` (unloading a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlUnloadVertexBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlUnloadVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlSetVertexAttribute` (setting a vertex attribute's layout). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlSetVertexAttribute(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlSetVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlSetVertexAttributeDivisor` (setting a vertex attribute's divisor). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlSetVertexAttributeDivisor(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetVertexAttributeDivisor: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlSetVertexAttributeDivisor: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlSetVertexAttributeDefault` (setting a vertex attribute's default value). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlSetVertexAttributeDefault(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetVertexAttributeDefault: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlSetVertexAttributeDefault: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDrawVertexArray` (drawing the bound vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDrawVertexArray(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDrawVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDrawVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDrawVertexArrayElements` (drawing the bound vertex array's elements). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDrawVertexArrayElements(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayElements: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayElements: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDrawVertexArrayInstanced` (drawing instances of the bound vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDrawVertexArrayInstanced(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayInstanced: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayInstanced: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlDrawVertexArrayElementsInstanced` (drawing instances of the bound vertex array's elements). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
 	public static macro function rlDrawVertexArrayElementsInstanced(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayElementsInstanced: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
+		return helix.platform.macros.Build.unsupported("rlDrawVertexArrayElementsInstanced: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlLoadTexture` (making a texture from data). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlLoadTexture` (creating a texture from data). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlLoadTexture(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlLoadTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlLoadTextureDepth` (making a depth texture or renderbuffer). See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for making a render texture whose depth a shader samples. */
+	/** Unsupported: rlgl's `rlLoadTextureDepth` (creating a depth texture or renderbuffer). See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for creating a render texture whose depth a shader samples. */
 	public static macro function rlLoadTextureDepth(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadTextureDepth: Unsupported: helix-raylib has no GL texture ids; a render texture whose depth a shader samples is made with LoadShadowmapRenderTexture (import helix.raylib.extras.Shadowmaps.*;), its depth bound with SetShaderValueTexture.",
+		return helix.platform.macros.Build.unsupported("rlLoadTextureDepth: Unsupported: helix-raylib doesn't have GL texture ids; a render texture whose depth a shader samples is created with LoadShadowmapRenderTexture (import helix.raylib.extras.Shadowmaps.*;), its depth bound with SetShaderValueTexture.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlLoadTextureCubemap` (making a cubemap from data). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlLoadTextureCubemap` (creating a cubemap from data). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlLoadTextureCubemap(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlLoadTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlUpdateTexture` (updating a texture's pixels). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlUpdateTexture` (updating a texture's pixels). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlUpdateTexture(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUpdateTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlUpdateTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGetGlTextureFormats` (getting a format's OpenGL formats). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlGetGlTextureFormats` (retrieving a format's OpenGL formats). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlGetGlTextureFormats(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlGetGlTextureFormats: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlGetGlTextureFormats: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlUnloadTexture` (unloading a texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlUnloadTexture` (unloading a texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlUnloadTexture(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlUnloadTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGenTextureMipmaps` (making a texture's mipmaps). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlGenTextureMipmaps` (creating a texture's mipmaps). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlGenTextureMipmaps(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlGenTextureMipmaps: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlGenTextureMipmaps: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlReadTexturePixels` (reading a texture's pixels). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlReadTexturePixels` (reading a texture's pixels). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlReadTexturePixels(args:Array<Expr>):ExprOf<Dynamic>
-		return helix.platform.macros.Build.unsupported("rlReadTexturePixels: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlReadTexturePixels: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro(null : Dynamic));
 
-	/** Unsupported: rlgl's `rlReadScreenPixels` (reading the screen's pixels). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlReadScreenPixels` (reading the screen's pixels). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlReadScreenPixels(args:Array<Expr>):ExprOf<haxe.io.Bytes>
-		return helix.platform.macros.Build.unsupported("rlReadScreenPixels: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlReadScreenPixels: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro(null : haxe.io.Bytes));
 
-	/** Unsupported: rlgl's `rlLoadFramebuffer` (making an empty framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlLoadFramebuffer` (creating an empty framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlLoadFramebuffer(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlLoadFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlFramebufferAttach` (attaching a texture or renderbuffer to a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlFramebufferAttach` (attaching a texture or renderbuffer to a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlFramebufferAttach(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlFramebufferAttach: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlFramebufferAttach: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlFramebufferComplete` (checking whether a framebuffer is complete). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlFramebufferComplete` (checking whether a framebuffer is complete). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlFramebufferComplete(args:Array<Expr>):ExprOf<Bool>
-		return helix.platform.macros.Build.unsupported("rlFramebufferComplete: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlFramebufferComplete: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro(false : Bool));
 
-	/** Unsupported: rlgl's `rlUnloadFramebuffer` (unloading a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
+	/** Unsupported: rlgl's `rlUnloadFramebuffer` (unloading a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
 	public static macro function rlUnloadFramebuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
+		return helix.platform.macros.Build.unsupported("rlUnloadFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlLoadShaderCode` (making a shader from source). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlLoadShaderCode` (creating a shader from source). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlLoadShaderCode(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadShaderCode: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlLoadShaderCode: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlCompileShader` (compiling one stage of a shader). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlCompileShader` (compiling one stage of a shader). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlCompileShader(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlCompileShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlCompileShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlLoadShaderProgram` (linking a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlLoadShaderProgram` (linking a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlLoadShaderProgram(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadShaderProgram: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlLoadShaderProgram: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlUnloadShaderProgram` (unloading a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlUnloadShaderProgram` (unloading a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlUnloadShaderProgram(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadShaderProgram: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlUnloadShaderProgram: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGetLocationUniform` (finding a uniform's location). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlGetLocationUniform` (locating a uniform's location). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlGetLocationUniform(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetLocationUniform: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlGetLocationUniform: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlGetLocationAttrib` (finding an attribute's location). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlGetLocationAttrib` (locating an attribute's location). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlGetLocationAttrib(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetLocationAttrib: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlGetLocationAttrib: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlSetUniform(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetUniform: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlSetUniform: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlSetUniformMatrix` (setting a matrix uniform). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlSetUniformMatrix` (setting a matrix uniform). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlSetUniformMatrix(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetUniformMatrix: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlSetUniformMatrix: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlSetUniformMatrices` (setting an array of matrix uniforms). See `LoadShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlSetUniformMatrices` (setting an array of matrix uniforms). See `LoadShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlSetUniformMatrices(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetUniformMatrices: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlSetUniformMatrices: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlSetUniformSampler` (setting a sampler uniform). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlSetUniformSampler` (setting a sampler uniform). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlSetUniformSampler(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetUniformSampler: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlSetUniformSampler: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlSetShader` (choosing the shader rlgl draws with). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one. */
+	/** Unsupported: rlgl's `rlSetShader` (choosing the shader rlgl draws with). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one. */
 	public static macro function rlSetShader(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlSetShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
+		return helix.platform.macros.Build.unsupported("rlSetShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlLoadComputeShaderProgram` (making a compute shader program). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlLoadComputeShaderProgram` (creating a compute shader program). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlLoadComputeShaderProgram(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadComputeShaderProgram: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlLoadComputeShaderProgram: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlComputeShaderDispatch` (running a compute shader). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlComputeShaderDispatch` (running a compute shader). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlComputeShaderDispatch(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlComputeShaderDispatch: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlComputeShaderDispatch: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlLoadShaderBuffer` (making a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlLoadShaderBuffer` (creating a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlLoadShaderBuffer(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlLoadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlLoadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlUnloadShaderBuffer` (unloading a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlUnloadShaderBuffer` (unloading a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlUnloadShaderBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUnloadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlUnloadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlUpdateShaderBuffer` (updating a shader storage buffer's data). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlUpdateShaderBuffer` (updating a shader storage buffer's data). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlUpdateShaderBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlUpdateShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlUpdateShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlBindShaderBuffer` (binding a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlBindShaderBuffer` (binding a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlBindShaderBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlBindShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlBindShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlReadShaderBuffer` (reading a shader storage buffer's data). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlReadShaderBuffer` (reading a shader storage buffer's data). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlReadShaderBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlReadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlReadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlCopyShaderBuffer` (copying between shader storage buffers). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlCopyShaderBuffer` (copying between shader storage buffers). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlCopyShaderBuffer(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlCopyShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlCopyShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro {});
 
-	/** Unsupported: rlgl's `rlGetShaderBufferSize` (getting a shader storage buffer's size). No target has compute shaders or shader storage buffers, as WebGL2 has none. */
+	/** Unsupported: rlgl's `rlGetShaderBufferSize` (retrieving a shader storage buffer's size). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them. */
 	public static macro function rlGetShaderBufferSize(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("rlGetShaderBufferSize: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.",
+		return helix.platform.macros.Build.unsupported("rlGetShaderBufferSize: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.",
 			macro(0 : Int));
 
-	/** Unsupported: rlgl's `rlBindImageTexture` (binding an image texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
+	/** Unsupported: rlgl's `rlBindImageTexture` (binding an image texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
 	public static macro function rlBindImageTexture(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlBindImageTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
+		return helix.platform.macros.Build.unsupported("rlBindImageTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlLoadDrawCube` (drawing a cube). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlLoadDrawCube(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlLoadDrawCube: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlLoadDrawCube: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
 	/** Unsupported: rlgl's `rlLoadDrawQuad` (drawing a quad). See `InitWindow` for setting up what helix-raylib draws with. */
 	public static macro function rlLoadDrawQuad(args:Array<Expr>):ExprOf<Void>
-		return helix.platform.macros.Build.unsupported("rlLoadDrawQuad: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
+		return helix.platform.macros.Build.unsupported("rlLoadDrawQuad: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.",
 			macro {});
 
 	// ---- generated by tools/gen_raylib.py: end ----

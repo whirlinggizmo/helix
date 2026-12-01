@@ -74,8 +74,8 @@ void collectable(int32_t handle) {
 		found->second.collectable = true;
 }
 
-// Frees each shape held by the table alone that has been held by something else since it was made, until none is left, as freeing a
-// compound lets go of its parts.
+// Frees each shape referenced by the table alone that has been referenced by something else since it was created, until each such
+// shape is freed, as freeing a compound releases its parts.
 void sweep() {
 	bool freed = true;
 	while (freed) {
@@ -331,7 +331,7 @@ int32_t hj_world_were_in_contact(int32_t handle, int32_t body1, int32_t body2) {
 	return world != nullptr && world->system.WereBodiesInContact(BodyID(uint32(body1)), BodyID(uint32(body2))) ? 1 : 0;
 }
 
-// Shapes made directly.
+// Shapes created directly.
 
 int32_t hj_shape_box(float half_x, float half_y, float half_z, float convex_radius) {
 	hj_init();
@@ -379,7 +379,7 @@ int32_t hj_shape_empty(float x, float y, float z) {
 	return add_shape(new EmptyShape(Vec3(x, y, z)));
 }
 
-// Shapes made from settings.
+// Shapes created from settings.
 
 int32_t hj_shape_tapered_capsule(float half_height, float top_radius, float bottom_radius, float density, int32_t user_data) {
 	hj_init();

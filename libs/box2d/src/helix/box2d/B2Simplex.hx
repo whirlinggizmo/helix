@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A simplex from the GJK distance algorithm, for debugging. Box2D fills it when `b2ComputeShapeDistance` is provided an array of them. */
+/** A simplex from the GJK distance algorithm, for debugging. Box2D populates it when `b2ComputeShapeDistance` is provided an array of them. */
 class B2Simplex {
 	/** The first vertex. */
 	public var v1:B2SimplexVertex;

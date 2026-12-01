@@ -24,12 +24,12 @@ import helix.services.time.Time;
 
 using StringTools;
 
-/** Holds what `Raylib`'s functions share: the platform's adapters and the services over them, each made when first needed, the files in
-	memory, and the frame.
+/** Contains what `Raylib`'s functions share: the platform's adapters and the services over them, each created when first required, the
+	files in memory, and the frame.
 
-	raylib answers a load at once. A page can't wait for a file, so on every target helix-raylib loads through the `...Async` functions,
-	which bring files into memory here. What `SaveFileText` and `SaveFileData` write are files in the data directory, read before the
-	application's own. */
+	raylib returns a load's result at once. A page can't wait for a file, so on every target helix-raylib loads through the `...Async`
+	functions, which load files into memory here. What `SaveFileText` and `SaveFileData` write are files in the data directory, read
+	before the application's own. */
 @:noCompletion
 class Runtime {
 	public static var system:ISystem;
@@ -47,49 +47,50 @@ class Runtime {
 	public static var audioDecoder:Null<IAudioDecoder> = null;
 	public static var audio:Null<helix.services.audio.Audio> = null;
 
-	/** The application's files, as the preload found them, for what loads from them later (`Audio`, and the `...Async` loads). */
+	/** The application's files, as the preload located them, for what loads from them later (`Audio`, and the `...Async` loads). */
 	public static var assets:Null<Assets> = null;
 
-	/** The data directory, where `SaveFileText` and `SaveFileData` write, read first; made with the assets. */
+	/** The data directory, where `SaveFileText` and `SaveFileData` write, read first; created with the assets. */
 	public static var data:Null<IFileSystem> = null;
 
-	/** The assets over the data directory alone, for the saved files' own reads (`LoadSavedFileDataAsync`); made with the assets. */
+	/** The assets over the data directory alone, for the saved files' own reads (`LoadSavedFileDataAsync`); created with the assets. */
 	public static var saved:Null<Assets> = null;
 
 	/** The files `LoadMusicStreamFromMemory` plays and the files dropped, read after the data directory and before the application's own,
-		made with the assets. */
+		created with the assets. */
 	public static var memory:Null<MemoryFiles> = null;
 
 	/** Natively, the asset hosts that are directories, each read-only, in the hosts' order, listed as the hosts are set; empty in a page, whose
 		files are on its servers. */
 	public static final shipped:Array<IFileSystem> = [];
 
-	/** The paths of the files last dropped, once each was read; empty when none were or after `UnloadDroppedFiles`. */
+	/** The paths of the files last dropped, once each was read; empty when there weren't any or after `UnloadDroppedFiles`. */
 	public static var dropped:Array<String> = [];
 
-	/** The paths of the files last dropped whose bytes `memory` holds: still read after `UnloadDroppedFiles`, as a dropped file stays on
-		raylib's disk, until the next drop's files replace them. */
+	/** The paths of the files last dropped whose bytes `memory` stores: still read after `UnloadDroppedFiles`, as a dropped file stays
+		on raylib's disk, until the next drop's files replace them. */
 	public static var held:Array<String> = [];
 
-	/** The models, reading glTF files with what they name, made when first needed (`modelling`). */
+	/** The models, reading glTF files with what they name, created when first required (`modelling`). */
 	public static var models:Null<helix.services.models.Models> = null;
 
-	/** The images, decoding the application's image files and a model's, made when first needed (`modelling`). */
+	/** The images, decoding the application's image files and a model's, created when first required (`modelling`). */
 	public static var decoding:Null<helix.services.images.Images> = null;
 
 	/** What reads a drop's files into memory: set by `DroppedFiles` when the application names a function that reads a drop
-		(`IsFileDropped`, `LoadDroppedFiles`, a dropped directory listed), so an application that never reads one never links what reads it.
-		While it is null a drop is ignored. It has no initial value, so the application's start never resets what `DroppedFiles` set. */
+		(`IsFileDropped`, `LoadDroppedFiles`, a dropped directory listed), so an application that never reads one never links what reads
+		it. While it is null a drop is ignored. It doesn't have an initial value, so the application's start never resets what
+		`DroppedFiles` set. */
 	public static var dropping:Null<Int->Void>;
 
 	public static final polled:Array<IPollable> = [];
 
-	/** What runs as the window closes, before it does: natively waiting for the files being written, and in a page disposing the input
-		adapters made. */
+	/** What executes as the window closes, before it does: natively waiting for the files being written, and in a page disposing the
+		input adapters created. */
 	public static final closing:Array<Void->Void> = [];
 
-	/** The files in memory, by path, as the loads brought them in: an image file decoded for the GPU (`pictures`, until its texture is
-		made, then let go of), its pixels once an application asked for them (`images`, kept), and every file's bytes (`files`). */
+	/** The files in memory, by path, as the loads retrieved them: an image file decoded for the GPU (`pictures`, until its texture is
+		created, then released), its pixels once an application requested them (`images`, retained), and every file's bytes (`files`). */
 	public static final pictures = new Map<String, helix.platform.IDecodedImage>();
 
 	public static final images = new Map<String, helix.services.images.Image>();
@@ -97,15 +98,15 @@ class Runtime {
 	public static final files = new Map<String, Bytes>();
 
 	/** The frame: whether the window should close, whether it is out of sight (minimized, or its tab in the background), frames
-		left of the `quit_after_frame` option. */
+		remaining of the `quit_after_frame` option. */
 	public static var shouldClose = false;
 
 	public static var hidden = false;
 
-	/** The screen: the window's resizes and its fullscreen, made with the window. */
+	/** The screen: the window's resizes and its fullscreen, created with the window. */
 	public static var screen:Null<helix.services.screen.Screen> = null;
 
-	/** Whether the screen's fullscreen was asked for as a borderless window (`ToggleBorderlessWindowed`), which raylib tells apart
+	/** Whether the screen's fullscreen was requested as a borderless window (`ToggleBorderlessWindowed`), which raylib distinguishes
 		from fullscreen: true only while the screen is fullscreen. */
 	public static var borderless(get, set):Bool;
 
@@ -125,10 +126,11 @@ class Runtime {
 	static var frameDue = 0.;
 
 	#if js
-	/** Asks for a function to be called at the next frame: the page's `requestAnimationFrame`, or a test's own. */
+	/** Requests a function to be called at the next frame: the page's `requestAnimationFrame`, or a test's own. */
 	static var requestFrame:(Float->Void) -> Void = f -> js.Browser.window.requestAnimationFrame(f);
 
-	/** Counts the calls of `WindowShouldClose` since the last frame began: a loop calling it that ends no frame would hang the page. */
+	/** Counts the calls of `WindowShouldClose` since the last frame began: a loop calling it that doesn't end any frame would hang the
+		page. */
 	public static var unframed = 0;
 	#end
 
@@ -140,13 +142,13 @@ class Runtime {
 
 	static var keyboardService:Null<Keyboard> = null;
 
-	/** What reads the keyboard's keys and characters into `keysPressed` and `charsPressed` each poll: set when `keyboard` makes it, null
-		until then, so an application that never asks for the keyboard never links it from the poll. */
+	/** What reads the keyboard's keys and characters into `keysPressed` and `charsPressed` each poll: set when `keyboard` creates it,
+		null until then, so an application that never requests the keyboard never links it from the poll. */
 	static var keyboardRead:Null<Void->Void> = null;
 
 	static var mouseService:Null<Mouse> = null;
 
-	/** The platform's mouse, made with the mouse: its cursor and lock. */
+	/** The platform's mouse, created with the mouse: its cursor and lock. */
 	public static var mouseAdapter:Null<helix.platform.IMouse> = null;
 
 	/** Whether the mouse is over the window, from its moves and its leaving. */
@@ -158,14 +160,14 @@ class Runtime {
 	/** Whether the window was closed (`close`). */
 	public static var closed = false;
 
-	/** The platform's gamepads, made with the gamepads: their vibration and mappings. */
+	/** The platform's gamepads, created with the gamepads: their vibration and mappings. */
 	public static var gamepadsAdapter:Null<helix.platform.IGamepads> = null;
 
 	static var gesturesService:Null<Gestures> = null;
-	// The devices made so far, polled each frame; through IPollable, so a device never asked for isn't linked.
+	// The devices created so far, polled each frame; through IPollable, so a device never requested isn't linked.
 	static final devices:Array<IPollable> = [];
 
-	/** Makes the system, then calls the application's `main`.
+	/** Creates the system, then calls the application's `main`.
 
 		@param main  The application's `main`. */
 	public static function boot(main:Void->Void):Void {
@@ -184,7 +186,7 @@ class Runtime {
 			statsFrom = Std.parseInt(at[0]);
 			statsTo = Std.parseInt(at[1]);
 			#if js
-			// tools/capture_page.cjs waits on a null result until it holds one.
+			// tools/capture_page.cjs waits on a null result until it contains one.
 			js.Syntax.code("window.helixResult = null");
 			#end
 		}
@@ -199,11 +201,11 @@ class Runtime {
 	/** The asset hosts the application sets (`SetAssetHosts`), null until it does. */
 	public static var programHosts:Null<Array<String>> = null;
 
-	/** Returns the asset hosts in use, in the order they are asked, the first of these that is set: the option `asset_hosts`, the
+	/** Returns the asset hosts in use, in the order they are queried, the first of these that is set: the option `asset_hosts`, the
 		application's (`SetAssetHosts`), the build's (`-D helix-raylib-asset-hosts`), and the default, natively `../web` beside the
 		application's directory, in a page the page's own directory.
 
-		@param out  Optional. The array to fill and return.
+		@param out  Optional. The array to populate and return.
 		@return  The hosts: each a URL, or a directory relative to the application's. */
 	public static function assetHosts(?out:Array<String>):Array<String> {
 		if (out == null)
@@ -231,24 +233,24 @@ class Runtime {
 	public static function isUrlHost(host:String):Bool
 		return host.startsWith("http://") || host.startsWith("https://");
 
-	// Whether `loading` made the assets, over the hosts. False while a test's own sources stand in (`setFiles`), which setting the hosts
-	// leaves as they are.
+	// Whether `loading` created the assets, over the hosts. False while a test's own sources stand in (`setFiles`), which remain
+	// unchanged when the hosts are set.
 	static var hosted = false;
 
-	// The sources asked before the hosts, whatever the hosts become: the data directory, the files handed in and dropped, and the load
+	// The sources queried before the hosts, whatever the hosts become: the data directory, the files passed in and dropped, and the load
 	// callback's.
 	static var fixedSources:Array<helix.services.assets.AssetSource> = [];
 
-	// The HTTP client the URL hosts' files are fetched through, made with the first of them and polled from then on.
+	// The HTTP client the URL hosts' files are fetched through, created with the first of them and polled from then on.
 	static var http:Null<helix.platform.IHttp> = null;
 
 	#if !js
-	// Each directory host's file system, by its directory, made once and polled from then on, so a read in flight as the hosts are set
-	// is answered.
+	// Each directory host's file system, by its directory, created once and polled from then on, so a read in flight as the hosts are
+	// set is completed.
 	static final hostDirectories = new Map<String, IFileSystem>();
 	#end
 
-	// The application's cache of its URL hosts' files, made at its first use and polled from then on, whatever the hosts become.
+	// The application's cache of its URL hosts' files, created at its first use and polled from then on, whatever the hosts become.
 	static var cache:Null<IFileSystem> = null;
 
 	/** Returns the file system of the application's cache, which each URL host's fetched files are stored in. Natively it is the directory
@@ -267,11 +269,11 @@ class Runtime {
 		return cache;
 	}
 
-	/** Makes what loads the application's files, once, over the asset hosts (`assetHosts`): the data directory first, written to, then
-		files dropped on the window and handed in, then each host in order. A URL's files are fetched and stored in the application's cache.
-		Natively a directory's are read in place, and the directories after a URL are its shipped files, known by their manifests. In a
-		page a directory is fetched from the page's server. What decodes images is `imaging`'s, so an application loading only sounds or text
-		never links an image decoder. */
+	/** Creates what loads the application's files, once, over the asset hosts (`assetHosts`): the data directory first, written to, then
+		files dropped on the window and passed in, then each host in order. A URL's files are fetched and stored in the application's
+		cache. Natively a directory's are read in place, and the directories after a URL are its shipped files, recognized by their
+		manifests. In a page a directory is fetched from the page's server. What decodes images is `imaging`'s, so an application loading
+		only sounds or text never links an image decoder. */
 	public static function loading():Void {
 		if (assets != null)
 			return;
@@ -303,8 +305,8 @@ class Runtime {
 		#end
 	}
 
-	// Makes a source for each asset host (`assetHosts`), in order, and lists the directory hosts' file systems in `shipped`. What a source
-	// is read through is polled from then on.
+	// Creates a source for each asset host (`assetHosts`), in order, and lists the directory hosts' file systems in `shipped`. What a
+	// source is read through is polled from then on.
 	static function hostSources():Array<helix.services.assets.AssetSource> {
 		var hosts = assetHosts(),
 			sources:Array<helix.services.assets.AssetSource> = [];
@@ -362,7 +364,7 @@ class Runtime {
 		return http;
 	}
 
-	/** Makes the assets over a data directory and other sources, in place of `loading`'s, as a test provides fakes: the data directory
+	/** Creates the assets over a data directory and other sources, in place of `loading`'s, as a test provides fakes: the data directory
 		first, written to, then the sources in order.
 
 		@param data  The data directory, which the caller polls, as it polls the sources' file systems.
@@ -376,11 +378,11 @@ class Runtime {
 		polled.push(saved);
 	}
 
-	/** Sets the application's asset hosts (`SetAssetHosts`). Every load made from now on asks them, through the same assets, so the
-		sounds, the fonts, the images and the models read them too. A load in flight is answered by the hosts it was made over. The caller
-		releases the files in memory first.
+	/** Sets the application's asset hosts (`SetAssetHosts`). Every load performed from now on queries them, through the same assets, so
+		the sounds, the fonts, the images and the models read them too. A load in flight is completed by the hosts it was started over.
+		The caller releases the files in memory first.
 
-		@param hosts  The hosts, in the order they are asked: each a URL, or a directory relative to the application's. */
+		@param hosts  The hosts, in the order they are queried: each a URL, or a directory relative to the application's. */
 	public static function setAssetHosts(hosts:Array<String>):Void {
 		programHosts = hosts.copy();
 		if (hosted)
@@ -388,7 +390,7 @@ class Runtime {
 	}
 
 	/** Lists the files stored in the application's cache under a directory of each URL host (`ListAssetCacheAsync`), whatever the hosts in
-		use. Answers in a later poll.
+		use. Completes at a later poll.
 
 		@param path  The directory, relative to each host. "" lists the whole cache.
 		@param listed  Receives each file's name, relative to its host, and its host's URL, "" when it isn't recorded.
@@ -399,15 +401,16 @@ class Runtime {
 				{fileName: copy.path, host: copy.url.substr(0, copy.url.length - copy.path.length)}
 		]), failed);
 
-	/** Deletes every file stored in the application's cache (`ClearAssetCacheAsync`), whatever the hosts in use. Answers in a later poll.
+	/** Deletes every file stored in the application's cache (`ClearAssetCacheAsync`), whatever the hosts in use. Completes at a later
+		poll.
 
 		@param cleared  Called once the cache is empty.
 		@param failed  Receives why the cache can't be emptied. */
 	public static function clearAssetCache(cleared:Void->Void, failed:String->Void):Void
 		new helix.services.assets.KeptCopies(cacheFiles()).clearCopies(cleared, failed);
 
-	/** The files ensured in this run (`EnsureAssetAsync`), by their normalized paths: each in memory as its kind needs, a load of it
-		answering at once. */
+	/** The files ensured in this run (`EnsureAssetAsync`), by their normalized paths: each in memory as its kind requires, a load of it
+		completing at once. */
 	public static final ensured = new Map<String, Bool>();
 
 	/** The waves sound files' ensures decoded (`EnsureAssetAsync`), by their files' normalized paths, each load copying its own, until the
@@ -415,30 +418,30 @@ class Runtime {
 	public static final waves = new Map<String, helix.raylib.Wave>();
 
 	/** The models ensures loaded (`EnsureAssetAsync`), by their files' normalized paths: each the ensure's own load of the file, which
-		keeps the file's model (`Models.keep`) for every load to share, until the file is released. */
+		retains the file's model (`Models.keep`) for every load to share, until the file is released. */
 	public static final models3d = new Map<String, helix.raylib.Model>();
 
 	/** The glTF files ensures read (`EnsureAssetAsync`), by their normalized paths, for their animations' loads. */
 	public static final gltfFiles = new Map<String, helix.formats.gltf.GltfFile>();
 
 	/** The TrueType and OpenType fonts ensures opened (`EnsureAssetAsync`), by their files' normalized paths: each the fonts service's
-		opened font, rasterized during a load at the size it asks for, until the file is released. */
+		opened font, rasterized during a load at the size it requests, until the file is released. */
 	public static final openFonts = new Map<String, Int>();
 
-	/** The BMFonts ensures read with their pages (`EnsureAssetAsync`), by their .fnt files' normalized paths, each load making a font of
-		its own from it, until the file is released. */
+	/** The BMFonts ensures read with their pages (`EnsureAssetAsync`), by their .fnt files' normalized paths, each load creating a font
+		of its own from it, until the file is released. */
 	public static final bmFonts = new Map<String, helix.services.fonts.Font2D>();
 
-	/** The compiled shaders ensures read (`EnsureAssetAsync`), by their .shader files' normalized paths: each the value a load makes a
-		shader of, until the file is released. */
+	/** The compiled shaders ensures read (`EnsureAssetAsync`), by their .shader files' normalized paths: each the value a load creates a
+		shader from, until the file is released. */
 	public static final compiledShaders = new Map<String, Dynamic>();
 
-	/** The .mtl files ensures read with their textures (`EnsureAssetAsync`), by their normalized paths, each load making materials of its
-		own from it, until the file is released. */
+	/** The .mtl files ensures read with their textures (`EnsureAssetAsync`), by their normalized paths, each load creating materials of
+		its own from it, until the file is released. */
 	public static final materialLibraries = new Map<String, helix.formats.obj.MtlFile>();
 
-	/** Makes what decodes the application's images, once, over the assets (`loading`): the platform's image decoder and the images over it.
-		What reads models is `modelling`'s. */
+	/** Creates what decodes the application's images, once, over the assets (`loading`): the platform's image decoder and the images
+		over it. What reads models is `modelling`'s. */
 	public static function imaging():Void {
 		loading();
 		if (decoding != null)
@@ -453,7 +456,7 @@ class Runtime {
 		polled.push(decoding);
 	}
 
-	/** Makes what reads the application's models, once, over the assets and the images (`modelling`). */
+	/** Creates what reads the application's models, once, over the assets and the images (`modelling`). */
 	public static function modelling():Void {
 		imaging();
 		if (models == null)
@@ -463,8 +466,8 @@ class Runtime {
 	/** The files being written to the data directory (`write`), which closing the window waits for natively. */
 	public static var writing = 0;
 
-	/** Writes a file to the data directory through the assets, and keeps its bytes in `files`, so a load of it after reads them at once.
-		Answers at a later poll.
+	/** Writes a file to the data directory through the assets, and stores its bytes in `files`, so a load of it after reads them at
+		once. Completes at a later poll.
 
 		@param path  The file, as the application named it.
 		@param bytes  Its bytes.
@@ -510,9 +513,9 @@ class Runtime {
 		#end
 	}
 
-	/** Returns the key a file is kept in memory by: a path relative to an asset host's root, a leading `GetApplicationDirectory()`
-		removed, its `.` and `..` followed, so two spellings of one file share it. An absolute path keeps its leading `/`, and a path
-		climbing above the root keeps a leading `..`.
+	/** Returns the key a file is stored in memory by: a path relative to an asset host's root, a leading `GetApplicationDirectory()`
+		removed, its `.` and `..` followed, so two spellings of one file share it. An absolute path retains its leading `/`, and a path
+		climbing above the root retains a leading `..`.
 
 		@param path  The file, as the application named it.
 		@return  Its key. */
@@ -539,12 +542,12 @@ class Runtime {
 		return (absolute ? "/" : "") + parts.join("/");
 	}
 
-	/** Brings a file into memory as bytes, in `files`, under its key (`keyOf`). Answers at a later poll, never during the call. It decodes
-		nothing, so an application loading text or data never links an image decoder; `fetchImage` is for an image file.
+	/** Loads a file into memory as bytes, in `files`, under its key (`keyOf`). Completes at a later poll, never during the call. It
+		doesn't decode anything, so an application loading text or data never links an image decoder; `fetchImage` is for an image file.
 
-		@param path  The file, as the application named it, which the assets are handed and the log names.
-		@param done  Receives whether it was brought in, and why not when it wasn't.
-		@param asking  Whether the call asks about the file (`FileExists`) rather than loads it. A file that isn't there is then logged as
+		@param path  The file, as the application named it, which the assets are passed and the log names.
+		@param done  Receives whether it was loaded, and why not when it wasn't.
+		@param asking  Whether the call queries the file (`FileExists`) rather than loads it. A file that isn't there is then logged as
 			information, where a load's caller warns. */
 	public static function fetch(path:String, done:Null<String>->Void, asking = false):Void {
 		loading();
@@ -553,14 +556,14 @@ class Runtime {
 			later(() -> done(null));
 			return;
 		}
-		// Named before it's asked for, so a file that isn't there (a page's 404, which the browser reports without naming the application's
-		// call) can be told from the log.
+		// Named before it's requested, so a file that isn't there (a page's 404, which the browser reports without naming the
+		// application's call) can be identified from the log.
 		if (asking)
 			log(2, 'FILEIO: [$path] Checking whether the file exists');
 		else
 			log(3, 'FILEIO: [$path] Loading');
 		assets.read(path, bytes -> {
-			// The file's bytes are kept too, for LoadFileDataAsync; an image's are small beside its pixels.
+			// The file's bytes are stored too, for LoadFileDataAsync; an image's are small beside its pixels.
 			files.set(key, bytes);
 			done(null);
 		}, error -> {
@@ -573,11 +576,11 @@ class Runtime {
 		});
 	}
 
-	/** Brings an image file into memory: its bytes in `files` and, for a PNG, JPEG, BMP or TGA file, its pixels decoded for the GPU in
-		`pictures`, under its key (`keyOf`). Any other file is brought in as `fetch` does. Answers at a later poll, never during the call.
+	/** Loads an image file into memory: its bytes in `files` and, for a PNG, JPEG, BMP or TGA file, its pixels decoded for the GPU in
+		`pictures`, under its key (`keyOf`). Any other file is loaded as `fetch` does. Completes at a later poll, never during the call.
 
 		@param path  The file, as the application named it.
-		@param done  Receives whether it was brought in, and why not when it wasn't. */
+		@param done  Receives whether it was loaded, and why not when it wasn't. */
 	public static function fetchImage(path:String, done:Null<String>->Void):Void {
 		var lower = path.toLowerCase();
 		if (!(lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".bmp") || lower.endsWith(".tga"))) {
@@ -638,7 +641,7 @@ class Runtime {
 
 	static var waiting:Array<Void->Void> = [];
 
-	/** Returns a file's bytes, as the application's load callback returns them or an async load brought them in.
+	/** Returns a file's bytes, as the application's load callback returns them or an async load retrieved them.
 
 		@param path  The file.
 		@return  Its bytes, or null when it isn't in memory. */
@@ -658,7 +661,7 @@ class Runtime {
 	public static function image(key:String):Null<helix.services.images.Image> {
 		var image = images.get(key);
 		if (image == null) {
-			// Its pixels from the picture, read once and kept, as a load of the file brought it in for the GPU.
+			// Its pixels from the picture, read once and retained, as a load of the file retrieved it for the GPU.
 			var picture = pictures.get(key);
 			if (picture != null)
 				images.set(key, image = new helix.services.images.Image(key, picture.width, picture.height, picture.pixels()));
@@ -666,15 +669,15 @@ class Runtime {
 		return image;
 	}
 
-	/** Returns a file's image decoded for the GPU, while it is in memory: from its load until its texture is made (`Textures.handle`), or
-		until it is let go of (`forgetPicture`).
+	/** Returns a file's image decoded for the GPU, while it is in memory: from its load until its texture is created
+		(`Textures.handle`), or until it is released (`forgetPicture`).
 
 		@param path  The file.
 		@return  The image, or null. */
 	public static function picture(path:String):Null<helix.platform.IDecodedImage>
 		return pictures.get(path);
 
-	/** Lets go of a file's image decoded for the GPU, freeing it: its texture is made, or it isn't wanted. A load of the file again
+	/** Releases a file's image decoded for the GPU, freeing it: its texture is created, or it isn't required. A load of the file again
 		decodes its bytes again.
 
 		@param path  The file. */
@@ -697,7 +700,8 @@ class Runtime {
 		var samples = flags & helix.raylib.Raylib.FLAG_MSAA_4X_HINT != 0 ? 4 : 1;
 		var transparent = flags & helix.raylib.Raylib.FLAG_WINDOW_TRANSPARENT != 0;
 		#if js
-		// The page draws at the canvas's logical size, as raylib's web build does, unless FLAG_WINDOW_HIGHDPI asks for the device's ratio.
+		// The page draws at the canvas's logical size, as raylib's web build does, unless FLAG_WINDOW_HIGHDPI requests the device's
+		// ratio.
 		window = new helix.platform.adapters.window.dom.DomWindowAdapter({
 			canvasId: "canvas",
 			highDpi: flags & helix.raylib.Raylib.FLAG_WINDOW_HIGHDPI != 0
@@ -731,7 +735,7 @@ class Runtime {
 		eventsAdapter = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();
 		events = early = new EarlyEvents(eventsAdapter, graphicsLost, graphicsRestored);
 		window.requestSize(width, height);
-		// The exit key closes a native window, as raylib's does; a page has none.
+		// The exit key closes a native window, as raylib's does; a page doesn't have one.
 		keyboard();
 		#end
 		window.title = title;
@@ -746,13 +750,13 @@ class Runtime {
 		screen = new helix.services.screen.Screen(window, events);
 		devices.push(screen);
 		time = new Time(system);
-		// raylib's frame time isn't capped: a frame that lasted a second says so.
+		// raylib's frame time isn't capped: a frame that lasted a second reports so.
 		time.maxDelta = Math.POSITIVE_INFINITY;
 		pollEvents();
 		time.poll();
 	}
 
-	/** Gets the keyboard, made when first asked for. */
+	/** Returns the keyboard, created when first requested. */
 	public static function keyboard():Keyboard {
 		if (keyboardService == null) {
 			#if js
@@ -775,13 +779,13 @@ class Runtime {
 		return keyboardService;
 	}
 
-	/** Turns typed text on, so the characters typed arrive in `charsPressed`; raylib reads them always, helix-raylib once asked for, as a
-		phone shows its keyboard while text is on. */
+	/** Enables typed text, so the characters typed arrive in `charsPressed`; raylib reads them always, helix-raylib once requested, as a
+		phone displays its keyboard while text is on. */
 	public static function typing():Void {
 		keyboard().textInput = true;
 	}
 
-	/** Gets the mouse, made when first asked for, with the touch, as raylib treats the first finger as the mouse. */
+	/** Returns the mouse, created when first requested, with the touch, as raylib treats the first finger as the mouse. */
 	public static function mouse():Mouse {
 		if (mouseService == null) {
 			#if js
@@ -793,14 +797,14 @@ class Runtime {
 			mouseService = new Mouse(events, mouseAdapter);
 			devices.push(mouseService);
 			touch();
-			// raylib's gestures read the mouse and the fingers from the start, so they are made with them.
+			// raylib's gestures read the mouse and the fingers from the start, so they are created with them.
 			gesturesService = new Gestures(events, window, system);
 			devices.push(gesturesService);
 		}
 		return mouseService;
 	}
 
-	/** Gets the touch, made when first asked for. */
+	/** Returns the touch, created when first requested. */
 	public static function touch():Touch {
 		if (touchService == null) {
 			#if js
@@ -815,13 +819,13 @@ class Runtime {
 		return touchService;
 	}
 
-	/** Gets the gestures, made with the mouse and touch whose events they read. */
+	/** Returns the gestures, created with the mouse and touch whose events they read. */
 	public static function gestures():Gestures {
 		mouse();
 		return gesturesService;
 	}
 
-	/** Gets the fonts service, made when first asked for, over the platform's font rasterizer, the assets and the images. */
+	/** Returns the fonts service, created when first requested, over the platform's font rasterizer, the assets and the images. */
 	public static function fonts():helix.services.fonts.Fonts {
 		imaging();
 		if (fontsService == null) {
@@ -841,7 +845,8 @@ class Runtime {
 	static var fontsService:Null<helix.services.fonts.Fonts> = null;
 	static var fontRasterizer:Null<helix.platform.IFontRasterizer> = null;
 
-	/** Gets the screenshots, made over the graphics when first asked for: the frame reads them back as each frame ends (`Frame.ended`). */
+	/** Returns the screenshots, created over the graphics when first requested: the frame reads them back as each frame ends
+		(`Frame.ended`). */
 	public static function screenshots():helix.services.screenshots.Screenshots {
 		if (screenshotsService == null) {
 			var made = new helix.services.screenshots.Screenshots(graphics);
@@ -853,12 +858,12 @@ class Runtime {
 
 	static var screenshotsService:Null<helix.services.screenshots.Screenshots> = null;
 
-	/** The screenshots `TakeScreenshot` asked for that are neither written nor refused yet: `EndDrawing` returns once there are none,
+	/** The screenshots `TakeScreenshot` requested that aren't written or refused yet: `EndDrawing` returns once there aren't any,
 		and `close` refuses those left. */
 	public static final screenshotsAsked:Array<{fileName:String}> = [];
 
 	#if js
-	/** Gets what hands a page's screenshots out as downloads, made when first asked for. */
+	/** Returns what delivers a page's screenshots as downloads, created when first requested. */
 	public static function exporter():helix.platform.IExport {
 		if (exportAdapter == null)
 			exportAdapter = new helix.platform.adapters.export.download.DownloadExportAdapter();
@@ -868,7 +873,7 @@ class Runtime {
 	static var exportAdapter:Null<helix.platform.IExport> = null;
 	#end
 
-	/** Gets the system's clipboard, made when first asked for. */
+	/** Returns the system's clipboard, created when first requested. */
 	public static function clipboard():helix.platform.IClipboard {
 		if (clipboardAdapter == null) {
 			#if js
@@ -882,7 +887,7 @@ class Runtime {
 
 	static var clipboardAdapter:Null<helix.platform.IClipboard> = null;
 
-	/** Gets the gamepads, made when first asked for, without a dead zone, as raylib's axes have none. */
+	/** Returns the gamepads, created when first requested, without a dead zone, as raylib's axes don't have one. */
 	public static function gamepads():Gamepads {
 		if (gamepadsService == null) {
 			#if js
@@ -898,11 +903,11 @@ class Runtime {
 		return gamepadsService;
 	}
 
-	/** Makes the gamepads read through a gamepad standing in front of the platform's, as a virtual gamepad does (`EnableVirtualGamepad`). The
-		gamepads are made again over it, and it's polled after the touch and before the gamepads.
+	/** Sets the gamepads to read through a gamepad standing in front of the platform's, as a virtual gamepad does
+		(`EnableVirtualGamepad`). The gamepads are created again over it, and it's polled after the touch and before the gamepads.
 
 		@param gamepad  The gamepad the gamepads read.
-		@param poller  What brings the gamepad up to date each frame. */
+		@param poller  What updates the gamepad each frame. */
 	public static function standInFront(gamepad:helix.platform.IGamepads, poller:IPollable):Void {
 		touch();
 		devices.remove(gamepads());
@@ -912,8 +917,8 @@ class Runtime {
 		devices.push(gamepadsService);
 	}
 
-	/** Gets the tilt, made when first asked for. Only the tilt's functions ask, so an application that never calls one links no tilt
-		adapter. */
+	/** Returns the tilt, created when first requested. Only the tilt's functions request it, so an application that never calls one
+		doesn't link any tilt adapter. */
 	public static function tilt():helix.services.input.Tilt {
 		if (tiltService == null) {
 			#if js
@@ -929,12 +934,12 @@ class Runtime {
 		return tiltService;
 	}
 
-	/** Gets the tilt once a tilt function has made it (`tilt`), or null before. A virtual gamepad's tilt stick reads it. */
+	/** Gets the tilt once a tilt function has created it (`tilt`), or null before. A virtual gamepad's tilt stick reads it. */
 	public static var tiltService(default, null):Null<helix.services.input.Tilt>;
 
-	/** Adds what runs as each frame ends, before the frame is drawn (`ending`), after what runs there already.
+	/** Adds what executes as each frame ends, before the frame is drawn (`ending`), after what executes there already.
 
-		@param f  What runs. */
+		@param f  What executes. */
 	public static function endingFrame(f:Void->Void):Void {
 		var before = ending;
 		ending = before == null ? f : () -> {
@@ -943,15 +948,15 @@ class Runtime {
 		};
 	}
 
-	/** Draws the frame, shows it, waits out the rest of the frame natively, as raylib does, and reads the next frame's input. With
-		`-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, it only draws the frame: `SwapScreenBuffer` shows it
-		and `PollInputEvents` reads the input. The input recorded for automation is recorded first, as raylib's is. In a page the wait
-		is the application's own, between `showFrame` and `countFrame` (`frameWait`). */
+	/** Draws the frame, presents it, waits out the rest of the frame natively, as raylib does, and reads the next frame's input. With
+		`-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, it only draws the frame: `SwapScreenBuffer`
+		presents it and `PollInputEvents` reads the input. The input recorded for automation is recorded first, as raylib's is. In a page
+		the wait is the application's own, between `showFrame` and `countFrame` (`frameWait`). */
 	@:helix.raylib.waits
 	public static function endFrame():Void {
 		showFrame();
 		#if !js
-		// The screenshots TakeScreenshot asked for are written, or refused, before EndDrawing returns.
+		// The screenshots TakeScreenshot requested are written, or refused, before EndDrawing returns.
 		while (screenshotsAsked.length > 0) {
 			pollAnswers();
 			if (screenshotsAsked.length > 0)
@@ -964,7 +969,7 @@ class Runtime {
 		countFrame();
 	}
 
-	/** Draws the frame and shows it, the first part of `endFrame`. */
+	/** Draws the frame and presents it, the first part of `endFrame`. */
 	public static function showFrame():Void {
 		if (ending != null)
 			ending();
@@ -975,7 +980,7 @@ class Runtime {
 		#end
 	}
 
-	/** Counts the frame shown and reads the next frame's input, the last part of `endFrame`. */
+	/** Counts the frame presented and reads the next frame's input, the last part of `endFrame`. */
 	public static function countFrame():Void {
 		frames++;
 		if (framesLeft > 0 && --framesLeft == 0)
@@ -989,7 +994,7 @@ class Runtime {
 	}
 
 	#if js
-	/** In a page, the wait `EndDrawing` makes: answers at the browser's next frame, or the first one the time's target
+	/** In a page, the wait `EndDrawing` performs: resolves at the browser's next frame, or the first one the time's target
 		(`SetTargetFPS`) allows.
 
 		@return  A promise of the frame. */
@@ -998,7 +1003,7 @@ class Runtime {
 		return new js.lib.Promise((resolve, _) -> {
 			var frame:Float->Void = null;
 			frame = _ -> {
-				// The screenshots TakeScreenshot asked for are written, or refused, before EndDrawing returns.
+				// The screenshots TakeScreenshot requested are written, or refused, before EndDrawing returns.
 				if (screenshotsAsked.length > 0) {
 					pollAnswers();
 					if (screenshotsAsked.length > 0) {
@@ -1006,14 +1011,15 @@ class Runtime {
 						return;
 					}
 				}
-				// A frame the target rate has no room for is skipped, with a millisecond's slack for the display's jitter.
+				// A frame the target rate doesn't have room for is skipped, with a millisecond's slack for the display's jitter.
 				var now = system.getTime();
 				var frameTarget = time.targetDelta;
 				if (frameTarget > 0 && now < frameDue - .001) {
 					requestFrame(frame);
 					return;
 				}
-				// The next is due a target after this one was: from now when it came early or far behind, so neither adds up.
+				// The next is due a target after this one was: from now when it arrived early or far behind, so the error doesn't
+				// accumulate either way.
 				frameDue = (now < frameDue || now - frameDue > frameTarget ? now : frameDue) + frameTarget;
 				unframed = 0;
 				resolve(null);
@@ -1022,9 +1028,10 @@ class Runtime {
 		});
 	}
 
-	/** In a page, the wait a load makes: asks, and answers when the asked does, polling the services meanwhile.
+	/** In a page, the wait a load performs: submits the request, and resolves when the request completes, polling the services
+		meanwhile.
 
-		@param ask  Asks, receiving what to call with the answer.
+		@param ask  Submits the request, receiving what to call with the answer.
 		@return  A promise of the answer. */
 	@:helix.raylib.waits
 	public static function answered<T>(ask:(T->Void)->Void):js.lib.Promise<T> {
@@ -1046,9 +1053,10 @@ class Runtime {
 		});
 	}
 
-	/** In a page, the wait a call without a value makes (a write): asks, and answers when the asked says it is done.
+	/** In a page, the wait a call without a value performs (a write): submits the request, and resolves when the request reports it is
+		done.
 
-		@param ask  Asks, receiving what to call once it is done.
+		@param ask  Submits the request, receiving what to call once it is done.
 		@return  A promise of its end. */
 	@:helix.raylib.waits
 	public static function finished(ask:(Void->Void)->Void):js.lib.Promise<Dynamic> {
@@ -1056,17 +1064,18 @@ class Runtime {
 	}
 	#else
 
-	/** Natively, the wait a call without a value makes (a write): asks, and returns once the asked says it is done.
+	/** Natively, the wait a call without a value performs (a write): submits the request, and returns once the request reports it is
+		done.
 
-		@param ask  Asks, receiving what to call once it is done. */
+		@param ask  Submits the request, receiving what to call once it is done. */
 	@:helix.raylib.waits
 	public static function finished(ask:(Void->Void)->Void):Void {
 		answered((answer:Dynamic->Void) -> ask(() -> answer(null)));
 	}
 
-	/** Natively, the wait a load makes: asks, and returns the answer, polling the services until it comes.
+	/** Natively, the wait a load performs: submits the request, and returns the answer, polling the services until it arrives.
 
-		@param ask  Asks, receiving what to call with the answer.
+		@param ask  Submits the request, receiving what to call with the answer.
 		@return  The answer. */
 	@:helix.raylib.waits
 	public static function answered<T>(ask:(T->Void)->Void):T {
@@ -1093,7 +1102,7 @@ class Runtime {
 
 	public static var statsTo = 0;
 
-	// Starts and stops the recording at its frames: the stats printed as `frame_stats` and a JSON object, and in a page also left in
+	// Starts and stops the recording at its frames: the stats printed as `frame_stats` and a JSON object, and in a page also stored in
 	// window.helixResult.
 	static function measureFrames():Void {
 		if (statsTo <= 0)
@@ -1123,14 +1132,14 @@ class Runtime {
 	}
 	#end
 
-	/** What runs as each frame ends, before it is drawn (`endingFrame`): automation's recording of the frame's input, a virtual gamepad
-		drawn over the frame; null while nothing does. */
+	/** What executes as each frame ends, before it is drawn (`endingFrame`): automation's recording of the frame's input, a virtual
+		gamepad drawn over the frame; null while there isn't anything to execute. */
 	public static var ending:Null<Void->Void> = null;
 
 	/** The input automation plays into, which the input functions read once automation is used, or null before. */
 	public static var played:Null<PlayedInput> = null;
 
-	/** What brings the input that automation plays into up to date after each poll, or null while automation isn't used. */
+	/** What updates the input that automation plays into after each poll, or null while automation isn't used. */
 	public static var mirroring:Null<Void->Void> = null;
 
 	/** Whether a native poll waits for an event, as `EnableEventWaiting` sets. */
@@ -1140,13 +1149,13 @@ class Runtime {
 	static inline final EVENT_WAIT_SLICE = .05;
 
 	/** Waits, as raylib's `WaitTime` does: natively a sleep for most of the time, then a spin for the last twentieth, as a sleep can
-		overshoot; in a page a spin alone, as emscripten's is, so nothing else runs until it ends.
+		overshoot; in a page a spin alone, as emscripten's is, so other code doesn't execute until it ends.
 
 		@param seconds  How long. */
 	public static function sleep(seconds:Float):Void {
 		if (seconds <= 0)
 			return;
-		// Before InitWindow there is no system yet, and the clock is Haxe's, as raylib's WaitTime waits before a window too.
+		// Before InitWindow there isn't a system yet, and the clock is Haxe's, as raylib's WaitTime waits before a window too.
 		var clock = system == null ? haxe.Timer.stamp : system.getTime;
 		var until = clock() + seconds;
 		#if !js
@@ -1156,7 +1165,7 @@ class Runtime {
 	}
 
 	#if !js
-	// raylib's frame wait: what is left of the frame the time aims for.
+	// raylib's frame wait: what remains of the frame the time aims for.
 	static function wait():Void {
 		sleep(time.getRemaining());
 	}
@@ -1211,7 +1220,7 @@ class Runtime {
 		#end
 	}
 
-	// Polls the platform and the services, then delivers the answers that were ready.
+	// Polls the platform and the services, then delivers the results that were ready.
 	static function pollAnswers():Void {
 		pollAll();
 		if (waiting.length > 0) {
@@ -1234,18 +1243,20 @@ class Runtime {
 			early.peek();
 	}
 
-	/** The GPU's context is gone (`Event.GraphicsLost`): said once. The platform accepts every call and draws nothing until it is back,
-		so nothing else changes. */
+	/** The GPU's context is lost (`Event.GraphicsLost`): reported once. The platform accepts every call and doesn't draw anything until
+		it is back, so everything else remains unchanged. */
 	public static function graphicsLost():Void {
-		log(3, "DISPLAY: GPU context lost: drawing nothing until it is restored");
+		log(3, "DISPLAY: GPU context lost: not drawing until it is restored");
 	}
 
-	/** What runs when the GPU's context is back (`graphicsRestored`), after the frame's own: the textures' and the meshes' (`Textures`,
-		`Models`), each put here when the application first makes one, so an application without them links nothing of theirs. */
+	/** What executes when the GPU's context is back (`graphicsRestored`), after the frame's own: the textures' and the meshes'
+		(`Textures`, `Models`), each placed here when the application first creates one, so an application without them doesn't link any
+		of theirs. */
 	public static final restoring:Array<Void->Void> = [];
 
-	/** The GPU's context is back (`Event.GraphicsRestored`): what the platform remade keeps its handles, and what it dropped (the frame's
-		own, textures, meshes' buffers) is made again now or as it is next drawn (`Frame.graphicsRestored`, then `restoring`). */
+	/** The GPU's context is back (`Event.GraphicsRestored`): what the platform recreated retains its handles, and what it discarded (the
+		frame's own, textures, meshes' buffers) is created again now or as it is next drawn (`Frame.graphicsRestored`, then `restoring`).
+	 */
 	public static function graphicsRestored():Void {
 		log(3, "DISPLAY: GPU context restored: textures and meshes sent again as they are drawn");
 		if (frame != null)
@@ -1254,16 +1265,16 @@ class Runtime {
 			f();
 	}
 
-	/** Frees what was made, and closes the window where the application owns one. In a page, which an application can't close, the canvas
-		is cleared and stays so, and the page's input is the page's again: the input adapters made are disposed (`closing`), removing
-		their listeners and the styles they set. */
+	/** Frees what was created, and closes the window where the application owns one. In a page, which an application can't close, the
+		canvas is cleared and stays so, and the page's input is the page's again: the input adapters created are disposed (`closing`),
+		removing their listeners and the styles they set. */
 	public static function close():Void {
-		// The screenshots TakeScreenshot asked for with no frame ended since.
+		// The screenshots TakeScreenshot requested without a frame ended since.
 		for (asked in screenshotsAsked)
 			log(4, 'TakeScreenshot: ${asked.fileName}: Screenshot could not be saved: Screenshots are generated during EndDrawing()');
 		screenshotsAsked.resize(0);
 		#if js
-		// The canvas cleared, and a frame of nothing shown.
+		// The canvas cleared, and an empty frame presented.
 		if (frame != null) {
 			frame.clear(0);
 			frame.draw(window.framebufferWidth, window.framebufferHeight, true);

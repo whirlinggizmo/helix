@@ -2,8 +2,8 @@ package helix.platform.adapters.shared.dom;
 
 import js.html.ImageBitmap;
 
-/** Holds the browser's decoded images by handle, so an image decoder's `IDecodedImage.bitmapHandle` can name one for a graphics adapter to
-	upload, as the platform's other GPU things are named by handle. The decoder registers an image as it is decoded and forgets it as
+/** Stores the browser's decoded images by handle, so an image decoder's `IDecodedImage.bitmapHandle` can name one for a graphics adapter
+	to upload, as the platform's other GPU things are named by handle. The decoder registers an image as it is decoded and forgets it as
 	it is disposed. */
 @:noCompletion
 class DomImages {
@@ -27,7 +27,7 @@ class DomImages {
 	public static function get(id:Int):Null<ImageBitmap>
 		return images.get(id);
 
-	/** Forgets an image: its handle names nothing after this. The caller closes the image.
+	/** Forgets an image: its handle doesn't name an image after this. The caller closes the image.
 
 		@param id  The handle. */
 	public static function forget(id:Int):Void

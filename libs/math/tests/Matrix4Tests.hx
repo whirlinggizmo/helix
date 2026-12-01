@@ -3,10 +3,10 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Vector3;
 
-/** Checks Matrix4 with the library alone: made as each kind of transform (into a new matrix or one provided), three turns in each
+/** Checks Matrix4 with the library alone: created as each kind of transform (into a new matrix or one provided), three turns in each
 	of the six orders, combined in order (compose, append, prepend), each operation into a new matrix, itself or its other argument
 	alike, inverted (a singular one refused, unchanged) and transposed, added and subtracted, its trace and determinant, points and
-	directions carried through it, a point through a projection, and a transform decomposed, whole and a part at a time. */
+	directions transformed by it, a point through a projection, and a transform decomposed, whole and a part at a time. */
 class Matrix4Tests {
 	static var checks = 0;
 
@@ -51,11 +51,11 @@ class Matrix4Tests {
 
 	static function main():Void {
 		var m = new Matrix4(), p = new Vector3();
-		check(same(m, new Matrix4().makeIdentity()) && m.m0 == 1 && m.m5 == 1 && m.m15 == 1 && m.m1 == 0, "made as the identity");
+		check(same(m, new Matrix4().makeIdentity()) && m.m0 == 1 && m.m5 == 1 && m.m15 == 1 && m.m1 == 0, "created as the identity");
 		check(at(m.transformPoint(1, 2, 3, p), 1, 2, 3)
-			&& m.transformPoint(1, 2, 3, p) == p, "the identity leaves a point, into the one provided");
+			&& m.transformPoint(1, 2, 3, p) == p, "the identity preserves a point, into the one provided");
 		check(at(Matrix4.fromTranslation(1, 2, 3, m).transformPoint(0, 0, 0), 1, 2, 3) && m.m12 == 1 && m.m14 == 3,
-			"a translation moves a point; it sits at 12 to 14");
+			"a translation moves a point; it resides at 12 to 14");
 		check(at(m.transformDirection(1, 0, 0, p), 1, 0, 0), "a direction isn't moved");
 		check(at(Matrix4.fromScale(2, 3, 4, m).transformPoint(1, 1, 1, p), 2, 3, 4), "a scale");
 		check(at(Matrix4.fromRotation(0, 1, 0, Math.PI / 2, m).transformPoint(1, 0, 0, p), 0, 0, -1), "a quarter turn about y moves x to -z");
@@ -65,7 +65,7 @@ class Matrix4Tests {
 		check(same(Matrix4.fromQuaternion(0, 0, 0, 1, m), new Matrix4()), "the identity quaternion");
 		var turns = Quaternion.fromEuler(.4, -1.1, 2.3);
 		check(same(Matrix4.fromEuler(.4, -1.1, 2.3), Matrix4.fromQuaternion(turns.x, turns.y, turns.z, turns.w)), "three turns, as the quaternion's");
-		check(at(Matrix4.fromEuler(Math.PI / 2, 0, Math.PI / 2).transformPoint(0, 1, 0, p), 0, 0, 1), "about x first: y to z, which z leaves");
+		check(at(Matrix4.fromEuler(Math.PI / 2, 0, Math.PI / 2).transformPoint(0, 1, 0, p), 0, 0, 1), "about x first: y to z, which z preserves");
 		check(Matrix4.fromEuler(.4, -1.1, 2.3, ZYX, m) == m
 			&& same(m, Matrix4.fromEuler(.4, -1.1, 2.3)), "three turns into the one provided");
 
@@ -81,7 +81,7 @@ class Matrix4Tests {
 		check(Matrix4.compose(twice, twice, twice) == twice
 			&& at(twice.transformPoint(0, 0, 0, p), 2, 0, 0), "compose with itself on both sides, into itself");
 		var into = new Matrix4();
-		check(Matrix4.fromScale(1, 2, 3, into) == into && into.m5 == 2, "a builder fills the matrix provided and returns it");
+		check(Matrix4.fromScale(1, 2, 3, into) == into && into.m5 == 2, "a builder populates the matrix provided and returns it");
 
 		var inverse = m.invert();
 		check(inverse != null
@@ -92,7 +92,7 @@ class Matrix4Tests {
 			unchanged = Matrix4.fromTranslation(1, 2, 3),
 			previous = new Matrix4().copyFrom(unchanged);
 		check(flat.invert() == null && flat.invert(unchanged) == null && same(flat, kept) && same(unchanged, previous),
-			"a matrix with no inverse refused: null, it and the out left as they were");
+			"a matrix without an inverse refused: null, it and the out unchanged");
 		var t = m.transpose();
 		check(t != m && t.m1 == m.m4 && t.m12 == m.m3 && same(t.transpose(), m), "transposed, and back");
 
@@ -145,14 +145,14 @@ class Matrix4Tests {
 			"a point through a perspective: the near plane at depth -1, the far at 1");
 		var edge = Math.tan(fov / 2) * 10;
 		check(at(m.projectPoint(edge * aspect, edge, -10), 1, 1, m.projectPoint(0, 0, -10).z), "the view's corner at 1, 1");
-		check(at(Matrix4.fromTranslation(1, 2, 3).projectPoint(1, 1, 1), 2, 3, 4), "a matrix that keeps w at 1: the point transformed");
+		check(at(Matrix4.fromTranslation(1, 2, 3).projectPoint(1, 1, 1), 2, 3, 4), "a matrix that maintains w at 1: the point transformed");
 		var translation = new Vector3(),
 			rotation = new helix.math.Quaternion(),
 			scale = new Vector3();
 		placed.decompose(translation, rotation, scale);
 		check(at(translation, 1, 2, 3) && at(scale, 2, 3, 4) && near(rotation.y, Math.sqrt(.5)) && near(rotation.w, Math.sqrt(.5)) && near(rotation.x, 0)
 			&& near(rotation.z, 0),
-			"decompose: the translation, rotation and scale a transform was made of");
+			"decompose: the translation, rotation and scale a transform was composed of");
 		var part = new Vector3(), turn = new helix.math.Quaternion();
 		check(placed.getTranslation(part) == part
 			&& at(part, translation.x, translation.y, translation.z)
@@ -168,7 +168,7 @@ class Matrix4Tests {
 		check(placed.getScale(part) == part && at(part, scale.x, scale.y, scale.z) && at(placed.getScale(), 2, 3, 4),
 			"getScale: decompose's scale, into the one provided or a new one");
 		Matrix4.fromScale(-2, 3, 4).decompose(translation, rotation, scale);
-		check(at(scale, -2, 3, 4) && near(Math.abs(rotation.w), 1), "a mirror: an x scale less than 0, the rotation none");
+		check(at(scale, -2, 3, 4) && near(Math.abs(rotation.w), 1), "a mirror: an x scale less than 0, the rotation the identity");
 		check(at(Matrix4.fromScale(-2, 3, 4).getScale(), -2, 3, 4) && near(Math.abs(Matrix4.fromScale(-2, 3, 4).getRotation().w), 1),
 			"a mirror's parts: the same");
 		var sheared = new Matrix4();
@@ -177,7 +177,7 @@ class Matrix4Tests {
 		check(at(new Matrix4().getScale(), 1, 1, 1)
 			&& at(Matrix4.fromScale(0, 0, 0).getScale(), 0, 0, 0)
 			&& near(Matrix4.fromScale(0, 0, 0).getRotation().w, 1),
-			"the identity's scale 1, a matrix of no size's 0 and its rotation none");
+			"the identity's scale 1, a zero-size matrix's 0 and its rotation the identity");
 
 		// Three turns in each order: each matrix pinned to the product of the three turns' matrices, worked in Python.
 		var orders = [
@@ -268,10 +268,10 @@ class Matrix4Tests {
 			var q = Quaternion.fromEuler(.3, -.7, 1.1, order);
 			check(same(Matrix4.fromEuler(.3, -.7, 1.1, order), Matrix4.fromQuaternion(q.x, q.y, q.z, q.w)), 'and as the quaternion\'s in the order $name');
 		}
-		check(identical(Matrix4.fromEuler(.3, -.7, 1.1), Matrix4.fromEuler(.3, -.7, 1.1, ZYX)), "no order provided: x, then y, then z");
+		check(identical(Matrix4.fromEuler(.3, -.7, 1.1), Matrix4.fromEuler(.3, -.7, 1.1, ZYX)), "an order not provided: x, then y, then z");
 		check(Matrix4.fromEuler(.3, -.7, 1.1, XYZ, m) == m
 			&& identical(m, Matrix4.fromEuler(.3, -.7, 1.1, XYZ)), "an order, into the one provided");
-		check(at(Matrix4.fromEuler(Math.PI / 2, 0, Math.PI / 2, XYZ).transformPoint(0, 1, 0, p), -1, 0, 0), "about z first: y to -x, which x leaves");
+		check(at(Matrix4.fromEuler(Math.PI / 2, 0, Math.PI / 2, XYZ).transformPoint(0, 1, 0, p), -1, 0, 0), "about z first: y to -x, which x preserves");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

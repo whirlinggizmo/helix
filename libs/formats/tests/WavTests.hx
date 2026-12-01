@@ -4,11 +4,11 @@ import helix.formats.wav.WavEncoding;
 import helix.formats.wav.WavFile;
 
 /** Checks WavFile with the library alone: files written byte for byte as raylib 5.5's ExportWave writes them (each file's length and
-	CRC-32, from dr_wav compiled with gcc, on the same made-up samples), for 8, 16 and 32-bit (floating-point) waves of 1 and 2
-	channels; made-up files read as dr_wav reads them (the frames, and the CRC-32 of the samples as 16-bit integers and as 32-bit floats,
-	from dr_wav's drwav_read_pcm_frames_s16 and _f32), for integers of 8 to 64 bits, 32 and 64-bit floating point, A-law and mu-law, of 1
-	to 3 channels, plain and extensible, with chunks to skip before and after the samples, padding, and data sizes of 0, 0xFFFFFFFF and
-	past the file's end; a few samples by value; and what throws. */
+	CRC-32, from dr_wav compiled with gcc, on the same synthetic samples), for 8, 16 and 32-bit (floating-point) waves of 1 and 2
+	channels; synthetic files read as dr_wav reads them (the frames, and the CRC-32 of the samples as 16-bit integers and as 32-bit
+	floats, from dr_wav's drwav_read_pcm_frames_s16 and _f32), for integers of 8 to 64 bits, 32 and 64-bit floating point, A-law and
+	mu-law, of 1 to 3 channels, plain and extensible, with chunks to skip before and after the samples, padding, and data sizes of 0,
+	0xFFFFFFFF and past the file's end; a few samples by value; and what throws. */
 class WavTests {
 	static var checks = 0;
 
@@ -34,8 +34,8 @@ class WavTests {
 		return (((high << 8) | low) << 16) >> 16;
 	}
 
-	// A made-up WAV file, as the C side made it. Flags: 1 extensible; 2 chunks before the data (an odd LIST, a fact, an odd junk); 4
-	// a data size of 0xFFFFFFFF; 8 a data size of 0; 16 a data size past the file's end; 32 a chunk after the data.
+	// A synthetic WAV file, as the C side generated it. Flags: 1 extensible; 2 chunks before the data (an odd LIST, a fact, an odd
+	// junk); 4 a data size of 0xFFFFFFFF; 8 a data size of 0; 16 a data size past the file's end; 32 a chunk after the data.
 	static function make(tag:Int, bits:Int, channels:Int, rate:Int, frames:Int, flags:Int):Bytes {
 		var bytesPerSample = (bits + 7) >> 3;
 		var blockAlign = channels * bytesPerSample;
@@ -113,7 +113,7 @@ class WavTests {
 		return false;
 	}
 
-	// A made-up file reads as dr_wav reads it: its frames, and its samples as 16-bit integers and 32-bit floats, by CRC-32. A data
+	// A synthetic file reads as dr_wav reads it: its frames, and its samples as 16-bit integers and 32-bit floats, by CRC-32. A data
 	// size of 0 is compared with dr_wav reading the file with its size filled in, and one past the end with the frames dr_wav reads.
 	static function same(tag:Int, bits:Int, channels:Int, frames:Int, flags:Int, read:Int, int16:Int, float32:Int):Void {
 		var what = 'format $tag, $bits bits, $channels channels, $frames frames, flags $flags';
@@ -268,7 +268,7 @@ class WavTests {
 		var rifx = good.sub(0, good.length);
 		rifx.set(3, "X".code);
 		check(thrown(() -> WavFile.read(rifx)), "RIFX throws");
-		check(thrown(() -> WavFile.read(good.sub(0, 36))), "no data chunk throws");
+		check(thrown(() -> WavFile.read(good.sub(0, 36))), "a file without a data chunk throws");
 		var adpcm = good.sub(0, good.length);
 		adpcm.setUInt16(20, 2);
 		check(thrown(() -> WavFile.read(adpcm)), "MS ADPCM throws");
@@ -280,7 +280,7 @@ class WavTests {
 		check(thrown(() -> WavFile.read(half)), "16-bit floating point throws");
 		check(thrown(() -> WavFile.write(8000, 1, 12, 1, Bytes.alloc(2))), "writing 12-bit samples throws");
 		check(thrown(() -> WavFile.write(0, 1, 16, 1, Bytes.alloc(2))), "writing a rate of 0 throws");
-		check(thrown(() -> WavFile.write(8000, 2, 16, 2, Bytes.alloc(7))), "writing fewer samples than the frame count needs throws");
+		check(thrown(() -> WavFile.write(8000, 2, 16, 2, Bytes.alloc(7))), "writing fewer samples than the frame count requires throws");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

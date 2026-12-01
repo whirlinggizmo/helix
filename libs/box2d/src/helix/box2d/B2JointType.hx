@@ -23,7 +23,7 @@ enum abstract B2JointType(Int) to Int {
 	/** Rotate around a pivot. */
 	var b2_revoluteJoint = 6;
 
-	/** Bring two bodies together with some flex. */
+	/** Join two bodies together with some flex. */
 	var b2_weldJoint = 7;
 
 	/** Wheel spins with shock absorber. */

@@ -8,7 +8,7 @@ import helix.services.shaders.ShaderSampler;
 import helix.services.shaders.ShaderUniform;
 import helix.services.shaders.ShaderValues;
 
-/** The names helix-render fills in one shader, found once by name, and the draw's own values it writes them on, its base the
+/** The names helix-render populates in one shader, located once by name, and the draw's own values it writes them on, its base the
 	application's values for each draw: a name the shader doesn't declare, or declares in a shared block, is skipped. */
 @:noCompletion
 @:allow(helix.render)
@@ -87,7 +87,7 @@ class RenderFill {
 		boneTexture = shader.reserveSampler("boneTexture");
 	}
 
-	/** Whether the draw's own values hold a name: declared, and not in a shared block. */
+	/** Whether the draw's own values contain a name: declared, and not in a shared block. */
 	static inline function holds(u:ShaderUniform):Bool
 		return u.declared && !u.shared;
 
@@ -142,7 +142,7 @@ class RenderFill {
 		values.writeFloats(clipPlanes, f);
 	}
 
-	/** Writes the view's names a shader declares loose, which no shared block provides. */
+	/** Writes the view's names a shader declares loose, which a shared block doesn't provide. */
 	function view(v:RenderView):Void {
 		var n = viewNames;
 		matrix(n[0], v.view);

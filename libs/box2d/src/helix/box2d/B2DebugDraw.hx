@@ -1,11 +1,11 @@
 package helix.box2d;
 
-/** The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it wants and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so an application may set only some of them. */
+/** The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it requires and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Create one with `b2DefaultDebugDraw`, whose functions don't perform anything, so an application may set only some of them. */
 class B2DebugDraw {
 	/** Draws the outline of a closed polygon. Box2D calls it when drawing weld joints, once for the box of each joint frame. `transform` is the joint frame in the world, `vertices` are in that frame in counter-clockwise order from index 0 up to `vertexCount`, and `color` is the color to draw with. `context` is the debug draw object's `context`. */
 	public var DrawPolygonFcn:(transform:B2WorldTransform, vertices:Array<B2Vec2>, vertexCount:Int, color:B2HexColor, context:Dynamic) -> Void;
 
-	/** Draws a filled polygon. Box2D calls it for each polygon shape when `drawShapes` is true. `transform` is the body's transform in the world, `vertices` are in the body's frame in counter-clockwise order from index 0 up to `vertexCount`, `radius` rounds its corners (0 for none), and `color` is the color to draw with. `context` is the debug draw object's `context`. */
+	/** Draws a filled polygon. Box2D calls it for each polygon shape when `drawShapes` is true. `transform` is the body's transform in the world, `vertices` are in the body's frame in counter-clockwise order from index 0 up to `vertexCount`, `radius` rounds its corners (0 for sharp corners), and `color` is the color to draw with. `context` is the debug draw object's `context`. */
 	public var DrawSolidPolygonFcn:(transform:B2WorldTransform, vertices:Array<B2Vec2>, vertexCount:Int, radius:Float, color:B2HexColor,
 		context:Dynamic) -> Void;
 
@@ -33,7 +33,7 @@ class B2DebugDraw {
 	/** Draws a bounding box. Box2D calls it for each shape's box when `drawBounds` is true, and for each island's box when `drawIslands` is true. `aabb` is the box in the world, and `color` is the color to draw with. `context` is the debug draw object's `context`. */
 	public var DrawBoundsFcn:(aabb:B2AABB, color:B2HexColor, context:Dynamic) -> Void;
 
-	/** The part of the world to draw. Shapes outside it are skipped, and an empty box draws nothing. Defaults to the whole world. */
+	/** The part of the world to draw. Shapes outside it are skipped, and an empty box doesn't draw anything. Defaults to the whole world. */
 	public var drawingBounds:B2AABB;
 
 	/** The scale of the arrows drawn for forces. Defaults to 1. */
@@ -87,10 +87,10 @@ class B2DebugDraw {
 	/** Whether simulation islands are drawn as bounding boxes. Defaults to false. */
 	public var drawIslands:Bool;
 
-	/** Any Haxe value the application keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null. */
+	/** Any Haxe value the application stores with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null. */
 	public var context:Dynamic;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultDebugDraw()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultDebugDraw()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2DebugDraw(this);
 		helix.box2d.internal.Calls.b2DefaultDebugDraw(this);

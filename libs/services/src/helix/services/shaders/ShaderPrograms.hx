@@ -5,18 +5,19 @@ import helix.platform.IGraphics;
 /** Provides shaders built on the GPU: a program for each shader, a pipeline for each state and vertex layout it is drawn with, each
 	built again when the shader is replaced in place.
 
-	`getPipeline` returns a `ShaderPipeline`, the same object for the same shader, state and layout (the state told apart by its
-	values, the layout by its values too, so a layout made again with the same buffers, placements and constants finds the same
-	pipeline), which a renderer holds and draws through by its `handle`. The layout is resolved for each shader
-	by name or slot (`ShaderVertexLayout.computeBuffers`), with what no buffer feeds read as its constant; the state's `flipUniform` is
-	found in each shader (`Shader.findUniformPlace`). Both are done once, and again after a replacement; nothing is made per draw.
+	`getPipeline` returns a `ShaderPipeline`, the same object for the same shader, state and layout (the state distinguished by its
+	values, the layout by its values too, so a layout created again with the same buffers, placements and constants locates the same
+	pipeline), which a renderer stores and draws through by its `handle`. The layout is resolved for each shader by name or slot
+	(`ShaderVertexLayout.computeBuffers`), with an attribute that isn't fed by any buffer read as its constant; the state's `flipUniform`
+	is located in each shader (`Shader.findUniformPlace`). Both are performed once, and again after a replacement; a draw doesn't create
+	anything.
 
-	**Nothing is built inside a pass**, and that is enforced. A frame runs from `prepareFrame`, which the application, or the renderer it
-	draws through, calls before the frame's first pass (before `IGraphics.beginTargetPass`, `beginShadowPass` or `beginFrame`), to
-	`finishFrame`, after its last. `prepareFrame` rebuilds what a replaced shader made stale; until it does, draws use the old pipeline.
-	Between the two, a `getPipeline`, `getProgram` or `prepare` that would build throws, naming the pipeline, while `findPipeline` and a
-	`getPipeline` of one already built never build. First builds happen at setup, or while a level loads, through `prepare` and
-	`prepareVariants`.
+	**A pass doesn't build anything**, and that is enforced. A frame extends from `prepareFrame`, which the application, or the renderer
+	it draws through, calls before the frame's first pass (before `IGraphics.beginTargetPass`, `beginShadowPass` or `beginFrame`), to
+	`finishFrame`, after its last. `prepareFrame` rebuilds what is stale after a shader is replaced; until it does, draws use the old
+	pipeline. Between the two, a `getPipeline`, `getProgram` or `prepare` that would build throws, naming the pipeline, while
+	`findPipeline` and a `getPipeline` of one already built never build. First builds happen at setup, or while a level loads, through
+	`prepare` and `prepareVariants`.
 
 	```haxe
 	var programs = new ShaderPrograms(graphics);
@@ -25,7 +26,7 @@ import helix.platform.IGraphics;
 		{features: skinned, state: ShaderPipelineState.OPAQUE, layout: skinnedMesh},
 		{features: ShaderFeatures.NONE, state: shadowCaster, layout: mesh}
 	]);
-	var pipeline = programs.getPipeline(lit.getShader(skinned), ShaderPipelineState.OPAQUE, skinnedMesh);   // kept by the renderer
+	var pipeline = programs.getPipeline(lit.getShader(skinned), ShaderPipelineState.OPAQUE, skinnedMesh);   // retained by the renderer
 	// each frame:
 	programs.prepareFrame();
 	graphics.beginFrame(width, height, 0xff000000);
@@ -44,7 +45,7 @@ class ShaderPrograms {
 	}
 
 	/** Starts a frame, before its first pass: rebuilds every program and pipeline whose shader was replaced since, then refuses builds
-		until `finishFrame`. A rebuild the GPU refuses keeps the old (`ShaderPipeline.buildError`, `Shader.reloadError`). */
+		until `finishFrame`. A rebuild the GPU refuses retains the old (`ShaderPipeline.buildError`, `Shader.reloadError`). */
 	public function prepareFrame():Void {
 		inFrame = false;
 		if (rebuilding != null)
@@ -110,12 +111,12 @@ class ShaderPrograms {
 		return pipeline;
 	}
 
-	/** Finds a pipeline already built, never building one, as a draw inside a pass may ask.
+	/** Locates a pipeline already built, never building one, as a draw inside a pass may request.
 
 		@param shader  The shader.
 		@param state  The state.
 		@param layout  The vertex layout.
-		@return  The pipeline, or null when none was built for them. */
+		@return  The pipeline, or null when one wasn't built for them. */
 	public function findPipeline(shader:Shader, state:ShaderPipelineState, layout:ShaderVertexLayout):Null<ShaderPipeline> {
 		var byState = pipelines.get(shader);
 		if (byState == null)
@@ -139,7 +140,7 @@ class ShaderPrograms {
 	/** Builds the pipelines some variants are drawn with, each variant with the state and layout it pairs with, outside a frame.
 
 		@param variants  The set.
-		@param pipelines  Each pipeline to build: a variant's features, a state and a layout. A variant may come several times.
+		@param pipelines  Each pipeline to build: a variant's features, a state and a layout. A variant may appear several times.
 		@return  The pipelines, by the same index.
 		@throws String  A call inside a frame, a combination not compiled, or what `getPipeline` throws. */
 	public function prepareVariants(variants:ShaderVariants,
@@ -152,9 +153,9 @@ class ShaderPrograms {
 		];
 	}
 
-	/** Disposes a shader's program and its pipelines, as when it is no longer drawn. Inside a frame it is deferred to `finishFrame`, so
-		draws already made keep working. Its held `ShaderPipeline`s then have `handle` 0, and are built again, the same objects, by the next
-		`getPipeline` or `prepare` for them outside a frame.
+	/** Disposes a shader's program and its pipelines, as when it isn't drawn any longer. Inside a frame it is deferred to `finishFrame`,
+		so draws already performed continue working. Its retained `ShaderPipeline`s then have `handle` 0, and are built again, the same
+		objects, by the next `getPipeline` or `prepare` for them outside a frame.
 
 		@param shader  The shader. */
 	public function disposeShader(shader:Shader):Void {
@@ -186,7 +187,7 @@ class ShaderPrograms {
 	}
 
 	// What prepareFrame rebuilds with, installed by the first replacement of any shader (Shader.replace), so an application that never replaces
-	// one links none of it (docs/CONVENTIONS.md, "An application links only what it names").
+	// one doesn't link any of it (docs/CONVENTIONS.md, "An application links only what it names").
 	@:allow(helix.services.shaders)
 	static var rebuilding:Null<ShaderPrograms->Void> = null;
 
@@ -199,16 +200,17 @@ class ShaderPrograms {
 				programs.rebuild(shader, built);
 	}
 
-	// Each shader's program, the reloadCount it was built at, and the pipelines made with it.
+	// Each shader's program, the reloadCount it was built at, and the pipelines created with it.
 	final programs = new haxe.ds.ObjectMap<Shader, {handle:Int, reloadCount:Int, pipelines:Array<ShaderPipeline>}>();
-	// The held pipelines, by shader, state and layout.
+	// The stored pipelines, by shader, state and layout.
 	final pipelines = new haxe.ds.ObjectMap<Shader, Map<String, Map<String, ShaderPipeline>>>();
-	// Between prepareFrame and finishFrame: nothing is built.
+	// Between prepareFrame and finishFrame: a program or pipeline isn't built.
 	var inFrame = false;
 	// Shaders disposed inside a frame, disposed at its finish.
 	final disposing:Array<Shader> = [];
 
-	// The pipeline as the platform makes it: the layout resolved for the shader, its unfed attributes' constants, and the flip's place.
+	// The pipeline as the platform creates it: the layout resolved for the shader, its unfed attributes' constants, and the flip's
+	// place.
 	function make(shader:Shader, program:Int, state:ShaderPipelineState, layout:ShaderVertexLayout):Int {
 		var buffers = layout.computeBuffers(shader);
 		var place:Null<{blockSlot:Int, offset:Int}> = null;
@@ -237,7 +239,7 @@ class ShaderPrograms {
 		});
 	}
 
-	// A replaced shader's program and pipelines built again; a program or pipeline the GPU refuses keeps the old, saying why.
+	// A replaced shader's program and pipelines built again; a program or pipeline the GPU refuses retains the old, reporting why.
 	function rebuild(shader:Shader, built:{handle:Int, reloadCount:Int, pipelines:Array<ShaderPipeline>}):Void {
 		built.reloadCount = shader.reloadCount;
 		var program = try graphics.createShader(shader.source) catch (e:Dynamic) {
@@ -263,7 +265,7 @@ class ShaderPrograms {
 			};
 			made.push(handle);
 		}
-		// The old program goes, its pipelines with it; the new ones go in their places.
+		// The old program is disposed, its pipelines with it; the new ones replace them.
 		graphics.disposeShader(built.handle);
 		built.handle = program;
 		for (k => p in built.pipelines)

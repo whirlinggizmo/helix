@@ -4,10 +4,10 @@ import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 import helix.platform.FilePath;
 
-/** Provides `IFileSystem` in a page: Files in an IndexedDB database, each a Blob keyed by its path that keeps when it was written, and a
-	located file a Blob's URL, released by revoking it.
+/** Provides `IFileSystem` in a page: Files in an IndexedDB database, each a Blob keyed by its path that stores when it was written, and
+	a located file a Blob's URL, released by revoking it.
 
-	A directory is the paths that start with its name and a `/`. Operations asked before the database opens wait for it. */
+	A directory is the paths that start with its name and a `/`. Operations requested before the database opens wait for it. */
 class BrowserFileSystemAdapter implements IFileSystem {
 	var name:String;
 	var db:Dynamic;
@@ -15,7 +15,7 @@ class BrowserFileSystemAdapter implements IFileSystem {
 	var ready = false;
 	var waiting:Array<Void->Void> = [];
 
-	/** Opens an IndexedDB database, creating it if needed; operations fail if it can't open.
+	/** Opens an IndexedDB database, creating it if required; operations fail if it can't open.
 
 		@param options  The database's name. */
 	public function new(options:BrowserFileSystemAdapterOptions) {
@@ -56,8 +56,8 @@ class BrowserFileSystemAdapter implements IFileSystem {
 	function get_canWrite():Bool
 		return true;
 
-	// Runs operation in a transaction of mode once the database is open, then answers with its value; failed for a failure, or an invalid
-	// path when one is provided. Never answers during the call, nor after the abort it returns.
+	// Executes operation in a transaction of mode once the database is open, then delivers its value; failed for a failure, or an
+	// invalid path when one is provided. Never delivers during the call, or after the abort it returns.
 	function transact(path:Null<String>, mode:String, operation:Dynamic->Dynamic, answer:Dynamic->Void, failed:String->Void):Void->Void {
 		var aborted = false;
 		function fail(message:String):Void
@@ -116,7 +116,7 @@ class BrowserFileSystemAdapter implements IFileSystem {
 	}
 
 	public function write(path:String, bytes:Bytes, written:Void->Void, failed:String->Void):Void {
-		// A File keeps its write time (lastModified, now by default) beside its bytes.
+		// A File stores its write time (lastModified, now by default) beside its bytes.
 		var file = new js.html.File([new js.lib.Uint8Array(bytes.getData(), 0, bytes.length)], haxe.io.Path.withoutDirectory(path));
 		transact(path, "readwrite", files -> files.put(file, path), _ -> written(), failed);
 	}
@@ -132,7 +132,7 @@ class BrowserFileSystemAdapter implements IFileSystem {
 			if (value == null)
 				missing();
 			else {
-				// A Blob kept before Files were has no write time.
+				// A Blob stored before Files were doesn't have a write time.
 				var modified:Null<Float> = value.lastModified;
 				found(value.size, modified == null ? 0 : modified / 1000);
 			}
@@ -168,7 +168,7 @@ class BrowserFileSystemAdapter implements IFileSystem {
 			}
 		}, failed);
 
-	/** Does nothing: IndexedDB's callbacks already run on the main thread. */
+	/** Doesn't do anything: IndexedDB's callbacks already execute on the main thread. */
 	public function poll():Void {}
 
 	public function dispose():Void

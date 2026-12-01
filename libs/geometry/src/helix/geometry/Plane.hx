@@ -20,7 +20,7 @@ class Plane {
 	/** Gets or sets how far the origin is in front of the plane. */
 	public var distance:Float;
 
-	/** Creates a plane, the ground facing up (+y) unless told.
+	/** Creates a plane, the ground facing up (+y) unless specified.
 
 		@param normalX  Optional. The x of the direction the plane faces, of length 1; defaults to 0.
 		@param normalY  Optional. The direction's y; defaults to 1.
@@ -62,7 +62,7 @@ class Plane {
 		@param normalX  The x of the direction the plane faces, of any length.
 		@param normalY  The direction's y.
 		@param normalZ  The direction's z.
-		@param out  Optional. The plane to fill; a new one when omitted.
+		@param out  Optional. The plane to populate; a new one when omitted.
 		@return  The plane. A direction of length 0 produces a plane facing up (+y). */
 	public static function fromPointNormal(x:Float, y:Float, z:Float, normalX:Float, normalY:Float, normalZ:Float, ?out:Plane):Plane {
 		if (out == null)
@@ -80,7 +80,7 @@ class Plane {
 		return out.set(normalX, normalY, normalZ, -(normalX * x + normalY * y + normalZ * z));
 	}
 
-	/** Returns the plane through three points, facing the side the points run counterclockwise on.
+	/** Returns the plane through three points, facing the side the points proceed counterclockwise on.
 
 		@param ax  The first point's x.
 		@param ay  The first point's y.
@@ -91,7 +91,7 @@ class Plane {
 		@param cx  The third point's x.
 		@param cy  The third point's y.
 		@param cz  The third point's z.
-		@param out  Optional. The plane to fill; a new one when omitted.
+		@param out  Optional. The plane to populate; a new one when omitted.
 		@return  The plane. Three points in a line produce a plane through the first point, facing up (+y). */
 	public static function fromPoints(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:Plane):Plane {
 		var e1x = bx - ax, e1y = by - ay, e1z = bz - az;
@@ -113,7 +113,7 @@ class Plane {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The nearest point. */
 	public function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var away = getDistanceTo(x, y, z);
@@ -131,7 +131,7 @@ class Plane {
 		@param bx  The segment's end x.
 		@param by  The end's y.
 		@param bz  The end's z.
-		@param out  Optional. The vector to fill when the segment crosses; a new one when omitted.
+		@param out  Optional. The vector to populate when the segment crosses; a new one when omitted.
 		@return  The crossing, an end on the plane included; the start for a segment lying in the plane. null when both ends are on one
 			side, the out unchanged. */
 	public function intersectSegment(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, ?out:Vector3):Null<Vector3> {
@@ -150,9 +150,9 @@ class Plane {
 		@param a  The first plane.
 		@param b  The second plane.
 		@param c  The third plane.
-		@param out  Optional. The vector to fill when the planes share a point; a new one when omitted.
-		@return  The point; null when the planes share no one point (two of them parallel, or all three along one line), the out
-			unchanged. */
+		@param out  Optional. The vector to populate when the planes share a point; a new one when omitted.
+		@return  The point; null when the planes don't share exactly one point (two of them parallel, or all three along one line), the
+			out unchanged. */
 	public static function intersectPlanes(a:Plane, b:Plane, c:Plane, ?out:Vector3):Null<Vector3> {
 		var n1 = a.normal, n2 = b.normal, n3 = c.normal;
 		// The three normals crossed two at a time.
@@ -200,15 +200,15 @@ class Plane {
 	/** Returns this plane moved by a matrix: the plane through the moved points of this plane, its front the moved front.
 
 		@param matrix  The matrix, which may scale each axis by its own amount, shear and mirror.
-		@param out  Optional. The plane to fill; a new one when omitted. It may be this plane.
-		@return  The moved plane. A matrix that flattens this plane to a line or a point keeps this plane's normal. */
+		@param out  Optional. The plane to populate; a new one when omitted. It may be this plane.
+		@return  The moved plane. A matrix that flattens this plane to a line or a point retains this plane's normal. */
 	public function transform(matrix:Matrix4, ?out:Plane):Plane {
 		if (out == null)
 			out = new Plane();
 		var m0 = matrix.m0, m1 = matrix.m1, m2 = matrix.m2;
 		var m4 = matrix.m4, m5 = matrix.m5, m6 = matrix.m6;
 		var m8 = matrix.m8, m9 = matrix.m9, m10 = matrix.m10;
-		// A normal moves by the cofactors of the matrix's 3 x 3, which keep the normal square to the moved plane.
+		// A normal moves by the cofactors of the matrix's 3 x 3, which maintain the normal square to the moved plane.
 		var c00 = m5 * m10 - m9 * m6,
 			c01 = m9 * m2 - m1 * m10,
 			c02 = m1 * m6 - m5 * m2;

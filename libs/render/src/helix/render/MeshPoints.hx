@@ -6,17 +6,17 @@ import helix.services.shaders.Shader;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.ShaderVertexLayout;
 
-/** `Batch3D`'s meshes drawn as points larger than a pixel: each vertex a square of six corners made in the vertex stage, the mesh's
-	records one an instance, the corners carrying an instanced copy's matrix and color.
+/** `Batch3D`'s meshes drawn as points larger than a pixel: each vertex a square of six corners created in the vertex stage, the
+	mesh's records one an instance, the corners containing an instanced copy's matrix and color.
 
-	It is linked only by an application setting `Batch3D.pointSize` or `pointSizeAttenuated` (`install`), so an application drawing no
-	large points carries none of it. */
+	It is linked only by an application setting `Batch3D.pointSize` or `pointSizeAttenuated` (`install`), so an application that doesn't
+	draw large points doesn't include any of it. */
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3D)
 @:access(helix.render.GpuMesh3D)
 class MeshPoints {
-	// The bytes of a corner's record: its corner, then a copy's matrix and color, as an instance's record holds them.
+	// The bytes of a corner's record: its corner, then a copy's matrix and color, as an instance's record contains them.
 	static inline final CORNER_STRIDE = 8 + GpuMesh3D.INSTANCE_STRIDE;
 	// A square as two triangles of corners, x and y each.
 	static final CORNERS = [-1., -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
@@ -26,14 +26,14 @@ class MeshPoints {
 	// The first corner of the draw being recorded, written at its first view.
 	static var firstCorner = 0;
 
-	/** Makes the batches draw meshes as large points. */
+	/** Sets the batches to draw meshes as large points. */
 	static function install():Void {
 		Batch3D.pointsPipeline = pipeline;
 		Batch3D.pointsRecord = record;
 	}
 
-	/** The pipeline a mesh's large points are drawn by: triangles from no index buffer, neither face culled, in its points' layout, blended,
-		tested and written as the draw's state says, or else its material. */
+	/** The pipeline a mesh's large points are drawn by: triangles drawn without an index buffer and without culling either face, in its
+		points' layout, blended, tested and written as the draw's state specifies, or else its material. */
 	static function pipeline(batch:Batch3D, s:Shader, mesh:GpuMesh3D, material:Material3D, state:Null<MeshState3D>):RenderPipeline {
 		var r = batch.renderer;
 		return r.pipelineFor(s,
@@ -45,7 +45,7 @@ class MeshPoints {
 			layoutOf(mesh));
 	}
 
-	/** Records a mesh's large points in one view: one draw, or one for each instanced copy, its six corners carrying the copy. The
+	/** Records a mesh's large points in one view: one draw, or one for each instanced copy, its six corners containing the copy. The
 		corners are written at the first view. */
 	static function record(batch:Batch3D, spec:RenderPipeline, mesh:GpuMesh3D, values:ShaderValues, instanced:Bool, firstInstance:Int, instanceCount:Int,
 			viewIndex:Int):Void {

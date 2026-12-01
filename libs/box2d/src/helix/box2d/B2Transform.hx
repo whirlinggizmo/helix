@@ -11,7 +11,7 @@ class B2Transform {
 	/** Creates one, as C's initializer lists its fields.
 
 		@param p  Optional. The translation. A zero vector when omitted.
-		@param q  Optional. The rotation. When omitted, the rotation that turns nothing (`b2Rot_identity`). */
+		@param q  Optional. The rotation. When omitted, the rotation that doesn't turn anything (`b2Rot_identity`). */
 	public function new(?p:B2Vec2, ?q:B2Rot) {
 		helix.box2d.internal.Init.initB2Transform(this);
 		if (p != null)

@@ -29,7 +29,7 @@ static function StopFrameStatsRecording():FrameStats
 
   Each bone is a line to its parent, and each joint a small cross.
 
-  A model never posed draws its bind pose. A model without bones draws nothing.
+  A model never posed draws its bind pose. A model without bones doesn't draw anything.
 
   Draws in 3D mode (BeginMode3D) with depth, as DrawLine3D draws, so the model's surface hides the bones inside it.
 
@@ -65,27 +65,27 @@ static function StopFrameStatsRecording():FrameStats
   The same as `DrawFrameStatsEx(new Vector2(posX, posY), {fontSize: fontSize})`, every other field the style's default.
 - `DrawFrameStatsEx`: Draws the frame's cost at a point on the screen in a style's stats, font, size, spacing, colors and background. See `DrawFrameStats` for drawing the default look at a size.
   - `position`: The text's top left, in pixels (its background's, padding around the text).
-  - `style`: What to show and how; each field omitted uses its default.
+  - `style`: What to display and how; each field omitted uses its default.
 
-  Each stat is a line, so the text's height follows the stats shown. `MeasureFrameStats` returns the size.
+  Each stat is a line, so the text's height follows the stats displayed. `MeasureFrameStats` returns the size.
 
   Each number is right-aligned in a slot of a fixed width, so the stats stay in place as the numbers change.
 
   ```haxe
   DrawFrameStatsEx(new Vector2(10, 10), {fontSize: 24, backgroundColor: Fade(BLACK, 0.5), triangles: true});
   ```
-- `MeasureFrameStats`: Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, say).
-  - `style`: What to show and how.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+- `MeasureFrameStats`: Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, for example).
+  - `style`: What to display and how.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The width and height, in pixels.
 
   The size includes the padding.
 
   Sized for the widest values, so it is the same from frame to frame.
-- `GetFrameStats`: Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over. See `StartFrameStatsRecording` for recording the frames of the application's choosing.
-  - returns: The frames' time, rate, draws and the memory held.
+- `GetFrameStats`: Returns the stats of the last half second's frames, the half second DrawFrameStats displays the frame time over. See `StartFrameStatsRecording` for recording the frames of the application's choosing.
+  - returns: The frames' time, rate, draws and the memory retained.
 
-  A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
+  A frame is counted as its EndDrawing returns, and its time is measured from the EndDrawing before it.
 
   The frames are counted from the first call of GetFrameStats or StartFrameStatsRecording. So the first call returns all zero, and the next ones cover the frames drawn since, up to the last half second.
 
@@ -95,9 +95,9 @@ static function StopFrameStatsRecording():FrameStats
 
   A second call starts again, dropping the frames recorded.
 
-  A recording keeps its latest 65536 frames.
+  A recording retains its latest 65536 frames.
 - `StopFrameStatsRecording`: Stops recording the frames' stats and returns the stats of the frames recorded since `StartFrameStatsRecording`: those whose EndDrawing returned before this call.
-  - returns: The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is recorded.
+  - returns: The frames' time, rate, draws and the memory retained. All zero without a StartFrameStatsRecording, or before a frame is recorded.
 
   The GPU's and the application's memory are as they are at this call.
 
@@ -107,9 +107,9 @@ static function StopFrameStatsRecording():FrameStats
 
 Represents the stats of a run of frames, as `GetFrameStats` and `StopFrameStatsRecording` (`helix.raylib.extras.Debug`) return them.
 
-Each field is 0 for a run of no frames.
+Each field is 0 when the run doesn't contain any frames.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?frames:Int, ?fps:Float, ?meanFrameTime:Float, ?p95FrameTime:Float, ?slowestFrameTime:Float, ?drawCalls:Float, ?triangles:Float, ?stateChanges:Float, ?gpuTextureBytes:Float, ?gpuBufferBytes:Float, ?memoryBytes:Float}
@@ -137,9 +137,9 @@ var memoryBytes:Float = 0
 - `drawCalls`: Gets or sets the draw calls a frame sent the GPU, the mean over the frames.
 - `triangles`: Gets or sets the triangles a frame drew, each instance counted, the mean over the frames.
 - `stateChanges`: Gets or sets how often a frame's draws switched shader, render state or textures, the mean over the frames.
-- `gpuTextureBytes`: Gets or sets the bytes of textures helix-raylib holds on the GPU. Counted as `FrameStatsStyle.gpuTextures` shows them.
-- `gpuBufferBytes`: Gets or sets the bytes of buffers helix-raylib holds on the GPU. Counted as `FrameStatsStyle.gpuBuffers` shows them.
-- `memoryBytes`: Gets or sets the bytes of memory the application holds.
+- `gpuTextureBytes`: Gets or sets the bytes of textures helix-raylib stores on the GPU. Counted as `FrameStatsStyle.gpuTextures` displays them.
+- `gpuBufferBytes`: Gets or sets the bytes of buffers helix-raylib stores on the GPU. Counted as `FrameStatsStyle.gpuBuffers` displays them.
+- `memoryBytes`: Gets or sets the bytes of memory the application occupies.
   Natively, the process's resident memory.
 
   In a page, the script heap where the browser reports it, and 0 where it doesn't.
@@ -148,13 +148,13 @@ var memoryBytes:Float = 0
 
 *class* in [`engines/raylib/src/helix/raylib/extras/FrameStatsStyle.hx`](../src/helix/raylib/extras/FrameStatsStyle.hx), `import helix.raylib.extras.FrameStatsStyle;`
 
-Represents how `DrawFrameStatsEx` (`helix.raylib.extras.Debug`) draws the frame's cost: which stats it shows, and their look.
+Represents how `DrawFrameStatsEx` (`helix.raylib.extras.Debug`) draws the frame's cost: which stats it displays, and their look.
 
 Every field has a default, so a style sets only what it changes: `{fontSize: 24, triangles: true}`.
 
-Each stat shown is a line of its own.
+Each stat displayed is a line of its own.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?fps:Bool, ?frameTime:Bool, ?drawCalls:Bool, ?triangles:Bool, ?stateChanges:Bool, ?gpuTextures:Bool, ?gpuBuffers:Bool, ?memory:Bool, ?targetFps:Int, ?onTargetColor:Color, ?belowTargetColor:Color, ?farBelowTargetColor:Color, ?font:Null<Font>, ?fontSize:Int, ?spacing:Float, ?padding:Int, ?backgroundColor:Color}
@@ -180,20 +180,20 @@ var padding:Int = 4
 var backgroundColor:Color = BLANK
 ```
 
-- `fps`: Gets or sets a value indicating whether the frames a second show. Defaults to true.
-- `frameTime`: Gets or sets a value indicating whether the frame time shows: its mean and its slowest 5% (p95) over the last half second, in milliseconds. Defaults to true.
-- `drawCalls`: Gets or sets a value indicating whether the last frame's draw calls show: how many draws it sent the GPU. Defaults to true.
-- `triangles`: Gets or sets a value indicating whether the last frame's triangles drawn show. Defaults to false.
-- `stateChanges`: Gets or sets a value indicating whether the last frame's state changes show: how often its draws switched shader, render state or textures. Defaults to false.
-- `gpuTextures`: Gets or sets a value indicating whether the megabytes of textures helix-raylib holds on the GPU show. Defaults to false.
+- `fps`: Gets or sets a value indicating whether the frames a second are displayed. Defaults to true.
+- `frameTime`: Gets or sets a value indicating whether the frame time is displayed: its mean and its slowest 5% (p95) over the last half second, in milliseconds. Defaults to true.
+- `drawCalls`: Gets or sets a value indicating whether the last frame's draw calls are displayed: how many draws it sent the GPU. Defaults to true.
+- `triangles`: Gets or sets a value indicating whether the last frame's triangles drawn are displayed. Defaults to false.
+- `stateChanges`: Gets or sets a value indicating whether the last frame's state changes are displayed: how often its draws switched shader, render state or textures. Defaults to false.
+- `gpuTextures`: Gets or sets a value indicating whether the megabytes of textures helix-raylib stores on the GPU are displayed. Defaults to false.
   Counts textures, cubemaps, render textures with their samples and depth, and the skinning palettes, as the graphics reports them, without the GPU's own padding. The screen's own aren't counted.
-- `gpuBuffers`: Gets or sets a value indicating whether the megabytes of buffers helix-raylib holds on the GPU show. Defaults to false.
+- `gpuBuffers`: Gets or sets a value indicating whether the megabytes of buffers helix-raylib stores on the GPU are displayed. Defaults to false.
   Counts meshes' vertices and indices, the frame's batch and its quad indices, and a frame's instances, as the graphics reports them.
-- `memory`: Gets or sets a value indicating whether the megabytes of memory the application holds show. Defaults to false.
+- `memory`: Gets or sets a value indicating whether the megabytes of memory the application occupies are displayed. Defaults to false.
   Natively, the process's resident memory.
 
-  In a page, the script heap where the browser reports it, and nothing where it doesn't.
-- `targetFps`: Gets or sets the frame rate that sets the stats' color, in frames a second. Defaults to 0, for the target `SetTargetFPS` set, or the monitor's refresh rate when none is set.
+  In a page, the script heap where the browser reports it, and the stat isn't displayed where the browser doesn't.
+- `targetFps`: Gets or sets the frame rate that sets the stats' color, in frames a second. Defaults to 0, for the target `SetTargetFPS` set, or the monitor's refresh rate when a target isn't set.
 - `onTargetColor`: Gets or sets the text's color when the frame rate is at or above the target. Defaults to `GREEN`.
 - `belowTargetColor`: Gets or sets the text's color when the frame rate is below the target. Defaults to `YELLOW`.
 - `farBelowTargetColor`: Gets or sets the text's color when the frame rate is below half the target. Defaults to `RED`.
@@ -204,4 +204,4 @@ var backgroundColor:Color = BLANK
   A size provided is used unchanged. One under 1 is refused.
 - `spacing`: Gets or sets the space between letters, in pixels at the font's size, as `DrawTextEx`'s. Defaults to 1.
 - `padding`: Gets or sets the space around the text inside its background, in pixels. Defaults to 4.
-- `backgroundColor`: Gets or sets the background's color behind the text and its padding. Defaults to `BLANK`, for none.
+- `backgroundColor`: Gets or sets the background's color behind the text and its padding. Defaults to `BLANK`, which doesn't draw a background.

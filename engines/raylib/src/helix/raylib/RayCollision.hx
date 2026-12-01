@@ -33,7 +33,7 @@ class RayCollision {
 
 	/** Returns a separate copy. Its point and normal are copied too.
 
-		@param out  Optional. The RayCollision to copy into, so nothing is made; a new one when omitted.
+		@param out  Optional. The RayCollision to copy into instead of creating one; a new one when omitted.
 		@return  The copy: out, when provided. */
 	public function copy(?out:RayCollision):RayCollision {
 		if (out == null)

@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A convex hull of points, made by `b2ComputeHull`. */
+/** A convex hull of points, created by `b2ComputeHull`. */
 class B2Hull {
 	/** The points of the hull, from index 0 up to `count`. */
 	public var points:Array<B2Vec2>;

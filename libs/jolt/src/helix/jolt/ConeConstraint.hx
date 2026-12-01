@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents a cone constraint, made by `ConeConstraintSettings`. */
+/** Represents a cone constraint, created by `ConeConstraintSettings`. */
 class ConeConstraint extends TwoBodyConstraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {
 		super(world, handle);

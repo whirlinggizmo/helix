@@ -32,29 +32,29 @@ typedef Case = {
 }
 
 /** Checks helix-platform's graphics on the GPU, with the library alone: each case draws, reads the result back with `readPixels` and checks
-	its pixels against what arithmetic says they are.
+	its pixels against the values arithmetic predicts.
 
 	The cases: points a pixel each, unindexed and by index, and refused over a program without the point size; a handle of each kind
 	refused where another kind is expected; a clear, a triangle's
 	colors interpolated, eight vertex buffers read and a ninth refused, each vertex format read (a signed 0 as 0, fewer and more components
 	than the input, formats mixed in one record, instances from the second), layouts with a gap of slots and layouts the platform refuses, a texture sampled nearest and linear, uniform blocks in both stages, alpha and
 	additive blending, each blend factor and operation and a color write mask, a texture's rectangles replaced, and replaced
-	between passes, targets kept from pass to pass and frame to frame (their depth and samples too) and one never cleared, targets'
-	multisampling chosen apart from their depth (one sample with depth, the screen's, no depth and the most, a count rounded down
-	to the most and a negative one refused) on a window asking for 4 samples, a target's depth texture sampled after its pass (refused in
-	it, with more than one sample, disposed alone and read back), textures read
+	between passes, targets preserved from pass to pass and frame to frame (their depth and samples too) and one never cleared, targets'
+	multisampling chosen apart from their depth (one sample with depth, the screen's, without depth and with the most, a count rounded
+	down to the most and a negative one refused) on a window requesting 4 samples, a target's depth texture sampled after its pass
+	(refused in it, with more than one sample, disposed alone and read back), textures read
 	back, instances placed by a mat4 vertex input, mipmaps under each mipmap filter, a render target drawn to the screen, `gl_FragCoord.y` and `dFdy` counted from the image's bottom in a target stored either way and on the screen, viewport and scissor in a target and on the screen, a data texture's floats read
 	texel by texel, a cubemap's six faces, declared textures left unbound reading clear, the GPU bytes counted (`textureBytes` and
 	`bufferBytes`: a texture's mipmaps, a cubemap, a data texture, a render target's samples and depth (a depth texture too), a shadow map, a static and a
-	stream buffer, each added as made and gone as freed), and, in a page, the context lost and restored: frames run while it is
-	lost, the bytes of what it dropped gone from the count, then a texture and a buffer made again drawn into a render target the adapter
-	remade, and that to the screen. The shaders are `shaders/*.vert` and `*.frag`,
-	compiled by the build, so it checks the shader compiler's dialects too. One case runs a frame; on a GPU that reads back later, the next
-	waits for it.
+	stream buffer, each added as created and removed as freed), and, in a page, the context lost and restored: frames executed while it
+	is lost, the bytes of what it discarded removed from the count, then a texture and a buffer created again drawn into a render target
+	the adapter recreated, and that to the screen. The shaders are `shaders/*.vert` and `*.frag`,
+	compiled by the build, so it checks the shader compiler's dialects too. One case executes per frame; on a GPU that reads back later,
+	the next waits for it.
 
-	Built from the hxml files beside it: in a page it runs on WebGL2, natively on GL, or SDL_GPU with `-D sdl_gpu`. It ends with
+	Built from the hxml files beside it: in a page it executes on WebGL2, natively on GL, or SDL_GPU with `-D sdl_gpu`. It ends with
 	`{passed, checks, failures}` as JSON: printed natively, exiting 1 on a failure, and in a page in `window.helixResult`, null until then.
-	Run by `tools/test_platform.py`. */
+	Executed by `tools/test_platform.py`. */
 class GraphicsTests {
 	// The render targets' size, in texels.
 	static inline final SIZE = 16;
@@ -71,14 +71,16 @@ class GraphicsTests {
 	static var checks = 0;
 	static var failures:Array<String> = [];
 	static var current = "";
-	// What setup made, disposed by dispose.
+	// What setup created, disposed by dispose.
 	static var shaders:Array<Int> = [];
 	static var pipelines:Array<Int> = [];
 	static var buffers:Array<Int> = [];
 	static var textures:Array<Int> = [];
-	// Of those, the ones a lost context leaves (render targets, data textures, stream buffers): the rest are gone at the restore.
+	// Of those, the ones that survive a lost context (render targets, data textures, stream buffers): the rest are discarded at the
+	// restore.
 	static var surviving:Array<Int> = [];
-	// The lost context case: 0 none, 1 asked for, 2 lost, 3 restored; the frames since it was asked for; what a call threw meanwhile.
+	// The lost context case: 0 when there isn't one, 1 requested, 2 lost, 3 restored; the frames since it was requested; what a call
+	// threw meanwhile.
 	static var losing = 0;
 	static var lostFrames = 0;
 	static var lostThrew:Null<String> = null;
@@ -130,9 +132,10 @@ class GraphicsTests {
 			}
 		var width = window.framebufferWidth, height = window.framebufferHeight;
 		if (losing == 1 || losing == 2) {
-			// Frames while the context is lost: every call accepted, drawing nothing; the context asked back after 30 of them.
+			// Frames while the context is lost: every call accepted, without drawing anything; the context requested back after 30 of
+			// them.
 			if (++lostFrames > READ_FRAMES * 4) {
-				fail('the context never came back');
+				fail('the context was never restored');
 				return false;
 			}
 			try {
@@ -146,14 +149,14 @@ class GraphicsTests {
 			return true;
 		}
 		if (losing == 3) {
-			// Restored: the textures and static buffers made before are gone, not to be disposed.
+			// Restored: the textures and static buffers created before are lost, not to be disposed.
 			losing = 0;
 			textures = textures.filter(t -> surviving.indexOf(t) >= 0);
 			buffers = buffers.filter(b -> surviving.indexOf(b) >= 0);
 		}
 		if (waiting > 0) {
 			if (++waiting > READ_FRAMES) {
-				fail('no read back after $READ_FRAMES frames');
+				fail('not read back after $READ_FRAMES frames');
 				return false;
 			}
 			graphics.beginFrame(width, height, 0xff000000);
@@ -170,7 +173,7 @@ class GraphicsTests {
 			if (c.before != null)
 				c.before();
 			if (losing == 1) {
-				// The case that loses the context: nothing drawn or read this frame.
+				// The case that loses the context: the frame doesn't draw or read anything.
 				waiting = 0;
 				return true;
 			}
@@ -205,7 +208,7 @@ class GraphicsTests {
 	static function fail(message:String):Void
 		failures.push('$current: $message');
 
-	/** Checks the GPU bytes counted: each texture and buffer adds its bytes as it is made, and removes them as it is freed. */
+	/** Checks the GPU bytes counted: each texture and buffer adds its bytes as it is created, and removes them as it is freed. */
 	static function checkBytes():Void {
 		current = "GPU bytes";
 		var textures = graphics.textureBytes, buffers = graphics.bufferBytes;
@@ -222,14 +225,14 @@ class GraphicsTests {
 		var mipmapped = added("a texture with mipmaps", true, 84, graphics.createTexture(4, 4, [Bytes.alloc(64), Bytes.alloc(16), Bytes.alloc(4)]));
 		var cube = added("a cubemap", true, 2 * 2 * 4 * 6, graphics.createCubeTexture(2, [Bytes.alloc(2 * 2 * 4 * 6)], Rgba8));
 		var data = added("a data texture", true, 2 * 3 * 16, graphics.createDataTexture(2, 3));
-		// 4 samples asked for, rounded down to the most the GPU draws RGBA8 with: the texture, its samples, and its depth a sample.
+		// 4 samples requested, rounded down to the most the GPU draws RGBA8 with: the texture, its samples, and its depth a sample.
 		var most = graphics.getMaxRenderTargetMsaaSampleCount(Rgba8),
 			samples = most < 4 ? most : 4;
 		var area = 8 * 4;
 		var target = added('a render target of $samples samples', true, area * 4 + (samples > 1 ? area * 4 * samples : 0) + area * 4 * samples,
 			graphics.createRenderTarget(8, 4, Rgba8, Buffer, 4));
 		var plain = added("a render target of 1 sample without depth", true, area * 4, graphics.createRenderTarget(8, 4, Rgba8, None, 1));
-		// A depth texture adds no bytes of its own: its target counts it.
+		// A depth texture doesn't add any bytes of its own: its target counts it.
 		var sampledDepth = added("a render target with a depth texture", true, area * 4 + area * 4, graphics.createRenderTarget(8, 4, Rgba8, Texture, 1));
 		added("its depth texture", true, 0, graphics.getRenderTargetDepth(sampledDepth));
 		var shadow = added("a shadow map of 2 layers", true, 4 * 4 * 4 * 2, graphics.createShadowMap(4, 2));
@@ -252,7 +255,7 @@ class GraphicsTests {
 		check(graphics.bufferBytes == buffers - 64 - #if sdl_gpu 0 #else 256 #end, 'freed, the buffers count ${graphics.bufferBytes}');
 	}
 
-	/** Makes the programs, pipelines, buffers and textures, and the cases over them. */
+	/** Creates the programs, pipelines, buffers and textures, and the cases over them. */
 	static function setup():Void {
 		window.title = "helix-platform: graphics tests";
 		checkBytes();
@@ -326,7 +329,7 @@ class GraphicsTests {
 			flipOffset: 16
 		});
 		pipelines.push(shared);
-		// The colored program with its color unfed: read as a constant, or as (0, 0, 0, 1) where none is provided.
+		// The colored program with its color unfed: read as a constant, or as (0, 0, 0, 1) where a constant isn't provided.
 		var constant = graphics.createPipeline({
 			shader: color,
 			buffers: [plain],
@@ -349,7 +352,7 @@ class GraphicsTests {
 		pipelines.push(constant);
 		var unfed = pipeline(color, plain, Blend.OPAQUE);
 		// Layouts with a gap of slots: a position and a color at slots 0 and 2, the tint at 1 between them read as its constant, or as
-		// (0, 0, 0, 1) where none is provided.
+		// (0, 0, 0, 1) where a constant isn't provided.
 		function gapped(?constants:Array<{slot:Int, values:Array<Float>}>):Int {
 			var handle = graphics.createPipeline({
 				shader: gap,
@@ -413,7 +416,7 @@ class GraphicsTests {
 			flip: ClipScale
 		});
 		pipelines.push(deep);
-		// The depth tests and biases apart: Off writing no depth, Always, Less, and Less pulled nearer or LessEqual pushed away by a bias.
+		// The depth tests and biases apart: Off not writing depth, Always, Less, and Less pulled nearer or LessEqual pushed away by a bias.
 		function depthPipeline(test:helix.platform.DepthTest, bias:Float):Int {
 			var made = graphics.createPipeline({
 				shader: tint,
@@ -514,7 +517,7 @@ class GraphicsTests {
 			"a stride not a multiple of 4" => refused(color, {stride: 10, instanced: false, attributes: [{slot: 1, format: Float2, offset: 0}]}),
 			"a stride over 255" => refused(color, {stride: 256, instanced: false, attributes: [{slot: 1, format: Float4, offset: 0}]}),
 			"a format's bytes past the stride" => refused(color, {stride: 8, instanced: false, attributes: [{slot: 1, format: UShort4Norm, offset: 4}]}),
-			"a number no format has" => refused(color, {stride: 16, instanced: false, attributes: [{slot: 1, format: cast 12, offset: 0}]}),
+			"a number that isn't a format" => refused(color, {stride: 16, instanced: false, attributes: [{slot: 1, format: cast 12, offset: 0}]}),
 			"a format into an ivec4 input" => refused(integer, {stride: 4, instanced: false, attributes: [{slot: 1, format: UByte4Norm, offset: 0}]})
 		];
 		var widest = !refused(color, {stride: 252, instanced: false, attributes: [{slot: 1, format: Float4, offset: 236}]});
@@ -554,7 +557,7 @@ class GraphicsTests {
 			{stride: 4, instanced: true, attributes: [{slot: 5, format: UByte4Norm, offset: 0}]}
 		]);
 
-		// Points, unindexed and indexed, through the points program; culling asked for, which points ignore. Over a program compiled
+		// Points, unindexed and indexed, through the points program; culling requested, which points ignore. Over a program compiled
 		// without the point size, refused.
 		function points(indexed:Bool):Int {
 			var handle = graphics.createPipeline({
@@ -673,7 +676,8 @@ class GraphicsTests {
 		// Single-sampled, so the cases' edges fall on whole texels.
 		var target = graphics.createRenderTarget(SIZE, SIZE, Rgba8, None, 1),
 			second = graphics.createRenderTarget(SIZE, SIZE, Rgba8, None, 1);
-		// With depth, multisampled as the screen is, kept from one frame to the next; one never cleared; and one stored bottom row first.
+		// With depth, multisampled as the screen is, preserved from one frame to the next; one never cleared; and one stored bottom row
+		// first.
 		var kept = graphics.createRenderTarget(SIZE, SIZE),
 			fresh = graphics.createRenderTarget(SIZE, SIZE, Rgba8, None, 1),
 			upward = graphics.createRenderTarget(SIZE, SIZE, Rgba8, None, 1, true);
@@ -681,8 +685,8 @@ class GraphicsTests {
 			textures.push(t);
 			surviving.push(t);
 		}
-		// Multisampling chosen apart from depth: depth and one sample (raylib's render textures), depth and the screen's samples, no depth
-		// and the most the format supports, and far more than any GPU supports, rounded down to that most.
+		// Multisampling chosen apart from depth: depth and one sample (raylib's render textures), depth and the screen's samples,
+		// without depth and with the most the format supports, and far more than any GPU supports, rounded down to that most.
 		var most = graphics.getMaxRenderTargetMsaaSampleCount(Rgba8);
 		var singleDepth = graphics.createRenderTarget(SIZE, SIZE, Rgba8, Buffer, 1),
 			screenDepth = graphics.createRenderTarget(SIZE, SIZE, Rgba8, Buffer),
@@ -730,7 +734,7 @@ class GraphicsTests {
 			faces.setInt32(i * 4, rgbaBytes(rgba));
 		var sky = graphics.createCubeTexture(1, [faces], Rgba8);
 		textures.push(sky);
-		// Floats beyond 0 to 1, which only a float texture keeps.
+		// Floats beyond 0 to 1, which only a float texture retains.
 		var table = graphics.createDataTexture(4, 1);
 		textures.push(table);
 		surviving.push(table);
@@ -767,7 +771,8 @@ class GraphicsTests {
 		put("weights", 2, [1], false);
 		put("turn", 0, [0, 0, 0, 0, 0, .75, 0, 0, 0], false);
 		var sharedVertexBlock = floatBytes([7, 7, 7, 7, 0, 0, 0, 0]);
-		// The block the compiler made for the fragment rows' uniform, its bytes the draw's own: the adapter writes the uniform in a copy.
+		// The block the compiler created for the fragment rows' uniform, its bytes the draw's own: the adapter writes the uniform in a
+		// copy.
 		var rowsBlock = Lambda.find(rowsSource.uniformBlocks, b -> b.glslName == "helix_uniforms");
 		var rowsAt = Lambda.find(rowsBlock.members, m -> m.glslName == "helix_fragCoordY").offset;
 		var rowBytes = Bytes.alloc(rowsBlock.size);
@@ -812,7 +817,7 @@ class GraphicsTests {
 		dotIndices.setInt32(4, 0);
 		var dotIndexBuffer = graphics.createStaticBuffer(dotIndices, 8, true);
 		buffers.push(dotIndexBuffer);
-		// The texel a point at s lights, and none of its neighbors.
+		// The texel a point at s lights, but not its neighbors.
 		function expectSpot(p:Pixels, s:Array<Int>, color:Array<Float>):Void {
 			p.expect(s[0], s[1], color, 0);
 			for (d in [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
@@ -850,7 +855,7 @@ class GraphicsTests {
 				target: target,
 				check: p -> {
 					if (!pointsRefused)
-						throw "points over a program without the point size: the pipeline was made";
+						throw "points over a program without the point size: the pipeline was created";
 					for (i => s in spots)
 						expectSpot(p, s, spotColors[i].concat([1]));
 				}
@@ -879,8 +884,8 @@ class GraphicsTests {
 			},
 			{
 				name: "a handle of another kind refused",
-				// Each mistake refused with its message, drawing and disposing nothing; then the right kinds drawn, the second draw with a
-				// texture for the index buffer a pipeline that isn't indexed ignores: the five points.
+				// Each mistake refused with its message, without drawing or disposing anything; then the right kinds drawn, the second
+				// draw with a texture for the index buffer a pipeline that isn't indexed ignores: the five points.
 				before: into(0, 0, 0, 1, () -> {
 					function refusal(mistake:String, message:String, call:() -> Void):Void {
 						var threw:Null<String> = null;
@@ -956,7 +961,7 @@ class GraphicsTests {
 				target: target,
 				check: p -> {
 					if (!nineRefused)
-						throw "eight buffers read, a ninth refused: a pipeline of nine was made";
+						throw "eight buffers read, a ninth refused: a pipeline of nine was created";
 					for (at in [[0, 0], [8, 8], [15, 15]])
 						p.expect(at[0], at[1], [.5, .75, .625, 1], 1);
 				}
@@ -967,7 +972,7 @@ class GraphicsTests {
 				target: target,
 				check: p -> {
 					for (name => refusedIt in refusals)
-						check(refusedIt, '$name: the pipeline was made');
+						check(refusedIt, '$name: the pipeline was created');
 					check(widest, "a stride of 252, a Float4 at 236: refused");
 					for (at in [[0, 0], [8, 8], [15, 15]])
 						p.expect(at[0], at[1], [0, 128 / 255, 1, 64 / 255], 0);
@@ -1120,7 +1125,7 @@ class GraphicsTests {
 			},
 			{
 				name: "unfed attributes read their constants",
-				// Left half: the color's constant, green; right half: none provided, (0, 0, 0, 1).
+				// Left half: the color's constant, green; right half: a constant not provided, (0, 0, 0, 1).
 				before: into(1, 0, 0, 1, () -> {
 					graphics.applyViewport(0, 0, 8, SIZE);
 					draw(constant, positions, 6);
@@ -1136,7 +1141,7 @@ class GraphicsTests {
 			{
 				name: "a layout with a gap of slots",
 				// Left half: white tinted by the constant between its fed slots, green and half blue; right half: the tint without a
-				// constant, (0, 0, 0, 1), black. Red where nothing drew.
+				// constant, (0, 0, 0, 1), black. Red where the draws didn't cover.
 				before: into(1, 0, 0, 1, () -> {
 					graphics.applyViewport(0, 0, 8, SIZE);
 					draw(tintedGap, white, 6);
@@ -1206,7 +1211,7 @@ class GraphicsTests {
 			},
 			{
 				name: "a texture's rectangle replaced",
-				// Rows 1 and 2 of columns 2 and 3 made green, then column 0's top two texels blue; the rest stays red.
+				// Rows 1 and 2 of columns 2 and 3 set to green, then column 0's top two texels blue; the rest stays red.
 				before: () -> {
 					graphics.updateTexture(patched, 2, 1, 2, 2, rgbaTexels([0x00ff00ff, 0x00ff00ff, 0x00ff00ff, 0x00ff00ff]));
 					graphics.updateTexture(patched, 0, 0, 1, 2, rgbaTexels([0x0000ffff, 0x0000ffff]));
@@ -1227,8 +1232,8 @@ class GraphicsTests {
 			},
 			{
 				name: "a texture replaced between passes",
-				// Drawn white into the second target, then made yellow: the first target gets the second's copy on the left, the texture
-				// on the right; half floats, a level of 0.5 and of 2, which the target holds as 1.
+				// Drawn white into the second target, then set to yellow: the first target receives the second's copy on the left, the
+				// texture on the right; half floats, a level of 0.5 and of 2, which the target stores as 1.
 				before: () -> {
 					graphics.updateTexture(patched, 0, 0, 4, 4, rgbaTexels([for (_ in 0...16) 0xffffffff]));
 					graphics.beginTargetPass(second, 0, 0, 0, 0);
@@ -1257,7 +1262,7 @@ class GraphicsTests {
 				}
 			},
 			{
-				name: "a target kept from pass to pass",
+				name: "a target preserved from pass to pass",
 				// Cleared to black with red on the left, then resumed, green drawn on the right.
 				before: () -> {
 					graphics.beginTargetPass(target, 0, 0, 0, 1);
@@ -1300,8 +1305,8 @@ class GraphicsTests {
 				}
 			},
 			{
-				name: "the target kept, its depth too, in the next",
-				// Resumed: green over the bottom half at a depth of 0.5, hidden behind the band, the blue above it kept.
+				name: "the target preserved, its depth too, in the next",
+				// Resumed: green over the bottom half at a depth of 0.5, hidden behind the band, the blue above it preserved.
 				before: () -> {
 					graphics.resumeTargetPass(kept);
 					graphics.applyViewport(0, 0, SIZE, SIZE >> 1);
@@ -1321,9 +1326,9 @@ class GraphicsTests {
 			{
 				name: "a target's depth sampled after its pass",
 				// Drawn into the depth target: a band on the left half's middle at a depth of 0.25 and the top right quarter at 0.75, the
-				// rest cleared to the farthest, 1; then its depth texture drawn into the target, the depth in red, asked for linearly and
+				// rest cleared to the farthest, 1; then its depth texture drawn into the target, the depth in red, requested linearly and
 				// read nearest. Inside its own pass the depth texture is refused, as are a multisampled or screen-sampled depth texture's
-				// target, the depth of a target made without one, disposing it alone, and reading it back.
+				// target, the depth of a target created without one, disposing it alone, and reading it back.
 				before: () -> {
 					function refused(mistake:String, call:() -> Void):Void {
 						var threw = false;
@@ -1372,9 +1377,9 @@ class GraphicsTests {
 				}
 			},
 			{
-				name: "Always writes depth without testing, Off tests and writes none",
-				// Yellow everywhere at 0.5 through Always, then red farther, hidden by it; blue in the middle through Off, nearer but writing
-				// nothing, so green at 0.5 passes over it.
+				name: "Always writes depth without testing, Off tests and doesn't write any",
+				// Yellow everywhere at 0.5 through Always, then red farther, hidden by it; blue in the middle through Off, nearer but not
+				// writing anything, so green at 0.5 passes over it.
 				before: () -> {
 					graphics.beginTargetPass(kept, 0, 0, 0, 1);
 					draw(always, positions, 6, null, null, [clip, floatBytes([0, 0, 0, 0]), null, null, null, null, floatBytes([1, 1, 0, 1])]);
@@ -1407,7 +1412,8 @@ class GraphicsTests {
 			},
 			{
 				name: "Less fails an equal depth where LessEqual passes it",
-				// Red everywhere at 0.5; green at the same depth through Less, nowhere; blue nearer through Less, in the middle.
+				// Red everywhere at 0.5; green at the same depth through Less, not drawn anywhere; blue nearer through Less, in the
+				// middle.
 				before: () -> {
 					graphics.beginTargetPass(kept, 0, 0, 0, 1);
 					draw(deep, positions, 6, null, null, [clip, floatBytes([0, 0, 0, 0]), null, null, null, null, floatBytes([1, 0, 0, 1])]);
@@ -1448,7 +1454,7 @@ class GraphicsTests {
 			},
 			{
 				name: "300 buffers and 300 textures alive at once, the last drawn",
-				// A game's models and parts run past 255 of each; every adapter holds them, and lets them go.
+				// A game's models and parts exceed 255 of each; every adapter stores them, and releases them.
 				before: () -> {
 					var buffers = [
 						for (_ in 0...300)
@@ -1470,7 +1476,7 @@ class GraphicsTests {
 			},
 			slantedCase("depth and one sample: every texel one color or the other", singleDepth, false),
 			slantedCase('depth and the screen\'s samples (${graphics.msaaSampleCount})', screenDepth, Math.min(graphics.msaaSampleCount, most) > 1),
-			slantedCase('no depth and the most samples the format accepts ($most)', mostFlat, most > 1),
+			slantedCase('without depth and with the most samples the format accepts ($most)', mostFlat, most > 1),
 			{
 				name: "a sample count rounded down to what the GPU accepts, a negative one refused",
 				before: () -> {
@@ -1483,7 +1489,7 @@ class GraphicsTests {
 					for (m in [most, mostHalf])
 						check(m == 1 || m == 2 || m == 4 || m == 8, 'a most of $m samples, not 1, 2, 4 or 8');
 					check(graphics.maxMsaaSampleCount >= graphics.msaaSampleCount, 'the window\'s most samples below its own');
-					check(negativeRefused, "a target of -1 samples made");
+					check(negativeRefused, "a target of -1 samples created");
 					checkEdge(p, most > 1);
 				}
 			},
@@ -1756,7 +1762,7 @@ class GraphicsTests {
 			},
 			{
 				name: "a data texture's floats",
-				// Its sampling asks for linear, which a data texture ignores.
+				// Its sampling requests linear, which a data texture ignores.
 				before: into(0, 0, 0, 0, () -> draw(fetched, uvQuad, 6, [table], [Sampling.LINEAR])),
 				target: target,
 				check: p -> for (i in 0...4)
@@ -1790,8 +1796,8 @@ class GraphicsTests {
 			}
 		];
 		#if js
-		// Last: the context lost with WEBGL_lose_context and restored, as IGraphics says, then drawn with again. The frames while it is lost
-		// are tick's; the case after it is the owner's part, a texture and a buffer made again, into a target the adapter remade.
+		// Last: the context lost with WEBGL_lose_context and restored, as IGraphics specifies, then drawn with again. The frames while it is lost
+		// are tick's; the case after it is the owner's part, a texture and a buffer created again, into a target the adapter recreated.
 		cases.push({
 			name: "the context lost",
 			before: () -> {
@@ -1807,19 +1813,19 @@ class GraphicsTests {
 			check: _ -> {}
 		});
 		cases.push({
-			name: "drawn again after the context came back",
+			name: "drawn again after the context was restored",
 			before: () -> {
 				check(lostThrew == null, 'a call threw while the context was lost: $lostThrew');
 				check(lostFrames >= 30, '$lostFrames frames while lost, 30 or more expected');
-				// The textures and static buffers it dropped are gone from the count; the render targets, data textures and stream buffers
-				// remade stay in it.
+				// The textures and static buffers it discarded are removed from the count; the render targets, data textures and stream
+				// buffers recreated stay in it.
 				var textures = graphics.textureBytes,
 					buffers = graphics.bufferBytes;
 				check(textures > 0 && textures < lostTextureBytes, 'the textures count $textures after the restore, $lostTextureBytes before');
 				check(buffers > 0 && buffers < lostBufferBytes, 'the buffers count $buffers after the restore, $lostBufferBytes before');
 				var again = texture2D(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]),
 					quadAgain = buffer(uvSquare);
-				check(graphics.textureBytes - textures == 16, 'a 2 x 2 texture made again added ${graphics.textureBytes - textures} bytes');
+				check(graphics.textureBytes - textures == 16, 'a 2 x 2 texture created again added ${graphics.textureBytes - textures} bytes');
 				graphics.beginTargetPass(target, 0, 0, 0, 1);
 				draw(sampled, quadAgain, 6, [again], [Sampling.NEAREST]);
 				graphics.endTargetPass();
@@ -1852,7 +1858,7 @@ class GraphicsTests {
 			else if (g == 0 && b == 0)
 				partial++;
 			else
-				check(false, 'a texel of $r, $g, $b, neither red nor black');
+				check(false, 'a texel of $r, $g, $b, not red or black');
 		}
 		check(red > 0 && black > 0, '$red texels red and $black black');
 		check(multisampled ? partial > 0 : partial == 0, '$partial texels partly red along the edge, ${multisampled ? "none" : "some"} expected');
@@ -1928,7 +1934,7 @@ class GraphicsTests {
 		return bytes;
 	}
 
-	/** Frees what setup made, says how it went and closes the window where the application owns one. */
+	/** Frees what setup created, reports the result and closes the window where the application owns one. */
 	static function finish():Void {
 		for (p in pipelines)
 			graphics.disposePipeline(p);

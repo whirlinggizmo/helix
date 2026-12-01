@@ -2,7 +2,7 @@ package helix.box2d.internal;
 
 import helix.box2d.*;
 
-/** Written by tools/gen_box2d.py: each struct's fields made by its constructor, numbers zero and structs new. */
+/** Written by tools/gen_box2d.py: each struct's fields initialized by its constructor, numbers zero and structs new. */
 @:noCompletion
 class Init {
 	public static function initB2AABB(v:B2AABB):Void {

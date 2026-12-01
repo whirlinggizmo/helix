@@ -2,20 +2,20 @@ package helix.formats.gltf;
 
 /** Represents one material of a glTF model: its metallic-roughness factors and the images its textures sample.
 
-	Each texture is held as the index of its image in `GltfFile.images`, the image its glTF texture's `source` names; a sampler, a
+	Each texture is stored as the index of its image in `GltfFile.images`, the image its glTF texture's `source` names; a sampler, a
 	texture coordinate set other than the first and a texture's transform are not read. Factors the file omits use glTF's defaults. */
 class GltfMaterial {
-	/** Gets the material's name: empty when the file has none. */
+	/** Gets the material's name: empty when the file doesn't have one. */
 	public final name:String;
 
-	/** Gets whether the material has a `pbrMetallicRoughness` block, which holds its base color, metalness and roughness: when it
+	/** Gets whether the material has a `pbrMetallicRoughness` block, which contains its base color, metalness and roughness: when it
 		hasn't, those are glTF's defaults. */
 	public final hasPbrMetallicRoughness:Bool;
 
 	/** Gets the base color factor: red, green, blue and alpha, each 0 to 1, multiplying the base color image. Defaults to 1, 1, 1, 1. */
 	public final baseColorFactor:Array<Float>;
 
-	/** Gets the index of the base color image in `GltfFile.images`, or -1 when there is none. */
+	/** Gets the index of the base color image in `GltfFile.images`, or -1 when there isn't one. */
 	public final baseColorImageIndex:Int;
 
 	/** Gets the metalness factor, 0 to 1. Defaults to 1. */
@@ -24,24 +24,25 @@ class GltfMaterial {
 	/** Gets the roughness factor, 0 to 1. Defaults to 1. */
 	public final roughness:Float;
 
-	/** Gets the index of the metallic-roughness image in `GltfFile.images`, or -1 when there is none: roughness in its green channel,
+	/** Gets the index of the metallic-roughness image in `GltfFile.images`, or -1 when there isn't one: roughness in its green channel,
 		metalness in its blue. */
 	public final metallicRoughnessImageIndex:Int;
 
-	/** Gets the index of the normal map's image in `GltfFile.images`, or -1 when there is none. */
+	/** Gets the index of the normal map's image in `GltfFile.images`, or -1 when there isn't one. */
 	public final normalImageIndex:Int;
 
-	/** Gets the index of the occlusion image in `GltfFile.images`, or -1 when there is none: how much light reaches each point, in its
+	/** Gets the index of the occlusion image in `GltfFile.images`, or -1 when there isn't one: how much light reaches each point, in its
 		red channel. */
 	public final occlusionImageIndex:Int;
 
 	/** Gets the emissive factor: red, green and blue, each 0 to 1, multiplying the emissive image. Defaults to 0, 0, 0. */
 	public final emissiveFactor:Array<Float>;
 
-	/** Gets the index of the emissive image in `GltfFile.images`, or -1 when there is none. */
+	/** Gets the index of the emissive image in `GltfFile.images`, or -1 when there isn't one. */
 	public final emissiveImageIndex:Int;
 
-	/** Gets whether the material is unlit, the `KHR_materials_unlit` extension: its base color is what it shows, and the rest is unused. */
+	/** Gets whether the material is unlit, the `KHR_materials_unlit` extension: its base color is what it displays, and the rest is
+		unused. */
 	public final unlit:Bool;
 
 	/** Gets how the base color's alpha is read, glTF's `alphaMode`: `OPAQUE` (alpha ignored), `MASK` (cut out below `alphaCutoff`) or

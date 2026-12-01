@@ -60,7 +60,7 @@ class CameraBits62 {
 		return s;
 	}
 
-	// A camera without a view: its target at its position, no up, up along the view, or a field of view of 0, 179 or 1e-4 degrees.
+	// A camera without a view: its target at its position, a zero up, up along the view, or a field of view of 0, 179 or 1e-4 degrees.
 	static function degenerate(p:Array<Float>, t:Array<Float>, u:Array<Float>, f:Array<Float>):Bool {
 		var v = [t[0] - p[0], t[1] - p[1], t[2] - p[2]];
 		var c = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]];
@@ -83,7 +83,7 @@ class CameraBits62 {
 						Parity.line('$id scale ${scale(p, t)} ${degenerate(p, t, u, f) ? "degenerate" : "regular"}');
 						if (f[0] != 60)
 							continue;
-						// The moves, each from the camera as made.
+						// The moves, each from the camera as created.
 						function op(label:String, change:Camera3D->Void) {
 							var c = make(p, t, u, f);
 							change(c);

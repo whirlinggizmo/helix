@@ -5,13 +5,13 @@ import helix.geometry.Aabb3D;
 import helix.math.Matrix4;
 
 /** Represents one view a `Batch3D` draws through: where the eye is and how it projects, as matrices, and the rectangle of the pass it
-	fills.
+	covers.
 
-	`Batch3D.begin(camera)` makes one from a camera. An application passes its own to `Batch3D.beginViews` for what a camera can't say: a
-	projection of its own (an off-center frustum, a view offset, a zoom, rlgl's matrix stack), 2D in pixels (`setFromScreen`), or
-	several views drawn at once, each draw drawn once in each: the two eyes of a headset (WebXR's views, raylib's stereo mode, three.js's
-	ArrayCamera), or split screens that see one scene. `isInView` tests a box against it at any time, so a scene walked before the
-	batch opens is culled by the views it will be drawn through.
+	`Batch3D.begin(camera)` creates one from a camera. An application passes its own to `Batch3D.beginViews` for what a camera can't
+	specify: a projection of its own (an off-center frustum, a view offset, a zoom, rlgl's matrix stack), 2D in pixels (`setFromScreen`),
+	or several views drawn at once, each draw drawn once in each: the two eyes of a headset (WebXR's views, raylib's stereo mode,
+	three.js's ArrayCamera), or split screens that display one scene. `isInView` tests a box against it at any time, so a scene walked
+	before the batch opens is culled by the views it will be drawn through.
 
 	```haxe
 	var left = new View3D(), right = new View3D();
@@ -34,12 +34,12 @@ import helix.math.Matrix4;
 	| `viewMatrix`, `projectionMatrix`, `viewProjection` | mat4 | The view's matrices, and the projection after the view. |
 	| `cameraPosition` | vec4 | The eye, in world units. |
 	| `viewportSize` | vec4 | Its rectangle's width and height in framebuffer pixels, and their inverses. |
-	| `linearTarget` | int | 1 in an RGBA16F target, which holds linear light; 0 in an RGBA8 target or the screen, which hold sRGB. |
+	| `linearTarget` | int | 1 in an RGBA16F target, which contains linear light; 0 in an RGBA8 target or the screen, which contain sRGB. |
 	| `exposure`, `toneMapping` | float, int | `Renderer.exposure` as a multiplier (2 to the stops), and `Renderer.toneMapping`. |
 	| `fogColor`, `fogParams` | vec4 | The fog's color as stored, and its mode, near, far and density. |
 
 	**Colors in a shader.** `#include <helix/render/shaders/color.glsl>` (either stage; it includes `view.glsl`) provides the conversions helix-render's
-	own shaders make, and declares `toneMapped` (int: the material's; for a batch draw `Batch3D.toneMapped`; 0 for `Batch2D`'s) for
+	own shaders perform, and declares `toneMapped` (int: the material's; for a batch draw `Batch3D.toneMapped`; 0 for `Batch2D`'s) for
 	`writeColor`:
 
 	```glsl
@@ -56,32 +56,33 @@ import helix.math.Matrix4;
 	The batches' own draws multiply their colors as stored, and write the product as it is into an sRGB target unless fog or tone
 	mapping reaches it (`Batch3D`); a material writes by `writeColor`, through `material.glsl`'s `writeMaterialColor`. */
 class View3D {
-	/** Gets the matrix that puts the world into the eye's space, +y up and looking down -z: changed in place, read at `beginViews`. */
+	/** Gets the matrix that transforms the world into the eye's space, +y up and looking down -z: changed in place, read at
+		`beginViews`. */
 	public final viewMatrix = new Matrix4();
 
-	/** Gets the matrix that projects the eye's space into GL's clip space (depth -1 to 1), as `Camera3D.computeProjectionMatrix` makes
-		it: changed in place, read at `beginViews`. */
+	/** Gets the matrix that projects the eye's space into GL's clip space (depth -1 to 1), as `Camera3D.computeProjectionMatrix`
+		computes it: changed in place, read at `beginViews`. */
 	public final projectionMatrix = new Matrix4();
 
-	/** Gets the left edge of the rectangle it fills, in the pass's pixels from the left of the renderer's viewport: 0 until set. */
+	/** Gets the left edge of the rectangle it covers, in the pass's pixels from the left of the renderer's viewport: 0 until set. */
 	public var viewportX(default, null):Int = 0;
 
-	/** Gets the top edge of the rectangle it fills, in the pass's pixels from the top of the renderer's viewport: 0 until set. */
+	/** Gets the top edge of the rectangle it covers, in the pass's pixels from the top of the renderer's viewport: 0 until set. */
 	public var viewportY(default, null):Int = 0;
 
-	/** Gets the width of the rectangle it fills, in pixels: 0 until set, for the whole of the renderer's viewport. */
+	/** Gets the width of the rectangle it covers, in pixels: 0 until set, for the whole of the renderer's viewport. */
 	public var viewportWidth(default, null):Int = 0;
 
-	/** Gets the height of the rectangle it fills, in pixels: 0 until set, for the whole of the renderer's viewport. */
+	/** Gets the height of the rectangle it covers, in pixels: 0 until set, for the whole of the renderer's viewport. */
 	public var viewportHeight(default, null):Int = 0;
 
-	/** Creates a view with identity matrices, filling the renderer's viewport. */
+	/** Creates a view with identity matrices, covering the renderer's viewport. */
 	public function new() {}
 
 	/** Sets the matrices to a camera's.
 
 		@param camera  The camera.
-		@param aspect  The width of what it fills over its height.
+		@param aspect  The width of what it covers over its height.
 		@return  This view. */
 	public function setFromCamera(camera:Camera3D, aspect:Float):View3D {
 		camera.computeViewMatrix(viewMatrix);
@@ -107,7 +108,7 @@ class View3D {
 	/** Returns whether a box may be seen through this view: whether it is in the frustum of its matrices as they are now.
 
 		It may be called at any time, a batch open or not, as a three.js layer culls its scene while walking it before `beginViews`.
-		`Batch3D`'s culling makes the same test against every view it draws through.
+		`Batch3D`'s culling performs the same test against every view it draws through.
 		@param bounds  The box, in world units.
 		@return  True when some of it may be in the frustum; false when all of it is out. */
 	public function isInView(bounds:Aabb3D):Bool {
@@ -115,7 +116,7 @@ class View3D {
 		return helix.geometry.Frustum.fromMatrix(scratch, frustum).intersectsBounds(bounds);
 	}
 
-	/** Sets the rectangle of the renderer's viewport it fills.
+	/** Sets the rectangle of the renderer's viewport it covers.
 
 		@param x  The left edge, in pixels from the viewport's left.
 		@param y  The top edge, in pixels from the viewport's top.

@@ -1,33 +1,34 @@
 import haxe.io.Bytes;
 import helix.platform.*;
 
-/** Stands in for the GPU in the services' tests: programs and pipelines kept as made (each pipeline's description), disposing a program
-	disposes its pipelines, and a program refused while `refuseShaders` is set. Textures and buffers are handles alone; draws are counted. */
+/** Stands in for the GPU in the services' tests: programs and pipelines stored as created (each pipeline's description), disposing a
+	program disposes its pipelines, and a program refused while `refuseShaders` is set. Textures and buffers are handles alone; draws are
+	counted. */
 class FakeGraphics implements IGraphics {
 	var next = 1;
 
-	/** Gets the programs made and not disposed, by handle. */
+	/** Gets the programs created and not disposed, by handle. */
 	public final shaders = new Map<Int, ShaderSource>();
 
-	/** Gets the pipelines made and not disposed, by handle. */
+	/** Gets the pipelines created and not disposed, by handle. */
 	public final pipelines = new Map<Int, PipelineDesc>();
 
-	/** Gets how many programs have been made. */
+	/** Gets how many programs have been created. */
 	public var shaderCount(default, null) = 0;
 
-	/** Gets how many pipelines have been made. */
+	/** Gets how many pipelines have been created. */
 	public var pipelineCount(default, null) = 0;
 
 	/** Gets or sets whether `createShader` refuses, as a GPU refusing a program does. */
 	public var refuseShaders = false;
 
-	/** Gets the draws made: their pipeline and uniforms' bytes, copied. */
+	/** Gets the draws performed: their pipeline and uniforms' bytes, copied. */
 	public final draws:Array<{pipeline:Int, uniforms:Array<Null<Bytes>>, textures:Array<Int>}> = [];
 
 	/** Creates the stand-in. */
 	public function new() {}
 
-	/** Gets 1: no multisampling. */
+	/** Gets 1: without multisampling. */
 	public var msaaSampleCount(get, never):Int;
 
 	function get_msaaSampleCount():Int
@@ -165,7 +166,7 @@ class FakeGraphics implements IGraphics {
 	public function present():Void {}
 
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void
-		failed("no pixels here");
+		failed("pixels aren't available here");
 
 	public function dispose():Void {}
 }

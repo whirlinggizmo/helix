@@ -1,7 +1,7 @@
 package helix.jolt;
 
-/** Represents a broad phase layer: a group of object layers kept in a tree of their own, such as the bodies that never move. Holds no
-	object. */
+/** Represents a broad phase layer: a group of object layers stored in a tree of their own, such as the bodies that never move. Doesn't
+	retain a reference to any object. */
 abstract BroadPhaseLayer(Int) {
 	/** Creates a broad phase layer.
 

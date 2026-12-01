@@ -6,20 +6,20 @@ import helix.platform.IImageDecoder;
 import helix.platform.IPollable;
 import helix.services.assets.Assets;
 
-/** Provides images by path: each file found through the assets, decoded off the main thread where the platform can, into pixels.
+/** Provides images by path: each file located through the assets, decoded off the main thread where the platform can, into pixels.
 
-	Images draws nothing and holds nothing on the GPU: what an application draws with is its own (`IGraphics.createTexture` accepts an
-	image's pixels as they are). The application polls it once a frame, as it does the decoder.
+	Images doesn't draw anything or store anything on the GPU: what an application draws with is its own (`IGraphics.createTexture`
+	accepts an image's pixels as they are). The application polls it once a frame, as it does the decoder.
 
 	```haxe
 	var images = new Images(decoder, assets);
 	images.load("player.png", image -> texture = graphics.createTexture(image.width, image.height, [image.pixels]));
 	``` */
 class Images implements IPollable {
-	/** Creates the images over the platform's decoder, finding files through the assets.
+	/** Creates the images over the platform's decoder, locating files through the assets.
 
 		@param decoder  The platform's image decoder.
-		@param assets  Where files are found. */
+		@param assets  Where files are located. */
 	public function new(decoder:IImageDecoder, assets:Assets) {
 		this.decoder = decoder;
 		this.assets = assets;
@@ -31,7 +31,7 @@ class Images implements IPollable {
 		@param path  The file, as the assets name it.
 		@param loaded  Receives the image.
 		@param failed  Optional. Receives why it couldn't be loaded or decoded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function load(path:String, loaded:Image->Void, ?failed:String->Void):Void->Void {
 		var request = new Request(path, failed);
 		request.loaded = loaded;
@@ -46,13 +46,13 @@ class Images implements IPollable {
 		};
 	}
 
-	/** Decodes an image held in other bytes, such as a model's.
+	/** Decodes an image contained in other bytes, such as a model's.
 
 		One of `decoded` or `failed` is called once, at a later `poll`, never during this call.
 		@param encoded  The image file's bytes.
 		@param decoded  Receives the image, its `path` "".
 		@param failed  Optional. Receives why it couldn't be decoded. When omitted, the failure is logged.
-		@return  A function that aborts the decode; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the decode; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function decode(encoded:Bytes, decoded:Image->Void, ?failed:String->Void):Void->Void {
 		var request = new Request("", failed);
 		request.loaded = decoded;
@@ -62,14 +62,14 @@ class Images implements IPollable {
 	}
 
 	/** Decodes an image file for the GPU (`IImageDecoder.decodeForGpu`): in a page the browser's decoded image, uploaded as it is by
-		`IGraphics.createTextureFromImage`, so the application never holds its pixels; natively the pixels.
+		`IGraphics.createTextureFromImage`, so the application never stores its pixels; natively the pixels.
 
 		One of `decoded` or `failed` is called once, at a later `poll`, never during this call.
 		@param encoded  The image file's bytes.
 		@param decoded  Receives the image, which the receiver disposes once uploaded.
 		@param failed  Optional. Receives why it couldn't be decoded. When omitted, the failure is logged.
-		@return  A function that aborts the decode; neither callback is called after it, and once one was, it does nothing. An image
-			decoded after the abort is disposed. */
+		@return  A function that aborts the decode; the callbacks aren't called after it, and once one was, it doesn't do anything. An
+			image decoded after the abort is disposed. */
 	public function decodeForGpu(encoded:Bytes, decoded:IDecodedImage->Void, ?failed:String->Void):Void->Void {
 		var request = new Request("", failed);
 		request.loadedForGpu = decoded;
@@ -128,7 +128,7 @@ class Images implements IPollable {
 	final decoder:IImageDecoder;
 	final assets:Assets;
 	var requests:Array<Request> = [];
-	// Answered since the last poll, delivered at the next.
+	// Completed since the last poll, delivered at the next.
 	var ready:Array<Request> = [];
 	var disposed = false;
 
@@ -147,7 +147,7 @@ class Images implements IPollable {
 	}
 }
 
-/** One load or decode in flight: what to call, and its answer once it came. */
+/** One load or decode in flight: what to call, and its result once it arrived. */
 private class Request {
 	/** Gets the path, or "" for a decode. */
 	public final path:String;
@@ -170,7 +170,7 @@ private class Request {
 	/** Gets or sets why it failed. */
 	public var message = "";
 
-	/** Gets or sets whether it was aborted or answered, so nothing more is called. */
+	/** Gets or sets whether it was aborted or completed, so its callbacks aren't called again. */
 	public var aborted = false;
 
 	/** Creates a request. */

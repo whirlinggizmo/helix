@@ -3,7 +3,7 @@ package helix.jolt;
 import helix.jolt.internal.Hj;
 import helix.jolt.internal.Io;
 
-/** Represents a body's shape where the body is, returned by `BodyInterface.GetTransformedShape`, for asking about a query's hit. Read
+/** Represents a body's shape where the body is, returned by `BodyInterface.GetTransformedShape`, for querying a query's hit. Read
 	as the body was when returned. */
 class TransformedShape {
 	/** Gets the body. */
@@ -12,7 +12,7 @@ class TransformedShape {
 	/** Gets the shape. */
 	public var mShape(default, null):Shape;
 
-	/** Creates an empty transformed shape, to fill with `BodyInterface.GetTransformedShape`. */
+	/** Creates an empty transformed shape, to populate with `BodyInterface.GetTransformedShape`. */
 	public function new() {
 		mBodyID = new BodyID();
 		centerOfMass = new Vec3();
@@ -22,7 +22,7 @@ class TransformedShape {
 
 	/** Returns the transform of the shape.
 
-		@param out  Optional. The transform to fill; a new one when omitted.
+		@param out  Optional. The transform to populate; a new one when omitted.
 		@return  The transform. */
 	public function GetWorldTransform(?out:RMat44):RMat44 {
 		write();
@@ -32,7 +32,7 @@ class TransformedShape {
 
 	/** Returns the shape's bounds in the world.
 
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The bounds. */
 	public function GetWorldSpaceBounds(?out:AABox):AABox {
 		write();
@@ -44,7 +44,7 @@ class TransformedShape {
 
 		@param inSubShapeID  The part of the shape hit, from the query's result.
 		@param inPosition  The point, in the world, in meters.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The normal, of length 1. */
 	public function GetWorldSpaceSurfaceNormal(inSubShapeID:SubShapeID, inPosition:RVec3, ?out:Vec3):Vec3 {
 		write();

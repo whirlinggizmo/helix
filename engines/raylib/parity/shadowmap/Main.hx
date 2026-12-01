@@ -5,8 +5,8 @@ import helix.raylib.Rlgl.*;
 import helix.raylib.extras.Shadowmaps.*;
 
 // scene.c drawn by helix-raylib: raylib's shadowmap example with its shadowmap.vs and shadowmap.fs, compiled ahead of time into
-// shadowmap.shader, its render texture of depth alone made by the Shadowmaps extra and its depth bound with SetShaderValueTexture in place
-// of the example's rlEnableTexture and rlSetUniform. The third frame after its loads saved as helix.png, and drawn again after it.
+// shadowmap.shader, its render texture of depth alone created by the Shadowmaps extra and its depth bound with SetShaderValueTexture in
+// place of the example's rlEnableTexture and rlSetUniform. The third frame after its loads saved as helix.png, and drawn again after it.
 class Main {
 	static function drawScene(cube:Model, robot:Model):Void {
 		DrawModelEx(cube, Vector3Zero(), new Vector3(0, 1, 0), 0, new Vector3(10, 1, 10), BLUE);
@@ -54,8 +54,8 @@ class Main {
 			}
 			BeginDrawing();
 			if (ready) {
-				// CAMERA_ORBITAL's turn of a frame at 60 frames a second, and the left key's turn of the light, as scene.c turns them; held
-				// after the third frame, so a page's screenshot, captured later, shows it.
+				// CAMERA_ORBITAL's turn of a frame at 60 frames a second, and the left key's turn of the light, as scene.c turns them;
+				// stopped after the third frame, so a page's screenshot, captured later, displays it.
 				if (frame <= 2) {
 					SetShaderValue(shadowShader, shadowShader.locs[SHADER_LOC_VECTOR_VIEW], [cam.position.x, cam.position.y, cam.position.z],
 						SHADER_UNIFORM_VEC3);

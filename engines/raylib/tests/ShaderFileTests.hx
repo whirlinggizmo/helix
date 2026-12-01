@@ -6,10 +6,10 @@ import helix.raylib.internal.Program;
 import helix.raylib.internal.Runtime;
 
 /** Checks the loads of a shader compiled ahead of time by `CompileShaderFile` (helix.py compiles tests/shaders' glow into
-	build/tests/glow.shader first, and the build embeds it): `LoadCompiledShaderAsync` answers at a later poll with the shader, its
+	build/tests/glow.shader first, and the build embeds it): `LoadCompiledShaderAsync` completes at a later poll with the shader, its
 	locations raylib's and its uniform's initializer written, and a draw through it uses it; a shader including lights.glsl
-	(tests/shaders' own_lights) starts each light at intensity 1; `LoadCompiledShaderFromMemory` makes the
-	same shader at once; and a file or data that isn't a compiled shader, or a file that isn't there, is refused with why. */
+	(tests/shaders' own_lights) starts each light at intensity 1; `LoadCompiledShaderFromMemory` creates the same shader at once; and a
+	file or data that isn't a compiled shader, or a file that isn't there, is refused with why. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Program)
@@ -33,13 +33,13 @@ class ShaderFileTests {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function load(fileName:String):{shader:Null<Shader>, error:Null<String>} {
 		var answer:{shader:Null<Shader>, error:Null<String>} = null;
 		LoadCompiledShaderAsync(fileName, s -> answer = {shader: s, error: null}, e -> answer = {shader: null, error: e});
-		check(answer == null, '$fileName: not answered during the call');
+		check(answer == null, '$fileName: not completed during the call');
 		pump(() -> answer != null);
 		return answer;
 	}
@@ -88,7 +88,7 @@ class ShaderFileTests {
 		var lit = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_lights.shader"));
 		var intensities = [for (i in 0...8) lit.program.written[lit.program.locate('lights[$i].intensity')]];
 		check([for (v in intensities) if (v != null && v[0] == 1) v].length == 8, "an own shader including lights.glsl: each of its 8 lights at intensity 1");
-		check(shader.program.locate("lights[0].intensity") < 0, "a shader without lights.glsl: no intensity");
+		check(shader.program.locate("lights[0].intensity") < 0, "a shader without lights.glsl: without an intensity");
 
 		// Refused, with why.
 		var wrong = load("notes.txt");

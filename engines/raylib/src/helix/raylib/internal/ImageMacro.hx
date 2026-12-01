@@ -6,11 +6,11 @@ import haxe.macro.Expr;
 using StringTools;
 
 /** Chooses an image file's reader as the application builds (`LoadImageAsync`, `LoadImageFromMemoryAsync`, `LoadTextureAsync`,
-	`LoadFontAsync`, `LoadImageAnimAsync` and `LoadImageAnimFromMemoryAsync`), so an application that names no GIF file carries no GIF
-	reader. */
+	`LoadFontAsync`, `LoadImageAnimAsync` and `LoadImageAnimFromMemoryAsync`), so an application that doesn't name a GIF file doesn't
+	include a GIF reader. */
 @:noCompletion
 class ImageMacro {
-	/** Returns the call loading an image file by the reader its file needs (`LoadImageAsync`).
+	/** Returns the call loading an image file by the reader its file requires (`LoadImageAsync`).
 
 		@param fileName  The file's name.
 		@param loaded  Receives the image.
@@ -20,7 +20,7 @@ class ImageMacro {
 		return byName("RTexturesAsync", fileName, ["loadImage", "loadGifImage", "loadPlainImage"], [fileName, loaded, orNull(failed)]);
 	}
 
-	/** Returns the call decoding an image file's bytes by the reader its type needs (`LoadImageFromMemoryAsync`).
+	/** Returns the call decoding an image file's bytes by the reader its type requires (`LoadImageFromMemoryAsync`).
 
 		@param fileType  The file's extension.
 		@param fileData  The file's bytes.
@@ -33,7 +33,7 @@ class ImageMacro {
 			[fileType, fileData, dataSize, loaded, orNull(failed)]);
 	}
 
-	/** Returns the call loading an image file as a texture by the reader its file needs (`LoadTextureAsync`).
+	/** Returns the call loading an image file as a texture by the reader its file requires (`LoadTextureAsync`).
 
 		@param fileName  The file's name.
 		@param loaded  Receives the texture.
@@ -43,7 +43,7 @@ class ImageMacro {
 		return byName("RTexturesAsync", fileName, ["loadTextureFile", "loadGifTexture", "loadPlainTexture"], [fileName, loaded, orNull(failed)]);
 	}
 
-	/** Returns the call loading a font file by the reader its file needs (`LoadFontAsync`).
+	/** Returns the call loading a font file by the reader its file requires (`LoadFontAsync`).
 
 		@param fileName  The file's name.
 		@param loaded  Receives the font.
@@ -53,7 +53,7 @@ class ImageMacro {
 		return byName("RTextAsync", fileName, ["loadFont", "loadGifFont", "loadPlainFont"], [fileName, loaded, orNull(failed)]);
 	}
 
-	/** Returns the call loading an animated image by the reader its file needs (`LoadImageAnimAsync`).
+	/** Returns the call loading an animated image by the reader its file requires (`LoadImageAnimAsync`).
 
 		@param fileName  The file's name.
 		@param frames  Receives the frame count.
@@ -64,7 +64,7 @@ class ImageMacro {
 		return byName("RTexturesAsync", fileName, ["loadImageAnim", "loadGifAnim", "loadStillAnim"], [fileName, frames, loaded, orNull(failed)]);
 	}
 
-	/** Returns the call decoding an animated image's bytes by the reader its type needs (`LoadImageAnimFromMemoryAsync`).
+	/** Returns the call decoding an animated image's bytes by the reader its type requires (`LoadImageAnimFromMemoryAsync`).
 
 		@param fileType  The file's extension.
 		@param fileData  The file's bytes.
@@ -80,7 +80,7 @@ class ImageMacro {
 
 	// The call to one of a section's readers [choosing as the application runs, GIF, any other]: when the file's name is known as the
 	// application builds (ShaderMacro.known), the GIF reader alone for a .gif file (in any case) and the other alone for any other;
-	// otherwise the one choosing by the extension as the application runs, which brings both.
+	// otherwise the one choosing by the extension as the application runs, which includes both.
 	static function byName(section:String, fileName:Expr, readers:Array<String>, args:Array<Expr>):Expr {
 		var name = ShaderMacro.known(fileName);
 		return call(section, name == null ? readers[0] : name.toLowerCase().endsWith(".gif") ? readers[1] : readers[2], args);

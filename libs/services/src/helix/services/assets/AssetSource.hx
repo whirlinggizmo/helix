@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 import helix.platform.GrowingSource;
 import helix.platform.StreamSource;
 
-/** Specifies a place `Assets` finds files. Construct a `FileSystemSource` or a `ServerSource`. */
+/** Specifies a place where `Assets` locates files. Construct a `FileSystemSource` or a `ServerSource`. */
 @:allow(helix.services.assets)
 abstract class AssetSource {
 	/** The largest file read whole. */
@@ -38,21 +38,22 @@ abstract class AssetSource {
 	/** Reads a whole file: loaded receives it, missing is called when this source hasn't it, failed receives why it can't be read. */
 	abstract function read(name:String, request:AssetRequest, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void;
 
-	/** Brings a file in again because it changed, past every cache, keeping the new copy in the old's place; as read answers. */
+	/** Retrieves a file again because it changed, past every cache, storing the new copy in the old one's place; as read responds. */
 	abstract function refetch(name:String, request:AssetRequest, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void;
 
-	/** Finds a file to be played as it is read; as read answers, located receiving the source and its release. */
+	/** Locates a file to be played as it is read; as read responds, located receiving the source and its release. */
 	abstract function locate(name:String, request:AssetRequest, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void;
 
 	/** Writes a whole file, when the source is writable: written is called once it is written, failed receives why it can't be. */
 	function write(name:String, bytes:Bytes, written:Void->Void, failed:String->Void):Void
 		failed("the asset source isn't writable");
 
-	/** Lists a directory's files and subdirectories, none when it isn't there; the path as passed is the request's. */
+	/** Lists a directory's files and subdirectories, an empty list when it isn't there; the path as passed is the request's. */
 	function list(name:String, request:AssetRequest, listed:Array<String>->Void, failed:String->Void):Void
 		listed([]);
 
-	/** Lists the names of the copies this source's cache keeps under a directory, its subdirectories' too; none when it keeps none. */
+	/** Lists the names of the copies this source's cache stores under a directory, its subdirectories' too; an empty list when it
+		doesn't store any. */
 	function listCopies(name:String, request:AssetRequest, listed:Array<String>->Void, failed:String->Void):Void
 		listed([]);
 
@@ -60,15 +61,16 @@ abstract class AssetSource {
 	function tailOf(source:GrowingSource):Null<Bytes>
 		return null;
 
-	/** Empties the copies this source keeps; cleared is called once they are gone, or at once when it keeps none. */
+	/** Empties the copies this source stores; cleared is called once they are deleted, or at once when it doesn't store any. */
 	function clearCache(cleared:Void->Void, failed:String->Void):Void
 		cleared();
 
-	/** Deletes the copy this source keeps of a file; deleted is called once it is gone, or at once when it keeps none. */
+	/** Deletes the copy this source stores of a file; deleted is called once the copy is removed, or at once when it doesn't store
+		any. */
 	function deleteCopy(name:String, deleted:Void->Void, failed:String->Void):Void
 		deleted();
 
-	/** Returns a relative path with its `.` and `..` followed and its empty names dropped: "" when it names the root, or null when it
+	/** Returns a relative path with its `.` and `..` followed and its empty names removed: "" when it names the root, or null when it
 		climbs above it. */
 	static function follow(path:String):Null<String> {
 		var names = [];

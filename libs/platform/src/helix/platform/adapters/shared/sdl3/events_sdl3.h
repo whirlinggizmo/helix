@@ -9,7 +9,7 @@ enum {HELIX_EVENTS_KEY_DOWN=1,HELIX_EVENTS_KEY_UP,HELIX_EVENTS_TEXT,HELIX_EVENTS
  HELIX_EVENTS_MOUSE_LEAVE,HELIX_EVENTS_WHEEL,HELIX_EVENTS_TOUCH_DOWN,HELIX_EVENTS_TOUCH_MOVE,HELIX_EVENTS_TOUCH_UP,HELIX_EVENTS_GAMEPAD_CONNECTED,
  HELIX_EVENTS_GAMEPAD_DISCONNECTED,HELIX_EVENTS_RESIZED,HELIX_EVENTS_FOCUS_GAINED,HELIX_EVENTS_FOCUS_LOST,HELIX_EVENTS_SHOWN,HELIX_EVENTS_HIDDEN,
  HELIX_EVENTS_CLOSE_REQUESTED,HELIX_EVENTS_GAMEPAD_BUTTON_DOWN,HELIX_EVENTS_GAMEPAD_BUTTON_UP,HELIX_EVENTS_UNLOCKED,HELIX_EVENTS_FILES_DROPPED};
-/* The devices whose events are wanted, each added by its adapter: what isn't wanted isn't listened to. */
+/* The devices whose events are requested, each added by its adapter: what isn't requested isn't listened to. */
 enum {HELIX_EVENTS_KEYBOARD=1,HELIX_EVENTS_MOUSE=2,HELIX_EVENTS_TOUCH=4,HELIX_EVENTS_GAMEPADS=8};
 void helix_events_setup(void);void helix_events_dispose(void);void helix_events_poll(void);void helix_events_wait(int milliseconds);
 void helix_events_set_text(int on);void helix_events_want(int device,int on);int helix_touch_devices(void);

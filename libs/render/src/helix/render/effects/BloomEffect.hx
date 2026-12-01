@@ -4,7 +4,7 @@ package helix.render.effects;
 
 	The light past `threshold`, eased in over a soft knee, is drawn into half the frame's size and down a chain of halving targets
 	through a 13-tap filter, each level then added to the one above through a 3 x 3 tent filter, and the result added to the frame times
-	`intensity`. In an RGBA8 frame it blooms what the tone mapping left, past the threshold of display colors. */
+	`intensity`. In an RGBA8 frame it blooms what remains after the tone mapping, past the threshold of display colors. */
 class BloomEffect extends ScreenEffect {
 	/** Gets or sets the brightness past which light blooms, in linear light: 1 until set. Below 0 is clamped to 0. */
 	public var threshold(default, set):Float = 1;

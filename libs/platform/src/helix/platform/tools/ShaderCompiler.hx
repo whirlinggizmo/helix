@@ -12,35 +12,35 @@ import helix.platform.tools.ShaderText.ShaderDeclaration;
 /** Provides compiling a program's GLSL into a `ShaderSource` for every graphics adapter: a vertex stage and a fragment stage, compiled
 	once to SPIR-V by glslang and translated by SPIRV-Cross (`ShaderTools`), and reflected.
 
-	**Two forms of source**, told apart by the `#version` line: `#version 450`, Vulkan-style, where attributes may declare
+	**Two forms of source**, distinguished by the `#version` line: `#version 450`, Vulkan-style, where attributes may declare
 	`layout(location = n)` and blocks and textures `layout(binding = n)`; and `#version 300 es`, or 330 to 440, as WebGL2 and GL write
-	it, where nothing declares a location or a binding (one written is refused, as GLSL ES 3.0 has none) and the compiler places
-	everything. Both stages are one form. `#include` needs no extension line: the compiler enables `GL_GOOGLE_include_directive` for
-	every stage, and a stage declaring it is still accepted.
+	it, where the source doesn't declare a location or a binding (one written is refused, as GLSL ES 3.0 doesn't have them) and the
+	compiler places everything. Both stages are one form. `#include` doesn't require an extension line: the compiler enables
+	`GL_GOOGLE_include_directive` for every stage, and a stage declaring it is still accepted.
 
 	What a program's source declares is what it binds: each uniform block, at its size rounded up to whole `vec4`s, and each texture, a
-	combined sampler, whether the code reads it or not (`ShaderMember.active` and `ShaderTexture.active` say whether it does). Blocks
-	and textures are numbered apart: every adapter binds blocks 0 to 3 in each stage and textures 0 to 11, and a binding past them is
-	refused. A block both stages declare alike (the same name, binding and members) is one block at one slot, read by both
-	(`ShaderBlock.stage` "both"); two declarations of one name that differ are refused. A block holds `float`, `vecN`, `matN`, `int`,
+	combined sampler, whether the code reads it or not (`ShaderMember.active` and `ShaderTexture.active` indicate whether it does).
+	Blocks and textures are numbered apart: every adapter binds blocks 0 to 3 in each stage and textures 0 to 11, and a binding past them
+	is refused. A block both stages declare alike (the same name, binding and members) is one block at one slot, read by both
+	(`ShaderBlock.stage` "both"); two declarations of one name that differ are refused. A block contains `float`, `vecN`, `matN`, `int`,
 	`ivecN`, `uint`, `uvecN`, `bool` and `bvecN` members together, structs, and arrays of any of them, laid out by std140; a field of an
-	array of structs is reflected as one member whose elements are the array's (`lights.color`). An array inside an array of structs,
-	an array of arrays, a `double` and a sampler array are refused. A texture's kind comes from its type (`sampler2D`, `sampler2DArray`,
-	`samplerCube`, `sampler2DArrayShadow`); one only read with `texelFetch` is never filtered. The vertex attributes are the vertex
-	stage's inputs, at locations from 0 without gaps, a matrix a location a column; the values passed between the stages may leave
-	their locations out, matched by name. The vertex stage writes GL's clip space.
+	array of structs is reflected as one member whose elements are the array's (`lights.color`). An array inside an array of structs, an
+	array of arrays, a `double` and a sampler array are refused. A texture's kind is determined by its type (`sampler2D`,
+	`sampler2DArray`, `samplerCube`, `sampler2DArrayShadow`); one only read with `texelFetch` is never filtered. The vertex attributes
+	are the vertex stage's inputs, at locations from 0 without gaps, a matrix a location a column; the values passed between the stages
+	may omit their locations, matched by name. The vertex stage writes GL's clip space.
 
 	**Loose uniforms** (`ShaderCompileOptions.looseUniforms`): uniforms outside a block, in either form, both stages' gathered into one
 	block, `helix_uniforms`, read by both: the vertex stage's in declared order, then the fragment stage's not already there. A uniform
-	both declare is one member; with two types it is refused, and so is an initializer, which the compiler would drop. Loose uniforms
-	named in `ShaderCompileOptions.gatheredBlocks` go into their own blocks, read by both. Gathering is a strict text step over glslang's
-	preprocessed output (`-E`): each global `uniform` declaration is one statement there and is moved whole, and glslang then compiles
-	and validates the result, so a rewrite gone wrong fails the build.
+	both declare is one member; with two types it is refused, and so is an initializer, which the compiler would discard. Loose uniforms
+	named in `ShaderCompileOptions.gatheredBlocks` are placed in their own blocks, read by both. Gathering is a strict text step over
+	glslang's preprocessed output (`-E`): each global `uniform` declaration is one statement there and is moved whole, and glslang then
+	compiles and validates the result, so a rewrite gone wrong fails the build.
 
-	**Placement**, where a source declares none: named blocks at the lowest free block bindings of their stages in the order declared (the
-	vertex stage's first), then `helix_uniforms`, then the gathered blocks, each at the lowest binding free in both stages; textures at
-	the lowest free texture bindings in the order declared; attributes at the lowest free locations in the order declared, a matrix a
-	location a column.
+	**Placement**, where a source doesn't declare them: named blocks at the lowest free block bindings of their stages in the order
+	declared (the vertex stage's first), then `helix_uniforms`, then the gathered blocks, each at the lowest binding free in both stages;
+	textures at the lowest free texture bindings in the order declared; attributes at the lowest free locations in the order declared, a
+	matrix a location a column.
 
 	With `ShaderCompileOptions.clipScale` the compiler wraps the vertex stage: `#define main helix_main` before the stage's text, a loose
 	`uniform vec4 helix_clipScale;`, and after it `void main() { helix_main(); gl_Position *= helix_clipScale; }`, so any vertex stage
@@ -85,22 +85,22 @@ class ShaderCompiler {
 	];
 	static final GL_TYPES_BY_NAME = [for (name in GL_TYPES) name];
 
-	/** Compiles a program while the build runs, and returns its `ShaderSource` as a value in the application.
+	/** Compiles a program during the build, and returns its `ShaderSource` as a value in the application.
 
-		A browser build carries GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. An error stops the build at the call, saying
-		where in the shader it is.
+		A browser build contains GLSL ES 300 alone; a native build GLSL 410 and SDL_GPU's dialects besides. An error stops the build at
+		the call, reporting where in the shader it is.
 
 		The options are an object literal at the call, read as the application builds: any of `ShaderCompileOptions` but the dialects,
-		which are the build's. Include directories are relative to the file holding the call. A field `ShaderCompileOptions` doesn't
+		which are the build's. Include directories are relative to the file containing the call. A field `ShaderCompileOptions` doesn't
 		have, a dialect, or a value that isn't a constant is refused.
 
 		```haxe
 		var dots = graphics.createShader(ShaderCompiler.compile("dots.vert", "dots.frag", {points: true}));
 		```
-		@param vertex  The vertex stage's file, relative to the file holding the call.
-		@param fragment  The fragment stage's file, relative to the file holding the call.
+		@param vertex  The vertex stage's file, relative to the file containing the call.
+		@param fragment  The fragment stage's file, relative to the file containing the call.
 		@param options  Optional. Include directories, defines, loose uniforms, gathered blocks, the clip-scale wrap and the point size, as
-			`ShaderCompileOptions` has them; none by default.
+			`ShaderCompileOptions` has them; when omitted, every option is at its default.
 		@return  The program, as `IGraphics.createShader` accepts it. */
 	public static macro function compile(vertex:String, fragment:String, ?options:ExprOf<ShaderCompileOptions>):ExprOf<helix.platform.ShaderSource> {
 		var pos = Context.currentPos();
@@ -123,7 +123,7 @@ class ShaderCompiler {
 	}
 
 	#if macro
-	// The options a call to compile passes, an object literal, with the build's dialects; include directories made relative to here.
+	// The options a call to compile passes, an object literal, with the build's dialects; include directories resolved relative to here.
 	static function callOptions(options:Null<Expr>, here:String):ShaderCompileOptions {
 		var js = Context.defined("js");
 		var known = [
@@ -143,7 +143,7 @@ class ShaderCompiler {
 		for (f in fields)
 			if (known.indexOf(f.field) < 0)
 				Context.error(f.field == "glsl410"
-					|| f.field == "sdlGpu" ? 'shader: ${f.field}: the dialects are the build\'s' : 'shader: no option ${f.field} (${known.join(", ")})',
+					|| f.field == "sdlGpu" ? 'shader: ${f.field}: the dialects are the build\'s' : 'shader: ${f.field} isn\'t an option (${known.join(", ")})',
 					f.expr.pos);
 		var value:Dynamic = try haxe.macro.ExprTools.getValue(options) catch (_:Dynamic)
 			Context.error('shader: the options are constants: strings, numbers, booleans, arrays and objects of them', options.pos);
@@ -169,21 +169,21 @@ class ShaderCompiler {
 
 	/** Compiles a program's two stages from their text, in the compiler or a tool.
 
-		A macro calls it to compile text it has made or read (a library rewriting another dialect, a library adding defines), and puts the
-		result in the application with `Context.makeExpr`.
+		A macro calls it to compile text it has created or read (a library rewriting another dialect, a library adding defines), and
+		places the result in the application with `Context.makeExpr`.
 
 		A quoted `#include` resolves beside the stage's file (its name, when that's a path), then in the include directories; the include
-		extension is enabled for every stage. It runs where the system is reachable, in the compiler or a tool; in an application it
+		extension is enabled for every stage. It executes where the system is reachable, in the compiler or a tool; in an application it
 		throws.
 		@param vertex  The vertex stage: a name for messages (its file's path, when it has one) and its GLSL.
 		@param fragment  The fragment stage: a name for messages and its GLSL.
-		@param options  The dialects to make, the include directories, the defines, and whether loose uniforms are accepted.
+		@param options  The dialects to produce, the include directories, the defines, and whether loose uniforms are accepted.
 		@return  The program, with its reflection.
 		@throws CommandException  A stage doesn't compile (glslang's errors, named for the stage), or the program breaks a rule above. */
 	public static function compileText(vertex:{name:String, text:String}, fragment:{name:String, text:String},
 			options:ShaderCompileOptions):helix.platform.ShaderSource {
 		#if !sys
-		throw new CommandException("shader: compileText runs in the compiler or a tool, not in an application");
+		throw new CommandException("shader: compileText executes in the compiler or a tool, not in an application");
 		#else
 		var glslang = ShaderTools.glslang(), cross = ShaderTools.spirvCross();
 		var scratch = Scratch.make("helix-shader-");
@@ -224,8 +224,9 @@ class ShaderCompiler {
 		if (after.length > 0)
 			given[0].text = wrapMain(given[0].text, vertex.name, "vertex", "helix_main", options.clipScale == true ? "uniform vec4 helix_clipScale;" : "", [],
 				"", after.join("\n    "));
-		// The fragment stage's rows counted from the image's bottom: gl_FragCoord read through a copy with its y turned by the uniform the
-		// adapters write, and dFdy multiplied by the uniform's sign. (GLSL ES 300 has no dFdyFine or dFdyCoarse, so no program has.)
+		// The fragment stage's rows counted from the image's bottom: gl_FragCoord read through a copy with its y flipped by the uniform
+		// the adapters write, and dFdy multiplied by the uniform's sign. (GLSL ES 300 doesn't have dFdyFine or dFdyCoarse, so a program
+		// doesn't have them either.)
 		if (rows) {
 			var declarations = [
 				"uniform highp vec2 helix_fragCoordY;",
@@ -292,7 +293,7 @@ class ShaderCompiler {
 				"-P#extension GL_GOOGLE_cpp_style_line_directive : enable"
 			];
 			compileCalls.push({tool: glslang, args: common.concat(["-H", "-o", Path.join([scratch, '${c.stage}.spv']), file])});
-			// glslang writes SPIR-V wherever it's asked to reflect: into the scratch, not the working directory.
+			// glslang writes SPIR-V wherever it's requested to reflect: into the scratch, not the working directory.
 			compileCalls.push({
 				tool: glslang,
 				args: common.concat([
@@ -310,7 +311,7 @@ class ShaderCompiler {
 			var out = checked(run, Path.join([scratch, '${c.stage}.c.${c.suffix}']), c.name);
 			listings.set(c.stage, (k & 1 == 0 ? "" : listings.get(c.stage)) + "\n" + out);
 		}
-		// A fragment stage found reading gl_FragCoord or dFdy is compiled again, wrapped.
+		// A fragment stage detected reading gl_FragCoord or dFdy is compiled again, wrapped.
 		if (!rows && readsRows(listings.get("fragment")))
 			return compileIn(scratch, glslang, cross, vertex, fragment, options, true);
 		var spv = stage -> Path.join([scratch, '$stage.spv']);
@@ -358,7 +359,7 @@ class ShaderCompiler {
 		return source;
 	}
 
-	// A stage's inputs or outputs as SPIRV-Cross reflects them (built-ins left out), by location.
+	// A stage's inputs or outputs as SPIRV-Cross reflects them (built-ins omitted), by location.
 	static function varyings(list:Null<Array<Dynamic>>):Array<Dynamic> {
 		var out:Array<Dynamic> = list == null ? [] : [for (v in list) {glslName: v.name, type: v.type, location: v.location}];
 		out.sort((a, b) -> a.location - b.location);
@@ -366,7 +367,7 @@ class ShaderCompiler {
 	}
 
 	// GLSL with each float literal SPIRV-Cross wrote with every digit of its 32-bit value (0.054999999701976776123046875) written in the
-	// fewest digits that read back as the same value (0.055), as an application carries the text.
+	// fewest digits that read back as the same value (0.055), as an application contains the text.
 	static function shortFloats(text:String):String {
 		return ~/(?<![\w.])(\d+)\.(\d+)(?:e([+-]?\d+))?(?![\w.])/g.map(text, e -> {
 			var literal = e.matched(0);
@@ -421,7 +422,7 @@ class ShaderCompiler {
 		return digits + StringTools.lpad("", "0", point - digits.length) + ".0";
 	}
 
-	// GL 410 holds each block as a uniform of its struct type, a block without an instance name under a name SPIRV-Cross numbers by the
+	// GL 410 stores each block as a uniform of its struct type, a block without an instance name under a name SPIRV-Cross numbers by the
 	// stage's ids, so two stages' blocks could share one name: each such uniform named for its block (`helix_block_Name`), alike in every
 	// stage, so a block both stages read is one uniform and two blocks are never one name.
 	static function namedBlocks(text:String, blocks:Array<Dynamic>):String {
@@ -439,7 +440,7 @@ class ShaderCompiler {
 	}
 
 	// The text with its main renamed by the preprocessor (an include's too) and a main after it calling it, with statements before the
-	// call and after it; declarations before the text, the macros among them undefined after it; the line count kept.
+	// call and after it; declarations before the text, the macros among them undefined after it; the line count retained.
 	static function wrapMain(text:String, name:String, stage:String, renamed:String, declarations:String, macros:Array<String>, before:String,
 			after:String):String {
 		var version = ~/^[ \t]*#version[^\n]*\n/m;
@@ -476,7 +477,7 @@ class ShaderCompiler {
 		return run.out;
 	}
 
-	// SPIRV-Cross's output, or a refusal saying its error.
+	// SPIRV-Cross's output, or a refusal reporting its error.
 	static function crossOutput(run:{code:Int, out:String, err:String}, args:Array<String>):String {
 		if (run.code != 0)
 			throw new CommandException('spirv-cross failed (exit ${run.code}) on ${args.join(" ")}:\n${run.out}${run.err}');
@@ -526,7 +527,7 @@ class ShaderCompiler {
 		var gl = [];
 		for (k => s in stages) {
 			if (s.versionStart < 0)
-				throw new CommandException('shader: ${given[k].name}: no #version line');
+				throw new CommandException('shader: ${given[k].name}: the #version line is missing');
 			var form = s.version == 450
 				&& !s.es ? false : (s.es && s.version == 300) || (!s.es && s.version >= 330 && s.version <= 440) ? true : null;
 			if (form == null)
@@ -543,7 +544,7 @@ class ShaderCompiler {
 		for (k => s in stages)
 			for (d in s.declarations) {
 				if (glForm && d.placed)
-					s.refuse(d.start, '${d.name} declares a binding or location, which a stage in GL\'s form leaves to the compiler');
+					s.refuse(d.start, '${d.name} declares a binding or location, which a stage in GL\'s form delegates to the compiler');
 				if (d.kind == "block" && d.instance != "")
 					instances.set(d.name, d.instance);
 			}
@@ -552,7 +553,7 @@ class ShaderCompiler {
 		for (k in 0...2)
 			for (d in loose[k]) {
 				if (d.initialized)
-					stages[k].refuse(d.start, 'uniform ${d.name} has an initializer, which the compiler would drop');
+					stages[k].refuse(d.start, 'uniform ${d.name} has an initializer, which the compiler would discard');
 				if (options.looseUniforms != true && d.name != "helix_clipScale" && d.name != "helix_fragCoordY")
 					stages[k].refuse(d.start, 'uniform ${d.name} is outside a block; a stage declares its uniforms in blocks');
 			}
@@ -581,7 +582,7 @@ class ShaderCompiler {
 			for (u in g.uniforms) {
 				var found = find(u);
 				if (found == null)
-					throw new CommandException('shader: ${given[0].name}, ${given[1].name}: block ${g.name} gathers uniform $u, which neither stage declares outside a block');
+					throw new CommandException('shader: ${given[0].name}, ${given[1].name}: block ${g.name} gathers uniform $u, which isn\'t declared outside a block in either stage');
 				if (taken.exists(u))
 					throw new CommandException('shader: ${given[0].name}, ${given[1].name}: uniform $u is gathered twice');
 				taken.set(u, true);
@@ -637,7 +638,7 @@ class ShaderCompiler {
 						used[s].set(slot, name);
 					return slot;
 				}
-			throw new CommandException('shader: ${given[0].name}, ${given[1].name}: uniform block $name has no binding left; the adapters bind blocks 0 to ${BLOCK_SLOTS - 1} in each stage');
+			throw new CommandException('shader: ${given[0].name}, ${given[1].name}: uniform block $name doesn\'t have a binding left; the adapters bind blocks 0 to ${BLOCK_SLOTS - 1} in each stage');
 		}
 		for (o in order)
 			if (!blocks.exists(o.name)) {
@@ -675,7 +676,7 @@ class ShaderCompiler {
 				while (slot < TEXTURE_SLOTS && textureUsed.exists(slot))
 					slot++;
 				if (slot == TEXTURE_SLOTS)
-					stages[t.k].refuse(t.d.start, 'texture ${t.d.name} has no binding left; the adapters bind textures 0 to ${TEXTURE_SLOTS - 1}');
+					stages[t.k].refuse(t.d.start, 'texture ${t.d.name} doesn\'t have a binding left; the adapters bind textures 0 to ${TEXTURE_SLOTS - 1}');
 				textureUsed.set(slot, t.d.name);
 				if (t.d.shared)
 					stages[t.k].refuse(t.d.start, 'texture ${t.d.name} is declared with others in one statement; declare each texture on its own');
@@ -827,7 +828,7 @@ class ShaderCompiler {
 	}
 
 	// A block's members: their layout from SPIRV-Cross's reflection of the block's type (leaves in declared order, a field of an array of
-	// structs one member), their GLSL types (a bool, which SPIR-V holds as a uint, among them) and whether the code reads them from
+	// structs one member), their GLSL types (a bool, which SPIR-V stores as a uint, among them) and whether the code reads them from
 	// glslang's reflection, which lists a block only when the code reads some of it.
 	static function members(types:Dynamic, typeId:String, entries:Array<{name:String, fields:Map<String, Int>}>, blockName:String, instance:Null<String>,
 			name:String):Array<Dynamic> {
@@ -850,7 +851,7 @@ class ShaderCompiler {
 					continue;
 				}
 				if (GL_TYPES_BY_NAME.indexOf(memberType) < 0)
-					throw new CommandException('shader: $name: block $blockName\'s $memberPath is a $memberType; a block holds float, vecN, matN, int, ivecN, uint, uvecN, bool and bvecN');
+					throw new CommandException('shader: $name: block $blockName\'s $memberPath is a $memberType; a block contains float, vecN, matN, int, ivecN, uint, uvecN, bool and bvecN');
 				out.push({
 					glslName: prefix + memberPath,
 					type: memberType,
@@ -930,7 +931,7 @@ class ShaderCompiler {
 			if (separate.length > 0 || r.separate_samplers != null)
 				throw new CommandException('shader: $name: a texture and its sampler are one combined sampler (sampler2D and its kin), not separate');
 			if (r.ssbos != null)
-				throw new CommandException('shader: $name: a storage buffer, which WebGL2 has none of');
+				throw new CommandException('shader: $name: a storage buffer, which WebGL2 doesn\'t have');
 			var queriedBlocks = query.get("Uniform block");
 			var uniforms = query.get("Uniform");
 			var ubos:Array<Dynamic> = r.ubos == null ? [] : r.ubos;
@@ -1033,10 +1034,11 @@ class ShaderCompiler {
 	}
 
 	// SDL_GPU's dialects: each stage's resources bound at SDL_GPU's sets (blocks at their slots, textures numbered from 0 by slot within
-	// each stage), then MSL and HLSL from that; a point size's HLSL in SPIRV-Cross's compatibility mode, as HLSL has no point size and
-	// SPIRV-Cross refuses one otherwise. HLSL's inputs are named as SDL_GPU's Direct3D 12 layout names them, TEXCOORD and the location, a
-	// matrix's columns each its own (SPIRV-Cross would name them TEXCOORD1_0 and on, and Direct3D refuse the pipeline). The fragment
-	// stage is the one arrange wrote for SDL_GPU, reading every value the vertex stage writes, so the two stages' registers match.
+	// each stage), then MSL and HLSL from that; a point size's HLSL in SPIRV-Cross's compatibility mode, as HLSL doesn't have a point
+	// size and SPIRV-Cross refuses one otherwise. HLSL's inputs are named as SDL_GPU's Direct3D 12 layout names them, TEXCOORD and the
+	// location, a matrix's columns each its own (SPIRV-Cross would name them TEXCOORD1_0 and on, and Direct3D refuse the pipeline). The
+	// fragment stage is the one arrange wrote for SDL_GPU, reading every value the vertex stage writes, so the two stages' registers
+	// match.
 	static function sdlGpu(cross:String, scratch:String, modules:Map<String, Bytes>, described:Dynamic, points:Bool):Dynamic {
 		var out:Dynamic = {spirv: {}, msl: {}, hlsl: {}};
 		var calls = [];
@@ -1068,9 +1070,9 @@ class ShaderCompiler {
 		var packing = ~/cbuffer ID \d+ \(name: (\w+)\), member index \d+ \(name: (\w+)\) cannot be expressed/;
 		for (k => result in results)
 			if (result.code != 0 && packing.match(result.out + result.err))
-				throw new CommandException('shader: block ${packing.matched(1)}\'s ${packing.matched(2)} is laid out so Direct3D\'s constant buffers can\'t hold it '
+				throw new CommandException('shader: block ${packing.matched(1)}\'s ${packing.matched(2)} is laid out so Direct3D\'s constant buffers can\'t contain it '
 					+ 'for SDL_GPU (a vector after a scalar in a struct, which std140 starts on 16 bytes and Direct3D packs beside it): '
-					+ 'put the vector first, or pad before it');
+					+ 'place the vector first, or pad before it');
 		var outputs = [for (k => result in results) crossOutput(result, calls[k].args)];
 		Reflect.setField(out.msl, "vertex", outputs[0]);
 		Reflect.setField(out.hlsl, "vertex", outputs[1]);

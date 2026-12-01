@@ -8,31 +8,31 @@ import helix.platform.ShaderSource;
 import helix.services.shaders.ShaderMacros;
 #end
 
-/** Provides the build macros that make typed values classes, as sokol-shdc's generated structs are: a member for each uniform and
-	texture, checked by the compiler, each holding its handle, so nothing is looked up by name.
+/** Provides the build macros that generate typed values classes, as sokol-shdc's generated structs are: a member for each uniform and
+	texture, checked by the compiler, each storing its handle, so a uniform or texture isn't looked up by name.
 
 	**Members.** For each uniform a class gains members named for its path, the parts joined in camel case (`material.roughness` as
-	`MaterialRoughness`, `lights.color` as `LightsColor`). A member of a block with no instance name is named alone (`uniform Glow {
+	`MaterialRoughness`, `lights.color` as `LightsColor`). A member of a block without an instance name is named alone (`uniform Glow {
 	vec4 tint; };` produces `Tint`); with one, the instance name leads (`... } glow;` produces `GlowTint`). Loose uniforms are named alone.
 
 	- A scalar (`float`, `int`, `uint`, `bool`): `setX(value)`.
-	- A vector: `setX(x, y, ...)` with its components. A `vec3` or `vec4` whose name holds `color`, `colour` or `tint` (any case) also
-	  gets `setXArgb(color)` from 0xAARRGGBB as stored and `setXLinearArgb(color)` decoded to linear light (`writeLinearColor`), and no
-	  other vector does: a position has no color form.
+	- A vector: `setX(x, y, ...)` with its components. A `vec3` or `vec4` whose name contains `color`, `colour` or `tint` (any case) also
+	  receives `setXArgb(color)` from 0xAARRGGBB as stored and `setXLinearArgb(color)` decoded to linear light (`writeLinearColor`), and
+	  other vectors don't: a position doesn't have a color form.
 	- A matrix: `setX(matrix)` for a `mat4`, `setX(values)` with its floats by columns for a `mat2` or `mat3`.
 	- An array, or a field of an array of structs: the same, the element's index first (`setLightsRange(i, 10)`).
 	- A texture: `setX(texture, ?sampling)` and `shareX(shared)` for a `ShaderSharedTexture`.
 
-	Every generated member starts with `set` or `share`, and nothing of the values classes does but `shareBlock`, `shareTexture` and their
-	`unshare` forms (their handle methods are `write`), so any uniform's name works (`color`, `matrix`, `texture`); a texture named
-	`block` or `texture` (`shareBlock`, `shareTexture`) fails the build, as do two uniforms whose members would share a name. A uniform
-	of a shared block (`ShaderOptions.shared`) gets no member on a shader's or a material's class: it is written once on the block's own
-	class (`buildBlock`).
+	Every generated member starts with `set` or `share`, and the values classes' own members don't, except `shareBlock`, `shareTexture`
+	and their `unshare` forms (their handle methods are `write`), so any uniform's name works (`color`, `matrix`, `texture`); a texture
+	named `block` or `texture` (`shareBlock`, `shareTexture`) fails the build, as do two uniforms whose members would share a name. A
+	uniform of a shared block (`ShaderOptions.shared`) doesn't receive a member on a shader's or a material's class: it is written once
+	on the block's own class (`buildBlock`).
 
 	**Statics.** A class gains its compiled `SHADER` or `VARIANTS` and a `ShaderFeatures` constant for each feature, named for it
 	(`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled application, a constant as a literal is;
-	nothing an application writes is static. Defaults are values the application makes and passes (`base`), so two renderers have their
-	own.
+	the values an application writes aren't static. Defaults are values the application creates and passes (`base`), so two renderers have
+	their own.
 
 	**Binding.** A class is bound to any shader of its program, the compiled-in one by default, or one replaced in place or loaded from
 	the same files (checked at construction: the shader declares what the class was generated for, with the same types), and follows a
@@ -52,7 +52,8 @@ import helix.services.shaders.ShaderMacros;
 	A material class (`ShaderVariantValues`) has the texture members (`setX`, `shareX`) as well as the uniforms', each writing every
 	variant that samples it. */
 class ShaderValueClasses {
-	/** Makes the class it builds, extending `ShaderValues`, a class of typed values for one shader, compiled as `Shader.compile` compiles.
+	/** Generates the class it builds, extending `ShaderValues`, a class of typed values for one shader, compiled as `Shader.compile`
+		compiles.
 
 		The class gains `SHADER` and a constructor `new(?base, ?scene, ?shader)`: the values it reads what it doesn't write from, the scene,
 		and the shader, `SHADER` when omitted.
@@ -68,8 +69,8 @@ class ShaderValueClasses {
 		glow.setTintArgb(0xffffc040);
 		glow.setImage(texture);
 		```
-		@param vertex  The vertex stage's file, relative to the file holding the class.
-		@param fragment  The fragment stage's file, relative to the file holding the class.
+		@param vertex  The vertex stage's file, relative to the file containing the class.
+		@param fragment  The fragment stage's file, relative to the file containing the class.
 		@param options  Optional. Defines, includes, shared blocks, a check, and a file, as `Shader.compile` accepts them, at the call or a
 			class's static constant.
 		@return  The class's fields with the generated ones. */
@@ -87,7 +88,7 @@ class ShaderValueClasses {
 			+ "@param base  Optional. The values these read what they don't write or share from.\n"
 			+ "@param scene  Optional. The scene to read shared blocks and textures from.\n"
 			+ "@param shader  Optional. The shader; defaults to `SHADER`.\n"
-			+ "@throws String  A shader that doesn't declare what the class was made for.",
+			+ "@throws String  A shader that doesn't declare what the class was generated for.",
 			kind: FFun({
 				args: [
 					{name: "base", type: macro :helix.services.shaders.ShaderValues, opt: true},
@@ -108,16 +109,16 @@ class ShaderValueClasses {
 		return fields;
 	}
 
-	/** Makes the class it builds a class of typed values for a set of variants, compiled as `ShaderVariants.compile` compiles: a member for
-		every uniform and texture any variant has, each member's doc naming the variants that have it.
+	/** Generates the class it builds as a class of typed values for a set of variants, compiled as `ShaderVariants.compile` compiles: a
+		member for every uniform and texture any variant has, each member's doc naming the variants that have it.
 
 		What it gains besides `VARIANTS` and the feature constants depends on what it extends:
 
 		- `ShaderValues`: values for one variant, and a constructor `new(features, ?base, ?scene)`.
 		- `ShaderVariantValues`: one material's values across every variant, and a constructor `new(?base, ?scene)`. Its `getValues(features)`
-		  returns the class named by `values`, typed values for one variant, so a draw's own uniforms keep their types.
+		  returns the class named by `values`, typed values for one variant, so a draw's own uniforms retain their types.
 
-		On values for a variant without a member, the member keeps the value and writes nothing, as a handle does.
+		On values for a variant without a member, the member retains the value and doesn't write anything, as a handle does.
 
 		```haxe
 		@:build(helix.services.tools.ShaderValueClasses.buildVariants("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], Lit.OPTIONS))
@@ -133,8 +134,8 @@ class ShaderValueClasses {
 		drawn.base = red.getValues(LitMaterial.SKINNED);  // a LitValues, typed
 		drawn.setModel(transform);
 		```
-		@param vertex  The vertex stage's file, relative to the file holding the class.
-		@param fragment  The fragment stage's file, relative to the file holding the class.
+		@param vertex  The vertex stage's file, relative to the file containing the class.
+		@param fragment  The fragment stage's file, relative to the file containing the class.
 		@param features  The features, each a name, at the call or a class's static constant.
 		@param options  Optional. The combinations, defines, includes, shared blocks, a check, and a file, at the call or a class's
 			static constant.
@@ -181,7 +182,7 @@ class ShaderValueClasses {
 			fields.push({
 				name: "getValues",
 				access: [APublic, AOverride],
-				doc: "Returns the typed values for the variant with a combination of features, made the first time and kept in step after.\n\n" +
+				doc: "Returns the typed values for the variant with a combination of features, created the first time and maintained in step after.\n\n" +
 				"@param features  The combination.\n@return  Its values, the same each call.\n@throws String  A combination not compiled.",
 				kind: FFun({
 					args: [{name: "features", type: macro :helix.services.shaders.ShaderFeatures}],
@@ -195,7 +196,7 @@ class ShaderValueClasses {
 			fields.push({
 				name: "makeValues",
 				access: [AOverride],
-				doc: "Makes one variant's typed values.",
+				doc: "Creates one variant's typed values.",
 				kind: FFun({
 					args: [
 						{name: "shader", type: macro :helix.services.shaders.Shader},
@@ -229,10 +230,10 @@ class ShaderValueClasses {
 		return fields;
 	}
 
-	/** Makes the class it builds, extending `ShaderBlockValues`, a class of typed values for one shared block, as a shader or a set of
-		variants names it shared.
+	/** Generates the class it builds, extending `ShaderBlockValues`, a class of typed values for one shared block, as a shader or a set
+		of variants names it shared.
 
-		The class gains a member for each of the block's uniforms, named as above, and a constructor with no arguments, over the
+		The class gains a member for each of the block's uniforms, named as above, and a constructor without arguments, over the
 		block as the shader or set provided lays it out. It follows the block's layout as `ShaderBlockValues` does.
 
 		```haxe
@@ -244,8 +245,8 @@ class ShaderValueClasses {
 		// each frame, once:
 		camera.setViewProjection(viewProjection);
 		```
-		@param source  A static field holding a `Shader` or `ShaderVariants` compiled by one of the macros, by its dotted path from the
-			file holding the class (`LitMaterial.VARIANTS`, `Lighting.SHADER`).
+		@param source  A static field containing a `Shader` or `ShaderVariants` compiled by one of the macros, by its dotted path from
+			the file containing the class (`LitMaterial.VARIANTS`, `Lighting.SHADER`).
 		@param blockName  The shared block's name.
 		@return  The class's fields with the generated ones. */
 	public static macro function buildBlock(source:String, blockName:String):Array<Field> {
@@ -265,10 +266,10 @@ class ShaderValueClasses {
 		}
 		var info = holder == null ? null : ShaderMacros.compiled.get(holder);
 		if (info == null)
-			Context.error('shader: $source isn\'t a static holding a shader or variants a macro compiled', pos);
+			Context.error('shader: $source isn\'t a static containing a shader or variants a macro compiled', pos);
 		var declared = declarations(info.sources, info.shared, [], [0]).filter((d:Dynamic) -> d.blockName == blockName);
 		if (!Lambda.exists(info.shared, s -> s.name == blockName))
-			Context.error('shader: $source names no shared block $blockName (ShaderOptions.shared)', pos);
+			Context.error('shader: $source doesn\'t name a shared block $blockName (ShaderOptions.shared)', pos);
 		var fields = Context.getBuildFields();
 		var sourceExpr = macro $p{source.split(".")};
 		fields.push({
@@ -339,7 +340,7 @@ class ShaderValueClasses {
 			names.set(f.name, true);
 		function add(name:String, doc:String, args:Array<FunctionArg>, body:Expr):Void {
 			if (names.exists(name))
-				Context.error('shader: two of the shader\'s names make the member $name', pos);
+				Context.error('shader: two of the shader\'s names produce the member $name', pos);
 			names.set(name, true);
 			fields.push({
 				name: name,
@@ -375,7 +376,7 @@ class ShaderValueClasses {
 					pos: pos
 				});
 				add('set$camel',
-					'Writes the texture $text samples, and how.\n\n@param texture  The texture, as an `IGraphics` handle, or 0 for none.\n' +
+					'Writes the texture $text samples, and how.\n\n@param texture  The texture, as an `IGraphics` handle, or 0 when there isn\'t one.\n' +
 					"@param sampling  Optional. How it is sampled; defaults to `Sampling.LINEAR`.",
 					[
 						{
@@ -384,7 +385,7 @@ class ShaderValueClasses {
 						},
 						{name: "sampling", type: macro :helix.platform.Sampling, opt: true}
 					], macro writeTexture($i{handle}, texture, sampling));
-				add('share$camel', 'Makes $text read a shared texture.\n\n@param shared  The shared texture.',
+				add('share$camel', 'Sets $text to read a shared texture.\n\n@param shared  The shared texture.',
 					[{name: "shared", type: macro :helix.services.shaders.ShaderSharedTexture}], macro shareTexture($i{handle}, shared));
 				continue;
 			}
@@ -471,7 +472,7 @@ class ShaderValueClasses {
 		}
 	}
 
-	// The check a class bound to another shader makes: the shader declares what the class was made for, with the same types.
+	// The check a class bound to another shader performs: the shader declares what the class was generated for, with the same types.
 	static function checkField(declared:Array<Dynamic>, pos:Position):Field {
 		var checks = [
 			for (d in declared)
@@ -480,7 +481,7 @@ class ShaderValueClasses {
 					if (u != null && (u.type : String) != $v{d.type})
 						throw 'shader values: the shader declares ' + $v{d.path} + ' a ' + (u.type : String) + ', not a ' + $v{d.type};
 					if (u == null)
-						throw 'shader values: the shader declares no ' + $v{d.path} + ', which the class was made for';
+						throw 'shader values: the shader doesn\'t declare ' + $v{d.path} + ', which the class was generated for';
 				}
 		];
 		return {

@@ -9,8 +9,8 @@ import helix.tweens.Vector3Tween;
 /** Checks a sequence and a set with the library alone: tweens one after another, together and at times of their own, waits and
 	calls, a tween of several legs placed as one, two tweens writing one vector, the tweens' own delays, repeats, speeds and
 	callbacks, a sequence repeating, playing back and forth, backwards and sought, a sequence in a sequence, a tween that repeats for
-	ever, tweens of no seconds, a sequence stepped frame by frame against the same one sought; then a set stepping its tweens,
-	dropping the done, and changed by a callback. */
+	ever, tweens of 0 seconds, a sequence stepped frame by frame against the same one sought; then a set stepping its tweens,
+	removing the done, and changed by a callback. */
 class TweenSequenceTests {
 	static var checks = 0;
 
@@ -54,7 +54,7 @@ class TweenSequenceTests {
 			c = new FloatTween(0, 1, 1),
 			d = new FloatTween(0, 3, 3);
 		var sequence = new TweenSequence();
-		check(sequence.duration == 0, "an empty sequence lasts no time");
+		check(sequence.duration == 0, "an empty sequence lasts 0 seconds");
 		check(sequence.append(a) == sequence, "placing returns the sequence");
 		sequence.appendDelay(1).append(b).join(c).insert(1, d);
 		check(sequence.duration == 7, "a sequence lasts what its tweens and waits add up to");
@@ -74,7 +74,7 @@ class TweenSequenceTests {
 		a.seek(0);
 		a.update(1);
 		check(a.time == 0, "the sequence alone steps a tween placed in it");
-		check(refuses(() -> a.append(5, 1)) && refuses(() -> a.appendDelay(1)) && a.duration == 2, "a tween placed accepts no more legs");
+		check(refuses(() -> a.append(5, 1)) && refuses(() -> a.appendDelay(1)) && a.duration == 2, "a tween placed doesn't accept more legs");
 
 		// A tween of several legs is placed as one tween.
 		var legs = new FloatTween(0, 2, 2).appendDelay(1).append(0, 1),
@@ -93,11 +93,11 @@ class TweenSequenceTests {
 			f = new FloatTween(0, 1, 1),
 			g = new FloatTween(0, 1, 1);
 		var joined = new TweenSequence().join(e).appendDelay(2).join(f).append(g);
-		check(joined.duration == 4, "a wait is kept by what is placed after it");
+		check(joined.duration == 4, "a wait is retained by what is placed after it");
 		joined.update(.5);
 		check(e.value == .5 && f.value == .5 && g.value == 0, "join starts with the tween placed before it");
 		joined.update(3);
-		check(g.value == .5, "append comes after the wait");
+		check(g.value == .5, "append proceeds after the wait");
 
 		// The time a tween lasts when placed: its delay, its repeats, at its speed.
 		var slow = new FloatTween(0, 2, 2), after = new FloatTween(0, 1, 1);
@@ -127,15 +127,15 @@ class TweenSequenceTests {
 		var path = new TweenSequence();
 		path.append(over).appendDelay(1).append(back).appendDelay(1);
 		path.repeatCount = -1;
-		check(position.x == 9, "placing writes nothing");
+		check(position.x == 9, "placing doesn't write anything");
 		path.update(.5);
 		check(position.x == -2 && position.y == 0, "the first tween moves the vector");
 		path.update(2);
-		check(position.x == 4, "held through the wait");
+		check(position.x == 4, "retained through the wait");
 		path.update(1.5);
 		check(near(position.x, 0), "the second tween drives the value");
 		path.update(1.5);
-		check(position.x == -4 && path.time == 5.5, "held at the second's end");
+		check(position.x == -4 && path.time == 5.5, "retained at the second's end");
 		path.update(1);
 		check(position.x == -2 && path.time == 6.5 && !path.done, "the repeat starts the first again");
 		path.update(600.5);
@@ -166,40 +166,40 @@ class TweenSequenceTests {
 		sequence.onRepeat = () -> log.push("repeats");
 		sequence.onComplete = () -> log.push("ends");
 		sequence.update(0);
-		check(log.join(", ") == "starts, first", "a call at the start is made with the first step");
+		check(log.join(", ") == "starts, first", "a call at the start is invoked with the first step");
 		log.resize(0);
 		sequence.update(.75);
-		check(log.join(", ") == "a starts, half", "a call is made as the sequence passes its time");
+		check(log.join(", ") == "a starts, half", "a call is invoked as the sequence passes its time");
 		log.resize(0);
 		sequence.update(.75);
 		check(log.join(", ") == "a ends, middle, b starts, b moves", "in the order of their times, a tween's own callbacks with them");
 		log.resize(0);
 		sequence.update(.25);
-		check(log.join(", ") == "b moves", "a call is made once");
+		check(log.join(", ") == "b moves", "a call is invoked once");
 		log.resize(0);
 		sequence.update(1);
-		check(log.join(", ") == "b moves, b ends, last, ends" && sequence.done, "a call at the end is made as the sequence ends");
+		check(log.join(", ") == "b moves, b ends, last, ends" && sequence.done, "a call at the end is invoked as the sequence ends");
 
 		// Backwards, each call again.
 		log.resize(0);
 		sequence.reverse();
 		sequence.update(.5);
-		check(log.join(", ") == "last, b moves", "backwards, a call is made as the sequence passes it again");
+		check(log.join(", ") == "last, b moves", "backwards, a call is invoked as the sequence passes it again");
 		log.resize(0);
 		sequence.update(5);
 		check(log.join(", ") == "b moves, b ends, middle, half, a ends, first, ends", "back to the start, each tween ending at its start");
 
-		// A repeat makes each call again, and starts each tween again.
+		// A repeat invokes each call again, and starts each tween again.
 		log.resize(0);
 		sequence.restart();
 		sequence.repeatCount = 1;
 		sequence.update(2.25);
 		check(log.join(", ") == "starts, first, a starts, a ends, half, middle, b starts, b moves, b ends, last, repeats, first, a starts",
-			"a repeat ends the play before it, then makes each call and starts each tween again");
+			"a repeat ends the play before it, then invokes each call and starts each tween again");
 		check(a.value == .25 && b.value == 0, "the tweens back at their starts");
 		log.resize(0);
 		sequence.seek(3.75);
-		check(log.length == 0 && a.value == 1 && b.value == .75, "seek makes no call, and no tween's callback");
+		check(log.length == 0 && a.value == 1 && b.value == .75, "seek doesn't invoke a call, or a tween's callback");
 		sequence.update(.25);
 		check(log.join(", ") == "b moves, b ends, last, ends", "what the jump passed stays passed");
 	}
@@ -214,7 +214,7 @@ class TweenSequenceTests {
 		sequence.update(3);
 		check(a.value == 2 && b.value == 1 && passes == 1, "forwards");
 		sequence.update(2);
-		check(a.value == 2 && b.value == 1 && sequence.time == 5 && sequence.progress == .25, "a yoyo sequence plays back the way it came");
+		check(a.value == 2 && b.value == 1 && sequence.time == 5 && sequence.progress == .25, "a yoyo sequence plays back the way it moved");
 		sequence.update(2);
 		check(a.value == 1 && b.value == 0 && passes == 2, "passing its call again");
 		sequence.update(2);
@@ -235,17 +235,17 @@ class TweenSequenceTests {
 		quick.finish();
 		check(c.value == 4 && d.value == 4 && quick.done && ended == 1 && called == 0, "finish jumps every tween to its end, calling onComplete alone");
 		quick.restart();
-		check(c.value == 0 && d.value == 0 && !c.done && quick.time == 0, "restart puts every tween at its start");
+		check(c.value == 0 && d.value == 0 && !c.done && quick.time == 0, "restart places every tween at its start");
 		quick.update(4);
 		check(c.value == 4 && d.value == 4 && called == 1, "and plays again");
 
-		// A cancelled tween is left where it is.
+		// A cancelled tween remains where it is.
 		var e = new FloatTween(0, 2, 2), f = new FloatTween(0, 2, 2);
 		var partly = new TweenSequence().append(e).join(f);
 		partly.update(1);
 		e.cancel();
 		partly.update(1);
-		check(e.value == 1 && f.value == 2 && partly.done, "a sequence leaves a cancelled tween where it is");
+		check(e.value == 1 && f.value == 2 && partly.done, "a sequence doesn't move a cancelled tween");
 	}
 
 	static function nesting():Void {
@@ -266,7 +266,7 @@ class TweenSequenceTests {
 		outer.seek(2.5);
 		check(c.value == 2 && a.value == .5 && b.value == 0, "sought as one");
 
-		// A tween that repeats for ever: nothing after it is reached.
+		// A tween that repeats for ever: what is after it is never reached.
 		var spin = new FloatTween(0, 1, 1), never = new FloatTween(0, 1, 1);
 		spin.repeatCount = -1;
 		var reached = 0;
@@ -274,13 +274,13 @@ class TweenSequenceTests {
 			.append(spin)
 			.append(never)
 			.appendCall(() -> reached++);
-		check(endless.duration == Math.POSITIVE_INFINITY, "a sequence holding a tween that repeats for ever has no end");
+		check(endless.duration == Math.POSITIVE_INFINITY, "a sequence containing a tween that repeats for ever doesn't end");
 		endless.update(1000.25);
-		check(spin.value == .25 && never.value == 0 && reached == 0 && !endless.done, "nothing placed after is reached");
+		check(spin.value == .25 && never.value == 0 && reached == 0 && !endless.done, "what is placed after is never reached");
 		endless.finish();
 		check(endless.done, "finish ends such a sequence where it is");
 
-		// Tweens of no seconds are set as the sequence passes them.
+		// Tweens of 0 seconds are set as the sequence passes them.
 		var set = new FloatTween(0, 5, 0), move = new FloatTween(0, 1, 1);
 		var sets = 0;
 		set.onComplete = () -> sets++;
@@ -291,12 +291,12 @@ class TweenSequenceTests {
 		check(set.value == 5 && sets == 1 && instant.done, "set as the sequence reaches it");
 		instant.reverse();
 		instant.update(.5);
-		check(set.value == 0 && move.value == .5, "and put back as the sequence passes it backwards");
+		check(set.value == 0 && move.value == .5, "and restored as the sequence passes it backwards");
 		var only = new TweenSequence().append(new FloatTween(0, 1, 0));
 		var onlyCalls = 0;
 		only.appendCall(() -> onlyCalls++);
 		only.update(0);
-		check(only.done && onlyCalls == 1 && only.duration == 0, "a sequence of no seconds is done with its first step");
+		check(only.done && onlyCalls == 1 && only.duration == 0, "a sequence of 0 seconds is done with its first step");
 	}
 
 	// The same sequence stepped in frames and sought: where each tween is depends on the time alone.
@@ -356,11 +356,11 @@ class TweenSequenceTests {
 		a.onUpdate = () -> order.push("a");
 		b.onUpdate = () -> order.push("b");
 		sequence.onUpdate = () -> order.push("sequence");
-		check(tweens.tweenCount == 3 && a.value == 0, "add returns the tween as its own kind, and the set holds it");
+		check(tweens.tweenCount == 3 && a.value == 0, "add returns the tween as its own kind, and the set contains it");
 		tweens.update(.5);
 		check(a.value == .5 && b.value == .5 && sequence.time == .5 && order.join(", ") == "a, b, sequence", "a set steps each tween, in the order added");
 		tweens.update(1);
-		check(a.done && tweens.tweenCount == 2, "a done tween leaves the set");
+		check(a.done && tweens.tweenCount == 2, "a done tween is removed from the set");
 		tweens.update(1);
 		check(b.done && tweens.tweenCount == 1, "each as it is done");
 
@@ -385,7 +385,7 @@ class TweenSequenceTests {
 		check(tweens.tweenCount == 0 && d.time == 0 && d.done && completes == 0, "a callback can empty the set during a step");
 		var kept = tweens.add(new FloatTween(0, 1, 1));
 		tweens.update(.5);
-		check(kept.time == .5 && tweens.tweenCount == 1, "and the set goes on");
+		check(kept.time == .5 && tweens.tweenCount == 1, "and the set proceeds");
 		var paused = tweens.add(new FloatTween(0, 1, 1));
 		paused.paused = true;
 		tweens.update(1);

@@ -6,13 +6,13 @@ import helix.services.models.Model3D;
 import helix.services.models.Models;
 
 /** Checks Models over fakes: a .gltf whose buffer and image are files of their own (named URI-encoded, beside it in a folder) and whose
-	second image is held in it, read with what it names; its nodes' transforms put into its mesh's positions and normals; a lines primitive
-	left out; the images decoded for the GPU by index, each with its file's bytes and path, its decoded image returned once, one that won't
-	decode null, a load aborted disposing what it decoded; a rig's skeleton (its joints and the node above them), skin,
-	skinned mesh left unplaced beside its node's transform, and animation of its bones alone; a missing buffer failing the load by
+	second image is contained in it, read with what it names; its nodes' transforms applied to its mesh's positions and normals; a lines
+	primitive omitted; the images decoded for the GPU by index, each with its file's bytes and path, its decoded image returned once, one
+	that won't decode null, a load aborted disposing what it decoded; a rig's skeleton (its joints and the node above them), skin,
+	skinned mesh unplaced beside its node's transform, and animation of its bones alone; a missing buffer failing the load by
 	name; and OBJ files: their libraries (a missing and a broken one skipped) and textures (a missing one null), a mesh for each group
-	and material, vertices made of corners, v turned, normals made length 1 or computed, MTL materials as glTF's, positions' colors, an
-	.OBJ, and a file that can't be read failing by its line. */
+	and material, vertices constructed from corners, v flipped, normals normalized or computed, MTL materials as glTF's, positions'
+	colors, an .OBJ, and a file that can't be read failing by its line. */
 class ModelsTests {
 	static var checks = 0;
 
@@ -25,8 +25,8 @@ class ModelsTests {
 	static function near(a:Float, b:Float):Bool
 		return Math.abs(a - b) < 1e-6;
 
-	// A rig held in one .gltf: an armature node above a hip and a knee, a skinned triangle on a node of its own, and an animation turning
-	// the knee, moving an unrelated node and morph weights.
+	// A rig contained in one .gltf: an armature node above a hip and a knee, a skinned triangle on a node of its own, and an animation
+	// turning the knee, moving an unrelated node and morph weights.
 	static function rig():String {
 		var b = new haxe.io.BytesOutput();
 		for (v in [0., 0, 0, 1, 0, 0, 0, 1, 0])
@@ -125,15 +125,15 @@ class ModelsTests {
 	}
 
 	// OBJ files: a house naming three libraries (one missing, one broken) whose materials name textures (one missing), its faces before
-	// any usemtl, in two groups, a material no library defines; a colored triangle; a file that can't be read, and one naming positions it
-	// doesn't have.
+	// any usemtl, in two groups, a material that isn't defined in any library; a colored triangle; a file that can't be read, and one
+	// naming positions it doesn't have.
 	static function obj(files:FakeFileSystem, models:Models, pump:Void->Void):Void {
 		files.files.set("objs/house.obj",
 			Bytes.ofString("mtllib house.mtl missing.mtl broken.mtl\n"
 				+ "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 0.25\nvt 0 1\nvn 0 0 2\n"
 				+ "f 1 2 3\n" // before any usemtl
 				+ "g a\nusemtl wall\nf 1/1/1 2/2/1 3/3/1 4/4/1\n" // a quad, its corners' normals provided
-				+ "g b\nusemtl roof\nf 1/1 2/2 3/3\n" // no normals
+				+ "g b\nusemtl roof\nf 1/1 2/2 3/3\n" // without normals
 				+ "usemtl nowhere\nf 1 3 4\n"));
 		files.files.set("objs/house.mtl",
 			Bytes.ofString("newmtl wall\nKd 0.5 0.25 1\nd 0.5\nNs 250\nmap_Kd tex/wall.png\nbump gone.png\n"
@@ -154,14 +154,14 @@ class ModelsTests {
 			&& house.meshSkinIndices.join(",") == "-1,-1,-1,-1"
 			&& house.meshTransforms[0].m12 == 0
 			&& house.meshTransforms[0].m0 == 1,
-			"no skeleton; identity transforms");
+			"without a skeleton; identity transforms");
 		var quad = house.meshes[1];
 		check(quad.vertexCount == 4 && quad.indices.join(",") == "0,1,2,0,2,3", "a quad: a vertex a corner, two triangles indexing them");
-		check(quad.texCoords.join(",") == "0,1,1,1,1,0.75,0,0", "texture coordinates' v turned to run down the image");
-		check(near(quad.normals[2], 1) && near(quad.normals[11], 1), "normals made length 1");
+		check(quad.texCoords.join(",") == "0,1,1,1,1,0.75,0,0", "texture coordinates' v flipped to run down the image");
+		check(near(quad.normals[2], 1) && near(quad.normals[11], 1), "normals normalized");
 		var roof = house.meshes[2];
-		check(roof.normals != null && near(roof.normals[2], 1), "normals computed where the file provides none");
-		check(house.meshes[0].texCoords == null && house.meshes[0].colors == null, "no texture coordinates or colors where there are none");
+		check(roof.normals != null && near(roof.normals[2], 1), "normals computed where the file doesn't provide any");
+		check(house.meshes[0].texCoords == null && house.meshes[0].colors == null, "texture coordinates and colors null where the file doesn't have any");
 		check(house.materials.length == 3 && house.materials[0].name == "wall" && house.materials[2].name == "nowhere", "a material each usemtl name");
 		var wall = house.materials[0];
 		check(wall.hasPbrMetallicRoughness
@@ -175,7 +175,7 @@ class ModelsTests {
 			&& wall.normalImageIndex == 1
 			&& wall.emissiveImageIndex == 2
 			&& wall.emissiveFactor.join(",") == "1,1,1",
-			"its textures by index; the emissive color white with a texture and no Ke");
+			"its textures by index; the emissive color white with a texture and without Ke");
 		var r = house.materials[1];
 		check(r.baseColorImageIndex == 0
 			&& r.metallic == 1
@@ -186,7 +186,7 @@ class ModelsTests {
 			"a texture two materials name is one image; Pr, Pm, norm and Ke");
 		var nowhere = house.materials[2];
 		check(nowhere.baseColorFactor.join(",") == "1,1,1,1" && nowhere.baseColorImageIndex == -1 && nowhere.normalImageIndex == -1,
-			"a name no library provides: every default");
+			"a name that isn't in any library: every default");
 		check(house.images.length == 4
 			&& house.images[0].path == "objs/tex/wall.png"
 			&& house.images[0].width == 2
@@ -205,9 +205,9 @@ class ModelsTests {
 			&& colored.materials.length == 0
 			&& colored.meshMaterialIndices.join(",") == "-1"
 			&& colored.meshes[0].colors.join(",") == "1,0,0,1,0,1,0,1,0,0,1,1",
-			"an .OBJ: positions' colors, alpha 1; no libraries, no materials");
+			"an .OBJ: positions' colors, alpha 1; without libraries or materials");
 
-		// A Latin-1 library naming a texture whose file name has é (0xE9): found by its name's characters.
+		// A Latin-1 library naming a texture whose file name has é (0xE9): located by its name's characters.
 		files.files.set("objs/latin.obj", Bytes.ofString("mtllib latin.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl caf\u00e9\nf 1 2 3\n"));
 		var mtl = Bytes.ofString("newmtl caf_\nmap_Kd caf_.png\n");
 		mtl.set(10, 0xE9);
@@ -309,14 +309,14 @@ class ModelsTests {
 
 		var model:Model3D = null;
 		models.loadGltf("models/thing.gltf", m -> model = m);
-		check(model == null, "not answered during the call");
+		check(model == null, "not called back during the call");
 		pump();
 		check(model != null && model.path == "models/thing.gltf", "loaded, with what it names");
-		check(model.meshes.length == 1, "the lines primitive left out");
+		check(model.meshes.length == 1, "the lines primitive omitted");
 		var mesh = model.meshes[0];
 		check(near(mesh.positions[0], 10) && near(mesh.positions[3], 12) && near(mesh.positions[7], 2), "the nodes' transforms in its positions");
 		check(near(mesh.normals[2], 1) && mesh.indices == null && model.meshMaterialIndices.join(",") == "0",
-			"its normals kept unit length; no indices; its material beside it");
+			"its normals retained at unit length; without indices; its material beside it");
 		check(model.materials[0].baseColorImageIndex == 0 && model.images.length == 3, "materials name images by index");
 		var wood = model.images[0];
 		check(wood != null
@@ -332,21 +332,22 @@ class ModelsTests {
 		picture.dispose();
 		check(model.images[1] == null, "an image that won't decode: null");
 		var held = model.images[2];
-		check(held != null && held.path == "" && held.encoded.toString() == "2x2" && held.width == 2, "an image held in the file: no path, its bytes");
+		check(held != null && held.path == "" && held.encoded.toString() == "2x2" && held.width == 2,
+			"an image contained in the file: an empty path, its bytes");
 		model.dispose();
 		check(held.takeDecoded() == null, "dispose frees what wasn't returned");
 
-		// A load aborted once its held images are decoded and delivered, while the image beside it is still to come: what it decoded is
-		// disposed.
+		// A load aborted once its contained images are decoded and delivered, while the image beside it is still to arrive: what it
+		// decoded is disposed.
 		var disposer = new DisposingDecoder(),
 			slowImages = new Images(disposer, assets);
 		var slow = new Models(assets, slowImages);
-		var abort = slow.loadGltf("models/thing.gltf", _ -> throw "an aborted load answered");
+		var abort = slow.loadGltf("models/thing.gltf", _ -> throw "an aborted load called back");
 		files.poll();
 		files.poll();
 		disposer.poll();
 		slowImages.poll();
-		check(disposer.made == 2 && disposer.disposed == 0, "the held images decoded and delivered, the file's own still to come");
+		check(disposer.made == 2 && disposer.disposed == 0, "the contained images decoded and delivered, the file's own still to arrive");
 		abort();
 		for (_ in 0...5) {
 			files.poll();
@@ -359,7 +360,7 @@ class ModelsTests {
 			&& model.animations.length == 0
 			&& model.meshSkinIndices.join(",") == "-1"
 			&& near(model.meshTransforms[0].m12, 10),
-			"no skin: no skeleton, no animations; its node's transform beside it");
+			"without a skin: without a skeleton or animations; its node's transform beside it");
 
 		var rigged:Model3D = null;
 		models.loadGltf("models/rig.gltf", m -> rigged = m);
@@ -378,7 +379,7 @@ class ModelsTests {
 			&& near(body.weights[0], .5),
 			"a skinned mesh: its vertices as the file has them, its joints and weights");
 		var placed = rigged.meshTransforms[0];
-		check(near(placed.m12, 7) && near(placed.m14, 5), "its node's transform kept beside it, not put into it");
+		check(near(placed.m12, 7) && near(placed.m14, 5), "its node's transform retained beside it, not applied to it");
 		var kick = rigged.animations[0];
 		check(rigged.animations.length == 1
 			&& kick.name == "Kick"
@@ -387,8 +388,8 @@ class ModelsTests {
 			&& kick.tracks[0].property == Rotation
 			&& kick.tracks[0].interpolation == Linear
 			&& near(kick.duration, 2),
-			"its animation's tracks: a channel moving another node, or weights, left out");
-		check(rigged.findAnimation("Kick") == 0 && rigged.findAnimation("Nope") == -1, "an animation found by name");
+			"its animation's tracks: a channel moving another node, or weights, omitted");
+		check(rigged.findAnimation("Kick") == 0 && rigged.findAnimation("Nope") == -1, "an animation located by name");
 
 		var why = "";
 		models.loadGltf("broken/thing.gltf", _ -> throw "loaded without its buffer", message -> why = message);
@@ -404,7 +405,7 @@ class ModelsTests {
 	}
 }
 
-// Decodes anything as a 1x1 image at its next poll, counting the images made and disposed.
+// Decodes anything as a 1x1 image at its next poll, counting the images created and disposed.
 private class DisposingDecoder implements helix.platform.IImageDecoder {
 	public var made = 0;
 	public var disposed = 0;

@@ -3,12 +3,12 @@ package helix.platform.adapters.shared;
 import helix.platform.PipelineDesc;
 
 /** Checks a pipeline's vertex layout against the platform's rules and its program's inputs, the same for every graphics adapter, so a
-	pipeline made in a page is made natively too. */
+	pipeline created in a page is created natively too. */
 @:noCompletion
 class PipelineLayout {
 	/** Checks a pipeline's buffers and attribute constants: at most 8 buffers and 16 attributes, slots 0 to 15, strides and offsets
 		multiples of 4, a stride at most 255 (WebGL's limit), each attribute's format within its record, each fed slot a float input of the
-		program, and each constant for a slot no buffer feeds, of at most four values.
+		program, and each constant for a slot not fed by any buffer, of at most four values.
 
 		@param desc  The pipeline's description.
 		@param attributeTypes  The program's attributes' GLSL types, by slot (`ShaderSource.attributeTypes`).
@@ -40,6 +40,6 @@ class PipelineLayout {
 					|| c.slot > 15
 					|| c.values.length > 4
 					|| Lambda.exists(desc.buffers, b -> Lambda.exists(b.attributes, a -> a.slot == c.slot)))
-					throw "Invalid pipeline attribute constant: a slot from 0 to 15 no buffer feeds, at most four values";
+					throw "Invalid pipeline attribute constant: a slot from 0 to 15 not fed by any buffer, at most four values";
 	}
 }

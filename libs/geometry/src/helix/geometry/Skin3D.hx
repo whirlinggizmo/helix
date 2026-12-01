@@ -5,7 +5,7 @@ import helix.math.Matrix4;
 /** Represents a skin: the bones of a skeleton a mesh's vertices follow, and how each vertex was bound to them. A vertex's `jointIndices`
 	index this skin's `boneIndices`, not the skeleton's. */
 class Skin3D {
-	/** Gets its name: empty for none. */
+	/** Gets its name: empty when it doesn't have one. */
 	public final name:String;
 
 	/** Gets the indices of its bones in the skeleton's `bones`. */
@@ -26,7 +26,7 @@ class Skin3D {
 	}
 
 	/** Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3D.computeWorld`): each of its
-		bones' inverse bind, then its place, so a skinned vertex comes out in the model's space. For a shader's joint matrices, or
+		bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or
 		`Mesh3D.computeSkinned`.
 
 		@param world  Each of the skeleton's bones' place in the model.

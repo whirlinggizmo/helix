@@ -5,12 +5,12 @@ import helix.math.Matrix4;
 import helix.math.MathTools;
 import helix.services.shaders.ShaderUniform;
 
-/** Holds the scene's lights (the Lighting extra's `CreateLight`) and lights each draw through a shader declaring rlights' `lights`: the lights
-	reaching the draw's bounds most, at most `DRAW_LIGHTS`, written into the shader's `lights` before the draw is recorded, the rest of
-	them off.
+/** Stores the scene's lights (the Lighting extra's `CreateLight`) and lights each draw through a shader declaring rlights' `lights`: the
+	lights reaching the draw's bounds most, at most `DRAW_LIGHTS`, written into the shader's `lights` before the draw is recorded, the
+	rest of them off.
 
 	A light's score is its brightness (the luminance of its color times its intensity), times its falloff at the bounds' nearest point
-	(the shaders' inverse square windowed to nothing at its range, none past the range, and none for a light without one), times a spot
+	(the shaders' inverse square windowed to zero at its range, zero past the range, and zero for a light without one), times a spot
 	light's cone toward the bounds' sphere, unless the light is inside it. A directional light scores its brightness everywhere.
 
 	Linked only by an application calling `CreateLight`, whose first call sets the draws' hooks (`RModels.lighting`, `Frame.lighting`). */
@@ -21,7 +21,7 @@ class SceneLights {
 	/** The most lights a draw is lit by, `lights.glsl`'s `MAX_LIGHTS`. */
 	public static inline final DRAW_LIGHTS = 8;
 
-	// The scene's lights, in the order made.
+	// The scene's lights, in the order created.
 	static final lights:Array<helix.raylib.extras.Light> = [];
 	// Each draw's choice, best first, and the scores they won with.
 	static final chosen:Array<Null<helix.raylib.extras.Light>> = [for (_ in 0...DRAW_LIGHTS) null];
@@ -48,7 +48,7 @@ class SceneLights {
 	static final NONE:Array<Null<ShaderUniform>> = [];
 
 	/** Writes the shadows into a program its draw's lights are written into (`Shadows`): set by the first `EnableLightShadows`, null in an
-		application casting none. It has no initial value, as `Frame.spriteShader` has none. */
+		application that doesn't cast any. It doesn't have an initial value, as `Frame.spriteShader` doesn't. */
 	public static var receiving:Null<Program->Void>;
 
 	/** Adds a light to the scene, the draws' hooks set with the first.
@@ -76,8 +76,8 @@ class SceneLights {
 	public static function has(light:helix.raylib.extras.Light):Bool
 		return lights.indexOf(light) >= 0;
 
-	// A program's lights fields, found once; NONE for a program whose shader declares no lights, or reads none of their fields. A shader
-	// calling helixShadow alone reads their shadow fields and no other.
+	// A program's lights fields, determined once; NONE for a program whose shader doesn't declare lights, or doesn't read any of their
+	// fields. A shader calling helixShadow alone reads only their shadow fields.
 	static function fields(p:Program):Array<Null<ShaderUniform>> {
 		if (p.lightFields == null) {
 			var found = [for (name in FIELDS) p.shader.findUniform(name)], read = false;
@@ -103,14 +103,14 @@ class SceneLights {
 			write(twin, twins, n);
 	}
 
-	/** Finds a mesh's draw's bounds in the world, the least x, y and z then the most, into `box`: the mesh's moved by its transform, or
-		grown to hold them moved by each instance's.
+	/** Determines a mesh's draw's bounds in the world, the least x, y and z then the most, into `box`: the mesh's moved by its
+		transform, or grown to contain them moved by each instance's.
 
 		@param mesh  The mesh.
 		@param model  Its transform.
 		@param transforms  The instances' transforms, `DrawMeshInstanced`'s; null for one draw.
 		@param count  How many instances.
-		@return  False for a mesh without positions, whose bounds aren't found. */
+		@return  False for a mesh without positions, whose bounds aren't determined. */
 	public static function bound(mesh:helix.raylib.Mesh, model:Matrix4, transforms:Null<Array<helix.raylib.Matrix>>, count:Int):Bool {
 		var local = meshBounds(mesh);
 		if (local == null)
@@ -131,16 +131,16 @@ class SceneLights {
 	static final cuts:Array<Int> = [];
 
 	/** Splits an instanced draw through a lit program into parts by place, each lit by its own lights: a part the scene's lights reach
-		more of than a draw's (`DRAW_LIGHTS`) is halved across its longest side, by its instances' middles, until a part's lights fit,
-		it holds one instance, or neither half is reached by fewer lights than it. A draw through a program declaring no lights, or of a
-		mesh without positions, is one part.
+		more of than a draw's (`DRAW_LIGHTS`) is halved across its longest side, by its instances' middles, until a part's lights fit, it
+		contains one instance, or each half is reached by as many lights as it or more. A draw through a program that doesn't declare
+		lights, or of a mesh without positions, is one part.
 
 		@param p  The program.
 		@param mesh  The mesh.
 		@param transforms  The instances' transforms.
 		@param count  How many instances.
-		@param sorted  Filled with the transforms in the parts' order.
-		@param groups  Filled with each part's count, in order.
+		@param sorted  Populated with the transforms in the parts' order.
+		@param groups  Populated with each part's count, in order.
 		@return  How many parts. */
 	public static function group(p:Program, mesh:helix.raylib.Mesh, transforms:Array<helix.raylib.Matrix>, count:Int, sorted:Array<helix.raylib.Matrix>,
 			groups:Array<Int>):Int {
@@ -174,7 +174,7 @@ class SceneLights {
 		return groups.length;
 	}
 
-	// Splits the instances order holds from first, count of them, reached by that many lights, into cuts.
+	// Splits the instances order contains from first, count of them, reached by that many lights, into cuts.
 	static function split(first:Int, count:Int, reached:Int):Void {
 		if (reached <= DRAW_LIGHTS || count < 2) {
 			cuts.push(first);
@@ -216,7 +216,7 @@ class SceneLights {
 		split(first + half, count - half, above);
 	}
 
-	// How many of the scene's lights reach the instances order holds from first, count of them: their bounds put in box.
+	// How many of the scene's lights reach the instances order contains from first, count of them: their bounds placed in box.
 	static function reaching(first:Int, count:Int):Int {
 		for (i in first...first + count) {
 			var b = order[i] * 6;
@@ -234,7 +234,7 @@ class SceneLights {
 		return n;
 	}
 
-	// Lights a run of immediate vertices (rlgl's, a shape's): its bounds those of the vertices' positions, as the batch holds them.
+	// Lights a run of immediate vertices (rlgl's, a shape's): its bounds those of the vertices' positions, as the batch stores them.
 	static function lightRun(p:Program, data:Bytes, first:Int, count:Int, stride:Int):Void {
 		var own = fields(p);
 		if (own.length == 0 || count <= 0)
@@ -282,7 +282,7 @@ class SceneLights {
 		}
 	}
 
-	// Local bounds moved by a transform (column by column) into the draw's, or grown to hold them: the center moved and the half
+	// Local bounds moved by a transform (column by column) into the draw's, or grown to contain them: the center moved and the half
 	// extents through the matrix's absolute values.
 	static function place(local:Array<Float>, m:Array<Float>, grow:Bool):Void {
 		var cx = (local[0] + local[3]) / 2,
@@ -301,7 +301,7 @@ class SceneLights {
 		}
 	}
 
-	// Chooses the lights reaching the draw's bounds most, best first, ties in the order made; returns how many reach them.
+	// Chooses the lights reaching the draw's bounds most, best first, ties in the order created; returns how many reach them.
 	static function choose():Int {
 		var n = 0;
 		for (light in lights) {
@@ -335,7 +335,7 @@ class SceneLights {
 		@param light  The light. */
 	static function score(light:helix.raylib.extras.Light):Float {
 		var c = light.color;
-		// An intensity under 0 scores under 0, as 0 does, and the light isn't chosen: the intensity is held to 0 or more.
+		// An intensity under 0 scores under 0, as 0 does, and the light isn't chosen: the intensity is clamped to 0 or more.
 		var s = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255 * light.intensity;
 		if (s <= 0 || (light.type != helix.raylib.extras.Lighting.LIGHT_POINT && light.type != SPOT))
 			return s;
@@ -345,12 +345,12 @@ class SceneLights {
 		var nx = MathTools.clamp(px, box[0], box[3]) - px,
 			ny = MathTools.clamp(py, box[1], box[4]) - py,
 			nz = MathTools.clamp(pz, box[2], box[5]) - pz;
-		// A range under 0 is none, as 0 is.
+		// A range under 0 means the light doesn't have one, as 0 does.
 		var d2 = nx * nx + ny * ny + nz * nz, range = light.range;
 		if (range > 0) {
 			if (d2 >= range * range)
 				return 0;
-			// The shaders' falloff: inverse square (from 0.1 out, for the score), windowed to nothing at the range.
+			// The shaders' falloff: inverse square (from 0.1 out, for the score), windowed to zero at the range.
 			var q2 = d2 / (range * range),
 				window = MathTools.clamp(1 - q2 * q2, 0, 1);
 			s *= window * window / (d2 > 0.01 ? d2 : 0.01);
@@ -393,8 +393,8 @@ class SceneLights {
 
 	static inline final SPOT = 2;
 
-	/** Returns the cosine of a spot light's inner or outer angle, its `outerAngle` held to 0 to 89.9 degrees and its `innerAngle` to 0
-		to the outer angle.
+	/** Returns the cosine of a spot light's inner or outer angle, its `outerAngle` clamped to 0 to 89.9 degrees and its `innerAngle` to
+		0 to the outer angle.
 
 		@param light  The light.
 		@param inner  true for the inner angle, false for the outer. */

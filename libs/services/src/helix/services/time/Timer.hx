@@ -6,7 +6,7 @@ class Timer {
 	/** The game's elapsed seconds at which it is next called. */
 	var due:Float;
 
-	/** The order it was made in, which breaks a tie between timers due at once. */
+	/** The order it was created in, which breaks a tie between timers due at once. */
 	var order:Int;
 
 	/** Whether it was created during its time's poll, so it waits for the next. */
@@ -27,10 +27,10 @@ class Timer {
 	/** Gets the game's seconds between calls for a repeating timer, or 0 for one called once. */
 	public var interval(default, null):Float = 0;
 
-	/** Gets a value indicating whether the timer will call its function no more, because it was called once or cancelled. */
+	/** Gets a value indicating whether the timer won't call its function any more, because it was called once or cancelled. */
 	public var done(default, null):Bool = false;
 
-	/** Cancels the timer, so its function isn't called again. Does nothing once it is done. */
+	/** Cancels the timer, so its function isn't called again. Ignored once the timer is done. */
 	public function cancel():Void {
 		done = true;
 	}

@@ -44,7 +44,7 @@ uniform sampler2D lightTexture;
 uniform sampler2D emissiveTexture;
 // Whether the base color texture is decoded from sRGB (its Texture2D.colorSpace, Auto as a color slot).
 uniform int baseColorTextureSrgb;
-// What the other maps need, a bit each: 1 the normal map read (a map, and a mesh with tangents); decoded from sRGB, 2 the emissive
+// What the other maps require, a bit each: 1 the normal map read (a map, and a mesh with tangents); decoded from sRGB, 2 the emissive
 // texture, 4 the metallic-roughness texture, 8 the normal map, 16 the occlusion map, 32 the light map; 64 a light map read.
 uniform int textureFlags;
 

@@ -4,7 +4,7 @@ import helix.math.Ease;
 
 /** Represents a color fading from one color to another, each of its four channels on its own.
 
-	The colors are integers of four bytes in any one order (0xAARRGGBB as helix-math's `Color` holds them, or another), the same order
+	The colors are integers of four bytes in any one order (0xAARRGGBB as helix-math's `Color` stores them, or another), the same order
 	for all three.
 
 	```haxe
@@ -20,7 +20,7 @@ class ColorTween extends EasedTween {
 	/** Gets or sets the color at the end: the first leg's end, where `append` added more legs. */
 	public var to:Int;
 
-	/** Gets the color now, its channels rounded and kept to 0 to 255 where the easing curve overshoots. */
+	/** Gets the color now, its channels rounded and clamped to 0 to 255 where the easing curve overshoots. */
 	public var value(get, never):Int;
 
 	// The values the legs after the first end at, in the order added.

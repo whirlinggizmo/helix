@@ -5,7 +5,7 @@ import helix.platform.ShaderBlock;
 import helix.platform.ShaderMember;
 
 /** A shader's uniform block as values lay it out: its name, its indices in a draw's uniforms, its size, whether it is shared, and its
-	members. Its key tells two layouts apart. */
+	members. Its key distinguishes two layouts. */
 @:noCompletion
 @:allow(helix.services.shaders)
 class ShaderBlockLayout {
@@ -98,8 +98,8 @@ class ShaderPlace {
 	}
 }
 
-/** A value type's shape, worked out once for each type: its rows and columns, its floats, whether it holds integers or bools, and its
-	kind, a bit the write methods check against a mask of the kinds they accept. One instance is kept for each type. */
+/** A value type's shape, worked out once for each type: its rows and columns, its floats, whether it contains integers or bools, and
+	its kind, a bit the write methods check against a mask of the kinds they accept. One instance is retained for each type. */
 @:noCompletion
 @:allow(helix.services.shaders)
 class ShaderShape {
@@ -143,10 +143,10 @@ class ShaderShape {
 		}
 	}
 
-	// The shape of each type made so far, made at the first ask, as a shader may be read before this class's statics are.
+	// The shape of each type created so far, created at the first request, as a shader may be read before this class's statics are.
 	static var made:Null<Map<String, ShaderShape>> = null;
 
-	/** The shape of a type, made the first time it is asked for. */
+	/** The shape of a type, created the first time it is requested. */
 	static function of(type:ShaderValueType):ShaderShape {
 		if (made == null)
 			made = new Map();
@@ -157,16 +157,16 @@ class ShaderShape {
 	}
 }
 
-/** A number for each sampler name, the same in every shader, by which values and scenes keep their textures: a name looked up once,
-	where a handle or a texture slot is made, not as a draw reads its textures. */
+/** A number for each sampler name, the same in every shader, by which values and scenes store their textures: a name looked up once,
+	where a handle or a texture slot is created, not as a draw reads its textures. */
 @:noCompletion
 @:allow(helix.services.shaders)
 class ShaderNameIds {
-	// The id of each name seen, made at the first ask, as a shader may be read before this class's statics are.
+	// The id of each name received, created at the first request, as a shader may be read before this class's statics are.
 	static var ids:Null<Map<String, Int>> = null;
 	static var count:Null<Int> = null;
 
-	/** The id of a name, made the first time it is asked for. */
+	/** The id of a name, created the first time it is requested. */
 	static function of(name:String):Int {
 		if (ids == null)
 			ids = new Map();

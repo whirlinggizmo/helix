@@ -14,7 +14,7 @@ import helix.jolt.internal.Io;
 	var shape = result.Get();
 	``` */
 class ShapeSettings {
-	/** Gets or sets the number the shape keeps for the application. Defaults to 0. */
+	/** Gets or sets the number the shape stores for the application. Defaults to 0. */
 	public var mUserData:Int = 0;
 
 	function new() {}

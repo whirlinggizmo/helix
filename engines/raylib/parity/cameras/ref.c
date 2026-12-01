@@ -32,7 +32,7 @@ static double scale(const double *p, const double *t) {
     for (int i = 0; i < 3; i++) { if (fabs(p[i]) > s) s = fabs(p[i]); if (fabs(t[i]) > s) s = fabs(t[i]); }
     return s;
 }
-// A camera without a view: its target at its position, no up, up along the view, or a field of view of 0, 179 or 1e-4 degrees.
+// A camera without a view: its target at its position, a zero up, up along the view, or a field of view of 0, 179 or 1e-4 degrees.
 static int degenerate(const double *p, const double *t, const double *u, const double *f) {
     double v[3] = { t[0] - p[0], t[1] - p[1], t[2] - p[2] };
     double c[3] = { v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0] };

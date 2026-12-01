@@ -2,9 +2,9 @@ package helix.render;
 
 /** Represents text laid out in lines: broken at line breaks and, with a width, wrapped between words, each line aligned in its box.
 
-	It is made once and kept while its text stays the same, so a paragraph is laid out once, not each frame; assigning a property lays it
-	out again the next time it is measured or drawn. `Batch2D.drawTextLayout` draws it. Lines wrap where a space is, the spaces at the end
-	of a line not counted in its width; a word wider than the box is broken between its characters.
+	It is created once and retained while its text stays the same, so a paragraph is laid out once, not each frame; assigning a property
+	lays it out again the next time it is measured or drawn. `Batch2D.drawTextLayout` draws it. Lines wrap where a space is, the spaces
+	at the end of a line not counted in its width; a word wider than the box is broken between its characters.
 
 	```haxe
 	var story = new TextLayout2D(font, "A long paragraph...", 18);
@@ -23,11 +23,11 @@ class TextLayout2D {
 	/** Gets or sets the size it is drawn at, as the font's size is measured, in the units it is drawn in. */
 	public var size(default, set):Float;
 
-	/** Gets or sets the width of its box, past which lines wrap: 0 for none, so lines break at line breaks alone. 0 until set; below 0
-		is clamped to 0. */
+	/** Gets or sets the width of its box, past which lines wrap: 0 when there isn't one, so lines break at line breaks alone. 0 until
+		set; below 0 is clamped to 0. */
 	public var maxWidth(default, set):Float = 0;
 
-	/** Gets or sets where each line sits across the box: Left until set. */
+	/** Gets or sets where each line is positioned across the box: Left until set. */
 	public var align(default, set):TextAlign2D = Left;
 
 	/** Gets or sets the distance from one line's top to the next's, as a multiple of the font's line height at `size`: 1 until set. */

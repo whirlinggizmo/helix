@@ -2,7 +2,7 @@ package helix.platform.adapters.audio.sdl3mixer.internal;
 
 /** Provides the native audio output's C over SDL3_mixer (`audio_sdl3mixer.c`): clips, voices, streams, downloads and queues.
 
-	hxcpp builds the C with the application; SDL3_mixer itself comes with `Sdl3MixerBridge`. */
+	hxcpp builds the C with the application; SDL3_mixer itself is provided by `Sdl3MixerBridge`. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-platform-audio-sdl3mixer' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3'/><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3_mixer/include'/><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3_mixer/src'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/audio/sdl3mixer/internal'/>

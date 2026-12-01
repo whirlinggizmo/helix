@@ -2,21 +2,22 @@ package helix.services.tools;
 
 import haxe.macro.Expr;
 
-/** Provides build-time macros making a shared block's values from its declaration alone, so no shader that shares it is needed to make
-	it (a renderer's camera before any material is loaded). They live here, apart from `ShaderBlockValues`, so typing them never types
-	the values classes in the macro context (`Shader`'s note on macros). */
+/** Provides build-time macros creating a shared block's values from its declaration alone, so a shader that shares the block isn't
+	required to create them (a renderer's camera before any material is loaded). They reside here, apart from `ShaderBlockValues`, so
+	typing them never types the values classes in the macro context (`Shader`'s note on macros). */
 class ShaderBlockCompiler {
-	/** Makes values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the
-		application builds, so no shader that shares it is needed to make it (a renderer's camera before any material is loaded).
+	/** Creates values for a shared block from its declaration alone, a file the shaders that share it include, compiled while the
+		application builds, so a shader that shares the block isn't required to create them (a renderer's camera before any material is
+		loaded).
 
 		```haxe
 		var camera = ShaderBlockCompiler.compile("camera.glsl", "Camera");
 		```
 		@param file  The GLSL file declaring the block (a named `uniform` block, or the loose uniforms `uniforms` names), relative to the
-			file holding the call.
+			file containing the call.
 		@param blockName  The block's name.
 		@param uniforms  Optional. Loose uniforms in the file gathered into the block, as `ShaderSharedBlock.uniforms`.
-		@return  New values for the block, every member 0: each evaluation makes a new one. */
+		@return  New values for the block, every member 0: each evaluation creates a new one. */
 	public static macro function compile(file:String, blockName:String, ?uniforms:Array<String>):ExprOf<helix.services.shaders.ShaderBlockValues> {
 		var pos = haxe.macro.Context.currentPos();
 		var declared = helix.services.shaders.ShaderMacros.file(file, pos);
@@ -24,8 +25,8 @@ class ShaderBlockCompiler {
 			blockName, uniforms, pos);
 	}
 
-	/** Makes values for a shared block from its declaration as GLSL text known while the application builds, as `Shader.compileText`
-		accepts text (a literal, or a class's string constant), so a library keeping its GLSL in constants needs no file.
+	/** Creates values for a shared block from its declaration as GLSL text known while the application builds, as `Shader.compileText`
+		accepts text (a literal, or a class's string constant), so a library storing its GLSL in constants doesn't require a file.
 
 		@param text  The GLSL declaring the block.
 		@param blockName  The block's name.

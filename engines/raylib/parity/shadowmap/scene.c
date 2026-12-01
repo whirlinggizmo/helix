@@ -3,7 +3,7 @@
 // drawn into a render texture of depth alone from an orthographic camera at the light, then drawn again by the camera, each fragment
 // shadowed where the shadow map's depth is nearer the light. Deterministic for the comparison: the camera where the example starts it,
 // turned a little each frame as CAMERA_ORBITAL turns it at 60 frames a second, the robot at a fixed frame of its first animation, the
-// light turned as the arrow keys turn it, and no multisampling. Its third frame saved as ref.png.
+// light turned as the arrow keys turn it, and without multisampling. Its third frame saved as ref.png.
 #include "raylib.h"
 #include "raymath.h"
 #include "rlgl.h"

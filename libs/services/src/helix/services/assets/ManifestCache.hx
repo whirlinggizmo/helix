@@ -9,27 +9,29 @@ import haxe.io.Bytes;
 import helix.log.Log;
 import helix.platform.IFileSystem;
 
-/** Uses the server's manifests to tell whether a copy is current, so a run asks for the root manifest alone.
+/** Uses the server's manifests to determine whether a copy is current, so a run requests the root manifest alone.
 
-	A copy kept under the hash its manifest lists is used without asking. A shipped file that its own manifests list at that hash is
-	read in place. Otherwise the file is downloaded and hashed once: bytes that don't have the listed hash are not kept, and the load
-	fails. A file its directory's manifest leaves out is asked about, and a copy of a name a newer manifest no longer lists is removed
-	when that manifest arrives. A server with no manifest is warned about once a run and treated as `RevalidateCache` treats it.
+	A copy stored under the hash its manifest lists is used without querying the server. A shipped file that its own manifests list at
+	that hash is read in place. Otherwise the file is downloaded and hashed once: bytes that don't have the listed hash aren't stored,
+	and the load fails. The server is queried about a file its directory's manifest omits, and a copy of a name a newer manifest doesn't
+	list any longer is removed when that manifest arrives. A server without a manifest is warned about once a run and treated as
+	`RevalidateCache` treats it.
 
 	The manifests are the ones `AssetManifests` writes. */
 class ManifestCache extends AssetCache {
 	final copies:KeptCopies;
 	final manifestName:String;
 	final shipped:Array<ShippedTree>;
-	// Each directory's manifest this run, by the server's directory and the directory ("" the root, then "levels/"): null for none;
-	// waiting while it's fetched.
+	// Each directory's manifest this run, by the server's directory and the directory ("" the root, then "levels/"): null when there
+	// isn't one; waiting while it's fetched.
 	var manifests = new Map<String, Null<Manifest>>();
 	var manifestsWaiting = new Map<String, Array<Null<Manifest>->Void>>();
 
-	/** Creates the cache over a file system used for nothing else.
+	/** Creates the cache over a file system used for this cache alone.
 
-		@param fileSystem  Where copies are kept.
-		@param options  Optional. The manifests' file name, and the shipped file systems whose manifests show a file is already here. */
+		@param fileSystem  Where copies are stored.
+		@param options  Optional. The manifests' file name, and the shipped file systems whose manifests indicate a file is already
+			here. */
 	public function new(fileSystem:IFileSystem, ?options:ManifestCacheOptions) {
 		super();
 		if (options == null)
@@ -39,15 +41,15 @@ class ManifestCache extends AssetCache {
 		shipped = [for (files in options.shipped) new ShippedTree(files, manifestName)];
 	}
 
-	// By the manifest when it lists the path; always asking about a copy its directory's manifest leaves out, as changed or gone since it
-	// was kept; as RevalidateCache decides when there's no manifest for its directory.
+	// By the manifest when it lists the path; always querying the server about a copy its directory's manifest omits, as changed or
+	// removed since it was stored; as RevalidateCache decides when there isn't a manifest for its directory.
 	function decide(server:ServerSource, path:String, request:AssetRequest, decided:CacheDecision->Void):Void
 		listedLabel(server, path, request, (listed, leftOut) -> copies.readRecord(server, path, request, (record, there) -> {
 			if (listed != null) {
 				if (record != null && record.label == listed)
 					decided(UseCopy(record));
 				else
-					// Not kept, or kept at another hash: a shipped file with the same hash is read in place.
+					// Not stored, or stored at another hash: a shipped file with the same hash is read in place.
 					shippedWith(path, listed, 0, request, files -> decided(files != null ? UseShipped(files, listed) : Download(null, listed, there)));
 			} else if (record == null)
 				decided(Download(null, null, there));
@@ -64,7 +66,7 @@ class ManifestCache extends AssetCache {
 			failed:String->Void):Void
 		copies.locateCopy(server, path, request, record, located, gone, failed);
 
-	// A directory's manifest arriving anew: the old copy read first, and once the new one is kept, the copies of the names it dropped
+	// A directory's manifest arriving anew: the old copy read first, and once the new one is stored, the copies of the names it omits
 	// deleted.
 	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void {
 		if (path != manifestName && !StringTools.endsWith(path, "/" + manifestName)) {
@@ -110,7 +112,7 @@ class ManifestCache extends AssetCache {
 				copies.forgetUnder(server, level + name, () -> {});
 	}
 
-	// The shipped trees from the i-th on: the first whose manifests list path at the hash; null for none.
+	// The shipped trees from the i-th on: the first whose manifests list path at the hash; null when there isn't one.
 	function shippedWith(path:String, hash:String, i:Int, request:AssetRequest, found:Null<IFileSystem>->Void):Void {
 		if (i == shipped.length) {
 			found(null);
@@ -128,7 +130,7 @@ class ManifestCache extends AssetCache {
 	}
 
 	// The manifests' hash of path, walking down from the root's manifest one directory at a time, and whether its directory's manifest
-	// leaves it out; null and false when there's no manifest for its directory.
+	// leaves it out; null and false when there isn't a manifest for its directory.
 	function listedLabel(server:ServerSource, path:String, request:AssetRequest, found:(Null<String>, Bool) -> Void):Void {
 		var names = path.split("/");
 		function walk(depth:Int, level:String, hash:Null<String>) {
@@ -151,9 +153,9 @@ class ManifestCache extends AssetCache {
 		walk(0, "", null);
 	}
 
-	// A directory's manifest, once a run, kept as any file is. The root's is asked about each run (its copy's validators sent, its copy
-	// used offline); a subdirectory's copy is used while its parent lists the same hash, and otherwise downloaded past HTTP caches. Its
-	// loads belong to no one request, so aborting one leaves them running.
+	// A directory's manifest, once a run, stored as any file is. The server is queried about the root's each run (its copy's validators
+	// sent, its copy used offline); a subdirectory's copy is used while its parent lists the same hash, and otherwise downloaded past
+	// HTTP caches. Its loads don't belong to any one request, so they remain running when one is aborted.
 	function manifestOf(server:ServerSource, level:String, hash:Null<String>, request:AssetRequest, got:Null<Manifest>->Void):Void {
 		var key = server.directory + "/" + level;
 		if (manifests.exists(key)) {
@@ -178,7 +180,7 @@ class ManifestCache extends AssetCache {
 		function fetch(record:Null<CopyRecord>, replacing:Bool)
 			server.download(path, own, hash == null ? record : null, hash, replacing, false, (bytes, _) -> finish(bytes), () -> {
 				if (hash == null)
-					Log.warn('no manifest at ${server.url}$path: its files are treated as RevalidateCache treats them', "assets");
+					Log.warn('there isn\'t a manifest at ${server.url}$path: its files are treated as RevalidateCache treats them', "assets");
 				finish(null);
 			}, _ -> finish(null));
 		copies.readRecord(server, path, own, (record, there) -> {
@@ -234,7 +236,7 @@ class ManifestCache extends AssetCache {
 	}
 
 	// Whether a parsed JSON value is an object: not null, a string, a bool, a number or an array. Without Type.typeof, which links the
-	// run-time type inspection every application with the assets would carry.
+	// run-time type inspection every application with the assets would include.
 	static function isRecord(value:Dynamic):Bool {
 		return value != null && !Std.isOfType(value, String) && !Std.isOfType(value, Bool) && !Std.isOfType(value, Float) && !Std.isOfType(value, Array);
 	}
@@ -242,7 +244,7 @@ class ManifestCache extends AssetCache {
 
 /** Represents one directory's manifest.
 
-	It holds the hash of each file in the directory, and of each subdirectory's manifest, by name. */
+	It contains the hash of each file in the directory, and of each subdirectory's manifest, by name. */
 private typedef Manifest = {
 	files:Map<String, String>,
 	dirs:Map<String, String>
@@ -250,7 +252,7 @@ private typedef Manifest = {
 
 /** Represents a file system's manifests, as `AssetManifests` writes them beside an application's files.
 
-	Each directory's manifest is read once a run, when first needed. It tells whether a file there is the one a server's manifest
+	Each directory's manifest is read once a run, when first required. It indicates whether a file there is the one a server's manifest
 	lists. */
 private class ShippedTree {
 	/** Gets the file system. */
@@ -266,7 +268,7 @@ private class ShippedTree {
 		this.name = name;
 	}
 
-	/** Finds the hash its manifests list for path, and passes it to found, or null when they list none. */
+	/** Locates the hash its manifests list for path, and passes it to found, or null when they don't list one. */
 	public function hashOf(path:String, found:Null<String>->Void):Void {
 		var names = path.split("/");
 		function walk(depth:Int, level:String) {

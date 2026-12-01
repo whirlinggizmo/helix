@@ -10,18 +10,18 @@ import sys.io.File;
 
 using StringTools;
 
-/** Compiles raylib's shaders as the application builds, through helix-services' shaders, so they run on every graphics adapter.
+/** Compiles raylib's shaders as the application builds, through helix-services' shaders, so they execute on every graphics adapter.
 
 	A raylib shader is GLSL 330 (or 100, for the web) with raylib's names: the attributes `vertexPosition`, `vertexTexCoord`, `vertexNormal`,
 	`vertexColor`, `vertexTangent`, `vertexTexCoord2`, and for skinning `vertexBoneIds` (raylib 5.5's name; `vertexBoneIndices`, 6.2's)
 	and `vertexBoneWeights`, and a `mat4` of the instances' transforms for `DrawMeshInstanced` (raylib's example's `instanceTransform`,
 	after the others, a location a column), loose uniforms such as `mvp` and `colDiffuse`, and the textures `texture0` to `texture2`.
-	What raylib's GLSL needs before helix-services compiles it is done here: GLSL 100 written as 330 (`attribute`, `varying`,
-	`gl_FragColor` and `texture2D`), a stage left out replaced by rlgl's default, the attributes declared in raylib's order, so each
-	gets the location rlgl assigns it, and each array uniform in a block of its own, so the rest stay within the 4 KiB of a block
-	SDL_GPU's Vulkan reads, and each uniform's initializer removed, its value written when the shader is made (`compileFile`), as GL
+	What raylib's GLSL requires before helix-services compiles it is performed here: GLSL 100 written as 330 (`attribute`, `varying`,
+	`gl_FragColor` and `texture2D`), an omitted stage replaced by rlgl's default, the attributes declared in raylib's order, so each
+	receives the location rlgl assigns it, and each array uniform in a block of its own, so the rest stay within the 4 KiB of a block
+	SDL_GPU's Vulkan reads, and each uniform's initializer removed, its value written when the shader is created (`compileFile`), as GL
 	sets it when it links. The rest is the service's: GL's form, loose uniforms gathered, every type in its block, and the vertex
-	stage wrapped with a clip scale (`ShaderOptions.clipScale`), which the platform turns over in a pass into a render target, and to
+	stage wrapped with a clip scale (`ShaderOptions.clipScale`), which the platform inverts in a pass into a render target, and to
 	write a point size of 1 (`ShaderOptions.points`), so any shader can draw in rlgl's point mode, as GL draws points with any shader. */
 class ShaderMacro {
 	/** raylib's attributes, in the order their locations are assigned. */
@@ -44,7 +44,7 @@ class ShaderMacro {
 		@return  Its text. */
 	public static function builtIn(file:String, pos:Position):String {
 		var path = try Context.resolvePath('helix/raylib/shaders/$file') catch (_:Dynamic) Context.error('helix-raylib: shaders/$file not found', pos);
-		// A module built with it is built again when the file changes; a --macro (CompileShaderFile) runs in none.
+		// A module built with it is built again when the file changes; a --macro (CompileShaderFile) doesn't execute in any.
 		var module = try Context.getLocalModule() catch (_:Dynamic) "";
 		if (module != "")
 			Context.registerModuleDependency(module, path);
@@ -66,8 +66,8 @@ class ShaderMacro {
 
 	/** Compiles a raylib shader's two stages into a file `LoadCompiledShader` loads (`CompileShaderFile`): the compiled program for
 		every target, its shadow variant (its vertex stage writing depth alone, for the Lighting extra's shadow pass), and each uniform's
-		initializer. In a build with no target, which has nothing else to compile, the run ends once every
-		`--macro` has run.
+		initializer. In a build without a target, which doesn't have anything else to compile, the run ends once every
+		`--macro` has executed.
 
 		@param vsFileName  The vertex stage's file, or null for raylib's default.
 		@param fsFileName  The fragment stage's file, or null for raylib's default.
@@ -80,8 +80,9 @@ class ShaderMacro {
 		var s = stages(vsFileName == null ? "default vertex" : vsFileName, read(vsFileName), fsFileName == null ? "default fragment" : fsFileName,
 			read(fsFileName), pos, initials);
 		var source = helix.services.shaders.ShaderMacros.compileProgram(s.vertex, s.fragment, {clipScale: true, points: true, everyTarget: true}, [], pos);
-		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1, written as an initializer would be, so an application's own
-		// shader including it shines as raylib's lights do, and an application whose shaders don't include it carries nothing for it.
+		// Each light of <helix/raylib/shaders/lights.glsl> starts at intensity 1, written as an initializer would be, so an
+		// application's own shader including it shines as raylib's lights do, and an application whose shaders don't include it doesn't
+		// contain anything for it.
 		for (block in source.uniformBlocks)
 			for (member in block.members)
 				if (member.glslName == "lights.intensity")
@@ -142,8 +143,8 @@ class ShaderMacro {
 		return {vertex: {name: vsName, text: vertex}, fragment: {name: fsName, text: fragment}};
 	}
 
-	// Where a stage's declaration of name is, in the stage's own file, for an error a reader opens it at; pos when the stage has no file
-	// (raylib's default) or the name isn't found in it.
+	// Where a stage's declaration of name is, in the stage's own file, for an error a reader opens it at; pos when the stage doesn't
+	// have a file (raylib's default) or the name isn't found in it.
 	static function at(file:String, text:Null<String>, name:String, pos:Position):Position {
 		if (text == null || !FileSystem.exists(file))
 			return pos;
@@ -155,7 +156,7 @@ class ShaderMacro {
 	}
 
 	/** Returns the expression of helix-raylib's sprite shader: its own vertex stage (`shaders/sprite.vs`, whose attributes are the sprite
-		records', not raylib's, so it isn't held to raylib's attribute rules) over raylib's default fragment stage.
+		records', not raylib's, so it isn't subject to raylib's attribute rules) over raylib's default fragment stage.
 
 		@param pos  Where errors point.
 		@return  An expression of type `helix.services.shaders.Shader`. */
@@ -196,7 +197,7 @@ class ShaderMacro {
 		});
 	}
 
-	// How many numbers a GLSL type holds: 0 for one an initializer isn't read for.
+	// How many numbers a GLSL type contains: 0 for one an initializer isn't read for.
 	static function components(type:String):Int {
 		var scalar = ~/^(float|int|uint|bool|double)$/,
 			vector = ~/^[ibud]?vec([234])$/,
@@ -280,8 +281,8 @@ class ShaderMacro {
 		return i < 0 ? 100 : i;
 	}
 
-	// A stage as GLSL 330: GLSL 100's words for GL 3's, and the vertex stage's attributes in raylib's order, each on a line one held, so a
-	// line in an error is the file's.
+	// A stage as GLSL 330: GLSL 100's words for GL 3's, and the vertex stage's attributes in raylib's order, each on a line one
+	// occupied, so a line in an error is the file's.
 	static function adapt(text:String, vertex:Bool, name:String, pos:Position):String {
 		text = StringTools.replace(text, "\r\n", "\n");
 		var version = ~/^[ \t]*#version[ \t]+(\d+)[^\n]*/m;

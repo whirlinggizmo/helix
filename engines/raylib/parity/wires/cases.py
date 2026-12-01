@@ -1,6 +1,6 @@
 """wires: rlgl's render state across the batch, as both draw it between scene.c.in's and Main.hx.in's DrawGrid and EndMode3D
 (shared/gen.py's syntax): models drawn as wires, culling off and on, wire mode, the front face culled, the depth mask and the depth test off.
-camera, sphere, cube and torus (generated meshes as models) are made there."""
+camera, sphere, cube and torus (generated meshes as models) are created there."""
 
 CASES = [
     'DrawModelWires(sphere, V3(-3, 1, 0), 1, RED);',

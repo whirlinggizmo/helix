@@ -2,11 +2,12 @@ import haxe.io.Bytes;
 import haxe.io.BytesOutput;
 import helix.formats.gltf.GltfFile;
 
-/** Checks GltfFile with the library alone, on models made here: a GLB holding its buffer and an image, a .gltf holding its buffer as a
-	data: URI, and a .gltf naming a buffer and an image in files of their own under a subdirectory, their names percent-encoded. Its
-	nodes and transforms (and their parts), the default scene, meshes' values (floats, normalized integers, strides, indices, an accessor
-	with no view, tangents, joints and weights), skins and their inverse binds, animations' channels and samplers,
-	materials, their defaults and the blocks and textures they lack, images held and named, the missing buffers' paths, setBuffer and what it refuses, and what throws. */
+/** Checks GltfFile with the library alone, on models created here: a GLB containing its buffer and an image, a .gltf containing its
+	buffer as a data: URI, and a .gltf naming a buffer and an image in files of their own under a subdirectory, their names
+	percent-encoded. Its nodes and transforms (and their parts), the default scene, meshes' values (floats, normalized integers, strides,
+	indices, an accessor without a view, tangents, joints and weights), skins and their inverse binds, animations' channels and samplers,
+	materials, their defaults and the blocks and textures they lack, images contained and named, the missing buffers' paths, setBuffer
+	and what it refuses, and what throws. */
 class GltfTests {
 	static var checks = 0;
 
@@ -37,7 +38,7 @@ class GltfTests {
 		return true;
 	}
 
-	// Little-endian bytes: each value written as its kind says.
+	// Little-endian bytes: each value written as its kind specifies.
 	static function floats(values:Array<Float>):Bytes {
 		var out = new BytesOutput();
 		for (v in values)
@@ -80,7 +81,7 @@ class GltfTests {
 		#end
 	}
 
-	// A GLB holding its buffer and an image.
+	// A GLB containing its buffer and an image.
 	static function embedded():Void {
 		var bin = new BytesOutput();
 		bin.write(floats([0, 0, 0, 1, 0, 0, 0, 1, 0])); // 0: positions, 36 bytes
@@ -111,13 +112,13 @@ class GltfTests {
 				{"bufferView":2,"componentType":5121,"normalized":true,"count":3,"type":"VEC3"},
 				{"bufferView":3,"componentType":5123,"count":3,"type":"SCALAR"}]}';
 		var model = GltfFile.read(glb(json, bin.getBytes()), "models/ship.glb");
-		check(model.missingBuffers.length == 0, "GLB: its buffer is its BIN chunk, none missing");
+		check(model.missingBuffers.length == 0, "GLB: its buffer is its BIN chunk, missingBuffers empty");
 		check(model.nodes.length == 2
 			&& model.nodes[0].name == "root"
 			&& model.nodes[0].meshIndex == -1
 			&& model.nodes[0].childIndices.join(",") == "1",
-			"GLB: a node's name, no mesh, its children");
-		check(model.nodes[1].meshIndex == 0 && model.nodes[1].childIndices.length == 0, "GLB: a node's mesh, no children");
+			"GLB: a node without a mesh, its name and its children");
+		check(model.nodes[1].meshIndex == 0 && model.nodes[1].childIndices.length == 0, "GLB: a node with a mesh and without children");
 		check(model.sceneNodeIndices.join(",") == "0", "GLB: the default scene's roots");
 		var p = model.nodes[0].transform.transformPoint(1, 0, 0);
 		check(near(p.x, 3) && near(p.y, 2) && near(p.z, 3), "GLB: scale, then translation");
@@ -130,7 +131,7 @@ class GltfTests {
 		check(same(primitive.positions, [0, 0, 0, 1, 0, 0, 0, 1, 0]), "GLB: positions");
 		check(same(primitive.texCoords, [0, 0, 1, 0, 0, 1]), "GLB: texture coordinates");
 		check(same(primitive.colors, [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0.2, 1]), "GLB: normalized colors over a stride, alpha 1 for three");
-		check(primitive.normals == null && primitive.tangents == null, "GLB: no normals, no tangents");
+		check(primitive.normals == null && primitive.tangents == null, "GLB: without normals or tangents");
 		check(primitive.indices.join(",") == "0,1,2", "GLB: indices");
 		var material = model.materials[0];
 		check(model.materials.length == 2 && material.name == "paint" && same(material.baseColorFactor, [1, 0.5, 0.25, 1]),
@@ -140,18 +141,18 @@ class GltfTests {
 			&& material.alphaCutoff == 0.5
 			&& model.materials[1].alphaMode == "MASK"
 			&& model.materials[1].alphaCutoff == 0.25,
-			"GLB: alphaMode and alphaCutoff read, OPAQUE and 0.5 when the file sets none");
+			"GLB: alphaMode and alphaCutoff read, OPAQUE and 0.5 when the file doesn't set them");
 		check(material.baseColorImageIndex == 0 && material.metallic == 0 && material.roughness == 1, "GLB: its texture's image, its factors");
 		check(material.normalImageIndex == -1 && material.emissiveImageIndex == -1 && same(material.emissiveFactor, [0, 0, 0]),
-			"GLB: no normal or emissive image, black emission");
+			"GLB: without a normal or emissive image, black emission");
 		check(material.hasPbrMetallicRoughness && material.metallicRoughnessImageIndex == -1 && material.occlusionImageIndex == -1,
-			"GLB: a pbrMetallicRoughness block, no metallic-roughness or occlusion image");
+			"GLB: a pbrMetallicRoughness block, without a metallic-roughness or occlusion image");
 		var image = model.images[0];
 		check(model.images.length == 1 && image.path == null && image.mimeType == "image/png" && image.encoded.compare(png) == 0,
-			"GLB: an image held in a buffer view");
+			"GLB: an image contained in a buffer view");
 	}
 
-	// A .gltf holding its buffer and an image as data: URIs.
+	// A .gltf containing its buffer and an image as data: URIs.
 	static function dataUri():Void {
 		var bin = new BytesOutput();
 		bin.write(floats([0, 0, 0, 2, 0, 0, 0, 2, 0])); // 0: positions, 36 bytes
@@ -200,16 +201,16 @@ class GltfTests {
 				{"bufferView":8,"componentType":5126,"count":2,"type":"VEC4"},
 				{"bufferView":9,"componentType":5126,"count":2,"type":"VEC3"}]}';
 		var model = GltfFile.read(Bytes.ofString(json), "ship.gltf");
-		check(model.missingBuffers.length == 0, ".gltf: a data: URI buffer is read, none missing");
-		check(model.sceneNodeIndices.join(",") == "0,1,2", ".gltf: with no scenes, every node no node's child is a root");
+		check(model.missingBuffers.length == 0, ".gltf: a data: URI buffer is read, missingBuffers empty");
+		check(model.sceneNodeIndices.join(",") == "0,1,2", ".gltf: without scenes, every node that isn't any node's child is a root");
 		var p = model.nodes[0].transform.transformPoint(1, 0, 0);
 		check(near(p.x, 0) && near(p.y, 1) && near(p.z, 0), ".gltf: a quaternion turns +x to +y");
-		check(model.nodes[1].name == "" && model.meshes[0].name == "", ".gltf: no name is empty");
+		check(model.nodes[1].name == "" && model.meshes[0].name == "", ".gltf: a missing name is empty");
 		var primitive = model.meshes[0].primitives[0];
 		check(same(primitive.positions, [0, 0, 0, 2, 0, 0, 0, 2, 0])
 			&& primitive.indices.join(",") == "2,1,0", ".gltf: positions, byte indices");
 		check(same(primitive.normals, [0, 0, 1, 0, 0, -1, 0, 1, 0]), ".gltf: normalized signed bytes, -128 clamped to -1");
-		check(same(primitive.texCoords, [0, 0, 0, 0, 0, 0]), ".gltf: an accessor with no buffer view is zeros");
+		check(same(primitive.texCoords, [0, 0, 0, 0, 0, 0]), ".gltf: an accessor without a buffer view is zeros");
 		check(same(primitive.tangents, [1, 0, 0, 1, 0, 1, 0, -1, 0, 0, 1, 1]), ".gltf: tangents, their w");
 		check(primitive.jointIndices.join(",") == "0,1,0,0,1,0,0,0,0,1,0,0"
 			&& same(primitive.weights, [.75, .25, 0, 0, 1, 0, 0, 0, .5, .5, 0, 0]),
@@ -222,14 +223,14 @@ class GltfTests {
 			".gltf: a node's parts as the file sets them, the rest their defaults");
 		var knee = model.nodes[3].local;
 		check(near(knee.scale.x, 2) && near(knee.position.y, 1) && near(knee.rotation.w, 1), ".gltf: a node's matrix decomposed");
-		check(model.nodes[1].skinIndex == 0 && model.nodes[0].skinIndex == -1, ".gltf: a node's skin, or none");
+		check(model.nodes[1].skinIndex == 0 && model.nodes[0].skinIndex == -1, ".gltf: a node's skin, or -1 when it doesn't have one");
 		var skin = model.skins[0];
 		check(model.skins.length == 2 && skin.name == "legs" && skin.jointIndices.join(",") == "2,3" && skin.skeletonIndex == 2,
 			".gltf: a skin's name, joints and skeleton");
 		check(near(skin.inverseBindMatrices[1].m13, -2) && near(skin.inverseBindMatrices[0].m0, 1), ".gltf: its inverse binds");
 		check(model.skins[1].inverseBindMatrices[0].toArray()
 		.join(",") == new helix.math.Matrix4().toArray().join(",") && model.skins[1].skeletonIndex == -1 && model.skins[1].name == "",
-			".gltf: none set, identities; no skeleton, no name");
+			".gltf: identities when the file doesn't set them; without a skeleton or a name");
 		var walk = model.animations[0];
 		check(model.animations.length == 2 && walk.name == "Walk" && walk.channels.length == 2 && walk.channels[0].nodeIndex == 3
 			&& walk.channels[0].path == "rotation" && walk.channels[1].samplerIndex == 1,
@@ -239,11 +240,11 @@ class GltfTests {
 			&& walk.samplers[0].interpolation == "LINEAR"
 			&& walk.samplers[1].interpolation == "STEP"
 			&& same(walk.samplers[1].output, [0, 1, 0, 0, 2, 0]),
-			".gltf: its samplers' keys, linear unless it says");
+			".gltf: its samplers' keys, linear unless the file specifies otherwise");
 		check(model.animations[1].name == "" && model.animations[1].channels.length == 0, ".gltf: an empty animation");
-		check(primitive.colors == null && primitive.materialIndex == -1, ".gltf: no colors, no material");
+		check(primitive.colors == null && primitive.materialIndex == -1, ".gltf: without colors or a material");
 		var lines = model.meshes[0].primitives[1];
-		check(lines.mode == 1 && lines.indices == null && lines.positions.length == 9, ".gltf: a primitive of lines, no indices");
+		check(lines.mode == 1 && lines.indices == null && lines.positions.length == 9, ".gltf: a primitive of lines without indices");
 		var material = model.materials[0];
 		check(material.name == ""
 			&& same(material.baseColorFactor, [1, 1, 1, 1])
@@ -251,9 +252,9 @@ class GltfTests {
 			&& material.metallic == 1,
 			".gltf: a material's defaults");
 		check(material.emissiveImageIndex == 0 && same(material.emissiveFactor, [1, 1, 0]) && material.normalImageIndex == -1,
-			".gltf: emission; a texture with no source is no image");
+			".gltf: emission; a texture without a source doesn't name an image");
 		check(!material.hasPbrMetallicRoughness && material.metallicRoughnessImageIndex == -1 && material.occlusionImageIndex == -1,
-			".gltf: no pbrMetallicRoughness block, no metallic-roughness or occlusion image");
+			".gltf: without a pbrMetallicRoughness block or a metallic-roughness or occlusion image");
 		var pbr = model.materials[1];
 		check(pbr.hasPbrMetallicRoughness
 			&& pbr.metallicRoughnessImageIndex == 0
@@ -279,9 +280,9 @@ class GltfTests {
 		var model = GltfFile.read(Bytes.ofString(json), "assets/models/ship.gltf");
 		var missing = model.missingBuffers;
 		check(missing.length == 1 && missing[0].bufferIndex == 0 && missing[0].path == "assets/models/bin/my mesh+1.bin",
-			"external: a missing buffer, its path decoded (a + kept) and resolved");
+			"external: a missing buffer, its path decoded (a + retained) and resolved");
 		check(GltfFile.read(Bytes.ofString(json), "ship.gltf").missingBuffers[0].path == "bin/my mesh+1.bin",
-			"external: a model with no directory leaves the path as decoded");
+			"external: a model without a directory: the path remains as decoded");
 		check(model.nodes[0].meshIndex == 0
 			&& model.materials[0].baseColorImageIndex == 0, "external: nodes and materials are read without the buffer");
 		var image = model.images[0];
@@ -290,16 +291,16 @@ class GltfTests {
 		var error = thrown(() -> model.meshes);
 		check(error != null && error.indexOf("assets/models/bin/my mesh+1.bin") >= 0, "external: meshes throw, naming the missing buffer");
 		check(thrown(() -> model.setBuffer(0, floats([0, 0]))) != null && model.missingBuffers.length == 1,
-			"external: setBuffer refuses bytes shorter than byteLength, changing nothing");
+			"external: setBuffer refuses bytes shorter than byteLength, without changing anything");
 		check(thrown(() -> model.setBuffer(1, floats([0, 0, 0, 0, 0, 0, 0, 0, 0]))) != null, "external: setBuffer refuses an index out of range");
 		model.setBuffer(0, floats([1, 2, 3, 4, 5, 6, 7, 8, 9]));
-		check(model.missingBuffers.length == 0, "external: set, none missing");
+		check(model.missingBuffers.length == 0, "external: set, missingBuffers empty");
 		check(same(model.meshes[0].primitives[0].positions, [1, 2, 3, 4, 5, 6, 7, 8, 9]), "external: meshes read from the buffer set");
 	}
 
 	// What isn't a model it reads.
 	static function refused():Void {
-		check(thrown(() -> GltfFile.read(Bytes.ofString("hello"), "x.gltf")) != null, "neither GLB nor JSON throws");
+		check(thrown(() -> GltfFile.read(Bytes.ofString("hello"), "x.gltf")) != null, "a file that isn't GLB or JSON throws");
 		check(thrown(() -> GltfFile.read(Bytes.ofString("{\"asset\":{\"version\":\"1.0\"}}"), "x.gltf")) != null, "glTF 1.0 throws");
 		check(thrown(() -> GltfFile.read(Bytes.ofString("{\"asset\":"), "x.gltf")) != null, "broken JSON throws a String");
 		// Bytes that aren't UTF-8 (a browser's Bytes.toString throws a RangeError for them, not a String): an MP3's first bytes, a code

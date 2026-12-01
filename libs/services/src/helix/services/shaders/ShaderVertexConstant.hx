@@ -1,7 +1,7 @@
 package helix.services.shaders;
 
-/** Represents the value an attribute reads when no buffer feeds it, as raylib's `rlSetVertexAttributeDefault` sets one (a vertex color
-	white): the same for every vertex. */
+/** Represents the value an attribute reads when it isn't fed by any buffer, as raylib's `rlSetVertexAttributeDefault` sets one (a vertex
+	color white): the same for every vertex. */
 typedef ShaderVertexConstant = {
 	/** The attribute's name. Optional; one of `name` and `slot` is set. */
 	@:optional final name:String;

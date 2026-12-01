@@ -18,7 +18,7 @@ vec3 helixSkinNormal(vec3 normal) returns the normal moved by the bones, not nor
 
 The stage declares raylib's attributes, its own uniforms and its outputs itself, as the example does.
 
-A mesh posed by UpdateModelAnimation or UpdateModelAnimationBones is drawn in that pose. A model drawn several times in a frame shows each pose it was given. A mesh never posed, or without bones, is drawn in its bind pose.
+A mesh posed by UpdateModelAnimation or UpdateModelAnimationBones is drawn in that pose. A model drawn several times in a frame displays each pose it was given. A mesh never posed, or without bones, is drawn in its bind pose.
 
 ```glsl
 #version 330
@@ -39,15 +39,15 @@ raylib's lighting from its examples' rlights.h and lighting.fs, lit by the scene
 
 It declares rlights' uniforms: lights[MAX_LIGHTS] (MAX_LIGHTS is 8), ambient and viewPos. Each draw's lights are the scene's lights reaching it most (CreateLight), written before the draw, the rest off. The application sets viewPos, the camera's position, each frame at shader.locs[SHADER_LOC_VECTOR_VIEW].
 
-Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle, the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that casts none (EnableLightShadows).
+Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle, the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast any (EnableLightShadows).
 
 It includes <helix/raylib/shaders/shadows.glsl>, so a light casting shadows (EnableLightShadows, BeginShadowMode) is shadowed in helixLight, and helixShadow is there for the application's own lighting.
 
-It also declares the material's values (the Materials extra's), written by each draw: emissiveColor, the light the material gives off, its color times its intensity; modelEmissiveColor, the light its model gives off (SetModelEmissive), 0 for a mesh drawn alone; and alphaCutoff, 0 for none.
+It also declares the material's values (the Materials extra's), written by each draw: emissiveColor, the light the material emits, its color times its intensity; modelEmissiveColor, the light its model emits (SetModelEmissive), 0 for a mesh drawn alone; and alphaCutoff, 0 when the material doesn't have one.
 
 vec4 helixLight(vec4 texelColor, vec4 tint, vec3 fragPosition, vec3 fragNormal) returns the fragment's lit color, gamma corrected, each light's shadow taken from it, the material's and the model's light added. A fragment whose alpha, texelColor's times tint's, is below alphaCutoff is discarded. fragPosition is in world space. fragNormal needn't be normalized.
 
-A point or spot light with a range dims with the square of the distance, to nothing at its range. Without one, it doesn't dim. A spot light shines from its position toward its target, full inside its inner angle and fading to nothing at its outer one.
+A point or spot light with a range dims with the square of the distance, to zero at its range. Without one, it doesn't dim. A spot light shines from its position toward its target, full inside its inner angle and fading to zero at its outer one.
 
 float helixLightStrength(int i, vec3 fragPosition) returns light i's strength at the fragment: its intensity, dimmed by its range and a spot light's cone. vec3 helixLightDirection(int i, vec3 fragPosition) returns the direction toward light i from the fragment.
 

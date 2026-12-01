@@ -1,7 +1,7 @@
 package helix.math;
 
 /** Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one
-	(`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of an application's own
+	(`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` creates one of an application's own
 	function.
 
 	```haxe
@@ -76,13 +76,13 @@ abstract Ease(EaseCurve) {
 	/** Gets the curve slow at both ends, a quarter circle: `Interpolate.easeInOutCirc`. */
 	public static final inOutCirc:Ease = new Ease(new InOutCirc());
 
-	/** Gets the curve slow at the start, pulling back a tenth before it goes: `Interpolate.easeInBack`. */
+	/** Gets the curve slow at the start, pulling back a tenth before it proceeds: `Interpolate.easeInBack`. */
 	public static final inBack:Ease = new Ease(new InBack());
 
-	/** Gets the curve slow at the end, pulling back a tenth before it goes: `Interpolate.easeOutBack`. */
+	/** Gets the curve slow at the end, pulling back a tenth before it proceeds: `Interpolate.easeOutBack`. */
 	public static final outBack:Ease = new Ease(new OutBack());
 
-	/** Gets the curve slow at both ends, pulling back a tenth before it goes: `Interpolate.easeInOutBack`. */
+	/** Gets the curve slow at both ends, pulling back a tenth before it proceeds: `Interpolate.easeInOutBack`. */
 	public static final inOutBack:Ease = new Ease(new InOutBack());
 
 	/** Gets the curve slow at the start, springing past its end and back: `Interpolate.easeInElastic`. */
@@ -106,7 +106,7 @@ abstract Ease(EaseCurve) {
 	/** Returns a curve of an application's own function.
 
 		On hxcpp each `at` of the returned curve allocates, as hxcpp boxes a number passed to a function value. The curves named here
-		allocate nothing.
+		don't allocate.
 
 		@param curve  The function: it accepts a fraction from 0 to 1 and returns the eased fraction, 0 at 0 and 1 at 1.
 		@return  The curve. */

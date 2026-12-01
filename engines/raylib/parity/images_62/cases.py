@@ -1,10 +1,10 @@
-"""images_62: the image functions helix-raylib takes from raylib 6.2 (docs/DECISIONS.md 24), their images compared byte for byte: those 6.2
-fixed (lines, thick lines, circles, the convolution and the blur, a rectangle of an image, the pixel reads and sizes, text with no text),
-and those reading through them (ImageFormat from R32 and R16, ImageDraw from R5G5B5A1, the triangle outline). ImageDraw is 6.2's
-ImageDrawImagePro, and ImageDrawImage at a point, so their C calls 6.2's names. One list for both sides (shared/gen.py's syntax): A, B,
-C and D are colors, sharpen, ones, box5 and edge4 kernels, noise(width, height, seed) an RGBA image of noise and noiseIn(width, height,
-seed, format) one in a format, all made in ref.c.in and ImageBits.hx.in. Each case's image is a local of its own
-block. A case named for a bug is built from the input that shows it."""
+"""images_62: the image functions helix-raylib takes from raylib 6.2 (docs/DECISIONS.md 24), their images compared byte for byte: those
+6.2 fixed (lines, thick lines, circles, the convolution and the blur, a rectangle of an image, the pixel reads and sizes, text without
+any text), and those reading through them (ImageFormat from R32 and R16, ImageDraw from R5G5B5A1, the triangle outline). ImageDraw is
+6.2's ImageDrawImagePro, and ImageDrawImage at a point, so their C calls 6.2's names. One list for both sides (shared/gen.py's syntax):
+A, B, C and D are colors, sharpen, ones, box5 and edge4 kernels, noise(width, height, seed) an RGBA image of noise and noiseIn(width,
+height, seed, format) one in a format, all created in ref.c.in and ImageBits.hx.in. Each case's image is a local of its own block. A case
+named for a bug is built from the input that reveals it."""
 
 
 def drawn(name, statements, width=48, height=32, seed=1):
@@ -51,7 +51,7 @@ CASES = [
     drawn('convolution5', 'ImageKernelConvolution(OUT(i), box5, 25);', 20, 12),
     drawn('convolutioneven', 'ImageKernelConvolution(OUT(i), edge4, 4);', 20, 12),
     drawn('convolutionnotsquare', 'ImageKernelConvolution(OUT(i), sharpen, 8);', 20, 12),
-    # #5037: channels taken back from premultiplied alpha no higher than 255, where 5.5 overflowed.
+    # #5037: channels taken back from premultiplied alpha at most 255, where 5.5 overflowed.
     drawn('blur', 'ImageBlurGaussian(OUT(i), 2);', 24, 16),
     drawn('blur1', 'ImageBlurGaussian(OUT(i), 1);', 24, 16, 7),
     # #5979: a rectangle not wholly inside gives an empty image, where 5.5 read past the pixels.
@@ -62,7 +62,7 @@ CASES = [
     '{ LET(i, Image, noise(16, 12, 3)); image("fromimageempty", ImageFromImage(i, R(3, 2, 0, 5))); }',
     '{ LET(i, Image, noise(16, 12, 3)); image("fromimagewhole", ImageFromImage(i, R(0, 0, 16, 12))); }',
     '{ LET(i, Image, noiseIn(16, 12, 3, PIXELFORMAT_UNCOMPRESSED_R5G6B5)); image("fromimage565", ImageFromImage(i, R(3, 2, 8, 5))); }',
-    # CLN-013: 0 for no size, and integer bits.
+    # CLN-013: 0 when there isn't a size, and integer bits.
     'num("datasize", GetPixelDataSize(13, 7, PIXELFORMAT_UNCOMPRESSED_R8G8B8));',
     'num("datasizezero", GetPixelDataSize(0, 7, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8));',
     'num("datasizenegative", GetPixelDataSize(-4, -4, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8));',
@@ -94,7 +94,7 @@ CASES = [
      'hx': '{ var i = noise(48, 32, 1); var s = noise(20, 16, 4); ImageDraw(i, s, R(2, 3, 12, 10), R(10.5, 7.75, 12, 10), D); image("draw", i); }'},
     at('drawimage', 'noise(48, 32, 1)', 'noise(20, 16, 4)', 20, 16, 40, -5, 'WHITE'),
     at('drawimageopaque', 'noise(48, 32, 1)', 'noiseIn(20, 16, 4, PIXELFORMAT_UNCOMPRESSED_R8G8B8)', 20, 16, 5, 5, 'WHITE'),
-    # Text: none gives an image of none, or a black one.
+    # Text: null text returns an empty image, or a black one.
     {'c': 'image("textnull", ImageTextEx(GetFontDefault(), NULL, 20, 2, A)); image("gentextnull", GenImageText(6, 3, NULL));',
      'hx': 'image("textnull", ImageTextEx(GetFontDefault(), null, 20, 2, A)); image("gentextnull", GenImageText(6, 3, null));'},
     'image("gentext", GenImageText(6, 3, "hello raylib"));',

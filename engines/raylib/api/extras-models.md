@@ -6,7 +6,7 @@
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Models.hx`](../src/helix/raylib/extras/Models.hx), `import helix.raylib.extras.Models;`
 
-Provides what raylib has no call for on models: a model's bounds as posed, which raylib's `GetModelBoundingBox` leaves at the bind pose (`GetModelBoundingBoxPosed`), models merged into one (`LoadModelFromModels`), and two animations blended bone by bone (`UpdateModelAnimationMasked`, `GetModelBoneMask`). Imported apart: `import helix.raylib.extras.Models.*;`. The example `engines/raylib/examples/extras/models` uses it.
+Provides calls raylib doesn't have, on models: a model's bounds as posed, which raylib's `GetModelBoundingBox` reports at the bind pose (`GetModelBoundingBoxPosed`), models merged into one (`LoadModelFromModels`), and two animations blended bone by bone (`UpdateModelAnimationMasked`, `GetModelBoneMask`). Imported apart: `import helix.raylib.extras.Models.*;`. The example `engines/raylib/examples/extras/models` uses it.
 
 ```haxe
 static inline var BLEND_ROTATION_LOCAL:Int
@@ -14,7 +14,7 @@ static inline var BLEND_ROTATION_MODEL:Int
 ```
 
 - `BLEND_ROTATION_LOCAL`: The masked bones turn with the mask root's parent. The default.
-- `BLEND_ROTATION_MODEL`: The masked bones keep the second animation's facing.
+- `BLEND_ROTATION_MODEL`: The masked bones retain the second animation's facing.
 
 ### models: a skinned model's bounds as posed
 
@@ -22,9 +22,9 @@ static inline var BLEND_ROTATION_MODEL:Int
 static function GetModelBoundingBoxPosed(model:Model, ?out:BoundingBox):BoundingBox
 ```
 
-- `GetModelBoundingBoxPosed`: Returns a model's bounds as its last `UpdateModelAnimation` (or `UpdateModelAnimationEx`) posed it: `GetModelBoundingBox`'s box, each skinned mesh bounded by its vertices where its bones put them rather than where the skin was bound. A mesh never posed, or without bones, counts as it is, and so does a vertex no bone weights. It is exact whatever shader draws the mesh, as it works the positions out from the pose itself, allocating nothing; that is each skinned vertex moved by its bones, on the CPU, each call. As `GetModelBoundingBox`, its least and most corners are then moved by the model's transform (a turned model's box is not its bounds).
+- `GetModelBoundingBoxPosed`: Returns a model's bounds as its last `UpdateModelAnimation` (or `UpdateModelAnimationEx`) posed it: `GetModelBoundingBox`'s box, each skinned mesh bounded by its vertices where its bones position them rather than where the skin was bound. A mesh never posed, or without bones, counts as it is, and so does a vertex that isn't weighted by any bone. It is exact whatever shader draws the mesh, as it computes the positions from the pose itself, without allocating anything; that is each skinned vertex moved by its bones, on the CPU, each call. As `GetModelBoundingBox`, its least and most corners are then moved by the model's transform (a turned model's box is not its bounds).
   - `model`: The model.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The box.
 
 ### models: models merged into one
@@ -42,11 +42,11 @@ static function LoadModelFromModels(models:Array<Model>, ?skeleton:Model):Null<M
 
   A shader that ignores the vertex color draws a merged mesh without the materials' colors.
 
-  A mesh lacking normals, texture coordinates or colors that another merged mesh has gets normals (0, 0, 1), texture coordinates (0, 0) and white colors. Tangents are kept when every merged mesh has them. `texcoords2` is dropped.
+  A mesh lacking normals, texture coordinates or colors that another merged mesh has receives normals (0, 0, 1), texture coordinates (0, 0) and white colors. Tangents are retained when every merged mesh has them. `texcoords2` is discarded.
 
-  With `skeleton`, the new model has the bones, bind pose and transform of `skeleton`, and an animation that poses `skeleton` poses the new model. Each provided model's bones are matched to the bones of `skeleton` by name. A vertex following a bone that `skeleton` lacks follows the nearest ancestor of that bone that `skeleton` has. A vertex with no such ancestor stays where it is when the new model is posed. A provided model bound in another bind pose is rebound to the bind pose of `skeleton`. A vertex following several bones whose bind poses differ by different amounts is rebound approximately. A provided model without bones is placed where its transform put it.
+  With `skeleton`, the new model has the bones, bind pose and transform of `skeleton`, and an animation that poses `skeleton` poses the new model. Each provided model's bones are matched to the bones of `skeleton` by name. A vertex following a bone that `skeleton` lacks follows the nearest ancestor of that bone that `skeleton` has. A vertex without such an ancestor stays where it is when the new model is posed. A provided model bound in another bind pose is rebound to the bind pose of `skeleton`. A vertex following several bones whose bind poses differ by different amounts is rebound approximately. A provided model without bones is placed where its transform positioned it.
 
-  Without `skeleton`, the new model has no bones and the identity transform. Each provided model's transform is multiplied into the model's vertices, and a provided model with bones is merged at its bind pose.
+  Without `skeleton`, the new model has the identity transform and doesn't have any bones. Each provided model's transform is multiplied into the model's vertices, and a provided model with bones is merged at its bind pose.
 
   The merged meshes are uploaded. Refused, with the reason logged, for an empty list, for a provided model with bones whose transform differs from the transform of `skeleton`, and for a `skeleton` of more than 256 bones.
 
@@ -67,13 +67,13 @@ static function GetModelBoneMask(model:Model, maskRootBoneName:String, ?out:Arra
   - `blend`: The second animation's influence on the masked bones, clamped to [0, 1].
   - `rotationSpace`: Optional. `BLEND_ROTATION_LOCAL` or `BLEND_ROTATION_MODEL`, defaults to `BLEND_ROTATION_LOCAL`.
 
-  By default (`BLEND_ROTATION_LOCAL`), the masked bones turn with the mask root's parent as the first animation poses it. With `BLEND_ROTATION_MODEL`, the masked bones keep the second animation's facing, and the mask root twists from its parent as much as the two animations' facings differ.
+  By default (`BLEND_ROTATION_LOCAL`), the masked bones turn with the mask root's parent as the first animation poses it. With `BLEND_ROTATION_MODEL`, the masked bones retain the second animation's facing, and the mask root twists from its parent as much as the two animations' facings differ.
 
   Wraps a frame to its animation's frames before using its fraction, as `UpdateModelAnimationEx` does.
 
   Refused for a mask or an animation that doesn't match the bones of the blended model.
-- `GetModelBoneMask`: Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as `UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model has no bone of the name. A mask of another shape (two branches, weights between 0 and 1) is an array the application fills itself.
+- `GetModelBoneMask`: Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as `UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model doesn't have a bone of the name. A mask of another shape (two branches, weights between 0 and 1) is an array the application populates itself.
   - `model`: The model.
   - `maskRootBoneName`: The mask's root: it and every bone below it are weighted 1.
-  - `out`: The array to fill, its length made the model's count of bones, or null for a new one.
+  - `out`: The array to populate, its length set to the model's count of bones, or null for a new one.
   - returns: out, or the new array: a weight a bone.

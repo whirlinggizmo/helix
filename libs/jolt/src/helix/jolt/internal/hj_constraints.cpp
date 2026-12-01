@@ -219,7 +219,7 @@ void hj_constraint_remove(int32_t world, int32_t constraint) {
 	entry->added = false;
 }
 
-// The count the application sees: Jolt's, less the table's hold and the system's while added.
+// The count the application receives: Jolt's, less the table's reference and the system's while added.
 int32_t hj_constraint_get_ref_count(int32_t world, int32_t constraint) {
 	ConstraintEntry *entry = entry_of(world, constraint);
 	return entry == nullptr ? 0 : int32_t(entry->ref->GetRefCount()) - 1;

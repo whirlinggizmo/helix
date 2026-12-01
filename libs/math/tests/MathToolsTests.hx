@@ -17,7 +17,7 @@ class MathToolsTests {
 	static function near(a:Float, b:Float):Bool
 		return Math.abs(a - b) < 1e-9;
 
-	// Whether a value is typed as an Int: an Int divided by 2 is a Float, so this tells the forms apart by what the compiler picked.
+	// Whether a value is typed as an Int: an Int divided by 2 is a Float, so this distinguishes the forms by what the compiler selected.
 	static function isInt(value:Int):Bool
 		return true;
 
@@ -35,11 +35,11 @@ class MathToolsTests {
 			"wrap: over, under, at the end and within");
 		check(near(MathTools.wrap(4, -Math.PI, Math.PI), 4 - 2 * Math.PI) && MathTools.wrap(7., 2, 5) == 4, "wrap: a range not from 0");
 		check(MathTools.wrap(370., 360, 0) == 10 && MathTools.wrap(0., 360, 0) == 0, "wrap: bounds in the wrong order are swapped");
-		check(MathTools.wrap(9., 4, 4) == 4, "wrap: a range of no size returns its start");
+		check(MathTools.wrap(9., 4, 4) == 4, "wrap: a range without size returns its start");
 		check(isInt(MathTools.wrap(8, 0, 8)) && MathTools.wrap(8, 0, 8) == 0 && MathTools.wrap(-1, 0, 8) == 7 && MathTools.wrap(-17, 0, 8) == 7
 			&& MathTools.wrap(5, 0, 8) == 5 && MathTools.wrap(7, 2, 5) == 4 && MathTools.wrap(1, 2, 5) == 4,
 			"wrap: whole numbers return an Int");
-		check(MathTools.wrap(9, 8, 0) == 1 && MathTools.wrap(9, 4, 4) == 4, "wrap: whole numbers, with swapped bounds and a range of no size");
+		check(MathTools.wrap(9, 8, 0) == 1 && MathTools.wrap(9, 4, 4) == 4, "wrap: whole numbers, with swapped bounds and a range without size");
 		check(near(MathTools.wrapAngle(3 * Math.PI), -Math.PI)
 			&& near(MathTools.wrapAngle(-3.5 * Math.PI), .5 * Math.PI)
 			&& MathTools.wrapAngle(1) == 1,
@@ -48,7 +48,7 @@ class MathToolsTests {
 		check(MathTools.snap(7.4, 2) == 8 && MathTools.snap(6.9, 2) == 6 && MathTools.snap(-7.4, 2) == -8 && near(MathTools.snap(.37, .25), .25)
 			&& MathTools.snap(5., 2) == 6 && MathTools.snap(-5., 2) == -4,
 			"snap: to the nearest multiple, a half to the greater");
-		check(MathTools.snap(7.4, 0) == 7.4 && MathTools.snap(7.4, -2) == 7.4, "snap: a step of 0 or less leaves the value");
+		check(MathTools.snap(7.4, 0) == 7.4 && MathTools.snap(7.4, -2) == 7.4, "snap: a step of 0 or less returns the value unchanged");
 		check(isInt(MathTools.snap(37, 16)) && MathTools.snap(37, 16) == 32 && MathTools.snap(40, 16) == 48 && MathTools.snap(41, 16) == 48
 			&& MathTools.snap(-37, 16) == -32 && MathTools.snap(-40, 16) == -32 && MathTools.snap(-41, 16) == -48 && MathTools.snap(48, 16) == 48
 			&& MathTools.snap(5, 0) == 5,

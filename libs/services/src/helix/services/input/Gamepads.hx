@@ -6,12 +6,12 @@ import helix.platform.IPollable;
 import helix.platform.GamepadAxis;
 import helix.platform.GamepadButton;
 
-/** Provides the gamepads as state, in slots 0 to 3: which buttons are held or went down or up this frame, and where each stick and trigger
-	is, past a dead zone.
+/** Provides the gamepads as state, in slots 0 to 3: which buttons are down, or were pressed or released this frame, and where each
+	stick and trigger is, past a dead zone.
 
 	The application constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so
-	they hold still for the frame. A button's state is read each poll too: a button a `VirtualGamepad` holds goes down and up as a
-	physical one does. A gamepad that disconnects lets go of its buttons.
+	they remain unchanged for the frame. A button's state is read each poll too: a button a `VirtualGamepad` presses is pressed and
+	released as a physical one is. A gamepad that disconnects releases its buttons.
 
 	```haxe
 	var gamepads = new Gamepads(events, gamepadsAdapter);
@@ -21,7 +21,8 @@ import helix.platform.GamepadButton;
 	var x = gamepads.getAxis(0, LeftX);
 	``` */
 class Gamepads implements IPollable implements IActionDevice {
-	/** The most of a dead zone the calculation uses, so a stick keeps some travel past it: the rest is scaled by 1 / (1 - dead zone). */
+	/** The most of a dead zone the calculation uses, so a stick retains some travel past it: the rest is scaled by
+		1 / (1 - dead zone). */
 	static inline final MOST_DEAD_ZONE = .95;
 
 	/** The gamepad slots. */
@@ -29,7 +30,7 @@ class Gamepads implements IPollable implements IActionDevice {
 
 	final events:IEvents;
 	final gamepads:IGamepads;
-	// Buttons held, and went down and up this frame, by slot * 32 + button.
+	// Buttons down, and pressed and released this frame, by slot * 32 + button.
 	final held = new Map<Int, Bool>();
 	final pressed = new Map<Int, Bool>();
 	final released = new Map<Int, Bool>();
@@ -40,10 +41,10 @@ class Gamepads implements IPollable implements IActionDevice {
 	var buttons = [for (_ in 0...SLOTS * GamepadButton.COUNT) false];
 	var lastButtons = [for (_ in 0...SLOTS * GamepadButton.COUNT) false];
 
-	/** Creates the gamepads over the platform's events and gamepads, with nothing held.
+	/** Creates the gamepads over the platform's events and gamepads, with every button up.
 
 		@param events  The platform's events, whose last `poll` this one reads.
-		@param gamepads  The platform's gamepads, whose buttons those events carry and whose sticks and triggers are read. */
+		@param gamepads  The platform's gamepads, whose buttons those events report and whose sticks and triggers are read. */
 	public function new(events:IEvents, gamepads:IGamepads) {
 		this.events = events;
 		this.gamepads = gamepads;
@@ -79,7 +80,7 @@ class Gamepads implements IPollable implements IActionDevice {
 						}
 				case _:
 			}
-		// A button whose state changed since the last poll goes down or up, once: the events have already moved a physical one.
+		// A button whose state changed since the last poll is pressed or released, once: the events have already moved a physical one.
 		var swapButtons = lastButtons;
 		lastButtons = buttons;
 		buttons = swapButtons;
@@ -113,16 +114,16 @@ class Gamepads implements IPollable implements IActionDevice {
 		return gamepads.getName(slot);
 	}
 
-	/** Returns whether a button is held.
+	/** Returns whether a button is down.
 
 		@param slot  The gamepad's slot, 0 to 3.
 		@param button  The button.
-		@return  True from the frame it went down until the frame it went up. False for an empty slot. */
+		@return  True from the frame it was pressed until the frame it was released. False for an empty slot. */
 	public function isButtonDown(slot:Int, button:GamepadButton):Bool {
 		return held.exists(slot * 32 + button);
 	}
 
-	/** Returns whether a button went down this frame.
+	/** Returns whether a button was pressed this frame.
 
 		@param slot  The gamepad's slot, 0 to 3.
 		@param button  The button.
@@ -131,7 +132,7 @@ class Gamepads implements IPollable implements IActionDevice {
 		return pressed.exists(slot * 32 + button);
 	}
 
-	/** Returns whether a button went up this frame.
+	/** Returns whether a button was released this frame.
 
 		@param slot  The gamepad's slot, 0 to 3.
 		@param button  The button.
@@ -153,8 +154,8 @@ class Gamepads implements IPollable implements IActionDevice {
 
 	/** Gets or sets how far a stick or trigger moves before it counts, 0 to 1. Clamped to that range. Defaults to 0.2.
 
-		The default is large enough that a worn stick resting off center stays inside it. A dead zone past 0.95 acts as 0.95, so the stick
-		keeps some travel. */
+		The default is large enough that a worn stick resting off center stays inside it. A dead zone past 0.95 acts as 0.95, so the
+		stick retains some travel. */
 	public var deadZone(default, set):Float = 0.2;
 
 	function set_deadZone(value:Float):Float {
@@ -227,7 +228,7 @@ class Gamepads implements IPollable implements IActionDevice {
 		}
 	}
 
-	// How far an amount, 0 to 1, is past a dead zone, rescaled to read from 0 there and 1 at 1; the dead zone held to MOST_DEAD_ZONE.
+	// How far an amount, 0 to 1, is past a dead zone, rescaled to read from 0 there and 1 at 1; the dead zone capped at MOST_DEAD_ZONE.
 
 	@:allow(helix.services.input)
 	static function beyond(amount:Float, deadZone:Float):Float {

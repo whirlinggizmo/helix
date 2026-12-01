@@ -13,21 +13,21 @@ import js.html.PointerEvent;
 
 /** Provides `IMouse` in a browser page: the mouse's and a pen's buttons, moves and wheel over the canvas, in its framebuffer pixels.
 
-	The canvas keeps a pressed mouse until it is let go, so a drag out of it still arrives. Its context menu is kept from showing. The cursor
-	is the canvas's CSS cursor, and the lock is the browser's pointer lock on the canvas. */
+	The canvas retains a pressed mouse until it is released, so a drag out of it still arrives. Its context menu is prevented from
+	displaying. The cursor is the canvas's CSS cursor, and the lock is the browser's pointer lock on the canvas. */
 class DomMouseAdapter implements IMouse {
 	final stream:EventStream;
 	final canvas:CanvasElement;
 	final listeners = new DomListeners();
 	// The buttons as last recorded (bit 0 left, 1 right, 2 middle), so a change is one down or up.
 	var buttons = 0;
-	// Where the mouse last was, in framebuffer pixels; while locked, where its moves have carried it.
+	// Where the mouse last was, in framebuffer pixels; while locked, the position its moves have reached.
 	var lastX = 0.;
 	var lastY = 0.;
-	// Whether the next locked move is the first since the lock was asked for, whose distance Chromium reports as a jump from the canvas's
-	// corner; it can come with the press that granted the lock, before the browser says the lock began.
+	// Whether the next locked move is the first since the lock was requested, whose distance Chromium reports as a jump from the
+	// canvas's corner; it can arrive with the press that granted the lock, before the browser reports that the lock began.
 	var lockBegan = false;
-	// The lock asked for and not yet answered: what was asked, and its lambdas.
+	// The lock requested and not yet resolved: what was requested, and its lambdas.
 	var asking:Null<{locked:Bool, done:Null<Void->Void>, failed:Null<String->Void>}> = null;
 
 	/** Starts listening to the mouse over the canvas.
@@ -72,7 +72,7 @@ class DomMouseAdapter implements IMouse {
 
 	public var cursorShape(get, set):CursorShape;
 
-	// The shape asked for, shown while the cursor is.
+	// The shape requested, displayed while the cursor is.
 	var asked = Arrow;
 
 	function get_cursorShape():CursorShape
@@ -112,10 +112,10 @@ class DomMouseAdapter implements IMouse {
 		if (lockable == null)
 			return false;
 		if (asking != null && asking.failed != null)
-			asking.failed("Another lock was asked for");
+			asking.failed("Another lock was requested");
 		asking = {locked: locked, done: done, failed: failed};
 		if (locked == this.locked) {
-			// Already as asked: answered at the next poll, never during the call.
+			// Already as requested: resolved at the next poll, never during the call.
 			PollAnswers.add(() -> {
 				answer(null);
 				return true;
@@ -126,7 +126,7 @@ class DomMouseAdapter implements IMouse {
 			Browser.document.exitPointerLock();
 			return true;
 		}
-		// The lock wants a fresh press, as fullscreen does.
+		// The lock requires a fresh press, as fullscreen does.
 		DomActivation.ask(() -> {
 			if (asking == null || !asking.locked || this.locked)
 				return;
@@ -141,7 +141,7 @@ class DomMouseAdapter implements IMouse {
 		return true;
 	}
 
-	// Answers the lock asked for once the lock is as asked, or with why it couldn't be.
+	// Resolves the requested lock once the lock is as requested, or with why it couldn't be.
 	function answer(refused:Null<String>):Void {
 		var asked = asking;
 		if (asked == null)
@@ -162,8 +162,8 @@ class DomMouseAdapter implements IMouse {
 	public function setPosition(x:Float, y:Float):Bool
 		return false;
 
-	// The buttons that changed (a second button pressed while one is held arrives as a move), then the move: while locked, by the move's
-	// own distance from where the mouse was, as the cursor is held still.
+	// The buttons that changed (a second button pressed while one is down arrives as a move), then the move: while locked, by the move's
+	// own distance from where the mouse was, as the cursor remains fixed.
 	function pointer(event:PointerEvent):Void {
 		var p = DomPointer.position(canvas, event);
 		if (locked) {

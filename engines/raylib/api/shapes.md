@@ -76,13 +76,13 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `texture`: The texture.
   - `source`: The part of it, in pixels.
 
-  Pointing it at a white pixel in a font's texture lets shapes and text share one draw.
+  Pointing it at a white pixel in a font's texture allows shapes and text to share one draw.
 
-  A texture with no id, or an empty rectangle, restores the default white pixel.
+  A texture without an id, or an empty rectangle, restores the default white pixel.
 - `GetShapesTexture`: Returns the filled shapes' texture, raylib's default white pixel unless `SetShapesTexture` set another.
   - returns: The texture.
 - `GetShapesTextureRectangle`: Returns the rectangle of the shapes texture that the filled shapes sample.
-  - `out`: Optional. The rectangle to fill; a new one when omitted.
+  - `out`: Optional. The rectangle to populate; a new one when omitted.
   - returns: The rectangle, in pixels.
 - `DrawPixel`: Draws one pixel.
   - `posX`: The x.
@@ -104,7 +104,7 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
 - `DrawLineEx`: Draws a line of a thickness.
   - `startPos`: The start.
   - `endPos`: The end.
-  - `thick`: The thickness, in pixels; 0 or less draws nothing.
+  - `thick`: The thickness, in pixels; 0 or less doesn't draw anything.
   - `color`: The color.
 - `DrawLineStrip`: Draws lines one pixel wide from each point to the next. See `DrawSplineLinear` for drawing them of a thickness.
   - `points`: The points.
@@ -118,28 +118,28 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
 - `DrawCircle`: Draws a filled circle.
   - `centerX`: The center's x.
   - `centerY`: The center's y.
-  - `radius`: The radius; 0 or less draws nothing.
+  - `radius`: The radius; 0 or less doesn't draw anything.
   - `color`: The color.
 - `DrawCircleV`: Draws a filled circle.
   - `center`: The center.
-  - `radius`: The radius; 0 or less draws nothing.
+  - `radius`: The radius; 0 or less doesn't draw anything.
   - `color`: The color.
 - `DrawCircleSector`: Draws a filled slice of a circle, clockwise from one angle to another.
   - `center`: The center.
-  - `radius`: The radius; 0 or less draws nothing.
+  - `radius`: The radius; 0 or less doesn't draw anything.
   - `startAngle`: The angle it starts at, in degrees from the right.
-  - `endAngle`: The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-  - `segments`: How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+  - `endAngle`: The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+  - `segments`: How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
   - `color`: The color.
 - `DrawCircleSectorLines`: Draws a slice of a circle's outline, one pixel wide, with lines from the center to its ends.
   - `center`: The center.
-  - `radius`: The radius; 0 or less draws nothing.
+  - `radius`: The radius; 0 or less doesn't draw anything.
   - `startAngle`: The angle it starts at, in degrees from the right.
-  - `endAngle`: The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-  - `segments`: How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+  - `endAngle`: The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+  - `segments`: How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
   - `color`: The color.
 
-  A whole turn draws no lines from the center.
+  A whole turn doesn't draw any lines from the center.
 - `DrawCircleGradient`: Draws a filled circle that blends from one color at its center to another at its edge.
   - `centerX`: The center's x.
   - `centerY`: The center's y.
@@ -170,21 +170,21 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
 - `DrawRing`: Draws a filled ring, or a slice of one, clockwise from one angle to another.
   - `center`: The center.
   - `innerRadius`: The radius of its hole; 0 or less draws a slice of a circle.
-  - `outerRadius`: The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+  - `outerRadius`: The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw anything.
   - `startAngle`: The angle it starts at, in degrees from the right.
-  - `endAngle`: The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-  - `segments`: How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+  - `endAngle`: The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+  - `segments`: How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
   - `color`: The color.
 - `DrawRingLines`: Draws a ring's outline, or a slice of one, one pixel wide, with lines across its ends.
   - `center`: The center.
   - `innerRadius`: The radius of its hole; 0 or less draws a slice of a circle.
-  - `outerRadius`: The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+  - `outerRadius`: The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw anything.
   - `startAngle`: The angle it starts at, in degrees from the right.
-  - `endAngle`: The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-  - `segments`: How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+  - `endAngle`: The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+  - `segments`: How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
   - `color`: The color.
 
-  A whole turn draws no lines across the ends.
+  A whole turn doesn't draw any lines across the ends.
 - `DrawRectangle`: Draws a filled rectangle.
   - `posX`: The left edge.
   - `posY`: The top edge.
@@ -237,22 +237,22 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   A 2D camera's zoom isn't in that matrix, so under a camera the lines sit half a unit inside the edges.
 - `DrawRectangleLinesEx`: Draws a rectangle's outline of a thickness, inside it, or outside it for a negative thickness.
   - `rec`: The rectangle.
-  - `lineThick`: The lines' thickness; more than half the rectangle's width or height is half its shorter side, and 0 or less draws the outline that thick outside the rectangle (bars of no width, for 0).
+  - `lineThick`: The lines' thickness; more than half the rectangle's width or height is half its shorter side, and 0 or less draws the outline that thick outside the rectangle (bars of zero width, for 0).
   - `color`: The color.
 - `DrawRectangleRounded`: Draws a filled rectangle with rounded corners.
   - `rec`: The rectangle.
   - `roundness`: How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-  - `segments`: How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+  - `segments`: How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
   - `color`: The color.
 - `DrawRectangleRoundedLines`: Draws a rounded rectangle's outline, one pixel wide, its lines through the centers of its edge pixels. See `DrawRectangleRoundedLinesEx` for drawing an outline of a thickness.
   - `rec`: The rectangle.
   - `roundness`: How round its corners are: 0 or less for square (`DrawRectangleLines`, the rectangle cut to whole pixels), 1 for a radius of half its shorter side.
-  - `segments`: How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+  - `segments`: How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
   - `color`: The color.
 - `DrawRectangleRoundedLinesEx`: Draws a rounded rectangle's outline, its lines outside it.
   - `rec`: The rectangle.
   - `roundness`: How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-  - `segments`: How many straight edges make each corner's curve; fewer than 4 picks enough for a smooth curve.
+  - `segments`: How many straight edges form each corner's curve; fewer than 4 selects enough for a smooth curve.
   - `lineThick`: The lines' thickness; 1 or less draws them one pixel wide.
   - `color`: The color.
 - `DrawTriangle`: Draws a filled triangle.
@@ -261,9 +261,9 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `v3`: The third point.
   - `color`: The color.
 
-  The points must go counterclockwise on the screen, as raylib's must.
+  The points must proceed counterclockwise on the screen, as raylib's must.
 
-  While back faces are culled (`rlEnableBackfaceCulling`, the default), points that go clockwise face away and draw nothing.
+  While back faces are culled (`rlEnableBackfaceCulling`, the default), points that proceed clockwise face away and aren't drawn.
 - `DrawTriangleLines`: Draws a triangle's outline, one pixel wide.
   - `v1`: The first point.
   - `v2`: The second point.
@@ -274,7 +274,7 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `pointCount`: How many of them to draw, 3 or more.
   - `color`: The color.
 
-  The points after the first must go counterclockwise on the screen, as `DrawTriangle`'s must.
+  The points after the first must proceed counterclockwise on the screen, as `DrawTriangle`'s must.
 - `DrawTriangleStrip`: Draws filled triangles, each from a point to the two before it.
   - `points`: The points.
   - `pointCount`: How many of them to draw, 3 or more.
@@ -326,7 +326,7 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
 - `DrawSplineSegmentLinear`: Draws a straight line of a thickness.
   - `p1`: The start.
   - `p2`: The end.
-  - `thick`: The thickness, in pixels; 0 or less draws nothing.
+  - `thick`: The thickness, in pixels; 0 or less doesn't draw anything.
   - `color`: The color.
 - `DrawSplineSegmentBasis`: Draws one piece of a B-spline of a thickness, between the middle two of four points.
   - `p1`: The first point.
@@ -359,7 +359,7 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `startPos`: The start.
   - `endPos`: The end.
   - `t`: How far along, 0 at the start to 1 at the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be startPos or endPos.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be startPos or endPos.
   - returns: The point.
 - `GetSplinePointBasis`: Returns a point on one piece of a B-spline, between the middle two of four points.
   - `p1`: The first point.
@@ -367,7 +367,7 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `p3`: The third.
   - `p4`: The fourth.
   - `t`: How far along, 0 at the start to 1 at the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
 - `GetSplinePointCatmullRom`: Returns a point on one piece of a Catmull-Rom spline, through the middle two of four points.
   - `p1`: The first point, which steers it.
@@ -375,14 +375,14 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `p3`: The end.
   - `p4`: The fourth point, which steers it.
   - `t`: How far along, 0 at the start to 1 at the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
 - `GetSplinePointBezierQuad`: Returns a point on a quadratic Bezier curve.
   - `p1`: The start.
   - `c2`: The control point.
   - `p3`: The end.
   - `t`: How far along, 0 at the start to 1 at the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the three.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the three.
   - returns: The point.
 - `GetSplinePointBezierCubic`: Returns a point on a cubic Bezier curve.
   - `p1`: The start.
@@ -390,9 +390,9 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `c3`: The end's control point.
   - `p4`: The end.
   - `t`: How far along, 0 at the start to 1 at the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
-- `CheckCollisionRecs`: Returns whether two rectangles overlap. See `GetCollisionRec` for finding where they overlap.
+- `CheckCollisionRecs`: Returns whether two rectangles overlap. See `GetCollisionRec` for determining where they overlap.
   - `rec1`: One rectangle.
   - `rec2`: The other.
   - returns: True when they overlap.
@@ -446,10 +446,10 @@ static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):
   - `endPos1`: Its end.
   - `startPos2`: The other's start.
   - `endPos2`: Its end.
-  - `collisionPoint`: Set to where they cross, when they do; null leaves it out.
+  - `collisionPoint`: Set to where they cross, when they cross; null omits it.
   - returns: True when they cross.
 - `GetCollisionRec`: Returns where two rectangles overlap.
   - `rec1`: One rectangle.
   - `rec2`: The other.
-  - `out`: Optional. The rectangle to fill; a new one when omitted. It may be rec1 or rec2.
+  - `out`: Optional. The rectangle to populate; a new one when omitted. It may be rec1 or rec2.
   - returns: The overlap, or an empty rectangle at 0, 0 when they don't.

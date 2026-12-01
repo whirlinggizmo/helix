@@ -4,7 +4,7 @@ package helix.raylib.internal;
 import haxe.macro.Compiler;
 #end
 
-/** Registers helix-raylib's metadata, so `haxe --help-user-metas` lists it and an editor shows it on hover. Run by the library's
+/** Registers helix-raylib's metadata, so `haxe --help-user-metas` lists it and an editor displays it on hover. Executed by the library's
 	`extraParams.hxml`. */
 @:noCompletion
 class Metadata {
@@ -13,7 +13,7 @@ class Metadata {
 	public static function register():Void {
 		Compiler.registerCustomMetadata({
 			metadata: ":unsupported",
-			doc: "On a section's function: helix-raylib won't have it, by design. The message says why and what to use instead; tools/gen_raylib.py declares the function in the facade as a macro whose call is refused, reporting it (helix.platform.macros.Build.unsupported).",
+			doc: "On a section's function: helix-raylib won't have it, by design. The message states why and what to use instead; tools/gen_raylib.py declares the function in the facade as a macro whose call is refused, reporting it (helix.platform.macros.Build.unsupported).",
 			params: ["message"],
 			targets: [ClassField]
 		}, "helix-raylib");

@@ -2,7 +2,7 @@ package helix.platform;
 
 /** Represents the glyphs `IFontRasterizer.rasterizeOpened` returns, with the font's metrics at their size. */
 typedef RasterFont = {
-	/** A glyph for each codepoint asked for, in their order. */
+	/** A glyph for each codepoint requested, in their order. */
 	final glyphs:Array<RasterGlyph>;
 
 	/** The font's ascent, in pixels above the baseline. */

@@ -3,8 +3,8 @@ import helix.math.Matrix4;
 import helix.geometry.Sphere;
 import helix.math.Vector3;
 
-/** Checks Sphere with the library alone, against answers worked by hand: made, set, copied and empty; around a box and around points
-	at an offset and a stride; points inside, on and outside; spheres and boxes touching and apart; the nearest point; grown to hold a
+/** Checks Sphere with the library alone, against results worked by hand: created, set, copied and empty; around a box and around points
+	at an offset and a stride; points inside, on and outside; spheres and boxes touching and apart; the nearest point; grown to contain a
 	point; the union of two apart, one in the other and an empty one; moved by a matrix; and the box around the sphere. */
 class SphereTests {
 	static var checks = 0;
@@ -26,18 +26,18 @@ class SphereTests {
 
 	static function main():Void {
 		var unit = new Sphere();
-		check(is(unit, 0, 0, 0, 1) && !unit.isEmpty, "made: of radius 1 at the origin");
+		check(is(unit, 0, 0, 0, 1) && !unit.isEmpty, "created: of radius 1 at the origin");
 		var ball = new Sphere(1, 2, 3, 4);
-		check(is(ball, 1, 2, 3, 4) && ball.set(5, 6, 7, 8) == ball && is(ball, 5, 6, 7, 8), "made and set");
+		check(is(ball, 1, 2, 3, 4) && ball.set(5, 6, 7, 8) == ball && is(ball, 5, 6, 7, 8), "created and set");
 		var copy = new Sphere().copyFrom(ball);
 		check(is(copy, 5, 6, 7, 8) && copy.center != ball.center, "copied, with a center of its own");
-		check(copy.makeEmpty() == copy && copy.isEmpty && is(copy, 0, 0, 0, -1) && !ball.isEmpty, "made empty, the original unchanged");
+		check(copy.makeEmpty() == copy && copy.isEmpty && is(copy, 0, 0, 0, -1) && !ball.isEmpty, "emptied, the original unchanged");
 		check(new Sphere(0, 0, 0, 0).isEmpty == false && new Sphere(0, 0, 0, -.001).isEmpty && new Sphere(0, 0, 0, Math.NaN).isEmpty,
-			"a radius of 0 holds its center; below 0, or not a number, is empty");
+			"a radius of 0 contains its center; below 0, or not a number, is empty");
 
 		// Around a box, and around points.
 		check(is(Sphere.fromBounds(new Aabb3D().set(-1, -2, -3, 1, 2, 3)), 0, 0, 0, Math.sqrt(14)), "around a box: its center, half its diagonal");
-		check(is(Sphere.fromBounds(new Aabb3D().set(2, 2, 2, 4, 2, 2)), 3, 2, 2, 1), "around a box of no height or depth");
+		check(is(Sphere.fromBounds(new Aabb3D().set(2, 2, 2, 4, 2, 2)), 3, 2, 2, 1), "around a box without height or depth");
 		var into = new Sphere();
 		check(Sphere.fromBounds(new Aabb3D(), into) == into && into.isEmpty, "around an empty box: empty, into the sphere provided");
 		var points = [0., 0, 0, 2, 0, 0, 1, 1, 0];
@@ -45,20 +45,20 @@ class SphereTests {
 		check(is(Sphere.fromPoints(points, 1), 0, 0, 0, 0) && is(Sphere.fromPoints(points, 2), 1, 0, 0, 1), "around one point, and two");
 		var spaced = [9., 9, 0, 0, 0, 7, 7, 4, 0, 0, 7, 7, 0, 6, 0, 7, 7];
 		check(is(Sphere.fromPoints(spaced, 3, 2, 5), 2, 3, 0, Math.sqrt(13)), "around points at an offset and a stride");
-		check(Sphere.fromPoints(points, 0, 0, 3, into) == into && into.isEmpty, "around no points: empty");
+		check(Sphere.fromPoints(points, 0, 0, 3, into) == into && into.isEmpty, "around zero points: empty");
 		check(Sphere.fromPoints(points, 3, 0, 3, into) == into
 			&& is(into, 1, .5, 0, Math.sqrt(1.25)), "around points, into the sphere provided");
 		var holds = true;
 		for (index in 0...3)
 			holds = holds && into.contains(points[index * 3], points[index * 3 + 1], points[index * 3 + 2]);
-		check(holds, "the sphere around points holds each of them");
+		check(holds, "the sphere around points contains each of them");
 
 		// Points.
 		var reach = new Sphere(1, 0, 0, 2);
 		check(reach.contains(1, 0, 0) && reach.contains(2, 1, 1) && reach.contains(3, 0, 0) && reach.contains(1, -2, 0), "a point inside, and on the surface");
 		check(!reach.contains(3.01, 0, 0) && !reach.contains(2.2, 1.2, 1.2), "a point just outside");
 		check(new Sphere(1, 0, 0, 0).contains(1, 0, 0) && !new Sphere(1, 0, 0, -1).contains(1, 0, 0),
-			"radius 0 holds its center; an empty sphere holds no point");
+			"radius 0 contains its center; an empty sphere doesn't contain any point");
 
 		// Spheres and boxes.
 		check(reach.intersects(new Sphere(4, 0, 0, 1))
@@ -68,7 +68,7 @@ class SphereTests {
 			"spheres touching, one in the other, and just apart");
 		check(!reach.intersects(new Sphere(1, 0, 0, -1))
 			&& !new Sphere(1, 0, 0, -1).intersects(reach) && !new Sphere(0, 0, 0, -1).intersects(new Sphere(0, 0, 0, -1)),
-			"an empty sphere overlaps no sphere");
+			"an empty sphere doesn't overlap any sphere");
 		var crate = new Aabb3D().set(-1, -1, -1, 1, 2, 1);
 		check(new Sphere(0, 0, 0,
 			.1).intersectsBounds(crate)
@@ -91,7 +91,7 @@ class SphereTests {
 		var point = new Vector3();
 		check(reach.getClosestPoint(1, -9, 0, point) == point && at(point, 1, -2, 0), "the nearest point, into the vector provided");
 
-		// Grown to hold a point.
+		// Grown to contain a point.
 		var grown = new Sphere(0, 0, 0, 1);
 		check(grown.expand(.5, .5, 0) == grown && is(grown, 0, 0, 0, 1), "a point inside: unchanged");
 		check(grown.expand(3, 0, 0) == grown && is(grown, 1, 0, 0, 2) && grown.contains(-1, 0, 0) && grown.contains(3, 0, 0),
@@ -108,7 +108,7 @@ class SphereTests {
 				dz = points[index * 3 + 2] - around.center.z;
 			holds = holds && Math.sqrt(dx * dx + dy * dy + dz * dz) <= around.radius + 1e-12;
 		}
-		check(holds, "grown from empty over points: holds each of them");
+		check(holds, "grown from empty over points: contains each of them");
 
 		// The union.
 		var left = new Sphere(0, 0, 0, 1), right = new Sphere(4, 0, 0, 1);
@@ -120,7 +120,7 @@ class SphereTests {
 			"one in the other: the larger");
 		check(is(new Sphere(2, 2, 2, 1).union(new Sphere(2, 2, 2, 3)), 2, 2, 2, 3), "two with one center");
 		check(is(left.union(new Sphere(9, 9, 9, -1)), 0, 0, 0, 1)
-			&& is(new Sphere(9, 9, 9, -1).union(right), 4, 0, 0, 1), "an empty one adds nothing");
+			&& is(new Sphere(9, 9, 9, -1).union(right), 4, 0, 0, 1), "an empty one doesn't add anything");
 		check(new Sphere(0, 0, 0, -1).union(new Sphere(5, 5, 5, -1)).isEmpty, "two empty ones: empty");
 		var a = new Sphere(0, 0, 0, 1), b = new Sphere(4, 0, 0, 1);
 		check(a.union(b, a) == a && is(a, 2, 0, 0, 3) && is(b, 4, 0, 0, 1), "into the sphere itself");

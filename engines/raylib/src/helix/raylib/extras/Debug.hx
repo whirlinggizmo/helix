@@ -24,7 +24,7 @@ class Debug {
 
 		Each bone is a line to its parent, and each joint a small cross.
 
-		A model never posed draws its bind pose. A model without bones draws nothing.
+		A model never posed draws its bind pose. A model without bones doesn't draw anything.
 
 		Draws in 3D mode (BeginMode3D) with depth, as DrawLine3D draws, so the model's surface hides the bones inside it.
 
@@ -80,7 +80,7 @@ class Debug {
 
 	/** Draws the frame's cost at a point on the screen in a style's stats, font, size, spacing, colors and background. See `DrawFrameStats` for drawing the default look at a size.
 
-		Each stat is a line, so the text's height follows the stats shown. `MeasureFrameStats` returns the size.
+		Each stat is a line, so the text's height follows the stats displayed. `MeasureFrameStats` returns the size.
 
 		Each number is right-aligned in a slot of a fixed width, so the stats stay in place as the numbers change.
 
@@ -89,33 +89,33 @@ class Debug {
 		```
 
 		@param position  The text's top left, in pixels (its background's, padding around the text).
-		@param style  What to show and how; each field omitted uses its default. */
+		@param style  What to display and how; each field omitted uses its default. */
 	public static inline function DrawFrameStatsEx(position:Vector2, style:FrameStatsStyle):Void
 		RDebug.DrawFrameStatsEx(position, style);
 
-	/** Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, say).
+	/** Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, for example).
 
 		The size includes the padding.
 
 		Sized for the widest values, so it is the same from frame to frame.
 
-		@param style  What to show and how.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param style  What to display and how.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The width and height, in pixels. */
 	public static inline function MeasureFrameStats(style:FrameStatsStyle, ?out:Vector2):Vector2
 		return RDebug.MeasureFrameStats(style, out);
 
-	/** Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over.
+	/** Returns the stats of the last half second's frames, the half second DrawFrameStats displays the frame time over.
 		See `StartFrameStatsRecording` for recording the frames of the application's choosing.
 
-		A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
+		A frame is counted as its EndDrawing returns, and its time is measured from the EndDrawing before it.
 
 		The frames are counted from the first call of GetFrameStats or StartFrameStatsRecording. So the first call returns all zero, and
 		the next ones cover the frames drawn since, up to the last half second.
 
 		Recording the frames doesn't change the last half second's stats.
 
-		@return  The frames' time, rate, draws and the memory held. */
+		@return  The frames' time, rate, draws and the memory retained. */
 	public static inline function GetFrameStats():FrameStats
 		return RDebug.GetFrameStats();
 
@@ -125,7 +125,7 @@ class Debug {
 
 		A second call starts again, dropping the frames recorded.
 
-		A recording keeps its latest 65536 frames. */
+		A recording retains its latest 65536 frames. */
 	public static inline function StartFrameStatsRecording():Void
 		RDebug.StartFrameStatsRecording();
 
@@ -134,7 +134,7 @@ class Debug {
 
 		The GPU's and the application's memory are as they are at this call.
 
-		@return  The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is
+		@return  The frames' time, rate, draws and the memory retained. All zero without a StartFrameStatsRecording, or before a frame is
 			recorded. */
 	public static inline function StopFrameStatsRecording():FrameStats
 		return RDebug.StopFrameStatsRecording();

@@ -1,5 +1,5 @@
 #version 330
-// An application's own fragment stage reading helix-raylib's shadows.glsl alone, as its comment shows (ShadowsTests).
+// An application's own fragment stage reading helix-raylib's shadows.glsl alone, as its comment specifies (ShadowsTests).
 #include <helix/raylib/shaders/shadows.glsl>
 in vec3 fragPosition;
 in vec3 fragNormal;

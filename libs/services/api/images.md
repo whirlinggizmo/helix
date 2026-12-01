@@ -8,7 +8,7 @@
 
 Represents an image in memory: its size and its pixels, 8-bit RGBA.
 
-An image is made here, loaded by `Images.load`, or decoded by `Images.decode`; then changed, drawn into and copied, and made a texture. What changes the size (cropping, resizing, rotating) returns a new image; everything else changes the pixels in place and returns the image, so calls chain (`image.grayscale().contrast(20)`). Positions are in pixels from the top-left, and what falls outside the image is skipped. Colors are 0xAARRGGBB, as `helix.math.Color` reads them.
+An image is created here, loaded by `Images.load`, or decoded by `Images.decode`; then changed, drawn into and copied, and converted to a texture. What changes the size (cropping, resizing, rotating) returns a new image; everything else changes the pixels in place and returns the image, so calls chain (`image.grayscale().contrast(20)`). Positions are in pixels from the top-left, and what falls outside the image is skipped. Colors are 0xAARRGGBB, as `helix.math.Color` reads them.
 
 The operations are raylib's, in its arithmetic: each produces the pixels raylib's function of the same name produces for an R8G8B8A8 image, byte for byte, on every target. They are raylib 5.5's, but for the lines and the filled circle (`drawLine`, `drawThickLine`, `drawCircle`), which are 6.2's, as it fixed them. Shapes overwrite the pixels they cover, as raylib's do; images and text blend over them.
 
@@ -77,7 +77,7 @@ function drawImage(source:Image, sourceX:Float, sourceY:Float, sourceWidth:Float
 function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
 ```
 
-- `new`: Creates an image over its pixels, which it keeps rather than copies.
+- `new`: Creates an image over its pixels, which it retains rather than copies.
   - `path`: The path it was loaded from, or "".
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
@@ -99,21 +99,21 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 - `gradientRadial`: Returns a gradient out from the middle, round.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - `density`: How far the inner color holds, 0 (the middle alone) to 1 (out to the edge).
+  - `density`: How far the inner color extends, 0 (the middle alone) to 1 (out to the edge).
   - `inner`: The color in the middle, as 0xAARRGGBB.
   - `outer`: The color at the edge and beyond.
   - returns: The image.
 
-  The inner color holds out to `density` of the way to the nearer edge, then blends to the outer color at the edge; past it, the outer color holds.
+  The inner color extends out to `density` of the way to the nearer edge, then blends to the outer color at the edge; past it, the outer color remains.
 - `gradientSquare`: Returns a gradient out from the middle to the edges, square.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - `density`: How far the inner color holds, 0 (the middle alone) to 1 (out to the edges).
+  - `density`: How far the inner color extends, 0 (the middle alone) to 1 (out to the edges).
   - `inner`: The color in the middle, as 0xAARRGGBB.
   - `outer`: The color at the edges.
   - returns: The image.
 
-  The inner color holds out to `density` of the way to the edges, then blends to the outer color at them.
+  The inner color extends out to `density` of the way to the edges, then blends to the outer color at them.
 - `checked`: Returns a checkerboard of two colors.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
@@ -125,7 +125,7 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 - `whiteNoise`: Returns white noise: each pixel white or black, opaque.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - `factor`: The chance of white, 0 to 1, in hundredths: the rest of it is dropped.
+  - `factor`: The chance of white, 0 to 1, in hundredths: the rest of it is discarded.
   - `random`: The generator the pixels are drawn from, one number a pixel, rows top first.
   - returns: The image.
 - `perlinNoise`: Returns Perlin noise in gray, opaque: `Noise.fractal`'s 6 octaves.
@@ -133,10 +133,10 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `height`: The height, in pixels.
   - `offsetX`: How far it is moved left, in pixels: images side by side at their widths join up.
   - `offsetY`: How far it is moved up, in pixels.
-  - `scale`: How much of the noise it shows across the image: larger is finer.
+  - `scale`: How much of the noise it displays across the image: larger is finer.
   - returns: The image.
 
-  The same arguments produce the same image on every target. The longer side is scaled to keep the noise square.
+  The same arguments produce the same image on every target. The longer side is scaled to retain the noise's square shape.
 - `cellular`: Returns cellular (Worley) noise in gray, opaque: each pixel's distance to the nearest of points scattered one to a tile.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
@@ -144,8 +144,8 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `random`: The generator the points are drawn from, two numbers a tile (its y, then its x), rows top first.
   - returns: The image.
 
-  A tile left over at the right or bottom edge has no point of its own.
-- `path`: Gets the path it was loaded from, or "" for one made or decoded from bytes.
+  A tile left over at the right or bottom edge doesn't have a point of its own.
+- `path`: Gets the path it was loaded from, or "" for one created or decoded from bytes.
 - `width`: Gets the width, in pixels.
 - `height`: Gets the height, in pixels.
 - `pixels`: Gets the pixels: 8-bit red, green, blue and alpha, `width * height * 4` bytes, rows top first, alpha not premultiplied.
@@ -165,15 +165,15 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 - `resize`: Returns it scaled to a size.
   - `width`: The width, in pixels; 0 or less produces an image 0 by 0.
   - `height`: The height, in pixels; 0 or less produces an image 0 by 0.
-  - `filter`: How the pixels between pixels are made.
+  - `filter`: How the pixels between pixels are produced.
   - returns: The image.
 
   `Nearest` is raylib's `ImageResizeNN`. `Bilinear` and `Bicubic` are this library's own (raylib's `ImageResize` is stb_image_resize2): they sample each pixel's middle, use the edge pixels beyond the edges, and weight colors by alpha, so clear pixels don't darken the colors beside them.
 - `resizeCanvas`: Returns it on a canvas of another size.
   - `width`: The canvas's width, in pixels.
   - `height`: The canvas's height, in pixels.
-  - `offsetX`: Where its left edge goes on the canvas, in pixels; negative crops its left.
-  - `offsetY`: Where its top edge goes.
+  - `offsetX`: Where its left edge is positioned on the canvas, in pixels; negative crops its left.
+  - `offsetY`: Where its top edge is positioned.
   - `fill`: The color of the canvas around it, as 0xAARRGGBB.
   - returns: The image.
 
@@ -182,9 +182,9 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `fill`: The color of the canvas around it, as 0xAARRGGBB.
   - returns: The image: a copy when its sides are powers of two already.
 - `cropAlpha`: Returns it cropped to the pixels whose alpha is over a threshold.
-  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is dropped.
-  - returns: The image: a copy when no pixel is over it.
-- `rotate`: Returns it turned by an angle, on a canvas big enough to hold it, transparent around it.
+  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is discarded.
+  - returns: The image: a copy when every pixel is at or under it.
+- `rotate`: Returns it turned by an angle, on a canvas big enough to contain it, transparent around it.
   - `radians`: The angle, in radians clockwise.
   - returns: The image.
 
@@ -194,22 +194,22 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 - `rotateCounterclockwise`: Returns it turned a quarter turn counterclockwise.
   - returns: The image, its width and height swapped.
 - `getMipmaps`: Returns its mipmap chain, the levels after it: each half the size of the last, rounded down, down to 1 by 1.
-  - returns: The levels, largest first; none for an image 1 by 1 or empty.
+  - returns: The levels, largest first; an empty list for an image 1 by 1 or empty.
 
   Each level is the last one resized `Bilinear`, which at exactly half the size is the average of each 2 by 2 square, weighted by alpha. (raylib's `ImageMipmaps` resizes with stb_image_resize2.)
 - `flipVertical`: Turns it upside down.
   - returns: This image.
 - `flipHorizontal`: Mirrors it left to right.
   - returns: This image.
-- `tint`: Multiplies each pixel by a color, channel by channel, alpha included: white leaves it unchanged.
+- `tint`: Multiplies each pixel by a color, channel by channel, alpha included: multiplied by white, a pixel remains unchanged.
   - `color`: The color, as 0xAARRGGBB.
   - returns: This image.
 - `invert`: Inverts each pixel's red, green and blue; alpha is unchanged.
   - returns: This image.
-- `grayscale`: Makes it gray, by luminance (0.299 red, 0.587 green, 0.114 blue); alpha is unchanged.
+- `grayscale`: Converts it to gray, by luminance (0.299 red, 0.587 green, 0.114 blue); alpha is unchanged.
   - returns: This image.
 - `contrast`: Changes its contrast: red, green and blue pushed away from mid-gray, or pulled toward it; alpha is unchanged.
-  - `amount`: How far, -100 (all mid-gray) to 100 (the most); 0 leaves it unchanged. Clamped to -100 to 100.
+  - `amount`: How far, -100 (all mid-gray) to 100 (the most); at 0 the image remains unchanged. Clamped to -100 to 100.
   - returns: This image.
 - `brighten`: Changes its brightness: the same amount added to red, green and blue; alpha is unchanged.
   - `amount`: The amount, -255 to 255; clamped to that.
@@ -222,25 +222,25 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - returns: This image.
 - `clearAlpha`: Changes every pixel whose alpha is at or under a threshold to a color.
   - `color`: The color, as 0xAARRGGBB.
-  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is dropped.
+  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is discarded.
   - returns: This image.
 - `maskAlpha`: Sets its alpha from another image of the same size: the mask's luminance (0.299 red, 0.587 green, 0.114 blue).
   - `mask`: The mask.
   - returns: This image.
 
-  A white mask leaves it opaque, a black one clear; the mask's own alpha is ignored. A mask of another size changes nothing.
+  A white mask sets it to opaque, a black one to clear; the mask's own alpha is ignored. A mask of another size doesn't change anything.
 - `premultiplyAlpha`: Multiplies each pixel's red, green and blue by its alpha, rounding down.
   - returns: This image.
 - `blur`: Blurs it: an approximate Gaussian, four passes of a box blur across and down, over premultiplied alpha.
-  - `radius`: How far each box reaches either side of a pixel, in pixels; 0 or less changes nothing.
+  - `radius`: How far each box reaches either side of a pixel, in pixels; 0 or less doesn't change anything.
   - returns: This image.
 - `convolve`: Applies a square kernel to red, green and blue; alpha is unchanged.
-  - `kernel`: The weights, rows top first: 9 for 3 by 3, 25 for 5 by 5, any square count. Another count changes nothing.
+  - `kernel`: The weights, rows top first: 9 for 3 by 3, 25 for 5 by 5, any square count. Another count doesn't change anything.
   - returns: This image.
 
   Each channel is the sum of the pixels around it times the kernel's weights, as fractions of 255, clamped to 0 to 1. A pixel past the left or right edge is read from the row beside, and one past the top or bottom counts as black, as raylib's does. A kernel of even width reaches one pixel further up and left.
-- `dither`: Dithers it to fewer bits a channel (Floyd-Steinberg), its pixels left 8-bit at the levels those bits hold.
-  - `redBits`: Red's bits, 0 to 8; clamped to that. 8 keeps its levels.
+- `dither`: Dithers it to fewer bits a channel (Floyd-Steinberg), its pixels remaining 8-bit at the levels those bits represent.
+  - `redBits`: Red's bits, 0 to 8; clamped to that. 8 retains its levels.
   - `greenBits`: Green's bits.
   - `blueBits`: Blue's bits.
   - `alphaBits`: Alpha's bits.
@@ -254,10 +254,10 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 - `getPalette`: Returns its colors, each once, in the order first met, rows top first; clear pixels (alpha 0) are skipped.
   - `max`: The most colors returned.
   - returns: The colors, as 0xAARRGGBB.
-- `getAlphaBorder`: Returns the smallest rectangle holding every pixel whose alpha is over a threshold.
-  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is dropped.
+- `getAlphaBorder`: Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
+  - `threshold`: The threshold, 0 to 1, in 255ths: the rest of it is discarded.
   - `out`: Optional. The bounds to set and return; new ones when omitted.
-  - returns: The bounds, in pixels, from the first pixel's top-left to past the last's bottom-right; empty when no pixel is over it.
+  - returns: The bounds, in pixels, from the first pixel's top-left to past the last's bottom-right; empty when every pixel is at or under it.
 - `fill`: Fills it with a color.
   - `color`: The color, as 0xAARRGGBB.
   - returns: This image.
@@ -282,7 +282,7 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `color`: The color, as 0xAARRGGBB.
   - returns: This image.
 
-  The ends are rounded to whole pixels; a line from a pixel to itself draws nothing.
+  The ends are rounded to whole pixels; a line from a pixel to itself doesn't draw anything.
 - `drawCircle`: Fills a circle (midpoint algorithm), each row as wide either side of the middle.
   - `x`: The middle's column, in pixels from the left.
   - `y`: The middle's row, from the top.
@@ -324,7 +324,7 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `color2`: The third corner's color.
   - returns: This image.
 
-  The corners may go either way round. When the three colors are the same the triangle is that color (raylib's `ImageDrawTriangle`); otherwise each channel is blended by the pixel's weights, each rounded down (raylib's `ImageDrawTriangleEx`).
+  The corners may wind either way round. When the three colors are the same the triangle is that color (raylib's `ImageDrawTriangle`); otherwise each channel is blended by the pixel's weights, each rounded down (raylib's `ImageDrawTriangleEx`).
 - `drawTriangleLines`: Outlines a triangle with three `drawLine`s, its corners cut to whole pixels.
   - `x0`: The first corner's x, in pixels from the left.
   - `y0`: The first corner's y, from the top.
@@ -344,7 +344,7 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
   - `y`: Its top edge.
   - `width`: Its width.
   - `height`: Its height.
-  - `tint`: The color the source is multiplied by, as 0xAARRGGBB: white leaves it unchanged.
+  - `tint`: The color the source is multiplied by, as 0xAARRGGBB: multiplied by white, the source remains unchanged.
   - returns: This image.
 
   The source rectangle is clamped to the source. When its whole-pixel size differs from the destination's it is resized `Bilinear` first (raylib's `ImageDraw` resizes with stb_image_resize2). Positions are cut to whole pixels.
@@ -364,7 +364,7 @@ function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacin
 
 *abstract* in [`libs/services/src/helix/services/images/ImageFilter.hx`](../src/helix/services/images/ImageFilter.hx), `import helix.services.images.ImageFilter;`
 
-Specifies how `Image.resize` makes the pixels between the source's pixels.
+Specifies how `Image.resize` produces the pixels between the source's pixels.
 
 - `ImageFilter.Nearest`: Samples the nearest pixel: hard edges, for pixel art.
 - `ImageFilter.Bilinear`: Blends the nearest four pixels, weighted by distance and by alpha.
@@ -380,9 +380,9 @@ function toString():String
 
 *class* in [`libs/services/src/helix/services/images/Images.hx`](../src/helix/services/images/Images.hx), `import helix.services.images.Images;`, implements `IPollable`
 
-Provides images by path: each file found through the assets, decoded off the main thread where the platform can, into pixels.
+Provides images by path: each file located through the assets, decoded off the main thread where the platform can, into pixels.
 
-Images draws nothing and holds nothing on the GPU: what an application draws with is its own (`IGraphics.createTexture` accepts an image's pixels as they are). The application polls it once a frame, as it does the decoder.
+Images doesn't draw anything or store anything on the GPU: what an application draws with is its own (`IGraphics.createTexture` accepts an image's pixels as they are). The application polls it once a frame, as it does the decoder.
 
 ```haxe
 var images = new Images(decoder, assets);
@@ -398,28 +398,28 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Creates the images over the platform's decoder, finding files through the assets.
+- `new`: Creates the images over the platform's decoder, locating files through the assets.
   - `decoder`: The platform's image decoder.
-  - `assets`: Where files are found.
+  - `assets`: Where files are located.
 - `load`: Loads an image file and decodes it: PNG, JPEG, BMP, TGA, or a GIF's first frame.
   - `path`: The file, as the assets name it.
   - `loaded`: Receives the image.
   - `failed`: Optional. Receives why it couldn't be loaded or decoded. When omitted, the failure is logged.
-  - returns: A function that aborts the load; neither callback is called after it, and once one was, it does nothing.
+  - returns: A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything.
 
   One of `loaded` or `failed` is called once, at a later `poll`, never during this call.
-- `decode`: Decodes an image held in other bytes, such as a model's.
+- `decode`: Decodes an image contained in other bytes, such as a model's.
   - `encoded`: The image file's bytes.
   - `decoded`: Receives the image, its `path` "".
   - `failed`: Optional. Receives why it couldn't be decoded. When omitted, the failure is logged.
-  - returns: A function that aborts the decode; neither callback is called after it, and once one was, it does nothing.
+  - returns: A function that aborts the decode; the callbacks aren't called after it, and once one was, it doesn't do anything.
 
   One of `decoded` or `failed` is called once, at a later `poll`, never during this call.
-- `decodeForGpu`: Decodes an image file for the GPU (`IImageDecoder.decodeForGpu`): in a page the browser's decoded image, uploaded as it is by `IGraphics.createTextureFromImage`, so the application never holds its pixels; natively the pixels.
+- `decodeForGpu`: Decodes an image file for the GPU (`IImageDecoder.decodeForGpu`): in a page the browser's decoded image, uploaded as it is by `IGraphics.createTextureFromImage`, so the application never stores its pixels; natively the pixels.
   - `encoded`: The image file's bytes.
   - `decoded`: Receives the image, which the receiver disposes once uploaded.
   - `failed`: Optional. Receives why it couldn't be decoded. When omitted, the failure is logged.
-  - returns: A function that aborts the decode; neither callback is called after it, and once one was, it does nothing. An image decoded after the abort is disposed.
+  - returns: A function that aborts the decode; the callbacks aren't called after it, and once one was, it doesn't do anything. An image decoded after the abort is disposed.
 
   One of `decoded` or `failed` is called once, at a later `poll`, never during this call.
 - `poll`: Delivers what was loaded and decoded since the last poll.

@@ -8,7 +8,7 @@ class AnimationTrack3D {
 	/** Gets the part it moves. */
 	public final property:AnimationProperty3D;
 
-	/** Gets how it goes between keys. */
+	/** Gets how it proceeds between keys. */
 	public final interpolation:KeyInterpolation;
 
 	/** Gets the keys' times, in seconds, rising. */
@@ -22,7 +22,7 @@ class AnimationTrack3D {
 
 		@param boneIndex  The index of the bone it moves.
 		@param property  The part it moves.
-		@param interpolation  How it goes between keys.
+		@param interpolation  How it proceeds between keys.
 		@param times  The keys' times, rising.
 		@param values  The keys' values. */
 	public function new(boneIndex:Int, property:AnimationProperty3D, interpolation:KeyInterpolation, times:Array<Float>, values:Array<Float>) {

@@ -3,7 +3,7 @@ package helix.platform.adapters.shared;
 /** Provides what the system adapters share for `ISystem.openUrl`: which URLs are opened. */
 @:noCompletion
 class SystemUrl {
-	/** Returns whether a URL is one `openUrl` opens: http, https or mailto, with no character a shell or a script could misread.
+	/** Returns whether a URL is one `openUrl` opens: http, https or mailto, without a character a shell or a script could misread.
 
 		@param url  The URL.
 		@return  True for one it opens. */

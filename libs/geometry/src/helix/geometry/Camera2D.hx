@@ -6,12 +6,13 @@ import helix.math.Trig;
 import helix.math.Vector2;
 
 /** Represents a view of a 2D world: where it looks and how it is turned (a `Transform2D`), how near it is, and where in the view the
-	point it looks at shows.
+	point it looks at appears.
 
 	It is steered by its transform as any object is: `transform.moveForward`, `rotate`, `lookAt`. Turning it turns the world the other
-	way in the view. Its transform's scale is ignored; `zoom` sizes what it shows. A view is measured in view units from its top left, y
-	downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they come out the
-	same on every target, and `worldToView` and `viewToWorld` go through the view matrix, so a point picked is where it was drawn.
+	way in the view. Its transform's scale is ignored; `zoom` sizes what it displays. A view is measured in view units from its top left,
+	y downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they are computed
+	identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point picked is where it was
+	drawn.
 
 	raylib's `Camera2D` is one whose position is raylib's target, whose rotation is raylib's in radians and negated (raylib's turns the
 	world, this one turns itself), and whose zoom and offset are raylib's.
@@ -29,15 +30,15 @@ class Camera2D {
 	/** Gets where it looks, in world units, and how it is turned, in radians; its scale is ignored. */
 	public final transform = new Transform2D();
 
-	/** Gets or sets how near it is: 1 until set. More than 1 shows less of the world, larger; less than 0 shows it turned half round.
-		At 0 it shows nothing, and a point in the view has no place in the world (`viewToWorld`). */
+	/** Gets or sets how near it is: 1 until set. More than 1 displays less of the world, larger; less than 0 displays it turned half
+		round. At 0 it doesn't display anything, and a point in the view doesn't have a place in the world (`viewToWorld`). */
 	public var zoom = 1.;
 
-	/** Gets where in the view its position shows, in view units from the view's top left; the top left until changed. Half the view's
+	/** Gets where in the view its position appears, in view units from the view's top left; the top left until changed. Half the view's
 		size centers it. */
 	public final offset = new Vector2();
 
-	/** Creates a camera at the origin, unturned, at zoom 1, its position showing at the view's top left. */
+	/** Creates a camera at the origin, unturned, at zoom 1, its position appearing at the view's top left. */
 	public function new() {}
 
 	/** Sets this camera to another's transform, zoom and offset.
@@ -51,8 +52,8 @@ class Camera2D {
 		return this;
 	}
 
-	/** Returns the matrix that puts the world into the view: it moves the position to the origin, turns the world back by the rotation,
-		scales it by the zoom, and moves it to the offset.
+	/** Returns the matrix that transforms the world into the view: it moves the position to the origin, turns the world back by the
+		rotation, scales it by the zoom, and moves it to the offset.
 
 		@param out  Optional. The matrix to write into; a new one when omitted.
 		@return  The view matrix, from world units to view units. */
@@ -66,7 +67,7 @@ class Camera2D {
 			.appendTranslation(offset.x, offset.y, out);
 	}
 
-	/** Returns where a point in the world shows in the view.
+	/** Returns where a point in the world appears in the view.
 
 		@param x  The point's x, in world units.
 		@param y  The point's y.
@@ -81,7 +82,7 @@ class Camera2D {
 		@param x  The point's x, in view units.
 		@param y  The point's y.
 		@param out  Optional. The vector to write into; a new one when omitted.
-		@return  The point, in world units; null at zoom 0, where it has none, the out unchanged. */
+		@return  The point, in world units; null at zoom 0, where it doesn't have one, the out unchanged. */
 	public function viewToWorld(x:Float, y:Float, ?out:Vector2):Null<Vector2> {
 		var inverse = computeViewMatrix(shared()).invert(shared());
 		return inverse == null ? null : inverse.transformPoint(x, y, out);
@@ -89,11 +90,12 @@ class Camera2D {
 
 	/** Returns the part of the world in a view of a size, to skip what is outside it before drawing.
 
-		When the camera is turned, the box is the axis-aligned one that holds the turned view, so it holds a little more than is shown.
+		When the camera is turned, the box is the axis-aligned one that contains the turned view, so it contains a little more than is
+		displayed.
 		@param viewWidth  The view's width, in view units.
 		@param viewHeight  The view's height.
 		@param out  Optional. The box to write into; a new one when omitted.
-		@return  The box, in world units; empty at zoom 0, where nothing shows. */
+		@return  The box, in world units; empty at zoom 0, where the camera doesn't display anything. */
 	public function computeBounds(viewWidth:Float, viewHeight:Float, ?out:Aabb2D):Aabb2D {
 		if (out == null)
 			out = new Aabb2D();

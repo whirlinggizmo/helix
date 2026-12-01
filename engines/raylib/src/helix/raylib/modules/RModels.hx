@@ -101,10 +101,10 @@ class RModels {
 		rlEnd();
 	}
 
-	/** Draws a strip of triangles in 3D, each point after the second making a triangle with the two before it.
+	/** Draws a strip of triangles in 3D, each point after the second forming a triangle with the two before it.
 
 		@param points  The points.
-		@param pointCount  How many of them. Fewer than 3 draws nothing.
+		@param pointCount  How many of them. Fewer than 3 doesn't draw anything.
 		@param color  The color. */
 	static function DrawTriangleStrip3D(points:Array<Vector3>, pointCount:Int, color:Color):Void {
 		if (pointCount < 3)
@@ -258,8 +258,8 @@ class RModels {
 		rlPopMatrix();
 	}
 
-	// A unit sphere's faces as raylib 6.2's DrawSphereEx and DrawSphereWires make them, four corners each: rings bands of 180 / rings
-	// degrees, each of slices faces, the corners turned about y for the next face and about z for the next band.
+	// A unit sphere's faces as raylib 6.2's DrawSphereEx and DrawSphereWires generate them, four corners each: rings bands of 180 /
+	// rings degrees, each of slices faces, the corners turned about y for the next face and about z for the next band.
 	static function sphereFaces(rings:Int, slices:Int):Array<Array<Float>> {
 		var ringangle = DEG2RAD * (180.0 / rings),
 			sliceangle = DEG2RAD * (360.0 / slices);
@@ -333,7 +333,7 @@ class RModels {
 	}
 
 	// The corners of a cylinder's side i from start to end: w1 and w2 at the start, w3 and w4 at the end, as raylib's DrawCylinderEx
-	// and DrawCylinderWiresEx make them. Null when start and end are one point.
+	// and DrawCylinderWiresEx generate them. Null when start and end are one point.
 	static function cylinderSides(startPos:Vector3, endPos:Vector3, startRadius:Float, endRadius:Float, sides:Int):Null<Array<Array<Vector3>>> {
 		var direction = new Vector3(endPos.x - startPos.x, endPos.y - startPos.y, endPos.z - startPos.z);
 		if (direction.x == 0 && direction.y == 0 && direction.z == 0)
@@ -441,8 +441,8 @@ class RModels {
 		rlEnd();
 	}
 
-	// A capsule's quads, as raylib's DrawCapsule and DrawCapsuleWires make them: each cap's rings and slices, the end's then the start's,
-	// then the middle's slices, each [w1, w2, w3, w4] and whether it is the start's cap.
+	// A capsule's quads, as raylib's DrawCapsule and DrawCapsuleWires generate them: each cap's rings and slices, the end's then the
+	// start's, then the middle's slices, each [w1, w2, w3, w4] and whether it is the start's cap.
 	static function capsuleQuads(startPos:Vector3, endPos:Vector3, radius:Float, slices:Int, rings:Int):Array<{w:Array<Vector3>, start:Bool}> {
 		var direction = new Vector3(endPos.x - startPos.x, endPos.y - startPos.y, endPos.z - startPos.z);
 		var sphereCase = direction.x == 0 && direction.y == 0 && direction.z == 0;
@@ -687,14 +687,14 @@ class RModels {
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before and still loaded, loads at once. Natively any
 		other file is read, with its images, during the call. In a page it can't be, as the browser decodes images only asynchronously:
-		the load logs why and returns a model with no meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading it
-		asynchronously.
+		the load logs why and returns a model without meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading
+		it asynchronously.
 
 		@param fileName  The file.
 		@return  The model, the application's until `UnloadModel`. */
 	static function LoadModel(fileName:String):Model {
 		var path = keyOf(fileName);
-		// An ensured file's model is kept while the ensure's own load lives, and each load shares it.
+		// An ensured file's model is retained while the ensure's own load lives, and each load shares it.
 		if (Runtime.models3d.exists(path))
 			return Models.load(path);
 		return SyncLoads.load(fileName, Models.isKept(path), () -> loadModel(path),
@@ -706,8 +706,8 @@ class RModels {
 	/** Loads an .mtl file's materials with the textures they name, as `LoadMaterialsAsync` reads them.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read, with its
-		textures, during the call. In a page it can't be: the load logs why and returns no materials, as raylib's load of a missing file
-		does. See `LoadMaterialsAsync` for loading them asynchronously.
+		textures, during the call. In a page it can't be: the load logs why and returns an empty list of materials, as raylib's load of a
+		missing file does. See `LoadMaterialsAsync` for loading them asynchronously.
 
 		@param fileName  The file.
 		@param materialCount  Receives how many, in its first element.
@@ -723,8 +723,9 @@ class RModels {
 		return materials;
 	}
 
-	// The model of a glTF, GLB or OBJ file `LoadModelAsync` brought in: its meshes, their materials and its images. A file loaded again shares
-	// its other loads' meshes' GPU buffers and textures while one lives, with materials of its own; meshes go to the GPU when first drawn.
+	// The model of a glTF, GLB or OBJ file `LoadModelAsync` loaded: its meshes, their materials and its images. A file loaded again
+	// shares its other loads' meshes' GPU buffers and textures while one lives, with materials of its own; meshes go to the GPU when
+	// first drawn.
 
 	static function loadModel(fileName:String):Model {
 		var model = Models.load(keyOf(fileName));
@@ -738,10 +739,11 @@ class RModels {
 
 	/** Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
 
-		The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+		The model retains the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` doesn't do
+		anything.
 
-		The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
-		`UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
+		The model doesn't have any bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and
+		`boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 
 		@param mesh  The mesh.
 		@return  The model. */
@@ -760,18 +762,18 @@ class RModels {
 		return model.meshCount > 0;
 	}
 
-	/** Lets go of a model's meshes and materials, freeing each that nothing else holds.
+	/** Releases a model's meshes and materials, freeing each that isn't retained by anything else.
 
-		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same
-		file, another model and the application each hold them.
+		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once they aren't retained by anything else. Another
+		load of the same file, another model and the application each retain them.
 
-		Leaves the default shader and texture.
+		Doesn't free the default shader and texture.
 
-		Copying a texture or shader out of a material (`var t = map.texture`) doesn't hold it, so the copy is freed with the model.
+		Copying a texture or shader out of a material (`var t = map.texture`) doesn't retain it, so the copy is freed with the model.
 
-		Frees a material or mesh shared between models once, when the last model lets go of it.
+		Frees a material or mesh shared between models once, when the last model releases it.
 
-		Leaves the model empty, so unloading it again does nothing.
+		Empties the model, so unloading it again doesn't do anything.
 
 		@param model  The model. */
 	static function UnloadModel(model:Model):Void {
@@ -805,7 +807,7 @@ class RModels {
 		drawModelAt(model, position.x, position.y, position.z, rotationAxis.x, rotationAxis.y, rotationAxis.z, rotationAngle, scale.x, scale.y, scale.z, tint);
 	}
 
-	// DrawModelEx from numbers, its matrices composed into the scratch ones, so a draw allocates none.
+	// DrawModelEx from numbers, its matrices composed into the scratch ones, so a draw doesn't allocate any.
 	static function drawModelAt(model:Model, x:Float, y:Float, z:Float, axisX:Float, axisY:Float, axisZ:Float, angle:Float, scaleX:Float, scaleY:Float,
 			scaleZ:Float, tint:Color):Void {
 		var m = Matrix4.fromScale(scaleX, scaleY, scaleZ, placed);
@@ -854,8 +856,8 @@ class RModels {
 
 	/** Draws a model's triangles' corners as points one pixel each, placed as `DrawModel` places a model.
 
-		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices. A cloud of points is a mesh of
-		vertices alone.
+		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices. A cloud of points is a
+		mesh of vertices alone.
 
 		Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 
@@ -873,7 +875,7 @@ class RModels {
 
 	/** Draws a model's triangles' corners as points one pixel each, placed as `DrawModelEx` places a model.
 
-		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices.
+		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices.
 
 		Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 
@@ -900,7 +902,7 @@ class RModels {
 		  map's index with `SetShaderValue`. raylib's skybox sets its `samplerCube` to `MATERIAL_MAP_CUBEMAP`.
 
 		Binds a cubemap (`LoadTextureCubemap`) to a `samplerCube` for `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` and
-		`MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind binds nothing.
+		`MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind isn't bound.
 
 		@param mesh  The mesh.
 		@param material  The material.
@@ -916,9 +918,10 @@ class RModels {
 
 		A mesh posed by `UpdateModelAnimation` draws in that pose through a shader that includes `<helix/raylib/shaders/skinning.glsl>`.
 
-		`LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh drawn
-		alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own, each
-		lit by the lights reaching its part most. Any other shader draws nothing, with a warning, when it has no `mat4` attribute there.
+		`LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh
+		drawn alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own,
+		each lit by the lights reaching its part most. Any other shader doesn't draw anything, with a warning, when it doesn't have a
+		`mat4` attribute there.
 
 		Sets `mvp` to the camera's alone and `matNormal` to the identity.
 
@@ -935,11 +938,11 @@ class RModels {
 			return;
 		var shader = material.shader == null || material.shader.program == null ? defaultShader() : material.shader;
 		if (!readsInstances(shader)) {
-			// The lit and PBR shaders' instanced twin, made with their first instanced draw.
+			// The lit and PBR shaders' instanced twin, created with their first instanced draw.
 			var p = shader.program;
 			if (p.instancing == null) {
 				Runtime.log(LOG_WARNING,
-					'SHADER: [ID ${shader.id}] DrawMeshInstanced: no mat4 attribute at SHADER_LOC_MATRIX_MODEL for the instances\' transforms');
+					'SHADER: [ID ${shader.id}] DrawMeshInstanced: the shader doesn\'t have a mat4 attribute at SHADER_LOC_MATRIX_MODEL for the instances\' transforms');
 				return;
 			}
 			if (p.instanced == null) {
@@ -968,9 +971,9 @@ class RModels {
 		}
 	}
 
-	// Splits an instanced draw by place (SceneLights.group): set by the first CreateLight, null in an application making no light or in the
-	// shadow pass. Receives the program, the mesh, the instances' transforms and count, and fills the transforms in the parts' order and
-	// each part's count; returns how many parts.
+	// Splits an instanced draw by place (SceneLights.group): set by the first CreateLight, null in an application that doesn't create a
+	// light or in the shadow pass. Receives the program, the mesh, the instances' transforms and count, and populates the transforms in
+	// the parts' order and each part's count; returns how many parts.
 	static var grouping:Null<(p:helix.raylib.internal.Program, mesh:Mesh, transforms:Array<Matrix>, count:Int, sorted:Array<Matrix>, groups:Array<Int>) -> Int>;
 
 	// What grouping fills, and a part's transforms, reused by each draw.
@@ -1003,7 +1006,7 @@ class RModels {
 
 		A mesh not sent this way is sent when first drawn, as `LoadModel`'s meshes and the `GenMesh*` meshes are.
 
-		An attribute the mesh has no array for reads a default in a shader:
+		An attribute the mesh doesn't have an array for reads a default in a shader:
 
 		- Texture coordinates 0, 0.
 		- Normals 0, 0, 1.
@@ -1020,15 +1023,15 @@ class RModels {
 
 	/** Changes part of one of a mesh's buffers on the GPU, leaving the mesh's own arrays unchanged, as raylib's does.
 
-		Draws asked for before the call keep the old values, and those after see the change.
+		Draws requested before the call retain the old values, and those after receive the change.
 
-		@param mesh  The mesh, uploaded by `UploadMesh` or drawn once. One that isn't changes nothing.
+		@param mesh  The mesh, uploaded by `UploadMesh` or drawn once. One that isn't doesn't change anything.
 		@param index  The buffer: 0 positions, 1 texture coordinates, 2 normals, 3 colors, 4 tangents, 5 second texture coordinates,
-			6 indices. One the mesh has no array for changes nothing.
+			6 indices. One the mesh doesn't have an array for doesn't change anything.
 		@param data  The new values: raylib's bytes (`haxe.io.Bytes`: 32-bit floats, colors a byte each, indices 16-bit), or an array of
 			the numbers (colors 0 to 255).
 		@param dataSize  How many bytes they are, as raylib counts them.
-		@param offset  Where they go in the buffer, in raylib's bytes. */
+		@param offset  Where they are placed in the buffer, in raylib's bytes. */
 	static function UpdateMeshBuffer(mesh:Mesh, index:Int, data:Dynamic, dataSize:Int, offset:Int):Void {
 		if (index < 0 || index > 6 || data == null)
 			return;
@@ -1049,9 +1052,9 @@ class RModels {
 		Models.update(mesh, index, values, offset);
 	}
 
-	/** Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+	/** Releases the application's hold on a mesh, freeing its GPU buffers unless a model still retains it.
 
-		Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
+		Doesn't do anything for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 
 		@param mesh  The mesh. */
 	static function UnloadMesh(mesh:Mesh):Void {
@@ -1060,9 +1063,9 @@ class RModels {
 
 	/** Returns a flat regular polygon mesh on the XZ plane, facing up and centered on the origin.
 
-		Makes a triangle a side, with no indices and texture coordinates 0.
+		Creates a triangle a side, without indices and with texture coordinates 0.
 
-		@param sides  Its sides. Fewer than 3 make an empty mesh.
+		@param sides  Its sides. Fewer than 3 produce an empty mesh.
 		@param radius  Its corners' distance from the center.
 		@return  The mesh. */
 	static function GenMeshPoly(sides:Int, radius:Float):Mesh {
@@ -1199,7 +1202,7 @@ class RModels {
 
 	/** Returns a sphere mesh centered on the origin with its poles on z, as raylib's (par_shapes') does.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius.
 		@param rings  Rings pole to pole, at least 3.
@@ -1218,7 +1221,7 @@ class RModels {
 
 	/** Returns a half sphere mesh, open at its base, on the +y side of the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius. A negative one is 0.
 		@param rings  Rings from the pole, at least 3.
@@ -1238,7 +1241,7 @@ class RModels {
 
 	/** Returns a closed cylinder mesh standing on the XZ plane at the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius.
 		@param height  Its height.
@@ -1268,7 +1271,7 @@ class RModels {
 
 	/** Returns a closed cone mesh standing on the XZ plane at the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its base's radius.
 		@param height  Its height.
@@ -1292,7 +1295,7 @@ class RModels {
 
 	/** Returns a torus mesh on the XY plane, centered on the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  The tube's radius against the ring's, clamped to 0.1 to 1.
 		@param size  The torus's width, out to the ring's middle on each side.
@@ -1315,7 +1318,7 @@ class RModels {
 
 	/** Returns a trefoil knot mesh centered on the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  The tube's radius in tenths, clamped to 0.5 to 3.
 		@param size  The knot's scale.
@@ -1340,7 +1343,7 @@ class RModels {
 
 		Reads a pixel's gray as its red, green and blue averaged.
 
-		Makes two triangles a cell, each with a flat normal, and three vertices a triangle, with no indices.
+		Forms a cell of two triangles, each with a flat normal, and a triangle of each three vertices, without indices.
 
 		@param heightmap  The image.
 		@param size  The terrain's size: x and z across the image, y the height of white.
@@ -1392,9 +1395,9 @@ class RModels {
 
 	/** Returns a maze mesh of cubes from an image, a cube a pixel, each centered on its pixel's place from the origin.
 
-		Makes a white pixel a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
+		Converts a white pixel to a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
 
-		Makes a black pixel a floor and a ceiling, facing in.
+		Converts a black pixel to a floor and a ceiling, facing in.
 
 		Splits the texture in four:
 
@@ -1403,7 +1406,7 @@ class RModels {
 		- Tops from its bottom left.
 		- Bottoms from its bottom right.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param cubicmap  The image.
 		@param cubeSize  A cube's size: x along the image's width, z along its height, y the walls' height.
@@ -1484,11 +1487,11 @@ class RModels {
 
 	/** Computes a mesh's tangents from its positions, texture coordinates and normals.
 
-		Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then makes each sum square to
-		the vertex's normal and of length 1, with w the side the summed direction of v is on.
+		Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then orthogonalizes each sum
+		against the vertex's normal and normalizes it, with w the side the summed direction of v is on.
 
-		Assigns a vertex whose tangent comes out near length 0, or along its normal, a tangent square to the normal: x when the normal is
-		mostly z, else (-y, x, 0) of the normal, with w 1.
+		Assigns a vertex whose computed tangent is near length 0, or along its normal, a tangent square to the normal: x when the normal
+		is mostly z, else (-y, x, 0) of the normal, with w 1.
 
 		@param mesh  The mesh. One without positions, texture coordinates or normals is unchanged. */
 	static function GenMeshTangents(mesh:Mesh):Void {
@@ -1668,7 +1671,7 @@ class RModels {
 	/** Loads a glTF or GLB file's animations, as `LoadModelAnimationsAsync` reads them.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read during the call.
-		In a page it can't be: the load logs why and returns no animations, as raylib's load of a missing file does. See
+		In a page it can't be: the load logs why and returns an empty list of animations, as raylib's load of a missing file does. See
 		`LoadModelAnimationsAsync` for loading them asynchronously.
 
 		@param fileName  The file.
@@ -1704,7 +1707,7 @@ class RModels {
 
 		Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
 
-		Does nothing for a model without bones or an animation without frames.
+		Doesn't do anything for a model without bones or an animation without frames.
 
 		@param model  The model.
 		@param anim  The animation, of the model's skeleton (`IsModelAnimationValid`).
@@ -1721,7 +1724,8 @@ class RModels {
 
 		Poses the bones as `UpdateModelAnimationBones` does.
 
-		Draws asked for before the call keep the pose they were asked with, so one model can be posed and drawn many times in a frame.
+		Draws requested before the call retain the pose they were requested with, so one model can be posed and drawn many times in a
+		frame.
 
 		Moves a mesh by its material's shader:
 
@@ -1740,10 +1744,10 @@ class RModels {
 		- `mat4 helixSkin()`, the vertex's skin matrix, as in `gl_Position = mvp*helixSkin()*vec4(vertexPosition, 1.0);`.
 		- `vec3 helixSkinNormal(vec3 normal)`, a normal moved as raylib moves one.
 
-		`animVertices` and `animNormals` hold the moved positions and normals, worked out on the CPU when first read. Each normal is moved
-		by its bones' matrices inverted and transposed, not normalized.
+		`animVertices` and `animNormals` contain the moved positions and normals, computed on the CPU when first read. Each normal is
+		moved by its bones' matrices inverted and transposed, not normalized.
 
-		Leaves a mesh whose shader moves it as raylib leaves it.
+		A mesh whose shader moves it remains unchanged, as in raylib.
 
 		@param model  The model.
 		@param anim  The animation, of the model's skeleton.
@@ -1756,7 +1760,7 @@ class RModels {
 		}
 	}
 
-	/** Frees an animation's frames, letting go of its poses and bones and setting its counts to 0.
+	/** Frees an animation's frames, releasing its poses and bones and setting its counts to 0.
 
 		@param anim  The animation. */
 	static function UnloadModelAnimation(anim:ModelAnimation):Void {
@@ -1788,7 +1792,7 @@ class RModels {
 		return model.boneCount == anim.boneCount;
 	}
 
-	/** Returns raylib's default material, which the application holds until `UnloadMaterial`.
+	/** Returns raylib's default material, which the application retains until `UnloadMaterial`.
 
 		The material has:
 
@@ -1797,7 +1801,7 @@ class RModels {
 		- White diffuse and specular colors.
 		- Empty other maps.
 
-		A model the material is put in holds it too.
+		A model the material is placed in retains it too.
 
 		@return  The material. */
 	static function LoadMaterialDefault():Material {
@@ -1812,22 +1816,24 @@ class RModels {
 		return material.maps != null && material.shader != null && material.shader.id > 0;
 	}
 
-	/** Lets go of a material, freeing what nothing else holds.
+	/** Releases a material, freeing what isn't retained by anything else.
 
 		Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
-		Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
+		Once the material isn't retained by anything else, unloads its shader unless it is the default one, and releases its maps'
+		textures.
 
-		Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
+		Frees each texture once it isn't retained by anything else. Doesn't free a texture the application still retains, or one another
+		load of its file shares.
 
-		Releasing the material again does nothing.
+		Releasing the material again doesn't do anything.
 
 		@param material  The material. */
 	static function UnloadMaterial(material:Material):Void {
 		Models.releaseMaterial(material);
 	}
 
-	/** Sets a texture on a material's map, which holds it from then on (`MaterialMap.texture`).
+	/** Sets a texture on a material's map, which retains it from then on (`MaterialMap.texture`).
 
 		@param material  The material.
 		@param mapType  The map (`MATERIAL_MAP_*`).
@@ -1850,7 +1856,7 @@ class RModels {
 		Returns a box of zeros for a mesh without positions.
 
 		@param mesh  The mesh.
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box. */
 	static function GetMeshBoundingBox(mesh:Mesh, ?out:BoundingBox):BoundingBox {
 		var v = mesh.vertices;
@@ -1882,7 +1888,7 @@ class RModels {
 		A turned model's box is not its bounds. Transforming its eight corners produces those.
 
 		@param model  The model.
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box. */
 	static function GetModelBoundingBox(model:Model, ?out:BoundingBox):BoundingBox {
 		var minX = 0., minY = 0., minZ = 0., maxX = 0., maxY = 0., maxZ = 0.;
@@ -2004,7 +2010,7 @@ class RModels {
 		@param ray  The ray.
 		@param center  The sphere's center.
 		@param radius  Its radius.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	static function GetRayCollisionSphere(ray:Ray, center:Vector3, radius:Float, ?out:RayCollision):RayCollision {
 		var raySpherePos = center.subtract(ray.position, hitOffset);
@@ -2033,7 +2039,7 @@ class RModels {
 
 		@param ray  The ray.
 		@param box  The box.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	static function GetRayCollisionBox(ray:Ray, box:BoundingBox, ?out:RayCollision):RayCollision {
 		var position = ray.position, direction = ray.direction, min = box.min, max = box.max;
@@ -2069,7 +2075,7 @@ class RModels {
 		@param ray  The ray.
 		@param mesh  The mesh, with its positions.
 		@param transform  The transform.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	static function GetRayCollisionMesh(ray:Ray, mesh:Mesh, transform:Matrix, ?out:RayCollision):RayCollision {
 		var v = mesh.vertices;
@@ -2099,7 +2105,7 @@ class RModels {
 		@param p1  A corner.
 		@param p2  The next.
 		@param p3  The last.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	static function GetRayCollisionTriangle(ray:Ray, p1:Vector3, p2:Vector3, p3:Vector3, ?out:RayCollision):RayCollision {
 		var EPSILON = 0.000001;
@@ -2135,10 +2141,10 @@ class RModels {
 		@param p2  The next, counterclockwise.
 		@param p3  The next.
 		@param p4  The last.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	static function GetRayCollisionQuad(ray:Ray, p1:Vector3, p2:Vector3, p3:Vector3, p4:Vector3, ?out:RayCollision):RayCollision {
-		// The first triangle's collision is kept apart, so the second triangle reads the corners before out is written.
+		// The first triangle's collision is stored apart, so the second triangle reads the corners before out is written.
 		var first = GetRayCollisionTriangle(ray, p1, p2, p4, quadFirst);
 		if (first.hit)
 			return collisionOf(true, first.distance, first.point, first.normal, out);
@@ -2175,7 +2181,7 @@ class RModels {
 	static final meshNearest = new RayCollision();
 	static final quadFirst = new RayCollision();
 
-	// C's cast of a float to int, toward 0, kept a float.
+	// C's cast of a float to int, toward 0, retained as a float.
 	static function truncate(x:Float):Float
 		return x < 0 ? Math.ceil(x) : Math.floor(x);
 
@@ -2202,7 +2208,7 @@ class RModels {
 		return shaderDefault;
 	}
 
-	/** Returns a shader made from a program compiled as the application built (`LoadShader`).
+	/** Returns a shader created from a program compiled as the application built (`LoadShader`).
 
 		@param source  The compiled shader.
 		@return  The shader. */
@@ -2241,7 +2247,7 @@ class RModels {
 	// The numbers of a shader value as an application writes them.
 	// A value's numbers: a Color provided for a vec4 (an Int, as a Color is) its channels, 0 to 1. A haxe.io typed array's or Bytes' memory
 	// is read as the uniform's type, as raylib reads it: 32-bit ints for an int, an ivec or a sampler, 32-bit floats otherwise. Any other
-	// value is logged, and produces none.
+	// value is logged, and doesn't produce any.
 	static function numbers(value:Dynamic, ?uniformType:Int):Array<Float> {
 		if (uniformType == SHADER_UNIFORM_VEC4 && Std.isOfType(value, Int)) {
 			var c:Color = cast value;
@@ -2283,22 +2289,22 @@ class RModels {
 	// The texture DrawMesh binds at each of the program's slots, -1 for the program's own (SetShaderValueTexture's). raylib binds each map
 	// with a texture at the texture unit of its index, the cubemap, irradiance and prefilter maps as cubemaps and the rest as 2D textures,
 	// and sets the sampler at shader.locs[SHADER_LOC_MAP_DIFFUSE + index] to it; a sampler set to a unit (SetShaderValue) reads what is
-	// bound there. texture0 to texture2 read the first three maps, white for none.
+	// bound there. texture0 to texture2 read the first three maps, white when there isn't one.
 	// What drawMesh writes each draw's diffuse color, textures and bones into, read as the draw is recorded.
 	static final diffuseScratch:Array<Float> = [0, 0, 0, 0];
 
-	// Writes a mesh's bones' matrices into a skinning shader's boneMatrices (Models.writeBones), set once a model with bones is made, so
-	// an application without one links none of it.
+	// Writes a mesh's bones' matrices into a skinning shader's boneMatrices (Models.writeBones), set once a model with bones is created,
+	// so an application without one doesn't link any of it.
 	static var boneWriter:Null<(mesh:Mesh, shader:Shader) -> Void>;
 
 	// Writes a material's values (the Materials extra's) for its draw, and returns the shader it is drawn with: set by the first lit or
 	// PBR shader, a compiled shader declaring them, or the Materials extra, which also draws through a variant of the default shader a
-	// material emitting light or cut out (Surfaces). Null in an application using none, whose draws are raylib's.
+	// material emitting light or cut out (Surfaces). Null in an application that doesn't use any of them, whose draws are raylib's.
 	static var surfacing:Null<(shader:Shader, material:Material, modelEmissive:Null<Array<Float>>) -> Shader>;
 
 	// Writes the scene's lights reaching a draw into its program's lights (SceneLights): set by the first CreateLight, null in an
-	// application making no light. Receives the program, the mesh, its transform, and the instances' transforms and count for
-	// DrawMeshInstanced.
+	// application that doesn't create a light. Receives the program, the mesh, its transform, and the instances' transforms and count
+	// for DrawMeshInstanced.
 	static var lighting:Null<(p:helix.raylib.internal.Program, mesh:Mesh, model:Matrix4, transforms:Null<Array<Matrix>>, count:Int) -> Void>;
 
 	// The light the model being drawn emits (SetModelEmissive), for its meshes' draws; null outside DrawModel.
@@ -2327,7 +2333,7 @@ class RModels {
 		var skinned = Runtime.frame.skinned;
 		if (mesh.pose != null && skinned != null && skinned(mesh, shader, material, transform, diffuse, instances, instanceCount))
 			return;
-		// The bones' matrices, for a skinning shader, as raylib 5.5's DrawMesh uploads them: set once a model with bones is made.
+		// The bones' matrices, for a skinning shader, as raylib 5.5's DrawMesh uploads them: set once a model with bones is created.
 		if (mesh.boneMatrices != null && boneWriter != null)
 			boneWriter(mesh, shader);
 		var p = shader.program;

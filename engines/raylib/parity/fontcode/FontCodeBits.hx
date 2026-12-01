@@ -9,7 +9,7 @@ import Parity.*;
 class FontCodeBits {
 	static var saved = "";
 
-	// Polls what loads until done says it has, the rasterizer working on a thread of its own.
+	// Polls what loads until done reports it has, the rasterizer working on a thread of its own.
 	static function pump(done:Void->Bool):Void {
 		for (_ in 0...20000) {
 			if (done())
@@ -21,7 +21,7 @@ class FontCodeBits {
 				f();
 			WaitTime(0.001);
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function load(fileName:String, fontSize:Int, codepoints:Array<Int>, count:Int):Font {

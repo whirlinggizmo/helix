@@ -22,7 +22,7 @@ private typedef OpenedFace = {
 	What stb_truetype reads from the font's tables is read here the same way (helix-formats' `TrueTypeTables`): the metrics, which
 	glyphs it has, the advances, and a TrueType glyph's box, so glyphs are placed and sized as natively. The pixels are the browser's:
 	coverage may differ by a level or so at a glyph's edges, and an OpenType glyph with CFF outlines is boxed by what the canvas measures.
-	Signed distances come from the glyph drawn 8 times larger, by a distance transform, within about a sixteenth of a pixel of
+	Signed distances are computed from the glyph drawn 8 times larger, by a distance transform, within about a sixteenth of a pixel of
 	stb_truetype's. */
 class CanvasFontRasterizerAdapter implements IFontRasterizer {
 	static inline final SDF_PADDING = 4;
@@ -93,7 +93,7 @@ class CanvasFontRasterizerAdapter implements IFontRasterizer {
 		};
 	}
 
-	// The font loaded as a FontFace and each glyph drawn, its box padded and its pixels made by pixels (coverage or distances).
+	// The font loaded as a FontFace and each glyph drawn, its box padded and its pixels produced by pixels (coverage or distances).
 	function run(encoded:Bytes, size:Float, codepoints:Array<Int>, padding:Int, pixels:Pixels,
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String->Void):Void {
 		var tables = try new TrueTypeTables(encoded) catch (e:String) {
@@ -225,7 +225,7 @@ class CanvasFontRasterizerAdapter implements IFontRasterizer {
 		return context.getImageData(0, 0, width, height).data;
 	}
 
-	/** Does nothing: the page's promises already resolve on the main thread. */
+	/** Doesn't do anything: the page's promises already resolve on the main thread. */
 	public function poll():Void {}
 
 	/** Closes the rasterizer and every font it opened. */

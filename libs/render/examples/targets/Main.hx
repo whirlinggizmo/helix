@@ -6,13 +6,13 @@ import helix.render.Batch2D;
 import helix.render.RenderTarget2D;
 import helix.render.Renderer;
 
-/** Shows helix-render's frame: a render target drawn into, drawn on the screen, then drawn into again in the same frame, so the screen
-	shows it as it was at each draw (copy on write): on the left the turning square alone, on the right with a ring over it. Below them,
-	a red bar drawn and then cleared away (`Renderer.clearTarget`, recorded in order with the batch open), a strip drawn in a viewport
-	of its own, and a disc clipped by a scissor to its left half.
+/** Demonstrates helix-render's frame: a render target drawn into, drawn on the screen, then drawn into again in the same frame, so the
+	screen displays it as it was at each draw (copy on write): on the left the turning square alone, on the right with a ring over it.
+	Below them, a red bar drawn and then cleared away (`Renderer.clearTarget`, recorded in order with the batch open), a strip drawn in a
+	viewport of its own, and a disc clipped by a scissor to its left half.
 
-	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
-	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application performs them until the layer above the
+	services does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -55,7 +55,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the renderer, its batch and the render target. */
+	/** Creates the renderer, its batch and the render target. */
 	static function setup():Void {
 		var frames = system.getOption("quit_after_frame");
 		if (frames != null)
@@ -65,7 +65,7 @@ class Main {
 		canvas = renderer.createRenderTarget(160, 160);
 	}
 
-	/** Runs one frame; false once the application should stop. */
+	/** Executes one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
@@ -76,7 +76,8 @@ class Main {
 			}
 		var t = frame++ / 60;
 		renderer.beginFrame(window.framebufferWidth, window.framebufferHeight, 0xff141820);
-		// A bar drawn, then cleared away with the batch open: the screen's draws so far are dropped, the clear's color under what follows.
+		// A bar drawn, then cleared away with the batch open: the screen's draws so far are discarded, the clear's color under what
+		// follows.
 		batch.begin();
 		batch.fillRectangle(40, 240, 360, 40, 0xffff0000);
 		renderer.clearTarget(0xff202830);
@@ -95,7 +96,7 @@ class Main {
 		batch.begin();
 		batch.drawTexture(canvas, 40, 40);
 		batch.end();
-		// Drawn into again after the screen read it: a fresh copy, holding what it held, the ring added.
+		// Drawn into again after the screen read it: a fresh copy, containing what it contained, the ring added.
 		renderer.beginTarget(canvas);
 		batch.begin();
 		batch.strokeCircle(80, 80, 60, 10, 0xffffa040);
@@ -123,7 +124,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made: the renderer frees the target still held. */
+	/** Frees what was created: the renderer frees the target it still retains. */
 	static function dispose():Void {
 		renderer.dispose();
 		graphics.dispose();

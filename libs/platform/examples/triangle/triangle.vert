@@ -1,5 +1,5 @@
 #version 450
-// Places each vertex where its position says, in clip space, and hands its color on to be blended across the triangle.
+// Places each vertex where its position specifies, in clip space, and passes its color on to be blended across the triangle.
 layout(location = 0) in vec2 position;
 layout(location = 1) in vec3 color;
 layout(location = 0) out vec3 v_color;

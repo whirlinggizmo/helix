@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A callback for ray and shape casts. Box2D calls it for each shape the cast finds. The return value controls how the cast goes on: -1 ignores this shape and continues, 0 terminates the cast, the fraction clips the ray to that point (use it to find the closest hit), and 1 continues without clipping. A shape cast that starts overlapping a shape reports a fraction of 0 and a zero normal.
+/** A callback for ray and shape casts. Box2D calls it for each shape the cast detects. The return value controls how the cast proceeds: -1 ignores this shape and continues, 0 terminates the cast, the fraction clips the ray to that point (use it to locate the closest hit), and 1 continues without clipping. A shape cast that starts overlapping a shape reports a fraction of 0 and a zero normal.
 
 	@param shapeId  The shape hit by the cast.
 	@param point  The point where the cast first meets the shape, in world coordinates.

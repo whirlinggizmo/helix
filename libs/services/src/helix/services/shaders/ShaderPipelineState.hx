@@ -8,7 +8,7 @@ import helix.platform.DepthTest;
 import helix.platform.Primitive;
 
 /** Represents what a pipeline fixes besides its program and its vertex layout: a `PipelineDesc` without `shader` and `buffers`, and the
-	uniform flipped for a render target by name, for `ShaderPrograms`, which keeps one pipeline for each state by its values.
+	uniform flipped for a render target by name, for `ShaderPrograms`, which retains one pipeline for each state by its values.
 
 	```haxe
 	var shadowCaster = ShaderPipelineState.OPAQUE.with({depthOnly: true, cull: Front});
@@ -25,7 +25,7 @@ class ShaderPipelineState {
 	/** As `ALPHA`, adding light. */
 	public static final ADDITIVE = new ShaderPipelineState({blend: Blend.ADDITIVE, depthWrite: false});
 
-	/** 2D: blended by alpha, no depth, nothing culled, `projection` flipped. */
+	/** 2D: blended by alpha, without depth, faces not culled, `projection` flipped. */
 	public static final SPRITES = new ShaderPipelineState({
 		blend: Blend.ALPHA,
 		depthTest: Off,
@@ -37,7 +37,7 @@ class ShaderPipelineState {
 	/** As `OPAQUE`, flipping the clip scale a shader compiled with `ShaderOptions.clipScale` declares, whatever else it reads. */
 	public static final CLIP_SCALE = new ShaderPipelineState({flip: ClipScale, flipUniform: "helix_clipScale"});
 
-	/** Gets the primitive the draws make. */
+	/** Gets the primitive the draws produce. */
 	public final primitive:Primitive;
 
 	/** Gets whether the draws are indexed, by uint32 indices. */
@@ -65,17 +65,17 @@ class ShaderPipelineState {
 	public final colorWrite:ColorChannels;
 
 	/** Gets how a draw into a render target is turned the right way up: `ViewProjection` a matrix's y row, `ClipScale` a vec4 clip
-		scale the shader multiplies `gl_Position` by, `None` nothing.
+		scale the shader multiplies `gl_Position` by, `None` without a flip.
 
 		A shader is flipped only through a uniform it reads, one of those two; `ShaderOptions.clipScale` adds one to any shader
-		(`CLIP_SCALE`). A flipped draw's winding is reversed with it, by the
-		adapter, so `clockwise` and `cull` mean what they say in a target and on the screen alike. A shadow pass is never flipped: a shadow
-		map is stored bottom first, as clip space maps to it (`IGraphics.createShadowMap`). */
+		(`CLIP_SCALE`). A flipped draw's winding is reversed with it, by the adapter, so `clockwise` and `cull` retain their meaning in a
+		target and on the screen alike. A shadow pass is never flipped: a shadow map is stored bottom first, as clip space maps to it
+		(`IGraphics.createShadowMap`). */
 	public final flip:ClipFlip;
 
-	/** Gets the uniform `flip` reads, by name. `ShaderPrograms` finds its place in each shader (`Shader.findUniformPlace`), again after a
-		replacement, and the pipeline names that place (platform proposal 9); `ShaderPrograms.getPipeline` refuses a shader without it
-		unless `flip` is `None`. */
+	/** Gets the uniform `flip` reads, by name. `ShaderPrograms` locates its place in each shader (`Shader.findUniformPlace`), again
+		after a replacement, and the pipeline names that place (platform proposal 9); `ShaderPrograms.getPipeline` refuses a shader
+		without it unless `flip` is `None`. */
 	public final flipUniform:String;
 
 	/** Creates a state, each value provided or as `OPAQUE` has it.
@@ -144,7 +144,7 @@ class ShaderPipelineState {
 		});
 	}
 
-	// Its values as one string: states with the same values find the same pipeline.
+	// Its values as one string: states with the same values locate the same pipeline.
 	@:allow(helix.services.shaders)
 	final key:String;
 }

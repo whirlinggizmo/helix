@@ -7,9 +7,9 @@ import helix.platform.TiltStatus;
 
 /** Provides the device's tilt, from level and turned with the screen, for a game steered by tilting a phone or a tablet.
 
-	The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need
-	permission, asked at the next tap, so a game asks before the tap that starts play. Level is measured once the
-	device is held steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
+	The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as
+	`Keyboard` is. A page may require permission, requested at the next tap, so a game requests access before the tap that starts play.
+	Level is measured once the device remains steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
 
 	```haxe
 	var tilt = new Tilt(events, tiltAdapter);
@@ -19,7 +19,7 @@ import helix.platform.TiltStatus;
 	x += speed * tilt.getAxis(X) * time.delta;
 	``` */
 class Tilt implements IPollable implements IActionDevice {
-	/** How steady the device is held, and for how long, before that counts as level. */
+	/** How steady the device must remain, and for how long, before that counts as level. */
 	static inline final STEADY_DEGREES = 3.;
 
 	static inline final STEADY_SECONDS = .5;
@@ -27,7 +27,7 @@ class Tilt implements IPollable implements IActionDevice {
 	final events:IEvents;
 	final device:ITilt;
 	// The tilt read this poll and the one before, x then y; the reading measured as level, and the screen's quarter turn when it
-	// was measured; while level is being measured, the reading the device is held near, and since when (seconds, NaN before a
+	// was measured; while level is being measured, the reading the device remains near, and since when (seconds, NaN before a
 	// reading).
 	final tilt = [0., 0.];
 	final lastTilt = [0., 0.];
@@ -42,26 +42,26 @@ class Tilt implements IPollable implements IActionDevice {
 	/** Creates the tilt over the platform's events and tilt, off until `requestAccess`.
 
 		@param events  The platform's events, whose last `poll` this one reads.
-		@param tilt  The platform's tilt, whose readings those events carry. */
+		@param tilt  The platform's tilt, whose readings those events report. */
 	public function new(events:IEvents, tilt:ITilt) {
 		this.events = events;
 		device = tilt;
 	}
 
-	/** Asks for the device's motion sensor, as `ITilt.requestAccess` does.
+	/** Requests the device's motion sensor, as `ITilt.requestAccess` does.
 
-		A page may need permission, which is asked at the next tap. `status` follows each change: WaitingForTap while a tap is awaited,
-		Starting until the first reading, then On. A game shows "tap to allow tilt" while the tilt waits for a tap.
+		A page may require permission, which is requested at the next tap. `status` follows each change: WaitingForTap while a tap is
+		awaited, Starting until the first reading, then On. A game displays "tap to allow tilt" while the tilt waits for a tap.
 		@param done  Optional. Called once readings arrive.
-		@param failed  Optional. Receives why there will be none: permission was refused, the page isn't secure, or the browser reads no
-			orientation.
-		@return  False, calling neither, where the tilt can't be read at all, as natively. */
+		@param failed  Optional. Receives why readings won't arrive: permission was refused, the page isn't secure, or the browser doesn't
+			read an orientation.
+		@return  False, without calling either, where the tilt can't be read at all, as natively. */
 	public function requestAccess(?done:Void->Void, ?failed:String->Void):Bool {
 		return device.requestAccess(done, failed);
 	}
 
 	/** Stops the readings, and reads 0 from then. A permission granted stays granted, so a later `requestAccess` usually starts
-		without asking again. */
+		without requesting it again. */
 	public function releaseAccess():Void {
 		device.releaseAccess();
 		tilt[0] = tilt[1] = 0;
@@ -74,7 +74,7 @@ class Tilt implements IPollable implements IActionDevice {
 
 	/** Gets a value indicating whether level is being measured.
 
-		Level is measured once the device is held within 3 degrees for half a second: when the tilt starts, after the screen turns,
+		Level is measured once the device remains within 3 degrees for half a second: when the tilt starts, after the screen turns,
 		and after `calibrate`. The tilt reads 0 meanwhile. */
 	public var calibrating(default, null):Bool = false;
 
@@ -84,7 +84,7 @@ class Tilt implements IPollable implements IActionDevice {
 	function get_ready():Bool
 		return status == On && !calibrating;
 
-	/** Measures level again from how the device is held next, as a game's "Level" button does. */
+	/** Measures level again from how the device is positioned next, as a game's "Level" button does. */
 	public function calibrate():Void {
 		level = false;
 		steadySince = Math.NaN;

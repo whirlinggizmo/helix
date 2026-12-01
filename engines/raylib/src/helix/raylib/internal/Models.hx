@@ -11,13 +11,13 @@ import helix.services.models.ModelImage3D;
 import helix.raylib.modules.RMath;
 import helix.raylib.modules.RModels;
 
-/** Makes raylib's meshes and models: a mesh's GPU buffers, and a model from what the models service read of a glTF file, or from an
+/** Creates raylib's meshes and models: a mesh's GPU buffers, and a model from what the models service read of a glTF file, or from an
 	OBJ file's meshes and materials (`ObjModels`). */
 @:noCompletion
 class Models {
 	/** Each of raylib's vertex buffers, by its index: the size of an element and its default, for a mesh without the attribute. A default
 		is raylib 6.2's (normals 0, 0, 1; colors white; tangents 1, 0, 0, 1; second texture coordinates, bone ids and bone weights 0). Index
-		6 is raylib's indices, kept apart. Each number is a 32-bit float on the GPU but a color's, a byte as raylib's (`bytesOf`). */
+		6 is raylib's indices, stored apart. Each number is a 32-bit float on the GPU but a color's, a byte as raylib's (`bytesOf`). */
 	static final SIZES = [3, 2, 3, 4, 4, 2, 0, 4, 4];
 
 	static final DEFAULTS:Array<Array<Float>> = [
@@ -32,8 +32,9 @@ class Models {
 		[0, 0, 0, 0]
 	];
 
-	/** Sends a mesh's vertices to the GPU: its positions, texture coordinates, normals and colors, those it lacks as raylib's defaults, and
-		its indices. Its tangents, second texture coordinates, bone ids and bone weights go when a shader first reads them (`buffer`).
+	/** Sends a mesh's vertices to the GPU: its positions, texture coordinates, normals and colors, those it lacks as raylib's defaults,
+		and its indices. Its tangents, second texture coordinates, bone ids and bone weights are sent when a shader first reads them
+		(`buffer`).
 
 		@param mesh  The mesh. */
 	public static function upload(mesh:Mesh):Void {
@@ -56,7 +57,7 @@ class Models {
 		}
 	}
 
-	/** Returns one of an uploaded mesh's vertex buffers, making it first when it isn't yet.
+	/** Returns one of an uploaded mesh's vertex buffers, creating it first when it hasn't been created yet.
 
 		@param mesh  The mesh, uploaded.
 		@param index  raylib's buffer index, 0 to 5, 7 or 8.
@@ -72,8 +73,8 @@ class Models {
 	static function bufferBytes(mesh:Mesh, index:Int):Int
 		return mesh.vertexCount * SIZES[index] * (index == 3 ? 1 : 4);
 
-	// A buffer's bytes as the GPU reads them: the bytes UpdateMeshBuffer last left, or the mesh's numbers as 32-bit floats (colors a byte
-	// each, as raylib's, read as UByte4Norm), those it lacks its default; the indices (6) as 32-bit integers.
+	// A buffer's bytes as the GPU reads them: the bytes UpdateMeshBuffer last stored, or the mesh's numbers as 32-bit floats (colors a
+	// byte each, as raylib's, read as UByte4Norm), those it lacks its default; the indices (6) as 32-bit integers.
 	static function bytesOf(mesh:Mesh, index:Int):Bytes {
 		var kept = mesh.gpu.contents[index];
 		if (kept != null)
@@ -108,15 +109,15 @@ class Models {
 		return bytes;
 	}
 
-	/** Changes part of an uploaded mesh's buffer, as raylib's `UpdateMeshBuffer`: its bytes are counted as raylib lays them out (colors a
-		byte each, indices two), and those of a buffer not made yet, or of a mesh not uploaded, change nothing. The buffer is made again
-		with the change, so the draws asked for before it keep the old one, freed when the frame is drawn.
+	/** Changes part of an uploaded mesh's buffer, as raylib's `UpdateMeshBuffer`: its bytes are counted as raylib lays them out (colors
+		a byte each, indices two), and those of a buffer not created yet, or of a mesh not uploaded, don't change anything. The buffer is
+		created again with the change, so the draws requested before it retain the old one, freed when the frame is drawn.
 
 		@param mesh  The mesh.
 		@param index  raylib's buffer index: 0 positions, 1 texture coordinates, 2 normals, 3 colors, 4 tangents, 5 second texture
 			coordinates, 6 indices.
 		@param values  The numbers written, as raylib's elements (colors 0 to 255).
-		@param offset  Where they go, in raylib's bytes. */
+		@param offset  Where they're written, in raylib's bytes. */
 	public static function update(mesh:Mesh, index:Int, values:Array<Float>, offset:Int):Void {
 		var buffers = mesh.gpu.buffers;
 		if (buffers == null || index < 0 || index > 6)
@@ -146,7 +147,7 @@ class Models {
 		var made = g.createStaticBuffer(bytes, bytes.length, index == 6);
 		if (index == 6) {
 			mesh.gpu.indexBuffer = made;
-			// The edges are the old indices'; made again from the mesh's when next drawn in wire mode.
+			// The edges are the old indices'; generated again from the mesh's when next drawn in wire mode.
 			retire(mesh.gpu, mesh.gpu.edgeBuffer);
 			mesh.gpu.edgeBuffer = 0;
 		} else
@@ -154,13 +155,13 @@ class Models {
 		retire(mesh.gpu, old);
 	}
 
-	// Frees a buffer a holder no longer draws with once the frame is drawn.
+	// Frees a buffer a holder doesn't draw with any longer once the frame is drawn.
 	static function retire(gpu:MeshGpu, buffer:Int):Void {
 		if (buffer != 0)
 			Runtime.frame.retire(buffer);
 	}
 
-	/** Returns an uploaded mesh's edges, as an index buffer of two indices an edge, three a triangle, made when first asked for.
+	/** Returns an uploaded mesh's edges, as an index buffer of two indices an edge, three a triangle, generated when first requested.
 
 		@param mesh  The mesh, uploaded.
 		@return  The buffer. */
@@ -181,9 +182,9 @@ class Models {
 		return mesh.gpu.edgeBuffer;
 	}
 
-	/** Counts one more holder of a mesh: a model it is put in.
+	/** Counts one more holder of a mesh: a model it is placed in.
 
-		@param mesh  The mesh, or null for nothing. */
+		@param mesh  The mesh, or null, which is ignored. */
 	public static function retainMesh(mesh:Null<Mesh>):Void
 		if (mesh != null && mesh.refs > 0)
 			mesh.refs++;
@@ -191,7 +192,7 @@ class Models {
 	/** Releases one of a mesh's holders (the application's, or a model's), freeing its GPU buffers when it was the last: those it shares
 		with its file's other loads when it was the last mesh using them. A mesh already at 0 stays there.
 
-		@param mesh  The mesh, or null for nothing. */
+		@param mesh  The mesh, or null, which is ignored. */
 	public static function releaseMesh(mesh:Null<Mesh>):Void {
 		if (mesh == null || mesh.refs <= 0 || --mesh.refs > 0)
 			return;
@@ -199,13 +200,13 @@ class Models {
 		mesh.gpu = new MeshGpu();
 	}
 
-	// Every holder of GPU buffers sent, until freed: what a restore forgets; and whether graphicsRestored is in Runtime.restoring, put
-	// there as the first mesh is sent.
+	// Every holder of GPU buffers sent, until freed: what a restore forgets; and whether graphicsRestored is in Runtime.restoring,
+	// placed there as the first mesh is sent.
 	static final uploaded:Array<MeshGpu> = [];
 	static var restoring = false;
 
 	/** Forgets every mesh's GPU buffers after the GPU's context was lost and restored (`Event.GraphicsRestored`): static buffers are
-		gone with it, so each mesh is sent again when next drawn (`upload`), from its vertices and the bytes `UpdateMeshBuffer` left
+		lost with it, so each mesh is sent again when next drawn (`upload`), from its vertices and the bytes `UpdateMeshBuffer` stored
 		(`MeshGpu.contents`). */
 	public static function graphicsRestored():Void {
 		for (gpu in uploaded) {
@@ -216,7 +217,7 @@ class Models {
 		uploaded.resize(0);
 	}
 
-	// Lets go of a mesh's hold on a holder of GPU buffers, freeing them when it was the last (`Frame.freeAfterDraws`).
+	// Releases a mesh's hold on a holder of GPU buffers, freeing them when it was the last (`Frame.freeAfterDraws`).
 	static function freeGpu(gpu:MeshGpu):Void {
 		if (--gpu.holders > 0)
 			return;
@@ -239,17 +240,18 @@ class Models {
 			gpu.contents[i] = null;
 	}
 
-	/** Counts one more holder of a material: a model it is put in.
+	/** Counts one more holder of a material: a model it is placed in.
 
-		@param material  The material, or null for nothing. */
+		@param material  The material, or null, which is ignored. */
 	public static function retainMaterial(material:Null<Material>):Void
 		if (material != null && material.refs > 0)
 			material.refs++;
 
-	/** Releases one of a material's holders (the application's, or a model's): when it was the last, its maps let go of their textures and
-		it of its shader, as raylib's `UnloadMaterial` frees them, each freed when nothing else holds it. A material already at 0 stays there.
+	/** Releases one of a material's holders (the application's, or a model's): when it was the last, its maps release their textures and
+		it its shader, as raylib's `UnloadMaterial` frees them, each freed when it doesn't have another holder. A material already at 0
+		stays there.
 
-		@param material  The material, or null for nothing. */
+		@param material  The material, or null, which is ignored. */
 	public static function releaseMaterial(material:Null<Material>):Void {
 		if (material == null || material.refs <= 0 || --material.refs > 0)
 			return;
@@ -260,8 +262,8 @@ class Models {
 				releaseTexture(map.texture);
 	}
 
-	/** Lets go of a map's hold on its texture, unless `UnloadTexture` let go of it already (`Texture2D.spent`): its id set to 0 when the
-		texture is gone. The default texture and none are left.
+	/** Releases a map's hold on its texture, unless `UnloadTexture` released it already (`Texture2D.spent`): its id set to 0 when the
+		texture is freed. The default texture and a missing one (id 0) remain unchanged.
 
 		@param texture  The map's texture. */
 	public static function releaseTexture(texture:Texture2D):Void {
@@ -271,9 +273,9 @@ class Models {
 			texture.id = 0;
 	}
 
-	/** Lets go of the application's hold on a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it lets
-		go of one of the application's holds when there is one, else of the map's, and leaves the id while the texture lives, as the map still
-		draws it.
+	/** Releases the application's hold on a texture (`UnloadTexture`), its id set to 0. For a map's copy (`Texture2D.mapped`), it
+		releases one of the application's holds when there is one, else the map's, and the id remains unchanged while the texture lives,
+		as the map still draws it.
 
 		@param texture  The texture. */
 	public static function unloadTexture(texture:Texture2D):Void {
@@ -304,7 +306,7 @@ class Models {
 		if (shader.program != null && shader.program != Runtime.frame.defaultProgram && shader.program.refs > 0)
 			shader.program.refs++;
 
-	/** Lets go of a material's hold on its shader, unless `UnloadShader` let go of it already (`Shader.spent`), freeing the program
+	/** Releases a material's hold on its shader, unless `UnloadShader` released it already (`Shader.spent`), freeing the program
 		when it was the last holder. The default shader is never freed.
 
 		@param shader  The material's shader. */
@@ -312,7 +314,7 @@ class Models {
 		if (!shader.spent)
 			dropShader(shader, false);
 
-	/** Lets go of the application's hold on a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the application's
+	/** Releases the application's hold on a shader (`UnloadShader`): for a material's copy (`Shader.mapped`), one of the application's
 		holds when there is one, else the material's. Its id and program are cleared when it is the application's own record or the program is
 		freed. The default shader stays.
 
@@ -333,7 +335,7 @@ class Models {
 		}
 	}
 
-	// One hold on a shader's program let go of, the application's own when held, the program freed and the record cleared at 0.
+	// One hold on a shader's program released, the application's own when retained, the program freed and the record cleared at 0.
 	static function dropShader(shader:Shader, held:Bool):Void {
 		var p = shader.program;
 		if (p == null || p == Runtime.frame.defaultProgram || p.refs <= 0)
@@ -360,12 +362,12 @@ class Models {
 		return new Material(shader, maps);
 	}
 
-	// A file's model as read, its meshes made once (`template`), each with a holder of GPU buffers its loads share (holders 0 until a
-	// load's mesh uses it); none of it counted.
+	// A file's model as read, its meshes created once (`template`), each with a holder of GPU buffers its loads share (holders 0 until a
+	// load's mesh uses it); it isn't counted at all.
 	static function templateOf(read:Model3D, attached:Null<Array<Int>>):Model {
 		var meshes = [], meshMaterial = [];
 		for (i => found in read.meshes) {
-			// raylib puts every mesh's node's transform into its vertices, a skinned mesh's too.
+			// raylib applies every mesh's node's transform to its vertices, a skinned mesh's too.
 			var m = read.meshSkinIndices[i] >= 0 ? found.transform(read.meshTransforms[i]) : found;
 			var mesh = new Mesh();
 			mesh.vertexCount = m.vertexCount;
@@ -389,7 +391,7 @@ class Models {
 		return model;
 	}
 
-	/** Lets go of the counts meshes and materials were made with, once a model holds them.
+	/** Releases the counts meshes and materials were created with, once a model retains them.
 
 		@param meshes  The meshes.
 		@param materials  The materials. */
@@ -401,7 +403,7 @@ class Models {
 	}
 
 	// A load's materials: material 0 raylib's default, then the file's, as raylib numbers them and as raylib 6.2 reads them (`material`).
-	// The first load's materials own the model's decoded images; what no material names is freed then.
+	// The first load's materials own the model's decoded images; what isn't named by any material is freed then.
 	static function materialsOf(read:Model3D, shader:Shader):Array<Material> {
 		var materials = [defaultMaterial(shader)].concat([for (m in read.materials) material(read, m, shader)]);
 		read.dispose();
@@ -410,12 +412,13 @@ class Models {
 
 	// raylib 6.2's LoadGLTF's materials part: the default material, and only when the material has a pbrMetallicRoughness block, the
 	// base color image and factor; the metallic-roughness image split into two grayscale textures, roughness from its green, metalness
-	// from its blue (raylib 5.5 put the image whole in the roughness map); the roughness and metalness factors as those maps' values,
+	// from its blue (raylib 5.5 placed the image whole in the roughness map); the roughness and metalness factors as those maps' values,
 	// which raylib sets only when the material has that image and helix-raylib always (DECISIONS 71); the normal, occlusion and emissive
-	// images; the emissive factor, alpha 255, only when it has an emissive image. A factor's byte is raylib's (unsigned char)(f*255), in floats. An image that couldn't be decoded leaves its
-	// map as it was. Each texture is kept by its image's file, or the model's path and the image's index (and the split's name), so the
-	// loads of a file share it while any holds it; the first load claims the image decoded for the GPU from the model, and a texture
-	// made after it is gone decodes the image's file again (Textures.fromEncoded).
+	// images; the emissive factor, alpha 255, only when it has an emissive image. A factor's byte is raylib's (unsigned char)(f*255), in
+	// floats. The map of an image that couldn't be decoded remains unchanged. Each texture is stored by its image's file, or the model's
+	// path and the image's index (and the split's name), so the loads of a file share it while any retains it; the first load claims the
+	// image decoded for the GPU from the model, and a texture created after it is disposed decodes the image's file again
+	// (Textures.fromEncoded).
 	static function material(read:Model3D, m:GltfMaterial, shader:Shader):Material {
 		var material = defaultMaterial(shader), maps = material.maps;
 		// The Materials extra's values: unlit, the mask's cutoff, the emissive factor (linear, as the PBR shader reads it).
@@ -427,7 +430,7 @@ class Models {
 		if (!m.hasPbrMetallicRoughness)
 			return material;
 		// The images decoded for the GPU this material claimed from the model and still owns, by index: the metallic-roughness image is
-		// read for its split first, then passed whole to a map naming it too, and what no map claimed is disposed at the end.
+		// read for its split first, then passed whole to a map naming it too, and what isn't claimed by any map is disposed at the end.
 		var owned = new Map<Int, IDecodedImage>();
 		function picture(index:Int):Null<IDecodedImage> {
 			if (owned.exists(index))
@@ -440,8 +443,8 @@ class Models {
 		if (m.metallicRoughnessImageIndex >= 0) {
 			var image = read.images[m.metallicRoughnessImageIndex];
 			if (image != null) {
-				// GetImageColor's green (roughness) or blue (metalness): the decoded image is RGBA. A texture made with no picture in hand
-				// decodes the file again.
+				// GetImageColor's green (roughness) or blue (metalness): the decoded image is RGBA. A texture created without a picture
+				// in hand decodes the file again.
 				function split(picture:IDecodedImage, channel:Int):Image {
 					var w = picture.width,
 						h = picture.height,
@@ -489,16 +492,16 @@ class Models {
 		return material;
 	}
 
-	/** Puts on a map the texture of one of a model's images, kept by a key (`Textures.fromEncoded`): the map holds it, the making's hold
-		let go.
+	/** Places on a map the texture of one of a model's images, stored by a key (`Textures.fromEncoded`): the map retains it, the
+		creation's hold released.
 
 		@param map  The map.
 		@param key  The texture's key: the image's file, or the model's path and the image's index.
 		@param image  The model's image: its file's bytes and size.
 		@param format  Its pixel format, as raylib numbers them.
-		@param picture  The image decoded for the GPU, or null when a load holds the texture already or to decode the file now. Without
+		@param picture  The image decoded for the GPU, or null when a load retains the texture already or to decode the file now. Without
 			`derive` the texture owns it; with `derive` it stays the caller's.
-		@param derive  Optional. Makes the texture's pixels of the decoded image, as `Textures.fromEncoded` accepts it. */
+		@param derive  Optional. Produces the texture's pixels from the decoded image, as `Textures.fromEncoded` accepts it. */
 	public static function give(map:MaterialMap, key:String, image:ModelImage3D, format:Int, picture:Null<IDecodedImage>, ?derive:IDecodedImage->Image):Void {
 		var id = Textures.fromEncoded(key, image.encoded, picture, derive);
 		map.texture = new Texture2D(id, image.width, image.height, 1, format);
@@ -509,7 +512,7 @@ class Models {
 	static function byteColor(factor:Array<Float>, alpha:Int):Color
 		return new Color(byte(factor[0]), byte(factor[1]), byte(factor[2]), alpha);
 
-	/** Returns raylib's (unsigned char)(f*255): f a float, the product a float, cut toward zero, kept to a byte.
+	/** Returns raylib's (unsigned char)(f*255): f a float, the product a float, cut toward zero, reduced to a byte.
 
 		@param f  The value, usually 0 to 1.
 		@return  The byte. */
@@ -517,7 +520,7 @@ class Models {
 		return Std.int(Pixels.f32(Pixels.f32(f) * 255)) & 255;
 
 	// raylib 6.2's LoadGLTF's skin part: the first skin's joints as the bones, each parent the nearest joint above it; the bind
-	// pose each inverse bind matrix inverted, or the joint's world transform at rest when the file has none (the models service
+	// pose each inverse bind matrix inverted, or the joint's world transform at rest when the file doesn't have any (the models service
 	// returns identities then, so a skin whose matrices are all exactly identity is treated as one without); each mesh's joints and
 	// weights as its bone ids and weights (a joint above 255 cut to a byte, with raylib's warning), a mesh without joints on a
 	// bone's child all that bone's.
@@ -580,8 +583,8 @@ class Models {
 		animated(model);
 	}
 
-	/** Fills in the bone matrices at rest of a model whose bones the application set, such as a model of a mesh, as a loaded model has
-		them, so the animation calls pose it. Nothing for a model that has them or has no bones.
+	/** Populates the bone matrices at rest of a model whose bones the application set, such as a model of a mesh, as a loaded model has
+		them, so the animation calls pose it. Ignored for a model that has them or doesn't have bones.
 
 		@param model  The model. */
 	public static function posable(model:Model):Void {
@@ -635,17 +638,17 @@ class Models {
 		}
 	}
 
-	// What writeBones fills, read as the draw is recorded.
+	// What writeBones populates, read as the draw is recorded.
 	static final bones:Array<Float> = [];
 
-	/** Keeps a model the models service read, so its loads share it, unless it is kept already: the file's meshes, made once with their
-		bones, and what the file holds, its materials made of it for each load. It holds no count on anything; it stays while any load of
-		the file lives (`release`).
+	/** Stores a model the models service read, so its loads share it, unless it is stored already: the file's meshes, created once with
+		their bones, and what the file contains, its materials created from it for each load. It doesn't retain a count on anything; it
+		stays while any load of the file lives (`release`).
 
 		@param path  The file's key (`Runtime.keyOf`).
 		@param read  The model.
 		@param shader  The default shader.
-		@param attached  Optional. Each mesh's bone when its node is a child of one and it has no joints of its own, or -1. */
+		@param attached  Optional. Each mesh's bone when its node is a child of one and it doesn't have joints of its own, or -1. */
 	public static function keep(path:String, read:Model3D, shader:Shader, ?attached:Array<Int>):Void {
 		if (!loaded.exists(path))
 			loaded.set(path, {
@@ -655,13 +658,13 @@ class Models {
 			});
 	}
 
-	/** Keeps a file's model made elsewhere (an OBJ file's, `ObjModels`), so its loads share it, unless it is kept already: its meshes,
-		made once, each with a holder of GPU buffers its loads share (holders 0), and what makes each load's materials. It holds no count
-		on anything, and stays while any load of the file lives (`release`).
+	/** Stores a file's model created elsewhere (an OBJ file's, `ObjModels`), so its loads share it, unless it is stored already: its
+		meshes, created once, each with a holder of GPU buffers its loads share (holders 0), and what creates each load's materials. It
+		doesn't retain a count on anything, and stays while any load of the file lives (`release`).
 
 		@param path  The file.
-		@param template  The model: its meshes and meshMaterial, its materials none.
-		@param materials  Returns a load's materials, each held once, as made. */
+		@param template  The model: its meshes and meshMaterial, without its materials.
+		@param materials  Returns a load's materials, each retained once, as created. */
 	public static function keepMade(path:String, template:Model, materials:Void->Array<Material>):Void {
 		if (!loaded.exists(path))
 			loaded.set(path, {
@@ -671,7 +674,7 @@ class Models {
 			});
 	}
 
-	/** Returns whether a file's model is kept, so a load of it needs no read.
+	/** Returns whether a file's model is stored, so a load of it doesn't require a read.
 
 		@param path  The file.
 		@return  True when it is. */
@@ -684,12 +687,12 @@ class Models {
 		loads:Int
 	}>();
 
-	/** Returns a model loaded from a file kept (`keep`): its meshes copies of the file's, sharing their GPU buffers, and materials of its
-		own, sharing the file's textures, so one load's changes don't reach another's. Each load holds its own counts on what it shares, so
-		what one lets go of stays for the others, and what none holds is freed.
+	/** Returns a model loaded from a file stored (`keep`): its meshes copies of the file's, sharing their GPU buffers, and materials of
+		its own, sharing the file's textures, so one load's changes don't reach another's. Each load retains its own counts on what it
+		shares, so what one releases stays for the others, and what isn't retained by any is freed.
 
 		@param path  The file.
-		@return  The model, or null when none is kept. */
+		@return  The model, or null when one isn't stored. */
 	public static function load(path:String):Null<Model> {
 		var entry = loaded.get(path);
 		if (entry == null)
@@ -710,8 +713,8 @@ class Models {
 		return model;
 	}
 
-	/** Lets go of one load of a file's model, its meshes and materials already released (`UnloadModel`): with the last, the file leaves
-		the cache, so a later load reads it again.
+	/** Releases one load of a file's model, its meshes and materials already released (`UnloadModel`): with the last, the file is
+		removed from the cache, so a later load reads it again.
 
 		@param path  The file. */
 	public static function release(path:String):Void {

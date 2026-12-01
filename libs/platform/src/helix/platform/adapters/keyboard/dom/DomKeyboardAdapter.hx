@@ -7,9 +7,9 @@ import js.Browser;
 
 /** Provides `IKeyboard` in a browser page: keys and typed text from the window.
 
-	A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page gets no keyup for a key let go
-	while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the application gets
-	the rest. */
+	A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page doesn't receive a keyup for
+	a key released while it hasn't the keyboard. The page retains its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the
+	application receives the rest. */
 class DomKeyboardAdapter implements IKeyboard {
 	final stream:EventStream;
 	final listeners = new DomListeners();
@@ -56,8 +56,8 @@ class DomKeyboardAdapter implements IKeyboard {
 		stream.focusLosses.push(release);
 	}
 
-	/** Gets or sets whether typed text arrives. A computer's keys type while it is on; a phone shows no keyboard, which needs a focused
-		input element. */
+	/** Gets or sets whether typed text arrives. A computer's keys type while it is on; a phone doesn't display a keyboard, which
+		requires a focused input element. */
 	public var textInput(get, set):Bool;
 
 	var typing = false;

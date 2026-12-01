@@ -1,7 +1,7 @@
 package helix.jolt;
 
-/** Represents a list of body ids, filled by `PhysicsSystem.GetActiveBodies` and read by the bulk reads of `BodyInterface`. Reused from
-	one step to the next, it allocates only when it grows. */
+/** Represents a list of body ids, populated by `PhysicsSystem.GetActiveBodies` and read by the bulk reads of `BodyInterface`. Reused
+	from one step to the next, it allocates only when it grows. */
 class BodyIDVector {
 	/** Creates an empty list. */
 	public function new() {
@@ -35,7 +35,7 @@ class BodyIDVector {
 		count++;
 	}
 
-	/** Removes every id, keeping the memory. */
+	/** Removes every id, retaining the memory. */
 	public function clear():Void {
 		count = 0;
 	}

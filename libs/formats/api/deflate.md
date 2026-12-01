@@ -8,7 +8,7 @@
 
 Provides DEFLATE compression (RFC 1951) as raylib 5.5's `CompressData` compresses, byte for byte.
 
-It is sdefl 1.0 (`sdefl.h`, raylib 5.5's copy), ported: a hash chain matcher, its lazy match from level 5, and a dynamic Huffman block for each 256 KiB of input, stored as raw blocks when that is smaller. The stream is raw DEFLATE, with no zlib header or checksum; `haxe.zip.InflateImpl` reads it back with its header off. Empty input compresses to no bytes, as sdefl's does.
+It is sdefl 1.0 (`sdefl.h`, raylib 5.5's copy), ported: a hash chain matcher, its lazy match from level 5, and a dynamic Huffman block for each 256 KiB of input, stored as raw blocks when that is smaller. The stream is raw DEFLATE, without a zlib header or checksum; `haxe.zip.InflateImpl` reads it back with its header off. Empty input compresses to zero bytes, as sdefl's does.
 
 ```haxe
 var compressed = Deflate.compress(bytes, 8);

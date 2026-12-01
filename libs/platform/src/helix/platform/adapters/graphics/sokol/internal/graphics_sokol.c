@@ -7,7 +7,7 @@
 #define SOKOL_GFX_IMPL
 #define SOKOL_GLCORE
 #include "sokol/sokol_gfx.h"
-/* sokol_log, private to this file: each sokol piece keeps its own copy, as a build may link any of them without the others. */
+/* sokol_log, private to this file: each sokol piece retains its own copy, as a build may link any of them without the others. */
 #define SOKOL_LOG_IMPL
 #define SOKOL_LOG_API_DECL static
 #include "sokol/sokol_log.h"
@@ -26,11 +26,11 @@ static uint32_t id_of(int kind,uint32_t handle){
  const uint32_t slot=handle&0xffff;
  return handle&&slot<SLOTS&&(ids[kind][slot]&HELIX_HANDLE_MASK)==handle?ids[kind][slot]:0;
 }
-/* The bytes each buffer and texture holds on the GPU, by kind (BUFFER_IDS, TEXTURE_IDS) and slot: set as it's made, its spares added as
-   they're made, 0 once disposed. */
+/* The bytes each buffer and texture stores on the GPU, by kind (BUFFER_IDS, TEXTURE_IDS) and slot: set as it's created, its spares added
+   as they're created, 0 once disposed. */
 static double held[2][SLOTS];
 double helix_gpu_bytes(int kind){double total=0;if(kind==BUFFER_IDS||kind==TEXTURE_IDS)for(int i=0;i<SLOTS;i++)total+=held[kind][i];return total;}
-/* A handle made for id, holding bytes on the GPU. */
+/* A handle created for id, storing bytes on the GPU. */
 static uint32_t held_handle(int kind,uint32_t id,double bytes){const uint32_t handle=handle_of(kind,id);if(handle)held[kind][id&0xffff]=bytes;return handle;}
 
 #if defined(_WIN32)
@@ -46,7 +46,7 @@ static uint32_t held_handle(int kind,uint32_t id,double bytes){const uint32_t ha
 #define GL_PACK_ALIGNMENT 0x0D05
 #endif
 __declspec(dllimport) void __stdcall glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels);
-/* The uniform setters and the generic attribute sokol never calls, loaded the first time a program is made. */
+/* The uniform setters and the generic attribute sokol never calls, loaded the first time a program is created. */
 __declspec(dllimport) PROC __stdcall wglGetProcAddress(LPCSTR name);
 typedef void (APIENTRY *helix_uniform_uiv)(GLint location,GLsizei count,const GLuint *value);
 typedef void (APIENTRY *helix_uniform_matrix)(GLint location,GLsizei count,GLboolean transpose,const GLfloat *value);
@@ -80,10 +80,10 @@ static void load_gl(void){}
 #endif
 
 /* Programs (helix_shader), by shader slot: their uniform blocks' sizes by index in a draw's uniforms (a vertex block's slot, a fragment
-   block's 4 + its slot, a block both stages read at both, 0 for none), the texture slots they sample (a bit each), and the GL uniform
-   setters their blocks' members are applied by. GL 410 holds a block as a uniform of its struct type; sokol's own uniform blocks compute
-   their offsets from a flat member list (no struct's padding, no mat2, mat3, uint or bool, 16 members at most), so each member is set
-   here, by its type, from its std140 place in the block. */
+   block's 4 + its slot, a block both stages read at both, 0 when there isn't one), the texture slots they sample (a bit each), and the
+   GL uniform setters their blocks' members are applied by. GL 410 represents a block as a uniform of its struct type; sokol's own
+   uniform blocks compute their offsets from a flat member list (without a struct's padding, or a mat2, mat3, uint or bool, 16 members at
+   most), so each member is set here, by its type, from its std140 place in the block. */
 #define MAX_BLOCKS 8
 #define MAX_TEXTURES 12
 /* A setter: count elements of a member (base 'f', 'i' or 'u'; comps a column's components; cols a matrix's columns, else 1), the first at
@@ -91,38 +91,39 @@ static void load_gl(void){}
    (helix_fragCoordY), which the adapter sets itself. */
 typedef struct{int block,offset,stride,count,loc;char base,comps,cols,rows;}setter;
 static struct{int texture_mask,unfiltered_mask,block_size[MAX_BLOCKS];char kind[MAX_TEXTURES];setter *setters;int setter_count;}programs[SLOTS];
-/* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, made when first
-   needed. */
+/* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, created when
+   first required. */
 static uint32_t placeholders[3];
 static sg_sampler sampler_of(int sampling);
 /* One sampler for each Sampling value used (helix.platform.Sampling: bit 0 linear, bits 1-2 wrap u, bits 3-4 wrap v, bits 5-6 the mipmap
-   filter, bits 7-9 the anisotropy's power of two), made when first used. */
+   filter, bits 7-9 the anisotropy's power of two), created when first used. */
 #define SAMPLINGS 1024
 static sg_sampler samplers[SAMPLINGS];
 /* Pipelines (helix_pipeline), by pipeline slot: what a draw through one checks and binds (its program, its buffers' strides and whether each
    is an instance's and read at all, indexed or not, the elements a primitive takes (1 points, 2 lines, 3 triangles), depth alone, block 0's clip flip). Per buffer slot: whether it is an
    index buffer. */
 static struct{uint32_t id,shader;int buffer_count,stride[HELIX_MAX_VERTEX_BUFFERS],instanced[HELIX_MAX_VERTEX_BUFFERS],read[HELIX_MAX_VERTEX_BUFFERS],indexed,group,depth_only,flip,flip_slot,flip_offset,fed;float constants[HELIX_MAX_VERTEX_ATTRIBUTES][4];}pipeline_info[SLOTS];
-/* A sokol pipeline is made for one kind of pass (its color format, depth format and samples), and a flipped pass draws triangles with their
-   front faces the other way round: a pipeline's variants, by pipeline slot, each made from its description the first time a draw needs it.
-   A variant is the pass's kind: bit 0 half floats, bit 1 no depth, bits 2-3 the samples' power of two exclusive-or the screen's (0: the
-   screen's samples), bit 4 flipped; variant 0 (the screen's) is the pipeline itself. */
+/* A sokol pipeline is created for one kind of pass (its color format, depth format and samples), and a flipped pass draws triangles with
+   their front faces the other way round: a pipeline's variants, by pipeline slot, each created from its description the first time a
+   draw requires it. A variant is the pass's kind: bit 0 half floats, bit 1 without depth, bits 2-3 the samples' power of two
+   exclusive-or the screen's (0: the screen's samples), bit 4 flipped; variant 0 (the screen's) is the pipeline itself. */
 #define VARIANTS 32
 static sg_pipeline_desc pipeline_descs[SLOTS];static sg_pipeline variants[SLOTS][VARIANTS];
 static int index_buffers[SLOTS];
 /* active: 1 in the screen's pass, 2 in a target's; flipped: the pass is drawn flipped (GL, whose framebuffers' origin is the bottom left, into a
    target), so a target is stored top row first, as every texture is; pass_variant: the pipelines' variant the pass draws with. */
 static int active,flipped,pass_variant,used[SLOTS],frame_width,frame_height;
-/* The texture the open target or shadow pass draws into (its view), and the target's depth texture (its view), 0 for none: a draw may
-   sample neither. */
+/* The texture the open target or shadow pass draws into (its view), and the target's depth texture (its view), 0 when there isn't one: a
+   draw may not sample either. */
 static uint32_t pass_texture,pass_depth;
 /* The screen's size this frame, and whether helix_end has ended it (so it can be read back). */
 static int screen_width,screen_height,frame_ended;
 /* A stream buffer written again after a draw bound it this frame takes another sokol buffer of the same size, as sokol allows writes only
    before a bind: renamed[slot] is how many of its extras are in use this frame, bound[slot] whether the current one was bound since its write.
-   Its extras, extra_count[slot] of them, grow as a frame needs more, so a buffer is written any number of times a frame. */
+   Its extras, extra_count[slot] of them, grow as a frame requires more, so a buffer is written any number of times a frame. */
 static sg_buffer *extras[SLOTS];static int extra_count[SLOTS],renamed[SLOTS],bound[SLOTS];
-/* Grows an array of count items of size bytes each to hold one past used, doubling from 8, the new items zeroed: 0 when memory runs out. */
+/* Grows an array of count items of size bytes each to contain one past used, doubling from 8, the new items zeroed: 0 when memory runs
+   out. */
 static int grow_spares(void **items,int *count,int used,size_t size){
  if(used<*count)return 1;
  const int n=*count?*count*2:8;
@@ -133,26 +134,26 @@ static int grow_spares(void **items,int *count,int used,size_t size){
 }
 /* Whether a stream buffer was appended to this frame (helix_append), so it isn't updated too. */
 static char appended[SLOTS];
-/* Render targets, by texture view slot: their color and depth attachment views (no depth view without depth), depth image and size, the
-   view their depth is sampled through (RenderTargetDepth.Texture's, else none), the pipelines' variant drawing into them (unflipped), and
-   whether a pass has cleared them yet. */
+/* Render targets, by texture view slot: their color and depth attachment views (a target without depth doesn't have a depth view), depth
+   image and size, the view their depth is sampled through (RenderTargetDepth.Texture's, where the target has one), the pipelines' variant
+   drawing into them (unflipped), and whether a pass has cleared them yet. */
 static struct{sg_view color,depth,resolve,sampled;sg_image depth_image,samples_image;int width,height,variant,cleared,bottom;}targets[SLOTS];
-/* Per texture view slot: whether it is a render target's sampled depth, which goes with its target and is read nearest. */
+/* Per texture view slot: whether it is a render target's sampled depth, which belongs to its target and is read nearest. */
 static char depth_views[SLOTS];
 /* Shadow maps, by texture view slot: the depth array, an attachment view a layer, and their size; and the sampler they're read through
-   (comparing, linear, clamped), made with the first. */
+   (comparing, linear, clamped), created with the first. */
 #define MAX_SHADOW_LAYERS 24
 static struct{sg_image image;sg_view layers[MAX_SHADOW_LAYERS];int size,count;}shadow_maps[SLOTS];static sg_sampler comparison;
-/* Data textures, by texture view slot: RGBA32F, rewritten whole by helix_update_texture. sokol's write-transient images hold what's written for
-   the frame alone, and take writes only until they're bound, so the adapter keeps the contents (copy) and writes them at the first bind of a
-   frame without a write of its own; and a write after a bind goes to a spare of the same size (made the first time it's needed): renamed is
-   how many are in use this frame, and the texture's draws read the latest. */
+/* Data textures, by texture view slot: RGBA32F, rewritten whole by helix_update_texture. sokol's write-transient images retain what's written
+   for the frame alone, and take writes only until they're bound, so the adapter retains the contents (copy) and writes them at the first
+   bind of a frame without a write of its own; and a spare of the same size (created the first time it's required) receives a write after a
+   bind: renamed is how many are in use this frame, and the texture's draws read the latest. */
 static struct{sg_image image;int width,height,written,bound,renamed;float *copy;sg_image *extra_images;sg_view *extra_views;int extra_count;}data_textures[SLOTS];
 /* Per buffer slot: whether it is a stream buffer (createBuffer's), rewritten each frame. */
 static int stream_buffers[SLOTS];
-/* The samples a pixel the window's framebuffer got (GL's count: what the window asked for, or fewer), read at setup. */
+/* The samples a pixel the window's framebuffer obtained (GL's count: what the window requested, or fewer), read at setup. */
 static int window_samples=1,max_samples=1;
-/* The window as sokol_gfx sees it (surface.h): framebuffer 0 of its GL context, RGBA8 with depth. */
+/* The window as sokol_gfx receives it (surface.h): framebuffer 0 of its GL context, RGBA8 with depth. */
 static sg_environment environment(void){
  return (sg_environment){.defaults={.color_format=SG_PIXELFORMAT_RGBA8,.depth_format=SG_PIXELFORMAT_DEPTH,.sample_count=helix_surface_samples()}};
 }
@@ -162,7 +163,8 @@ static sg_swapchain swapchain(void){
 }
 int helix_msaa_samples(void){return window_samples;}
 int helix_max_msaa_samples(void){return max_samples;}
-/* glGetString and its names: on Windows sokol loads GL itself and declares only what it calls, so the function comes from opengl32.dll. */
+/* glGetString and its names: on Windows sokol loads GL itself and declares only what it calls, so the function is retrieved from
+   opengl32.dll. */
 #ifndef GL_VENDOR
 #define GL_VENDOR 0x1F00
 #endif
@@ -191,7 +193,8 @@ const char *helix_device_info(int field){
  const GLubyte *s=field==1?helix_gl_string(GL_VENDOR):field==2?helix_gl_string(GL_RENDERER):field==3?helix_gl_string(GL_VERSION):field==4?helix_gl_string(GL_SHADING_LANGUAGE_VERSION):NULL;
  return s?(const char*)s:"";
 }
-/* The power of two of a sample count (1, 2, 4 or 8), and the screen's samples (sokol's environment default, which pipelines are made for). */
+/* The power of two of a sample count (1, 2, 4 or 8), and the screen's samples (sokol's environment default, which pipelines are created
+   for). */
 static int power_of(int samples){return samples>=8?3:samples>=4?2:samples>=2?1:0;}
 static int screen_samples(void){const int n=sg_query_desc().environment.defaults.sample_count;return n>1?n:1;}
 void helix_setup(void){
@@ -201,8 +204,8 @@ void helix_setup(void){
   .shader_pool_size=SLOTS-1,.pipeline_pool_size=SLOTS-1,.view_pool_size=SLOTS-1});
  sg_disable_stats();
  /* A render target's depth texture is read through a program's sampler2D, a filtering slot to sokol, whose validation takes only a
-    format it marks filterable: GL filters a depth texture (its sampler compares nothing), though WebGL2 doesn't, which sokol marks for
-    both. The adapter samples it nearest. */
+    format it marks filterable: GL filters a depth texture (its sampler doesn't compare anything), though WebGL2 doesn't, which sokol
+    marks for both. The adapter samples it nearest. */
  _sg.formats[SG_PIXELFORMAT_DEPTH].filter=true;
  memset(samplers,0,sizeof samplers);
  GLint n=0;glBindFramebuffer(GL_FRAMEBUFFER,0);glGetIntegerv(GL_SAMPLES,&n);window_samples=n>1?n:1;
@@ -224,7 +227,7 @@ int helix_can_sample(int format){sg_pixel_format f=format_of(format);if(f==SG_PI
  return info.sample&&(format!=4||info.filter);}
 /* The bytes of a w x h level (a face's, for a cube) of format: 4 a texel, 8 for half floats, or 4x4 blocks of 16. */
 static size_t level_bytes(int format,int w,int h){return format==0?(size_t)w*(size_t)h*4:format==4?(size_t)w*(size_t)h*8:(size_t)((w+3)/4)*(size_t)((h+3)/4)*16;}
-/* The most mip levels a texture has: sokol's own limit, no longer in its public API. */
+/* The most mip levels a texture has: sokol's own limit, not in its public API any longer. */
 #define MAX_LEVELS 16
 /* levels mip levels of format, each half the last (at least 1), packed one after another in data. */
 uint32_t helix_texture(int w,int h,const void *data,int bytes,int levels,int format){
@@ -261,7 +264,7 @@ uint32_t helix_data_texture(int w,int h){
  data_textures[slot].copy=copy;
  return held_handle(TEXTURE_IDS,view.id,(double)w*h*16);
 }
-/* The image a data texture's draws read now: itself, or the spare its latest write went to. */
+/* The image a data texture's draws read now: itself, or the spare that received its latest write. */
 static sg_image current_data_image(int slot){return data_textures[slot].renamed?data_textures[slot].extra_images[data_textures[slot].renamed-1]:data_textures[slot].image;}
 /* Writes a data texture's contents into its current image. */
 static void write_data(int slot){
@@ -274,7 +277,7 @@ static int update_data(int slot,const void *data,int bytes){
  const size_t size=(size_t)data_textures[slot].width*(size_t)data_textures[slot].height*16;
  if((size_t)bytes<size)return 0;
  if(data_textures[slot].bound){
-  /* Bound since its last write: the write goes to the next spare. */
+  /* Bound since its last write: the next spare receives the write. */
   const int r=data_textures[slot].renamed;int views=data_textures[slot].extra_count;
   if(!grow_spares((void **)&data_textures[slot].extra_views,&views,r,sizeof(sg_view)))return 0;
   if(!grow_spares((void **)&data_textures[slot].extra_images,&data_textures[slot].extra_count,r,sizeof(sg_image)))return 0;
@@ -289,8 +292,8 @@ static int update_data(int slot,const void *data,int bytes){
  memcpy(data_textures[slot].copy,data,size);write_data(slot);return 1;
 }
 /* Replaces a rectangle of a texture's texels: a data texture's whole (x and y 0, its size), inside a pass or outside; a helix_texture
-   texture's top level, RGBA8 or half floats, outside a pass, through GL directly (sokol can't write an image made with its data), with
-   sokol's cached GL state reset after. GL's rows run from the first, which is the texture's top. 0 for anything else. */
+   texture's top level, RGBA8 or half floats, outside a pass, through GL directly (sokol can't write an image created with its data),
+   with sokol's cached GL state reset after. GL's rows run from the first, which is the texture's top. 0 for anything else. */
 int helix_update_texture(uint32_t handle,int x,int y,int w,int h,const void *data,int bytes){
  const uint32_t texture=id_of(TEXTURE_IDS,handle);
  const int slot=texture&0xffff;
@@ -319,9 +322,10 @@ uint32_t helix_buffer(int capacity){
  if((buffer.id&0xffff)<SLOTS){int slot=buffer.id&0xffff;used[slot]=0;appended[slot]=0;index_buffers[slot]=0;stream_buffers[slot]=1;
   renamed[slot]=bound[slot]=0;free(extras[slot]);extras[slot]=NULL;extra_count[slot]=0;}return held_handle(BUFFER_IDS,buffer.id,capacity);
 }
-/* The sokol buffer a stream buffer's draws read now: itself, or the extra its latest write went to. */
+/* The sokol buffer a stream buffer's draws read now: itself, or the extra that received its latest write. */
 static sg_buffer current_buffer(uint32_t id){int slot=id&0xffff;return slot<SLOTS&&renamed[slot]?extras[slot][renamed[slot]-1]:(sg_buffer){id};}
-/* An immutable vertex buffer, or an index buffer of uint32 indices, holding the bytes of data (neither write flag: immutable). */
+/* An immutable vertex buffer, or an index buffer of uint32 indices, containing the bytes of data (without either write flag: immutable).
+   */
 uint32_t helix_static_buffer(const void *data,int bytes,int index){
  if(!data||bytes<=0||bytes%4)return 0;
  sg_buffer buffer=sg_make_buffer(&(sg_buffer_desc){.data={data,(size_t)bytes},.usage={.vertex_buffer=!index,.index_buffer=index!=0}});
@@ -329,8 +333,8 @@ uint32_t helix_static_buffer(const void *data,int bytes,int index){
  int slot=buffer.id&0xffff;used[slot]=bytes;index_buffers[slot]=index!=0;stream_buffers[slot]=0;return held_handle(BUFFER_IDS,buffer.id,bytes);
 }
 /* A helix.platform.Blend (bits 0-3 the color's source factor, 4-7 its destination's, 8-11 and 12-15 the alpha's, 16-18 the color's
-   operation, 19-21 the alpha's) as sokol's blend state: BlendFactor's and BlendOperation's values in order. No blending for One, Zero and
-   Add on both; MIN and MAX take every factor ONE (sokol checks it; GL ignores them). 0 in *ok for a value outside the enums. */
+   operation, 19-21 the alpha's) as sokol's blend state: BlendFactor's and BlendOperation's values in order. Blending is disabled for One,
+   Zero and Add on both; MIN and MAX take every factor ONE (sokol checks it; GL ignores them). 0 in *ok for a value outside the enums. */
 static sg_blend_state blend_of(int blend,int *ok){
  static const sg_blend_factor factors[11]={SG_BLENDFACTOR_ZERO,SG_BLENDFACTOR_ONE,SG_BLENDFACTOR_SRC_COLOR,SG_BLENDFACTOR_ONE_MINUS_SRC_COLOR,
   SG_BLENDFACTOR_DST_COLOR,SG_BLENDFACTOR_ONE_MINUS_DST_COLOR,SG_BLENDFACTOR_SRC_ALPHA,SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,SG_BLENDFACTOR_DST_ALPHA,
@@ -345,9 +349,10 @@ static sg_blend_state blend_of(int blend,int *ok){
 }
 /* A helix.platform.ColorChannels (bit 0 red, 1 green, 2 blue, 3 alpha) as sokol's write mask. */
 static sg_color_mask mask_of(int channels){return channels?(sg_color_mask)channels:SG_COLORMASK_NONE;}
-/* A pipeline made from pd, whose layout fed only the slots in fed and fills the gaps below its last fed slot with a stand-in (sokol
-   refuses a layout whose attributes leave a gap, and without validation enables none past it): each stand-in unwired from its buffer
-   again, so the draw disables its array and it reads its constant (glVertexAttrib4fv), as an unfed slot past the last does. */
+/* A pipeline created from pd, whose layout fed only the slots in fed and populates the gaps below its last fed slot with a stand-in
+   (sokol refuses a layout whose attributes contain a gap, and without validation doesn't enable any past it): each stand-in unwired from
+   its buffer again, so the draw disables its array and it reads its constant (glVertexAttrib4fv), as an unfed slot past the last does.
+   */
 static sg_pipeline make_pipeline(const sg_pipeline_desc *pd,int fed){
  sg_pipeline pipeline=sg_make_pipeline(pd);
  _sg_pipeline_t *made=_sg_lookup_pipeline(pipeline.id);
@@ -359,9 +364,9 @@ static sg_pipeline make_pipeline(const sg_pipeline_desc *pd,int fed){
    (0 none, 1 clip scale, 2 view-projection), the color channels written (mask_of), the flip uniform's vertex block slot and byte offset, the
    buffer count, then each buffer's stride, instanced and attribute count, each attribute's slot, format (graphics.h) and offset, then the count of
    attribute constants and each one's slot and four floats' bits, then the depth bias and the slope bias as floats' bits (the depth test: 0 off,
-   with no write, 1 less or equal, 2 greater, 3 always, 4 less). An attribute no buffer feeds reads its constant, or (0, 0, 0, 1): GL's
-   generic attribute value, set before each draw, also for a slot between fed ones (make_pipeline). 0 for a description it can't make (a
-   constant for a slot a buffer feeds among them). */
+   without a write, 1 less or equal, 2 greater, 3 always, 4 less). An attribute not fed by any buffer reads its constant, or (0, 0, 0,
+   1): GL's generic attribute value, set before each draw, also for a slot between fed ones (make_pipeline). 0 for a description it can't
+   create (a constant for a slot a buffer feeds among them). */
 uint32_t helix_pipeline(const int *desc,int count){
  if(!desc||count<15)return 0;
  const uint32_t shader=id_of(SHADER_IDS,(uint32_t)desc[0]);const int group=desc[1]==2?1:desc[1]==1?2:3,indexed=desc[2],depth_only=desc[8],clockwise=desc[7],channels=desc[10];int blend_ok=0;
@@ -370,7 +375,7 @@ uint32_t helix_pipeline(const int *desc,int count){
  sg_pipeline_desc pd={.shader={shader},.primitive_type=group==1?SG_PRIMITIVETYPE_POINTS:group==2?SG_PRIMITIVETYPE_LINES:SG_PRIMITIVETYPE_TRIANGLES,
   .index_type=indexed?SG_INDEXTYPE_UINT32:SG_INDEXTYPE_NONE,.depth={.compare=desc[4]==2?SG_COMPAREFUNC_GREATER:desc[4]==4?SG_COMPAREFUNC_LESS:desc[4]==1?SG_COMPAREFUNC_LESS_EQUAL:SG_COMPAREFUNC_ALWAYS,.write_enabled=desc[5]!=0&&desc[4]!=0},
   .cull_mode=desc[6]==2?SG_CULLMODE_FRONT:desc[6]?SG_CULLMODE_BACK:SG_CULLMODE_NONE,.face_winding=clockwise?SG_FACEWINDING_CW:SG_FACEWINDING_CCW,.colors[0]={.blend=blend,.write_mask=mask_of(channels)}};
- /* Depth alone: a shadow pass's, no color attachment. */
+ /* Depth alone: a shadow pass's, without a color attachment. */
  if(depth_only){pd.depth.pixel_format=SG_PIXELFORMAT_DEPTH;pd.color_count=0;pd.sample_count=1;}
  const int flip_slot=desc[11],flip_offset=desc[12];
  if(desc[9]&&(flip_slot<0||flip_slot>3||flip_offset<0||flip_offset%4))return 0;
@@ -404,7 +409,8 @@ uint32_t helix_pipeline(const int *desc,int count){
  }
  /* The depth biases: the constant in resolvable units, the slope's scale. */
  if(at+2<=count){memcpy(&pd.depth.bias,&desc[at],4);memcpy(&pd.depth.bias_slope_scale,&desc[at+1],4);at+=2;}
- /* The slots below the last fed one that no buffer feeds: a stand-in from the first fed one's buffer, for sokol, unwired once made. */
+ /* The slots below the last fed one not fed by any buffer: a stand-in from the first fed one's buffer, for sokol, unwired once
+    created. */
  int stand_in=-1;
  for(int a=0;a<HELIX_MAX_VERTEX_ATTRIBUTES;a++)if(fed&1<<a){stand_in=pd.layout.attrs[a].buffer_index;break;}
  for(int a=0;a<HELIX_MAX_VERTEX_ATTRIBUTES&&fed>>a;a++)
@@ -424,7 +430,7 @@ int helix_update(uint32_t handle,const void *data,int bytes){
  sg_buffer buffer={id};int slot=id&0xffff;
  if(!active||!data||bytes<0||bytes%4||slot>=SLOTS||sg_query_buffer_state(buffer)!=SG_RESOURCESTATE_VALID||(size_t)bytes>sg_query_buffer_size(buffer)||!stream_buffers[slot]||appended[slot])return 0;
  if(bound[slot]){
-  /* Bound since its last write: the write goes to the next extra, made the first time it's needed. */
+  /* Bound since its last write: the next extra (created the first time it's required) receives the write. */
   if(!grow_spares((void **)&extras[slot],&extra_count[slot],renamed[slot],sizeof(sg_buffer)))return 0;
   sg_buffer *extra=&extras[slot][renamed[slot]];
   if(!extra->id){
@@ -436,8 +442,9 @@ int helix_update(uint32_t handle,const void *data,int bytes){
  }
  if(bytes)sg_write_buffer_transient(&(sg_write_buffer_desc){.src.data={data,(size_t)bytes},.dst.buffer=current_buffer(id)});used[slot]=bytes;return 1;
 }
-/* Adds bytes after a stream buffer's used ones, in a pass: the offset they landed at, -1 for anything invalid. A write to a range no draw has
-   read needs no new buffer, as an update's of the whole buffer does, so earlier ranges stay in place for the draws after it. */
+/* Adds bytes after a stream buffer's used ones, in a pass: the offset they landed at, -1 for anything invalid. A write to a range that
+   hasn't been read by any draw doesn't require a new buffer, as an update's of the whole buffer does, so earlier ranges stay in place
+   for the draws after it. */
 int helix_append(uint32_t handle,const void *data,int bytes){
  const uint32_t id=id_of(BUFFER_IDS,handle);
  sg_buffer buffer=(sg_buffer){id};int slot=id&0xffff;
@@ -449,7 +456,7 @@ int helix_append(uint32_t handle,const void *data,int bytes){
  appended[slot]=1;used[slot]=at+bytes;return at;
 }
 /* A member's type as a setter's base, components a column and columns: GL 410 declares a bool as a uint, a bvecN as a uvecN. 0 for one it
-   doesn't know. */
+   doesn't recognize. */
 static int type_of(const char *type,setter *u){
  static const struct{const char *name;char base,comps,cols;}types[]={{"float",'f',1,1},{"vec2",'f',2,1},{"vec3",'f',3,1},{"vec4",'f',4,1},
   {"int",'i',1,1},{"ivec2",'i',2,1},{"ivec3",'i',3,1},{"ivec4",'i',4,1},{"uint",'u',1,1},{"uvec2",'u',2,1},{"uvec3",'u',3,1},{"uvec4",'u',4,1},
@@ -458,7 +465,8 @@ static int type_of(const char *type,setter *u){
  return 0;
 }
 /* The GL name of element e of a member whose path's parts are parts[0..n) (parts[0] the block's uniform), its array at part k (k == n:
-   none), as GL 410 names a struct's fields: an array of structs indexed at the struct (`_31.lights[1].on`), any other array at itself. */
+   there isn't one), as GL 410 names a struct's fields: an array of structs indexed at the struct (`_31.lights[1].on`), any other array
+   at itself. */
 static void element_name(char *out,size_t size,char parts[][128],int n,int k,int e){
  size_t at=0;out[0]=0;
  for(int i=0;i<n;i++){
@@ -467,9 +475,9 @@ static void element_name(char *out,size_t size,char parts[][128],int n,int k,int
  }
 }
 /* The location of the uniform named name in prog, -1 unless the program has it: its name exactly as GL lists its active uniforms, or an
-   element of an array GL lists (`weights[2]` of `weights[0]`, three long). glGetUniformLocation alone can't say: NVIDIA's driver finds
-   names GL doesn't give (a location for `lights.color[0]`, where the array is `lights`), so the array a member is in would be guessed
-   wrong. */
+   element of an array GL lists (`weights[2]` of `weights[0]`, three long). glGetUniformLocation alone can't determine it: NVIDIA's
+   driver locates names GL doesn't give (a location for `lights.color[0]`, where the array is `lights`), so the array a member is in would
+   be guessed wrong. */
 static GLint located(GLuint prog,const char *name){
  GLint uniforms=0;glGetProgramiv(prog,GL_ACTIVE_UNIFORMS,&uniforms);
  const size_t length=strlen(name);
@@ -522,12 +530,12 @@ static int add_setters(setter **list,int *count,int *cap,GLuint prog,const char 
  #undef PUSH
  return 1;
 }
-/* A program from its GLSL 410 stages and its layout, a line each: "a <slot> <name>" an attribute; "u <slot> <v|f|b> <size> <name>" a uniform
-   block (b: one both stages read, at the slot in each), each followed by its members, "m <type> <offset> <count> <stride> <path>", at their
-   std140 places; "n <block> <vertex> <fragment>" the block's uniform's name in each stage (- for none); "t <slot> <v|f> <name>" a texture and
-   its sampler, sharing the slot, "s <slot> <v|f> <name>" a shadow map (a depth array) and its comparison sampler, "c <slot> <v|f> <name>" a
-   cube and its sampler, "d <slot> <v|f> <name>" a data texture (RGBA32F, unfiltered) and its nonfiltering sampler; "y <index> <offset>"
-   the fragment rows' uniform, in the block at index. */
+/* A program from its GLSL 410 stages and its layout, a line each: "a <slot> <name>" an attribute; "u <slot> <v|f|b> <size> <name>" a
+   uniform block (b: one both stages read, at the slot in each), each followed by its members, "m <type> <offset> <count> <stride>
+   <path>", at their std140 places; "n <block> <vertex> <fragment>" the block's uniform's name in each stage (- when the stage doesn't
+   have one); "t <slot> <v|f> <name>" a texture and its sampler, sharing the slot, "s <slot> <v|f> <name>" a shadow map (a depth array)
+   and its comparison sampler, "c <slot> <v|f> <name>" a cube and its sampler, "d <slot> <v|f> <name>" a data texture (RGBA32F,
+   unfiltered) and its nonfiltering sampler; "y <index> <offset>" the fragment rows' uniform, in the block at index. */
 uint32_t helix_shader(const char *vs,const char *fs,const char *layout){
  load_gl();
  sg_shader_desc desc={.vertex_func={.source=vs,.entry="main"},.fragment_func={.source=fs,.entry="main"},.label="app_shader"};
@@ -597,7 +605,7 @@ int helix_can_render(int format){
 }
 /* The most samples a render target of format takes: GL's most (max_samples) where sokol multisamples the format, else 1. */
 int helix_max_target_samples(int format){return helix_can_render(format)&&sg_query_pixelformat(format_of(format)).msaa?max_samples:1;}
-/* A render target: a color image of format sampled through the returned texture view, drawn with the samples asked for (at least 1) rounded
+/* A render target: a color image of format sampled through the returned texture view, drawn with the samples requested (at least 1) rounded
    down to 1, 2, 4 or 8 and to helix_max_target_samples; with depth (1, or 2 to sample it, which takes 1 sample), a depth image of the same
    samples for its passes, and at 2 a texture view of it (helix_target_depth). */
 uint32_t helix_target(int w,int h,int format,int depth,int asked,int bottom){
@@ -635,7 +643,7 @@ uint32_t helix_target(int w,int h,int format,int depth,int asked,int bottom){
  const double texel=format==4?8:4,area=(double)w*h;
  return held_handle(TEXTURE_IDS,texture.id,area*texel+(samples>1?area*texel*samples:0)+(depth?area*4*samples:0));
 }
-/* A render target's depth texture (its sampled view), 0 for a target made without one. */
+/* A render target's depth texture (its sampled view), 0 for a target created without one. */
 uint32_t helix_target_depth(uint32_t handle){
  const uint32_t target=id_of(TEXTURE_IDS,handle);const int slot=target&0xffff;
  if(slot>=SLOTS||!targets[slot].color.id||!targets[slot].sampled.id||sg_query_view_state((sg_view){target})!=SG_RESOURCESTATE_VALID)return 0;
@@ -659,8 +667,8 @@ uint32_t helix_shadow_map(int size,int layers){
   .wrap_u=SG_WRAP_CLAMP_TO_EDGE,.wrap_v=SG_WRAP_CLAMP_TO_EDGE,.compare=SG_COMPAREFUNC_LESS_EQUAL});
  return handle_of(TEXTURE_IDS,texture.id);
 }
-/* A depth-only pass into layer of map, cleared to the farthest and kept (sokol's default for depth is to discard it). Not flipped: a shadow map's
-   rows run bottom first, as its lookups expect. */
+/* A depth-only pass into layer of map, cleared to the farthest and retained (sokol's default for depth is to discard it). Not flipped: a
+   shadow map's rows run bottom first, as its lookups expect. */
 int helix_begin_shadow(uint32_t handle,int layer){
  const uint32_t map=id_of(TEXTURE_IDS,handle);
  int slot=map&0xffff;
@@ -672,7 +680,7 @@ int helix_begin_shadow(uint32_t handle,int layer){
 }
 static sg_color color_of(uint32_t color){return (sg_color){((color>>16)&255)/255.f,((color>>8)&255)/255.f,(color&255)/255.f,(color>>24)/255.f};}
 /* A pass into target, before the screen's: cleared to red, green, blue, alpha as its texels store them and its depth, if it has one, to the
-   farthest, or (clear 0) loading what it holds, cleared to transparent black the first time. Its samples and depth are stored either way
+   farthest, or (clear 0) loading what it contains, cleared to transparent black the first time. Its samples and depth are stored either way
    (sokol's defaults discard a multisampled image's samples once resolved, and depth), so a later pass can load them. Drawn flipped where the
    graphics API's origin is the bottom left (GL), and for a target stored bottom row first, where it is the top left (Metal). */
 static int begin_target(uint32_t target,int clear,sg_color color){
@@ -698,7 +706,7 @@ int helix_begin(int width,int height,uint32_t color){
  sg_begin_pass(&(sg_pass){.swapchain=swapchain(),.action={.colors[0]={.load_action=SG_LOADACTION_CLEAR,.clear_value=color_of(color)},.depth={.load_action=SG_LOADACTION_CLEAR,.clear_value=1.0f}}});
  return 1;
 }
-/* Reading back. The back buffer holds the ended frame until helix_present swaps it. */
+/* Reading back. The back buffer contains the ended frame until helix_present swaps it. */
 /* What handle 0 (the frame just ended), an RGBA8 render target or an RGBA8 helix_texture texture reads back as: its width and height, 0
    when it can't be read now (or, a target of half floats, a cube, a data texture or a shadow map, at all). */
 static sg_image_desc plain_desc(uint32_t texture){
@@ -721,7 +729,7 @@ static int read_height(uint32_t texture){
 int helix_read_width(uint32_t handle){return handle&&!id_of(TEXTURE_IDS,handle)?0:read_width(id_of(TEXTURE_IDS,handle));}
 int helix_read_height(uint32_t handle){return handle&&!id_of(TEXTURE_IDS,handle)?0:read_height(id_of(TEXTURE_IDS,handle));}
 /* Reads target into out (width * height * 4 bytes, RGBA8, rows top first) through GL, outside any pass: the back buffer for 0 (GL's rows
-   come bottom first, so they're turned over), else the texture's (a target's color) top level attached to a framebuffer of the moment (its
+   arrive bottom first, so they're reversed), else the texture's (a target's color) top level attached to a framebuffer of the moment (its
    rows as stored, first row first: textures are uploaded first row first, and a target stored top row first is drawn flipped). sokol caches GL state, so its cache is
    reset after. */
 int helix_read_pixels(uint32_t handle,unsigned char *out){
@@ -753,7 +761,7 @@ int helix_scissor(int x,int y,int w,int h,int on){
 }
 int helix_viewport(int x,int y,int w,int h){
  if(!active||w<=0||h<=0)return 0;
- /* From the bottom left, as asked; a flipped pass's rows are upside down. */
+ /* From the bottom left, as requested; a flipped pass's rows are upside down. */
  sg_apply_viewport(x,flipped?frame_height-y-h:y,w,h,false);return 1;
 }
 /* The sampler for a Sampling value: linear or nearest; the mipmaps not read (the level clamped to a quarter, which the nearest mipmap
@@ -788,18 +796,18 @@ static int bind_program(int shader,sg_bindings *bindings,const uint32_t *texture
  if(total!=uniform_bytes||texture_count>MAX_TEXTURES)return 0;
  for(int i=0;i<MAX_TEXTURES;i++){
   if(!(mask&1<<i))continue;
-  /* A slot the draw leaves unbound reads a placeholder of its kind. */
+  /* A slot the draw doesn't bind reads a placeholder of its kind. */
   const uint32_t texture=i<texture_count&&textures[i]?id_of(TEXTURE_IDS,textures[i]):placeholder(programs[shader].kind[i]);
   /* Sampling what the pass draws into is undefined. */
   if(texture==pass_texture||(pass_depth&&texture==pass_depth))return -1;
   const int sampling=i<texture_count?samplings[i]:0;
   if(sg_query_view_state((sg_view){texture})!=SG_RESOURCESTATE_VALID)return 0;
   const int vslot=texture&0xffff,data=vslot<SLOTS&&data_textures[vslot].image.id;
-  /* A data texture not yet written this frame gets its contents first: sokol keeps them a frame. */
+  /* A data texture not yet written this frame receives its contents first: sokol retains them a frame. */
   if(data){if(!data_textures[vslot].written)write_data(vslot);data_textures[vslot].bound=1;}
   bindings->views[i]=current_view(texture);
   /* A slot the program never filters (it only fetches texels) and a data texture are sampled nearest, whatever the draw's sampling; a
-     target's depth nearest, its wraps kept (Sampling's bits 1-4). */
+     target's depth nearest, its wraps retained (Sampling's bits 1-4). */
   const int unfiltered=data||programs[shader].unfiltered_mask&1<<i;
   bindings->samplers[i]=vslot<SLOTS&&shadow_maps[vslot].image.id?comparison:sampler_of(unfiltered?0:vslot<SLOTS&&depth_views[vslot]?sampling&30:sampling);
  }
@@ -825,7 +833,7 @@ static void apply_blocks(int shader,int p,const void *uniforms){
  const int turned=flipped!=(int)sg_query_features().origin_top_left;
  for(int k=0;k<programs[shader].setter_count;k++){
   const setter *u=&programs[shader].setters[k];
-  /* glUniform2fv, which sokol's Win32 GL loader declares, where it declares no glUniform2f. */
+  /* glUniform2fv, which sokol's Win32 GL loader declares, where it doesn't declare glUniform2f. */
   if(u->rows){const GLfloat rows[2]={turned?-1.0f:1.0f,turned?(float)frame_height:0.0f};glUniform2fv(u->loc,1,rows);continue;}
   const size_t words=(size_t)u->count*(size_t)u->comps*(size_t)u->cols;
   if(packed_size<words){float *g=realloc(packed,words*sizeof(float));if(!g)return;packed=g;packed_size=words;}
@@ -842,8 +850,8 @@ static void apply_blocks(int shader,int p,const void *uniforms){
    case 3:glUniform3uiv(u->loc,u->count,uv);break;default:glUniform4uiv(u->loc,u->count,uv);}
  }
 }
-/* The variant of the pipeline in slot that draws in the open pass, made the first time: depth alone has none (it draws only into shadow
-   maps), lines and points none flipped (they have no faces). */
+/* The variant of the pipeline in slot that draws in the open pass, created the first time: depth alone doesn't have one (it draws only
+   into shadow maps), and lines and points don't have a flipped one (they don't have faces). */
 static sg_pipeline variant_of(int slot){
  const int v=pipeline_info[slot].depth_only?0:pipeline_info[slot].group<3?pass_variant&15:pass_variant;
  if(!variants[slot][v].id){
@@ -860,7 +868,7 @@ static sg_pipeline variant_of(int slot){
 /* A draw through pipeline p: offsets[i] bytes into buffers[i] (a multiple of 4, within its used bytes); count vertices from first (or indices, for an indexed pipeline, from first of `indices`) as instance_count
    instances from record first_instance of its instanced buffers; buffers[i] its buffer i (0 for one it doesn't read), the program's textures
    and samplings by slot, its uniform blocks' bytes one after another by index (a vertex block's slot, a fragment block's 4 + its slot, a
-   block both stages read at both). -1, drawing nothing, for a texture that is the pass's own target; 0 for anything else invalid. */
+   block both stages read at both). -1, without drawing, for a texture that is the pass's own target; 0 for anything else invalid. */
 int helix_draw(uint32_t pipeline_handle,const uint32_t *buffers,const int *offsets,int buffer_count,uint32_t index_handle,int first,int count,int first_instance,int instance_count,
                const uint32_t *textures,const int *samplings,int texture_count,const void *uniforms,int uniform_bytes){
  const uint32_t p=id_of(PIPELINE_IDS,pipeline_handle),indices=id_of(BUFFER_IDS,index_handle);const int pslot=p&0xffff;
@@ -891,17 +899,18 @@ int helix_draw(uint32_t pipeline_handle,const uint32_t *buffers,const int *offse
  sg_apply_pipeline(pipeline);
  sg_apply_bindings(&bindings);
  apply_blocks(shader,pslot,uniforms);
- /* What no buffer feeds reads its constant, or (0, 0, 0, 1): GL's generic attribute values, which sokol's state cache leaves alone. */
+ /* An attribute not fed by any buffer reads its constant, or (0, 0, 0, 1): GL's generic attribute values, which sokol's state cache
+    doesn't modify. */
  for(int a=0;a<HELIX_MAX_VERTEX_ATTRIBUTES;a++)if(!(pipeline_info[pslot].fed&1<<a))glVertexAttrib4fv((GLuint)a,pipeline_info[pslot].constants[a]);
  for(int b=0;b<pipeline_info[pslot].buffer_count;b++)if(pipeline_info[pslot].read[b])bound[buffers[b]&0xffff]=1;
  sg_draw(first,count,instance_count);return 1;
 }
 void helix_end(void){
  if(active!=1)abort();sg_end_pass();sg_commit();active=0;frame_ended=1;
- /* Stream buffers start each frame empty and unrenamed; a static one keeps its size. */
+ /* Stream buffers start each frame empty and unrenamed; a static one retains its size. */
  for(int i=0;i<SLOTS;i++){if(stream_buffers[i]){used[i]=0;appended[i]=0;renamed[i]=bound[i]=0;}data_textures[i].written=data_textures[i].bound=data_textures[i].renamed=0;}
 }
-/* The frame shown: the window swaps it (surface.h), waiting for the display. */
+/* The frame displayed: the window swaps it (surface.h), waiting for the display. */
 void helix_present(void){helix_surface_present();}
 /* Disposes a pipeline, its variants and its record. */
 static void dispose_pipeline(uint32_t id){
@@ -922,7 +931,7 @@ int helix_dispose_resource(int kind,uint32_t handle){
   return 1;
  }
  if(kind==1&&sg_query_view_state((sg_view){id})==SG_RESOURCESTATE_VALID){
-  /* A target's depth texture goes with its target. */
+  /* A target's depth texture belongs to its target. */
   if(slot<SLOTS&&depth_views[slot])return 0;
   sg_image image=sg_query_view_image((sg_view){id});sg_destroy_view((sg_view){id});sg_destroy_image(image);
   if(slot<SLOTS)held[TEXTURE_IDS][slot]=0;
@@ -943,7 +952,7 @@ int helix_dispose_resource(int kind,uint32_t handle){
   return 1;
  }
  if(kind==3&&sg_query_shader_state((sg_shader){id})==SG_RESOURCESTATE_VALID){
-  /* Its pipelines (and their twins) go first. */
+  /* Its pipelines (and their twins) are disposed first. */
   for(int i=0;i<SLOTS;i++)if(pipeline_info[i].id&&pipeline_info[i].shader==id)dispose_pipeline(pipeline_info[i].id);
   sg_destroy_shader((sg_shader){id});
   if(slot<SLOTS){free(programs[slot].setters);programs[slot].setters=NULL;programs[slot].setter_count=0;}

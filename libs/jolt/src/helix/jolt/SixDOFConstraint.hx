@@ -3,7 +3,7 @@ package helix.jolt;
 import helix.jolt.internal.Hj;
 import helix.jolt.internal.Io;
 
-/** Represents a six degrees of freedom constraint, made by `SixDOFConstraintSettings`. Its targets are in the constraint's space,
+/** Represents a six degrees of freedom constraint, created by `SixDOFConstraintSettings`. Its targets are in the constraint's space,
 	which `CS` ends their names with. */
 class SixDOFConstraint extends TwoBodyConstraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {

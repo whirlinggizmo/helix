@@ -28,10 +28,10 @@ class Vector2CurveTween extends EasedTween {
 		added more legs. A fraction less than `from` moves the point back along the curve. Defaults to 1. */
 	public var to = 1.;
 
-	/** Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
+	/** Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
 
-		A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is held at that end of
-		an open curve and carries on round a closed one. */
+		A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is clamped at that end of
+		an open curve and continues round a closed one. */
 	public final value:Vector2;
 
 	/** Gets the way the curve heads at `value`, of length 1, which each `update` writes. It is the curve's own heading, whichever way
@@ -41,13 +41,13 @@ class Vector2CurveTween extends EasedTween {
 	// The values the legs after the first end at, in the order added.
 	var legValues:Null<Array<Float>>;
 
-	// The curve's numbers at the point, kept so that a step makes no array.
+	// The curve's numbers at the point, retained so that a step doesn't create an array.
 	final position:Array<Float> = [0., 0.];
 	final heading:Array<Float> = [0., 0.];
 
 	/** Creates a tween along a curve, at the curve's start.
 
-		@param curve  The curve, in 2 dimensions. The tween keeps the curve itself.
+		@param curve  The curve, in 2 dimensions. The tween retains the curve itself.
 		@param duration  The seconds one play lasts, 0 or more.
 		@param ease  Optional. The easing curve; a straight line when omitted.
 		@param out  Optional. The vector each `update` writes; a new one when omitted.

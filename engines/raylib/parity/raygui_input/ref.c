@@ -1,6 +1,6 @@
 // raygui 4.5-dev's controls over nine frames of played input, drawn by raylib 5.5 and raygui's C, the ninth frame saved as ref.png; Main.hx
 // draws the same with helix-raylib. Frame 0 turns the wheel over the list view and types 'H'; frame 1 presses on a list item and types
-// 'i'; frame 2 holds the button down on the color panel and types '!'; frame 3 lets it go and types 'X' into a second text box, which
+// 'i'; frame 2 has the button down on the color panel and types '!'; frame 3 releases it and types 'X' into a second text box, which
 // frames 4 to 8 edit with Left, Backspace, End, Home and Delete. The last frame is saved.
 #include "raylib.h"
 

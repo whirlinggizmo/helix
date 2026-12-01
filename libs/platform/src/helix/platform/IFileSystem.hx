@@ -6,10 +6,10 @@ import haxe.io.Bytes;
 
 	Natively the root is a directory on disk. In a page it is an IndexedDB database. A file on a server is read through `IHttp` instead.
 
-	A file is reached by its path. It is read whole or located for streaming, and written whole or not at all, with no seeking. Its size and
-	when it was last written are found with `getInfo`, and a directory's files and subdirectories with `list`. A directory is made by writing a file under
-	it, as a page has none of its own; there is no call that makes or deletes one. These are a page's limits, kept natively so an
-	application works the same on both.
+	A file is reached by its path. It is read whole or located for streaming, and written whole or not at all, without seeking. Its size
+	and when it was last written are retrieved with `getInfo`, and a directory's files and subdirectories with `list`. A directory is
+	created by writing a file under it, as a page doesn't have directories of its own; the interface doesn't have a call that creates or
+	deletes one. These are a page's limits, maintained natively so an application works the same on both.
 
 	A path is plain names joined by `/`, such as `audio/music.ogg`. Names use letters, digits, `_`, `-` and `.`, and the path is at most
 	256 characters. An absolute path, an empty name, `.` or `..` is refused through `failed`, with the reason `FilePath.whyInvalid` returns.
@@ -35,19 +35,19 @@ interface IFileSystem extends IPollable {
 		@param path  The file's path under the root.
 		@param maxBytes  The largest file to read; a larger one fails.
 		@param loaded  Receives the file's bytes.
-		@param missing  Called when there is no file at the path.
+		@param missing  Called when a file doesn't exist at the path.
 		@param failed  Receives why it can't be read.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the callbacks aren't called after it. */
 	function read(path:String, maxBytes:Int, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void->Void;
 
 	/** Writes a whole file, replacing what is there.
 
-		A reader never sees half of it. The directories above the file are made.
+		A reader never receives half of it. The directories above the file are created.
 		@param path  The file's path under the root.
 		@param bytes  The file's contents.
-		@param written  Called once the file is kept.
-		@param failed  Receives why the file can't be written: a root that can't be written (`canWrite`), no room, or the platform's
-			reason. */
+		@param written  Called once the file is stored.
+		@param failed  Receives why the file can't be written: a root that can't be written (`canWrite`), a lack of room, or the
+			platform's reason. */
 	function write(path:String, bytes:Bytes, written:Void->Void, failed:String->Void):Void;
 
 	/** Deletes a file.
@@ -60,46 +60,47 @@ interface IFileSystem extends IPollable {
 
 	/** Deletes every file under the root, as when clearing a cache.
 
-		A link under the root is deleted as an entry, and what it points to is kept, as `rm -r` keeps it. A path naming a file through a
-		link reads, writes and deletes that file.
+		A link under the root is deleted as an entry, and what it points to is retained, as `rm -r` retains it. A path naming a file
+		through a link reads, writes and deletes that file.
 
 		@param deleted  Called once the files are gone.
 		@param failed  Receives why the files can't be deleted. */
 	function deleteFiles(deleted:Void->Void, failed:String->Void):Void;
 
-	/** Finds a file's size and when it was last written.
+	/** Determines a file's size and when it was last written.
 
-		A directory isn't a file, so its path is missing here. In a page, a file written before the adapter kept write times was last
+		A directory isn't a file, so its path is missing here. In a page, a file written before the adapter recorded write times was last
 		written at 0.
 		@param path  The file's path under the root.
 		@param found  Receives the file's size, in bytes, and when it was last written, in seconds since the Unix epoch.
-		@param missing  Called when there is no file at the path.
-		@param failed  Receives why it can't be found. */
+		@param missing  Called when a file doesn't exist at the path.
+		@param failed  Receives why it can't be located. */
 	function getInfo(path:String, found:(size:Int, modified:Float) -> Void, missing:Void->Void, failed:String->Void):Void;
 
 	/** Lists a directory's files' names, and its subdirectories' names ending in `/`.
 
-		Only the directory's own entries are listed, sorted, not its subdirectories' entries. Natively a name no path can name (one with
-		a space, say) is listed too, though no call reaches it. In a page a directory exists while a file is under it.
+		Only the directory's own entries are listed, sorted, not its subdirectories' entries. Natively a name that a path can't name (one
+		with a space, for example) is listed too, though a call can't reach it. In a page a directory exists while a file is under it.
 		@param directory  The directory's path under the root, or "" for the root.
-		@param listed  Receives the names, such as `["1.json", "bonus/"]`; none for an empty directory or a root not yet written.
-		@param missing  Called when there is no directory at the path, including when a file is there.
+		@param listed  Receives the names, such as `["1.json", "bonus/"]`; an empty list for an empty directory or a root not yet
+			written.
+		@param missing  Called when a directory doesn't exist at the path, including when a file is there.
 		@param failed  Receives why it can't be listed. */
 	function list(directory:String, listed:Array<String>->Void, missing:Void->Void, failed:String->Void):Void;
 
-	/** Finds where a file is, so it can be played as it is read without loading it whole.
+	/** Locates a file, so it can be played as it is read without loading it whole.
 
-		Natively the location is the file's path. In a page it is a URL the audio output plays, kept until `release` is called.
+		Natively the location is the file's path. In a page it is a URL the audio output plays, retained until `release` is called.
 		@param path  The file's path under the root.
 		@param located  Receives the location and a function that releases it. That function is called once, when the location is no
 			longer read.
-		@param missing  Called when there is no file at the path.
+		@param missing  Called when a file doesn't exist at the path.
 		@param failed  Receives why it can't be located. */
 	function locate(path:String, located:(location:String, release:Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void;
 
 	/** Delivers what finished on the platform's threads since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
-	/** Closes the file system. What is still running finishes without calling back. */
+	/** Closes the file system. What is still in progress finishes without calling back. */
 	function dispose():Void;
 }

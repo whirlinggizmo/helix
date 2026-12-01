@@ -2,7 +2,8 @@ package helix.platform.adapters.shared;
 
 import helix.platform.Event;
 
-/** Holds the one stream of events an events adapter delivers and the device adapters built over it add to, in the order they happened.
+/** Contains the one stream of events an events adapter delivers and the device adapters built over it add to, in the order they
+	happened.
 
 	Listeners record between polls; the poll delivers what was recorded, then what the devices read at it. */
 @:noCompletion
@@ -13,8 +14,8 @@ class EventStream {
 	/** Gets what a device reads at each poll, after what was recorded is delivered: a page's gamepads, a request's answers. */
 	public final polls:Array<Void->Void> = [];
 
-	/** Gets what a device lets go of just before `FocusLost` is recorded: a page's held keys, which get no keyup while it hasn't the
-		keyboard. */
+	/** Gets what a device releases just before `FocusLost` is recorded: a page's pressed keys, which don't receive a keyup while it
+		hasn't the keyboard. */
 	public final focusLosses:Array<Void->Void> = [];
 
 	/** Gets a value indicating whether `Unlocked` has been delivered. */

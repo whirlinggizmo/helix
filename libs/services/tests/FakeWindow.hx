@@ -4,7 +4,8 @@ import helix.platform.Orientation;
 
 /** A window whose state a test sets: 800 by 600 logical pixels at a pixel ratio of 1 until changed. Requests for size, place and
 	fullscreen are counted and granted at once, and the others' state set, their `done` called at the next `answer`, as a window manager
-	would answer at a later poll; a request named in `refusing` fails there instead, with its name. A dropped file is read there too. */
+	would complete them at a later poll; a request named in `refusing` fails there instead, with its name. A dropped file is read there
+	too. */
 class FakeWindow implements IWindow {
 	/** Gets or sets the logical size. */
 	public var logicalWidth = 800;
@@ -22,17 +23,17 @@ class FakeWindow implements IWindow {
 	/** Gets or sets whether it is fullscreen. */
 	public var full = false;
 
-	/** Gets the requests made: size, position and fullscreen, as text. */
+	/** Gets the requests sent: size, position and fullscreen, as text. */
 	public final requests:Array<String> = [];
 
 	/** Gets the requests that fail, by name: "size", "position", "fullscreen", "visible", "monitor", "maximized", "minimized", "focus",
 		"opacity", "minimumSize" or "maximumSize". */
 	public final refusing:Array<String> = [];
 
-	// The answers due at the next answer().
+	// The callbacks due at the next answer().
 	var due:Array<Void->Void> = [];
 
-	/** Answers the requests made since the last call, as an `IEvents.poll` would. */
+	/** Completes the requests sent since the last call, as an `IEvents.poll` would. */
 	public function answer():Void {
 		var now = due;
 		due = [];
@@ -40,7 +41,7 @@ class FakeWindow implements IWindow {
 			f();
 	}
 
-	// Leaves the request's answer for the next answer(): done, or failed with its name where refusing names it.
+	// Defers the request's callback to the next answer(): done, or failed with its name where refusing names it.
 	function later(name:String, grant:Void->Void, done:Null<Void->Void>, failed:Null<String->Void>):Bool {
 		var refused = refusing.indexOf(name) >= 0;
 		if (!refused)
@@ -277,11 +278,11 @@ class FakeWindow implements IWindow {
 	/** Gets the files dropped, as name and bytes, which `readDroppedFile` reads by index. */
 	public final dropped:Array<{name:String, bytes:Bytes}> = [];
 
-	// Answered at the next answer(), as a poll answers it.
+	// Completed at the next answer(), as a poll completes it.
 	public function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:Bytes) -> Void, failed:String->Void):Void {
 		var file = dropped[fileIndex];
-		due.push(() -> if (fileIndex < 0 || file == null) failed('No dropped file $fileIndex') else if (file.bytes.length > maxBytes) failed("too large") else
-			read(file.name, file.bytes));
+		due.push(() -> if (fileIndex < 0 || file == null) failed('Dropped file $fileIndex doesn\'t exist') else if (file.bytes.length > maxBytes)
+			failed("too large") else read(file.name, file.bytes));
 	}
 
 	public function canClose():Bool

@@ -46,7 +46,7 @@ typedef ShaderDeclaration = {
 
 /** The shader compiler's text step: reading a stage's top-level declarations from glslang's preprocessed output (`-E`), and rewriting it
 	so every resource is placed (bindings and locations written out, loose uniforms gathered into blocks), each rewrite on the line it
-	replaces so a line in an error stays the file's. Anything it can't read as a declaration it leaves to glslang, which compiles and
+	replaces so a line in an error stays the file's. Anything it can't read as a declaration it delegates to glslang, which compiles and
 	validates the result. */
 @:noCompletion
 class ShaderText {
@@ -87,7 +87,7 @@ class ShaderText {
 	/** The declarations, in order. */
 	public final declarations:Array<ShaderDeclaration> = [];
 
-	/** The `#version` line's start, or -1 for none. */
+	/** The `#version` line's start, or -1 when there isn't one. */
 	public var versionStart(default, null) = -1;
 
 	/** The `#version` line's end. */
@@ -174,7 +174,7 @@ class ShaderText {
 	static inline function isIdentifierPart(c:Int):Bool
 		return isIdentifierStart(c) || (c >= "0".code && c <= "9".code);
 
-	// The top-level statements: each run to its `;` at depth 0, or a function's body's closing brace; directives skipped.
+	// The top-level statements: each extending to its `;` at depth 0, or a function's body's closing brace; directives skipped.
 	function statements():Void {
 		var at = 0, n = text.length;
 		var start = -1, depth = 0, braces = 0, lineStart = true;
@@ -214,7 +214,8 @@ class ShaderText {
 		}
 	}
 
-	// Whether the statement up to its first brace is a function's head: a parenthesis before the brace, and no `=` (an initializer).
+	// Whether the statement up to its first brace is a function's head: a parenthesis before the brace, and without a `=` (an
+	// initializer).
 	function isFunction(start:Int, close:Int):Bool {
 		var open = text.indexOf("{", start);
 		if (open < 0 || open > close)
@@ -370,7 +371,7 @@ class ShaderText {
 			add(uniform ? (opaque ? "texture" : "uniform") : kindOf, d.name, "", type, d.array, d.initialized, declared.length > 1, [base]);
 	}
 
-	/** Replaces a statement's characters with spaces, its line ends kept. */
+	/** Replaces a statement's characters with spaces, its line ends retained. */
 	public function remove(start:Int, end:Int):Void {
 		var blank = new StringBuf();
 		for (k in start...end) {
@@ -385,7 +386,7 @@ class ShaderText {
 		});
 	}
 
-	/** Inserts text, which must hold no line end, at a position: after what `insertBefore` puts there. */
+	/** Inserts text, which must not contain a line end, at a position: after what `insertBefore` places there. */
 	public function insert(at:Int, what:String):Void
 		edits.push({
 			at: at,
@@ -394,8 +395,8 @@ class ShaderText {
 			rank: 1
 		});
 
-	/** Inserts text, which must hold no line end, at a position, before anything else inserted there (whole declarations, so a layout
-		inserted for the statement there stays with it). */
+	/** Inserts text, which must not contain a line end, at a position, before anything else inserted there (whole declarations, so a
+		layout inserted for the statement there stays with it). */
 	public function insertBefore(at:Int, what:String):Void
 		edits.push({
 			at: at,
@@ -413,7 +414,8 @@ class ShaderText {
 			rank: 2
 		});
 
-	/** Returns the text with every edit made. At one position, `insertBefore`'s text comes first, then `insert`'s, each in the order made, then a replacement. */
+	/** Returns the text with every edit applied. At one position, `insertBefore`'s text is first, then `insert`'s, each in the order
+		applied, then a replacement. */
 	public function edited():String {
 		var order = [for (k in 0...edits.length) k];
 		order.sort((a, b) -> edits[a].at != edits[b].at ? edits[a].at - edits[b].at : edits[a].rank != edits[b].rank ? edits[a].rank - edits[b].rank : a - b);
@@ -430,7 +432,7 @@ class ShaderText {
 		return out.toString();
 	}
 
-	/** Returns the position of the first statement, where text before every declaration goes. */
+	/** Returns the position of the first statement, where text before every declaration is placed. */
 	public function firstStatement():Int
 		return declarations.length > 0 ? declarations[0].start : text.length;
 

@@ -8,7 +8,7 @@
 
 Represents the tables of a TrueType or OpenType font, read as stb_truetype reads them.
 
-It reads the vertical metrics (`hhea`), the units per em (`head`), each codepoint's glyph (`cmap`, the subtable stb_truetype picks), its advance (`hmtx`), for TrueType outlines its box (`glyf`), and the kerning between two glyphs (`GPOS`'s pair adjustments, or `kern`), so glyphs are found, measured, placed and kerned as a native build does. An OpenType font with CFF outlines has no `glyf`: `hasGlyf` is false, and its boxes are not read. Nothing is drawn: outlines and font collections are not read.
+It reads the vertical metrics (`hhea`), the units per em (`head`), each codepoint's glyph (`cmap`, the subtable stb_truetype selects), its advance (`hmtx`), for TrueType outlines its box (`glyf`), and the kerning between two glyphs (`GPOS`'s pair adjustments, or `kern`), so glyphs are located, measured, placed and kerned as a native build does. An OpenType font with CFF outlines doesn't have a `glyf`: `hasGlyf` is false, and its boxes are not read. It doesn't draw anything: outlines and font collections are not read.
 
 ```haxe
 var tables = new TrueTypeTables(bytes);
@@ -34,9 +34,9 @@ function canKern(glyphIndex:Int):Bool
 
 - `new`: Reads a font's tables.
   - `data`: The font file.
-  - throws `String`: It isn't a TrueType or OpenType font, or lacks a table stb_truetype needs.
+  - throws `String`: It isn't a TrueType or OpenType font, or lacks a table stb_truetype requires.
 
-  The bytes are kept, not copied: the glyph lookups read them.
+  The bytes are retained, not copied: the glyph lookups read them.
 - `unitsPerEm`: Gets the font's units per em, from `head`.
 - `ascent`: Gets the font's ascent, from `hhea`: in font units above the baseline, y up.
 - `descent`: Gets the font's descent, from `hhea`: in font units, y up, so below the baseline it is negative.
@@ -45,13 +45,13 @@ function canKern(glyphIndex:Int):Bool
   - `size`: The pixel height.
   - returns: Pixels per font unit.
 - `hasGlyf`: Gets a value indicating whether the font has TrueType outlines in `glyf`, whose boxes `box` reads.
-- `glyphIndex`: Returns a codepoint's glyph, as stb_truetype's `FindGlyphIndex` finds it, or 0 for none.
+- `glyphIndex`: Returns a codepoint's glyph, as stb_truetype's `FindGlyphIndex` locates it, or 0 when there isn't one.
   - `codepoint`: The codepoint.
   - returns: The glyph index.
 - `advance`: Returns a glyph's advance, in font units.
   - `glyphIndex`: The glyph index.
   - returns: The advance.
-- `box`: Returns a TrueType glyph's box, in font units: x0, y0, x1, y1, y up; null for one with no outline.
+- `box`: Returns a TrueType glyph's box, in font units: x0, y0, x1, y1, y up; null for one without an outline.
   - `glyphIndex`: The glyph index.
   - returns: The box.
 
@@ -59,10 +59,10 @@ function canKern(glyphIndex:Int):Bool
 - `kerning`: Returns how far the pen moves between two glyphs beyond the first's advance, in font units, as stb_truetype's `GetGlyphKernAdvance` reads it: from `GPOS`'s pair adjustments where the font has `GPOS`, else from `kern`.
   - `firstGlyphIndex`: The first glyph's index.
   - `secondGlyphIndex`: The index of the glyph following it.
-  - returns: The adjustment: negative to close up, 0 for none.
+  - returns: The adjustment: negative to close up, 0 when there isn't one.
 
   Of `GPOS`, the pair adjustment lookups are read, each pair's or class pair's x advance alone, a lookup adjusting more than that ending the search, as stb_truetype does; of `kern`, the first table's pairs, when it is horizontal and of format 0. An extension lookup is not read.
 - `hasKerning`: Gets a value indicating whether the font has kerning to read: a `GPOS` or a `kern` table.
 - `canKern`: Returns whether a glyph is the first of a pair any of `GPOS`'s pair adjustments covers, or of `kern`'s pairs, so whether it can be kerned with what follows it at all.
   - `glyphIndex`: The glyph index.
-  - returns: False when no pair starts with it.
+  - returns: False when there isn't a pair that starts with it.

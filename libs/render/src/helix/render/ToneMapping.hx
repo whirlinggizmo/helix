@@ -1,14 +1,14 @@
 package helix.render;
 
-/** Specifies how linear light, which can run past 1, is brought into the 0 to 1 an sRGB target holds, after the exposure.
+/** Specifies how linear light, which can exceed 1, is mapped into the 0 to 1 an sRGB target stores, after the exposure.
 
-	`Renderer.toneMapping` holds the one in use: `Batch3D`'s lit shaders apply it to color drawn straight into an sRGB target, and
+	`Renderer.toneMapping` stores the one in use: `Batch3D`'s lit shaders apply it to color drawn straight into an sRGB target, and
 	`PostProcess.draw` when it resolves a linear frame. The curves are three.js's, by the same names. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())
 #end
 enum abstract ToneMapping(Int) {
-	/** Neither exposed nor mapped: clamped to 1. */
+	/** Not exposed or mapped: clamped to 1. */
 	var None = 0;
 
 	/** Exposed, then clamped to 1. */

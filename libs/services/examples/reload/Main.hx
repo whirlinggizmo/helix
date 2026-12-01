@@ -20,11 +20,11 @@ import helix.services.shaders.Shaders;
 	`Shader.compile` with `file` compiles `quad.vert` and `quad.frag` into the application and also writes them to the asset
 	`shaders/quad.shader`, under the directory each target's build names (`-D helix-asset-directory=web/assets` in `build-web.hxml`,
 	`native/assets` in `build-native.hxml`), so the call is the same on both. `Shaders.watch` replaces the shader in place each time
-	the assets hear the file changed. The application then disposes its GPU program (with its pipeline) and builds again, when
+	the assets detect that the file changed. The application then disposes its GPU program (with its pipeline) and builds again, when
 	`reloadCount` moves; its values and the `time` handle follow on their own.
 
-	In a page's development build with hotreload-hx, one line tells the assets which served files changed; editing `quad.frag` and
-	building again then redraws the running page with it. Natively nothing tells the assets, and the shader stays as compiled:
+	In a page's development build with hotreload-hx, one line notifies the assets of which served files changed; editing `quad.frag` and
+	building again then redraws the running page with it. Natively the assets aren't notified, and the shader remains as compiled:
 
 	```haxe
 	reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);
@@ -84,7 +84,8 @@ class Main {
 		#end
 	}
 
-	/** Makes the quad, the shader and its values; the program and pipeline are made at the first frame, and again after each change. */
+	/** Creates the quad, the shader and its values; the program and pipeline are created at the first frame, and again after each
+		change. */
 	static function setup():Void {
 		var corners = [-.6, -.6, 0, 1, .6, -.6, 1, 1, .6, .6, 1, 0, -.6, .6, 0, 0];
 		var bytes = Bytes.alloc(corners.length * 4);
@@ -117,7 +118,7 @@ class Main {
 			return;
 		builtAt = shader.reloadCount;
 		if (program != 0)
-			graphics.disposeShader(program); // and the pipeline made with it
+			graphics.disposeShader(program); // and the pipeline created with it
 		program = graphics.createShader(shader.source);
 		pipeline = graphics.createPipeline({
 			shader: program,

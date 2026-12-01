@@ -5,10 +5,12 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 
-/** File work the commands share: absolute paths, directories copied and removed whole, a path as a message shows it, and a directory zipped. */
+/** File work the commands share: absolute paths, directories copied and removed whole, a path as a message displays it, and a directory
+	zipped. */
 @:noCompletion
 class Files {
-	/** path made absolute against base (unless it already is), normalized, with forward slashes and no trailing one. */
+	/** path converted to an absolute path against base (unless it already is one), normalized, with forward slashes and without a
+		trailing one. */
 	public static function resolve(base:String, path:String):String {
 		var full = Path.isAbsolute(path) ? path : Path.join([base, path]);
 		return Path.removeTrailingSlashes(Path.normalize(FileSystem.absolutePath(full)));
@@ -22,23 +24,23 @@ class Files {
 	public static function isDirectory(path:String):Bool
 		return FileSystem.exists(path) && FileSystem.isDirectory(path);
 
-	/** The directory at path made, with its parents. */
+	/** The directory at path created, with its parents. */
 	public static function makeDirectory(path:String):Void
 		FileSystem.createDirectory(path);
 
-	/** text written to path as UTF-8 with the newlines it has (LF on every system), its directory made first. */
+	/** text written to path as UTF-8 with the newlines it has (LF on every system), its directory created first. */
 	public static function writeText(path:String, text:String):Void {
 		makeDirectory(Path.directory(path));
 		File.saveContent(path, text);
 	}
 
-	/** The directory at path removed with everything in it; nothing when it isn't there. A link is removed as an entry and what it points
-		to is kept, as `rm -r` keeps it. */
+	/** The directory at path removed with everything in it, when it exists. A link is removed as an entry and what it points to is
+		retained, as `rm -r` retains it. */
 	public static function removeDirectory(path:String):Void
 		if (isDirectory(path))
 			remove(Path.removeTrailingSlashes(path));
 
-	// Removes a file, a link or a directory, never going through a link. An entry is deleted as a file first, which deletes a file and a
+	// Removes a file, a link or a directory, never following a link. An entry is deleted as a file first, which deletes a file and a
 	// link, but for a Windows link to a directory. Then it is deleted as a directory, which deletes that link and an empty directory. Only
 	// a directory of its own that refuses both is emptied first.
 	static function remove(path:String):Void {
@@ -86,7 +88,7 @@ class Files {
 		return count;
 	}
 
-	/** The bytes in the file at path, or in every file under the directory at path; 0 when nothing is there. */
+	/** The bytes in the file at path, or in every file under the directory at path; 0 when the path doesn't exist. */
 	public static function size(path:String):Float {
 		if (isFile(path))
 			return FileSystem.stat(path).size;
@@ -113,7 +115,7 @@ class Files {
 		return out;
 	}
 
-	/** path as the directory base sees it (relative, forward slashes) for a message; the path itself when it's elsewhere. */
+	/** path relative to the directory base (with forward slashes) for a message; the path itself when it's elsewhere. */
 	public static function relative(path:String, base:String):String {
 		var full = resolve(base, path), root = resolve(base, ".");
 		if (full == root)
@@ -121,7 +123,7 @@ class Files {
 		return StringTools.startsWith(full, root + "/") ? full.substr(root.length + 1) : path;
 	}
 
-	/** Whether ancestor is directory or holds it (both absolute, as resolve returns them). */
+	/** Whether ancestor is directory or contains it (both absolute, as resolve returns them). */
 	public static function contains(ancestor:String, directory:String):Bool
 		return directory == ancestor || StringTools.startsWith(directory, ancestor == "/" ? "/" : ancestor + "/");
 
@@ -145,7 +147,7 @@ class Files {
 			haxe.zip.Tools.compress(entry, 9);
 			entries.add(entry);
 		}
-		// Written whole, so a failure leaves no partial zip.
+		// Written whole, so a partial zip doesn't remain after a failure.
 		var out = new haxe.io.BytesOutput();
 		new haxe.zip.Writer(out).write(entries);
 		makeDirectory(Path.directory(target));

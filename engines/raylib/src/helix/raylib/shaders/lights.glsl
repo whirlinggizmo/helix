@@ -7,21 +7,21 @@
 //
 // Each light also has helix-raylib's range, intensity and a spot light's cone (a Light's range, intensity, innerAngle and outerAngle,
 // the Lighting extra's): lights[i].range, lights[i].intensity, and lights[i].innerCosine and lights[i].outerCosine, the cosines of the
-// cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that casts none (EnableLightShadows).
+// cone's angles. lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast any (EnableLightShadows).
 //
 // It includes <helix/raylib/shaders/shadows.glsl>, so a light casting shadows (EnableLightShadows, BeginShadowMode) is shadowed in
 // helixLight, and helixShadow is there for the application's own lighting.
 //
-// It also declares the material's values (the Materials extra's), written by each draw: emissiveColor, the light the material gives
-// off, its color times its intensity; modelEmissiveColor, the light its model gives off (SetModelEmissive), 0 for a mesh drawn alone;
-// and alphaCutoff, 0 for none.
+// It also declares the material's values (the Materials extra's), written by each draw: emissiveColor, the light the material emits, its
+// color times its intensity; modelEmissiveColor, the light its model emits (SetModelEmissive), 0 for a mesh drawn alone; and
+// alphaCutoff, 0 when the material doesn't have one.
 //
 // vec4 helixLight(vec4 texelColor, vec4 tint, vec3 fragPosition, vec3 fragNormal) returns the fragment's lit color, gamma corrected,
 // each light's shadow taken from it, the material's and the model's light added. A fragment whose alpha, texelColor's times tint's, is
 // below alphaCutoff is discarded. fragPosition is in world space. fragNormal needn't be normalized.
 //
-// A point or spot light with a range dims with the square of the distance, to nothing at its range. Without one, it doesn't dim. A spot
-// light shines from its position toward its target, full inside its inner angle and fading to nothing at its outer one.
+// A point or spot light with a range dims with the square of the distance, to zero at its range. Without one, it doesn't dim. A spot
+// light shines from its position toward its target, full inside its inner angle and fading to zero at its outer one.
 //
 // float helixLightStrength(int i, vec3 fragPosition) returns light i's strength at the fragment: its intensity, dimmed by its range and
 // a spot light's cone. vec3 helixLightDirection(int i, vec3 fragPosition) returns the direction toward light i from the fragment.
@@ -70,7 +70,7 @@ uniform vec3 emissiveColor;
 uniform vec3 modelEmissiveColor;
 uniform float alphaCutoff;
 
-// A light's strength at a fragment: its intensity; for a point or spot light with a range, inverse-square falloff faded to nothing at
+// A light's strength at a fragment: its intensity; for a point or spot light with a range, inverse-square falloff faded to zero at
 // the range, as glTF's KHR_lights_punctual has it; and a spot light's cone, smooth between its angles. Exactly its intensity for a
 // point light of range 0.
 float helixLightStrength(int i, vec3 fragPosition) {

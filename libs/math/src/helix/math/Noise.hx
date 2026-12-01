@@ -22,7 +22,7 @@ class Noise {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  Optional. The point's z; defaults to 0, a 2D slice.
-		@param seed  Optional. Picks one noise of 256; defaults to 0.
+		@param seed  Optional. Selects one noise of 256; defaults to 0.
 		@return  The noise, about -1 to 1. */
 	public static function perlin(x:Float, y:Float, z = 0., seed = 0):Float {
 		var wholeX = Math.ffloor(x),
@@ -48,13 +48,13 @@ class Noise {
 		return mix(mix(n00, n01, v), mix(n10, n11, v), u);
 	}
 
-	/** Returns simplex noise at a point. Simplex noise shows less of the grid's directions than `perlin` does.
+	/** Returns simplex noise at a point. Simplex noise displays less of the grid's directions than `perlin` does.
 
 		The noise repeats every 768 along each axis.
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  Optional. The point's z; defaults to 0, a 2D slice.
-		@param seed  Optional. Picks one noise of 256; defaults to 0.
+		@param seed  Optional. Selects one noise of 256; defaults to 0.
 		@return  The noise, about -1 to 1. */
 	public static function simplex(x:Float, y:Float, z = 0., seed = 0):Float {
 		// The point in a grid of cubes skewed along their diagonal, each cube six tetrahedra.
@@ -109,7 +109,7 @@ class Noise {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  Optional. The point's z; defaults to 0, a 2D slice.
-		@param seed  Optional. Picks one scatter of 256; defaults to 0.
+		@param seed  Optional. Selects one scatter of 256; defaults to 0.
 		@return  The distance, 0 at a scattered point. */
 	public static function cellular(x:Float, y:Float, z = 0., seed = 0):Float {
 		var wholeX = Math.ffloor(x),
@@ -143,7 +143,7 @@ class Noise {
 		@param octaves  Optional. How many layers are summed; defaults to 6.
 		@param lacunarity  Optional. How much finer each octave is than the last; defaults to 2.
 		@param gain  Optional. How much fainter each octave is than the last; defaults to 0.5.
-		@param seed  Optional. Picks one noise of 256; defaults to 0.
+		@param seed  Optional. Selects one noise of 256; defaults to 0.
 		@return  The sum: mostly within -1 to 1 at the default gain, and at most the octaves' sizes added up, 1.97 at the defaults. */
 	public static function fractal(x:Float, y:Float, z = 0., octaves = 6, lacunarity = 2., gain = .5, seed = 0):Float {
 		var frequency = 1., amplitude = 1., sum = 0.;
@@ -155,7 +155,7 @@ class Noise {
 		return sum;
 	}
 
-	// A whole number's place among the 256 the tables hold, the same for a number of any size and sign.
+	// A whole number's place among the 256 the tables contain, the same for a number of any size and sign.
 	static inline function cell(whole:Float):Int
 		return Std.int(whole - Math.ffloor(whole / 256) * 256) & 255;
 
@@ -191,7 +191,7 @@ class Noise {
 		0, 1, 1,  0, -1, 1, 0,  1, -1,  0, -1, -1
 	];
 
-	// stb_perlin's permutation (its second copy dropped: an index is reduced modulo 256).
+	// stb_perlin's permutation (its second copy omitted: an index is reduced modulo 256).
 	static final PERMUTATION:Array<Int> = [
 		23, 125, 161, 52, 103, 117, 70, 37, 247, 101, 203, 169, 124, 126, 44, 123, 152, 238, 145, 45, 171, 114, 253, 10, 192, 136, 4, 157, 249, 30, 35, 72,
 		175, 63, 77, 90, 181, 16, 96, 111, 133, 104, 75, 162, 93, 56, 66, 240, 8, 50, 84, 229, 49, 210, 173, 239, 141, 1, 87, 18, 2, 198, 143, 57, 225, 160,
@@ -203,7 +203,7 @@ class Noise {
 		116, 242, 252, 19, 21, 187, 53, 207, 129, 64, 135, 61, 40, 167, 237, 102, 223, 106, 159, 197, 189, 215, 137, 36, 32, 22, 5
 	];
 
-	// stb_perlin's gradient for each permutation entry (its second copy dropped likewise).
+	// stb_perlin's gradient for each permutation entry (its second copy omitted likewise).
 	static final GRADIENT:Array<Int> = [
 		7, 9, 5, 0, 11, 1, 6, 9, 3, 9, 11, 1, 8, 10, 4, 7, 8, 6, 1, 5, 3, 10, 9, 10, 0, 8, 4, 1, 5, 2, 7, 8, 7, 11, 9, 10, 1, 0, 4, 7, 5, 0, 11, 6, 1, 4, 2,
 		8, 8, 10, 4, 9, 9, 2, 5, 7, 9, 1, 7, 2, 2, 6, 11, 5, 5, 4, 6, 9, 0, 1, 1, 0, 7, 6, 9, 8, 4, 10, 3, 1, 2, 8, 8, 9, 10, 11, 5, 11, 11, 2, 6, 10, 3, 4,

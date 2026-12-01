@@ -2,8 +2,8 @@ import helix.raylib.*;
 import helix.raylib.Raymath.*;
 import helix.raylib.Rlgl.*;
 
-/** Checks raymath's optional out, and rlgl's matrix getters': a call with an out fills it and returns it, one whose out is also an
-	argument answers as one without, and one without an out returns a new value. */
+/** Checks raymath's optional out, and rlgl's matrix getters': a call with an out populates it and returns it, one whose out is also an
+	argument returns as one without, and one without an out returns a new value. */
 class RaymathTests {
 	static var checks = 0;
 
@@ -25,7 +25,7 @@ class RaymathTests {
 		unary("Vector2Rotate", (v, o) -> Vector2Rotate(v, .4, o), a2, copy2, same2);
 		unary("Vector2Normalize", (v, o) -> Vector2Normalize(v, o), a2, copy2, same2);
 		var zero2 = new Vector2(4, 4);
-		check(Vector2Zero(zero2) == zero2 && zero2.x == 0 && zero2.y == 0, "Vector2Zero: out filled and returned");
+		check(Vector2Zero(zero2) == zero2 && zero2.x == 0 && zero2.y == 0, "Vector2Zero: out populated and returned");
 
 		// Vector3
 		var a3 = new Vector3(1, 2, 3), b3 = new Vector3(-2, .5, 4);
@@ -51,10 +51,10 @@ class RaymathTests {
 		unary("QuaternionInvert", (v, o) -> QuaternionInvert(v, o), q, copyQ, sameQ);
 		var identity = new Quaternion(1, 2, 3, 4);
 		check(QuaternionIdentity(identity) == identity
-			&& sameQ(identity, new Quaternion()), "QuaternionIdentity: out filled and returned");
+			&& sameQ(identity, new Quaternion()), "QuaternionIdentity: out populated and returned");
 		var fromMatrix = new Quaternion();
 		check(QuaternionFromMatrix(m, fromMatrix) == fromMatrix
-			&& sameQ(fromMatrix, QuaternionFromMatrix(m)), "QuaternionFromMatrix: out filled");
+			&& sameQ(fromMatrix, QuaternionFromMatrix(m)), "QuaternionFromMatrix: out populated");
 
 		// Matrix
 		var n = MatrixMultiply(MatrixScale(2, 3, 4), MatrixRotateX(-.4));
@@ -64,41 +64,41 @@ class RaymathTests {
 		unary("MatrixTranspose", (v, o) -> MatrixTranspose(v, o), m, copyM, sameM);
 		var singular = MatrixScale(1, 0, 1), inverted = MatrixIdentity();
 		check(MatrixInvert(singular, inverted) == inverted && Math.isNaN(inverted.m0) && Math.isNaN(inverted.m15),
-			"MatrixInvert: a matrix without an inverse fills out with NaN");
+			"MatrixInvert: a matrix without an inverse populates out with NaN");
 		check(MatrixInvert(singular, singular) == singular && Math.isNaN(singular.m5), "MatrixInvert: NaN into the matrix itself");
 		var made = copyM(m);
-		check(MatrixIdentity(made) == made && sameM(made, MatrixIdentity()), "MatrixIdentity: out filled and returned");
+		check(MatrixIdentity(made) == made && sameM(made, MatrixIdentity()), "MatrixIdentity: out populated and returned");
 		made = copyM(m);
-		check(QuaternionToMatrix(q, made) == made && sameM(made, QuaternionToMatrix(q)), "QuaternionToMatrix: out filled and returned");
+		check(QuaternionToMatrix(q, made) == made && sameM(made, QuaternionToMatrix(q)), "QuaternionToMatrix: out populated and returned");
 		made = copyM(m);
 		var eye = new Vector3(1, 2, 3),
 			target = new Vector3(0, 0, 0),
 			up = new Vector3(0, 1, 0);
 		check(MatrixLookAt(eye, target, up, made) == made
-			&& sameM(made, MatrixLookAt(eye, target, up)), "MatrixLookAt: out filled and returned");
+			&& sameM(made, MatrixLookAt(eye, target, up)), "MatrixLookAt: out populated and returned");
 
 		// Array<Float>
 		var long = [9., 9, 9, 9, 9];
-		check(Vector3ToFloatV(a3, long) == long && long.length == 3 && long[0] == 1 && long[2] == 3, "Vector3ToFloatV: out resized and filled");
+		check(Vector3ToFloatV(a3, long) == long && long.length == 3 && long[0] == 1 && long[2] == 3, "Vector3ToFloatV: out resized and populated");
 		var short = [9.];
-		check(Vector3ToFloat(a3, short) == short && short.length == 3 && short[1] == 2, "Vector3ToFloat: out resized and filled");
+		check(Vector3ToFloat(a3, short) == short && short.length == 3 && short[1] == 2, "Vector3ToFloat: out resized and populated");
 		var array = [9., 9];
-		check(MatrixToFloatV(m, array) == array && array.length == 16 && array[12] == m.m12 && array[15] == m.m15, "MatrixToFloatV: out resized and filled");
+		check(MatrixToFloatV(m, array) == array && array.length == 16 && array[12] == m.m12 && array[15] == m.m15, "MatrixToFloatV: out resized and populated");
 		array = [for (_ in 0...20) 9.];
-		check(MatrixToFloat(m, array) == array && array.length == 16 && array[0] == m.m0, "MatrixToFloat: out resized and filled");
+		check(MatrixToFloat(m, array) == array && array.length == 16 && array[0] == m.m0, "MatrixToFloat: out resized and populated");
 		var fresh = MatrixToFloatV(m);
 		check(fresh != array && fresh.length == 16 && fresh[13] == m.m13, "MatrixToFloatV: a new array without out");
 
-		// rlgl's matrix getters that need no window
+		// rlgl's matrix getters that don't require a window
 		made = copyM(m);
 		check(rlGetMatrixTransform(made) == made && sameM(made, MatrixIdentity()) && rlGetMatrixTransform() != made,
-			"rlGetMatrixTransform: out filled with the identity when none is pushed");
+			"rlGetMatrixTransform: out populated with the identity when the matrix stack is empty");
 		made = copyM(m);
 		check(rlGetMatrixProjectionStereo(2, made) == made
 			&& sameM(made, new Matrix()), "rlGetMatrixProjectionStereo: out zeroed for eye 2");
 		made = copyM(m);
 		check(rlGetMatrixViewOffsetStereo(0, made) == made
-			&& sameM(made, rlGetMatrixViewOffsetStereo(0)), "rlGetMatrixViewOffsetStereo: out filled");
+			&& sameM(made, rlGetMatrixViewOffsetStereo(0)), "rlGetMatrixViewOffsetStereo: out populated");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
@@ -108,13 +108,13 @@ class RaymathTests {
 		#end
 	}
 
-	// A call of two values of its type: without out it returns a new one, with one it fills it, and with either argument as the out it
-	// answers the same.
+	// A call of two values of its type: without out it returns a new one, with one it populates it, and with either argument as the out
+	// it returns the same.
 	static function binary<T>(name:String, call:(T, T, Null<T>) -> T, a:T, b:T, copy:T->T, same:(T, T) -> Bool):Void {
 		var fresh = call(a, b, null);
 		check(fresh != a && fresh != b, '$name: a new value without out');
 		var out = copy(b);
-		check(call(a, b, out) == out && same(out, fresh), '$name: out filled and returned');
+		check(call(a, b, out) == out && same(out, fresh), '$name: out populated and returned');
 		var first = copy(a);
 		check(call(first, b, first) == first && same(first, fresh), '$name: out as its first argument');
 		var second = copy(b);
@@ -127,7 +127,7 @@ class RaymathTests {
 		check(fresh != a, '$name: a new value without out');
 		var out = copy(a);
 		var filled = call(a, out);
-		check(filled == out && same(out, fresh), '$name: out filled and returned');
+		check(filled == out && same(out, fresh), '$name: out populated and returned');
 		var first = copy(a);
 		check(call(first, first) == first && same(first, fresh), '$name: out as its argument');
 	}

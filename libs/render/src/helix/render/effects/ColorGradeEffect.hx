@@ -16,13 +16,13 @@ class ColorGradeEffect extends ScreenEffect {
 	/** Gets or sets the saturation, a multiplier: 1 until set, 0 grey. Below 0 is clamped to 0. */
 	public var saturation(default, set):Float = 1;
 
-	/** Gets or sets the look-up table, or null for none. */
+	/** Gets or sets the look-up table, or null when there isn't one. */
 	public var lut:Null<Texture2D> = null;
 
 	/** Gets or sets how much of the table's color replaces the color: 1 until set. Clamped to 0 to 1. */
 	public var lutIntensity(default, set):Float = 1;
 
-	/** Creates grading that changes nothing until set. */
+	/** Creates grading that doesn't change anything until set. */
 	public function new() {
 		super(false);
 	}

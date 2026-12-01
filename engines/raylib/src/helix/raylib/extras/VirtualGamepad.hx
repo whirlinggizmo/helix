@@ -16,15 +16,15 @@ import helix.raylib.modules.RVirtualGamepad;
 	(`EnableTiltAsync`). Once
 	the virtual gamepad is plugged in, `IsGamepadAvailable` is true for its slot, and its sticks read through `GetGamepadAxisMovement` and its buttons
 	through `IsGamepadButtonDown`, `IsGamepadButtonPressed` and `IsGamepadButtonReleased`.
-	`IsGamepadVirtual` tells a virtual gamepad from a physical one.
+	`IsGamepadVirtual` distinguishes a virtual gamepad from a physical one.
 
-	A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. The first physical gamepad plugged in gets
-	slot 0. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again.
+	A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. The first physical gamepad plugged in is
+	assigned slot 0. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again.
 
 	A free finger is a finger that is not currently captured. A stick captures a finger landing in its touch zone, and the buttons a
 	finger landing on one of them. A finger landing within the blocked bounds (`VirtualGamepadOptions.blockedBounds`) stays a free
 	finger. A free finger counts as the mouse, and as a touch point, as every finger
-	does without a virtual gamepad. A captured finger is neither: the touch functions list the free fingers.
+	does without a virtual gamepad. A captured finger isn't either: the touch functions list the free fingers.
 
 	The virtual gamepad is drawn at `EndDrawing`, over everything the frame drew. On a device with touch or with touch emulation, its buttons and fixed sticks are
 	drawn from the moment it's enabled, and every other stick while it has captured a finger. An application drawing its own controls sets their `visible`
@@ -41,14 +41,14 @@ import helix.raylib.modules.RVirtualGamepad;
 	}
 	``` */
 class VirtualGamepad {
-	/** A stick whose base is where the finger lands. The base stays there while the stick is held. */
+	/** A stick whose base is where the finger lands. The base stays there while the stick has captured the finger. */
 	public static inline final VIRTUAL_STICK_BASE_FLOATING = 0;
 
 	/** A stick whose base is where the finger lands. The base is pulled along when the finger moves past the radius. */
 	public static inline final VIRTUAL_STICK_BASE_FOLLOWING = 1;
 
 	/** A stick whose base stays at the fixed base position. A finger landing anywhere in the stick's touch zone pushes the stick from the
-		base toward the finger. While no finger holds the stick, the stick is drawn at the base, the knob at rest. */
+		base toward the finger. While the stick hasn't captured a finger, the stick is drawn at the base, the knob at rest. */
 	public static inline final VIRTUAL_STICK_BASE_FIXED = 2;
 
 	/** The left stick, read as `GAMEPAD_AXIS_LEFT_X` and `GAMEPAD_AXIS_LEFT_Y`. */
@@ -94,7 +94,7 @@ class VirtualGamepad {
 		return RVirtualGamepad.IsGamepadVirtual(gamepad);
 
 	/** Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation
-		(`EnableTouchEmulation`), with no physical gamepad in its slot. An
+		(`EnableTouchEmulation`), without a physical gamepad in its slot. An
 		application drawing its own sticks (`visible: false`) draws them while this is true.
 
 		@param gamepad  The slot, 0 to 3.
@@ -102,7 +102,7 @@ class VirtualGamepad {
 	public static inline function IsVirtualGamepadVisible(gamepad:Int):Bool
 		return RVirtualGamepad.IsVirtualGamepadVisible(gamepad);
 
-	/** Returns whether a finger holds a stick of the virtual gamepad in a slot.
+	/** Returns whether a stick of the virtual gamepad in a slot is held by a finger.
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
@@ -115,17 +115,18 @@ class VirtualGamepad {
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The base's center. (0, 0) without a virtual gamepad in the slot. */
 	public static inline function GetVirtualStickBase(gamepad:Int, stick:Int, ?out:Vector2):Vector2
 		return RVirtualGamepad.GetVirtualStickBase(gamepad, stick, out);
 
-	/** Returns where a stick's knob is, in the screen's pixels: under the finger, held within the radius of the base. A tilt stick's knob
-		is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at the base.
+	/** Returns where a stick's knob is, in the screen's pixels: under the finger, clamped within the radius of the base. A tilt stick's
+		knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at the
+		base.
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The knob's center. (0, 0) without a virtual gamepad in the slot. */
 	public static inline function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector2
 		return RVirtualGamepad.GetVirtualStickKnob(gamepad, stick, out);

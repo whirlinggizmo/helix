@@ -22,7 +22,8 @@ import helix.raylib.modules.RAudio.*;
 import helix.raylib.modules.RMath.*;
 #end
 
-/** Holds raylib's rtextures (textures, render textures and colors), written here. `Raylib` forwards to each (`tools/gen_raylib.py`). */
+/** Contains raylib's rtextures (textures, render textures and colors), written here. `Raylib` forwards to each
+	(`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RTextures {
@@ -33,7 +34,7 @@ class RTextures {
 
 	/** Loads a texture from an image file: PNG, JPEG, BMP, TGA, QOI or GIF (its first frame).
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns a texture of id 0, as raylib's load of a missing file does. See `LoadTextureAsync` for loading it
 		asynchronously.
@@ -55,8 +56,8 @@ class RTextures {
 
 	#if !macro
 	// ---- Textures ----
-	// The texture of an image file `LoadTextureAsync` brought in. A file loaded again shares its first load's texture, and the image goes
-	// to the GPU when first drawn.
+	// The texture of an image file `LoadTextureAsync` retrieved. A file loaded again shares its first load's texture, and the image is
+	// sent to the GPU when first drawn.
 
 	static function loadTexture(fileName:String):Texture2D {
 		var path = keyOf(fileName);
@@ -67,7 +68,7 @@ class RTextures {
 		var picture = Runtime.picture(path);
 		if (picture != null)
 			return new Texture2D(Textures.fromDecoded(path, picture), picture.width, picture.height);
-		// A GIF's first frame, or a file whose pixels an application already asked for, is in memory as pixels.
+		// A GIF's first frame, or a file whose pixels an application already requested, is in memory as pixels.
 		var image = Runtime.image(path);
 		if (image == null) {
 			Runtime.log(4, 'LoadTextureAsync: $path couldn\'t be read');
@@ -76,14 +77,14 @@ class RTextures {
 		return new Texture2D(Textures.fromImage(path, image), image.width, image.height);
 	}
 
-	/** Lets go of the application's hold on a texture from its load, and sets the texture's id to 0.
+	/** Releases the application's reference to a texture from its load, and sets the texture's id to 0.
 
-		The texture and its GPU copy are freed once nothing else holds them. Another load of its file, or a material map set to it, keeps it
-		until that lets go.
+		The texture and its GPU copy are freed once they aren't referenced by anything else. Another load of its file, or a material map
+		set to it, retains it until that releases it.
 
-		For a map's texture (`map.texture`), lets go of one hold and leaves the map's id. The map draws the texture while anything holds
-		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an
-		application set on a map without keeping it.
+		For a map's texture (`map.texture`), releases one reference, and the map's id remains unchanged. The map draws the texture while
+		anything references it, and releases it in turn when its material is freed. So
+		`UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an application set on a map without retaining it.
 
 		@param texture  The texture. */
 	static function UnloadTexture(texture:Texture2D):Void {
@@ -93,7 +94,7 @@ class RTextures {
 	/** Returns whether a texture was loaded.
 
 		@param texture  The texture.
-		@return  True when it holds an image. */
+		@return  True when it contains an image. */
 	static function IsTextureValid(texture:Texture2D):Bool {
 		return texture.id != 0;
 	}
@@ -103,9 +104,9 @@ class RTextures {
 		@param texture  The texture.
 		@param posX  The x.
 		@param posY  The y.
-		@param tint  The color it is multiplied by; `WHITE` keeps it as it is. */
+		@param tint  The color it is multiplied by; with `WHITE` it remains unchanged. */
 	static function DrawTexture(texture:Texture2D, posX:Int, posY:Int, tint:Color):Void {
-		// A texture of no size, or of a negative one, through quad, which handles each.
+		// A texture of zero size, or of a negative one, through quad, which handles each.
 		var w = texture.width, h = texture.height;
 		if (w <= 0 || h <= 0) {
 			quad(texture, 0, 0, w, h, posX, posY, w, h, 0, 0, 0, tint);
@@ -114,7 +115,7 @@ class RTextures {
 		if (texture.id == 0)
 			return;
 		// The whole texture unturned: the corners and rectangle quad works out for it, the same numbers without its arithmetic. The frame's
-		// quad and the handle are inlined here alone, as this is the draw an application makes most often.
+		// quad and the handle are inlined here alone, as this is the draw an application performs most often.
 		var x:Float = posX, y:Float = posY;
 		var handle = inline Textures.handle(texture.id);
 		inline Runtime.frame.quad(handle, x, y, x, y + h, x + w, y + h, x + w, y, 0, 0, 1, 1, tint);
@@ -146,7 +147,7 @@ class RTextures {
 
 		@param texture  The texture.
 		@param source  The part, in the texture's pixels.
-		@param position  Where its top-left corner goes.
+		@param position  Where its top-left corner is placed.
 		@param tint  The color it is multiplied by. */
 	static function DrawTextureRec(texture:Texture2D, source:Rectangle, position:Vector2, tint:Color):Void {
 		quad(texture, source.x, source.y, source.width, source.height, position.x, position.y, Math.abs(source.width), Math.abs(source.height), 0, 0, 0, tint);
@@ -158,7 +159,7 @@ class RTextures {
 
 		@param texture  The texture.
 		@param source  The part, in the texture's pixels.
-		@param dest  Where it goes; its x and y are where the origin lands.
+		@param dest  Where it is placed; its x and y are where the origin lands.
 		@param origin  The point it turns about, from dest's top-left corner.
 		@param rotation  Clockwise, in degrees.
 		@param tint  The color it is multiplied by. */
@@ -166,7 +167,8 @@ class RTextures {
 		quad(texture, source.x, source.y, source.width, source.height, dest.x, dest.y, dest.width, dest.height, origin.x, origin.y, rotation, tint);
 	}
 
-	// Part of a texture into a rectangle turned about an origin, as DrawTexturePro draws it, from numbers alone so a draw allocates nothing.
+	// Part of a texture into a rectangle turned about an origin, as DrawTexturePro draws it, from numbers alone so a draw doesn't
+	// allocate anything.
 	static function quad(texture:Texture2D, sx:Float, sy:Float, sw:Float, sh:Float, dx:Float, dy:Float, dw:Float, dh:Float, ox:Float, oy:Float,
 			rotation:Float, tint:Color):Void {
 		if (texture.id == 0 || texture.width == 0 || texture.height == 0)
@@ -205,7 +207,7 @@ class RTextures {
 	/** Returns a color as four numbers, 0 to 1 each.
 
 		@param color  The color.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  Red, green, blue and alpha as x, y, z and w. */
 	static function ColorNormalize(color:Color, ?out:Vector4):Vector4 {
 		var r = color.r / 255,
@@ -254,7 +256,7 @@ class RTextures {
 	/** Returns a color as one number, 0xRRGGBBAA.
 
 		@param color  The color.
-		@return  Red in the top byte, alpha in the bottom; a red of 128 or more makes it negative. */
+		@return  Red in the top byte, alpha in the bottom; a red of 128 or more produces a negative number. */
 	static function ColorToInt(color:Color):Int {
 		return ((color.r & 255) << 24) | ((color.g & 255) << 16) | ((color.b & 255) << 8) | (color.a & 255);
 	}
@@ -262,7 +264,7 @@ class RTextures {
 	/** Returns a color's hue, saturation and value.
 
 		@param color  The color; its alpha is ignored.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The hue in degrees, 0 to 360, as x; the saturation and value, 0 to 1 each, as y and z. A gray's hue and saturation are 0. */
 	static function ColorToHSV(color:Color, ?out:Vector3):Vector3 {
 		var hsv = out == null ? new Vector3() : out.set(0, 0, 0);
@@ -319,17 +321,17 @@ class RTextures {
 	/** Returns a color multiplied by another, channel by channel.
 
 		@param color  The color.
-		@param tint  The color it is multiplied by; `WHITE` keeps it as it is.
+		@param tint  The color it is multiplied by; with `WHITE` it remains unchanged.
 		@return  The new color. */
 	static function ColorTint(color:Color, tint:Color):Color {
 		var times = (a:Int, b:Int) -> Std.int(a * b / 255) & 255;
 		return new Color(times(color.r, tint.r), times(color.g, tint.g), times(color.b, tint.b), times(color.a, tint.a));
 	}
 
-	/** Returns a color made darker or lighter, its alpha kept.
+	/** Returns a color darkened or lightened, its alpha retained.
 
 		@param color  The color.
-		@param factor  -1 (black) to 1 (white); 0 keeps it as it is.
+		@param factor  -1 (black) to 1 (white); at 0 it remains unchanged.
 		@return  The new color. */
 	static function ColorBrightness(color:Color, factor:Float):Color {
 		factor = f32(factor);
@@ -344,10 +346,10 @@ class RTextures {
 		return new Color(channel(color.r), channel(color.g), channel(color.b), color.a);
 	}
 
-	/** Returns a color with more or less contrast about the middle gray, its alpha kept.
+	/** Returns a color with more or less contrast about the middle gray, its alpha retained.
 
 		@param color  The color.
-		@param contrast  -1 (all middle gray) to 1; 0 keeps it as it is.
+		@param contrast  -1 (all middle gray) to 1; at 0 it remains unchanged.
 		@return  The new color. */
 	static function ColorContrast(color:Color, contrast:Float):Color {
 		contrast = f32(contrast);
@@ -368,7 +370,7 @@ class RTextures {
 
 		@param dst  The color underneath.
 		@param src  The color drawn over it.
-		@param tint  The color the source is multiplied by; `WHITE` keeps it as it is.
+		@param tint  The color the source is multiplied by; with `WHITE` the source remains unchanged.
 		@return  The blend. */
 	static function ColorAlphaBlend(dst:Color, src:Color, tint:Color):Color {
 		var tinted = (s:Int, t:Int) -> ((s * (t + 1)) >> 8) & 255;
@@ -460,15 +462,15 @@ class RTextures {
 		return Pixels.f32(x);
 	}
 
-	// A number as raylib's (unsigned char) cast makes it: truncated, its low 8 bits.
+	// A number as raylib's (unsigned char) cast converts it: truncated, its low 8 bits.
 	static inline function byte(x:Float):Int {
 		return Std.int(x) & 255;
 	}
 
 	// ---- Render textures ----
 
-	/** Makes a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for
-		making one whose depth a shader samples.
+	/** Creates a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for
+		creating one whose depth a shader samples.
 
 		What is drawn into the render texture stays from frame to frame.
 
@@ -485,7 +487,7 @@ class RTextures {
 		return new RenderTexture(target, texture, new Texture2D(0, width, height));
 	}
 
-	/** Returns whether a render texture was made.
+	/** Returns whether a render texture was created.
 
 		@param target  The render texture.
 		@return  True when it was. */
@@ -505,27 +507,28 @@ class RTextures {
 	}
 
 	// Frees a shadowmap render texture and its depth (RShadowmaps.UnloadShadowmapRenderTexture), set by the first
-	// LoadShadowmapRenderTexture, null in an application making none, so it links none of it; it skips any other render texture. No initial
-	// value, as Frame.beginShadow has none.
+	// LoadShadowmapRenderTexture, null in an application that doesn't create one, so it doesn't link any of it; it skips any other
+	// render texture. It doesn't have an initial value, as Frame.beginShadow doesn't have one.
 	static var unloadShadowmap:Null<RenderTexture2D->Void>;
 
-	/** Draws into a render texture until `EndTextureMode`, over what it holds.
+	/** Draws into a render texture until `EndTextureMode`, over what it contains.
 
 		What was drawn into the render texture before, in this frame or an earlier one, stays until `ClearBackground` clears it.
 
-		A render texture never drawn into holds transparent black.
+		A render texture never drawn into contains transparent black.
 
 		@param target  The render texture. */
 	static function BeginTextureMode(target:RenderTexture2D):Void {
 		Runtime.frame.toTarget(target.id, target.texture.width, target.texture.height);
 	}
 
-	/** Goes back to drawing on the screen. */
+	/** Reverts to drawing on the screen. */
 	static function EndTextureMode():Void {
 		Runtime.frame.toScreen();
 	}
 
-	/** Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it says).
+	/** Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it
+		states).
 
 		The filters:
 
@@ -564,14 +567,14 @@ class RTextures {
 		Textures.setSampling(texture.id, sampling);
 	}
 
-	/** Makes a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
+	/** Generates a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
 
 		The texture's filter is unchanged. A `SetTextureFilter` after the call reads the mipmaps.
 
-		Each level is the rounded average of the 2 by 2 above it, made on the CPU, so the same on every target.
+		Each level is the rounded average of the 2 by 2 above it, generated on the CPU, so the same on every target.
 
-		A texture already drawn gets its mipmaps from its pixels read back from the GPU. Draws asked for before the call this frame don't
-		use them.
+		A texture already drawn obtains its mipmaps from its pixels read back from the GPU. Draws requested before the call this frame
+		don't use them.
 
 		Skipped for a render texture or a cubemap, with a warning.
 
@@ -591,7 +594,7 @@ class RTextures {
 
 	/** Loads an image from a file: PNG, JPEG, BMP, TGA, QOI or GIF (its first frame), in RGBA, a QOI file's in its own channels.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAsync` for loading it
 		asynchronously.
@@ -616,10 +619,10 @@ class RTextures {
 
 	// ---- Images: loading and exporting ----
 
-	/** Loads an image's raw pixels from a file. A file with fewer bytes than the pixels need produces an empty image, and one too small for
-		the header and the pixels is read from its first byte.
+	/** Loads an image's raw pixels from a file. A file with fewer bytes than the pixels require produces an empty image, and one too
+		small for the header and the pixels is read from its first byte.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageRawAsync` for loading it
 		asynchronously.
@@ -628,7 +631,7 @@ class RTextures {
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param format  The pixel format (`PIXELFORMAT_*`).
-		@param headerSize  The bytes before the pixels, skipped when the file holds them and the pixels.
+		@param headerSize  The bytes before the pixels, skipped when the file contains them and the pixels.
 		@return  The image. */
 	static function LoadImageRaw(fileName:String, width:Int, height:Int, format:Int, headerSize:Int):Image {
 		var path = keyOf(fileName);
@@ -659,7 +662,7 @@ class RTextures {
 	/** Loads an animated image's frames from a file: a GIF's every frame, one under the next, their count in `frames[0]`; any other
 		image one frame.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAnimAsync` for loading it
 		asynchronously.
@@ -701,9 +704,9 @@ class RTextures {
 
 	/** Reads a texture's pixels into an image, and returns once they are read. See `LoadImageFromScreen` for reading the screen.
 
-		What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its
-		updates (`UpdateTexture`) made. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image
-		leaves out the draws waiting in the batch.
+		What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its updates
+		(`UpdateTexture`) applied. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image omits
+		the draws waiting in the batch.
 
 		The image is RGBA, whatever the texture's format.
 
@@ -711,7 +714,7 @@ class RTextures {
 
 		A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-		A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+		A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 
 		@param texture  The texture.
 		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when it can't be read. Why it couldn't is logged. */
@@ -723,11 +726,11 @@ class RTextures {
 	/** Reads the screen into an image as the frame has drawn it so far, and returns once it is read. See `TakeScreenshot` for saving the
 		frame to a file.
 
-		The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame goes on from there: the
-		draws after the call are drawn over what the image holds. raylib's image leaves out the draws waiting in the batch.
+		The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame proceeds from there:
+		the draws after the call are drawn over what the image contains. raylib's image omits the draws waiting in the batch.
 
-		Called between `EndDrawing` and `BeginDrawing`, the image is the frame last shown, as in raylib. Frames are kept from the first
-		call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
+		Called between `EndDrawing` and `BeginDrawing`, the image is the frame last displayed, as in raylib. Frames are retained from the
+		first call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
 
 		From the first call on, every frame is drawn into a texture of the framebuffer's size and copied to the screen as it ends: one
 		more full-screen draw a frame.
@@ -741,7 +744,7 @@ class RTextures {
 		RTexturesAsync.readScreen("LoadImageFromScreen", answer, Answers.failing("LoadImageFromScreen", answer, new Image()));
 	}
 
-	/** Returns whether an image holds pixels: data, a size, a format and a mipmap level.
+	/** Returns whether an image contains pixels: data, a size, a format and a mipmap level.
 
 		@param image  The image.
 		@return  True when it does. */
@@ -775,7 +778,7 @@ class RTextures {
 
 		@param image  The image.
 		@param fileType  ".png" or ".PNG".
-		@param fileSize  Its first element is set to the file's size, 0 for none.
+		@param fileSize  Its first element is set to the file's size, 0 when there isn't one.
 		@return  The file, or null for another type or an empty image. */
 	static function ExportImageToMemory(image:Image, fileType:String, fileSize:Array<Int>):haxe.io.Bytes {
 		if (fileSize != null)
@@ -836,7 +839,8 @@ class RTextures {
 		return text.toString();
 	}
 
-	// ExportImage's file: PNG, QOI or the raw pixels, by the name's extension; null, with raylib's warning for QOI's formats, for none.
+	// ExportImage's file: PNG, QOI or the raw pixels, by the name's extension; null, with raylib's warning for QOI's formats, for any
+	// other extension.
 	static function encodeImage(image:Image, fileName:String):Null<haxe.io.Bytes> {
 		var count = image.width * image.height;
 		if (IsFileExtension(fileName, ".png")) {
@@ -878,7 +882,7 @@ class RTextures {
 		return out;
 	}
 
-	// ---- Images: made ----
+	// ---- Images: generated ----
 
 	/** Returns an image of one color, RGBA.
 
@@ -908,7 +912,7 @@ class RTextures {
 
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the nearer edge).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the nearer edge).
 		@param inner  The color in the middle.
 		@param outer  The color at the edge and beyond.
 		@return  The image. */
@@ -921,7 +925,7 @@ class RTextures {
 
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the edges).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the edges).
 		@param inner  The color in the middle.
 		@param outer  The color at the edges.
 		@return  The image. */
@@ -964,7 +968,7 @@ class RTextures {
 		@param height  The height, in pixels.
 		@param offsetX  How far it is moved left, in pixels.
 		@param offsetY  How far it is moved up, in pixels.
-		@param scale  How much of the noise it shows: larger is finer.
+		@param scale  How much of the noise it displays: larger is finer.
 		@return  The image. */
 	static function GenImagePerlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):Image {
 		return rgbaImage(helix.services.images.Image.perlinNoise(width, height, offsetX, offsetY, scale));
@@ -1000,7 +1004,7 @@ class RTextures {
 		return new Image(data, width, height, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
 	}
 
-	// An image of helix-services' pixels, RGBA, which it keeps.
+	// An image of helix-services' pixels, RGBA, which it retains.
 	static function rgbaImage(image:helix.services.images.Image):Image {
 		return new Image(image.pixels, image.width, image.height, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 	}
@@ -1030,7 +1034,7 @@ class RTextures {
 
 	/** Returns a rectangle of an image, in its format.
 
-		A rectangle not wholly inside the image, of no size, or of a compressed image produces an empty image, with a warning.
+		A rectangle not wholly inside the image, of zero size, or of a compressed image produces an empty image, with a warning.
 
 		@param image  The image.
 		@param rec  The rectangle, in pixels, cut to whole pixels.
@@ -1218,10 +1222,10 @@ class RTextures {
 
 	/** Converts an image to another pixel format.
 
-		The conversion runs through floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their
+		The conversion uses floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their
 		luminance, and 16-bit channels are rounded.
 
-		An image with mipmaps has them made again.
+		An image with mipmaps has them generated again.
 
 		@param image  The image.
 		@param newFormat  The format (`PIXELFORMAT_UNCOMPRESSED_*`); a compressed one is refused, with a warning. */
@@ -1245,7 +1249,7 @@ class RTextures {
 		}
 	}
 
-	/** Puts an image on the smallest canvas whose sides are powers of two, at its top-left.
+	/** Places an image on the smallest canvas whose sides are powers of two, at its top-left.
 
 		@param image  The image.
 		@param fill  The color of the canvas around it. */
@@ -1263,9 +1267,9 @@ class RTextures {
 
 	/** Crops an image to a rectangle, cut to the image.
 
-		A rectangle whose corner is past the image's right or bottom edge leaves the image unchanged, with a warning.
+		For a rectangle whose corner is past the image's right or bottom edge, the image remains unchanged, with a warning.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image.
 		@param crop  The rectangle, in pixels. */
@@ -1302,7 +1306,7 @@ class RTextures {
 		var w = Std.int(width), h = Std.int(height), row = w * bytesPerPixel;
 		var cropped = haxe.io.Bytes.alloc(w > 0 && h > 0 ? w * h * bytesPerPixel : 0), offset = 0;
 		cropped.fill(0, cropped.length, 0);
-		// raylib's rows run from the top's whole pixel to the bottom's; those past the cropped size are dropped.
+		// raylib's rows run from the top's whole pixel to the bottom's; those past the cropped size are discarded.
 		for (r in Std.int(y)...Std.int(f32(y + height))) {
 			if (offset + row > cropped.length)
 				break;
@@ -1401,7 +1405,7 @@ class RTextures {
 
 		A grayscale image becomes gray and alpha, any other RGBA.
 
-		A mask of another size changes nothing, with a warning.
+		A mask of another size doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param alphaMask  The mask. */
@@ -1445,7 +1449,7 @@ class RTextures {
 
 	/** Blurs an image with an approximate Gaussian, four passes of a box blur across and down.
 
-		The blur runs over premultiplied alpha, and each channel converted back from it is no higher than 255.
+		The blur is computed over premultiplied alpha, and each channel converted back from it is at most 255.
 
 		A box reaching past the image's last pixel reads 0 there.
 
@@ -1533,7 +1537,7 @@ class RTextures {
 
 		A pixel past an edge is read from the edge.
 
-		A count that isn't square changes nothing, with a warning.
+		A count that isn't square doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param kernel  The weights, rows top first.
@@ -1638,7 +1642,7 @@ class RTextures {
 		image.height = newHeight;
 	}
 
-	/** Resizes an image to the nearest pixels, through RGBA, keeping its format.
+	/** Resizes an image to the nearest pixels, through RGBA, retaining its format.
 
 		@param image  The image.
 		@param newWidth  The width, in pixels.
@@ -1656,17 +1660,17 @@ class RTextures {
 		ImageFormat(image, format);
 	}
 
-	/** Puts an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
+	/** Places an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
 
 		The canvas is filled with a color as `SetPixelColor` writes it, so a float format's canvas stays zero.
 
-		A canvas the image's size leaves the image unchanged.
+		With a canvas the image's size, the image remains unchanged.
 
 		@param image  The image.
 		@param newWidth  The canvas's width, in pixels.
 		@param newHeight  The canvas's height, in pixels.
-		@param offsetX  Where the image's left edge goes; negative crops its left.
-		@param offsetY  Where its top edge goes.
+		@param offsetX  Where the image's left edge is placed; negative crops its left.
+		@param offsetY  Where its top edge is placed.
 		@param fill  The canvas's color. */
 	static function ImageResizeCanvas(image:Image, newWidth:Int, newHeight:Int, offsetX:Int, offsetY:Int, fill:Color):Void {
 		if (image.data == null || image.width == 0 || image.height == 0)
@@ -1718,11 +1722,11 @@ class RTextures {
 		image.height = newHeight;
 	}
 
-	/** Makes an image's mipmaps, down to 1 by 1, after its pixels, in its format.
+	/** Generates an image's mipmaps, down to 1 by 1, after its pixels, in its format.
 
-		Levels the image has are kept.
+		Levels the image has are retained.
 
-		Each level is made by `ImageResize` from the last, so the levels differ from raylib's.
+		Each level is generated by `ImageResize` from the last, so the levels differ from raylib's.
 
 		@param image  The image. */
 	static function ImageMipmaps(image:Image):Void {
@@ -1776,7 +1780,7 @@ class RTextures {
 		The image becomes R5G6B5, R5G5B5A1 or R4G4B4A4 when the bits are one of those. Other bits produce format 0 with the bits packed
 		in 16, and a warning.
 
-		More than 16 bits changes nothing, with a warning.
+		More than 16 bits doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param rBpp  Red's bits.
@@ -1844,7 +1848,7 @@ class RTextures {
 
 	/** Turns an image upside down, in its format.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image. */
 	static function ImageFlipVertical(image:Image):Void {
@@ -1860,7 +1864,7 @@ class RTextures {
 
 	/** Mirrors an image left to right, in its format.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image. */
 	static function ImageFlipHorizontal(image:Image):Void {
@@ -1875,7 +1879,7 @@ class RTextures {
 		image.data = flipped;
 	}
 
-	/** Turns an image by an angle, on a canvas big enough to hold it, clear around it.
+	/** Turns an image by an angle, on a canvas big enough to contain it, clear around it.
 
 		Each byte of a pixel blends the four it falls between, in every format.
 
@@ -1968,7 +1972,7 @@ class RTextures {
 	/** Multiplies each pixel by a color, channel by channel, alpha too, in the image's format.
 
 		@param image  The image.
-		@param color  The color; `WHITE` keeps it unchanged. */
+		@param color  The color; with `WHITE` it remains unchanged. */
 	static function ImageColorTint(image:Image, color:Color):Void {
 		throughColors(image, pixels -> pixels.tint(Pixels.argb(Pixels.ofColor(color))));
 	}
@@ -1980,7 +1984,7 @@ class RTextures {
 		throughColors(image, pixels -> pixels.invert());
 	}
 
-	/** Makes an image `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha dropped.
+	/** Converts an image to `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha discarded.
 
 		@param image  The image. */
 	static function ImageColorGrayscale(image:Image):Void {
@@ -1990,7 +1994,7 @@ class RTextures {
 	/** Changes an image's contrast, in its format.
 
 		@param image  The image.
-		@param contrast  -100 (all mid-gray) to 100; 0 leaves it unchanged. */
+		@param contrast  -100 (all mid-gray) to 100; at 0 it remains unchanged. */
 	static function ImageColorContrast(image:Image, contrast:Float):Void {
 		throughColors(image, pixels -> pixels.contrast(contrast));
 	}
@@ -2055,24 +2059,24 @@ class RTextures {
 
 	/** Frees colors `LoadImageColors` returned.
 
-		Does nothing, as the colors need no freeing.
+		Doesn't do anything, as the colors don't require freeing.
 
 		@param colors  The colors. */
 	static function UnloadImageColors(colors:Array<Color>):Void {}
 
 	/** Frees colors `LoadImagePalette` returned.
 
-		Does nothing, as the colors need no freeing.
+		Doesn't do anything, as the colors don't require freeing.
 
 		@param colors  The colors. */
 	static function UnloadImagePalette(colors:Array<Color>):Void {}
 
-	/** Returns the smallest rectangle holding every pixel whose alpha is over a threshold.
+	/** Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
 
 		@param image  The image.
 		@param threshold  The threshold, 0 to 1.
-		@param out  Optional. The rectangle to fill; a new one when omitted.
-		@return  The rectangle, in pixels; all zero when no pixel is over it. */
+		@param out  Optional. The rectangle to populate; a new one when omitted.
+		@return  The rectangle, in pixels; all zero when there isn't a pixel over it. */
 	static function GetImageAlphaBorder(image:Image, threshold:Float, ?out:Rectangle):Rectangle {
 		var x = 0., y = 0., width = 0., height = 0.;
 		if (image.width != 0 && image.height != 0) {
@@ -2182,9 +2186,10 @@ class RTextures {
 
 	/** Draws a line of a thickness, as many one-pixel lines side by side as it is thick.
 
-		A line more across than down gets its lines below and above it, any other right and left of it, the odd one out below or right.
+		A line more across than down receives its lines below and above it, any other right and left of it, the odd one out below or
+		right.
 
-		The ends are rounded to whole pixels. A line from a pixel to itself draws nothing.
+		The ends are rounded to whole pixels. A line from a pixel to itself doesn't draw anything.
 
 		@param dst  The image.
 		@param start  The start.
@@ -2409,7 +2414,7 @@ class RTextures {
 
 		@param dst  The image.
 		@param points  The points, the first the fan's middle.
-		@param pointCount  How many; under 3 draws nothing.
+		@param pointCount  How many; under 3 doesn't draw anything.
 		@param color  The color. */
 	static function ImageDrawTriangleFan(dst:Image, points:Array<Vector2>, pointCount:Int, color:Color):Void {
 		if (pointCount >= 3)
@@ -2421,7 +2426,7 @@ class RTextures {
 
 		@param dst  The image.
 		@param points  The points.
-		@param pointCount  How many; under 3 draws nothing.
+		@param pointCount  How many; under 3 doesn't draw anything.
 		@param color  The color. */
 	static function ImageDrawTriangleStrip(dst:Image, points:Array<Vector2>, pointCount:Int, color:Color):Void {
 		if (pointCount >= 3)
@@ -2434,9 +2439,9 @@ class RTextures {
 
 	/** Draws a rectangle of one image into a rectangle of another, tinted and blended over (`ColorAlphaBlend`), in their formats.
 
-		A source with no alpha under an opaque tint is copied, the tint's color ignored.
+		A source without alpha under an opaque tint is copied, the tint's color ignored.
 
-		A float destination is unchanged, as `SetPixelColor` writes none.
+		A float destination is unchanged, as `SetPixelColor` doesn't write one.
 
 		A source rectangle of another whole-pixel size than the destination's is first resized by `ImageResize`, whose pixels differ from
 		raylib's.
@@ -2447,7 +2452,7 @@ class RTextures {
 		@param src  The image drawn from.
 		@param srcRec  The source rectangle, in its pixels, cut to it.
 		@param dstRec  The destination rectangle.
-		@param tint  The color the source is multiplied by; `WHITE` keeps it unchanged. */
+		@param tint  The color the source is multiplied by; with `WHITE` it remains unchanged. */
 	static function ImageDraw(dst:Image, src:Image, srcRec:Rectangle, dstRec:Rectangle, tint:Color):Void {
 		drawImage(dst, 0, src, srcRec, dstRec, tint);
 	}
@@ -2656,14 +2661,14 @@ class RTextures {
 
 	// ---- Images as textures ----
 
-	/** Makes a texture of an image in any uncompressed format.
+	/** Creates a texture of an image in any uncompressed format.
 
 		The image's pixels go to the GPU as RGBA when the texture is first drawn, its mipmaps too when it has them (`ImageMipmaps`). A
 		texture with mipmaps is filtered through them, trilinear.
 
 		The texture's format is the image's, so a grayscale image's texture has `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`.
 
-		A compressed format produces no texture, with a warning.
+		A compressed format doesn't produce a texture, with a warning.
 
 		@param image  The image.
 		@return  The texture. */
@@ -2677,7 +2682,7 @@ class RTextures {
 			return new Texture2D();
 		}
 		var pixels = Pixels.colors(image.data, image.width, image.height, image.format);
-		// Its mipmaps, each after the last in its data, made RGBA as its top level is.
+		// Its mipmaps, each after the last in its data, converted to RGBA as its top level is.
 		var levels = [], at = GetPixelDataSize(image.width, image.height, image.format), w = image.width, h = image.height;
 		for (_ in 1...image.mipmaps) {
 			w = w > 1 ? w >> 1 : 1;
@@ -2695,7 +2700,7 @@ class RTextures {
 		return new Texture2D(id, image.width, image.height, levels.length + 1, image.format);
 	}
 
-	/** Makes a cubemap of an image, its six faces laid out by a layout.
+	/** Creates a cubemap of an image, its six faces laid out by a layout.
 
 		The layouts:
 
@@ -2705,7 +2710,8 @@ class RTextures {
 		  of it. A face is the image's width over 3.
 		- `CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE`: 4 faces wide, 3 high, +Y at the top of the second column, then -X, +Z, +X, -Z across, then
 		  -Y below +Z. A face is the image's width over 4.
-		- `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't know produces no cubemap, with a warning.
+		- `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't recognize doesn't produce a cubemap,
+		  with a warning.
 
 		Each face's rows run top first, as GL's cube faces accept them.
 
@@ -2718,20 +2724,20 @@ class RTextures {
 		The cubemap's format is the image's. Its pixels are RGBA on the GPU, sampled linearly.
 
 		An image with mipmaps produces a cubemap with mipmaps, sampled through them. A column's come from the image's levels, read as
-		its first is. The other layouts' are made from each face, as GL's `glGenerateMipmap` makes them.
+		its first is. The other layouts' are generated from each face, as GL's `glGenerateMipmap` generates them.
 
-		No cubemap comes back, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't have), a
-		compressed format, or an image too small for the column it is read as.
+		A cubemap isn't returned, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't
+		have), a compressed format, or an image too small for the column it is read as.
 
 		The cubemap is a `Texture2D`'s record. A material's `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` or `MATERIAL_MAP_PREFILTER`
-		binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap draws
-		nothing.
+		binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap doesn't
+		draw anything.
 
-		`UnloadTexture` lets go of the cubemap, which is counted as any texture is.
+		`UnloadTexture` releases the cubemap, which is counted as any texture is.
 
 		@param image  The image.
 		@param layout  The layout (`CUBEMAP_LAYOUT_*`).
-		@return  The cubemap; id 0 for none. */
+		@return  The cubemap; id 0 when there isn't one. */
 	static function LoadTextureCubemap(image:Image, layout:Int):TextureCubemap {
 		var size = 0;
 		if (layout == CUBEMAP_LAYOUT_AUTO_DETECT) {
@@ -2770,7 +2776,7 @@ class RTextures {
 			return failed;
 		}
 		var faceBytes = size * size * 4;
-		// Its levels, each 6 faces of RGBA: a cube's chain goes down to 1 by 1.
+		// Its levels, each 6 faces of RGBA: a cube's chain extends down to 1 by 1.
 		var most = 1, side = size;
 		while (side > 1) {
 			side >>= 1;
@@ -2834,10 +2840,10 @@ class RTextures {
 
 		The pixels are in the texture's format (`texture.format`), rows top first, its width by its height.
 
-		Draws asked for before the call this frame show the new pixels too when they are on the screen or in a render texture drawn into
-		since. Those in render textures drawn into before the call keep the old.
+		Draws requested before the call this frame display the new pixels too when they are on the screen or in a render texture drawn
+		into since. Those in render textures drawn into before the call retain the old.
 
-		Changes nothing, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
+		Doesn't change the texture, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
 
 		@param texture  The texture.
 		@param pixels  The pixels: their bytes (`haxe.io.Bytes`), or an array of `Color` (R8G8B8A8's bytes, as raylib's `Color *` is). */
@@ -2847,7 +2853,7 @@ class RTextures {
 
 	/** Replaces a rectangle of a texture's pixels, as `UpdateTexture` does the whole.
 
-		A rectangle not inside the texture changes nothing.
+		A rectangle not inside the texture doesn't change the texture.
 
 		@param texture  The texture.
 		@param rec  The rectangle, in pixels from the texture's top-left corner; its numbers are cut to whole pixels.
@@ -2856,7 +2862,7 @@ class RTextures {
 		updateRectangle(texture, Std.int(rec.x), Std.int(rec.y), Std.int(rec.width), Std.int(rec.height), pixels);
 	}
 
-	// rlUpdateTexture: a rectangle of a texture's pixels in its format, made RGBA and replaced.
+	// rlUpdateTexture: a rectangle of a texture's pixels in its format, converted to RGBA and replaced.
 	static function updateRectangle(texture:Texture2D, x:Int, y:Int, width:Int, height:Int, pixels:Dynamic):Void {
 		if (texture.id <= 0 || pixels == null)
 			return;
@@ -2910,14 +2916,14 @@ class RTextures {
 		Textures.setSampling(texture.id, Textures.samplingOfId(texture.id).withWrap(mode, mode));
 	}
 
-	/** Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners kept and its edges and middle
-		stretched.
+	/** Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners retained and its edges and
+		middle stretched.
 
-		A rectangle smaller than the borders shrinks them and drops the middle.
+		A rectangle smaller than the borders shrinks them and omits the middle.
 
 		@param texture  The texture.
 		@param nPatchInfo  The patch: its rectangle on the texture, its borders and its layout (`NPATCH_*`).
-		@param dest  Where it goes; its x and y are where the origin lands.
+		@param dest  Where it is placed; its x and y are where the origin lands.
 		@param origin  The point it turns about, from dest's top-left corner.
 		@param rotation  Clockwise, in degrees.
 		@param tint  The color it is multiplied by. */

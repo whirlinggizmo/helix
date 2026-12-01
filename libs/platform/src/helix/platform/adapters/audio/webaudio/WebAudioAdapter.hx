@@ -5,9 +5,9 @@ import helix.formats.audio.AudioHeader;
 import helix.platform.IAudio;
 import helix.platform.StreamSource;
 
-/** What a voice plays: a clip, a stream or a queue, each its own class, made only by the call that makes one (`createClip`,
-	`openStream`, `createQueue`), so an application that never streams or queues links neither (docs/CONVENTIONS.md, "An application
-	links only what it names"). */
+/** What a voice plays: a clip, a stream or a queue, each its own class, created only by the call that creates one (`createClip`,
+	`openStream`, `createQueue`), so an application that never streams or queues doesn't link either (docs/CONVENTIONS.md, "An
+	application links only what it names"). */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class Resource {
 	// Starts voice id of this (resource, its id) through gain at position (seconds), as playbacks[id].
@@ -23,7 +23,7 @@ private class Resource {
 	// Each poll.
 	function poll(a:WebAudioAdapter):Void {}
 
-	// Lets go of what this holds once it is disposed.
+	// Releases what this stores once it is disposed.
 	function release():Void {}
 }
 
@@ -206,7 +206,7 @@ private class ClipVoice extends Voice {
 }
 
 /** A stream's media element and, once a voice has played it, the element's node in the audio graph: an element has one node, ever.
-	`primed` once the element has been played in a gesture, after which a phone lets it play outside one. */
+	`primed` once the element has been played in a gesture, after which a phone allows it to play outside one. */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class StreamElement {
 	final element:js.html.AudioElement;
@@ -217,7 +217,7 @@ private class StreamElement {
 		this.element = element;
 	}
 
-	// Lets go of the element's file.
+	// Releases the element's file.
 	function unload():Void {
 		element.pause();
 		element.removeAttribute("src");
@@ -225,10 +225,10 @@ private class StreamElement {
 	}
 }
 
-/** A stream: its URL, its media elements no voice holds, its duration (seconds, 0 while unknown) and its channels.
+/** A stream: its URL, its media elements not assigned to any voice, its duration (seconds, 0 while unknown) and its channels.
 
-	A voice holds an element while it plays and returns the element to the stream when it ends, so a stream keeps its elements: a phone
-	plays a media element only in a gesture until it has once played there, and `prime` plays each in the next gesture. */
+	A voice retains an element while it plays and returns the element to the stream when it ends, so a stream retains its elements: a
+	phone plays a media element only in a gesture until it has once played there, and `prime` plays each in the next gesture. */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class Stream extends Resource {
 	final url:String;
@@ -253,7 +253,7 @@ private class Stream extends Resource {
 	function getDuration():Float
 		return duration;
 
-	// Makes element one of this stream's, its duration followed, and spare.
+	// Adds element to this stream's elements, its duration followed, as a spare.
 	function keep(element:js.html.AudioElement):Void {
 		element.ondurationchange = _ -> {
 			var known = durationOf(element);
@@ -263,7 +263,8 @@ private class Stream extends Resource {
 		spare.push(new StreamElement(element));
 	}
 
-	// Plays each spare element not yet primed, muted, and pauses it at once: in a gesture, that lets a phone play it later outside one.
+	// Plays each spare element not yet primed, muted, and pauses it at once: in a gesture, that allows a phone to play it later outside
+	// one.
 	function prime():Void {
 		for (held in spare) {
 			if (held.primed)
@@ -314,7 +315,7 @@ private class Stream extends Resource {
 	}
 }
 
-/** A stream's voice: the media element it holds, with its node, and whether it loops. */
+/** A stream's voice: the media element it retains, with its node, and whether it loops. */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class StreamVoice extends Voice {
 	final held:StreamElement;
@@ -338,13 +339,13 @@ private class StreamVoice extends Voice {
 				return null;
 			if (error.name == "NotAllowedError")
 				a.waitForGesture(id, this);
-			else if (error.name != "AbortError") // a pause or a stop interrupted it, and has done what it asked
+			else if (error.name != "AbortError") // a pause or a stop interrupted it, and has performed what it requested
 				finish(a, id);
 			return null;
 		});
 	}
 
-	// Removes voice id from playbacks and the graph, its element returned to the stream (or let go, the stream gone).
+	// Removes voice id from playbacks and the graph, its element returned to the stream (or released when the stream has been disposed).
 	function leave(a:WebAudioAdapter, id:Int):Void {
 		a.playbacks.remove(id);
 		element.onended = null;
@@ -413,7 +414,7 @@ private class Block {
 }
 
 /** A queue: its channels and rate, its blocks not yet played, the frames ever added, the context time its last scheduled block ends at,
-	and its voice (0 for none). */
+	and its voice (0 when there isn't one). */
 @:allow(helix.platform.adapters.audio.webaudio)
 private class Queue extends Resource {
 	final channels:Int;
@@ -495,8 +496,8 @@ private class Queue extends Resource {
 		end = at;
 	}
 
-	// Removes the blocks from the clock, keeping what they hadn't played: the one playing keeps its place, those after it whole. With
-	// fromNow false the block playing stays scheduled and only those after it are removed.
+	// Removes the blocks from the clock, retaining what they hadn't played: the one playing retains its place, those after it whole.
+	// With fromNow false the block playing stays scheduled and only those after it are removed.
 	function unschedule(a:WebAudioAdapter, fromNow = true):Void {
 		prune(a);
 		var now:Float = a.context == null ? 0 : a.context.currentTime;
@@ -534,7 +535,7 @@ private class QueueVoice extends Voice {
 		return a.queues[resource];
 
 	override function stop(a:WebAudioAdapter, id:Int):Void {
-		// A queue's voice stopped drops what it hadn't played.
+		// A queue's voice stopped discards what it hadn't played.
 		var q = queue(a);
 		a.playbacks.remove(id);
 		q.unschedule(a);
@@ -569,14 +570,14 @@ private class QueueVoice extends Voice {
 
 /** Provides `IAudio` in a browser page, over Web Audio.
 
-	Clips are AudioBuffers and streams media elements routed through the audio graph, each voice a source through a gain and a stereo panner,
-	its volume and pan changes approached by setTargetAtTime and its pitch the source's playback rate. A queue's blocks are AudioBuffers
-	scheduled back to back on the context's clock, the browser resampling them; a pitch change reschedules the blocks not yet started. The page's first key, click or tap
-	unlocks audio, as browsers let it start only in a user gesture; the page losing focus or being hidden suspends it. A voice asked for
-	before then waits, its volume, pitch, pan and pause kept: a clip's or a queue's starts at the first poll once audio runs, and a
-	stream's in the gesture itself, as a phone starts a media element only in one. A stream's voice the browser refuses to play there or
-	later waits again, for the next gesture. A stream keeps its media elements, each played once, muted, in the first gesture after it
-	opens, so a phone plays it later without one. */
+	Clips are AudioBuffers and streams media elements routed through the audio graph, each voice a source through a gain and a stereo
+	panner, its volume and pan changes approached by setTargetAtTime and its pitch the source's playback rate. A queue's blocks are
+	AudioBuffers scheduled back to back on the context's clock, the browser resampling them; a pitch change reschedules the blocks not
+	yet started. The page's first key, click or tap unlocks audio, as browsers allow it to start only in a user gesture; the page losing
+	focus or being hidden suspends it. A voice requested before then waits, its volume, pitch, pan and pause retained: a clip's or a
+	queue's starts at the first poll once audio runs, and a stream's in the gesture itself, as a phone starts a media element only in
+	one. A stream's voice the browser refuses to play there or later waits again, for the next gesture. A stream retains its media
+	elements, each played once, muted, in the first gesture after it opens, so a phone plays it later without one. */
 @:allow(helix.platform.adapters.audio.webaudio)
 class WebAudioAdapter implements IAudio {
 	// The time constant a volume or pan change approaches its target by, in seconds: short enough to follow a fade stepped once a frame,
@@ -590,7 +591,7 @@ class WebAudioAdapter implements IAudio {
 	var streams:Map<Int, Stream> = [];
 	var queues:Map<Int, Queue> = [];
 	var playbacks:Map<Int, Voice> = [];
-	// Voices asked for before audio ran, by id, started in order at the first poll once it runs; a stream's, in order at the next
+	// Voices requested before audio ran, by id, started in order at the first poll once it runs; a stream's, in order at the next
 	// gesture, and only then once the browser has refused it (gesture).
 	var waiting:Map<Int, {
 		resource:Int,
@@ -604,17 +605,17 @@ class WebAudioAdapter implements IAudio {
 	}> = [];
 	var nextClip = 1;
 	var nextPlayback = 1;
-	// What a gesture does for streams (gestureStreams), set as the first stream opens, so an application that never streams links none
-	// of it.
+	// What a gesture performs for streams (gestureStreams), set as the first stream opens, so an application that never streams doesn't
+	// link any of it.
 	var streamGesture:Null<Void->Void> = null;
 	var output = true;
 
-	// The events that unlock audio. A key or a mouse button counts as it goes down, but a finger only as it lifts (pointerup, touchend,
-	// click): on a phone, a tap's pointerdown isn't a gesture the browser lets audio start in.
+	// The events that unlock audio. A key or a mouse button counts as it is pressed, but a finger only as it lifts (pointerup, touchend,
+	// click): on a phone, a tap's pointerdown isn't a gesture the browser allows audio to start in.
 	static final GESTURES = ["keydown", "pointerdown", "pointerup", "touchend", "click"];
 
 	/** Creates the output, listening for the page's gestures (as they reach the window, before the page's own handlers) and its visibility;
-		no AudioContext exists until a gesture unlocks audio. */
+		an AudioContext doesn't exist until a gesture unlocks audio. */
 	public function new() {
 		for (name in GESTURES)
 			js.Browser.window.addEventListener(name, _ -> unlock(), true);
@@ -622,12 +623,12 @@ class WebAudioAdapter implements IAudio {
 		js.Browser.document.addEventListener("visibilitychange", _ -> if (js.Browser.document.hidden) suspend());
 	}
 
-	// Creates the AudioContext if needed and resumes it, and does what a gesture does for streams; it works only in a user gesture (the
-	// page's listeners call it).
+	// Creates the AudioContext if required and resumes it, and performs what a gesture performs for streams; it works only in a user
+	// gesture (the page's listeners call it).
 	function unlock():Void {
 		if (context == null)
 			context = js.Syntax.code("new (window.AudioContext || window.webkitAudioContext)()");
-		// Outside a gesture the browser keeps it suspended and may refuse: the next gesture tries again.
+		// Outside a gesture the context remains suspended and the browser may refuse: the next gesture tries again.
 		js.Syntax.code("{0}.resume().catch(function() {})", context);
 		if (streamGesture != null)
 			streamGesture();
@@ -642,7 +643,7 @@ class WebAudioAdapter implements IAudio {
 		startWaiting(id -> streams.exists(waiting[id].resource));
 	}
 
-	// Puts voice id of a stream, refused by the browser, back to wait for the next gesture as it was.
+	// Returns voice id of a stream, refused by the browser, to waiting for the next gesture as it was.
 	function waitForGesture(id:Int, v:StreamVoice):Void {
 		var position = v.element.currentTime;
 		v.leave(this, id);
@@ -658,7 +659,7 @@ class WebAudioAdapter implements IAudio {
 		};
 	}
 
-	// Starts the waiting voices chosen, in the order asked, as they were asked for.
+	// Starts the waiting voices chosen, in the order requested, as they were requested.
 	function startWaiting(chosen:Int->Bool):Void {
 		var ids = [for (id in waiting.keys()) if (chosen(id)) id];
 		ids.sort((a, b) -> a - b);
@@ -736,7 +737,8 @@ class WebAudioAdapter implements IAudio {
 			return () -> aborted = true;
 		}
 		var element = js.Browser.document.createAudioElement(), settled = false, timer = 0, id = 0;
-		// The file's channels from its header, which a second fetch of its first bytes reads (-1 until it has); the element doesn't say.
+		// The file's channels from its header, which a second fetch of its first bytes reads (-1 until it has); the element doesn't
+		// report them.
 		var channels = -1, metadata = false;
 		var fetching = new js.html.AbortController();
 		function dispose():Void {
@@ -807,7 +809,7 @@ class WebAudioAdapter implements IAudio {
 	}
 
 	// Reads a file's channels from its first 64 KiB, fetched as a range and cut off there should the server send it all; 0 when the
-	// fetch fails or the header doesn't tell. Nothing is called once aborted.
+	// fetch fails or the header doesn't specify them. `read` isn't called once aborted.
 	static function readChannels(url:String, fetching:js.html.AbortController, read:Int->Void):Void {
 		var limit = 65536, buffer = new js.lib.Uint8Array(limit), got = 0;
 		function done():Void
@@ -903,7 +905,7 @@ class WebAudioAdapter implements IAudio {
 		var q = queues[queue];
 		if (q == null)
 			throw "Invalid audio queue";
-		// One voice a queue: the earlier one ends, the samples it hadn't played kept.
+		// One voice a queue: the earlier one ends, the samples it hadn't played retained.
 		if (!waiting.remove(q.voice)) {
 			var earlier = playbacks[q.voice];
 			if (earlier != null) {
@@ -916,7 +918,7 @@ class WebAudioAdapter implements IAudio {
 		return q.voice;
 	}
 
-	// A new voice of resource: started now if audio runs, else waiting for it; 0 with no output.
+	// A new voice of resource: started now if audio runs, else waiting for it; 0 without an output.
 	function play(resource:Int, loop:Bool, volume:Float):Int {
 		if (!output)
 			return 0;
@@ -1064,7 +1066,7 @@ class WebAudioAdapter implements IAudio {
 		streams.remove(id);
 	}
 
-	// Stops a clip's or stream's voices, those waiting dropped, and lets go of what it holds.
+	// Stops a clip's or stream's voices, those waiting removed, and releases what it stores.
 	function release(id:Int):Void {
 		for (playback in [for (p in playbacks.keys()) if (playbacks[p].resource == id) p])
 			stop(playback);
@@ -1074,8 +1076,8 @@ class WebAudioAdapter implements IAudio {
 		resources.remove(id);
 	}
 
-	/** Starts the voices that waited, in the order asked, once audio runs (but for a stream's the browser refused, which wait for a
-		gesture), and lets go of queue blocks played; media elements and the audio graph run on their own. */
+	/** Starts the voices that waited, in the order requested, once audio runs (but for a stream's the browser refused, which wait for a
+		gesture), and releases queue blocks played; media elements and the audio graph run on their own. */
 	public function poll():Void {
 		for (r in resources)
 			r.poll(this);

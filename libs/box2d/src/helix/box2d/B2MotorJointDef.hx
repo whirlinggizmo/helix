@@ -17,7 +17,7 @@ class B2MotorJointDef {
 	/** The most torque the motor applies to reach the angular velocity, in newton-meters. Defaults to 0. */
 	public var maxVelocityTorque:Float;
 
-	/** The stiffness of the linear spring that holds the relative position, in cycles per second. Defaults to 0. */
+	/** The stiffness of the linear spring that maintains the relative position, in cycles per second. Defaults to 0. */
 	public var linearHertz:Float;
 
 	/** The damping ratio of the linear spring, non-dimensional. Defaults to 0. */
@@ -26,7 +26,7 @@ class B2MotorJointDef {
 	/** The most force the linear spring applies, in newtons. Defaults to 0. */
 	public var maxSpringForce:Float;
 
-	/** The stiffness of the angular spring that holds the relative angle, in cycles per second. Defaults to 0. */
+	/** The stiffness of the angular spring that maintains the relative angle, in cycles per second. Defaults to 0. */
 	public var angularHertz:Float;
 
 	/** The damping ratio of the angular spring, non-dimensional. Defaults to 0. */
@@ -35,7 +35,7 @@ class B2MotorJointDef {
 	/** The most torque the angular spring applies, in newton-meters. Defaults to 0. */
 	public var maxSpringTorque:Float;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultMotorJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultMotorJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2MotorJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultMotorJointDef(this);

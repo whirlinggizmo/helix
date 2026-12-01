@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
-"""Checks the layers: each library names only itself and the libraries it's built on, and owns its package roots alone; no library
-reaches an engine.
+"""Checks the layers: each library names only itself and the libraries it's built on, and owns its package roots alone; a library
+never reaches an engine.
 
-  1. A Haxe file in a library refers to no package of a library it isn't built on (its USES), by import or by a qualified name in its code
-     (comments and strings aside): not one above it, nor one beside it (math and log know nothing of each other, nor log and platform, nor formats and log).
-  2. A library's files declare only packages under the roots it owns; no other library declares a package under them.
-  A library's tests and examples (TESTS) are held to rule 1 too, as they build with that library alone. An engine's examples are
+  1. A Haxe file in a library doesn't refer to any package of a library it isn't built on (its USES), by import or by a qualified name in
+     its code (comments and strings aside): not one above it, and not one beside it (math and log don't name each other, and log and
+     platform don't either, and formats and log don't either).
+  2. A library's files declare only packages under the roots it owns; other libraries don't declare any package under them.
+  A library's tests and examples (TESTS) are subject to rule 1 too, as they build with that library alone. An engine's examples are
   applications on it, and may name a library below the engines that their own build files add with -lib, as a game on the engine adds
   physics.
-  3. In helix-platform, interfaces don't know each other (docs/PLATFORM.md): an interface's files are its interface, the types in
-     helix.platform it reaches, and its adapters (adapters/<interface>/); none names another interface's. Anything else (adapters/shared/, a
-     type no interface reaches) is common, and may name at most one interface, whose it then is. A shared interface (SHARED) passes
-     between interfaces, extended (IPollable) or given by one and taken by another (IDecodedImage): no interface's, and naming no other
-     type in helix.platform. A device (DEVICES) is built over another interface,
-     the events: it and its adapters may name that interface's types and adapters too, and nothing else of another's.
-  4. A library (libs/<name>) knows no consumer: nothing in it reaches an engine (engines/<name>), which may own the loop and keep
-     statics. Beyond rule 1's packages, its build files and code (comments aside) name no engine's haxelib and no path into engines/.
+  3. In helix-platform, interfaces don't name each other (docs/PLATFORM.md): an interface's files are its interface, the types in
+     helix.platform it reaches, and its adapters (adapters/<interface>/); one interface's files don't name another interface's. Anything
+     else (adapters/shared/, a type the interfaces don't reach) is common, and may name at most one interface, whose it then is. A shared
+     interface (SHARED) passes between interfaces, extended (IPollable) or given by one and taken by another (IDecodedImage): not any
+     interface's, and not naming any other type in helix.platform. A device (DEVICES) is built over another interface, the events: it and
+     its adapters may name that interface's types and adapters too, and not anything else of another's.
+  4. A library (libs/<name>) isn't aware of any consumer: its files don't reach an engine (engines/<name>), which may own the loop and
+     maintain statics. Beyond rule 1's packages, its build files and code (comments aside) don't name any engine's haxelib or any path
+     into engines/.
      Every haxelib.json under libs/ and engines/ is a layer here, named as LAYERS names it and depending only on what it's built on.
 
 LAYERS lists the libraries, then the engines, bottom to top, each with its directory, the package roots it owns and the libraries it's
-built on; a helix package no library owns is a violation wherever it's named. Exits 1 on any violation. Standard library only.
+built on; a helix package that isn't any library's is a violation wherever it's named. Exits 1 on any violation. Standard library only.
 
     python3 tools/check_layers.py"""
 import json
@@ -45,7 +47,8 @@ LAYERS = [
     ('helix-render', 'libs/render/src', ['helix.render'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-geometry', 'helix-math', 'helix-log']),
     ('helix-raylib', 'engines/raylib/src', ['helix.raylib'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log']),
 ]
-# Each library's tests and examples, held to its layer too: they build with that library alone (an engine's examples, with what they add).
+# Each library's tests and examples, subject to its layer too: they build with that library alone (an engine's examples, with what they
+# add).
 TESTS = {'helix-math': ['libs/math/tests'], 'helix-geometry': ['libs/geometry/tests'], 'helix-tweens': ['libs/tweens/tests'], 'helix-log': ['libs/log/tests'], 'helix-formats': ['libs/formats/tests'], 'helix-platform': ['libs/platform/tests', 'libs/platform/examples'],
          'helix-services': ['libs/services/tests'], 'helix-render': ['libs/render/tests', 'libs/render/examples'], 'helix-raylib': ['engines/raylib/examples']}
 # The interfaces in helix.platform shared between interfaces (rule 3): IPollable, the poll an application calls each frame, and
@@ -66,8 +69,8 @@ def code(text):
 
 
 def owner(name):
-    """The index in LAYERS of the library owning package or type path name: None for no helix package, -1 for a helix package no
-    library owns."""
+    """The index in LAYERS of the library owning package or type path name: None for a name outside the helix packages, -1 for a
+    helix package that isn't any library's."""
     if name != 'helix' and not name.startswith('helix.'):
         return None
     for index, (_, _, roots, _) in enumerate(LAYERS):
@@ -146,8 +149,8 @@ def engine(index):
 
 
 def added(path):
-    """The libraries below the engines that the engine's example holding path adds with -lib in its build files (build*.hxml), as
-    indices in LAYERS: none for a file in no example."""
+    """The libraries below the engines that the engine's example containing path adds with -lib in its build files (build*.hxml), as
+    indices in LAYERS: an empty set for a file outside the examples."""
     relative = path.relative_to(ROOT)
     if relative.parts[0] != 'engines' or 'examples' not in relative.parts:
         return set()
@@ -161,13 +164,13 @@ def added(path):
     return set()
 
 
-# A library's files that a build reads (rule 4), and the comments in each kind, left out.
+# A library's files that a build reads (rule 4), and the comments in each kind, omitted.
 BUILD_FILES = {'.hx': r'/\*.*?\*/|//[^\n]*', '.hxml': r'#[^\n]*', '.json': None, '.xml': r'<!--.*?-->', '.txt': r'#[^\n]*',
                '.c': r'/\*.*?\*/|//[^\n]*', '.h': r'/\*.*?\*/|//[^\n]*', '.html': r'<!--.*?-->'}
 
 
 def reaches():
-    """Violations of rule 4: a library that reaches an engine, and a haxelib.json that isn't the layer LAYERS says."""
+    """Violations of rule 4: a library that reaches an engine, and a haxelib.json that isn't the layer LAYERS specifies."""
     violations = []
     engines = [name for i, (name, _, _, _) in enumerate(LAYERS) if engine(i)]
     homes = {Path(directory).parent: (name, uses) for name, directory, _, uses in LAYERS}
@@ -187,7 +190,7 @@ def reaches():
         return violations
     named = re.compile(r'\bengines/|(?<![\w-])(?:' + '|'.join(map(re.escape, engines)) + r')(?![\w-])')
     # The files under libs/ a build could read: tracked, or new and not ignored (build output is ignored). A copy that isn't a checkout
-    # (test_windows' holds just those files) is read whole.
+    # (test_windows' contains just those files) is read whole.
     if (ROOT / '.git').exists():
         listed = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z', 'libs'], cwd=ROOT, capture_output=True, check=True)
         relatives = [n for n in listed.stdout.decode().split('\0') if n]
@@ -202,7 +205,7 @@ def reaches():
             text = re.sub(BUILD_FILES[path.suffix], lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
         for number, line in enumerate(text.split('\n'), 1):
             for match in named.finditer(line):
-                violations.append(f'{relative}:{number}: names {match.group(0)}, ' + ('a path into the engines' if match.group(0) == 'engines/' else 'an engine\'s haxelib') + ': a library reaches no engine')
+                violations.append(f'{relative}:{number}: names {match.group(0)}, ' + ('a path into the engines' if match.group(0) == 'engines/' else 'an engine\'s haxelib') + ': a library doesn\'t reach any engine')
     return violations
 
 
@@ -218,15 +221,15 @@ def main():
             here = allowed | added(path) if engine(index) and path in tests else allowed
             declared = PACKAGE.search(text)
             if declared and path not in tests and owner(declared.group(1)) != index:
-                whose = LAYERS[owner(declared.group(1))][0] + '\'s' if owner(declared.group(1)) != -1 else 'no library\'s'
+                whose = LAYERS[owner(declared.group(1))][0] + '\'s' if owner(declared.group(1)) != -1 else 'not any library\'s'
                 violations.append(f'{path.relative_to(ROOT)}: package {declared.group(1)} is {whose}, not {library}\'s')
             for number, line in enumerate(code(text).split('\n'), 1):
                 for name in REFERENCE.findall(line):
                     other = owner(name)
                     if other == -1:
-                        violations.append(f'{path.relative_to(ROOT)}:{number}: {library} names {name}, which no library owns')
+                        violations.append(f'{path.relative_to(ROOT)}:{number}: {library} names {name}, which isn\'t any library\'s')
                     elif other is not None and other not in here and engine(other) and not engine(index):
-                        violations.append(f'{path.relative_to(ROOT)}:{number}: {library} names {name}, in the engine {LAYERS[other][0]}: a library reaches no engine')
+                        violations.append(f'{path.relative_to(ROOT)}:{number}: {library} names {name}, in the engine {LAYERS[other][0]}: a library doesn\'t reach any engine')
                     elif other is not None and other not in here:
                         where = 'above it' if other > index else 'which it isn\'t built on'
                         violations.append(f'{path.relative_to(ROOT)}:{number}: {library} names {name}, in {LAYERS[other][0]}, {where}')
@@ -234,7 +237,7 @@ def main():
     violations += reaches()
     for v in violations:
         print(v)
-    print(f'check_layers: {"FAILED" if violations else "ok"} ({", ".join(l for l, _, _, _ in LAYERS)}, bottom to top; no library reaching an engine)')
+    print(f'check_layers: {"FAILED" if violations else "ok"} ({", ".join(l for l, _, _, _ in LAYERS)}, bottom to top; a library never reaching an engine)')
     return 1 if violations else 0
 
 

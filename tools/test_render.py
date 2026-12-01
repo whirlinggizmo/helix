@@ -39,7 +39,7 @@ def example(name, browser):
         if ran.returncode:
             return [f'exited {ran.returncode}\n{ran.stdout}{ran.stderr}']
         if not screenshot(label).is_file():
-            return ['saved no screenshot']
+            return ['didn\'t save a screenshot']
         found = check_pixels(screenshot(label), expected)
         if not found:
             print(f'{name}: native {label} ran {FRAMES} frames, {len(expected["points"])} points checked', flush=True)

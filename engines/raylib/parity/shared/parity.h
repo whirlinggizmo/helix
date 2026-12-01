@@ -11,7 +11,7 @@
 #define V3(x, y, z) ((Vector3){ (float)(x), (float)(y), (float)(z) })
 #define R(x, y, w, h) ((Rectangle){ (float)(x), (float)(y), (float)(w), (float)(h) })
 
-// Whether a drawn vertex's z is printed: 2D vertices carry rlgl's batch depth, which helix-raylib keeps as draw order instead.
+// Whether a drawn vertex's z is printed: 2D vertices store rlgl's batch depth, which helix-raylib stores as draw order instead.
 static bool parity_depth = true;
 static rlRenderBatch parity_batch;
 
@@ -93,8 +93,8 @@ static void image(const char *name, Image m) {
     }
 }
 
-// Text as raylib reads it to draw, a '?' for each byte it can't (as helix-raylib's String holds it): its UTF-8 bytes' count and the bytes in
-// hex ("-" for none), or NULL.
+// Text as raylib reads it to draw, a '?' for each byte it can't (as helix-raylib's String stores it): its UTF-8 bytes' count and the
+// bytes in hex ("-" when there aren't any), or NULL.
 static void str(const char *name, const char *s) {
     if (s == NULL) { printf("%s str NULL\n", name); return; }
     unsigned char out[8192];

@@ -33,7 +33,7 @@ class RTextureAtlases {
 			out = new Rectangle(0, 0, 0, 0);
 		var at = atlas.indexOf(name);
 		if (at < 0) {
-			Runtime.log(LOG_WARNING, 'GetTextureAtlasRectangle: The atlas has no image named "$name"');
+			Runtime.log(LOG_WARNING, 'GetTextureAtlasRectangle: The atlas doesn\'t have an image named "$name"');
 			out.x = out.y = out.width = out.height = 0;
 			return out;
 		}
@@ -46,7 +46,7 @@ class RTextureAtlases {
 	}
 
 	// LoadTextureAtlasAsync's call where the atlas's file name isn't known as the application builds: its reader chosen by its extension as
-	// it runs, so both are in the application.
+	// it executes, so both are in the application.
 	static function loadAtlas(fileName:String, loaded:TextureAtlas->Void, ?failed:String->Void):Void {
 		var extension = haxe.io.Path.extension(fileName).toLowerCase();
 		if (extension == "json")
@@ -69,12 +69,12 @@ class RTextureAtlases {
 			return refuse('It isn\'t JSON');
 		var image:Null<String> = json.meta == null ? null : json.meta.image;
 		if (image == null)
-			return refuse('It names no texture (meta.image)');
+			return refuse('It doesn\'t name a texture (meta.image)');
 		var frames:Dynamic = json.frames;
 		if (frames == null)
-			return refuse('It has no frames');
+			return refuse('It doesn\'t have any frames');
 		var named:Array<{name:String, frame:Dynamic}> = [];
-		// An array has a length, a hash of frames by name none.
+		// An array has a length, and a hash of frames by name doesn't have one.
 		if ((frames.length : Null<Int>) != null)
 			for (f in (frames : Array<Dynamic>))
 				named.push({name: f.filename, frame: f});
@@ -87,7 +87,7 @@ class RTextureAtlases {
 				return refuse('Its image "${n.name}" is packed rotated, which isn\'t read: pack without rotation');
 			var r:Dynamic = n.frame.frame;
 			if (n.name == null || r == null)
-				return refuse('A frame has no name or rectangle');
+				return refuse('A frame doesn\'t have a name or a rectangle');
 			atlas.add(n.name, r.x, r.y, r.w, r.h);
 		}
 		atlas.sheet = image;
@@ -118,7 +118,7 @@ class RTextureAtlases {
 				return refuse('It isn\'t XML: an element isn\'t closed');
 			var element = text.substring(open + 1, close);
 			at = close + 1;
-			// A closing tag, the XML declaration or a doctype: no element of the atlas.
+			// A closing tag, the XML declaration or a doctype: each isn't an element of the atlas.
 			var first = element.charAt(0);
 			if (first == "/" || first == "?" || first == "!")
 				continue;
@@ -129,15 +129,15 @@ class RTextureAtlases {
 			if (name == "TextureAtlas") {
 				var image = attributes.get("imagePath");
 				if (image == null)
-					return refuse('It names no texture (imagePath)');
+					return refuse('It doesn\'t name a texture (imagePath)');
 				atlas = new TextureAtlas();
 				atlas.sheet = image;
 			} else if (name == "SubTexture") {
 				if (atlas == null)
-					return refuse('It has no TextureAtlas element');
+					return refuse('It doesn\'t have a TextureAtlas element');
 				var imageName = attributes.get("name");
 				if (imageName == null)
-					return refuse('A SubTexture has no name');
+					return refuse('A SubTexture doesn\'t have a name');
 				if (attributes.get("rotated") == "true")
 					return refuse('Its image "$imageName" is packed rotated, which isn\'t read: pack without rotation');
 				inline function number(key:String):Float {
@@ -147,7 +147,7 @@ class RTextureAtlases {
 				atlas.add(imageName, number("x"), number("y"), number("width"), number("height"));
 			}
 		}
-		return atlas == null ? refuse('It has no TextureAtlas element') : atlas;
+		return atlas == null ? refuse('It doesn\'t have a TextureAtlas element') : atlas;
 	}
 
 	// An element's name, from the text between its < and >.
@@ -191,7 +191,7 @@ class RTextureAtlases {
 	// Why the last parse refused its file.
 	static var refusal:String;
 
-	// Refuses a parse, keeping why: null.
+	// Refuses a parse, retaining why: null.
 	static function refuse(why:String):Null<TextureAtlas> {
 		refusal = why;
 		return null;

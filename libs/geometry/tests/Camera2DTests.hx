@@ -3,11 +3,11 @@ import helix.geometry.Camera2D;
 import helix.math.Matrix3;
 import helix.math.Vector2;
 
-/** Checks Camera2D with the library alone: made and copied; its view matrix, conversions and bounds pinned to values computed apart
+/** Checks Camera2D with the library alone: created and copied; its view matrix, conversions and bounds pinned to values computed apart
 	from Haxe, the matrix also to raylib 5.5's own 4 x 4 path for the same camera; each result into a new value or one provided,
 	alike, even when the one provided is its own offset or position; worldToView and viewToWorld undoing each other over turned,
-	zoomed and mirrored cameras; the bounds of a turned, zoomed view holding exactly its corners; and zoom 0, where a point in the
-	view has no place. */
+	zoomed and mirrored cameras; the bounds of a turned, zoomed view containing exactly its corners; and zoom 0, where a point in
+	the view doesn't have a place. */
 class Camera2DTests {
 	static var checks = 0;
 
@@ -54,8 +54,8 @@ class Camera2DTests {
 
 	static function main():Void {
 		var camera = new Camera2D();
-		check(camera.zoom == 1 && camera.offset.x == 0 && camera.offset.y == 0 && camera.transform.rotation == 0, "made at zoom 1, its offset the top left");
-		check(is(camera.computeViewMatrix(), [1, 0, 0, 1, 0, 0]), "made: the view is the world");
+		check(camera.zoom == 1 && camera.offset.x == 0 && camera.offset.y == 0 && camera.transform.rotation == 0, "new at zoom 1, its offset the top left");
+		check(is(camera.computeViewMatrix(), [1, 0, 0, 1, 0, 0]), "created: the view is the world");
 		var s = sample();
 		check(camera.copyFrom(s) == camera
 			&& camera.zoom == 2.5
@@ -77,7 +77,7 @@ class Camera2DTests {
 		check(is(sample().computeViewMatrix(), view), "the view matrix: pinned, and raylib's");
 		var m = new Matrix3();
 		check(sample().computeViewMatrix(m) == m && is(m, view), "the view matrix, into the one provided");
-		check(at(sample().worldToView(120.5, -33.25), 400, 225), "its position shows at its offset");
+		check(at(sample().worldToView(120.5, -33.25), 400, 225), "its position appears at its offset");
 		check(at(fourWays((c, out) -> c.worldToView(100, 50, out), "worldToView"), 271.74793156436425, 396.73812933353213), "worldToView: pinned");
 		check(at(fourWays((c, out) -> c.viewToWorld(13, 517, out), "viewToWorld"), 23.40382051000376, 134.61188348891605), "viewToWorld: pinned");
 		check(sample().worldToView(100, 50).equals(sample().computeViewMatrix().transformPoint(100, 50)), "worldToView is the view matrix's");
@@ -115,11 +115,11 @@ class Camera2DTests {
 		var corners = new Aabb2D();
 		for (corner in [[0., 0.], [800., 0.], [0., 450.], [800., 450.]]) {
 			var world = sample().viewToWorld(corner[0], corner[1]);
-			check(bounds.contains(world.x, world.y), "holds each corner of the view");
+			check(bounds.contains(world.x, world.y), "contains each corner of the view");
 			corners.expand(world.x, world.y);
 		}
 		check(near(corners.minX, bounds.minX) && near(corners.maxX, bounds.maxX) && near(corners.minY, bounds.minY) && near(corners.maxY, bounds.maxY),
-			"and no more than its corners");
+			"and not more than its corners");
 		var given = new Aabb2D();
 		check(sample().computeBounds(800, 450, given) == given
 			&& given.minX == bounds.minX
@@ -131,7 +131,7 @@ class Camera2DTests {
 		var box = plain.computeBounds(400, 200);
 		check(box.minX == -90 && box.minY == -30 && box.maxX == 110 && box.maxY == 70, "unturned: the view's size over the zoom, around its position");
 
-		// At zoom 0 nothing shows: no place in the world for a point in the view.
+		// At zoom 0 the camera doesn't display anything: a point in the view doesn't have a place in the world.
 		var flat = sample(), kept = new Vector2(7, 8);
 		flat.zoom = 0;
 		check(flat.viewToWorld(1, 2) == null && flat.viewToWorld(1, 2, kept) == null && kept.x == 7 && kept.y == 8,

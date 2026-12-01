@@ -1,11 +1,11 @@
 package helix.box2d;
 
-/** A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`. */
+/** A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually creates one from each hit `B2PlaneResult` of `b2World_CollideMover`. */
 class B2CollisionPlane {
 	/** The collision plane between the mover and a shape, relative to the mover's position. */
 	public var plane:B2Plane;
 
-	/** How far the plane can push the mover, usually in meters. A huge value, such as C's `FLT_MAX` (3.4028234663852886e38), makes the plane as rigid as possible. Lower values make the collision soft. */
+	/** How far the plane can push the mover, usually in meters. A huge value, such as C's `FLT_MAX` (3.4028234663852886e38), causes the plane to be as rigid as possible. Lower values cause the collision to be soft. */
 	public var pushLimit:Float;
 
 	/** How far the plane pushed the mover, usually in meters. `b2SolvePlanes` sets it. */

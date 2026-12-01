@@ -6,11 +6,11 @@ import helix.services.images.Image;
 /** Represents the preparing of an environment map on the CPU, a step at a time, so that it spreads over frames: from a picture of all
 	around, its light for image-based lighting and its background.
 
-	It makes what glTF viewers light by: the irradiance (the light a surface facing each way gets from all around) as 9
+	It produces what glTF viewers light by: the irradiance (the light a surface facing each way receives from all around) as 9
 	spherical-harmonic coefficients; a 128-texel cube prefiltered for roughness 0 to 1 (GGX, a mip a step); and a background cube at the
-	picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. An application runs it a little each frame
-	(`run`) until it is `done`, then hands it to `Renderer.createEnvironmentMap`. It is the same on every target, and needs no float
-	render target or cube pass.
+	picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. An application executes it a little each
+	frame (`run`) until it is `done`, then passes it to `Renderer.createEnvironmentMap`. It is the same on every target, and doesn't
+	require a float render target or a cube pass.
 
 	```haxe
 	var bake = EnvironmentBake3D.fromImage(sky); // an equirectangular image
@@ -39,7 +39,7 @@ class EnvironmentBake3D {
 		throw "helix-render: EnvironmentBake3D.fromImage is not yet built (stage 4, environment maps)";
 	}
 
-	/** Returns a bake of an equirectangular picture of linear light, which may run past 1, as a Radiance .hdr holds it.
+	/** Returns a bake of an equirectangular picture of linear light, which may exceed 1, as a Radiance .hdr stores it.
 
 		@param width  The width, in pixels: twice the height.
 		@param height  The height, in pixels.

@@ -1,11 +1,11 @@
 import helix.raylib.Raylib.*;
 import js.Browser;
 
-/** Checks `CloseWindow` in a page (tools/test_raylib_pages.py): with the keyboard, mouse, touch and gamepads read, a key, a wheel
-	turn and a right click on the canvas are cancelled and the canvas handles no touch gestures; after it, each reaches a listener
-	of the page's own uncancelled, the canvas's style is the page's, `IsWindowReady` is false, and the code after the call runs. The
-	canvas drawn red is cleared after it, which the tool checks on the page's screenshot (CloseWindowPage.check.json). Leaves
-	{passed, checks, failures} in `window.helixResult`. */
+/** Checks `CloseWindow` in a page (tools/test_raylib_pages.py): with the keyboard, mouse, touch and gamepads read, a key, a wheel turn
+	and a right click on the canvas are cancelled and the canvas doesn't handle touch gestures; after it, each reaches a listener of the
+	page's own uncancelled, the canvas's style is the page's, `IsWindowReady` is false, and the code after the call executes. The canvas
+	drawn red is cleared after it, which the tool checks on the page's screenshot (CloseWindowPage.check.json). Stores {passed, checks,
+	failures} in `window.helixResult`. */
 class CloseWindowPage {
 	static var checks = 0;
 	static final failures:Array<String> = [];
@@ -17,7 +17,7 @@ class CloseWindowPage {
 			failures.push(message);
 	}
 
-	// Whether an event sent to a target, cancelable, was cancelled by the time a listener of the page's own, added last, sees it.
+	// Whether an event sent to a target, cancelable, was cancelled by the time a listener of the page's own, added last, receives it.
 	static function cancelled(target:js.html.EventTarget, event:js.html.Event):Bool {
 		var seen = false, prevented = false;
 		var own = (e:js.html.Event) -> {
@@ -50,7 +50,7 @@ class CloseWindowPage {
 		InitWindow(320, 240, "close");
 		var frames = 0;
 		while (!WindowShouldClose() && frames < 10) {
-			// Each device read, so each adapter is made and listening.
+			// Each device read, so each adapter is created and listening.
 			IsKeyDown(KEY_SPACE);
 			GetMousePosition();
 			GetTouchPointCount();
@@ -65,14 +65,14 @@ class CloseWindowPage {
 		check(cancelled(Browser.window, key()), "open: a key is cancelled");
 		check(cancelled(canvas, wheel()), "open: a wheel turn on the canvas is cancelled");
 		check(cancelled(canvas, menu()), "open: a right click on the canvas is cancelled");
-		check(canvas.style.touchAction == "none", "open: the canvas accepts no touch gestures");
+		check(canvas.style.touchAction == "none", "open: the canvas doesn't accept touch gestures");
 		CloseWindow();
 		check(!IsWindowReady(), "closed: the window isn't ready");
 		check(!cancelled(Browser.window, key()), "closed: a key reaches the page uncancelled");
 		check(!cancelled(canvas, wheel()), "closed: a wheel turn reaches the page uncancelled");
 		check(!cancelled(canvas, menu()), "closed: a right click reaches the page uncancelled");
 		check(canvas.style.touchAction == "" && canvas.style.cursor == "", "closed: the canvas's style is the page's");
-		Sys.println("after CloseWindow: the application goes on");
+		Sys.println("after CloseWindow: the application continues");
 		var result:Dynamic = {passed: failures.length == 0, checks: checks, failures: failures};
 		Reflect.setField(Browser.window, "helixResult", result);
 	}

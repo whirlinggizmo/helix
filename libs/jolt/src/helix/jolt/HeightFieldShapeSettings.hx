@@ -16,7 +16,7 @@ class HeightFieldShapeSettings extends ShapeSettings {
 	public var mSampleCount:Int = 0;
 
 	/** Gets or sets the heights, row by row along x, `mSampleCount` squared of them. `HeightFieldShapeConstantValues.cNoCollisionValue`
-		makes a hole. */
+		produces a hole. */
 	public var mHeightSamples:Array<Float> = [];
 
 	/** Gets or sets the size of a block of samples, 2 to 8. Defaults to 2. */
@@ -25,7 +25,7 @@ class HeightFieldShapeSettings extends ShapeSettings {
 	/** Gets or sets the bits a height is stored in, 1 to 8. Defaults to 8. */
 	public var mBitsPerSample:Int = 8;
 
-	/** Creates the settings with no samples. */
+	/** Creates the settings without any samples. */
 	public function new() {
 		super();
 		mOffset = new Vec3();

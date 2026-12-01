@@ -9,8 +9,8 @@ import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 import helix.platform.adapters.shared.sdl3mixer.Sdl3MixerBridge;
 import sys.thread.Thread;
 
-/** Provides `IAudioDecoder` natively over SDL3_mixer's decoder: WAV, Ogg Vorbis, MP3 and FLAC, at the rate asked, resampled by it, in the file's
-	channels (more than 2 mixed down to stereo by SDL), each decode on a worker thread. */
+/** Provides `IAudioDecoder` natively over SDL3_mixer's decoder: WAV, Ogg Vorbis, MP3 and FLAC, at the rate requested, resampled by it,
+	in the file's channels (more than 2 mixed down to stereo by SDL), each decode on a worker thread. */
 class Sdl3MixerAudioDecoderAdapter implements IAudioDecoder {
 	var mailbox = new Mailbox();
 	var closed = false;
@@ -40,7 +40,7 @@ class Sdl3MixerAudioDecoderAdapter implements IAudioDecoder {
 		if (!closed)
 			mailbox.deliver();
 
-	/** Closes the decoder: a decode still running on its worker finishes, and its answer is dropped. */
+	/** Closes the decoder: a decode still running on its worker finishes, and its result is discarded. */
 	public function dispose():Void
 		closed = true;
 }

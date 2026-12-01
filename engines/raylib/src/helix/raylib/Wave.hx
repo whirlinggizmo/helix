@@ -20,7 +20,7 @@ class Wave {
 	/** Gets or sets the number of channels: 1 is mono, 2 stereo. */
 	public var channels:Int;
 
-	/** Gets or sets the samples, or null for none. */
+	/** Gets or sets the samples, or null when there aren't any. */
 	public var data:Null<haxe.io.Bytes>;
 
 	/** Creates a wave's record, its fields zero and its data null unless provided, as raylib's `Wave wave = { 0 }` is.

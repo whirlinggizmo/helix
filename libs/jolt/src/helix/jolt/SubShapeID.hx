@@ -1,6 +1,7 @@
 package helix.jolt;
 
-/** Represents the part of a shape a query hit: a compound's child, a mesh's triangle. Holds no object, and compares by value. */
+/** Represents the part of a shape a query hit: a compound's child, a mesh's triangle. Doesn't retain a reference to any object, and
+	compares by value. */
 abstract SubShapeID(Int) {
 	/** Creates the id of the whole shape. */
 	public inline function new() {

@@ -1,7 +1,7 @@
 """scene3d: raylib 5.5's 3D scene both draw, between scene.c.in's and Main.hx.in's DrawGrid and EndMode3D (shared/gen.py's syntax); the
 spheres, capsules, billboards and a knot given tangents by GenMeshTangents are 6.2's (scene3d_62). camera, checks (a 64 x 64 checked
-texture), strip (six points), models (eleven generated meshes, textured) and shader (reading vertexTangent and vertexTexCoord2) are made
-there."""
+texture), strip (six points), models (eleven generated meshes, textured) and shader (reading vertexTangent and vertexTexCoord2) are
+created there."""
 
 CASES = [
     'DrawCube(V3(-4, 0.5, -3), 1, 1, 1, RED); DrawCubeWires(V3(-4, 0.5, -3), 1.02, 1.02, 1.02, MAROON);',

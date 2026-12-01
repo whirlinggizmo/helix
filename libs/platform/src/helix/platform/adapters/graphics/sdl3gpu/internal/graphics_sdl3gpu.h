@@ -5,7 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Makes the device and claims the host's window (surface.h); 0 when SDL can't. */
+/* Creates the device and claims the host's window (surface.h); 0 when SDL can't. */
 int helix_sdl3gpu_setup(void);
 /* Waits for the GPU, releases everything and the device. */
 void helix_sdl3gpu_dispose(void);

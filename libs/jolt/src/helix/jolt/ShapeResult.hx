@@ -19,7 +19,7 @@ class ShapeResult {
 
 	/** Returns whether the shape couldn't be built.
 
-		@return  True when `GetError` says why. */
+		@return  True when `GetError` states why. */
 	public function HasError():Bool {
 		return shape == null;
 	}

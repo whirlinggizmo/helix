@@ -6,20 +6,21 @@ import helix.platform.Sampling;
 
 /** Defines the GPU as a platform's graphics adapter provides it, with its resources, its passes and one draw call.
 
-	Resources are textures of a few kinds, buffers, programs built from a `ShaderSource`, and pipelines made from a `PipelineDesc`. A frame
-	is any number of passes into render targets and shadow maps, then the screen's pass from `beginFrame` to `endFrame`.
+	Resources are textures of a few kinds, buffers, programs built from a `ShaderSource`, and pipelines created from a `PipelineDesc`. A
+	frame is any number of passes into render targets and shadow maps, then the screen's pass from `beginFrame` to `endFrame`.
 
-	An adapter knows nothing of its caller's programs, layouts or pipelines. The caller describes them as data. Whoever creates a handle
-	disposes it, once. A handle carries its kind (a buffer, a texture of any kind, a program or a pipeline), and a call refuses a handle of
-	another kind as unknown.
+	An adapter doesn't have information about its caller's programs, layouts or pipelines. The caller describes them as data. Whoever
+	creates a handle disposes it, once. A handle includes its kind (a buffer, a texture of any kind, a program or a pipeline), and a call
+	refuses a handle of another kind as unknown.
 
-	A call that cannot be done throws before doing anything.
+	A call that cannot be performed throws before it has any effect.
 
-	**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and does nothing: a creation returns a
-	handle, a draw draws nothing, `readPixels` fails. At `GraphicsRestored` the adapter has remade, under the old handles, its programs,
-	pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers (rewritten each frame anyway).
-	Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are gone, those made during the loss too,
-	and their handles disposed: their owner makes them again from what it keeps. Natively, a lost context (rare) is currently unrecoverable. */
+	**A lost context** (a page's `GraphicsLost`). While the context is lost, every call is accepted and doesn't have any effect: a
+	creation returns a handle, a draw doesn't draw anything, `readPixels` fails. At `GraphicsRestored` the adapter has recreated, under
+	the old handles, its programs, pipelines, render targets and shadow maps (their texels cleared), data textures and stream buffers
+	(rewritten each frame anyway). Textures (`createTexture`, `createTextureFromImage`, `createCubeTexture`) and static buffers are gone,
+	those created during the loss too, and their handles disposed: their owner creates them again from what it retains. Natively, a lost
+	context (rare) is currently unrecoverable. */
 interface IGraphics {
 	/** Uploads an image as a texture.
 
@@ -30,13 +31,13 @@ interface IGraphics {
 			Each level is `format.levelBytes` of its size.
 		@param format  Optional. The texels' format; defaults to Rgba8.
 		@return  The texture's handle.
-		@throws String  A size of 0 or less, no levels, a level of the wrong size, or a format this GPU cannot sample. */
+		@throws String  A size of 0 or less, an empty `levels`, a level of the wrong size, or a format this GPU cannot sample. */
 	public function createTexture(width:Int, height:Int, levels:Array<Bytes>, format:TextureFormat = Rgba8):Int;
 
 	/** Uploads a decoded image (`IImageDecoder.decodeForGpu`) as a texture of one level, format Rgba8.
 
-		In a page the browser's decoded image goes to the GPU as it is, with no premultiplying and no color conversion, so the texels are
-		the file's as the native decoder reads them. The image is still the caller's to dispose.
+		In a page the browser's decoded image is uploaded to the GPU as it is, without premultiplying or color conversion, so the texels
+		are the file's as the native decoder reads them. The image is still the caller's to dispose.
 		@param image  The decoded image.
 		@return  The texture's handle.
 		@throws String  A disposed image. */
@@ -46,17 +47,17 @@ interface IGraphics {
 
 		A cubemap is sampled at a texture slot like any texture. The sampling's filter applies and its wrap is ignored.
 		@param size  Each face's width and height, in texels.
-		@param levels  Mip 0, then optionally its mips, each half the size of the last and at least 1. Each level holds its six faces in the
-			order +X, -X, +Y, -Y, +Z, -Z, in GL's cube orientation, where a face's first row is its t = 0. Each face is `format.levelBytes` of
-			its size.
+		@param levels  Mip 0, then optionally its mips, each half the size of the last and at least 1. Each level contains its six faces
+			in the order +X, -X, +Y, -Y, +Z, -Z, in GL's cube orientation, where a face's first row is its t = 0. Each face is
+			`format.levelBytes` of its size.
 		@param format  The texels' format.
 		@return  The cubemap's handle.
-		@throws String  A size of 0 or less, no levels, a level of the wrong size, or a format this GPU cannot sample. */
+		@throws String  A size of 0 or less, an empty `levels`, a level of the wrong size, or a format this GPU cannot sample. */
 	public function createCubeTexture(size:Int, levels:Array<Bytes>, format:TextureFormat):Int;
 
 	/** Creates a data texture of RGBA 32-bit floats, 16 bytes a texel.
 
-		A data texture is read texel by texel and never filtered, so its samplings are ignored. `updateTexture` fills it, whole.
+		A data texture is read texel by texel and never filtered, so its samplings are ignored. `updateTexture` populates it, whole.
 		@param width  The width, in texels.
 		@param height  The height, in texels.
 		@return  The data texture's handle.
@@ -66,7 +67,7 @@ interface IGraphics {
 	/** Replaces a rectangle of a texture's texels, for the draws after it.
 
 		A `createTexture` texture is updated outside a pass, any number of times a frame: draws in the passes before it read the old
-		texels, and those after it the new. Only its top level changes; its mipmaps are left as they were. A data texture is rewritten
+		texels, and those after it the new. Only its top level changes; its mipmaps remain unchanged. A data texture is rewritten
 		whole, the rectangle all of it, any number of times a frame, inside a pass or outside: each draw reads the latest.
 		@param handle  The texture: a `createTexture` texture of format Rgba8 or Rgba16f, or a data texture.
 		@param x  The rectangle's left edge, in texels.
@@ -88,63 +89,65 @@ interface IGraphics {
 		@return  True when textures of the format can be sampled. */
 	public function canSample(format:TextureFormat):Bool;
 
-	/** Gets the number of multisampling samples per pixel that the screen is drawn with, or 1 for none.
+	/** Gets the number of multisampling samples per pixel that the screen is drawn with, or 1 without multisampling.
 
-		It can be fewer than the window asked for. A render target created with a sample count of 0 is drawn with the same number, where
+		It can be fewer than the window requested. A render target created with a sample count of 0 is drawn with the same number, where
 		its format supports it. */
 	var msaaSampleCount(get, never):Int;
 
-	/** Gets the largest number of multisampling samples a window could ask for here, at most 8.
+	/** Gets the largest number of multisampling samples a window could request here, at most 8.
 
-		A browser only switches antialiasing on or off, and chooses its own count. In a browser this is therefore the count the canvas has
-		when antialiasing is on, which is 4 where the GPU supports 4, and 1 otherwise. A render target's limit is
+		A browser only enables or disables antialiasing, and chooses its own count. In a browser this is therefore the count the canvas
+		has when antialiasing is on, which is 4 where the GPU supports 4, and 1 otherwise. A render target's limit is
 		`getMaxRenderTargetMsaaSampleCount`. */
 	var maxMsaaSampleCount(get, never):Int;
 
-	/** Gets the GPU and driver drawing, as the graphics API reports them, for an application to log or show.
+	/** Gets the GPU and driver drawing, as the graphics API reports them, for an application to log or display.
 
-		A browser may mask them: the adapter asks for the unmasked names (`WEBGL_debug_renderer_info`) where the browser reports them, and
+		A browser may mask them: the adapter requests the unmasked names (`WEBGL_debug_renderer_info`) where the browser reports them, and
 		otherwise has the browser's own, such as "WebKit WebGL". */
 	var device(get, never):GraphicsDevice;
 
-	/** Gets the bytes the textures alive hold on the GPU, for an application to show: each texture's levels (a cube's six faces), a data
-		texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and a
-		shadow map's layers at 4 bytes a texel. The screen's own aren't counted, nor what the GPU pads.
+	/** Gets the bytes the textures alive occupy on the GPU, for an application to display: each texture's levels (a cube's six faces), a
+		data texture's texels at 16 bytes, a render target's texels, its samples when multisampled and its depth at 4 bytes a sample, and
+		a shadow map's layers at 4 bytes a texel. The screen's own and what the GPU pads aren't counted.
 
-		Natively a data texture written more than once a frame counts each copy it keeps. In a page, a lost context's textures count until
-		`GraphicsRestored`, and then only those remade. */
+		Natively a data texture written more than once a frame counts each copy it retains. In a page, a lost context's textures count
+		until `GraphicsRestored`, and then only those recreated. */
 	var textureBytes(get, never):Float;
 
-	/** Gets the bytes the buffers alive hold on the GPU, for an application to show: each static buffer's bytes and each stream buffer's
-		capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL, each one's and
-		the copies a buffer written more than once a frame keeps). What the GPU pads isn't counted. In a page, a lost context's buffers count
-		until `GraphicsRestored`, and then only those remade. */
+	/** Gets the bytes the buffers alive occupy on the GPU, for an application to display: each static buffer's bytes and each stream
+		buffer's capacity, or natively the space the adapter writes stream buffers in (with SDL_GPU, one buffer for them all; with GL,
+		each one's and the copies a buffer written more than once a frame retains). What the GPU pads isn't counted. In a page, a lost
+		context's buffers count until `GraphicsRestored`, and then only those recreated. */
 	var bufferBytes(get, never):Float;
 
 	/** Returns the largest number of multisampling samples a render target of a format can be drawn with here, at most 8.
 
 		It is 1, 2, 4 or 8: 1 where this GPU cannot multisample the format, or cannot draw into it at all (`canRender`).
 		@param format  The format.
-		@return  The largest sample count `createRenderTarget` makes for a target of the format. */
+		@return  The largest sample count `createRenderTarget` creates for a target of the format. */
 	public function getMaxRenderTargetMsaaSampleCount(format:TextureFormat):Int;
 
 	/** Creates a render target, which is a texture that a target pass draws into.
 
-		The target is sampled like any texture and stored top row first, or bottom row first when asked, as GL stores its framebuffers:
-		what a pass draws at clip space's top is then sampled at v = 1, the same on every adapter. A target with depth has its own depth
-		buffer, or with `RenderTargetDepth.Texture` a depth texture a shader samples after its passes (`getRenderTargetDepth`). Its depth
-		and how many samples it is drawn with are chosen apart, except that a target whose depth is a texture has one sample. A target of more than one sample is drawn into its samples, which are
-		resolved into the texture at the end of each pass; a target of one sample is drawn into the texture itself. The count asked for is
-		rounded down to the nearest that this GPU draws the format with: 1, 2, 4 or 8, at most `getMaxRenderTargetMsaaSampleCount(format)`.
-		A count the GPU can't draw with is never refused.
-		What a pass leaves in a target, its samples and depth too, lasts until a `beginTargetPass` clears it, so `resumeTargetPass` draws
-		over it in a later pass or frame. A new target holds transparent black and the farthest depth.
+		The target is sampled like any texture and stored top row first, or bottom row first when requested, as GL stores its
+		framebuffers: what a pass draws at clip space's top is then sampled at v = 1, the same on every adapter. A target with depth has
+		its own depth buffer, or with `RenderTargetDepth.Texture` a depth texture a shader samples after its passes
+		(`getRenderTargetDepth`). Its depth and how many samples it is drawn with are chosen apart, except that a target whose depth is a
+		texture has one sample. A target of more than one sample is drawn into its samples, which are resolved into the texture at the
+		end of each pass; a target of one sample is drawn into the texture itself. The count requested is rounded down to the nearest
+		that this GPU draws the format with: 1, 2, 4 or 8, at most `getMaxRenderTargetMsaaSampleCount(format)`. A count the GPU can't
+		draw with is never refused. What a target contains after a pass, its samples and depth too, lasts until a `beginTargetPass`
+		clears it, so `resumeTargetPass` draws over it in a later pass or frame. A new target contains transparent black and the farthest
+		depth.
 		@param width  The width, in texels.
 		@param height  The height, in texels.
 		@param format  Optional. The texels' format; defaults to Rgba8.
-		@param depth  Optional. Its depth: none, a buffer, or a texture sampled after its passes; defaults to a buffer.
-		@param msaaSampleCount  Optional. The multisampling samples per texel asked for: 1 for none, or 0, the default, for the screen's
-			(`msaaSampleCount`). It must be 1 with `RenderTargetDepth.Texture`.
+		@param depth  Optional. Whether it has depth, and whether that is a buffer or a texture sampled after its passes; defaults to a
+			buffer.
+		@param msaaSampleCount  Optional. The multisampling samples per texel requested: 1 to disable multisampling, or 0, the default,
+			for the screen's (`msaaSampleCount`). It must be 1 with `RenderTargetDepth.Texture`.
 		@param bottomRowFirst  Optional. Whether it is stored bottom row first; defaults to false, top row first.
 		@return  The render target's handle.
 		@throws String  A size of 0 or less, a format this GPU cannot draw into (`canRender`), a sample count below 0, or a sample count
@@ -152,17 +155,18 @@ interface IGraphics {
 	public function createRenderTarget(width:Int, height:Int, format:TextureFormat = Rgba8, depth:RenderTargetDepth = Buffer, msaaSampleCount:Int = 0,
 		bottomRowFirst:Bool = false):Int;
 
-	/** Returns the depth texture of a render target made with `RenderTargetDepth.Texture`, for a shader to sample after the target's pass.
+	/** Returns the depth texture of a render target created with `RenderTargetDepth.Texture`, for a shader to sample after the target's
+		pass.
 
-		A program reads it through a `sampler2D`: the red channel holds the depth drawn, 0 nearest to 1 farthest, as GL's window depth
-		holds it, on every adapter; the other channels are undefined. Its rows are stored as the target's are. It is read nearest, its
-		sampling's filter, mipmaps and anisotropy ignored and its wrap used. A new target's depth texture holds the farthest depth.
+		A program reads it through a `sampler2D`: the red channel contains the depth drawn, 0 nearest to 1 farthest, as GL's window depth
+		stores it, on every adapter; the other channels are undefined. Its rows are stored as the target's are. It is read nearest, its
+		sampling's filter, mipmaps and anisotropy ignored and its wrap used. A new target's depth texture contains the farthest depth.
 
 		A draw into the target refuses its depth texture, as it refuses the target. The depth texture is disposed with the target, and
 		`disposeTexture` refuses it alone.
 		@param target  The render target, as a `createRenderTarget` handle.
 		@return  The depth texture's handle, the same each call.
-		@throws String  A handle that is not a render target made with `RenderTargetDepth.Texture`. */
+		@throws String  A handle that is not a render target created with `RenderTargetDepth.Texture`. */
 	public function getRenderTargetDepth(target:Int):Int;
 
 	/** Returns whether this GPU draws into, blends over and filters render targets of a format.
@@ -185,12 +189,12 @@ interface IGraphics {
 
 	/** Frees a texture of any kind.
 
-		A render target's depth texture (`getRenderTargetDepth`) goes with its target.
+		A render target's depth texture (`getRenderTargetDepth`) is disposed with its target.
 		@param handle  The texture.
 		@throws String  An unknown handle, or a render target's depth texture. */
 	public function disposeTexture(handle:Int):Void;
 
-	/** Creates a stream vertex buffer, filled each frame by `updateBuffer`.
+	/** Creates a stream vertex buffer, populated each frame by `updateBuffer`.
 
 		@param capacityBytes  The capacity, in bytes, which must be a positive multiple of 4.
 		@return  The buffer's handle.
@@ -201,7 +205,7 @@ interface IGraphics {
 
 		@param data  The contents.
 		@param bytes  The number of bytes of data to use, which must be a positive multiple of 4.
-		@param index  Whether the buffer holds uint32 indices (little-endian) rather than vertices.
+		@param index  Whether the buffer contains uint32 indices (little-endian) rather than vertices.
 		@return  The buffer's handle.
 		@throws String  A size that is not a positive multiple of 4. */
 	public function createStaticBuffer(data:Bytes, bytes:Int, index:Bool):Int;
@@ -220,13 +224,14 @@ interface IGraphics {
 	/** Adds bytes to the end of a stream buffer, so draws can read each range from its own offset.
 
 		A frame starts with every stream buffer empty. Each call writes after the bytes the frame's earlier calls wrote, and the earlier bytes
-		stay as they were, so a draw after any call can read any range written so far. It must be called inside a pass, and can be called
+		remain unchanged, so a draw after any call can read any range written so far. It must be called inside a pass, and can be called
 		any number of times a frame. A buffer is either appended to or updated (`updateBuffer`) in a frame, not both. An adapter may set aside
 		the buffer's whole capacity of its upload space for the frame, at the first call.
 		@param handle  The stream buffer.
 		@param data  The bytes to add.
 		@param usedBytes  The number of bytes of data to use, which must be a multiple of 4.
-		@return  The byte offset in the buffer where the bytes landed, which is a multiple of 4. Pass it in a draw's `bufferOffsets`.
+		@return  The byte offset in the buffer where the bytes were written, which is a multiple of 4. Pass it in a draw's
+			`bufferOffsets`.
 		@throws String  A call outside a pass, an unknown handle, a size out of range, bytes that don't fit in the buffer's capacity, or
 			a buffer updated this frame. */
 	public function appendBuffer(handle:Int, data:Bytes, usedBytes:Int):Int;
@@ -245,7 +250,7 @@ interface IGraphics {
 		@throws String  A program that does not build, with the compiler's log. */
 	public function createShader(source:ShaderSource):Int;
 
-	/** Frees a program, disposing the pipelines made with it first.
+	/** Frees a program, disposing the pipelines created with it first.
 
 		@param handle  The program.
 		@throws String  An unknown handle. */
@@ -255,7 +260,7 @@ interface IGraphics {
 
 		@param desc  What the pipeline fixes for its draws.
 		@return  The pipeline's handle.
-		@throws String  An unknown program, or a description this adapter cannot make. */
+		@throws String  An unknown program, or a description this adapter cannot create. */
 	public function createPipeline(desc:PipelineDesc):Int;
 
 	/** Frees a pipeline.
@@ -266,8 +271,8 @@ interface IGraphics {
 
 	/** Starts a depth-only pass into one layer of a shadow map, for depth-only pipelines.
 
-		The layer is cleared to the farthest depth, and the viewport is set to all of it. The pass comes before the screen's and outside any
-		other. `endTargetPass` ends it.
+		The layer is cleared to the farthest depth, and the viewport is set to all of it. The pass precedes the screen's and is outside
+		any other. `endTargetPass` ends it.
 		@param map  The shadow map, as a `createShadowMap` handle.
 		@param layerIndex  The index of the layer to draw into.
 		@throws String  A call inside a pass, a handle that is not a shadow map, or a layer it does not have. */
@@ -276,8 +281,8 @@ interface IGraphics {
 	/** Starts a pass into a render target.
 
 		The target is cleared to the color as its texels store it. That is 0 to 1 in an RGBA8 target, and can be beyond 1 in a half-float
-		one. Its depth, if it has one, is cleared to the farthest, and the viewport is set to all of it. The pass comes before the screen's
-		and outside any other. `endTargetPass` ends it.
+		one. Its depth, if it has one, is cleared to the farthest, and the viewport is set to all of it. The pass precedes the screen's
+		and is outside any other. `endTargetPass` ends it.
 		@param target  The render target, as a `createRenderTarget` handle.
 		@param red  The clear color's red.
 		@param green  The clear color's green.
@@ -286,9 +291,9 @@ interface IGraphics {
 		@throws String  A call inside a pass, or a handle that is not a render target. */
 	public function beginTargetPass(target:Int, red:Float, green:Float, blue:Float, alpha:Float):Void;
 
-	/** Starts a pass into a render target that keeps what the target holds: its texels, and its depth if it has one.
+	/** Starts a pass into a render target that retains what the target contains: its texels, and its depth if it has one.
 
-		It is `beginTargetPass` without the clear: the viewport is set to all of the target, and the pass comes before the screen's and
+		It is `beginTargetPass` without the clear: the viewport is set to all of the target, and the pass precedes the screen's and is
 		outside any other. `endTargetPass` ends it.
 		@param target  The render target, as a `createRenderTarget` handle.
 		@throws String  A call inside a pass, or a handle that is not a render target. */
@@ -297,7 +302,7 @@ interface IGraphics {
 	/** Ends the pass that `beginTargetPass`, `resumeTargetPass` or `beginShadowPass` started.
 
 		Its target can be sampled from then on.
-		@throws String  No such pass is open. */
+		@throws String  Such a pass isn't open. */
 	public function endTargetPass():Void;
 
 	/** Starts the frame's screen pass, after its target passes.
@@ -309,7 +314,7 @@ interface IGraphics {
 		@throws String  A call inside a pass, or a size of 0 or less. */
 	public function beginFrame(width:Int, height:Int, clearColor:Int):Void;
 
-	/** Sets the rectangle that the following draws fill.
+	/** Sets the rectangle that the following draws occupy.
 
 		@param x  The left edge, in framebuffer pixels.
 		@param y  The bottom edge, in framebuffer pixels from the bottom.
@@ -335,20 +340,22 @@ interface IGraphics {
 
 	/** Draws through a pipeline.
 
-		Only whole primitives are drawn. A pipeline without buffers draws `elementCount` vertices from no data, so one triangle over the viewport is
-		three vertices. An attribute the program declares that no buffer feeds reads the pipeline's constant for its slot, or (0, 0, 0, 1)
-		(`PipelineDesc.attributeConstants`). The uniform the pipeline names is flipped as its `ClipFlip` specifies, in the adapter's own
-		copy of the block. A program's `helix_fragCoordY`, the uniform the shader compiler adds to a fragment stage that reads `gl_FragCoord` or
-		`dFdy`, is written in the adapter's own copy too. A texture that is the open pass's own target (the render target drawn into, its depth texture, or the shadow map
-		whose layer is drawn into) is refused, as sampling what a pass draws into is undefined.
+		Only whole primitives are drawn. A pipeline without buffers draws `elementCount` vertices without any data, so one triangle over
+		the viewport is three vertices. An attribute the program declares that isn't fed by any buffer reads the pipeline's constant for
+		its slot, or (0, 0, 0, 1) (`PipelineDesc.attributeConstants`). The uniform the pipeline names is flipped as its `ClipFlip`
+		specifies, in the adapter's own copy of the block. A program's `helix_fragCoordY`, the uniform the shader compiler adds to a
+		fragment stage that reads `gl_FragCoord` or `dFdy`, is written in the adapter's own copy too. A texture that is the open pass's
+		own target (the render target drawn into, its depth texture, or the shadow map whose layer is drawn into) is refused, as sampling
+		what a pass draws into is undefined.
 		@param pipeline  The pipeline.
 		@param buffers  The buffer for each of the pipeline's buffers, by index, or 0 for a gap. Each is a `createBuffer` handle as this
-			frame's upload left it, or a `createStaticBuffer` handle.
+			frame's upload wrote it, or a `createStaticBuffer` handle.
 		@param bufferOffsets  The byte offset in each of `buffers` where its data starts, so draws can read different ranges of one
-			buffer. Null, or a buffer past the array's end, is 0. An offset is a multiple of 4. The draw's elements and instances are counted from
-			it, and must end inside the buffer's bytes, written this frame or static: a vertex buffer's at `firstElementIndex` plus
-			`elementCount` records for a pipeline that isn't indexed, an instanced buffer's at `firstInstanceIndex` plus `instanceCount`. An
-			indexed pipeline's vertex data is read from the offset by index, with no base vertex. It applies to vertex and instanced buffers alike.
+			buffer. Null, or a buffer past the array's end, is 0. An offset is a multiple of 4. The draw's elements and instances are
+			counted from it, and must end inside the buffer's bytes, written this frame or static: a vertex buffer's at
+			`firstElementIndex` plus `elementCount` records for a pipeline that isn't indexed, an instanced buffer's at
+			`firstInstanceIndex` plus `instanceCount`. An indexed pipeline's vertex data is read from the offset by index, without a base
+			vertex. It applies to vertex and instanced buffers alike.
 		@param indexBuffer  For an indexed pipeline, a static index buffer. Otherwise it is ignored.
 		@param firstElementIndex  The index of the first element drawn: its first vertex, or for an indexed pipeline its first index.
 		@param elementCount  The number of elements drawn: vertices, or for an indexed pipeline indices.
@@ -358,39 +365,41 @@ interface IGraphics {
 			reads a clear 1x1 texture of its kind, for a texture the program declares and doesn't read.
 		@param samplings  How each texture is sampled, by slot. A shadow map, data texture or render target's depth texture is sampled as
 			its kind requires.
-		@param uniforms  The bytes of each uniform block at its declared size, by stage and slot: the vertex stage's slot n at index n, the
-			fragment stage's at 4 + n, a block both stages read at both (`ShaderBlock`); null at an index the program has no block for.
+		@param uniforms  The bytes of each uniform block at its declared size, by stage and slot: the vertex stage's slot n at index n,
+			the fragment stage's at 4 + n, a block both stages read at both (`ShaderBlock`); null at an index the program doesn't have a
+			block for.
 		@throws String  Anything invalid, before drawing: a texture that is the pass's own target among them, or an offset out of range. */
 	public function draw(pipeline:Int, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, indexBuffer:Int, firstElementIndex:Int, elementCount:Int,
 		firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<Bytes>>):Void;
 
 	/** Ends the screen's pass and the frame, and submits it.
 
-		`present` shows the frame. Between the two calls, the frame can be read back with `readPixels(0)`, and the caller can do other
-		work.
-		@throws String  No screen pass is open. */
+		`present` displays the frame. Between the two calls, the frame can be read back with `readPixels(0)`, and the caller can perform
+		other work.
+		@throws String  A screen pass isn't open. */
 	public function endFrame():Void;
 
-	/** Shows the frame that `endFrame` submitted, and waits for the display's refresh.
+	/** Displays the frame that `endFrame` submitted, and waits for the display's refresh.
 
-		Natively the wait paces the caller's loop. In a page it does nothing, because the browser shows the frame when the frame's callback
-		returns. */
+		Natively the wait paces the caller's loop. In a page it doesn't do anything, because the browser displays the frame when the
+		frame's callback returns. */
 	public function present():Void;
 
 	/** Reads a texture, a render target, or the frame just ended, back from the GPU.
 
-		It waits for the GPU, so it suits screenshots and checks, not every frame. A texture or render target is read as the passes so far
-		left it. The frame `endFrame` ended must be read before `present`, and in a page before the frame's callback returns. One of `read`
-		or `failed` is called once, on the main thread. It is called during the call, or later on a GPU that reads back asynchronously.
+		It waits for the GPU, so it suits screenshots and checks, not every frame. A texture or render target is read as the passes so
+		far have drawn it. The frame `endFrame` ended must be read before `present`, and in a page before the frame's callback returns.
+		One of `read` or `failed` is called once, on the main thread. It is called during the call, or later on a GPU that reads back
+		asynchronously.
 		@param handle  An RGBA8 `createTexture` texture (its top level), an RGBA8 render target, or 0 for the frame `endFrame` just ended.
 		@param read  Receives the pixels and their width and height. The pixels are `width * height * 4` bytes of RGBA8, with rows top first:
 			a texture's or render target's as it is stored, its first row first, so a target stored bottom row first reads bottom row first.
-		@param failed  Receives why the pixels can't be read, which is that no frame has ended since the last `beginFrame`.
-		@throws String  A call inside a pass, or a handle that is none of these. */
+		@param failed  Receives why the pixels can't be read, which is that a frame hasn't ended since the last `beginFrame`.
+		@throws String  A call inside a pass, or a handle that isn't one of these. */
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void;
 
 	/** Releases the adapter.
 
-		It is called after every handle the adapter made is disposed, and before its window is closed. */
+		It is called after every handle the adapter created is disposed, and before its window is closed. */
 	public function dispose():Void;
 }

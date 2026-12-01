@@ -6,19 +6,19 @@ import helix.formats.audio.AudioHeader;
 import helix.platform.GrowingSource;
 import helix.platform.IAudio;
 
-/** Represents a sound ready to play: decoded whole (`Audio.load`), made from samples (`Audio.createSound`), or opened to be read as it
-	plays (`Audio.stream`). */
+/** Represents a sound ready to play: decoded whole (`Audio.load`), created from samples (`Audio.createSound`), or opened to be read as
+	it plays (`Audio.stream`). */
 @:allow(helix.services.audio)
 class Sound {
 	/** The bytes from a file's start that its length is read from. */
 	static inline final START = 65536;
 
-	// The output's clip or stream, and what lets go of a located stream's file; unloaded once let go.
+	// The output's clip or stream, and what releases a located stream's file; unloaded once released.
 	var id:Int;
 	var release:Null<Void->Void>;
 	var unloaded = false;
-	// What plays it (loop, volume; the output's voice), disposes of it and, for a stream, asks the platform its length: the clip's or
-	// the stream's calls, so an application that never streams links none of the output's streaming.
+	// What plays it (loop, volume; the output's voice), disposes of it and, for a stream, queries the platform for its length: the
+	// clip's or the stream's calls, so an application that never streams doesn't link any of the output's streaming.
 	final playing:(loop:Bool, volume:Float) -> Int;
 	final disposing:Void->Void;
 	final measuring:Null<Void->Float>;
@@ -43,21 +43,21 @@ class Sound {
 		this.release = release;
 	}
 
-	/** Gets the path it was loaded from, or "" for a sound made from samples (`Audio.createSound`). */
+	/** Gets the path it was loaded from, or "" for a sound created from samples (`Audio.createSound`). */
 	public var path(default, null):String;
 
-	/** Gets a value indicating whether the sound is read as it plays (`Audio.stream`) rather than held whole. */
+	/** Gets a value indicating whether the sound is read as it plays (`Audio.stream`) rather than stored whole. */
 	public var streamed(default, null):Bool;
 
-	/** Gets the number of channels it plays, 1 (mono) or 2 (stereo); 0 for a streamed sound whose channels the platform can't tell
+	/** Gets the number of channels it plays, 1 (mono) or 2 (stereo); 0 for a streamed sound whose channels the platform can't determine
 		(`IAudio.getStreamChannelCount`). */
 	public var channelCount(default, null):Int;
 
 	/** Gets the sound's length in seconds, or 0 while it isn't known.
 
-		A sound held whole knows its length at once. A streamed sound's is the platform's (`IAudio.getStreamDuration`), which may come
-		later. A streamed sound downloading from a server knows its length once the file's start and its last 64 KiB have arrived, which
-		`Assets` fetches first. */
+		A sound stored whole has its length at once. A streamed sound's is the platform's (`IAudio.getStreamDuration`), which may arrive
+		later. A streamed sound downloading from a server determines its length once the file's start and its last 64 KiB have arrived,
+		which `Assets` fetches first. */
 	public var duration(get, never):Float;
 
 	function get_duration():Float {

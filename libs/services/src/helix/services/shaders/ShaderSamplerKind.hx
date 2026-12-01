@@ -18,6 +18,6 @@ enum abstract ShaderSamplerKind(Int) to Int {
 	var Shadow = 3;
 
 	/** A `sampler2D` the code reads only with `texelFetch`: a data texture, never filtered (`IGraphics.createDataTexture`).
-		`textureSize` is a query, not a read, so using it leaves a sampler `Data`; any `texture` call makes it `Texture2D`. */
+		`textureSize` is a query, not a read, so a sampler using it remains `Data`; any `texture` call classifies it as `Texture2D`. */
 	var Data = 4;
 }

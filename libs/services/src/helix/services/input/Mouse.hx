@@ -5,10 +5,10 @@ import helix.platform.IMouse;
 import helix.platform.IPollable;
 import helix.platform.MouseButton;
 
-/** Provides the mouse as state: where it is, its wheel, and which buttons are held or went down or up this frame.
+/** Provides the mouse as state: where it is, its wheel, and which buttons are down, or were pressed or released this frame.
 
 	The application constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a
-	button went down.
+	button is pressed.
 
 	```haxe
 	var mouse = new Mouse(events, mouseAdapter);
@@ -22,10 +22,10 @@ class Mouse implements IPollable implements IActionDevice {
 	final pressed = new Map<Int, Bool>();
 	final released = new Map<Int, Bool>();
 
-	/** Creates the mouse over the platform's events and mouse, with nothing held.
+	/** Creates the mouse over the platform's events and mouse, with every button up.
 
 		@param events  The platform's events, whose last `poll` this one reads.
-		@param mouse  The platform's mouse, whose buttons and moves those events carry. */
+		@param mouse  The platform's mouse, whose buttons and moves those events report. */
 	public function new(events:IEvents, mouse:IMouse) {
 		this.events = events;
 	}
@@ -42,8 +42,8 @@ class Mouse implements IPollable implements IActionDevice {
 	/** Gets how far the wheel turned this frame, in notches, away from the player positive. */
 	public var wheelY(default, null):Float = 0;
 
-	/** Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every held button is
-		released. */
+	/** Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every button that is
+		down is released. */
 	public function poll():Void {
 		pressed.clear();
 		released.clear();
@@ -77,15 +77,15 @@ class Mouse implements IPollable implements IActionDevice {
 			}
 	}
 
-	/** Returns whether a button is held.
+	/** Returns whether a button is down.
 
 		@param button  The button.
-		@return  True from the frame it went down until the frame it went up. */
+		@return  True from the frame it was pressed until the frame it was released. */
 	public function isButtonDown(button:MouseButton):Bool {
 		return held.exists(button);
 	}
 
-	/** Returns whether a button went down this frame.
+	/** Returns whether a button was pressed this frame.
 
 		@param button  The button.
 		@return  True for that frame alone. */
@@ -93,7 +93,7 @@ class Mouse implements IPollable implements IActionDevice {
 		return pressed.exists(button);
 	}
 
-	/** Returns whether a button went up this frame.
+	/** Returns whether a button was released this frame.
 
 		@param button  The button.
 		@return  True for that frame alone. */

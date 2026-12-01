@@ -35,7 +35,7 @@ class PhysicsSystem {
 
 	/** Returns the gravity.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The acceleration, in meters a second squared. */
 	public function GetGravity(?out:Vec3):Vec3 {
 		Hj.worldGetGravity(world);
@@ -44,7 +44,7 @@ class PhysicsSystem {
 
 	/** Returns the system's solver and sleep settings.
 
-		@param out  Optional. The settings to fill; new ones when omitted.
+		@param out  Optional. The settings to populate; new ones when omitted.
 		@return  A copy of the settings. */
 	public function GetPhysicsSettings(?out:PhysicsSettings):PhysicsSettings {
 		Hj.worldGetSettings(world);
@@ -82,7 +82,7 @@ class PhysicsSystem {
 		Hj.worldSetSettings(world);
 	}
 
-	/** Returns the number of bodies made, added or not.
+	/** Returns the number of bodies created, added or not.
 
 		@return  The count. */
 	public function GetNumBodies():Int {
@@ -97,14 +97,14 @@ class PhysicsSystem {
 		return inBodyType == EBodyType_RigidBody ? Hj.worldNumActiveBodies(world) : 0;
 	}
 
-	/** Returns the most bodies the system holds, from `JoltSettings.mMaxBodies`.
+	/** Returns the most bodies the system contains, from `JoltSettings.mMaxBodies`.
 
 		@return  The limit. */
 	public function GetMaxBodies():Int {
 		return Hj.worldMaxBodies(world);
 	}
 
-	/** Fills a list with every body made.
+	/** Populates a list with every body created.
 
 		@param outBodies  The list, emptied first. */
 	public function GetBodies(outBodies:BodyIDVector):Void {
@@ -124,7 +124,7 @@ class PhysicsSystem {
 
 	/** Returns the bounds of every body in the system.
 
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The bounds. */
 	public function GetBounds(?out:AABox):AABox {
 		Hj.worldGetBounds(world);
@@ -133,19 +133,19 @@ class PhysicsSystem {
 
 	/** Adds a constraint, which then acts at each step.
 
-		@param inConstraint  The constraint, made by `BodyInterface.CreateConstraint`. */
+		@param inConstraint  The constraint, created by `BodyInterface.CreateConstraint`. */
 	public function AddConstraint(inConstraint:Constraint):Void {
 		Hj.constraintAdd(world, inConstraint.handle);
 	}
 
-	/** Removes a constraint. The constraint is kept and may be added again.
+	/** Removes a constraint. The constraint is retained and may be added again.
 
 		@param inConstraint  The constraint. */
 	public function RemoveConstraint(inConstraint:Constraint):Void {
 		Hj.constraintRemove(world, inConstraint.handle);
 	}
 
-	/** Sets what hears of contacts between bodies during a step, or null for none.
+	/** Sets what receives contacts between bodies during a step, or null to remove it.
 
 		@param inListener  The listener, a `ContactEventQueue`. */
 	public function SetContactListener(inListener:Null<ContactListener>):Void {
@@ -160,18 +160,18 @@ class PhysicsSystem {
 
 	/** Returns what hears of contacts between bodies.
 
-		@return  The listener, or null if there is none. */
+		@return  The listener, or null if there isn't one. */
 	public function GetContactListener():Null<ContactListener> {
 		return contactListener;
 	}
 
-	/** Rebuilds the broad phase's tree for the bodies added. Called once after adding many bodies, before the first step, it makes the
-		first queries and steps faster. */
+	/** Rebuilds the broad phase's tree for the bodies added. Called once after adding many bodies, before the first step, it causes the
+		first queries and steps to be faster. */
 	public function OptimizeBroadPhase():Void {
 		Hj.worldOptimizeBroadPhase(world);
 	}
 
-	/** Returns the interface that makes bodies and reads and changes them.
+	/** Returns the interface that creates bodies and reads and changes them.
 
 		@return  The interface. */
 	public function GetBodyInterface():BodyInterface {
@@ -185,7 +185,7 @@ class PhysicsSystem {
 		return bodyLockInterface;
 	}
 
-	/** Returns the interface that answers ray casts, shape casts and overlaps against the bodies.
+	/** Returns the interface that performs ray casts, shape casts and overlaps against the bodies.
 
 		@return  The interface. */
 	public function GetNarrowPhaseQuery():NarrowPhaseQuery {

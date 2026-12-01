@@ -1,6 +1,6 @@
 package helix.jolt;
 
-/** Represents which object layers collide, set as `JoltSettings.mObjectLayerPairFilter`. Made as an `ObjectLayerPairFilterTable`. */
+/** Represents which object layers collide, set as `JoltSettings.mObjectLayerPairFilter`. Created as an `ObjectLayerPairFilterTable`. */
 class ObjectLayerPairFilter {
 	@:allow(helix.jolt) var numObjectLayers = 0;
 	@:allow(helix.jolt) var pairs:Array<Bool> = [];

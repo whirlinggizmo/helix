@@ -2,17 +2,17 @@ package helix.raylib.extras;
 
 import helix.raylib.*;
 
-/** Represents a 2D particle emitter, made by `LoadEmitter2D`. */
+/** Represents a 2D particle emitter, created by `LoadEmitter2D`. */
 @:allow(helix.raylib)
 class Emitter2D extends Emitter {
 	/** Gets or sets where the emitter is, in pixels. `UpdateEmitter2D` spawns particles along the way from where it was. */
 	public var position:Vector2 = new Vector2(0, 0);
 
-	/** Gets or sets the direction particles are born moving in, its length ignored: up the screen by default. A direction of no
-		length is up the screen. */
+	/** Gets or sets the direction particles are born moving in, its length ignored: up the screen by default. A zero-length
+		direction is up the screen. */
 	public var direction:Vector2 = new Vector2(0, -1);
 
-	/** Gets or sets the acceleration every particle feels, in pixels a second squared: none by default. */
+	/** Gets or sets the acceleration every particle feels, in pixels a second squared: zero by default. */
 	public var gravity:Vector2 = new Vector2(0, 0);
 
 	/** Gets or sets where around the position particles are born: `Point` by default. */

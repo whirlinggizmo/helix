@@ -1,6 +1,6 @@
 #version 300 es
 // Batch2D's own fragment stage: the texel times the vertex color as stored, decoded from sRGB into a linear target; a distance-field
-// font's edge made sharp.
+// font's edge sharpened.
 precision highp float;
 precision highp int;
 
@@ -13,7 +13,7 @@ out vec4 fragColor;
 
 void main() {
 	vec4 t = texture(baseColorTexture, texCoord);
-	// A distance-field font's texels: its outline at 0.5, made a sharp edge a pixel wide at any size.
+	// A distance-field font's texels: its outline at 0.5, converted to a sharp edge a pixel wide at any size.
 	if (fontKind == 2) {
 		float w = max(fwidth(t.a), 1.0 / 255.0) * 0.5;
 		t.a = smoothstep(0.5 - w, 0.5 + w, t.a);

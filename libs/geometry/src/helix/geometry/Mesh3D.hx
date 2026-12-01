@@ -3,41 +3,42 @@ package helix.geometry;
 import helix.math.Matrix4;
 import helix.math.Trig;
 
-/** Represents a mesh: a surface made of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture
-	coordinates, tangent and color when it has them; and the indices of each triangle's corners, or none when the vertices are the
+/** Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal,
+	texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the
 	triangles in order. A triangle's front is the side its corners are counterclockwise from.
 
-	The `fromX` functions make the usual shapes, centered on the origin, +y up, a shape about an axis turning about y, and two triangles
-	across each cell of their slices and stacks. Each has normals of length 1 from the shape itself, texture coordinates (u along the
-	slices from 0 to 1, v from the top, 0, to the bottom, 1, as images are stored), indices, and no tangents or colors; the vertices on a
-	seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every target. Each
-	accepts an optional out, last, whose arrays it reuses.
+	The `fromX` functions create the usual shapes, centered on the origin, +y up, a shape about an axis turning about y, and two
+	triangles across each cell of their slices and stacks. Each has normals of length 1 from the shape itself, texture coordinates (u
+	along the slices from 0 to 1, v from the top, 0, to the bottom, 1, as images are stored), and indices, without tangents or colors;
+	the vertices on a seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every
+	target. Each accepts an optional out, last, whose arrays it reuses.
 
-	A model read from a file (helix-services' `Model3D`) holds its meshes as these, each with its material's index beside it. */
+	A model read from a file (helix-services' `Model3D`) stores its meshes as these, each with its material's index beside it. */
 class Mesh3D {
 	/** Gets or sets the positions, x, y and z each. */
 	public var positions:Array<Float> = [];
 
-	/** Gets or sets the normals, x, y and z a vertex, of length 1; null for none. */
+	/** Gets or sets the normals, x, y and z a vertex, of length 1; null when there aren't any. */
 	public var normals:Null<Array<Float>> = null;
 
-	/** Gets or sets the texture coordinates, u and v a vertex; null for none. */
+	/** Gets or sets the texture coordinates, u and v a vertex; null when there aren't any. */
 	public var texCoords:Null<Array<Float>> = null;
 
 	/** Gets or sets the tangents, x, y, z and w a vertex: the way u grows along the surface, square to the normal, w 1 or -1 for the way v
-		grows (the bitangent is the normal crossed with the tangent, times w); null for none. */
+		grows (the bitangent is the normal crossed with the tangent, times w); null when there aren't any. */
 	public var tangents:Null<Array<Float>> = null;
 
-	/** Gets or sets the colors, red, green, blue and alpha a vertex, 0 to 1; null for none. */
+	/** Gets or sets the colors, red, green, blue and alpha a vertex, 0 to 1; null when there aren't any. */
 	public var colors:Null<Array<Float>> = null;
 
 	/** Gets or sets the indices, three a triangle; null when the vertices are the triangles in order. */
 	public var indices:Null<Array<Int>> = null;
 
-	/** Gets or sets the joints, four a vertex: indices of the bones its position follows in its skin (`Skin3D.boneIndices`); null for none. */
+	/** Gets or sets the joints, four a vertex: indices of the bones its position follows in its skin (`Skin3D.boneIndices`); null when
+		there aren't any. */
 	public var jointIndices:Null<Array<Int>> = null;
 
-	/** Gets or sets the weights, four a vertex, one for each of its joints, adding up to 1; null for none. */
+	/** Gets or sets the weights, four a vertex, one for each of its joints, adding up to 1; null when there aren't any. */
 	public var weights:Null<Array<Float>> = null;
 
 	/** Gets the number of vertices. */
@@ -52,7 +53,7 @@ class Mesh3D {
 	function get_triangleCount():Int
 		return Std.int((indices != null ? indices.length : vertexCount) / 3);
 
-	/** Creates an empty mesh: no positions, nothing else. */
+	/** Creates an empty mesh, without positions or anything else. */
 	public function new() {}
 
 	/** Returns a box.
@@ -164,11 +165,11 @@ class Mesh3D {
 	/** Returns a cylinder along y, or a cone or a truncated one when the radii differ.
 
 		@param bottomRadius  Its base's radius, at -height / 2.
-		@param topRadius  Its top's, at height / 2; 0 makes a cone.
+		@param topRadius  Its top's, at height / 2; 0 produces a cone.
 		@param height  Its height.
 		@param sliceCount  Around, at least 3.
 		@param stackCount  Base to top, at least 1.
-		@param capped  Whether its ends are closed, each by a disk; an end of radius 0 has none.
+		@param capped  Whether its ends are closed, each by a disk; an end of radius 0 doesn't have one.
 		@param out  Optional. Set to the cylinder.
 		@return  The cylinder. */
 	public static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:Mesh3D):Mesh3D {
@@ -243,7 +244,7 @@ class Mesh3D {
 		sliceCount = sliceCount < 3 ? 3 : sliceCount;
 		sideCount = sideCount < 3 ? 3 : sideCount;
 		for (k in 0...sideCount + 1) {
-			// Around the tube from its outside, down under it and back, so the rows run down its outside as the front is seen.
+			// Around the tube from its outside, down under it and back, so the rows extend down its outside as the front is viewed.
 			var phi = -2 * Math.PI * (k % sideCount) / sideCount,
 				cp = Trig.cos(phi),
 				sp = Trig.sin(phi);
@@ -260,7 +261,7 @@ class Mesh3D {
 	}
 
 	/** Returns a tube wound into a (p, q) torus knot about y: p times about the y axis while q times through the ring; p 2 and q 3
-		make a trefoil.
+		produce a trefoil.
 
 		@param radius  The ring's radius, from its center to the tube's middle at its widest.
 		@param tubeRadius  The tube's radius.
@@ -290,7 +291,7 @@ class Mesh3D {
 					sa = Trig.sin(a);
 				var w = radius * (2 + ca) / 3, dw = -radius * sa * ratio / 3;
 				var cx = w * cu, cy = radius * sa / 3, cz = -w * su;
-				// Its way along, and a frame square to it: out from the y axis, made square, and the third way.
+				// Its way along, and a frame square to it: out from the y axis, orthogonalized, and the third way.
 				var tx = dw * cu - w * su,
 					ty = radius * ca * ratio / 3,
 					tz = -(dw * su + w * cu);
@@ -320,10 +321,11 @@ class Mesh3D {
 
 	/** Returns the provided meshes merged into one, each mesh's vertices after the previous mesh's.
 
-		A mesh lacking an attribute that another mesh has gets default values: normals (0, 1, 0), texture coordinates (0, 0), white
+		A mesh lacking an attribute that another mesh has receives default values: normals (0, 1, 0), texture coordinates (0, 0), white
 		colors, and joint indices 0 with weights 0. A vertex with weights 0 stays where it is when the merged mesh is posed.
 
-		Tangents are kept when every mesh has them. The merged mesh has indices when any mesh has them. An empty list makes an empty mesh.
+		Tangents are retained when every mesh has them. The merged mesh has indices when any mesh has them. An empty list produces an
+		empty mesh.
 
 		@param meshes  The meshes, in order.
 		@param out  Optional. Set to the merged mesh. May be one of the meshes.
@@ -347,7 +349,7 @@ class Mesh3D {
 			anyIndices = anyIndices || mesh.indices != null;
 			allTangents = allTangents && mesh.tangents != null;
 		}
-		// Every array is sized once and filled by index, as pushing vertex by vertex is slow in a page.
+		// Every array is sized once and populated by index, as pushing vertex by vertex is slow in a page.
 		function sized<T>(length:Int):Array<T> {
 			var a:Array<T> = [];
 			a.resize(length);
@@ -412,7 +414,7 @@ class Mesh3D {
 		return out;
 	}
 
-	/** Returns the mesh with each vertex's color multiplied by `color`. A mesh without colors gets `color` at every vertex.
+	/** Returns the mesh with each vertex's color multiplied by `color`. A mesh without colors receives `color` at every vertex.
 
 		@param color  The color, `0xAARRGGBB`.
 		@param out  Optional. Set to the tinted mesh. May be this one.
@@ -502,7 +504,7 @@ class Mesh3D {
 		return this;
 	}
 
-	/** Returns the mesh moved by a transform: its positions as points, its normals by the transform's inverse transposed, made length 1
+	/** Returns the mesh moved by a transform: its positions as points, its normals by the transform's inverse transposed, normalized
 		again, and its tangents' directions as directions; its joints and weights stay. A transform that turns it inside out (a negative scale on one axis) turns its
 		triangles round, so their fronts stay outside.
 
@@ -581,12 +583,13 @@ class Mesh3D {
 		return out;
 	}
 
-	/** Returns normals from the triangles: each vertex's the sum of the triangles it is a corner of, weighted by their areas, made length
-		1. With a weld distance, vertices nearer each other than it share one normal, so a shape with doubled vertices on its seams stays
-		smooth across them.
+	/** Returns normals from the triangles: each vertex's the sum of the triangles it is a corner of, weighted by their areas,
+		normalized. With a weld distance, vertices nearer each other than it share one normal, so a shape with doubled vertices on its
+		seams stays smooth across them.
 
-		@param weldDistance  Optional. How near vertices share a normal, 0 for those at the very same point. Omitted, none share: a
-			vertex's normal is its own triangles' alone, so a mesh without indices (`toUnindexed`) has a flat normal on each triangle.
+		@param weldDistance  Optional. How near vertices share a normal, 0 for those at the very same point. Omitted, vertices don't
+			share one: a vertex's normal is its own triangles' alone, so a mesh without indices (`toUnindexed`) has a flat normal on each
+			triangle.
 		@param out  Optional. Set to the normals, x, y and z a vertex.
 		@return  The normals; assign them to `normals` to use them. */
 	public function computeNormals(?weldDistance:Float, ?out:Array<Float>):Array<Float> {
@@ -629,8 +632,8 @@ class Mesh3D {
 	}
 
 	/** Returns tangents from the positions, texture coordinates and normals, for normal mapping: for each vertex, the way u grows across
-		the triangles it is a corner of, made square to its normal, and w the way v grows. It reads the triangles by their indices, or the
-		vertices three at a time when there are none.
+		the triangles it is a corner of, orthogonalized against its normal, and w the way v grows. It reads the triangles by their
+		indices, or the vertices three at a time when there aren't any.
 
 		@param out  Optional. Set to the tangents, x, y, z and w a vertex.
 		@return  The tangents, to assign to `tangents`; null for a mesh without texture coordinates or normals. */
@@ -678,7 +681,7 @@ class Mesh3D {
 			var sx = along[v * 3],
 				sy = along[v * 3 + 1],
 				sz = along[v * 3 + 2];
-			// Made square to the normal; where u doesn't grow, any way square to it.
+			// Orthogonalized against the normal; where u doesn't grow, any way square to it.
 			var dot = nx * sx + ny * sy + nz * sz;
 			sx -= nx * dot;
 			sy -= ny * dot;
@@ -705,11 +708,11 @@ class Mesh3D {
 
 	/** Returns the mesh moved by its skin: each vertex's position, normal and tangent moved by its joints' matrices (from
 		`Skin3D.computeSkinning`), blended by its weights (linear blend skinning), on the CPU. A vertex whose weights are all 0, or a mesh
-		without joints or weights, is left where it is. Normals and tangents are made length 1 again.
+		without joints or weights, remains where it is. Normals and tangents are normalized again.
 
 		@param skinning  Each of its skin's bones' matrix, as `Skin3D.computeSkinning` returns them.
 		@param out  Optional. Set to the moved mesh: its positions, normals and tangents its own, reused and grown or shrunk to fit; its
-			other arrays this mesh's own, not copied, so a mesh moved every frame allocates nothing. It may not be this mesh.
+			other arrays this mesh's own, not copied, so a mesh moved every frame doesn't allocate. It may not be this mesh.
 		@return  The moved mesh.
 		@throws String  The out is this mesh. */
 	public function computeSkinned(skinning:Array<Matrix4>, ?out:Mesh3D):Mesh3D {
@@ -783,7 +786,7 @@ class Mesh3D {
 	// A vertex's blended matrix, reused.
 	static final blended = [for (_ in 0...16) 0.];
 
-	// An out's own array the length of a source's, reused unless it is the source itself; null for no source.
+	// An out's own array the length of a source's, reused unless it is the source itself; null without a source.
 	static function own(target:Null<Array<Float>>, source:Null<Array<Float>>):Null<Array<Float>> {
 		if (source == null)
 			return null;
@@ -900,7 +903,7 @@ class Mesh3D {
 			}
 	}
 
-	// A mesh to make a shape into, its arrays emptied: the one provided, or a new one.
+	// A mesh to create a shape in, its arrays emptied: the one provided, or a new one.
 	static function start(out:Null<Mesh3D>):Mesh3D {
 		if (out == null)
 			out = new Mesh3D();
@@ -932,8 +935,8 @@ class Mesh3D {
 		m.texCoords.push(v);
 	}
 
-	// Two triangles a cell of a grid of vertices from first, columns + 1 a row, row 0 the top as the front is seen. A row flat (of no
-	// width, a pole) makes one triangle of each cell, with the pole's vertex to the cell's right.
+	// Two triangles a cell of a grid of vertices from first, columns + 1 a row, row 0 the top as the front is viewed. A row flat
+	// (without width, a pole) produces one triangle of each cell, with the pole's vertex to the cell's right.
 	static function grid(m:Mesh3D, first:Int, columns:Int, rows:Int, flat:Null<Array<Bool>>):Void {
 		for (j in 0...rows)
 			for (i in 0...columns) {
@@ -952,7 +955,7 @@ class Mesh3D {
 	}
 
 	// A surface turned about y, its profile's rows from the top down; a row of radius 0 is a pole, each of its vertices' u in the middle of
-	// the slice to its left, the one its triangle covers (the first, on no triangle, at 0).
+	// the slice to its left, the one its triangle covers (the first, not on a triangle, at 0).
 	static function lathe(m:Mesh3D, rows:Array<Row>, slices:Int):Void {
 		slices = slices < 3 ? 3 : slices;
 		var first = m.vertexCount;
@@ -987,7 +990,7 @@ class Mesh3D {
 		}
 	}
 
-	// Sets three numbers made length 1, or 0 when they are all 0.
+	// Sets three numbers normalized, or 0 when they are all 0.
 	static inline function setUnit(values:Array<Float>, at:Int, x:Float, y:Float, z:Float):Void {
 		var length = Math.sqrt(x * x + y * y + z * z);
 		if (length > 0) {

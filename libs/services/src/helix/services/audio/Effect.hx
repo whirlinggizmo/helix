@@ -12,7 +12,7 @@ class Effect {
 	public var group(default, null):Group;
 
 	/** Gets or sets the effect's settings, of the same kind as when it was added. A change is ramped over a few milliseconds, so one
-		made each frame doesn't click. Setting it ends a fade.
+		applied each frame doesn't click. Setting it ends a fade.
 
 		@throws String  When set to another kind, or a setting outside its range. */
 	public var settings(default, set):AudioEffect;
@@ -21,7 +21,7 @@ class Effect {
 		throw new NotImplementedException();
 	}
 
-	/** Gets or sets a value indicating whether it is off, letting what plays through unchanged while keeping its place and settings.
+	/** Gets or sets a value indicating whether it is off, passing what plays through unchanged while retaining its place and settings.
 		Defaults to false. */
 	public var bypassed(default, set):Bool = false;
 
@@ -39,7 +39,7 @@ class Effect {
 		throw new NotImplementedException();
 	}
 
-	/** Removes it from its group. Its members change nothing after. */
+	/** Removes it from its group. Its members don't change anything after. */
 	public function remove():Void {
 		throw new NotImplementedException();
 	}

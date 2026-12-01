@@ -5,7 +5,7 @@
 #define STBTT_STATIC
 #include "stb_truetype.h"
 
-/* stb_truetype reads the file where it is, so the font keeps its own copy. Nothing is shared between fonts, so each may be read on its
+/* stb_truetype reads the file where it is, so the font retains its own copy. Fonts don't share any data, so each may be read on its
    own thread. */
 typedef struct {
     stbtt_fontinfo info;

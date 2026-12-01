@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Watches a job running in the background, for the person or agent following it: a status line every --every seconds, and a line the
-moment the job ends, stalls or runs past its deadline, so nobody waits on a job that will never finish.
+moment the job ends, stalls or runs past its deadline, so a job that will never finish isn't waited on.
 
     python3 tools/watch_job.py PID LOG [--name NAME] [--every 600] [--stall 900] [--deadline SECONDS] [--exit-on-trouble]
 
@@ -11,14 +11,14 @@ log's last line:
     02:41 EST | windows tests: running, 34 min; last: - SDL_mixer.c
 
 A job whose log hasn't changed for --stall seconds is reported STALLED, once each time it stalls; one running past --deadline seconds
-(none by default) is reported OVERDUE, once. Either means look at the job and stop it if it's stuck, then go on with the work that
-doesn't need it. When the job ends the last line says so and the tool exits 0.
+(unset by default) is reported OVERDUE, once. Either means look at the job and stop it if it's stuck, then proceed with the work that
+doesn't require it. When the job ends the last line states so and the tool exits 0.
 
-Run it twice for a job an agent follows: under a watcher that turns each line into a notification (Claude Code's Monitor, re-armed when
+Run it twice for a job an agent follows: under a watcher that converts each line to a notification (Claude Code's Monitor, re-armed when
 it expires) for the status lines, and as a background command with --exit-on-trouble, which exits at the job's end (0), a stall (3) or
 its deadline (4). A background command doesn't expire and its exit always wakes the session, so a lapsed watcher loses only the status
-lines, never the stall. In a terminal, once is enough. Linux and macOS (it signals the process to see it's
-there). Standard library only."""
+lines, never the stall. In a terminal, once is enough. Linux and macOS (it signals the process to detect that
+it's there). Standard library only."""
 import os
 import sys
 import time
@@ -31,7 +31,7 @@ import cli
 
 
 def alive(pid):
-    """Whether the process is there (a zombie counts as gone)."""
+    """Whether the process is there (a zombie counts as exited)."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -45,19 +45,19 @@ def alive(pid):
 
 
 def last_line(log):
-    """The log's last line that has text, shortened, or nothing."""
+    """The log's last line that has text, shortened, or a placeholder when there isn't one."""
     try:
         with open(log, 'rb') as f:
             f.seek(0, 2)
             f.seek(max(0, f.tell() - 4096))
             lines = [l.strip() for l in f.read().decode('utf-8', 'replace').replace('\r', '\n').split('\n') if l.strip()]
     except OSError:
-        return '(no log yet)'
+        return '(the log doesn\'t exist yet)'
     return (lines[-1][:100] if lines else '(log empty)')
 
 
 def span(seconds):
-    """A time span as people say it: seconds under a minute, then minutes."""
+    """A time span in spoken form: seconds under a minute, then minutes."""
     return f'{int(seconds)} s' if seconds < 60 else f'{int(seconds // 60)} min'
 
 
@@ -72,8 +72,8 @@ def main():
     parser.add_argument('log', type=Path)
     parser.add_argument('--name')
     parser.add_argument('--every', type=int, default=600, help='seconds between status lines (default 600)')
-    parser.add_argument('--stall', type=int, default=900, help="seconds of an unchanged log that make the job STALLED (default 900)")
-    parser.add_argument('--deadline', type=int, help='seconds after which a job still running is OVERDUE (default none)')
+    parser.add_argument('--stall', type=int, default=900, help="seconds of an unchanged log that mark the job STALLED (default 900)")
+    parser.add_argument('--deadline', type=int, help='seconds after which a job still running is OVERDUE (unset by default)')
     parser.add_argument('--exit-on-trouble', action='store_true', help='exit at a stall (3) or the deadline (4), not only at the end')
     a = parser.parse_args()
     name = a.name or a.log.stem

@@ -5,7 +5,7 @@ package helix.platform;
 	The source is the color a draw writes, and the destination the color already in the target. Each factor is a value per channel. */
 @:build(helix.platform.macros.EnumNames.build())
 enum abstract BlendFactor(Int) to Int {
-	/** 0: the side adds nothing. */
+	/** 0: the side doesn't add anything. */
 	var Zero = 0;
 
 	/** 1: the side as it is. */

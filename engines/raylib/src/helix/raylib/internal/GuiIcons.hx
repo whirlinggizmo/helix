@@ -1,10 +1,10 @@
 package helix.raylib.internal;
 
-/** Holds raygui's built-in icons, from raylib 5.5's raygui 4.5-dev (`raygui.h`, zlib, `vendor/raygui/LICENSE`): 256 icons of 16 x 16
+/** Contains raygui's built-in icons, from raylib 5.5's raygui 4.5-dev (`raygui.h`, zlib, `vendor/raygui/LICENSE`): 256 icons of 16 x 16
 	pixels, one bit a pixel, eight words an icon, its rows top first, two rows a word, bit 0 the leftmost of the first row's. */
 @:noCompletion
 class GuiIcons {
-	/** Makes the icons' bits, a copy of raygui's set, which `GuiLoadIconsAsync` reads over. */
+	/** Creates the icons' bits, a copy of raygui's set, which `GuiLoadIconsAsync` reads over. */
 	public static function make():Array<Int>
 		return [
 			0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,                    0x00000000, // ICON_NONE

@@ -15,7 +15,7 @@ import helix.raylib.extras.FrameStats;
 import helix.raylib.extras.FrameStatsStyle;
 #end
 
-/** Provides the drawing that shows what an application does: a model's skeleton and bounds as posed, and the frame's cost, drawn or
+/** Provides the drawing that displays an application's activity: a model's skeleton and bounds as posed, and the frame's cost, drawn or
 	read.
 
 	Each member is written here. `helix.raylib.extras.Debug` forwards to it (`tools/gen_raylib.py`). */
@@ -23,19 +23,19 @@ import helix.raylib.extras.FrameStatsStyle;
 @:allow(helix.raylib)
 class RDebug {
 	#if !macro
-	// The frame times of the last half second, newest last, in a ring made once: RING frames at most, so an application running above 2000
-	// frames a second keeps the last RING of them.
+	// The frame times of the last half second, newest last, in a ring created once: RING frames at most, so an application running above
+	// 2000 frames a second retains the last RING of them.
 	static inline final RING = 1024;
 
 	static inline final WINDOW = .5;
 
-	// The slowest 1/20th of the window is at most RING / 20 frames, kept in TOP.
+	// The slowest 1/20th of the window is at most RING / 20 frames, stored in TOP.
 	static inline final TOP = 64;
 
 	static final times = [for (_ in 0...RING) 0.];
 
-	// Each frame's draws, triangles and state changes, beside its time in the ring, made once the stats are read (`keep`): `kept` frames
-	// at most, the frames since.
+	// Each frame's draws, triangles and state changes, beside its time in the ring, created once the stats are read (`keep`): `kept`
+	// frames at most, the frames since.
 	static var drawsRing:Null<Array<Int>> = null;
 
 	static var trianglesRing:Null<Array<Int>> = null;
@@ -44,7 +44,8 @@ class RDebug {
 
 	static var kept = 0;
 
-	// What else each frame recorded keeps, set once the stats are read or recorded, so an application drawing them alone links none of it.
+	// What else each frame recorded retains, set once the stats are read or recorded, so an application drawing them alone doesn't link
+	// any of it.
 	static var keeping:Null<Float->Void> = null;
 
 	static final slowest = [for (_ in 0...TOP) 0.];
@@ -54,21 +55,22 @@ class RDebug {
 	static var count = 0;
 
 	// The draws, triangles and state changes of the frame being drawn or drawn last, counted from its recorded draws as its drawing
-	// starts (`tally`), so the stats of the next frame show it.
+	// starts (`tally`), so the stats of the next frame display it.
 	static var draws = 0;
 
 	static var triangles = 0;
 
 	static var changes = 0;
 
-	// The frame whose drawing records each frame's time, once an application draws or reads the stats (a frame made again is hooked again).
+	// The frame whose drawing records each frame's time, once an application draws or reads the stats (a recreated frame is hooked
+	// again).
 	static var hooked:Null<Frame> = null;
 
 	// The system's time at the last frame's drawing, from which the next frame's time is measured; negative before the first.
 	static var last = -1.;
 
-	// A recording's frames, its latest RECORDED at most, in a ring made at the first StartFrameStatsRecording: each frame's time, draws,
-	// triangles and state changes.
+	// A recording's frames, its latest RECORDED at most, in a ring created at the first StartFrameStatsRecording: each frame's time,
+	// draws, triangles and state changes.
 	static inline final RECORDED = 65536;
 
 	static var recordedTimes:Null<Array<Float>> = null;
@@ -83,7 +85,7 @@ class RDebug {
 
 	static var recordedCount = 0;
 
-	// Whether a recording runs, and whether its first frame is still to start (at the next frame's drawing).
+	// Whether a recording is active, and whether its first frame is still to start (at the next frame's drawing).
 	static var recording = false;
 
 	static var recordingStarts = false;
@@ -92,7 +94,7 @@ class RDebug {
 
 		Each bone is a line to its parent, and each joint a small cross.
 
-		A model never posed draws its bind pose. A model without bones draws nothing.
+		A model never posed draws its bind pose. A model without bones doesn't draw anything.
 
 		Draws in 3D mode (BeginMode3D) with depth, as DrawLine3D draws, so the model's surface hides the bones inside it.
 
@@ -185,7 +187,7 @@ class RDebug {
 
 	/** Draws the frame's cost at a point on the screen in a style's stats, font, size, spacing, colors and background. See `DrawFrameStats` for drawing the default look at a size.
 
-		Each stat is a line, so the text's height follows the stats shown. `MeasureFrameStats` returns the size.
+		Each stat is a line, so the text's height follows the stats displayed. `MeasureFrameStats` returns the size.
 
 		Each number is right-aligned in a slot of a fixed width, so the stats stay in place as the numbers change.
 
@@ -194,7 +196,7 @@ class RDebug {
 		```
 
 		@param position  The text's top left, in pixels (its background's, padding around the text).
-		@param style  What to show and how; each field omitted uses its default. */
+		@param style  What to display and how; each field omitted uses its default. */
 	static function DrawFrameStatsEx(position:Vector2, style:FrameStatsStyle):Void {
 		hook();
 		var size = fontSizeOf(style);
@@ -224,14 +226,14 @@ class RDebug {
 		}
 	}
 
-	/** Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, say).
+	/** Returns the size DrawFrameStatsEx draws a style's stats in, for placing them (at a corner, for example).
 
 		The size includes the padding.
 
 		Sized for the widest values, so it is the same from frame to frame.
 
-		@param style  What to show and how.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param style  What to display and how.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The width and height, in pixels. */
 	static function MeasureFrameStats(style:FrameStatsStyle, ?out:Vector2):Vector2 {
 		var size = fontSizeOf(style);
@@ -241,17 +243,17 @@ class RDebug {
 		return measure(style, lines, style.font != null ? style.font : GetFontDefault(), size, out);
 	}
 
-	/** Returns the stats of the last half second's frames, the half second DrawFrameStats shows the frame time over.
+	/** Returns the stats of the last half second's frames, the half second DrawFrameStats displays the frame time over.
 		See `StartFrameStatsRecording` for recording the frames of the application's choosing.
 
-		A frame is counted as its EndDrawing returns, and its time runs from the EndDrawing before it.
+		A frame is counted as its EndDrawing returns, and its time is measured from the EndDrawing before it.
 
 		The frames are counted from the first call of GetFrameStats or StartFrameStatsRecording. So the first call returns all zero, and
 		the next ones cover the frames drawn since, up to the last half second.
 
 		Recording the frames doesn't change the last half second's stats.
 
-		@return  The frames' time, rate, draws and the memory held. */
+		@return  The frames' time, rate, draws and the memory retained. */
 	static function GetFrameStats():FrameStats {
 		hook();
 		keepCounts();
@@ -272,7 +274,7 @@ class RDebug {
 
 		A second call starts again, dropping the frames recorded.
 
-		A recording keeps its latest 65536 frames. */
+		A recording retains its latest 65536 frames. */
 	static function StartFrameStatsRecording():Void {
 		hook();
 		keepCounts();
@@ -293,7 +295,7 @@ class RDebug {
 
 		The GPU's and the application's memory are as they are at this call.
 
-		@return  The frames' time, rate, draws and the memory held. All zero without a StartFrameStatsRecording, or before a frame is
+		@return  The frames' time, rate, draws and the memory retained. All zero without a StartFrameStatsRecording, or before a frame is
 			recorded. */
 	static function StopFrameStatsRecording():FrameStats {
 		if (!recording)
@@ -380,7 +382,7 @@ class RDebug {
 		return MeasureTextEx(font, text, size, spacing).x + spacing;
 	}
 
-	// A frame's time recorded each frame once the stats are drawn, so a window holds each frame, drawn or not.
+	// A frame's time recorded each frame once the stats are drawn, so a window contains each frame, drawn or not.
 	static function hook():Void {
 		var frame = Runtime.frame;
 		if (hooked == frame)
@@ -433,7 +435,7 @@ class RDebug {
 		changes = switched;
 	}
 
-	// Adds a frame's time to the ring over the oldest, and what `keeping` keeps of it.
+	// Adds a frame's time to the ring over the oldest, and what `keeping` retains of it.
 	static function record(seconds:Float):Void {
 		if (keeping != null)
 			keeping(seconds);
@@ -443,7 +445,7 @@ class RDebug {
 			count++;
 	}
 
-	// Makes the count rings and keeps each frame's counts, and its time in a recording running, from now on.
+	// Creates the count rings and retains each frame's counts, and its time in an active recording, from now on.
 	static function keepCounts():Void {
 		if (keeping != null)
 			return;
@@ -453,8 +455,8 @@ class RDebug {
 		keeping = keep;
 	}
 
-	// Keeps a frame's counts, tally's, beside its time in the ring (at head, before record moves it), and adds the frame to a recording
-	// running.
+	// Retains a frame's counts, tally's, beside its time in the ring (at head, before record moves it), and adds the frame to an active
+	// recording.
 	static function keep(seconds:Float):Void {
 		drawsRing[head] = draws;
 		trianglesRing[head] = triangles;
@@ -490,7 +492,7 @@ class RDebug {
 		}
 		used = n;
 		mean = n == 0 ? 0 : sum / n;
-		// The slowest k of n, kept sorted slowest first as each is met: k is a twentieth of n, rounded up.
+		// The slowest k of n, stored sorted slowest first as each is encountered: k is a twentieth of n, rounded up.
 		var k = Std.int(Math.ceil(n / 20));
 		var held = 0;
 		for (j in 0...n) {
@@ -535,8 +537,8 @@ class RDebug {
 	static inline function number(t:String, template:String):Part
 		return {text: t, template: template};
 
-	// The lines of the stats shown, each as parts: fixed text and numbers, whose templates mark their slots (d for a digit). The frames a
-	// second are GetFPS's: helix-raylib's own average over the last half second.
+	// The lines of the stats displayed, each as parts: fixed text and numbers, whose templates mark their slots (d for a digit). The
+	// frames a second are GetFPS's: helix-raylib's own average over the last half second.
 	static function linesOf(style:FrameStatsStyle):Array<Array<Part>> {
 		var lines = [];
 		if (style.fps)

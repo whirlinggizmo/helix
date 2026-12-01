@@ -4,12 +4,12 @@ import helix.platform.IAudio;
 
 /** Represents a sound or a queue playing (`Audio.play`, `SampleQueue.play`), until it ends or is stopped.
 
-	Once it has ended, its members change nothing and `playing` is false. */
+	Once it has ended, its members don't change anything and `playing` is false. */
 @:allow(helix.services.audio)
 class Voice {
 	final output:IAudio;
 	final audio:Audio;
-	// The output's voice, 0 when there was none; ended once stopped or seen over.
+	// The output's voice, 0 when there wasn't one; ended once stopped or detected as over.
 	final id:Int;
 	var ended:Bool;
 	var fade:Null<Fade> = null;
@@ -70,7 +70,7 @@ class Voice {
 		return pan;
 	}
 
-	/** Gets or sets a value indicating whether the voice is paused, holding its place. Defaults to false. */
+	/** Gets or sets a value indicating whether the voice is paused, retaining its place. Defaults to false. */
 	public var paused(default, set):Bool = false;
 
 	function set_paused(value:Bool):Bool {
@@ -81,7 +81,7 @@ class Voice {
 
 	/** Gets how far the voice has played, in seconds from the start of its sound.
 
-		A looping voice goes back to 0 at each loop. A queue's voice counts what it has played since it started. It is 0 once the voice has
+		A looping voice returns to 0 at each loop. A queue's voice counts what it has played since it started. It is 0 once the voice has
 		ended. */
 	public var position(get, never):Float;
 
@@ -91,22 +91,22 @@ class Voice {
 
 	/** Moves the voice to a position in its sound, playing or paused.
 
-		A position past the end is clamped to the end, where a voice that doesn't loop ends. A queue's voice can't be moved, nor, in a page,
-		a stream from a server that doesn't accept range requests.
+		A position past the end is clamped to the end, where a voice that doesn't loop ends. A queue's voice can't be moved, and in a
+		page, a stream from a server that doesn't accept range requests can't be moved either.
 
 		@param seconds  The position in seconds from the start, 0 or more.
-		@return  False, changing nothing, when the voice has ended, is a queue's, or can't be moved there. */
+		@return  False, without changing anything, when the voice has ended, is a queue's, or can't be moved there. */
 	public function setPosition(seconds:Float):Bool {
 		return !ended && output.setPosition(id, seconds);
 	}
 
 	/** Fades the voice's own volume to another over some real time, on a curve the ear hears as even (in decibels).
 
-		Does nothing once the voice has ended.
+		Ignored once the voice has ended.
 
 		@param volume  The volume to end at, 0 to 1.
 		@param seconds  The fade's length, in real seconds. 0 or less sets the volume at once.
-		@param done  Optional. Called once the volume is reached, unless another fade, a set volume or the voice's end comes first. */
+		@param done  Optional. Called once the volume is reached, unless another fade, a set volume or the voice's end occurs first. */
 	public function fadeTo(volume:Float, seconds:Float, ?done:Void->Void):Void {
 		if (ended)
 			return;
@@ -119,7 +119,7 @@ class Voice {
 		}
 	}
 
-	/** Stops the voice for good. Does nothing once it has ended. */
+	/** Stops the voice for good. Ignored once the voice has ended. */
 	public function stop():Void {
 		if (ended)
 			return;

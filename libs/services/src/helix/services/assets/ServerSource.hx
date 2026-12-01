@@ -9,22 +9,22 @@ import helix.platform.StreamSource;
 
 /** Downloads files from an HTTP server, under a URL, and stores copies in its cache, as the cache decides. It is never written to.
 
-	A read of a download answers once its copy is written to the cache, so `Assets.listCache` lists it from then on. A copy the cache
-	can't write is logged, and the read still answers with the bytes.
+	A read of a download completes once its copy is written to the cache, so `Assets.listCache` lists it from then on. A copy the cache
+	can't write is logged, and the read still delivers the bytes.
 
 	The URL is the directory the paths are under, and the source's root. In a page it may be relative to the page, and "" is the page's
 	own directory. A path is read by URL rules: a relative path is resolved against the URL, a URL under the source's URL is under the
 	root, and so is a path from the server's root under the URL's path (`/assets/a.png` for a source at `https://example.com/assets/`). */
 @:allow(helix.services.assets)
 class ServerSource extends AssetSource {
-	/** The bytes from a file's end a stream's download asks for first. */
+	/** The bytes from a file's end a stream's download requests first. */
 	static inline final TAIL = 65536;
 
 	/** Seconds a response marked immutable stays fresh. */
 	static inline final YEAR = 365 * 24 * 3600;
 
 	final url:String;
-	// The URL, made absolute against the page's location when it is relative and the page has one.
+	// The URL, resolved against the page's location when it is relative and the page has one.
 	final base:String;
 	// The base's scheme and host ("https://example.com"), or null when it is relative.
 	final origin:Null<String>;
@@ -41,7 +41,7 @@ class ServerSource extends AssetSource {
 
 		@param url  The directory the paths are under.
 		@param http  The HTTP client that downloads the files.
-		@param cache  Decides whether a kept copy is current, and keeps copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or
+		@param cache  Decides whether a kept copy is current, and stores copies: a `RevalidateCache`, `TrustCache`, `MemoryCache` or
 			`ManifestCache`. */
 	public function new(url:String, http:IHttp, cache:AssetCache) {
 		super();
@@ -82,7 +82,8 @@ class ServerSource extends AssetSource {
 	function locationOf(name:String):String
 		return base + name;
 
-	// A URL's scheme and host, and its path from the server's root ("/" at least); for a path that isn't a URL, no origin and the path.
+	// A URL's scheme and host, and its path from the server's root ("/" at least); for a path that isn't a URL, a null origin and the
+	// path.
 	static function split(url:String):{origin:Null<String>, path:String} {
 		var scheme = url.indexOf("://");
 		if (scheme < 0)
@@ -111,7 +112,7 @@ class ServerSource extends AssetSource {
 	}
 
 	function locate(path:String, request:AssetRequest, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void {
-		// After a download: the kept copy located, or natively the bytes held in memory.
+		// After a download: the kept copy located, or natively the bytes stored in memory.
 		function downloaded(bytes:Bytes, growing:Null<GrowingSource>)
 			if (growing == null) {
 				if (cache.keepsFiles)
@@ -144,7 +145,7 @@ class ServerSource extends AssetSource {
 					message -> if (!request.aborted) failed(message));
 			case Download(record, label, replacing):
 				#if js
-				// In a page a file plays once it's kept, or from its URL when copies are held in memory.
+				// In a page a file plays once it's stored, or from its URL when copies are stored in memory.
 				if (!cache.keepsFiles)
 					located(Remote(url + path), () -> {});
 				else
@@ -183,17 +184,17 @@ class ServerSource extends AssetSource {
 		cache.readCopy(this, path, request, record, loaded,
 			() -> download(path, request, null, record.label, false, false, (bytes, _) -> loaded(bytes), missing, failed, null, OnceKeptOrLogged));
 
-	// A copy just kept, located: one that isn't there whole now is missing, not downloaded again.
+	// A copy just stored, located: one that isn't there whole now is missing, not downloaded again.
 	function locateKept(path:String, request:AssetRequest, size:Int, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void
 		cache.locateCopy(this, path, request, {size: size, freshUntil: 0}, (location, release) -> located(Local(location), release), missing, failed);
 
-	/** Downloads a file and keeps it, asking the server about the record's copy when there is one.
+	/** Downloads a file and stores it, querying the server about the record's copy when there is one.
 
-		A 304 answer uses the copy. A 4xx answer removes the copy, and the file is missing from this source. No answer, because the
-		machine is offline or the server answered 5xx, uses the copy when there is one. A label is the hash the bytes must have, and is
-		kept in their record. replacing deletes the old record before the bytes are written. Natively, growing receives a download of known
-		length to play as it arrives. got receives the bytes, and the source they grew in, if any, when answer says.
-		noCache asks past the HTTP caches. */
+		A 304 response uses the copy. A 4xx response removes the copy, and the file is missing from this source. A request that fails,
+		because the machine is offline or the server returned 5xx, uses the copy when there is one. A label is the hash the bytes must
+		have, and is stored in their record. replacing deletes the old record before the bytes are written. Natively, growing receives a
+		download of known length to play as it arrives. got receives the bytes, and the source they grew in, if any, when answer
+		specifies. noCache bypasses the HTTP caches. */
 	function download(path:String, request:AssetRequest, record:Null<CopyRecord>, label:Null<String>, replacing:Bool, noCache:Bool,
 			got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void, failed:String->Void, ?growing:GrowingSource->Void, answer = AtOnce):Void {
 		var headers = new Map<String, String>();
@@ -210,7 +211,7 @@ class ServerSource extends AssetSource {
 			else
 				failed(message);
 		}
-		// A file a manifest lists is downloaded past HTTP caches, so a stale copy on the way can't come back.
+		// A file a manifest lists is downloaded past HTTP caches, so a stale copy on the way can't be returned.
 		request.cancel = http.get(url + path, noCache || label != null || cache.pastHttpCaches, headers, (code, received) -> {
 			status = code;
 			responseHeaders = received;
@@ -245,7 +246,7 @@ class ServerSource extends AssetSource {
 					cache.forget(this, path, () -> {}, _ -> {});
 				missing();
 			} else
-				fallBack('the server answered $status');
+				fallBack('the server returned $status');
 		}, message -> {
 			if (source != null)
 				source.fail(message);
@@ -254,28 +255,29 @@ class ServerSource extends AssetSource {
 		});
 	}
 
-	// Keeps a download and calls kept, when answer says. A copy that can't be kept is logged, or fails when answered OnceKept.
+	// Stores a download and calls kept, when answer specifies. A copy that can't be stored is logged, or fails when answer is OnceKept.
 	function keep(path:String, request:AssetRequest, bytes:Bytes, record:CopyRecord, replacing:Bool, answer:Answer, kept:Void->Void, failed:String->Void):Void {
 		if (answer == OnceKept)
 			cache.keep(this, path, bytes, record, replacing, () -> if (!request.aborted) kept(), message -> if (!request.aborted) failed(message));
 		else if (answer == OnceKeptOrLogged)
 			cache.keep(this, path, bytes, record, replacing, () -> if (!request.aborted) kept(), message -> {
-				Log.warn('$path can\'t be kept: $message', "assets");
+				Log.warn('$path can\'t be stored: $message', "assets");
 				if (!request.aborted)
 					kept();
 			});
 		else {
-			cache.keep(this, path, bytes, record, replacing, () -> {}, message -> Log.warn('$path can\'t be kept: $message', "assets"));
+			cache.keep(this, path, bytes, record, replacing, () -> {}, message -> Log.warn('$path can\'t be stored: $message', "assets"));
 			kept();
 		}
 	}
 
-	/** Downloads a file not kept yet, to play as it arrives: its last 64 KiB first, then the rest, and keeps it whole.
+	/** Downloads a file not stored yet, to play as it arrives: its last 64 KiB first, then the rest, and stores it whole.
 
-		The rest is appended to the source growing receives, and the last bytes after it, so it reads as one download; meanwhile the
-		last bytes are in `tails`, for the stream's length. No byte is downloaded twice. A server that answers the first request with the
-		whole file (200, ignoring the range) is read as one download. The rest is asked for only while the file is unchanged (`If-Range`);
-		a server that sends it otherwise fails the source. got receives the bytes once they are kept; missing and failed are download's. */
+		The rest is appended to the source growing receives, and the last bytes after it, so it reads as one download; meanwhile the last
+		bytes are in `tails`, for the stream's length. Each byte is downloaded once. A server that responds to the first request with the
+		whole file (200, ignoring the range) is read as one download. The rest is requested only while the file is unchanged
+		(`If-Range`); a server that sends it otherwise fails the source. got receives the bytes once they are stored; missing and failed
+		are download's. */
 	function downloadTailFirst(path:String, request:AssetRequest, replacing:Bool, got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void,
 			failed:String->Void, growing:GrowingSource->Void):Void {
 		var status = 0, responseHeaders:Map<String, String> = null, buffer = new BytesBuffer(), whole:GrowingSource = null;
@@ -318,7 +320,7 @@ class ServerSource extends AssetSource {
 					cache.forget(this, path, () -> {}, _ -> {});
 				missing();
 			} else
-				failed('the server answered $status');
+				failed('the server returned $status');
 		}, message -> {
 			if (whole != null)
 				whole.fail(message);
@@ -327,7 +329,7 @@ class ServerSource extends AssetSource {
 		});
 	}
 
-	// The file's start, up to its tail, appended to a source of the whole file's size; the tail after it; then the whole kept.
+	// The file's start, up to its tail, appended to a source of the whole file's size; the tail after it; then the whole stored.
 	function downloadRest(path:String, request:AssetRequest, tail:Bytes, total:Int, tailHeaders:Map<String, String>, replacing:Bool,
 			got:(Bytes, Null<GrowingSource>) -> Void, growing:GrowingSource->Void):Void {
 		var source = new GrowingSource(total);
@@ -344,7 +346,7 @@ class ServerSource extends AssetSource {
 		request.cancel = http.get(url + path, cache.pastHttpCaches, headers, (code, _) -> {
 			status = code;
 			if (code != 206)
-				source.fail(code == 200 ? 'the file changed on the server as it downloaded' : 'the server answered $code');
+				source.fail(code == 200 ? 'the file changed on the server as it downloaded' : 'the server returned $code');
 		}, part -> if (status == 206) source.append(part), () -> {
 			if (status != 206 || request.aborted)
 				return;
@@ -390,7 +392,8 @@ class ServerSource extends AssetSource {
 
 	/** Returns how long a response stays fresh by its Cache-Control, in seconds.
 
-		It is the max-age, or a year for immutable without a max-age. It is 0 for no-store, no-cache, or no Cache-Control. */
+		It is the max-age, or a year for immutable without a max-age. It is 0 for no-store, no-cache, or a response without
+		Cache-Control. */
 	static function freshSeconds(control:Null<String>):Float {
 		if (control == null)
 			return 0;
@@ -424,8 +427,8 @@ class ServerSource extends AssetSource {
 	}
 }
 
-/** Specifies when a download answers: at once, its copy written meanwhile; once its copy is written, failing when it can't be, for a
-	stream located from the copy; or once its copy is written or logged as not written, for a read. */
+/** Specifies when a download delivers its result: at once, its copy written meanwhile; once its copy is written, failing when it can't
+	be, for a stream located from the copy; or once its copy is written or logged as not written, for a read. */
 private enum abstract Answer(Int) {
 	var AtOnce;
 	var OnceKept;

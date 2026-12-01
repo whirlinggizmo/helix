@@ -6,8 +6,8 @@ import haxe.macro.Context;
 import sys.FileSystem;
 
 /** Points an application at raylib's types when it names one it hasn't imported: `Model` unresolved stops the build with the import that
-	brings it, as a refused call names its replacement. Only raylib's type names, and only where nothing else defines the name, so an
-	application's own `Model` is never touched. */
+	introduces it, as a refused call names its replacement. Only raylib's type names, and only where the name isn't defined elsewhere, so
+	an application's own `Model` is never touched. */
 class TypeHints {
 	/** Registers the hint with the compiler, from helix-raylib's extraParams.hxml. */
 	public static function register():Void {

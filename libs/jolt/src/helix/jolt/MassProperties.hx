@@ -8,7 +8,7 @@ class MassProperties {
 	/** Gets or sets the inertia tensor, about the center of mass. */
 	public var mInertia:Mat44;
 
-	/** Creates mass properties of no mass. */
+	/** Creates mass properties of zero mass. */
 	public function new() {
 		mInertia = new Mat44();
 		mInertia.m0 = mInertia.m5 = mInertia.m10 = 0;

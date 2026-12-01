@@ -85,7 +85,7 @@ class TrigTests {
 				check(ok, 'sin, cos and tan agree with Math up to ±$scale');
 			}
 		}
-		check(1 / Trig.sin(-0.) < 0 && 1 / Trig.tan(-0.) < 0 && 1 / Trig.asin(-0.) < 0, "A zero keeps its sign");
+		check(1 / Trig.sin(-0.) < 0 && 1 / Trig.tan(-0.) < 0 && 1 / Trig.asin(-0.) < 0, "A zero retains its sign");
 		check(Trig.sin(0) == 0 && Trig.cos(0) == 1 && Trig.sin(Math.PI / 2) == 1 && close(Trig.cos(Math.PI), -1), "The quadrants' exact values");
 		check(Math.isNaN(Trig.sin(Math.POSITIVE_INFINITY))
 			&& Math.isNaN(Trig.cos(Math.NaN))
@@ -94,7 +94,7 @@ class TrigTests {
 		var made = Trig.cosSin(-0.),
 			endless = Trig.cosSin(Math.NEGATIVE_INFINITY);
 		check(made != both && made.x == 1 && 1 / made.y < 0 && Math.isNaN(endless.x) && Math.isNaN(endless.y),
-			"cosSin makes a vector without an out, keeps a zero's sign and returns NaN for an infinite angle");
+			"cosSin creates a vector without an out, retains a zero's sign and returns NaN for an infinite angle");
 		check(Math.isNaN(Trig.asin(1.5)) && Math.isNaN(Trig.acos(-1.0000001)) && Trig.asin(1) == Math.PI / 2 && close(Trig.acos(-1), Math.PI),
 			"asin and acos at and past the ends");
 		check(Trig.atan2(0, -1) == Math.PI && Trig.atan2(-0., -1) == -Math.PI && Trig.atan2(1, 0) == Math.PI / 2 && Trig.atan2(-1, 0) == -Math.PI / 2,

@@ -11,11 +11,11 @@ import helix.services.assets.Assets;
 /** Provides sounds by path, played as voices in groups whose volumes and fades apply to every voice in them.
 
 	A sound is loaded in one of two ways. `load` decodes it whole, for short sounds played often. `stream` plays it as it is read, for
-	music and other long sounds. `createSound` makes one from samples, and `createSampleQueue` a queue that plays samples as they are added.
+	music and other long sounds. `createSound` creates one from samples, and `createSampleQueue` a queue that plays samples as they are added.
 	Every group is under `master`.
 
-	The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when
-	it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap
+	The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade proceeds in real time from
+	when it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap
 	(`IAudio.running`), so a fade started before then may already have ended.
 
 	```haxe
@@ -41,7 +41,7 @@ class Audio implements IPollable {
 
 		@param output  The platform's sound output.
 		@param decoder  The platform's decoder, for sounds loaded whole.
-		@param assets  The assets that sounds are found in by path.
+		@param assets  The assets that sounds are located in by path.
 		@param system  The platform's system, whose monotonic time (`getTime`) times the fades. */
 	public function new(output:IAudio, decoder:IAudioDecoder, assets:Assets, system:ISystem) {
 		this.output = output;
@@ -67,12 +67,12 @@ class Audio implements IPollable {
 
 	/** Loads a sound whole, so it plays at once each time.
 
-		The file is read through `Assets.load`, decoded, and held as samples.
+		The file is read through `Assets.load`, decoded, and stored as samples.
 
 		@param path  The file's path in `Assets`. The file is WAV, Ogg Vorbis, MP3 or FLAC.
 		@param loaded  Receives the sound.
 		@param failed  Optional. Receives why the sound can't be loaded or decoded. When omitted, the failure is logged with the path.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function load(path:String, loaded:Sound->Void, ?failed:String->Void):Void->Void {
 		var aborted = false;
 		// Decoded at 44100 Hz, the rate a clip plays at.
@@ -92,15 +92,15 @@ class Audio implements IPollable {
 		};
 	}
 
-	/** Opens a sound to be played as it is read, never held whole.
+	/** Opens a sound to be played as it is read, never stored whole.
 
-		The file is found through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept copy,
-		or played as it downloads while the copy is kept.
+		The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept
+		copy, or played as it downloads while the copy is stored.
 
 		@param path  The file's path in `Assets`.
 		@param opened  Receives the sound, once enough of it has arrived to start.
-		@param failed  Optional. Receives why the sound can't be found or opened. When omitted, the failure is logged with the path.
-		@return  The abort: nothing is called after it. */
+		@param failed  Optional. Receives why the sound can't be located or opened. When omitted, the failure is logged with the path.
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function stream(path:String, opened:Sound->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, abortOpen:Null<Void->Void> = null;
 		var abortLocate = assets.locate(path, (source, release) -> {
@@ -135,14 +135,14 @@ class Audio implements IPollable {
 		};
 	}
 
-	/** Makes a sound from samples, held whole as a loaded sound is.
+	/** Creates a sound from samples, stored whole as a loaded sound is.
 
 		The samples are copied. A partial frame at the end is ignored.
 
 		@param samples  32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo: the platform's clip format (`IAudio.createClip`).
 		@param channelCount  The channels, 1 (mono) or 2 (stereo).
 		@return  The sound, its path "".
-		@throws String  When channelCount isn't 1 or 2, or the samples hold no whole frame. */
+		@throws String  When channelCount isn't 1 or 2, or the samples don't contain a whole frame. */
 	public function createSound(samples:Bytes, channelCount:Int):Sound {
 		return clipOf("", samples, channelCount);
 	}
@@ -151,7 +151,7 @@ class Audio implements IPollable {
 
 		@param channelCount  The channels, 1 (mono) or 2 (stereo).
 		@param sampleRate  The samples' rate in frames a second, 8000 to 96000; the platform resamples them.
-		@return  The queue, holding nothing.
+		@return  The queue, empty.
 		@throws String  When channelCount or sampleRate is out of range. */
 	public function createSampleQueue(channelCount:Int, sampleRate:Int):SampleQueue {
 		var queue = new SampleQueue(this, output, output.createQueue(channelCount, sampleRate));
@@ -169,7 +169,7 @@ class Audio implements IPollable {
 		@throws String  When the sound is null or unloaded. */
 	public function play(sound:Sound, ?group:Group, loop = false, volume = 1.):Voice {
 		if (sound == null || sound.unloaded)
-			throw sound == null ? 'play needs a sound' : '${sound.path} is unloaded';
+			throw sound == null ? 'play requires a sound' : '${sound.path} is unloaded';
 		if (group == null)
 			group = master;
 		var heard = heardIn(group, volume);
@@ -217,9 +217,9 @@ class Audio implements IPollable {
 		return sound;
 	}
 
-	/** Unloads a sound. Its voices stop, and the memory or file that holds it is released.
+	/** Unloads a sound. Its voices stop, and the memory or file that contains it is released.
 
-		Does nothing for a sound already unloaded.
+		Ignored for a sound already unloaded.
 
 		@param sound  The sound. */
 	public function unload(sound:Sound):Void {

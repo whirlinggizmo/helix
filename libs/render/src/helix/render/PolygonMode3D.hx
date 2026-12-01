@@ -13,6 +13,6 @@ enum abstract PolygonMode3D(Int) {
 
 	/** Each triangle's corners, as points of `Batch3D.pointSize`: raylib's point mode, three.js's `Points`. Points of one pixel are drawn
 		a point an index for an indexed mesh, so a corner shared by triangles is drawn once each, as raylib draws them. A mesh's larger
-		points are drawn once a vertex, each a square made in the vertex stage, and an instanced mesh's a GPU draw for each copy. */
+		points are drawn once a vertex, each a square created in the vertex stage, and an instanced mesh's a GPU draw for each copy. */
 	var Points = 2;
 }

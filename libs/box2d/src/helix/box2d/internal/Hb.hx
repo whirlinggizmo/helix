@@ -1,7 +1,7 @@
 package helix.box2d.internal;
 
 /** Written by tools/gen_box2d.py: helix-box2d's calls (hb.h), natively compiled with the application by hxcpp, in a page the
-	exports of the loaded box2d.wasm, which `Box2D.loadAsync` puts in the global `helixBox2d`. */
+	exports of the loaded box2d.wasm, which `Box2D.loadAsync` stores in the global `helixBox2d`. */
 #if cpp
 @:include("hb.h")
 @:buildXml("<set name='HELIX_BOX2D' value='${haxelib:helix-box2d}' unless='HELIX_BOX2D'/>

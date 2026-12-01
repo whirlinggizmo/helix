@@ -1,7 +1,7 @@
 """points: models and rlgl's batch drawn as points, as both draw them between scene.c.in's and Main.hx.in's DrawGrid and EndMode3D
-(shared/gen.py's syntax): an unindexed cloud whose count isn't whole triangles, an indexed fan with a vertex no index names, generated
-indexed meshes, point mode with culling on, the batch's triangles as points and its lines as lines, and wire mode replacing point mode.
-cloud, fan, plane, cube and sphere are made there."""
+(shared/gen.py's syntax): an unindexed cloud whose count isn't whole triangles, an indexed fan with a vertex that isn't named by any
+index, generated indexed meshes, point mode with culling on, the batch's triangles as points and its lines as lines, and wire mode
+replacing point mode. cloud, fan, plane, cube and sphere are created there."""
 
 CASES = [
     'DrawModelPoints(cloud, V3(0, 0, 0), 1, WHITE);',

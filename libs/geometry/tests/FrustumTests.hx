@@ -4,10 +4,10 @@ import helix.math.Matrix4;
 import helix.geometry.Plane;
 import helix.geometry.Sphere;
 
-/** Checks Frustum with the library alone: made holding everything; its planes from a perspective and an orthographic view-projection,
-	pinned to Gribb and Hartmann's planes computed apart from Haxe; copied and filled into the one provided; points, spheres and boxes
-	inside, outside and straddling each kind, on a plane, past near and far, and an empty box; and a box outside near a corner, counted
-	in as its doc comment allows. */
+/** Checks Frustum with the library alone: created containing everything; its planes from a perspective and an orthographic
+	view-projection, pinned to Gribb and Hartmann's planes computed apart from Haxe; copied, and written into the one provided; points,
+	spheres and boxes inside, outside and straddling each kind, on a plane, past near and far, and an empty box; and a box outside near a
+	corner, counted in as its doc comment allows. */
 class FrustumTests {
 	static var checks = 0;
 
@@ -37,8 +37,8 @@ class FrustumTests {
 			&& everything.contains(1e30, -1e30, 5)
 			&& everything.intersectsSphere(new Sphere(-1e20, 0, 0, 0))
 			&& everything.intersectsBounds(box(1e10, 1e10, 1e10, 1e10 + 1, 1e10 + 1, 1e10 + 1)),
-			"made: holds everything");
-		check(!everything.intersectsBounds(new Aabb3D()), "made: an empty box is still never inside");
+			"created: contains everything");
+		check(!everything.intersectsBounds(new Aabb3D()), "created: an empty box is still never inside");
 
 		// Pinned: each plane the last row plus or minus another, normalized, in Python with numpy, apart from Haxe.
 		var perspective = Frustum.fromMatrix(viewProjection(false));
@@ -106,10 +106,10 @@ class FrustumTests {
 			check(along(.1 + 1e-9) && !along(.1 - 1e-9), '$kind: just past its near plane, inside; just short of it, outside');
 		}
 
-		// Spheres: inside, outside, straddling a plane, holding the camera.
+		// Spheres: inside, outside, straddling a plane, containing the camera.
 		var f = perspective;
 		check(f.intersectsSphere(new Sphere(0, 1, 0, .5))
-			&& f.intersectsSphere(new Sphere(0, 1, 0, 1e4)), "a sphere inside, and one holding all of it");
+			&& f.intersectsSphere(new Sphere(0, 1, 0, 1e4)), "a sphere inside, and one containing all of it");
 		check(!f.intersectsSphere(new Sphere(200, 1, 0, 50)), "a sphere to the right, outside");
 		var leftDistance = f.planes[0] * -200 + f.planes[1] * 1 + f.planes[2] * 0 + f.planes[3];
 		check(leftDistance < 0
@@ -117,7 +117,7 @@ class FrustumTests {
 			&& !f.intersectsSphere(new Sphere(-200, 1, 0, -leftDistance - .01)),
 			"a sphere straddling the left plane, in; just short of it, out");
 		check(f.intersectsSphere(new Sphere(2, 3, 8, .2)) && !f.intersectsSphere(new Sphere(2.5, 3.5, 9.5, .5)),
-			"one holding the camera's near plane, in; behind, out");
+			"one containing the camera's near plane, in; behind, out");
 		check(f.contains(0, 1, 0) == f.intersectsSphere(new Sphere(0, 1, 0, 0)) && !f.intersectsSphere(new Sphere(200, 1, 0, 0)),
 			"a sphere of radius 0 is a point");
 
@@ -143,28 +143,28 @@ class FrustumTests {
 		} catch (message:String) {
 			refused = message;
 		}
-		check(refused == "A frustum has 6 planes, 0 to 5: there is no plane 6", "a seventh plane is refused");
+		check(refused == "A frustum has 6 planes, 0 to 5: there is not a plane 6", "a seventh plane is refused");
 		try {
 			f.getPlane(-1);
 			refused = "";
 		} catch (message:String) {
 			refused = message;
 		}
-		check(refused == "A frustum has 6 planes, 0 to 5: there is no plane -1", "a plane before the first is refused");
+		check(refused == "A frustum has 6 planes, 0 to 5: there is not a plane -1", "a plane before the first is refused");
 
-		// Boxes: inside, outside, straddling, holding all of it, empty.
+		// Boxes: inside, outside, straddling, containing all of it, empty.
 		check(f.intersectsBounds(box(-1, 0, -1, 1, 2, 1)), "a box inside");
 		check(!f.intersectsBounds(box(150, -5, -5, 160, 5, 5))
 			&& !f.intersectsBounds(box(2, 3, 12, 4, 5, 14)), "boxes beside and behind, outside");
-		check(f.intersectsBounds(box(-1, 0, 7.9, 3, 4, 9)), "a box straddling the near plane, holding the camera");
+		check(f.intersectsBounds(box(-1, 0, 7.9, 3, 4, 9)), "a box straddling the near plane, containing the camera");
 		check(f.intersectsBounds(box(-100, 0, 0, 0, 1, 1)), "a box straddling the left plane");
-		check(f.intersectsBounds(box(-1e4, -1e4, -1e4, 1e4, 1e4, 1e4)), "a box holding all of it");
+		check(f.intersectsBounds(box(-1e4, -1e4, -1e4, 1e4, 1e4, 1e4)), "a box containing all of it");
 		check(f.intersectsBounds(box(0, 1, 0, 0, 1, 0))
 			&& !f.intersectsBounds(box(200, 1, 0, 200, 1, 0)), "a box of one point is that point");
 		check(!f.intersectsBounds(new Aabb3D()) && !f.intersectsBounds(box(1, 1, 1, 0, 2, 2)), "an empty box, never inside");
 		check(!orthographic.intersectsBounds(box(150, -5, -5, 160, 5, 5)) && orthographic.intersectsBounds(box(-1, 0, -1, 1, 2, 1)),
 			"the orthographic one alike");
-		// Outside near a corner, past the left and the top planes but neither alone: counted in, erring toward in view.
+		// Outside near a corner, past the left and the top planes but not past either alone: counted in, erring toward in view.
 		// (Found and checked outside in Python, sampled at 41 points along each axis.)
 		var corner = box(-55.8, 14.8, -34.4, -51.8, 18.8, -30.4);
 		var inside = false;

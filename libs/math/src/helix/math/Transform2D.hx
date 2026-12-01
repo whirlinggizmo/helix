@@ -2,10 +2,10 @@ package helix.math;
 
 /** Represents where an object is in 2 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
-	It faces along its own +x, so a rotation of 0 faces +x and a positive one turns toward +y, clockwise on screen where y grows downward.
-	Moving and turning are along and around its own axes unless a method says otherwise, so a sprite, a turret or a 2D camera is steered
-	the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's
-	(`Matrix3.compose`). It uses `Trig`, so a transform comes out the same on every target.
+	It faces along its own +x, so a rotation of 0 faces +x and a positive one turns toward +y, clockwise on screen where y grows
+	downward. Moving and turning are along and around its own axes unless a method states otherwise, so a sprite, a turret or a 2D camera
+	is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with
+	its parent's (`Matrix3.compose`). It uses `Trig`, so a transform is computed identically on every target.
 
 	```haxe
 	var ship = new Transform2D();
@@ -38,7 +38,7 @@ class Transform2D {
 		return this;
 	}
 
-	/** Puts it back at the origin, facing +x, at scale 1.
+	/** Resets it to the origin, facing +x, at scale 1.
 
 		@return  This transform. */
 	public function makeIdentity():Transform2D {
@@ -114,7 +114,7 @@ class Transform2D {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param distance  How far nearer, in its parent's units; less than 0 moves it away.
-		@param nearest  Optional. The least distance it keeps from the point; defaults to 0.001.
+		@param nearest  Optional. The least distance it maintains from the point; defaults to 0.001.
 		@return  This transform. */
 	public function moveToward(x:Float, y:Float, distance:Float, nearest = .001):Transform2D {
 		var dx = x - position.x, dy = y - position.y;
@@ -143,7 +143,7 @@ class Transform2D {
 
 	/** Turns it to face a point.
 
-		A point at its position leaves it as it is.
+		With a point at its position, the transform remains as it is.
 		@param x  The point's x.
 		@param y  The point's y.
 		@return  This transform. */
@@ -156,8 +156,8 @@ class Transform2D {
 
 	/** Turns it toward facing a point by at most a step, the short way round, as a turret follows what it aims at.
 
-		It faces the point exactly once within a step of facing the point. A point at its position, or a step of 0 or less, leaves it
-		as it is.
+		It faces the point exactly once within a step of facing the point. With a point at its position, or a step of 0 or
+		less, the transform remains as it is.
 		@param x  The point's x.
 		@param y  The point's y.
 		@param step  The most to turn by, in radians.
@@ -183,7 +183,7 @@ class Transform2D {
 		return this;
 	}
 
-	/** Returns a point in its own space put into its parent's: scaled, rotated, then moved.
+	/** Returns a point in its own space converted to its parent's: scaled, rotated, then moved.
 
 		@param x  The point's x, in its own units.
 		@param y  The point's y.
@@ -208,7 +208,7 @@ class Transform2D {
 		return out.set(cos * scaleX, sin * scaleX, -sin * scaleY, cos * scaleY, position.x, position.y);
 	}
 
-	// A matrix transformPoint goes through, reused.
+	// A matrix transformPoint passes through, reused.
 	static var matrix:Null<Matrix3> = null;
 
 	static function shared():Matrix3 {

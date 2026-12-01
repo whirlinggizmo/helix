@@ -49,7 +49,7 @@ class QoaFile {
 			rate = (data.get(9) << 16) | (data.get(10) << 8) | data.get(11);
 		if (frames == 0 || channels == 0 || rate == 0)
 			throw "not a QOA file: its frame count, channels or rate is 0";
-		// qoa.h's buffer holds the frames the header states; an int over 2^31 is negative here, which no file this reads has.
+		// qoa.h's buffer stores the frames the header states; an int over 2^31 is negative here, which the files this reads don't have.
 		if (frames < 0 || frames > 0x7FFFFFFF / (2 * channels))
 			throw "not a QOA file: too many frames";
 		var out = Bytes.alloc(frames * channels * 2);
@@ -63,7 +63,7 @@ class QoaFile {
 			p += got.bytes;
 			index += got.frames;
 		}
-		// A last frame holding more than the header's count overruns qoa.h's buffer; only the header's are kept here.
+		// A last frame containing more than the header's count overruns qoa.h's buffer; only the header's are retained here.
 		if (index > frames)
 			index = frames;
 		return new QoaFile(rate, channels, index, index == frames ? out : out.sub(0, index * channels * 2));

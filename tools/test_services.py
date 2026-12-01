@@ -2,10 +2,10 @@
 """Checks helix-services (or, with --library raylib, helix-raylib) on the platform's real adapters: its examples (libs/services/examples/<name>, or
 engines/raylib/examples/<name>), each built from its own hxml files, run
 natively on a private display (Linux, SDL3's dummy audio driver) and in headless Chromium by default, as tools/test_platform.py runs the
-platform's. Each says in its check.json what its native run prints and what its page shows (points and the colors expected there, each
-within a tolerance per channel), and, where it waits on time, how many frames a native run lasts (nativeFrames, 60 by default), as the
-private display doesn't pace them: a frame there takes about a quarter of a millisecond. A native run's data and cache directories are
-under build/results/<library>/<name>/, never the user's own (XDG_DATA_HOME and XDG_CACHE_HOME; APPDATA and LOCALAPPDATA on Windows).
+platform's. Each states in its check.json what its native run prints and what its page displays (points and the colors expected there,
+each within a tolerance per channel), and, where it waits on time, how many frames a native run lasts (nativeFrames, 60 by default), as
+the private display doesn't pace them: a frame there takes about a quarter of a millisecond. A native run's data and cache directories
+are under build/results/<library>/<name>/, never the user's own (XDG_DATA_HOME and XDG_CACHE_HOME; APPDATA and LOCALAPPDATA on Windows).
 Exits 1 on any failure.
 
     python3 tools/test_services.py --browser BROWSER [--native | --page] [--headless | --headed] [--library services|raylib] [NAME ...]

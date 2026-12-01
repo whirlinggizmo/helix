@@ -6,27 +6,27 @@ import helix.services.shaders.ShaderLayout.ShaderShape;
 
 /** Provides writing uniform values by handle, which `ShaderValues`, `ShaderBlockValues` and `ShaderVariantValues` share.
 
-	Each `write` method accepts a `ShaderUniform`, found once (`getUniform`), and writes the value at its std140 offset at once, so nothing
-	is looked up or converted when it draws. Every name here starts with `write`, so a typed class's generated `setX` members
-	(`ShaderValueClasses`) never meet one, whatever a uniform is called.
+	Each `write` method accepts a `ShaderUniform`, retrieved once (`getUniform`), and writes the value at its std140 offset at once, so
+	it doesn't look up or convert anything when it draws. Every name here starts with `write`, so a typed class's generated `setX`
+	members (`ShaderValueClasses`) never meet one, whatever a uniform is called.
 
 	A value of the wrong kind for the uniform's type (a float for a `mat4`, an element past its end) throws, naming the uniform: it is
 	the application's mistake. A handle the values' shader doesn't declare now (`ShaderUniform.declared` false, in a variant without it
-	or after a reload removed it) is kept and written once the shader declares it.
+	or after a reload removed it) is retained and written once the shader declares it.
 
 	Colors: `writeColor` writes 0xAARRGGBB's channels as stored, each over 255, so 0 to 1 and still sRGB-encoded, as raylib and a 2D
-	tint want; `writeLinearColor` decodes red, green and blue from sRGB to linear light first (alpha as stored), as three.js's color
+	tint expect; `writeLinearColor` decodes red, green and blue from sRGB to linear light first (alpha as stored), as three.js's color
 	management does with a hex color. A color without alpha (0xRRGGBB) is written with `writeRgb` or `writeLinearRgb`, the latter with
 	a scale (a light's color times its intensity); `writeColor` would read its top byte as alpha 0. A color above 1 otherwise is written
 	with `writeVector3` or `writeVector`.
 
-	A values made over a base (`ShaderValues.base`) reads, for each uniform it hasn't written, its base's value now: a block it hasn't
+	A values created over a base (`ShaderValues.base`) reads, for each uniform it hasn't written, its base's value now: a block it hasn't
 	written into is the base's bytes by reference, and its first write into one copies it (copy on write). */
 class ShaderUniformValues {
 	@:allow(helix.services.shaders)
 	function new() {}
 
-	/** Writes a uniform from a value held as data.
+	/** Writes a uniform from a value stored as data.
 
 		@param uniform  The uniform.
 		@param value  The value, written as its method writes it; a `Texture` is refused (it is a sampler's, `writeSamplerValue`).
@@ -257,12 +257,12 @@ class ShaderUniformValues {
 			changed(uniform, elementIndex, e);
 	}
 
-	/** Writes a float uniform from its floats in GLSL's order, packed: each element its type's floats one after another, with no
+	/** Writes a float uniform from its floats in GLSL's order, packed: each element its type's floats one after another, without
 		padding (3 for a `vec3`, 9 for a `mat3` by columns), whatever std140 pads them to in the block.
 
 		@param uniform  The uniform.
 		@param values  The floats, a whole number of elements, which must not run past the uniform's last element: a write past it throws,
-			writing nothing.
+			without writing anything.
 		@param firstElementIndex  Optional. The index of the first element written; defaults to 0. */
 	public function writeFloats(uniform:ShaderUniform, values:Array<Float>, firstElementIndex:Int = 0):Void {
 		writeMany(uniform, values, firstElementIndex, "writeFloats", FLOATS);
@@ -287,7 +287,7 @@ class ShaderUniformValues {
 
 		@param uniform  The uniform.
 		@param values  The integers, a whole number of elements, which must not run past the uniform's last element: a write past it
-			throws, writing nothing.
+			throws, without writing anything.
 		@param firstElementIndex  Optional. The index of the first element written; defaults to 0. */
 	public function writeInts(uniform:ShaderUniform, values:Array<Int>, firstElementIndex:Int = 0):Void {
 		var floats = [for (v in values) (v : Float)];
@@ -305,15 +305,15 @@ class ShaderUniformValues {
 	static inline final INTEGERS = ShaderShape.INTEGERS;
 
 	// What was written, by handle: each element's components as written, whatever the layout; and the same by the handle's id, which a
-	// write reads (the map is for going through them).
+	// write reads (the map is for iterating over them).
 	@:allow(helix.services.shaders)
 	final written = new haxe.ds.ObjectMap<ShaderUniform, helix.services.shaders.ShaderLayout.ShaderWritten>();
 	final writtenById:Array<Null<helix.services.shaders.ShaderLayout.ShaderWritten>> = [];
-	// Whether the element the last element() returned was made by it, its components not yet written: a write of what an element
-	// already holds then changes nothing.
+	// Whether the element the last element() returned was created by it, its components not yet written: a write of what an element
+	// already contains then doesn't change anything.
 	var fresh = false;
 
-	// What was written through a handle, made the first time.
+	// What was written through a handle, created the first time.
 	function writtenFor(uniform:ShaderUniform):helix.services.shaders.ShaderLayout.ShaderWritten {
 		var w = uniform.id < writtenById.length ? writtenById[uniform.id] : null;
 		if (w == null) {
@@ -340,7 +340,8 @@ class ShaderUniformValues {
 		writtenById.resize(0);
 	}
 
-	// The shape of a handle's type where these write it, or null where it isn't declared (a write is then kept and checked when it is).
+	// The shape of a handle's type where these write it, or null where it isn't declared (a write is then retained and checked when it
+	// is).
 
 	@:allow(helix.services.shaders)
 	function shapeOf(uniform:ShaderUniform):Null<ShaderShape>
@@ -350,20 +351,20 @@ class ShaderUniformValues {
 	function elementCountOf(uniform:ShaderUniform):Int
 		return uniform.declared ? uniform.elementCount : -1;
 
-	// What a new element starts as before a write fills part of it: what these read there now.
+	// What a new element starts as before a write populates part of it: what these read there now.
 	function initial(uniform:ShaderUniform, elementIndex:Int, values:Array<Float>):Void {}
 
-	// Called after a write has put an element's components in place: packs them.
+	// Called after a write has placed an element's components: packs them.
 	function changed(uniform:ShaderUniform, elementIndex:Int, values:Array<Float>):Void {}
 
-	// The element a write fills, its type checked: the same array each time, as long as its type's components.
+	// The element a write populates, its type checked: the same array each time, as long as its type's components.
 	function element(uniform:ShaderUniform, elementIndex:Int, method:String, kinds:Int):Array<Float> {
 		var shape = shapeOf(uniform);
 		var count = elementCountOf(uniform);
 		if (shape != null && shape.kind & kinds == 0)
 			throw 'shader values: $method can\'t write ${uniform.name}, a ${shape.type}';
 		if (elementIndex < 0 || count >= 0 && elementIndex >= count)
-			throw 'shader values: ${uniform.name} has no element $elementIndex (it has ${count < 0 ? 1 : count})';
+			throw 'shader values: ${uniform.name} doesn\'t have an element $elementIndex (it has ${count < 0 ? 1 : count})';
 		var size = shape == null ? 16 : shape.size;
 		var w = writtenFor(uniform);
 		while (w.elements.length <= elementIndex)
@@ -412,13 +413,13 @@ class ShaderUniformValues {
 				if (e != null)
 					writeElement(uniform, index, e);
 
-	// Writes one element as provided, as a write method would; a kept value the declared type can't accept is logged and dropped.
+	// Writes one element as provided, as a write method would; a retained value the declared type can't accept is logged and discarded.
 
 	@:allow(helix.services.shaders)
 	function writeElement(uniform:ShaderUniform, elementIndex:Int, values:Array<Float>):Void {
 		var shape = shapeOf(uniform), count = elementCountOf(uniform);
 		if (shape != null && (values.length < shape.size || count >= 0 && elementIndex >= count)) {
-			helix.log.Log.warn('shader values: a value kept for ${uniform.name} doesn\'t fit its ${shape.type}; dropped', "shaders");
+			helix.log.Log.warn('shader values: a value retained for ${uniform.name} doesn\'t fit its ${shape.type}; discarded', "shaders");
 			return;
 		}
 		var size = shape == null ? values.length : shape.size;

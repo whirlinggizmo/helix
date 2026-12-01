@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The output of `b2ComputeShapeDistance`. Box2D fills it. */
+/** The output of `b2ComputeShapeDistance`. Box2D populates it. */
 class B2DistanceOutput {
 	/** Closest point on shapeA, in shape A's frame. */
 	public var pointA:B2Vec2;

@@ -1,5 +1,5 @@
 // raygui 4.5-dev's controls in each state, drawn by raylib 5.5 and raygui's C, its third frame saved as ref.png; Main.hx draws the same with
-// helix-raylib. The mouse is played off the window each frame, so only the state set with GuiSetState shows.
+// helix-raylib. The mouse is played off the window each frame, so only the state set with GuiSetState is displayed.
 #include "raylib.h"
 #define RAYGUI_IMPLEMENTATION
 #include "raygui.h"

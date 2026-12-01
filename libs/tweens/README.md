@@ -1,7 +1,7 @@
 # helix-tweens
 
 Tweens for games: pure Haxe, built on [helix-math](../math/README.md). An application steps its tweens with the seconds since the last
-frame. Stepping allocates nothing natively and makes no object in a page.
+frame. Stepping doesn't allocate natively and doesn't create an object in a page.
 
 - `FloatTween`, `Vector2Tween`, `Vector3Tween`, `Vector4Tween`, `QuaternionTween`, `ColorTween`: a number, a vector, a rotation or a
   color moved from a start to an end along an easing curve. The vectors and the rotation are written in place.
@@ -40,7 +40,7 @@ light.intensity = glow.value;
 
 ## One value through several moves, or several tweens
 
-A value that goes somewhere, waits and goes on is one tween. `append` adds a leg from where the tween ended before, and
+A value that moves somewhere, waits and moves on is one tween. `append` adds a leg from where the tween ended before, and
 `appendDelay` a wait. The tween has one `value`, and repeats, plays back and seeks through every leg as one play.
 
 ```haxe

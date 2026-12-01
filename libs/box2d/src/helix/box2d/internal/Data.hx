@@ -2,8 +2,8 @@ package helix.box2d.internal;
 
 import helix.box2d.*;
 
-/** Keeps the user data of worlds, bodies, shapes, joints and chains on the Haxe side, by id: Box2D's own user data pointer is never
-	set, as a Haxe value can't cross into box2d.wasm. An id's generation keeps a value from passing to a later object in the same
+/** Stores the user data of worlds, bodies, shapes, joints and chains on the Haxe side, by id: Box2D's own user data pointer is never
+	set, as a Haxe value can't cross into box2d.wasm. An id's generation prevents a value from passing to a later object in the same
 	place. A world's values go with it. */
 @:noCompletion
 class Data {

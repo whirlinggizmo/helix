@@ -4,13 +4,13 @@ import haxe.ds.Vector;
 import haxe.io.Bytes;
 import haxe.io.FPHelper;
 
-/** Holds raylib's pixel formats (`rtextures.c`), ported byte for byte: reading a format's pixels as 8-bit colors or as floats,
+/** Contains raylib's pixel formats (`rtextures.c`), ported byte for byte: reading a format's pixels as 8-bit colors or as floats,
 	writing them back, one pixel's color read and written, and the half floats. Colors here are packed as an image's RGBA bytes read
 	as one little-endian Int32: red in the low byte, alpha in the high.
 
 	They are raylib 5.5's, but for `LoadImageDataNormalized` and `GetPixelColor`, which are 6.2's: an R32 or R16 image's pixels each
 	read from their own place, and R5G5B5A1's blue from its own five bits (docs/DECISIONS.md 24). raylib's arithmetic is in single
-	precision; `f32` rounds each step as it does. `SetPixelColor` writes no float format, as raylib's doesn't. */
+	precision; `f32` rounds each step as it does. `SetPixelColor` doesn't write any float format, as raylib's doesn't. */
 @:noCompletion
 class Pixels {
 	public static inline final GRAYSCALE = 1;
@@ -42,7 +42,7 @@ class Pixels {
 		#end
 	}
 
-	/** A number as C's `(unsigned char)` cast makes it: truncated, its low 8 bits. */
+	/** A number as C's `(unsigned char)` cast produces it: truncated, its low 8 bits. */
 	public static inline function byte(x:Float):Int {
 		return Std.int(x) & 255;
 	}
@@ -52,12 +52,12 @@ class Pixels {
 		return x < 0 ? -Math.floor(-x + 0.5) : Math.floor(x + 0.5);
 	}
 
-	/** Packs four channels, 0 to 255 each (higher bits dropped, as C's unsigned char drops them). */
+	/** Packs four channels, 0 to 255 each (higher bits discarded, as C's unsigned char discards them). */
 	public static inline function pack(r:Int, g:Int, b:Int, a:Int):Int {
 		return (r & 255) | (g & 255) << 8 | (b & 255) << 16 | (a & 255) << 24;
 	}
 
-	/** A packed color as 0xAARRGGBB, as helix-services' images hold colors. */
+	/** A packed color as 0xAARRGGBB, as helix-services' images store colors. */
 	public static inline function argb(rgba:Int):Int {
 		return (rgba & 0xff00ff00) | ((rgba >> 16) & 255) | ((rgba & 255) << 16);
 	}

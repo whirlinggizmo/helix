@@ -1,8 +1,8 @@
 package helix.box2d.internal;
 
 /** Provides hb_io.h's two buffers on each target: the call buffer, a call's structs, arrays and strings, and the callback buffer, a
-	callback's. A read or a write goes to the buffer the last `begin` named, from its first word. Natively the buffers are the
-	application's memory. In a page they are views of box2d.wasm's memory, made again when the memory grows. */
+	callback's. A read or a write is directed to the buffer the last `begin` named, from its first word. Natively the buffers are the
+	application's memory. In a page they are views of box2d.wasm's memory, created again when the memory grows. */
 #if cpp
 @:cppInclude("hb.h")
 #end
@@ -18,7 +18,7 @@ class Io {
 	static var floats:js.lib.Float32Array;
 	static var ints:js.lib.Int32Array;
 
-	/** Points at the named buffer's words, making the views again when box2d.wasm's memory has grown. */
+	/** Points at the named buffer's words, creating the views again when box2d.wasm's memory has grown. */
 	static function locate():Void {
 		var address:Int = back ? js.Syntax.code("helixBox2d.hb_back_words()") : js.Syntax.code("helixBox2d.hb_call_words()");
 		capacity = back ? js.Syntax.code("helixBox2d.hb_back_capacity()") : js.Syntax.code("helixBox2d.hb_call_capacity()");

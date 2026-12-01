@@ -12,12 +12,12 @@ import helix.render.Material3D;
 import helix.render.MeshState3D;
 import helix.render.Renderer;
 
-/** Shows helix-render's 3D batch unlit: a ring of cubes as one instanced draw, each copy its own color; a large cube tinted for one draw,
-	drawn over the ring with `MeshState3D` turning its depth test off; a wide line strip and thin lines; points of one pixel and large ones;
-	a circle in a plane; and a grid recorded once as a `DrawList3D`, replayed each frame.
+/** Demonstrates helix-render's 3D batch unlit: a ring of cubes as one instanced draw, each copy its own color; a large cube tinted for
+	one draw, drawn over the ring with `MeshState3D` disabling its depth test; a wide line strip and thin lines; points of one pixel and
+	large ones; a circle in a plane; and a grid recorded once as a `DrawList3D`, replayed each frame.
 
-	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
-	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application performs them until the layer above the
+	services does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -67,7 +67,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the renderer, its batch, the cube, the materials and the grid. */
+	/** Creates the renderer, its batch, the cube, the materials and the grid. */
 	static function setup():Void {
 		var frames = system.getOption("quit_after_frame");
 		if (frames != null)
@@ -86,7 +86,7 @@ class Main {
 		camera.transform.lookAt(0, 0, 0);
 	}
 
-	/** Runs one frame; false once the application should stop. */
+	/** Executes one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
@@ -121,7 +121,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made: the renderer frees the cube still held. */
+	/** Frees what was created: the renderer frees the cube it still retains. */
 	static function dispose():Void {
 		renderer.dispose();
 		graphics.dispose();

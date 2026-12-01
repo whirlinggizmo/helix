@@ -7,7 +7,7 @@
 
 #define MAX_MATERIAL_MAPS 12  // rmodels.c's, from config.h
 
-// A texture: none (id 0), raylib's default one, or its own, its size, mipmaps, format and pixels, read back and made RGBA.
+// A texture: none (id 0), raylib's default one, or its own, its size, mipmaps, format and pixels, read back and converted to RGBA.
 static void texture(const char *key, Texture2D t) {
     if (t.id == 0) { printf("%s none\n", key); return; }
     if (t.id == rlGetTextureIdDefault()) { printf("%s default %d %d %d %d\n", key, t.width, t.height, t.mipmaps, t.format); return; }

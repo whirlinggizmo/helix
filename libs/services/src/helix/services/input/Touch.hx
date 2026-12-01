@@ -8,8 +8,8 @@ import helix.platform.MouseButton;
 /** Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
 
 	The application constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is
-	known by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus,
-	every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
+	identified by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses
+	focus, every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
 
 	```haxe
 	var touch = new Touch(events, touchAdapter);
@@ -31,10 +31,10 @@ class Touch implements IPollable {
 	final ys = new Map<Int, Float>();
 	var emulating = false;
 
-	/** Creates the touch over the platform's events and touch, with no finger down.
+	/** Creates the touch over the platform's events and touch, without a finger down.
 
 		@param events  The platform's events, whose last `poll` this one reads.
-		@param touch  The platform's touch, whose fingers those events carry. */
+		@param touch  The platform's touch, whose fingers those events report. */
 	public function new(events:IEvents, touch:ITouch) {
 		this.events = events;
 		this.touch = touch;
@@ -49,7 +49,7 @@ class Touch implements IPollable {
 	/** Gets or sets a value indicating whether the left mouse button works as one finger, `EMULATED_FINGER`. Defaults to false.
 
 		A press of the left mouse button lands the finger at the pointer, the mouse moving moves the finger, and releasing the left mouse
-		button lifts the finger. On a device with touch, a touch and the left mouse button both work as fingers. Turned off while the
+		button lifts the finger. On a device with touch, a touch and the left mouse button both work as fingers. Disabled while the
 		finger is down, the finger lifts at the next poll. `available` is unchanged. */
 	public var emulated(get, set):Bool;
 

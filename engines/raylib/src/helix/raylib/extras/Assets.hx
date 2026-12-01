@@ -35,9 +35,9 @@ class Assets {
 	#if !macro
 	// ---- assets: the asset host, and files ensured ahead of raylib's loads (raylib/RAssets.hx) ----
 
-	/** Sets where the application's assets come from, unless the option `asset_hosts` names the hosts. An asset is read from the first host
-		with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts. An asset
-		being ensured or loaded during the call is read from the hosts set before it.
+	/** Sets where the application's assets originate from, unless the option `asset_hosts` names the hosts. An asset is read from the
+		first host with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts.
+		An asset being ensured or loaded during the call is read from the hosts set before it.
 
 		Each host is a URL (`https://...`, `http://...`) or a directory, relative to the application's directory when relative. A URL's assets
 		are fetched over HTTP and stored in the application's cache, and a changed file on the server replaces its cached copy. Natively a
@@ -55,13 +55,13 @@ class Assets {
 		`?asset_hosts=...` in a page's query), this call, the build's define (`-D helix-raylib-asset-hosts=...`), and the default:
 		natively `../web` beside the application's directory, in a page the page's own directory.
 
-		@param hosts  The hosts, in the order they are asked. */
+		@param hosts  The hosts, in the order they are queried. */
 	public static inline function SetAssetHosts(hosts:Array<String>):Void
 		RAssets.SetAssetHosts(hosts);
 
-	/** Returns the asset hosts in use, in the order they are asked.
+	/** Returns the asset hosts in use, in the order they are queried.
 
-		@param out  Optional. The array to fill and return.
+		@param out  Optional. The array to populate and return.
 		@return  The hosts. */
 	public static inline function GetAssetHosts(?out:Array<String>):Array<String>
 		return RAssets.GetAssetHosts(out);
@@ -129,10 +129,10 @@ class Assets {
 		return RAssets.IsAssetEnsured(fileName);
 
 	/** Releases an ensured asset's bytes and decoded data from memory. A load of the asset then behaves as a load of an asset never
-		ensured. What a load already made from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The
-		application's cache keeps the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
+		ensured. What a load already created from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The
+		application's cache retains the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
 
-		An application releases a level's assets when the player leaves the level.
+		An application releases a level's assets when the player exits the level.
 
 		@param fileName  The asset's file name, relative to the asset hosts. */
 	public static inline function ReleaseAsset(fileName:String):Void

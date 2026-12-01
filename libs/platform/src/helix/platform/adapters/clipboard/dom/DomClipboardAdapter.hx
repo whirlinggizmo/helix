@@ -6,9 +6,10 @@ import helix.platform.adapters.shared.PollAnswers;
 
 /** Provides `IClipboard` in a browser page, over the Clipboard API (`navigator.clipboard`): text, and an image as `image/png`.
 
-	The browser may ask the player before a read, and lets the page write only while it has the keyboard, soon after a press. A page
-	served without HTTPS (other than from localhost) has no clipboard, so every call fails, at the next `DomEventsAdapter` poll.
-	Chromium re-encodes an image it puts on the clipboard, so one read back is the same picture in another PNG. */
+	The browser may request the player's permission before a read, and allows the page to write only while it has the keyboard, soon
+	after a press. A page served without HTTPS (other than from localhost) doesn't have a clipboard, so every call fails, at the next
+	`DomEventsAdapter` poll. Chromium re-encodes an image it places on the clipboard, so one read back is the same picture in another
+	PNG. */
 class DomClipboardAdapter implements IClipboard {
 	/** Uses the page's clipboard. */
 	public function new() {}
@@ -47,7 +48,7 @@ class DomClipboardAdapter implements IClipboard {
 					return;
 				}
 			if (failed != null)
-				failed("The clipboard holds no image");
+				failed("The clipboard doesn't contain an image");
 		}, (error:Dynamic) -> refuse(failed, error));
 		return true;
 	}
@@ -66,19 +67,20 @@ class DomClipboardAdapter implements IClipboard {
 
 	public function dispose():Void {}
 
-	// The page's clipboard, or null where it has none (a page not served securely).
+	// The page's clipboard, or null where it doesn't have one (a page not served securely).
 	static function api():Null<Dynamic> {
 		var navigator:Dynamic = js.Browser.navigator;
 		return navigator.clipboard;
 	}
 
-	// Fails with the browser's error; with none, the page has no clipboard, which is known during the call and answered at the next poll.
+	// Fails with the browser's error; without one, the page doesn't have a clipboard, which is known during the call and reported at the
+	// next poll.
 	static function refuse(failed:Null<String->Void>, error:Dynamic):Void {
 		if (failed == null)
 			return;
 		if (error == null)
 			PollAnswers.add(() -> {
-				failed("The page has no clipboard");
+				failed("The page doesn't have a clipboard");
 				return true;
 			});
 		else

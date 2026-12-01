@@ -18,7 +18,7 @@ class QuaternionTween extends EasedTween {
 		moves the end, as for a target that moves. */
 	public final to:Quaternion;
 
-	/** Gets the rotation each `update` writes: the `out` the tween was made with, or the tween's own. */
+	/** Gets the rotation each `update` writes: the `out` the tween was created with, or the tween's own. */
 	public final value:Quaternion;
 
 	// The values the legs after the first end at, in the order added.
@@ -26,8 +26,8 @@ class QuaternionTween extends EasedTween {
 
 	/** Creates a tween of a rotation, at its start.
 
-		@param from  The rotation at the start. The tween keeps a copy.
-		@param to  The rotation at the end. The tween keeps a copy.
+		@param from  The rotation at the start. The tween retains a copy.
+		@param to  The rotation at the end. The tween retains a copy.
 		@param duration  The seconds one play lasts, 0 or more.
 		@param ease  Optional. The easing curve; a straight line when omitted.
 		@param out  Optional. The rotation each `update` writes, which may be `from` or `to`; a new one when omitted. */
@@ -48,7 +48,7 @@ class QuaternionTween extends EasedTween {
 		var sweep = new QuaternionTween(ahead, left, 1, Ease.inOutSine, turret.rotation).append(right, 2, Ease.inOutSine);
 		```
 
-		@param to  The rotation at the leg's end. The tween keeps a copy.
+		@param to  The rotation at the leg's end. The tween retains a copy.
 		@param duration  The seconds the leg lasts, 0 or more.
 		@param ease  Optional. The leg's easing curve; a straight line when omitted.
 		@return  This tween.

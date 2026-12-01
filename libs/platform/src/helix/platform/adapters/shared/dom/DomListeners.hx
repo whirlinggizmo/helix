@@ -2,7 +2,7 @@ package helix.platform.adapters.shared.dom;
 
 import js.html.EventTarget;
 
-/** Holds the listeners one page adapter installed, so its `dispose` removes them all. */
+/** Stores the listeners one page adapter installed, so its `dispose` removes them all. */
 @:noCompletion
 class DomListeners {
 	final installed:Array<{
@@ -12,7 +12,7 @@ class DomListeners {
 		capture:Bool
 	}> = [];
 
-	/** Creates one with nothing installed. */
+	/** Creates one without any listener installed. */
 	public function new() {}
 
 	/** Installs a listener.

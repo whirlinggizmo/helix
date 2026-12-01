@@ -40,8 +40,8 @@ static function ReleaseAsset(fileName:String):Void
 static function ReleaseAssets(fileNames:Array<String>):Void
 ```
 
-- `SetAssetHosts`: Sets where the application's assets come from, unless the option `asset_hosts` names the hosts. An asset is read from the first host with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts. An asset being ensured or loaded during the call is read from the hosts set before it.
-  - `hosts`: The hosts, in the order they are asked.
+- `SetAssetHosts`: Sets where the application's assets originate from, unless the option `asset_hosts` names the hosts. An asset is read from the first host with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts. An asset being ensured or loaded during the call is read from the hosts set before it.
+  - `hosts`: The hosts, in the order they are queried.
 
   Each host is a URL (`https://...`, `http://...`) or a directory, relative to the application's directory when relative. A URL's assets are fetched over HTTP and stored in the application's cache, and a changed file on the server replaces its cached copy. Natively a directory's assets are read in place. In a page a directory is relative to the page's, and its assets are fetched as a URL's are.
 
@@ -50,8 +50,8 @@ static function ReleaseAssets(fileNames:Array<String>):Void
   An asset's path is relative to each host, with `.` and `..` followed. An absolute path or a URL is read from the host it is under. A path outside every host is refused as an invalid file path.
 
   The hosts are the first of these that is set: the option `asset_hosts`, a list separated by commas (`--asset_hosts=mods/bigheads/,https://example.com/game/` on the command line, the environment variable HELIX_ASSET_HOSTS, `?asset_hosts=...` in a page's query), this call, the build's define (`-D helix-raylib-asset-hosts=...`), and the default: natively `../web` beside the application's directory, in a page the page's own directory.
-- `GetAssetHosts`: Returns the asset hosts in use, in the order they are asked.
-  - `out`: Optional. The array to fill and return.
+- `GetAssetHosts`: Returns the asset hosts in use, in the order they are queried.
+  - `out`: Optional. The array to populate and return.
   - returns: The hosts.
 - `ListAssetCacheAsync`: Asynchronously lists the assets stored in the application's cache under a directory. The cache contains every asset fetched from a URL host, in this run or an earlier one, whatever the hosts in use now. Natively a host's manifests are listed among them.
   - `path`: The directory, relative to each host. "" lists the whole cache.
@@ -85,9 +85,9 @@ static function ReleaseAssets(fileNames:Array<String>):Void
 - `IsAssetEnsured`: Returns whether an asset has been ensured in this run (`EnsureAssetAsync`).
   - `fileName`: The asset's file name, relative to the asset hosts.
   - returns: True when the asset has been ensured.
-- `ReleaseAsset`: Releases an ensured asset's bytes and decoded data from memory. A load of the asset then behaves as a load of an asset never ensured. What a load already made from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The application's cache keeps the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
+- `ReleaseAsset`: Releases an ensured asset's bytes and decoded data from memory. A load of the asset then behaves as a load of an asset never ensured. What a load already created from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The application's cache retains the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
   - `fileName`: The asset's file name, relative to the asset hosts.
 
-  An application releases a level's assets when the player leaves the level.
+  An application releases a level's assets when the player exits the level.
 - `ReleaseAssets`: Releases several assets, each as `ReleaseAsset` does.
   - `fileNames`: The assets' file names, relative to the asset hosts.

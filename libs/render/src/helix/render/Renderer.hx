@@ -30,23 +30,24 @@ import helix.services.models.Model3D;
 	An application constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for
 	drawing it records once and replays. Each frame it calls
 	`beginFrame`, draws through its batches (and into render targets between `beginTarget` and `endTarget`), and calls `endFrame`, then
-	the platform's `IGraphics.present` itself. The renderer runs no loop and reads no clock.
+	the platform's `IGraphics.present` itself. The renderer doesn't run a loop or read a clock.
 
-	A frame is recorded as it is drawn and reaches the GPU at `endFrame`: every render target's pass first, in the order they were
-	begun, then the screen's. In each pass, draws are drawn in the order they were called. A draw that reads a target (a sprite of it, a
+	A frame is recorded as it is drawn and reaches the GPU at `endFrame`: every render target's pass first, in the order they were begun,
+	then the screen's. In each pass, draws are drawn in the order they were called. A draw that reads a target (a sprite of it, a
 	material's texture, a shader's sampler, `PostProcess.draw`) reads it as it is at that point of the recording: the passes into it
-	begun before the draw, and none after. A target drawn into again after something read it receives a fresh texture for the new pass
-	(`beginTarget`), so the earlier draw keeps the old, as raylib's render textures behave.
+	begun before the draw, and not those after. A target drawn into again after something read it receives a fresh texture for the new
+	pass (`beginTarget`), so the earlier draw retains the old, as raylib's render textures behave.
 
 	**Shaders.** The renderer builds every shader its batches, materials and effects draw with on the GPU (helix-services'
 	`ShaderPrograms`, its own), when the frame is drawn at `endFrame`, before the frame's first pass, so a shader drawn for the first
 	time mid-frame is built then; a shader replaced in place (`Shaders.watch`) is built again there too. An application watching shader
 	files calls `Shaders.prepareFrame` before `beginFrame`.
 
-	What `createX` makes is the application's, and the application frees it with its `dispose()`. It may be made at any time, outside a
-	frame or in one; made in a frame, it may be drawn in that frame. Nothing is counted or shared: a texture a material names is not
-	owned by the material, and disposing one that a material still names makes that material's draws throw. Something disposed while the
-	frame being recorded holds a draw of it is freed after `endFrame`. `dispose` frees everything still held.
+	What `createX` creates is the application's, and the application frees it with its `dispose()`. It may be created at any time,
+	outside a frame or in one; created in a frame, it may be drawn in that frame. The renderer doesn't count or share anything: a texture
+	a material names is not owned by the material, and disposing one that a material still names causes that material's draws to throw.
+	Something disposed while the frame being recorded contains a draw of it is freed after `endFrame`. `dispose` frees everything still
+	retained.
 
 	```haxe
 	var renderer = new Renderer(graphics);
@@ -76,18 +77,19 @@ class Renderer {
 
 	/** Gets or sets the exposure, in stops: each one doubles linear light before it is tone mapped. 0 until set.
 
-		It and `toneMapping` are the one pair every lit draw is brought to the screen by. Into an sRGB target (RGBA8, the screen),
+		It and `toneMapping` are the one pair every lit draw is mapped to the screen by. Into an sRGB target (RGBA8, the screen),
 		`Batch3D`'s lit shaders apply them as they draw, read at each `Batch3D.begin`; into an RGBA16F target the batch writes linear
 		light and `PostProcess.draw` applies them in its resolve, read at each call. A value that isn't finite is treated as 0. */
 	public var exposure(default, set):Float = 0;
 
-	/** Gets or sets how exposed linear light is brought into the 0 to 1 an sRGB target holds: Neutral until set. Read as `exposure` is. */
+	/** Gets or sets how exposed linear light is mapped into the 0 to 1 an sRGB target stores: Neutral until set. Read as `exposure`
+		is. */
 	public var toneMapping:ToneMapping = Neutral;
 
 	/** Creates a renderer over the graphics.
 
-		It makes only what every batch shares: a white texture, the vertex buffers, and the programs it builds shaders into. Each batch
-		makes its own default shaders when it is constructed, so an application carries the shaders of the batches it uses.
+		It creates only what every batch shares: a white texture, the vertex buffers, and the programs it builds shaders into. Each batch
+		creates its own default shaders when it is constructed, so an application includes the shaders of the batches it uses.
 		@param graphics  The graphics to draw with. */
 	public function new(graphics:IGraphics) {
 		this.graphics = graphics;
@@ -104,28 +106,28 @@ class Renderer {
 
 	/** Uploads an image as a texture, without mipmaps.
 
-		@param image  The image. Its pixels are copied, so it may be changed or dropped after.
+		@param image  The image. Its pixels are copied, so it may be changed or discarded after.
 		@return  The texture, sampled linearly and clamped until its `sampling` is set; `Sampling`'s anisotropy sharpens it at grazing
-			angles. `createTextureMipmapped` makes one that shrinks without shimmering.
+			angles. `createTextureMipmapped` creates one that shrinks without shimmering.
 		@throws String  An image larger than this GPU allows. */
 	public function createTexture(image:Image):Texture2D {
 		return own(new Texture2D(graphics.createTexture(image.width, image.height, [image.pixels]), image.width, image.height));
 	}
 
 	/** Uploads an image decoded for the GPU (helix-services' `Images.decodeForGpu`) as a texture, without mipmaps: in a page the browser's
-		image goes to the GPU as it is, its pixels never held here.
+		image is passed to the GPU unchanged, its pixels never stored here.
 
-		@param image  The decoded image. It is left to the caller, who disposes it once uploaded.
+		@param image  The decoded image. It remains with the caller, which disposes it once uploaded.
 		@return  The texture, sampled linearly and clamped until its `sampling` is set, as `createTexture` returns one.
 		@throws String  An image larger than this GPU allows. */
 	public function createTextureFromImage(image:IDecodedImage):Texture2D {
 		return own(new Texture2D(graphics.createTextureFromImage(image), image.width, image.height));
 	}
 
-	/** Uploads an image as a texture with its mipmaps, made on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without
+	/** Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without
 		shimmering.
 
-		@param image  The image. Its pixels are copied, so it may be changed or dropped after.
+		@param image  The image. Its pixels are copied, so it may be changed or discarded after.
 		@return  The texture, sampled linearly and clamped until its `sampling` is set, its mipmaps blended (`MipmapFilter.Linear`);
 			`Sampling`'s anisotropy sharpens it at grazing angles.
 		@throws String  An image larger than this GPU allows. */
@@ -143,14 +145,14 @@ class Renderer {
 
 		@param width  The width, in texels.
 		@param height  The height, in texels.
-		@param format  Optional. The texels' format: Rgba8, holding sRGB values as the screen does, or Rgba16f, holding linear light, where
-			`IGraphics.canRender` allows it; defaults to Rgba8.
-		@param depth  Optional. Its depth: none, a buffer, or a buffer sampled after the pass; defaults to a buffer.
+		@param format  Optional. The texels' format: Rgba8, storing sRGB values as the screen does, or Rgba16f, storing linear light,
+			where `IGraphics.canRender` allows it; defaults to Rgba8.
+		@param depth  Optional. Its depth: absent, a buffer, or a buffer sampled after the pass; defaults to a buffer.
 		@param msaaSampleCount  Optional. The multisampling samples per pixel it is drawn with, resolved into the texture at the end of
-			each pass, whatever its depth: 1 for none; the screen's (`IGraphics.msaaSampleCount`) when omitted, so its edges are smooth
-			where the screen's are. Clamped to 1 to `IGraphics.maxMsaaSampleCount`, and to 1 where this GPU cannot multisample the
-			format. raylib's render textures are 1, with depth.
-		@return  The render target, holding transparent black until drawn into.
+			each pass, whatever its depth: 1 when it isn't multisampled; the screen's (`IGraphics.msaaSampleCount`) when omitted, so its
+			edges are smooth where the screen's are. Clamped to 1 to `IGraphics.maxMsaaSampleCount`, and to 1 where this GPU cannot
+			multisample the format. raylib's render textures are 1, with depth.
+		@return  The render target, containing transparent black until drawn into.
 		@throws String  A size of 0 or less, or a format this GPU cannot draw into. */
 	public function createRenderTarget(width:Int, height:Int, format:TextureFormat = Rgba8, depth:TargetDepth = Buffer, ?msaaSampleCount:Int):RenderTarget2D {
 		if (width <= 0 || height <= 0)
@@ -159,7 +161,8 @@ class Renderer {
 			throw 'helix-render: this GPU can\'t draw into a render target of format ${(format : Int)}';
 		if (depth == Texture)
 			throw "helix-render: TargetDepth.Texture isn't built yet; use Buffer or None";
-		// The count asked for, or the screen's, held to 1 to what this GPU draws the format with, a power of two as the platform rounds it.
+		// The count requested, or the screen's, clamped to 1 to what this GPU draws the format with, a power of two as the platform
+		// rounds it.
 		var asked = msaaSampleCount == null ? graphics.msaaSampleCount : msaaSampleCount;
 		var most = MathTools.min(graphics.maxMsaaSampleCount, graphics.getMaxRenderTargetMsaaSampleCount(format));
 		var samples = 1;
@@ -175,7 +178,7 @@ class Renderer {
 
 		@param faces  The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their
 			pixels are copied.
-		@return  The cube texture, sampled linearly. `createCubeTextureMipmapped` makes one with mipmaps.
+		@return  The cube texture, sampled linearly. `createCubeTextureMipmapped` creates one with mipmaps.
 		@throws String  Not six faces, faces not square and alike, or larger than this GPU allows. */
 	public function createCubeTexture(faces:Array<Image>):CubeTexture {
 		checkFaces(faces);
@@ -184,8 +187,8 @@ class Renderer {
 		return cubeOf(levels, faces[0].width);
 	}
 
-	/** Uploads six square images as a cube texture with each face's mipmaps, made on the CPU, for an application's own shader to sample
-		by direction (`samplerCube`).
+	/** Uploads six square images as a cube texture with each face's mipmaps, generated on the CPU, for an application's own shader to
+		sample by direction (`samplerCube`).
 
 		@param faces  The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their
 			pixels are copied.
@@ -203,7 +206,7 @@ class Renderer {
 	// Refuses faces that aren't six, square and alike.
 	static function checkFaces(faces:Array<Image>):Void {
 		if (faces.length != 6)
-			throw 'helix-render: a cube texture of ${faces.length} faces. A cube texture needs six: +X, -X, +Y, -Y, +Z, -Z';
+			throw 'helix-render: a cube texture of ${faces.length} faces. A cube texture requires six: +X, -X, +Y, -Y, +Z, -Z';
 		var size = faces[0].width;
 		for (f in faces)
 			if (f.width != size || f.height != size)
@@ -227,8 +230,8 @@ class Renderer {
 
 	/** Uploads a mesh's vertices and indices.
 
-		The mesh's arrays are copied, so it may be changed or dropped after; `GpuMesh3D.update` sends it again. Its positions are kept on
-		the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and
+		The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3D.update` sends it again. Its positions are
+		retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and
 		`GpuMesh3D.computeBounds`.
 		@param mesh  The mesh: positions, and its normals, texture coordinates, tangents, colors, joints and weights when it has them.
 		@param updatedOften  Optional. Whether it will be updated often, as each frame for vertices moved on the CPU; defaults to false.
@@ -242,33 +245,33 @@ class Renderer {
 		return gpu;
 	}
 
-	/** Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` makes them, and each material as a
-		`Material3D` over them; `createModelMipmapped` makes its textures with mipmaps.
+	/** Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` creates them, and each material as a
+		`Material3D` over them; `createModelMipmapped` creates its textures with mipmaps.
 
-		An image that is null (one the model couldn't read) produces no texture, and a material naming it draws without it. A mesh without
-		a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set from the
-		slot it fills. Where
-		helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become `blend`, `alphaCutoff` and `cull`,
-		its textures' samplers their `sampling`, its texture transform `textureTransform`, and its KHR_materials_clearcoat, sheen,
-		specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces culled, linear and repeated, and
-		none of the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes keep their morph targets.
+		An image that is null (one the model couldn't read) doesn't produce a texture, and a material naming it draws without it. A mesh
+		without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set
+		from the slot it occupies. Where helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become
+		`blend`, `alphaCutoff` and `cull`, its textures' samplers their `sampling`, its texture transform `textureTransform`, and its
+		KHR_materials_clearcoat, sheen, specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces
+		culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes
+		retain their morph targets.
 
-		Each image goes to the GPU once, moved out of the model (`ModelImage3D.takeDecoded`) and disposed once sent: a second GpuModel3D
-		of the same model has no textures. One GpuModel3D is drawn as often as wanted.
+		Each image is sent to the GPU once, moved out of the model (`ModelImage3D.takeDecoded`) and disposed once sent: a second
+		GpuModel3D of the same model doesn't have any textures. One GpuModel3D may be drawn any number of times.
 		@param model  The model, as helix-services' `Models` reads it.
-		@param colorSpace  Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format says:
-			glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as linear
-			(`Material3D.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor times 255
-			into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are multiplied as
-			stored and an unlit model with `toneMapped` off shows the file's numbers in an sRGB target as raylib does. `Linear` reads
-			every file's as linear.
+		@param colorSpace  Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format
+			specifies: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as
+			linear (`Material3D.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor
+			times 255 into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are
+			multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does.
+			`Linear` reads every file's as linear.
 		@return  The uploaded model, which owns its meshes and textures. */
 	public function createModel(model:Model3D, colorSpace:ColorSpace = Auto):GpuModel3D {
 		return GpuModel3D.make(this, model, false, colorSpace);
 	}
 
-	/** Uploads a model as `createModel` does, its textures made with mipmaps (`createTextureMipmapped`, from each image's pixels), as
-		three.js makes them.
+	/** Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as
+		three.js creates them.
 
 		@param model  The model, as helix-services' `Models` reads it.
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by
@@ -280,7 +283,7 @@ class Renderer {
 
 	/** Uploads a finished environment bake: its prefiltered and background cubes, and its irradiance.
 
-		The first also makes the BRDF table every environment map shares.
+		The first also creates the BRDF table every environment map shares.
 		@param bake  The bake, `done`.
 		@return  The environment map.
 		@throws String  A bake not done, or a GPU that can't sample half floats (`IGraphics.canSample(Rgba16f)`). */
@@ -291,7 +294,7 @@ class Renderer {
 	/** Uploads a font's atlas, so its text can be drawn.
 
 		A bitmap font's atlas is sampled nearest, the others' linearly.
-		@param font  The font, as helix-services' `Fonts` makes it.
+		@param font  The font, as helix-services' `Fonts` creates it.
 		@return  The font, ready to draw and measure with. */
 	public function createFont(font:Font2D):GpuFont2D {
 		var atlas = createTexture(font.atlas);
@@ -305,13 +308,13 @@ class Renderer {
 
 	/** Starts recording a frame, with the screen's pass.
 
-		With a color, the screen is cleared to it and the farthest depth. Omitted, the application clears nothing: the screen starts as
-		the platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a swap chain
-		need not keep the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded before any draw
-		of the pass costs nothing past the platform's own clear. The viewport is all of it.
+		With a color, the screen is cleared to it and the farthest depth. Omitted, the application doesn't clear anything: the screen
+		starts as the platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a
+		swap chain need not retain the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded
+		before any draw of the pass doesn't cost anything past the platform's own clear. The viewport is all of it.
 
-		A frame may draw only into render targets, with nothing in the screen's pass: `endFrame` draws them, and `IGraphics.present`, if
-		the application calls it, shows the screen as cleared, its color or black.
+		A frame may draw only into render targets, without anything in the screen's pass: `endFrame` draws them, and `IGraphics.present`,
+		if the application calls it, presents the screen as cleared, its color or black.
 		@param width  The framebuffer's width, in framebuffer pixels (`IWindow.framebufferWidth`).
 		@param height  The framebuffer's height, in framebuffer pixels.
 		@param clearColor  Optional. The color the screen is cleared to, as 0xAARRGGBB; opaque black when omitted.
@@ -334,13 +337,13 @@ class Renderer {
 	/** Ends the frame and draws it: the shaders it draws with built where they aren't, then each shadow pass, each render target's pass, in
 		the order begun, and the screen's, then `IGraphics.endFrame`.
 
-		The frame is then submitted but not shown: the application calls `IGraphics.present`, and may read it back first
+		The frame is then submitted but not presented: the application calls `IGraphics.present`, and may read it back first
 		(`IGraphics.readPixels(0, ...)`, or helix-services' `Screenshots.frameEnded`).
-		@throws String  No frame being recorded, a batch still open, a target pass not ended, or a shader the GPU refused, with the
+		@throws String  A call outside a frame, a batch still open, a target pass not ended, or a shader the GPU refused, with the
 			compiler's log. */
 	public function endFrame():Void {
 		if (!inFrame)
-			throw "helix-render: endFrame with no frame being recorded; beginFrame first";
+			throw "helix-render: endFrame without a frame being recorded; beginFrame first";
 		if (openBatch != null)
 			throw "helix-render: endFrame with a batch still open; end it first";
 		if (pass != screen)
@@ -373,22 +376,23 @@ class Renderer {
 
 	/** Starts a pass into a render target: the draws after it go into the target, until `endTarget`.
 
-		With a color, the target is cleared to it (decoded to linear light in an RGBA16F target, so it shows as provided once resolved
-		without tone mapping), and its depth to the farthest; omitted, the target keeps what it holds, its texels and its depth, as a
-		painting, trails or raylib's render textures do. The viewport is all of it and nothing is clipped. Drawing the target into itself
-		throws.
+		With a color, the target is cleared to it (decoded to linear light in an RGBA16F target, so it appears as provided once resolved
+		without tone mapping), and its depth to the farthest; omitted, the target retains what it contains, its texels and its depth, as
+		a painting, trails or raylib's render textures do. The viewport is all of it and the draws aren't clipped. Drawing the target
+		into itself throws.
 
-		**A target read earlier in the frame is copied on write.** When a draw recorded before this call reads the target, the pass goes
+		**A target read earlier in the frame is copied on write.** When a draw recorded before this call reads the target, the pass draws
 		into a fresh texture of the same size and format, which becomes the target's texture (`Texture2D.handle` and `sharedTexture`
-		follow it): holding a copy of what the target held when omitted a color, or cleared to the color provided. The earlier draw reads
-		the old texture, so a screen draw shows the target as it was when the draw was recorded, as raylib's frame does. The old texture
-		is freed after the frame; a target read and redrawn each frame costs one more texture of its size, and a copy when not cleared.
+		follow it): containing a copy of what the target contained when the color is omitted, or cleared to the color provided. The
+		earlier draw reads the old texture, so a screen draw displays the target as it was when the draw was recorded, as raylib's frame
+		does. The old texture is freed after the frame; a target read and redrawn each frame costs one more texture of its size, and a
+		copy when not cleared.
 		@param target  The render target.
-		@param clearColor  Optional. The color it is cleared to, as 0xAARRGGBB; it keeps what it holds when omitted.
-		@throws String  No frame being recorded, a target pass already open, a batch open, or a disposed target. */
+		@param clearColor  Optional. The color it is cleared to, as 0xAARRGGBB; it retains what it contains when omitted.
+		@throws String  A call outside a frame, a target pass already open, a batch open, or a disposed target. */
 	public function beginTarget(target:RenderTarget2D, ?clearColor:Int):Void {
 		if (!inFrame)
-			throw "helix-render: beginTarget with no frame being recorded";
+			throw "helix-render: beginTarget without a frame being recorded";
 		if (pass != screen)
 			throw "helix-render: beginTarget with a target pass already open; endTarget first";
 		if (openBatch != null)
@@ -400,7 +404,7 @@ class Renderer {
 		screenScissored = scissored;
 		var copied = false;
 		if (reads.exists(target.handle)) {
-			// Read earlier in the frame: the pass goes into a fresh texture, the earlier draws keeping the old.
+			// Read earlier in the frame: the pass draws into a fresh texture, the earlier draws retaining the old.
 			var old = target.handle;
 			var fresh = takeTarget(target);
 			retire(target, old);
@@ -417,12 +421,12 @@ class Renderer {
 		scissored = false;
 	}
 
-	/** Ends the target pass, going back to the screen's: its viewport and clip as they were before `beginTarget`.
+	/** Ends the target pass, returning to the screen's: its viewport and clip as they were before `beginTarget`.
 
-		@throws String  No target pass open, or a batch still open. */
+		@throws String  A call without a target pass open, or a batch still open. */
 	public function endTarget():Void {
 		if (pass == screen || !inFrame)
-			throw "helix-render: endTarget with no target pass open";
+			throw "helix-render: endTarget without a target pass open";
 		if (openBatch != null)
 			throw "helix-render: endTarget with a batch still open; end it first";
 		pass = screen;
@@ -433,16 +437,16 @@ class Renderer {
 		scissored = screenScissored;
 	}
 
-	/** Clears the current pass to a color: what was drawn into it before is dropped, and its depth is the farthest again.
+	/** Clears the current pass to a color: what was drawn into it before is discarded, and its depth is the farthest again.
 
-		It is recorded where it is called, a batch open or not: the draws before it, the open batch's among them, are dropped, and those
-		after it are drawn over the color, as raylib's `ClearBackground` between two draws. An open batch stays open, its draw state
-		unchanged. The whole pass is cleared, whatever the viewport.
+		It is recorded where it is called, a batch open or not: the draws before it, the open batch's among them, are discarded, and
+		those after it are drawn over the color, as raylib's `ClearBackground` between two draws. An open batch stays open, its draw
+		state unchanged. The whole pass is cleared, whatever the viewport.
 		@param color  The color, as 0xAARRGGBB.
-		@throws String  No frame being recorded. */
+		@throws String  A call outside a frame. */
 	public function clearTarget(color:Int):Void {
 		if (!inFrame)
-			throw "helix-render: clearTarget with no frame being recorded";
+			throw "helix-render: clearTarget without a frame being recorded";
 		flushOpen();
 		var kept:Array<RenderCommand> = [];
 		for (c in pass.commands)
@@ -457,7 +461,7 @@ class Renderer {
 		pass.clear = color;
 	}
 
-	/** Sets the rectangle of the current pass that the following draws fill, until `resetViewport` or the pass's end.
+	/** Sets the rectangle of the current pass that the following draws occupy, until `resetViewport` or the pass's end.
 
 		A `Batch2D` without a camera then measures from the viewport's top left, and a `Batch3D` reads its aspect from it, so a split
 		screen or a design size fitted to the window (helix-services' `Screen.viewportX` and the rest) is drawn by setting it. It applies
@@ -466,10 +470,10 @@ class Renderer {
 		@param y  The top edge, in the pass's pixels from its top.
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@throws String  No frame being recorded, a batch open, or a size of 0 or less. */
+		@throws String  A call outside a frame, a batch open, or a size of 0 or less. */
 	public function applyViewport(x:Int, y:Int, width:Int, height:Int):Void {
 		if (!inFrame)
-			throw "helix-render: applyViewport with no frame being recorded";
+			throw "helix-render: applyViewport without a frame being recorded";
 		if (openBatch != null)
 			throw "helix-render: applyViewport with a batch open. A viewport applies at a batch's begin";
 		if (width <= 0 || height <= 0)
@@ -482,10 +486,10 @@ class Renderer {
 
 	/** Sets the viewport back to the whole pass.
 
-		@throws String  No frame being recorded, or a batch open. */
+		@throws String  A call outside a frame, or a batch open. */
 	public function resetViewport():Void {
 		if (!inFrame)
-			throw "helix-render: resetViewport with no frame being recorded";
+			throw "helix-render: resetViewport without a frame being recorded";
 		if (openBatch != null)
 			throw "helix-render: resetViewport with a batch open";
 		resetViewportState();
@@ -498,10 +502,10 @@ class Renderer {
 		@param y  The top edge, in the pass's pixels from its top.
 		@param width  The width, in pixels; 0 clips everything.
 		@param height  The height, in pixels; 0 clips everything.
-		@throws String  No frame being recorded, or a size below 0. */
+		@throws String  A call outside a frame, or a size below 0. */
 	public function applyScissor(x:Int, y:Int, width:Int, height:Int):Void {
 		if (!inFrame)
-			throw "helix-render: applyScissor with no frame being recorded";
+			throw "helix-render: applyScissor without a frame being recorded";
 		if (width < 0 || height < 0)
 			throw 'helix-render: a scissor of ${width} x ${height}; its size is 0 or more';
 		flushOpen();
@@ -511,16 +515,16 @@ class Renderer {
 
 	/** Removes the clip that `applyScissor` set.
 
-		@throws String  No frame being recorded. */
+		@throws String  A call outside a frame. */
 	public function resetScissor():Void {
 		if (!inFrame)
-			throw "helix-render: resetScissor with no frame being recorded";
+			throw "helix-render: resetScissor without a frame being recorded";
 		flushOpen();
 		scissored = false;
 		pass.commands.push(ResetScissor);
 	}
 
-	/** Frees everything made through it that the application hasn't disposed, then its own textures and buffers.
+	/** Frees everything created through it that the application hasn't disposed, then its own textures and buffers.
 
 		It is called before `IGraphics.dispose`, outside a frame. */
 	public function dispose():Void {
@@ -556,7 +560,7 @@ class Renderer {
 	@:allow(helix.render)
 	final white:Texture2D;
 
-	// What was made through it and not disposed, each with its dispose.
+	// What was created through it and not disposed, each with its dispose.
 	@:allow(helix.render)
 	final live = new haxe.ds.ObjectMap<{}, () -> Void>();
 	// What is freed once the frame being recorded is drawn.
@@ -565,7 +569,7 @@ class Renderer {
 	final passes:Array<RenderPass> = [];
 	var screen:Null<RenderPass> = null;
 
-	// A pass's handle when it is a pass of updates alone, no pass on the GPU.
+	// A pass's handle when it is a pass of updates alone, not a pass on the GPU.
 	static inline final UPDATES = -1;
 
 	@:allow(helix.render)
@@ -592,12 +596,12 @@ class Renderer {
 	@:allow(helix.render)
 	var openFlush:Null<() -> Void> = null;
 
-	// The frame's vertex streams, by name; static buffers the renderer made; data textures (bones).
+	// The frame's vertex streams, by name; static buffers the renderer created; data textures (bones).
 	final streamsByName = new Map<String, RenderStream>();
 	final streams:Array<RenderStream> = [];
 	final staticBuffers:Array<Int> = [];
 	final dataTextures:Array<Int> = [];
-	// Draws made from the pool, reused frame to frame.
+	// Draws allocated from the pool, reused frame to frame.
 	final drawPool:Array<RenderDraw> = [];
 	var drawsUsed = 0;
 	// Pipelines' specs by shader, layout and state; states by their values.
@@ -606,13 +610,13 @@ class Renderer {
 	// Render targets' textures retired by a copy on write or a resize, by size and format, each with the frame it was last used in.
 	final pool = new Map<String, Array<{handle:Int, frame:Int}>>();
 	final retiring:Array<{key:String, handle:Int}> = [];
-	// The copy pass's shader, values and corner buffer, made when a target is first copied on write.
+	// The copy pass's shader, values and corner buffer, created when a target is first copied on write.
 	var copyFill:Null<RenderFill> = null;
 	var copyCorners = 0;
 
 	static var copyLayout:Null<ShaderVertexLayout> = null;
 
-	// Registers what it made, for dispose.
+	// Registers what it created, for dispose.
 	function own<T:Texture2D>(texture:T):T {
 		texture.renderer = this;
 		live.set(texture, texture.dispose);
@@ -625,7 +629,7 @@ class Renderer {
 	function forget(made:{}):Void
 		live.remove(made);
 
-	// Runs a release now, or after the frame being recorded when one is.
+	// Executes a release now, or after the frame being recorded when one is.
 
 	@:allow(helix.render)
 	function release(free:() -> Void):Void {
@@ -635,7 +639,7 @@ class Renderer {
 			free();
 	}
 
-	// Runs a texture update before the pass being recorded, or now outside a frame.
+	// Executes a texture update before the pass being recorded, or now outside a frame.
 
 	@:allow(helix.render)
 	function updateBeforePass(update:() -> Void):Void {
@@ -644,7 +648,7 @@ class Renderer {
 		else if (pass != screen)
 			pass.updates.push(update);
 		else {
-			// The screen's pass runs last: a pass of updates alone keeps the update ahead of the target passes begun after it.
+			// The screen's pass executes last: a pass of updates alone places the update ahead of the target passes begun after it.
 			var last = passes.length > 0 ? passes[passes.length - 1] : null;
 			if (last == null || last.handle != UPDATES) {
 				last = new RenderPass(null, UPDATES, 0, 0, null);
@@ -668,12 +672,12 @@ class Renderer {
 		if (openFlush != null)
 			openFlush();
 
-	// Opens a batch: none other may be.
+	// Opens a batch: another may not be open.
 
 	@:allow(helix.render)
 	function opening(batch:{}, flush:() -> Void):Void {
 		if (!inFrame)
-			throw "helix-render: a batch's begin with no frame being recorded; Renderer.beginFrame first";
+			throw "helix-render: a batch's begin without a frame being recorded; Renderer.beginFrame first";
 		if (openBatch != null)
 			throw "helix-render: a batch's begin with a batch already open; end it first";
 		openBatch = batch;
@@ -688,7 +692,7 @@ class Renderer {
 		openFlush = null;
 	}
 
-	// The frame's stream of a name, made the first time.
+	// The frame's stream of a name, created the first time.
 
 	@:allow(helix.render)
 	function stream(name:String, stride:Int, layout:ShaderVertexLayout):RenderStream {
@@ -716,7 +720,7 @@ class Renderer {
 		{name: "instanceColor", values: [1, 1, 1, 1]}
 	];
 
-	// A static buffer the renderer keeps until it is disposed.
+	// A static buffer the renderer retains until it is disposed.
 
 	@:allow(helix.render)
 	function staticBuffer(data:Bytes, index:Bool):Int {
@@ -763,7 +767,7 @@ class Renderer {
 	function command(c:RenderCommand):Void
 		pass.commands.push(c);
 
-	// Whether the pass being recorded holds linear light: an RGBA16F target.
+	// Whether the pass being recorded contains linear light: an RGBA16F target.
 
 	@:allow(helix.render)
 	function linearPass():Bool
@@ -808,7 +812,7 @@ class Renderer {
 		return state;
 	}
 
-	// A data texture of a size, made once and kept.
+	// A data texture of a size, created once and retained.
 
 	@:allow(helix.render)
 	function dataTexture(width:Int, height:Int):Int {
@@ -817,7 +821,7 @@ class Renderer {
 		return handle;
 	}
 
-	// Frees a data texture made by dataTexture, after the frame being recorded when there is one.
+	// Frees a data texture created by dataTexture, after the frame being recorded when there is one.
 
 	@:allow(helix.render)
 	function disposeData(handle:Int):Void
@@ -826,7 +830,7 @@ class Renderer {
 				graphics.disposeTexture(handle);
 		});
 
-	// A fresh texture for a target copied on write: one the pool holds of its size and format, or a new one.
+	// A fresh texture for a target copied on write: one the pool contains of its size and format, or a new one.
 	function takeTarget(target:RenderTarget2D):Int {
 		var list = pool.get(poolKey(target));
 		if (list != null && list.length > 0)
@@ -839,7 +843,7 @@ class Renderer {
 	static function poolKey(target:RenderTarget2D):String
 		return '${target.width} ${target.height} ${(target.format : Int)} ${target.depth != None}';
 
-	// A target's old texture, kept until the frame is drawn, then pooled.
+	// A target's old texture, retained until the frame is drawn, then pooled.
 
 	@:allow(helix.render)
 	function retire(target:RenderTarget2D, handle:Int):Void
@@ -905,7 +909,7 @@ class Renderer {
 			graphics.endTargetPass();
 	}
 
-	// A clear color's channel as the target holds it: as stored, or decoded to linear light in an RGBA16F target.
+	// A clear color's channel as the target stores it: as stored, or decoded to linear light in an RGBA16F target.
 	static function channel(value:Int, linear:Bool):Float {
 		var c = value / 255;
 		return linear ? Color.srgbToLinear(c) : c;

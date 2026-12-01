@@ -7,7 +7,7 @@ import helix.services.shaders.ShaderBlockValues;
 import helix.services.shaders.ShaderScene;
 import helix.services.shaders.ShaderUniform;
 
-/** A view as a batch draws through it: its matrices, the rectangle of the pass it fills, its frustum, and the `View` block written for
+/** A view as a batch draws through it: its matrices, the rectangle of the pass it covers, its frustum, and the `View` block written for
 	it and shared with every draw in it through its scene. */
 @:noCompletion
 @:allow(helix.render)
@@ -16,7 +16,7 @@ class RenderView {
 	final projection = new Matrix4();
 	final viewProjection = new Matrix4();
 	final frustum = new Frustum();
-	// The rectangle it fills, in the pass's pixels from its top left.
+	// The rectangle it covers, in the pass's pixels from its top left.
 	var x = 0;
 	var y = 0;
 	var width = 1;
@@ -38,7 +38,7 @@ class RenderView {
 
 	static final inverse = new Matrix4();
 
-	/** Makes a view whose block is laid out as a shader naming `View` shared lays it out. */
+	/** Creates a view whose block is laid out as a shader naming `View` shared lays it out. */
 	function new(shader:Shader) {
 		block = new ShaderBlockValues(shader, "View");
 		scene.shareBlock(block);
@@ -77,7 +77,7 @@ class RenderView {
 			eyeX = eyeY = eyeZ = 0;
 	}
 
-	/** Reads what the target, the renderer and the fog say. */
+	/** Reads what the target, the renderer and the fog specify. */
 	function setLook(linearTarget:Bool, exposureStops:Float, toneMapping:ToneMapping, fog:Null<Fog3D>):Void {
 		this.linearTarget = linearTarget;
 		exposure = Math.pow(2, exposureStops);

@@ -1,8 +1,8 @@
 import helix.raylib.Raylib.*;
 import helix.raylib.extras.Screen.*;
 
-/** An image made on the CPU: a gradient with a circle and text drawn into it, then drawn as a texture in the middle of the window. The
-	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
+/** An image created on the CPU: a gradient with a circle and text drawn into it, then drawn as a texture in the middle of the window.
+	The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static function main():Void {
 		InitWindow(800, 450, "helix-raylib: images");

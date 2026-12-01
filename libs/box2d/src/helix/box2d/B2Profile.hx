@@ -1,11 +1,11 @@
 package helix.box2d;
 
-/** The time each part of the last world step used, in milliseconds. `b2World_GetProfile` returns one that Box2D fills. */
+/** The time each part of the last world step used, in milliseconds. `b2World_GetProfile` returns one that Box2D populates. */
 class B2Profile {
 	/** Milliseconds spent: the whole step. */
 	public var step:Float;
 
-	/** Milliseconds spent: updating the broad-phase pairs, which finds new contacts. */
+	/** Milliseconds spent: updating the broad-phase pairs, which detects new contacts. */
 	public var pairs:Float;
 
 	/** Milliseconds spent: updating contacts, the narrow phase. */
@@ -44,13 +44,13 @@ class B2Profile {
 	/** Milliseconds spent: storing impulses to warm start the next step. */
 	public var storeImpulses:Float;
 
-	/** Milliseconds spent: splitting islands that are no longer connected. */
+	/** Milliseconds spent: splitting islands that aren't connected any longer. */
 	public var splitIslands:Float;
 
 	/** Milliseconds spent: updating the transforms and broad-phase boxes of bodies that moved. */
 	public var transforms:Float;
 
-	/** Milliseconds spent: finding sensor overlaps for moving shapes. */
+	/** Milliseconds spent: detecting sensor overlaps for moving shapes. */
 	public var sensorHits:Float;
 
 	/** Milliseconds spent: reporting joint events. */

@@ -2,7 +2,7 @@ package helix.platform;
 
 /** Represents a value one stage of a program passes to the next: an output of the vertex stage, or an input of the fragment stage.
 
-	It is read from the compiled program, so it is what the stage declares, built-ins (`gl_Position`, `gl_FragCoord`) left out. */
+	It is read from the compiled program, so it is what the stage declares, built-ins (`gl_Position`, `gl_FragCoord`) omitted. */
 typedef ShaderVarying = {
 	/** Its GLSL name. */
 	final glslName:String;

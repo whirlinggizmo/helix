@@ -1,6 +1,6 @@
 #version 450
-// A position in clip space and an integer input, which no vertex format feeds: a pipeline feeding it is refused. Block 0 is the clip
-// scale the adapter writes (ClipScale).
+// A position in clip space and an integer input, which isn't fed by any vertex format: a pipeline feeding it is refused. Block 0 is the
+// clip scale the adapter writes (ClipScale).
 layout(location = 0) in vec2 position;
 layout(location = 1) in ivec4 value;
 layout(binding = 0) uniform clip { vec4 scale; };

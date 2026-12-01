@@ -14,7 +14,7 @@ class B2TOIInput {
 	/** The movement of shape B. */
 	public var sweepB:B2Sweep;
 
-	/** The end of the sweep interval, which runs from 0 to this fraction. */
+	/** The end of the sweep interval, which extends from 0 to this fraction. */
 	public var maxFraction:Float;
 
 	/** Creates one, its fields zero. */

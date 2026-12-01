@@ -21,7 +21,7 @@ class PixelsImage implements IDecodedImage {
 	function get_height():Int
 		return h;
 
-	/** Gets 0: there is no browser image, the pixels are the image. */
+	/** Gets 0: there isn't a browser image, the pixels are the image. */
 	public var bitmapHandle(get, never):Int;
 
 	function get_bitmapHandle():Int
@@ -29,7 +29,7 @@ class PixelsImage implements IDecodedImage {
 
 	var rgba:Null<Bytes>;
 
-	/** Makes the image of pixels.
+	/** Creates the image of pixels.
 
 		@param width  Its width, in pixels.
 		@param height  Its height, in pixels.
@@ -40,7 +40,7 @@ class PixelsImage implements IDecodedImage {
 		rgba = pixels;
 	}
 
-	/** Returns the pixels it was made of.
+	/** Returns the pixels it was created from.
 
 		@return  The pixels.
 		@throws String  It was disposed. */

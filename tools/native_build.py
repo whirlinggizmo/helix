@@ -14,8 +14,8 @@ TESTS=ROOT/'build/native-tests'
 ARCH='HXCPP_ARM64' if platform.machine().lower() in ('arm64','aarch64') else 'HXCPP_M64'
 
 def place_runtimes(directory,sdl3=None):
-    """Copies what an application built into directory loads from beside it: on Windows SDL3's DLL, on macOS its framework; nothing on
-    Linux, where SDL3 is linked statically or is the system's."""
+    """Copies what an application built into directory loads from beside it: on Windows SDL3's DLL, on macOS its framework; on Linux,
+    where SDL3 is linked statically or is the system's, it doesn't copy anything."""
     import shutil
     for runtime in (sdl3.runtime if sdl3 else []):
         runtime=Path(runtime)
@@ -31,8 +31,8 @@ def env(sdl3=None):
     return dict(os.environ,HELIX_PLATFORM=(ROOT/'libs/platform').as_posix(),HXCPP_CONFIG=str(config),**extra)
 
 def tool(name):
-    """Build one of the platform's C-only tests with CMake (configured once into build/native-tests, against the SDL3 tools/sdl3.py finds)
-    and return its path."""
+    """Build one of the platform's C-only tests with CMake (configured once into build/native-tests, against the SDL3
+    tools/sdl3.py locates) and return its path."""
     import sdl3
     found=sdl3.find()
     subprocess.run(['cmake','-S',str(ROOT/'libs/platform/tests/native'),'-B',str(TESTS),f'-DHELIX_ROOT={ROOT.as_posix()}',

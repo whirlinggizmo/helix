@@ -3,7 +3,7 @@ package helix.platform.adapters.tilt.sdl3;
 import helix.platform.ITilt;
 import helix.platform.adapters.shared.EventStream;
 
-/** Provides `ITilt` on SDL3, natively. No motion sensor is read yet, so the tilt is unavailable on every target. */
+/** Provides `ITilt` on SDL3, natively. Motion sensors aren't read yet, so the tilt is unavailable on every target. */
 class Sdl3TiltAdapter implements ITilt {
 	final stream:EventStream;
 
@@ -14,15 +14,15 @@ class Sdl3TiltAdapter implements ITilt {
 		stream = options.events.stream;
 	}
 
-	/** Returns false, calling neither callback, and reports `Unavailable` at the next poll: no motion sensor is read. */
+	/** Returns false, without calling either callback, and reports `Unavailable` at the next poll: motion sensors aren't read. */
 	public function requestAccess(?done:Void->Void, ?failed:String->Void):Bool {
 		stream.record(TiltState(Unavailable));
 		return false;
 	}
 
-	/** Does nothing: nothing is read. */
+	/** Doesn't do anything: sensors aren't read. */
 	public function releaseAccess():Void {}
 
-	/** Does nothing: nothing is read. */
+	/** Doesn't do anything: sensors aren't read. */
 	public function dispose():Void {}
 }

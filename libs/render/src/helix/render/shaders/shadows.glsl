@@ -1,8 +1,8 @@
 // helix-render's shadows include, fragment stage, read by lighting.glsl under HELIX_RENDER_SHADOWS (set unless an application is built
 // with -D helix_render_no_shadows): a casting light's shadow at a point from the Lighting block's maps, biased in texels
 // (docs/DECISIONS.md 49). A casting light's shadowParams: x its first matrix, plus 32 times its map count, 256 times its kind (0 a
-// directional light whose cascade is picked by the view's depth, shadowCascadeSplits its ends; 1 a directional light over its own box,
-// its map picked by where the point falls; 2 a spot; 3 a point, a cube face a map) and 1024 times its filter radius in sixteenths of a
+// directional light whose cascade is selected by the view's depth, shadowCascadeSplits its ends; 1 a directional light over its own box,
+// its map selected by where the point falls; 2 a spot; 3 a point, a cube face a map) and 1024 times its filter radius in sixteenths of a
 // texel; y its constant bias, z its slope bias and w its normal offset, in texels. shadowColors: its color, linear, and its strength. A
 // spot's or a point's near plane is its far plane's distance over 512.
 const float HELIX_SHADOW_NEAR = 1.0 / 512.0;
@@ -27,9 +27,9 @@ float helixShadowFilter(vec3 at, float layer, float radius, float texel) {
 	return sum / 16.0;
 }
 
-// A casting light's shadow at a point, the light arriving from toLight: its map picked, the lookup moved off the surface along its
+// A casting light's shadow at a point, the light arriving from toLight: its map selected, the lookup moved off the surface along its
 // normal and toward the light by the biases, each a number of the map's texels at the point, filtered, faded over the map's last tenth,
-// and turned into what it leaves of the light.
+// and converted to the fraction of the light that remains.
 vec3 helixShadow(int shadowIndex, vec3 position, vec3 normal, vec3 toLight) {
 	vec4 params = shadowParams[shadowIndex];
 	float packed = params.x;

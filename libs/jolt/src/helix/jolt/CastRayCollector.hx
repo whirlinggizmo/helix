@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents what collects a ray cast's hits, passed to `NarrowPhaseQuery.CastRay`. Made as one of the collectors below it, and reused from one
+/** Represents what collects a ray cast's hits, passed to `NarrowPhaseQuery.CastRay`. Created as one of the collectors below it, and reused from one
 	query to the next. */
 class CastRayCollector {
 	function new() {}

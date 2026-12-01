@@ -6,7 +6,7 @@
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Textures.hx`](../src/helix/raylib/extras/Textures.hx), `import helix.raylib.extras.Textures;`
 
-Provides texture draws beyond raylib's, helix-raylib's own: fills (a bar, a beaker, a mana ball or a cooldown shown up to an amount), tiled draws, nine-patches whose edges repeat, textured polygons, atlases read from a packer's file, and a render texture fitted to the window. Imported apart: `import helix.raylib.extras.Textures.*;`, and the atlas's type apart: `import helix.raylib.extras.TextureAtlas;`. The example `engines/raylib/examples/extras/textures` uses it.
+Provides texture draws beyond raylib's, helix-raylib's own: fills (a bar, a beaker, a mana ball or a cooldown displayed up to an amount), tiled draws, nine-patches whose edges repeat, textured polygons, atlases read from a packer's file, and a render texture fitted to the window. Imported apart: `import helix.raylib.extras.Textures.*;`, and the atlas's type apart: `import helix.raylib.extras.TextureAtlas;`. The example `engines/raylib/examples/extras/textures` uses it.
 
 ```haxe
 // A mana ball: the glass, the liquid up to the mana, the froth on its surface.
@@ -16,7 +16,7 @@ var edge = GetTextureFillEdge(ballRectangle, mana, TEXTURE_FILL_BOTTOM_TO_TOP);
 DrawTexture(froth, Std.int(edge.x - froth.width / 2), Std.int(edge.y - froth.height / 2), WHITE);
 ```
 
-A fill is drawn at its full size and shown up to the amount, never stretched to it, so its ends keep their shape. For a fill of one color, raylib's `DrawRectangle`, `DrawCircleSector` and `DrawRing` draw it, and `GetTextureFillEdge` finds its edge all the same.
+A fill is drawn at its full size and displayed up to the amount, never stretched to it, so its ends retain their shape. For a fill of one color, raylib's `DrawRectangle`, `DrawCircleSector` and `DrawRing` draw it, and `GetTextureFillEdge` locates its edge all the same.
 
 ```haxe
 static inline var TEXTURE_FILL_LEFT_TO_RIGHT:Int
@@ -55,7 +55,7 @@ static macro function LoadTextureAtlasAsync(fileName:String, loaded:TextureAtlas
 
   An asynchronously loaded atlas is invalid until `loaded` is called.
 
-### textures: part of a texture shown up to an amount, and the fill's edge
+### textures: part of a texture displayed up to an amount, and the fill's edge
 
 ```haxe
 static function DrawTextureFill(texture:Texture2D, source:Rectangle, dest:Rectangle, amount:Float, fillDirection:Int, tint:Color):Void
@@ -64,14 +64,14 @@ static function GetTextureFillEdge(dest:Rectangle, amount:Float, fillDirection:I
 static function GetTextureFillEdgeEx(dest:Rectangle, amount:Float, fillDirection:Int, origin:Vector2, startAngle:Float, fillDegrees:Float, ?out:Vector3):Vector3
 ```
 
-- `DrawTextureFill`: Draws part of a texture as a fill: drawn at dest's size and shown up to the amount, in the direction. A radial fill turns about dest's middle, starts straight up and sweeps the whole circle. See `DrawTextureFillEx` for a radial fill's origin, start and sweep.
+- `DrawTextureFill`: Draws part of a texture as a fill: drawn at dest's size and displayed up to the amount, in the direction. A radial fill turns about dest's middle, starts straight up and sweeps the whole circle. See `DrawTextureFillEx` for a radial fill's origin, start and sweep.
   - `texture`: The texture.
   - `source`: The part of the texture, in pixels.
   - `dest`: Where the fill is drawn, in pixels.
   - `amount`: How full, clamped to [0, 1].
   - `fillDirection`: A `TEXTURE_FILL_` value.
   - `tint`: The tint.
-- `DrawTextureFillEx`: Draws part of a texture as a fill, as `DrawTextureFill` does, a radial fill turning about an origin, starting at an angle and sweeping part of the circle: a gauge's half circle about its hub, say. A fill across or down ignores the origin and the angles.
+- `DrawTextureFillEx`: Draws part of a texture as a fill, as `DrawTextureFill` does, a radial fill turning about an origin, starting at an angle and sweeping part of the circle: a gauge's half circle about its hub, for example. A fill across or down ignores the origin and the angles.
   - `texture`: The texture.
   - `source`: The part of the texture, in pixels.
   - `dest`: Where the fill is drawn, in pixels.
@@ -153,7 +153,7 @@ static function SetMouseRenderTextureFit(target:RenderTexture2D, integerScale:Bo
 static function GetRenderTextureFitRectangle(target:RenderTexture2D, integerScale:Bool, ?out:Rectangle):Rectangle
 ```
 
-- `DrawRenderTextureFit`: Draws a render texture fitted to the screen: as large as fits, its aspect kept, centered with bars beside or above it, and the right way up. Drawn between `BeginDrawing` and `EndDrawing`, outside the render texture's `BeginTextureMode`.
+- `DrawRenderTextureFit`: Draws a render texture fitted to the screen: as large as fits, its aspect preserved, centered with bars beside or above it, and the right way up. Drawn between `BeginDrawing` and `EndDrawing`, outside the render texture's `BeginTextureMode`.
   - `target`: The render texture.
   - `integerScale`: Whether its size is a whole multiple of the render texture's, for pixel art. A screen smaller than the render texture shrinks it all the same.
   - `tint`: The tint.
@@ -163,14 +163,14 @@ static function GetRenderTextureFitRectangle(target:RenderTexture2D, integerScal
 - `GetRenderTextureFitRectangle`: Returns where `DrawRenderTextureFit` draws a render texture on the screen.
   - `target`: The render texture.
   - `integerScale`: Whether its size is a whole multiple of the render texture's.
-  - `out`: Optional. The rectangle to fill; a new one when omitted.
+  - `out`: Optional. The rectangle to populate; a new one when omitted.
   - returns: out, or the new rectangle, in screen pixels.
 
 ## TextureAtlas
 
 *class* in [`engines/raylib/src/helix/raylib/extras/TextureAtlas.hx`](../src/helix/raylib/extras/TextureAtlas.hx), `import helix.raylib.extras.TextureAtlas;`
 
-Holds an atlas loaded by `Textures.LoadTextureAtlasAsync`: its texture and each image's rectangle in it, by name.
+Represents an atlas loaded by `Textures.LoadTextureAtlasAsync`: its texture and each image's rectangle in it, by name.
 
 ```haxe
 var texture(default, null):Texture2D

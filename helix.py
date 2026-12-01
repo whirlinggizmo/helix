@@ -24,7 +24,7 @@ def run(args,env=None):subprocess.run(list(map(str,args)),cwd=ROOT,env=env,check
 def result(args,**kw):
     """The JSON a test prints last, its passed asserted."""
     done=subprocess.run(args,cwd=ROOT,stdout=subprocess.PIPE,text=True,encoding='utf-8',**kw);output=done.stdout
-    # A test that dies prints its error where its JSON would be, so it's shown before the failure.
+    # A test that dies prints its error where its JSON would be, so it's printed before the failure.
     if done.returncode:sys.exit(f'{output}\n{args[0]} exited {done.returncode}')
     value=json.loads(output[output.index('{'):]);assert value['passed'],output
     return value
@@ -99,12 +99,12 @@ REFUSED={'FileCalls':('sys.io.File.getContent: Use LoadFileText(fileName:String)
     'SingleCalls.hx:13: characters 3-27 : Single: Unsupported. Use Float instead.'),
     'ShaderCalls':('LoadShader: Unsupported. Use LoadCompiledShader(compiledShaderFileName:String):Shader instead. It loads a shader precompiled by the helix.raylib.Raylib.CompileShaderFile(vsFileName:Null<String>, fsFileName:Null<String>, compiledShaderFileName:String) macro',
     'LoadShaderFromMemory: Unsupported. Use LoadCompiledShader(compiledShaderFileName:String):Shader,','or LoadCompiledShaderFromMemory(compiledShaderData:haxe.io.Bytes) for its bytes',
-    'ShaderCalls.hx:11:','CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader'),
+    'ShaderCalls.hx:11:',"CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and doesn't return anything to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader"),
     'GuessedCalls':('GuessedCalls.hx:9: characters 16-41 : LoadImageFromMemory: Unsupported. Use LoadImageFromMemoryAsync(','GuessedCalls.hx:10: characters 16-37 : LoadShader: Unsupported. Use LoadCompiledShader(',
     'GuessedCalls.hx:11: characters 15-40 : GetMonitorPhysicalWidth: Unsupported. Use GetMonitorWidth(','GuessedCalls.hx:12: characters 3-26 : TextCopy: Unsupported. Assign it instead'),
     'ObjectCasts':('ObjectCasts.hx:11: characters 16-71 : cast: Unsupported from an object to VirtualButtonOptions, a class. Write the object in braces where a VirtualButtonOptions is expected, without cast.',
     'ObjectCasts.hx:12: characters 20-41 : cast: Unsupported from an object to Vector2, a class. Write the object in braces where a Vector2 is expected, without cast.',
-    'ObjectCasts.hx:13: characters 21-47 : cast: Unsupported from an object to Image, a class. Make one with new Image().',
+    'ObjectCasts.hx:13: characters 21-47 : cast: Unsupported from an object to Image, a class. Create one with new Image().',
     'ObjectCasts.hx:14: lines 14-19 : cast: Unsupported from an object to Color. Write the object in braces where a Color is expected, without cast.',
     'ObjectCasts.hx:20: characters 29-50 : cast: Unsupported from an object to Vector2, a class.'),
     'WaitCalls':("WaitCalls.hx:10: characters 21-45 : LoadFileText: Unsupported in a constructor or a variable's initial value.",
@@ -133,14 +133,14 @@ def refused(base):
                 cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
             missing=[m for m in messages if m not in done.stderr]
             if done.returncode==0 or missing:sys.exit(f'{main} ({target[0]}): built, or refusals missing: {missing}\n{done.stderr}')
-        print(f'{main}: {len(messages)} refusals (JS and native{", -D helix-raylib-portable-sys" if define else ", no define"})',flush=True)
+        print(f'{main}: {len(messages)} refusals (JS and native{", -D helix-raylib-portable-sys" if define else ", without the define"})',flush=True)
     run(['haxe',*base,*named('FileCalls'),'-cp','engines/raylib/tests/refused','-main','FileCalls','-cpp','build/tests/FileCalls-cpp','--no-output'])
     print('FileCalls: Haxe\'s own natively without the define',flush=True)
-    # Without the define a page has no Sys of the library's, so Sys is Haxe's error for JS.
+    # Without the define a page doesn't have the library's Sys, so Sys is Haxe's error for JS.
     done=subprocess.run(['haxe',*base,*named('PageSys'),'-cp','engines/raylib/tests/refused','-main','PageSys','-js','build/tests/PageSys.js','--no-output'],
         cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
     if done.returncode==0 or 'requires a system platform' not in done.stderr:sys.exit(f'PageSys (-js): built, or not Haxe\'s error\n{done.stderr}')
-    print('PageSys: no Sys in a page without the define',flush=True)
+    print('PageSys: a page without the define doesn\'t have Sys',flush=True)
     run(['haxe',*base,*named('AsyncTests'),'-main','AsyncTests','-cpp','build/tests/AsyncTests-typed','--no-output','-D','helix-raylib-portable-sys'])
 
 def raylib_tests(native):
@@ -158,7 +158,7 @@ def raylib_tests(native):
             import native_build,sdl3
             found=sdl3.find()
             run(['haxe',*base,*extra,*named(main),'-main',main,'-cpp',f'build/tests/{main}-cpp','-D','analyzer-optimize','-D',native_build.ARCH,'-D','helix-raylib-portable-sys'],env=native_build.env(found))
-            # helix-raylib links SDL3 (its runtime's adapters): on Windows its DLL goes beside the application, or the application
+            # helix-raylib links SDL3 (its runtime's adapters): on Windows its DLL is placed beside the application, or the application
             # doesn't start.
             native_build.place_runtimes(ROOT/'build/tests'/f'{main}-cpp',found)
             result([str(ROOT/'build/tests'/f'{main}-cpp'/(f'{main}.exe' if sys.platform=='win32' else main))])
@@ -176,9 +176,9 @@ def asset_hosts(base):
     print(f'AssetHostsTests: {value["checks"]} checks (hxcpp)',flush=True)
 
 def vector_allocation():
-    """helix-math's vectors are built in place in hxcpp: the C++ generated for Vector2, Vector3 and Vector4, every member kept, defines
-    each one's allocation in its header. hxcpp does that only while none of a class's instance methods names another class, Math
-    included, and a call to an allocation left out of its header costs about 2 ns a vector."""
+    """helix-math's vectors are built in place in hxcpp: the C++ generated for Vector2, Vector3 and Vector4, every member retained,
+    defines each one's allocation in its header. hxcpp performs that only while a class's instance methods don't name any other class,
+    Math included, and a call to an allocation omitted from its header costs about 2 ns a vector."""
     import shutil
     out=ROOT/'build/tests/vector-allocation-cpp';shutil.rmtree(out,ignore_errors=True)
     names=('Vector2','Vector3','Vector4')
@@ -190,7 +190,7 @@ def vector_allocation():
 
 def trig(native):
     """helix.math.Trig's bits over fixed inputs: the same hash under the interpreter, in JS (Node) and, with native, in hxcpp. When they
-    differ, the parts' hashes say where."""
+    differ, the parts' hashes indicate where."""
     def lines(args,**kw):return [l for l in subprocess.check_output(args,cwd=ROOT,text=True,encoding='utf-8',**kw).splitlines() if l.startswith('trig ')]
     base=['-lib','helix-math','-cp','libs/math/tests','-main','TrigBits']
     outputs={'interpreter':lines(['haxe',*base,'--interp'])}
@@ -212,7 +212,7 @@ def trig(native):
 
 def jolt_tests(native):
     """helix-jolt's tests (libs/jolt/tests' JoltTests) on Node, over the library's jolt.wasm, and with native in hxcpp, Jolt compiled into
-    the application; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
+    the application; the digests of the scene's state at each stage the same on both, as the same steps produce the same bits."""
     args=['haxe','-lib','helix-jolt','-cp','libs/jolt/tests','-main','JoltTests',*named('JoltTests')]
     run(args+['-js','build/tests/JoltTests.js','-dce','full'])
     value=result(['node','build/tests/JoltTests.js'])
@@ -226,7 +226,7 @@ def jolt_tests(native):
 
 def box2d_tests(native):
     """helix-box2d's tests (libs/box2d/tests' Box2DTests) on Node, over the library's box2d.wasm, and with native in hxcpp, Box2D compiled into
-    the application; the digests of the scene's state at each stage the same on both, as the same steps make the same bits."""
+    the application; the digests of the scene's state at each stage the same on both, as the same steps produce the same bits."""
     args=['haxe','-lib','helix-box2d','-cp','libs/box2d/tests','-main','Box2DTests',*named('Box2DTests')]
     run(args+['-js','build/tests/Box2DTests.js','-dce','full'])
     value=result(['node','build/tests/Box2DTests.js'])
@@ -255,7 +255,7 @@ def standard_trig(native):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True,metavar='command')
-    tests=sub.add_parser('test',help="Run the tools' checks and the libraries' tests; --native adds the libraries' tests in hxcpp and the platform's C tests");tests.add_argument('--native',action='store_true');tests.add_argument('--audio-device',action='store_true',help='with --native, probe the audio device too (makes no sound)')
+    tests=sub.add_parser('test',help="Run the tools' checks and the libraries' tests; --native adds the libraries' tests in hxcpp and the platform's C tests");tests.add_argument('--native',action='store_true');tests.add_argument('--audio-device',action='store_true',help='with --native, probe the audio device too (doesn\'t produce any sound)')
     a=p.parse_args()
     if a.audio_device and not a.native:p.error('--audio-device requires --native')
     test(a.native,a.audio_device)

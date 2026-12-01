@@ -10,17 +10,18 @@ typedef FakeResponse = {
 	?ignoresRange:Bool
 }
 
-/** Stands in for HTTP in the services' tests: responses by URL, each answered at the next `poll` (its body in two parts), the requests
-	kept, and the network turned off by the test.
+/** Stands in for HTTP in the services' tests: responses by URL, each delivered at the next `poll` (its body in two parts), the requests
+	stored, and the network disabled by the test.
 
-	A 200 response accepts a `Range` header of one range (`bytes=-N`, `bytes=A-B`, `bytes=A-`), answering 206 with that part of its body
-	and a `Content-Range`, or 416 when none of the body is in it, unless it `ignoresRange`. An `If-Range` that isn't the response's ETag
-	or Last-Modified gets the whole body. The bytes it has sent are counted. Nothing times out: the idle timeout is ignored. */
+	A 200 response accepts a `Range` header of one range (`bytes=-N`, `bytes=A-B`, `bytes=A-`), returning 206 with that part of its body
+	and a `Content-Range`, or 416 when the range doesn't include any of the body, unless it `ignoresRange`. An `If-Range` that isn't the
+	response's ETag or Last-Modified receives the whole body. The bytes it has sent are counted. A request doesn't time out: the idle
+	timeout is ignored. */
 class FakeHttp implements IHttp {
-	/** Gets the responses by URL; a URL with none answers 404. */
+	/** Gets the responses by URL; a URL without one returns 404. */
 	public final routes = new Map<String, FakeResponse>();
 
-	/** Gets every request made: its URL, its headers, and whether it asked past the HTTP caches. */
+	/** Gets every request sent: its URL, its headers, and whether it bypassed the HTTP caches. */
 	public final requests:Array<{url:String, headers:Map<String, String>, noCache:Bool}> = [];
 
 	/** Gets the body bytes sent so far. */
@@ -31,7 +32,7 @@ class FakeHttp implements IHttp {
 
 	final queued:Array<Void->Void> = [];
 
-	/** Creates one with no routes. */
+	/** Creates one without routes. */
 	public function new() {}
 
 	public function get(url:String, noCache:Bool, headers:Map<String, String>, head:(status:Int, headers:Map<String, String>) -> Void, body:Bytes->Void,

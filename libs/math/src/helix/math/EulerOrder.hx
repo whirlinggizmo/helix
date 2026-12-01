@@ -1,7 +1,7 @@
 package helix.math;
 
-/** Specifies the order three turns around x, y and z are made in. Each order is named as raylib, three.js and glm name it: by the
-	product of the three rotation matrices, so the last letter's turn is made first. Every turn is around the world's axes. */
+/** Specifies the order three turns around x, y and z are applied in. Each order is named as raylib, three.js and glm name it: by the
+	product of the three rotation matrices, so the last letter's turn is applied first. Every turn is around the world's axes. */
 enum abstract EulerOrder(Int) {
 	/** Around x first, then y, then z. */
 	var ZYX = 0;

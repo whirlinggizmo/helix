@@ -6,7 +6,7 @@ import haxe.macro.Expr;
 #end
 
 /** Provides the application's company and product, from the `helix-company` and `helix-product` defines, for the system adapters' directories
-	and SDL's name for the application. Both are required: a build without either fails, saying what to add (`Defines` checks each is a
+	and SDL's name for the application. Both are required: a build without either fails, stating what to add (`Defines` checks each is a
 	directory's name). */
 @:noCompletion
 class ApplicationName {
@@ -25,9 +25,9 @@ class ApplicationName {
 		if (value == null)
 			Context.fatalError('$define isn\'t defined. Every application names its company and product with two defines, as '
 				+ '-D helix-company=<company> -D helix-product=<product> (in an hxml, or on the haxe command line). They name where the '
-				+ 'application\'s saves and cache are kept (natively <company>/<product> in the user\'s data and cache directories, in a page '
-				+ 'the browser\'s databases "<company>/<product>/data" and "/cache"), so two applications keep apart, and natively the '
-				+ 'name the system shows for the application.',
+				+ 'application\'s saves and cache are stored (natively <company>/<product> in the user\'s data and cache directories, in a page '
+				+ 'the browser\'s databases "<company>/<product>/data" and "/cache"), so two applications remain separate, and natively the '
+				+ 'name the system displays for the application.',
 				Context.currentPos());
 		return value;
 	}

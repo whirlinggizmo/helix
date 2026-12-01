@@ -4,8 +4,9 @@ import helix.math.Vector2;
 
 /** Provides actions, which are names the game reads, such as "jump" or "left", each bound to keys, mouse buttons, gamepads and tilt.
 
-	Any of an action's bindings works it. Actions reads the devices it was created over, so it is current once they are polled. It has no
-	`poll` of its own. A binding to a device it wasn't provided, or a name with no bindings, reads as not held, with a value of 0.
+	Any of an action's bindings works it. Actions reads the devices it was created over, so it is current once they are polled. It
+	doesn't have a `poll` of its own. A binding to a device it wasn't provided, or a name without bindings, reads as not down, with a
+	value of 0.
 
 	```haxe
 	var keyboard = new Keyboard(events, keyboardAdapter), gamepads = new Gamepads(events, gamepadsAdapter);
@@ -26,7 +27,7 @@ class Actions {
 	final devices:Array<IActionDevice>;
 	final bindings = new Map<String, Array<Binding>>();
 
-	/** Creates actions with nothing bound, over the devices the game made.
+	/** Creates actions without bindings, over the devices the game created.
 
 		@param devices  The devices its bindings are read from: any of `Keyboard`, `Mouse`, `Gamepads` and `Tilt`. */
 	public function new(devices:Array<IActionDevice>) {
@@ -58,8 +59,8 @@ class Actions {
 		`unbind(name, ...getBindings(name))` removes every binding of one name.
 
 		@param name  The action's name.
-		@param bindings  One or more bindings that no longer work the action.
-		@return  False when the name was bound to none of them. Any it was bound to are removed either way. */
+		@param bindings  One or more bindings that don't work the action any longer.
+		@return  False when the name wasn't bound to any of them. Any it was bound to are removed either way. */
 	public function unbind(name:String, ...bindings:Binding):Bool {
 		var bound = this.bindings.get(name);
 		if (bound == null)
@@ -85,16 +86,16 @@ class Actions {
 	/** Returns a name's bindings.
 
 		@param name  The action's name.
-		@return  A copy of its bindings, in the order they were bound, or an empty array for a name with no bindings. */
+		@return  A copy of its bindings, in the order they were bound, or an empty array for a name without bindings. */
 	public function getBindings(name:String):Array<Binding> {
 		var bound = bindings.get(name);
 		return bound == null ? [] : bound.copy();
 	}
 
-	/** Returns whether an action is held, which is when any of its bindings is held.
+	/** Returns whether an action is down, which is when any of its bindings is down.
 
 		@param name  The action's name.
-		@return  True while any of its bindings is held. */
+		@return  True while any of its bindings is down. */
 	public function isDown(name:String):Bool {
 		var bound = bindings.get(name);
 		if (bound != null)
@@ -104,7 +105,7 @@ class Actions {
 		return false;
 	}
 
-	/** Returns whether an action began this frame, which is when one of its bindings went down while none was held before.
+	/** Returns whether an action began this frame, which is when one of its bindings was pressed while all of them were up before.
 
 		@param name  The action's name.
 		@return  True for that frame alone, once per press. */
@@ -122,7 +123,7 @@ class Actions {
 		return pressed;
 	}
 
-	/** Returns whether an action ended this frame, which is when its last held binding went up.
+	/** Returns whether an action ended this frame, which is when the last of its bindings that was down was released.
 
 		@param name  The action's name.
 		@return  True for that frame alone. */
@@ -142,7 +143,7 @@ class Actions {
 
 	/** Returns how far an action is worked.
 
-		A held key or button is 1. A stick or trigger is its distance past the dead zone.
+		A key or button that is down is 1. A stick or trigger is its distance past the dead zone.
 
 		@param name  The action's name.
 		@return  The largest value among its bindings, 0 to 1. */
@@ -159,9 +160,9 @@ class Actions {
 		return most;
 	}
 
-	/** Returns one axis made of two actions, such as "left" and "right".
+	/** Returns one axis formed from two actions, such as "left" and "right".
 
-		Two axes read this way make a diagonal longer than either axis. For movement in two directions, use `computeVector`.
+		Two axes read this way produce a diagonal longer than either axis. For movement in two directions, use `computeVector`.
 
 		@param negative  The action toward -1.
 		@param positive  The action toward 1.
@@ -170,15 +171,15 @@ class Actions {
 		return getValue(positive) - getValue(negative);
 	}
 
-	/** Returns a direction made of four actions, with its length clamped to at most 1.
+	/** Returns a direction formed from four actions, with its length clamped to at most 1.
 
-		A diagonal is no faster than a straight line, and a stick pushed partway stays partway.
+		A diagonal isn't faster than a straight line, and a stick pushed partway stays partway.
 
 		@param left  The action toward -x.
 		@param right  The action toward +x.
 		@param up  The action toward -y.
 		@param down  The action toward +y.
-		@param out  Optional. The vector to fill. A new vector is created when omitted.
+		@param out  Optional. The vector to populate. A new vector is created when omitted.
 		@return  The direction. Its x is `getAxis(left, right)` and its y is `getAxis(up, down)`, scaled down when longer than 1. */
 	public function computeVector(left:String, right:String, up:String, down:String, ?out:Vector2):Vector2 {
 		var x = getAxis(left, right), y = getAxis(up, down);
@@ -190,7 +191,7 @@ class Actions {
 		return out == null ? new Vector2(x, y) : out.set(x, y);
 	}
 
-	// The device that reads a binding of its kind, or null when the game provided none.
+	// The device that reads a binding of its kind, or null when the game didn't provide one.
 	function deviceOf(binding:Binding):Null<IActionDevice> {
 		for (device in devices)
 			if (device.reads(binding))
@@ -227,7 +228,7 @@ class Actions {
 	}
 
 	// Whether two bindings are the same: the same kind, with the same device, slot, key, button, axis and side. Written out rather than
-	// Type.enumEq, which links the run-time type inspection every application with actions would carry.
+	// Type.enumEq, which links the run-time type inspection every application with actions would include.
 	static function same(a:Binding, b:Binding):Bool {
 		return switch [a, b] {
 			case [Keyboard(key), Keyboard(other)]: key == other;

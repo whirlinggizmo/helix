@@ -93,7 +93,7 @@ class RTextureDraws {
 		}
 	}
 
-	// A triangle of immediate vertices, put counterclockwise on the screen as raylib's triangles go, as a clockwise one is culled.
+	// A triangle of immediate vertices, placed counterclockwise on the screen as raylib's triangles go, as a clockwise one is culled.
 	static function triangle(handle:Int, ax:Float, ay:Float, au:Float, av:Float, bx:Float, by:Float, bu:Float, bv:Float, cx:Float, cy:Float, cu:Float,
 			cv:Float, tint:Color):Void {
 		var frame = Runtime.frame;
@@ -109,7 +109,7 @@ class RTextureDraws {
 	}
 
 	// A patch as DrawTextureNPatchEx draws it, and only its part inside clip when provided (dest's own pixels, from its top-left,
-	// unrotated): GuiSkins' fill shown up to the filled part. Its borders, layout and shrinking are DrawTextureNPatch's.
+	// unrotated): GuiSkins' fill displayed up to the filled part. Its borders, layout and shrinking are DrawTextureNPatch's.
 	static function drawPatch(texture:Texture2D, nPatchInfo:NPatchInfo, dest:Rectangle, origin:Vector2, rotation:Float, horizontalPatchMode:Int,
 			verticalPatchMode:Int, tint:Color, clip:Null<Rectangle>):Void {
 		if (texture.id <= 0 || texture.width == 0 || texture.height == 0)
@@ -173,7 +173,7 @@ class RTextureDraws {
 	}
 
 	// One axis of a patch, into out, as runs of four numbers: where a piece starts and ends in dest, and where on the texture (0 to 1). The borders
-	// shrink to fit a length shorter than both, dropping the middle, as DrawTextureNPatch's do; the middle is stretched, or repeated at
+	// shrink to fit a length shorter than both, omitting the middle, as DrawTextureNPatch's do; the middle is stretched, or repeated at
 	// its own size (cut at the far border) or a whole number of times.
 	static function segments(length:Float, first:Float, last:Float, start:Float, span:Float, texels:Float, mode:Int, out:Array<Float>):Array<Float> {
 		out.resize(0);
@@ -225,7 +225,7 @@ class RTextureDraws {
 	static inline final TEXTURE_PATCH_STRETCH = 0;
 	static inline final TEXTURE_PATCH_TILE_FIT = 2;
 
-	// Where cell puts its quads (place): dest's top-left, turned about an origin, with a texture's handle and flip and the tint.
+	// Where cell places its quads (place): dest's top-left, turned about an origin, with a texture's handle and flip and the tint.
 	static var placeHandle:Int;
 	static var placeX:Float;
 	static var placeY:Float;
@@ -234,11 +234,11 @@ class RTextureDraws {
 	static var placeCos:Float;
 	static var placeSin:Float;
 	static var placeTint:Color;
-	// A patch's columns and rows (segments), kept from draw to draw.
+	// A patch's columns and rows (segments), retained from draw to draw.
 	static var patchColumns:Null<Array<Float>>;
 	static var patchRows:Null<Array<Float>>;
 
-	// Sets where cell puts its quads.
+	// Sets where cell places its quads.
 	static function place(texture:Texture2D, dest:Rectangle, origin:Vector2, rotation:Float, tint:Color):Void {
 		placeHandle = helix.raylib.internal.Textures.handle(texture.id);
 		placeX = dest.x;
@@ -255,7 +255,8 @@ class RTextureDraws {
 		placeTint = tint;
 	}
 
-	// A quad from (x0, y0) to (x1, y1) in dest's pixels, from its top-left, showing the texture from (u0, v0) to (u1, v1), as place set.
+	// A quad from (x0, y0) to (x1, y1) in dest's pixels, from its top-left, displaying the texture from (u0, v0) to (u1, v1), as place
+	// set.
 	static function cell(x0:Float, y0:Float, x1:Float, y1:Float, u0:Float, v0:Float, u1:Float, v1:Float):Void {
 		var c = placeCos, s = placeSin, x = placeX, y = placeY;
 		var ax = x0 - placeOriginX,

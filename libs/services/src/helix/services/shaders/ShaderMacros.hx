@@ -14,13 +14,13 @@ import sys.io.File;
 using StringTools;
 
 /** The shaders' build-time work, which the macros of `Shader`, `ShaderVariants`, `ShaderValueClasses` and `ShaderBlockCompiler` call:
-	reading the options a call passes, folding text, compiling through the platform's compiler, writing a shader's file, and putting one
-	static a compile into the application.
+	reading the options a call passes, folding text, compiling through the platform's compiler, writing a shader's file, and inserting
+	one static a compile into the application.
 
-	It imports nothing a build macro makes, so it types in the macro context. */
+	It doesn't import anything a build macro generates, so it types in the macro context. */
 @:noCompletion
 class ShaderMacros {
-	/** The programs compiled this build, by the class holding them: what `ShaderValueClasses.buildBlock` reads. */
+	/** The programs compiled this build, by the class containing them: what `ShaderValueClasses.buildBlock` reads. */
 	public static final compiled = new Map<String, {
 		kind:String,
 		sources:Array<ShaderSource>,
@@ -40,7 +40,7 @@ class ShaderMacros {
 		var pos = Context.currentPos();
 		var v = foldText(vertex), f = foldText(fragment);
 		if (v == null || f == null)
-			Context.error("shader: compileText accepts both stages' text. A layer supplies a stage left out through makeExpr", pos);
+			Context.error("shader: compileText accepts both stages' text. A layer supplies an omitted stage through makeExpr", pos);
 		return shaderExpr(v, f, buildOptions(options, pos), pos);
 	}
 
@@ -60,7 +60,7 @@ class ShaderMacros {
 		var here = Path.directory(Context.getPosInfos(pos).file);
 		var full = Path.isAbsolute(path) ? path : Path.join([here, path]);
 		if (!FileSystem.exists(full))
-			Context.error('shader: $full not found', pos);
+			Context.error('shader: $full doesn\'t exist', pos);
 		Context.registerModuleDependency(Context.getLocalModule(), full);
 		return {name: full, text: File.getContent(full)};
 	}
@@ -103,7 +103,7 @@ class ShaderMacros {
 		}
 	}
 
-	/** A constant expression's value while the application builds: literals, arrays, objects, and static constants holding them. */
+	/** A constant expression's value while the application builds: literals, arrays, objects, and static constants containing them. */
 	public static function constant(e:Expr, pos:Position):Dynamic {
 		switch e.expr {
 			case EConst(CIdent("null")):
@@ -181,7 +181,7 @@ class ShaderMacros {
 		];
 		for (key in Reflect.fields(value))
 			if (known.indexOf(key) < 0)
-				Context.error('shader: no option $key (${known.join(", ")})', pos);
+				Context.error('shader: $key isn\'t an option (${known.join(", ")})', pos);
 		var here = Path.directory(Context.getPosInfos(pos).file);
 		var directories:Array<String> = value.includeDirectories == null ? [] : value.includeDirectories;
 		var checkName:Null<String> = value.check;
@@ -199,7 +199,7 @@ class ShaderMacros {
 
 	// A class's static String constants, by name: the texts an angle-bracket include includes.
 	static function includeTexts(className:String, pos:Position):Map<String, String> {
-		var type = try Context.getType(className) catch (e:Dynamic) Context.error('shader: no class $className for includes', pos);
+		var type = try Context.getType(className) catch (e:Dynamic) Context.error('shader: the class $className for includes doesn\'t exist', pos);
 		var out = new Map<String, String>();
 		switch type {
 			case TInst(c, _):
@@ -212,7 +212,7 @@ class ShaderMacros {
 						out.set(f.name, text);
 				}
 			case _:
-				Context.error('shader: $className holds no static constants', pos);
+				Context.error('shader: $className doesn\'t contain any static constants', pos);
 		}
 		return out;
 	}
@@ -228,11 +228,11 @@ class ShaderMacros {
 		}
 		var f:Dynamic = c == null ? null : Reflect.field(c, name);
 		if (f == null)
-			Context.error('shader: check $path isn\'t a static function the build can run (its class must be on the class path)', pos);
+			Context.error('shader: check $path isn\'t a static function the build can call (its class must be on the class path)', pos);
 		return shader -> f(shader);
 	}
 
-	/** `Shader.makeExpr`: one static holding the shader for each distinct text and options in the build. */
+	/** `Shader.makeExpr`: one static containing the shader for each distinct text and options in the build. */
 	public static function shaderExpr(vertex:{name:String, text:String}, fragment:{name:String, text:String}, options:ShaderBuildOptions, pos:Position):Expr {
 		var source = compileProgram(vertex, fragment, options, [], pos);
 		var shared = declaredShared(source, options.shared);
@@ -350,7 +350,7 @@ class ShaderMacros {
 	}
 
 	// The options as a key: without the check (a function), and without the include directories, which are paths and reach the key
-	// through what the compile made.
+	// through what the compile produced.
 	static function key(options:ShaderBuildOptions):Dynamic
 		return {
 			defines: options.defines,
@@ -361,12 +361,12 @@ class ShaderMacros {
 			file: options.file
 		};
 
-	// The holder class's name for a compile: its kind and a hash of what the compile made and the options it was made with, never of a
-	// file's path, so a build names its holders alike wherever the checkout is.
+	// The holder class's name for a compile: its kind and a hash of what the compile produced and the options it was compiled with,
+	// never of a file's path, so a build names its holders alike wherever the checkout is.
 	static function holderName(kind:String, parts:Array<String>):String
 		return kind + haxe.crypto.Sha1.encode(parts.join("\u0000")).substr(0, 16);
 
-	// Adds the class holding a compile's one static, unless this build has it already.
+	// Adds the class containing a compile's one static, unless this build has it already.
 	static function define(name:String, init:Expr, type:ComplexType, field:String, pos:Position):Void {
 		var exists = try Context.getType('helix.services.shaders.compiled.$name') != null catch (_:Dynamic) false;
 		if (exists)
@@ -428,7 +428,7 @@ class ShaderMacros {
 				helix.platform.tools.Files.removeDirectory(scratch);
 			var message = error.message;
 			if (message.indexOf("initializer") >= 0)
-				message += "; a uniform's starting value is written on values an application makes, as a base (ShaderValues.base)";
+				message += "; a uniform's starting value is written on values an application creates, as a base (ShaderValues.base)";
 			return Context.error(features.length > 0 ? '$message\n(compiled with ${features.join(", ")})' : message, pos);
 		}
 	}
@@ -443,7 +443,7 @@ class ShaderMacros {
 		return before + '#define $define 1\n#line ${before.split("\n").length}\n' + version.matchedRight();
 	}
 
-	// Refuses a shared block the shader neither declares nor gathers.
+	// Refuses a shared block the shader doesn't declare or gather.
 	// The shared blocks a source uses: those named, less the ones shared only where declared (whereDeclared) that it doesn't declare.
 	static function declaredShared(source:ShaderSource, shared:Null<Array<ShaderSharedBlock>>):Array<ShaderSharedBlock>
 		return shared == null ? [] : [
@@ -457,7 +457,8 @@ class ShaderMacros {
 				Context.error('shader: $name: shared block ${s.name} isn\'t declared; name a block the shader declares, or the loose uniforms to gather (uniforms)',
 					pos);
 
-	// Writes a compiled shader's file under -D helix-asset-directory, with this target's dialects; nothing without the define.
+	// Writes a compiled shader's file under -D helix-asset-directory, with this target's dialects. Doesn't write
+	// anything without the define.
 	static function writeFile(path:String, contents:Dynamic, pos:Position):Void {
 		var directory = Context.definedValue("helix-asset-directory");
 		if (directory == null || directory == "")

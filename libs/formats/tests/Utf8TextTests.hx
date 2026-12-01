@@ -1,9 +1,9 @@
 import haxe.io.Bytes;
 import helix.formats.text.Utf8Text;
 
-/** Checks Utf8Text with the library alone: UTF-8 text told from bytes that aren't (a lead byte past U+10FFFF, a code point past it, a
-	cut sequence, an overlong form, a surrogate, a NUL), decoded or refused with a String alike on every target, decoded with U+FFFD in
-	place of what isn't text, a part of the bytes decoded, and tags matched byte by byte. */
+/** Checks Utf8Text with the library alone: UTF-8 text distinguished from bytes that aren't (a lead byte past U+10FFFF, a code point past
+	it, a cut sequence, an overlong form, a surrogate, a NUL), decoded or refused with a String alike on every target, decoded with
+	U+FFFD in place of what isn't text, a part of the bytes decoded, and tags matched byte by byte. */
 class Utf8TextTests {
 	static var checks = 0;
 
@@ -31,7 +31,7 @@ class Utf8TextTests {
 		check(Utf8Text.decodeReplacing(text) == "café 一 \u{1F600}", "and decodes alike, replacing");
 		check(Utf8Text.decode(text, 0, 3) == "caf" && Utf8Text.decode(text, 6) == "一 \u{1F600}", "a part of the bytes decodes");
 		for (hex in [
-			"fffb9064ffffffff", // an MP3's first bytes: 0xFF is no UTF-8 lead byte
+			"fffb9064ffffffff", // an MP3's first bytes: 0xFF isn't a UTF-8 lead byte
 			"f4908080", // past U+10FFFF
 			"7b22f09f", // a four-byte sequence cut short
 			"c0af", // an overlong "/"

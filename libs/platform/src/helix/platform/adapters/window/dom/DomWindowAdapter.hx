@@ -13,9 +13,9 @@ import js.html.CanvasElement;
 
 	Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and
 	visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until
-	`highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it sees one screen.
-	Those requests fail at the next `DomEventsAdapter` poll, saying so, and what a page can do answers there too; fullscreen and the
-	orientation answer as the browser does. A dropped file is the File the canvas's drop delivered, read later. */
+	`highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it detects one screen.
+	Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the
+	orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later. */
 class DomWindowAdapter implements IWindow {
 	var canvas:CanvasElement;
 	// The page's pagehide listener, added while onClose is set.
@@ -24,11 +24,11 @@ class DomWindowAdapter implements IWindow {
 	/** Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
 
 		@param options  The canvas's id, and whether it draws at the device's pixel ratio.
-		@throws String  No canvas has that id. */
+		@throws String  The page doesn't have a canvas with that id. */
 	public function new(options:DomWindowAdapterOptions) {
 		canvas = DomPage.canvas(options.canvasId);
 		DomPage.fit(canvas, options.highDpi ? Browser.window.devicePixelRatio : 1);
-		// A page kept in the back-forward cache may come back, so only a page going for good calls onClose.
+		// A page retained in the back-forward cache may return, so only a page unloading for good calls onClose.
 		pageHidden = e -> if (!e.persisted && onClose != null) onClose();
 	}
 
@@ -72,7 +72,7 @@ class DomWindowAdapter implements IWindow {
 	function get_height():Int
 		return Math.round(DomPage.logicalHeight(canvas));
 
-	// An element out of sight whose padding is the page's safe-area insets, made at the first read: a script reads env() only through
+	// An element out of sight whose padding is the page's safe-area insets, created at the first read: a script reads env() only through
 	// a style.
 	var insets:Null<js.html.DivElement> = null;
 
@@ -108,7 +108,7 @@ class DomWindowAdapter implements IWindow {
 	function get_safeAreaHeight():Int
 		return Std.int(Math.max(0, height - safeAreaY - inset("bottom")));
 
-	// Answers at the next events' poll: done when reached says the request is done by then, else failed with the reason.
+	// Resolves at the next events' poll: done when reached reports the request is done by then, else failed with the reason.
 	function answer(reached:Void->Bool, reason:String, done:Null<Void->Void>, failed:Null<String->Void>):Bool {
 		PollAnswers.add(() -> {
 			if (reached()) {
@@ -145,7 +145,7 @@ class DomWindowAdapter implements IWindow {
 
 	public var orientation(get, never):Orientation;
 
-	// The lock last granted; a browser releases it as the page leaves fullscreen.
+	// The lock last granted; a browser releases it as the page exits fullscreen.
 	var locked:Orientation = Any;
 
 	function get_orientation():Orientation
@@ -194,7 +194,7 @@ class DomWindowAdapter implements IWindow {
 	public function requestFullscreen(enabled:Bool, ?done:Void->Void, ?failed:String->Void):Bool {
 		if (!canFullscreen())
 			return false;
-		// The browser may refuse (no recent key press or click): the page stays as it was, and failed says why.
+		// The browser may refuse (without a recent key press or click): the page stays as it was, and failed states why.
 		var refused = (error:Dynamic) -> {
 			var reason = error != null && error.message != null ? Std.string(error.message) : Std.string(error);
 			if (failed != null)
@@ -215,7 +215,7 @@ class DomWindowAdapter implements IWindow {
 			else
 				granted(null);
 		};
-		// Going fullscreen wants a fresh press; leaving it doesn't.
+		// Entering fullscreen requires a fresh press; exiting it doesn't.
 		if (enabled)
 			DomActivation.ask(ask);
 		else
@@ -242,7 +242,7 @@ class DomWindowAdapter implements IWindow {
 	public function requestFocus(?done:Void->Void, ?failed:String->Void):Bool {
 		Browser.window.focus();
 		canvas.focus();
-		return answer(() -> Browser.document.hasFocus(), "the browser keeps the keyboard in another window", done, failed);
+		return answer(() -> Browser.document.hasFocus(), "the browser retains the keyboard in another window", done, failed);
 	}
 
 	// The page's icon: a link the adapter adds, its picture drawn on a canvas of the icon's size.
@@ -250,7 +250,7 @@ class DomWindowAdapter implements IWindow {
 
 	public function setIcon(width:Int, height:Int, pixels:Bytes):Void {
 		if (width <= 0 || height <= 0 || pixels.length < width * height * 4)
-			throw "The icon's size isn't positive or its pixels are fewer than it needs";
+			throw "The icon's size isn't positive or its pixels are fewer than it requires";
 		var picture = Browser.document.createCanvasElement();
 		picture.width = width;
 		picture.height = height;
@@ -258,7 +258,7 @@ class DomWindowAdapter implements IWindow {
 		var data = context.createImageData(width, height);
 		data.data.set(new js.lib.Uint8ClampedArray(pixels.getData(), 0, width * height * 4));
 		context.putImageData(data, 0, 0);
-		// The page's own icons yield to it, as the page's newest icon is the one shown.
+		// The page's own icons yield to it, as the page's newest icon is the one displayed.
 		if (iconLink == null) {
 			iconLink = Browser.document.createLinkElement();
 			iconLink.rel = "icon";
@@ -336,7 +336,7 @@ class DomWindowAdapter implements IWindow {
 	public function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:Bytes) -> Void, failed:String->Void):Void {
 		var file = DomPage.dropped[fileIndex];
 		if (fileIndex < 0 || file == null || file.size > maxBytes) {
-			var reason = file == null || fileIndex < 0 ? 'No dropped file $fileIndex' : "File exceeds byte limit";
+			var reason = file == null || fileIndex < 0 ? 'Dropped file $fileIndex doesn\'t exist' : "File exceeds byte limit";
 			PollAnswers.add(() -> {
 				failed(reason);
 				return true;

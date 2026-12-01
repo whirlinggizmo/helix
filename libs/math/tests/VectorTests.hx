@@ -3,13 +3,13 @@ import helix.math.Vector2;
 import helix.math.Vector3;
 import helix.math.Vector4;
 
-/** Checks Vector2, Vector3 and Vector4 with the library alone: made, set and copied, each returning the vector; every operation run three
-	ways (into a new vector, the source untouched; into the source; into the other argument) with the same result; lengths, dot and
-	cross products and distances; equality within a tolerance; 2D angles, turns and vectors from angles through `Trig`; large whole
-	numbers multiplied as floats on the interpreter; a copy, separate or into an out; a vector written in braces; coordinates multiplied,
-	divided, least, greatest and clamped; a length clamped; a point moved toward another; a Hermite curve; a direction reflected and
-	refracted; angles between vectors; a projection and what is left; a perpendicular; a turn around an axis; two vectors made square;
-	a triangle's weights; and a tolerance that grows with the coordinates. */
+/** Checks Vector2, Vector3 and Vector4 with the library alone: created, set and copied, each returning the vector; every operation
+	executed three ways (into a new vector, the source untouched; into the source; into the other argument) with the same result;
+	lengths, dot and cross products and distances; equality within a tolerance; 2D angles, turns and vectors from angles through `Trig`;
+	large whole numbers multiplied as floats on the interpreter; a copy, separate or into an out; a vector written in braces; coordinates
+	multiplied, divided, least, greatest and clamped; a length clamped; a point moved toward another; a Hermite curve; a direction
+	reflected and refracted; angles between vectors; a projection and what remains; a perpendicular; a turn around an axis; two vectors
+	orthonormalized; a triangle's weights; and a tolerance that grows with the coordinates. */
 class VectorTests {
 	static var checks = 0;
 
@@ -56,7 +56,7 @@ class VectorTests {
 	static function main():Void {
 		// 2D.
 		var a = new Vector2();
-		check(a.x == 0 && a.y == 0, "2D made at the origin");
+		check(a.x == 0 && a.y == 0, "2D created at the origin");
 		check(a.set(3, 4) == a && a.x == 3 && a.y == 4, "2D set, returning itself");
 		check(a.length == 5 && a.lengthSquared == 25, "2D length and its square");
 		var b = new Vector2().copyFrom(a);
@@ -119,7 +119,7 @@ class VectorTests {
 
 		// 3D.
 		var e = new Vector3();
-		check(e.x == 0 && e.y == 0 && e.z == 0, "3D made at the origin");
+		check(e.x == 0 && e.y == 0 && e.z == 0, "3D created at the origin");
 		check(e.set(2, 3, 6) == e && e.length == 7 && e.lengthSquared == 49, "3D set, returning itself; its length and square");
 		var f = new Vector3();
 		check(f.copyFrom(e) == f && f != e && f.x == 2 && f.y == 3 && f.z == 6, "3D copied, returning itself");
@@ -160,7 +160,7 @@ class VectorTests {
 				&& !new Vector3(1, 2, 3).equals(new Vector3(1, 2, 3.5)) && new Vector3(1, 2, 3).equals(new Vector3(1, 2, 3.5), .5),
 			"3D equal exactly, or within a tolerance");
 
-		// Whole numbers past 32 bits when multiplied: the interpreter keeps an Int passed for a Float as an Int.
+		// Whole numbers past 32 bits when multiplied: the interpreter retains an Int passed for a Float as an Int.
 		var big = 100000;
 		check(new Vector2(big, big).lengthSquared == 2e10, "2D: large whole numbers squared as floats");
 		check(new Vector2(big, 0).dot(new Vector2(big, 0)) == 1e10 && new Vector2(big, 0).cross(new Vector2(0, big)) == 1e10,
@@ -171,7 +171,7 @@ class VectorTests {
 			"3D: large whole numbers squared as floats");
 		var bigCross = new Vector3(big, 0, 0).cross(new Vector3(0, big, 0));
 		check(bigCross.z == 1e10 && new Vector3(0, big, 0).scale(big).y == 1e10, "3D: large whole numbers' cross product, scaled");
-		// Four numbers: made, set and copied, each operation into a new vector, into the source and into the other argument.
+		// Four numbers: created, set and copied, each operation into a new vector, into the source and into the other argument.
 		var four = new Vector4();
 		check(four.x == 0 && four.y == 0 && four.z == 0 && four.w == 0, "4D: zero by default");
 		check(four.set(1, 2, 3, 4) == four
@@ -197,7 +197,7 @@ class VectorTests {
 			check(o.op(a, b, b) == b && b.equals(want), '4D ${o.name}: into the other argument');
 		}
 		var unit = new Vector4(2, 0, 0, 0).normalize();
-		check(unit.x == 1 && unit.length == 1 && new Vector4().normalize().length == 0, "4D: length 1, and length 0 kept");
+		check(unit.x == 1 && unit.length == 1 && new Vector4().normalize().length == 0, "4D: length 1, and length 0 preserved");
 		check(new Vector4(1, 2, 2, 4).lengthSquared == 25 && new Vector4(1, 2, 2, 4).length == 5, "4D lengths");
 		check(new Vector4(1, 2, 3, 4).dot(new Vector4(5, 6, 7, 8)) == 70, "4D dot product");
 		check(new Vector4().distance(new Vector4(1, 2, 2, 4)) == 5
@@ -237,7 +237,7 @@ class VectorTests {
 			short2 = new Vector2(.3, .4).clampLength(1, 2);
 		check(near(long2.x, 1.2) && near(long2.y, 1.6) && near(short2.x, .6) && near(short2.y, .8), "2D length clamped down and up");
 		check(new Vector2(3, 4).clampLength(1, 10).equals(new Vector2(3, 4)) && new Vector2().clampLength(1, 2).length == 0,
-			"2D: a length within the bounds kept, and length 0 kept");
+			"2D: a length within the bounds preserved, and length 0 preserved");
 		check(near(new Vector3(0, 3, 4).clampLength(0, 1).length, 1) && new Vector3().clampLength(1, 2).length == 0, "3D length clamped");
 		check(near(new Vector4(0, 3, 0, 4).clampLength(10, 20).length, 10)
 			&& new Vector4().clampLength(1, 2).length == 0, "4D length clamped");
@@ -249,12 +249,12 @@ class VectorTests {
 		check(start2.moveToward(target2, 5).equals(target2)
 			&& start2.moveToward(target2, 50).equals(target2), "2D: the target reached exactly");
 		check(start2.moveToward(target2, 0).equals(start2)
-			&& start2.moveToward(target2, -1).equals(start2), "2D: a step of 0 or less moves nothing");
+			&& start2.moveToward(target2, -1).equals(start2), "2D: a step of 0 or less doesn't move the vector");
 		check(start2.moveToward(target2, 1, target2) == target2 && near(target2.x, .6), "2D moved into the target");
 		var moved3 = new Vector3(1, 1, 1).moveToward(new Vector3(1, 1, 5), 3);
 		check(moved3.equals(new Vector3(1, 1, 4))
 			&& new Vector3(1, 1, 1).moveToward(new Vector3(1, 1, 5), 9).z == 5, "3D moved toward a target");
-		check(new Vector3(1, 1, 1).moveToward(new Vector3(1, 1, 5), -2).z == 1, "3D: a step under 0 moves nothing");
+		check(new Vector3(1, 1, 1).moveToward(new Vector3(1, 1, 5), -2).z == 1, "3D: a step under 0 doesn't move the vector");
 		check(new Vector4(0, 0, 0, 1).moveToward(new Vector4(0, 0, 0, 5), 3).w == 4
 			&& new Vector4(0, 0, 0, 1).moveToward(new Vector4(0, 0, 0, 5), 0).w == 1,
 			"4D moved toward a target");
@@ -277,7 +277,7 @@ class VectorTests {
 		check(three2([1, -1], [0, 1], (a, b, out) -> a.reflect(b, out), "2D reflect").equals(new Vector2(1, 1)), "2D reflect");
 		check(three3([1, -1, 2], [0, 1, 0], (a, b, out) -> a.reflect(b, out), "3D reflect").equals(new Vector3(1, 1, 2)), "3D reflect");
 		var straight2 = new Vector2(.6, -.8).refract(new Vector2(0, 1), 1);
-		check(near(straight2.x, .6) && near(straight2.y, -.8), "2D refract: a ratio of 1 bends nothing");
+		check(near(straight2.x, .6) && near(straight2.y, -.8), "2D refract: a ratio of 1 doesn't bend the direction");
 		var bent2 = new Vector2(.6, -.8).refract(new Vector2(0, 1), .5);
 		check(near(bent2.x, .3) && near(bent2.y, -Math.sqrt(.91)) && near(bent2.length, 1), "2D refract: bent toward the normal, of length 1");
 		check(new Vector2(.8, -.6).refract(new Vector2(0, 1), 2).length == 0, "2D refract: all 0 when wholly reflected");
@@ -331,21 +331,21 @@ class VectorTests {
 			&& Math.abs(around.z - byQuaternion.z) < 1e-12
 			&& near(around.length, point.length),
 			"a point turned around an axis, as a quaternion of the axis and angle turns the point");
-		check(point.rotate(new Vector3(), 1).equals(point)
-			&& point.rotate(axis, 0).equals(point, 1e-12), "an axis of length 0, or no angle, turns nothing");
+		check(point.rotate(new Vector3(), 1).equals(point) && point.rotate(axis, 0).equals(point, 1e-12),
+			"an axis of length 0, or an angle of 0, doesn't turn the point");
 		check(point.rotate(axis, 1.25, axis) == axis && axis.equals(around, 1e-12), "a point turned into the axis");
 
-		// Two vectors made of length 1 and square, the first's direction kept.
+		// Two vectors orthonormalized, the first's direction preserved.
 		var first = new Vector3(2, 0, 0), second = new Vector3(3, 4, 0);
 		Vector3.orthoNormalize(first, second);
-		check(first.equals(new Vector3(1, 0, 0)) && second.equals(new Vector3(0, 1, 0), 1e-12), "two vectors made square and of length 1");
+		check(first.equals(new Vector3(1, 0, 0)) && second.equals(new Vector3(0, 1, 0), 1e-12), "two vectors orthonormalized");
 		first.set(1, 2, 3);
 		second.set(-2, 0, 5);
 		Vector3.orthoNormalize(first, second);
 		check(near(first.length, 1) && near(second.length, 1) && near(first.dot(second), 0) && second.dot(new Vector3(-2, 0, 5)) > 0,
 			"square and of length 1, the second on its own side");
 
-		// A triangle's weights for a point: 1 at a corner, a third each at the middle, and the point made again from the weights.
+		// A triangle's weights for a point: 1 at a corner, a third each at the middle, and the point produced again from the weights.
 		var ca = new Vector3(0, 0, 0),
 			cb = new Vector3(4, 0, 0),
 			cc = new Vector3(0, 4, 2);
@@ -374,29 +374,29 @@ class VectorTests {
 			&& !new Vector4(.1, 0, 0, 0).equals(new Vector4(.2, 0, 0, 0), .001),
 			"4D: a tolerance grows with the coordinates over 1");
 
-		// A copy is a separate vector, or the out filled.
+		// A copy is a separate vector, or the out populated.
 		var from2 = new Vector2(1, 2),
 			copy2 = from2.copy(),
 			out2 = new Vector2();
 		copy2.x = 9;
-		check(from2.x == 1 && copy2.y == 2 && from2.copy(out2) == out2 && out2.equals(from2), "2D: a copy is separate, or the out filled");
+		check(from2.x == 1 && copy2.y == 2 && from2.copy(out2) == out2 && out2.equals(from2), "2D: a copy is separate, or the out populated");
 		var from3 = new Vector3(1, 2, 3),
 			copy3 = from3.copy(),
 			out3 = new Vector3();
 		copy3.x = 9;
-		check(from3.x == 1 && copy3.z == 3 && from3.copy(out3) == out3 && out3.equals(from3), "3D: a copy is separate, or the out filled");
+		check(from3.x == 1 && copy3.z == 3 && from3.copy(out3) == out3 && out3.equals(from3), "3D: a copy is separate, or the out populated");
 		var from4 = new Vector4(1, 2, 3, 4),
 			copy4 = from4.copy(),
 			out4 = new Vector4();
 		copy4.x = 9;
-		check(from4.x == 1 && copy4.w == 4 && from4.copy(out4) == out4 && out4.equals(from4), "4D: a copy is separate, or the out filled");
+		check(from4.x == 1 && copy4.w == 4 && from4.copy(out4) == out4 && out4.equals(from4), "4D: a copy is separate, or the out populated");
 
-		// Written in braces, a coordinate left out is 0.
+		// Written in braces, a coordinate omitted is 0.
 		var braced2:Vector2 = {x: 1, y: 2},
 			braced3:Vector3 = {x: 1, z: 3},
 			braced4:Vector4 = {w: 4};
 		check(braced2.equals(new Vector2(1, 2)) && braced3.equals(new Vector3(1, 0, 3)) && braced4.equals(new Vector4(0, 0, 0, 4)),
-			"a vector in braces, a coordinate left out 0");
+			"a vector in braces, a coordinate omitted 0");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

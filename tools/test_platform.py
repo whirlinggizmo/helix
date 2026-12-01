@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Checks helix-platform on the GPU, its audio and its window with the library alone: its examples (libs/platform/examples/<name>), its graphics
 tests (libs/platform/tests/graphics), its audio tests (libs/platform/tests/audio, natively on SDL3's dummy audio driver, which mixes in time, and in a
-page Chromium lets start audio without a gesture, muted), its window tests (libs/platform/tests/window, each request's answer listed: the window's, the mouse's lock, the clipboard's) and its HTTP tests (libs/platform/tests/http, against a server started here that ends bodies early). Each is built from its own hxml files, as a reader builds it, and run natively on a private display (Linux),
+page that Chromium allows to start audio without a gesture, muted), its window tests (libs/platform/tests/window, each request's answer listed: the window's, the mouse's lock, the clipboard's) and its HTTP tests (libs/platform/tests/http, against a server started here that ends bodies early). Each is built from its own hxml files, as a reader builds it, and run natively on a private display (Linux),
 each native build it has (GL, and SDL_GPU where it has build-native-gpu.hxml), and in Chromium, headless by default. An example runs 60 frames and
-the page's screenshot is checked against what it says it draws (its check.json: points and the colors expected there, each within a
-tolerance per channel); the graphics and audio tests check their own results, and say how it went. Exits 1 on any failure.
+the page's screenshot is checked against what it states it draws (its check.json: points and the colors expected there, each within a
+tolerance per channel); the graphics and audio tests check their own results, and report their outcome. Exits 1 on any failure.
 
     python3 tools/test_platform.py --browser BROWSER [--native | --page] [--headless | --headed] [NAME ...]
 
 BROWSER is a Chromium to run (Edge on Windows), or "" for Playwright's own. The names are examples', "graphics", "audio", "window" and "http"; they default
 to all of them. --native or --page runs that kind alone (both by default). --headed runs them on this machine's own display, the native
-applications' windows and the browser's, instead of a private display and headless Chromium, for a machine kept for checks (Windows over
-tools/test_windows.py --headed): never on a display someone is using. --headless, the default, says so."""
+applications' windows and the browser's, instead of a private display and headless Chromium, for a machine reserved for checks (Windows
+over tools/test_windows.py --headed): never on a display someone is using. --headless, the default, states so."""
 import json
 import os
 import struct
@@ -28,8 +28,8 @@ AUDIO = ROOT / 'libs/platform/tests/audio'
 WINDOW = ROOT / 'libs/platform/tests/window'
 HTTP = ROOT / 'libs/platform/tests/http'
 FRAMES = 60
-# Run on this machine's own display rather than a private display and headless Chromium (--headed): for a machine kept for checks, such
-# as Windows over tools/test_windows.py --headed. A real display paces its frames, so a native run lasts at most PACED_FRAMES.
+# Run on this machine's own display rather than a private display and headless Chromium (--headed): for a machine reserved for checks,
+# such as Windows over tools/test_windows.py --headed. A real display paces its frames, so a native run lasts at most PACED_FRAMES.
 HEADED = False
 
 # The kinds of application run (--native, --page): both by default.
@@ -99,7 +99,7 @@ def build(directory, hxml, env):
 def run(name, directory, main, browser, native_run, page_run, native_frames=FRAMES, native_extra=None, query='', expected_errors=(), site=None,
         native_args=None, page_quits=True):
     """Builds and runs one application both ways, in directory with its main class main, the page in browser: native_run(label, completed) and
-    page_run(printed, screenshot) say what's wrong with each run, as a list of problems. native_frames is how many frames a native run
+    page_run(printed, screenshot) report what's wrong with each run, as a list of problems. native_frames is how many frames a native run
     lasts, which a private display doesn't pace; native_extra what a native run's environment adds; native_args(label) the arguments a
     native run adds; query what the page's query adds
     (tools/capture_page.cjs reads safeArea from it); expected_errors the console errors the page is meant to cause (each named by a part of it);
@@ -174,11 +174,12 @@ def example(name, browser):
 
 def tests(name, directory, main, page, browser, adapters=True, native_extra=None, query='', expected_errors=(), site=None):
     """Builds and runs a test application both ways (one that ends with {passed, checks, failures}), the page's run on page, natively on
-    each graphics adapter it builds for (adapters) or none, native_extra, query, expected_errors and site as run's; the problems found."""
+    each graphics adapter it builds for (adapters) or without an adapter, native_extra, query, expected_errors and site as run's; the
+    problems found."""
 
     def outcome(where, result):
         if result is None:
-            return ['no result']
+            return ['didn\'t report a result']
         for answer in result.get('answers', []):
             print(f'{name}: {where}: {answer}', flush=True)
         if not result['passed']:
@@ -189,7 +190,7 @@ def tests(name, directory, main, page, browser, adapters=True, native_extra=None
     def native_run(label, ran):
         lines = [l for l in ran.stdout.splitlines() if l.startswith('{')]
         if not lines:
-            return [f'exited {ran.returncode} with no result\n{ran.stdout}{ran.stderr}']
+            return [f'exited {ran.returncode} without a result\n{ran.stdout}{ran.stderr}']
         found = outcome(f'natively on {label}' if adapters else 'natively', json.loads(lines[-1]))
         return found or ([f'exited {ran.returncode}\n{ran.stderr}'] if ran.returncode else [])
 
@@ -213,15 +214,17 @@ def window(browser):
 
 
 class ShortBodies:
-    """A test server on 127.0.0.1, at ports the OS picks, on threads of its own: /whole and /chunked send a 1000-byte body whole, as its
-    Content-Length says and in chunks, and /trickle in ten parts 0.3 seconds apart; /short closes after 100 bytes of the 1000 its
+    """A test server on 127.0.0.1, at ports the OS selects, on threads of its own: /whole and /chunked send a 1000-byte body whole, as
+    its Content-Length states and in chunks, and /trickle in ten parts 0.3 seconds apart; /short closes after 100 bytes of the 1000 its
     Content-Length promises, /gzip-short halfway through a gzip body its Content-Length gives, and /cut-chunk after 100 bytes of a
-    1000-byte chunk. /closed closes with no bytes, /cut-status partway through the status line, and /cut-head partway through the
-    headers. /stall sends its head and 100 bytes, then nothing; /silent never answers. A path ending -timed adds Timing-Allow-Origin.
+    1000-byte chunk. /closed closes without sending any bytes, /cut-status partway through the status line, and /cut-head partway through
+    the headers. /stall sends its head and 100 bytes, then doesn't send anything; /silent never responds. A path ending -timed adds
+    Timing-Allow-Origin.
 
-    It serves the HTTP tests' page from url (/ and /app.js), and the same answers from a second port, other, another origin to the page.
-    unaccepted is a URL whose connection is never taken: its port listens, its queue filled, and nothing accepts. Any page may read it
-    (Access-Control-Allow-Origin). Stopped by close(), never by a search for it, which also ends each answer still waiting."""
+    It serves the HTTP tests' page from url (/ and /app.js), and the same responses from a second port, other, another origin to the
+    page. unaccepted is a URL whose connection is never taken: its port listens, its queue filled, and the connection isn't accepted. Any
+    page may read it (Access-Control-Allow-Origin). Stopped by close(), never by a search for it, which also ends each response still
+    waiting."""
 
     def __init__(self):
         import gzip
@@ -286,15 +289,15 @@ class ShortBodies:
                 self.wfile.flush()
 
         class Server(http.server.ThreadingHTTPServer):
-            # Python's queue of 5 drops a connection when the tests ask all at once, and its SYN is sent again a second later, as late
-            # as a short idle timeout.
+            # Python's queue of 5 discards a connection when the tests send their requests all at once, and its SYN is sent again a
+            # second later, as late as a short idle timeout.
             request_queue_size = 64
 
         self.servers = [Server(('127.0.0.1', 0), Handler) for _ in range(2)]
         self.url, self.other = (f'http://127.0.0.1:{s.server_address[1]}/' for s in self.servers)
         for server in self.servers:
             threading.Thread(target=server.serve_forever, daemon=True).start()
-        # A listening socket that never accepts: once its queue is full, the system drops each new connection's SYN.
+        # A listening socket that never accepts: once its queue is full, the system discards each new connection's SYN.
         self.listener = socket.socket()
         self.listener.bind(('127.0.0.1', 0))
         self.listener.listen(0)
@@ -325,7 +328,7 @@ def http(browser):
                      query=''.join(f'&{k}=' + urllib.parse.quote(v, safe='') for k, v in
                                    (('server', server.url), ('other', server.other), ('unaccepted', server.unaccepted))),
                      site=server.url,
-                     # The browser reports each body ended early in the console, as it should, and each head: one with no bytes as
+                     # The browser reports each body ended early in the console, as it should, and each head: one without any bytes as
                      # empty, and a cut status line as a response it can't read. On Windows the connection never taken is refused, the
                      # listener's queue full (the console's message doesn't name the URL, so it's expected of the whole check there).
                      expected_errors=('ERR_CONTENT_LENGTH_MISMATCH', 'ERR_INCOMPLETE_CHUNKED_ENCODING', 'ERR_EMPTY_RESPONSE',

@@ -1,6 +1,6 @@
 package helix.raylib;
 
-/** Represents raylib's `Transform`: a translation, a rotation and a scale, as a bone's pose holds them.
+/** Represents raylib's `Transform`: a translation, a rotation and a scale, as a bone's pose stores them.
 
 	_Note that a `Transform` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Transform`._ */
 @:structInit
@@ -27,7 +27,7 @@ class Transform {
 
 	/** Returns a separate copy. Its vectors are copied too.
 
-		@param out  Optional. The Transform to copy into, so nothing is made; a new one when omitted.
+		@param out  Optional. The Transform to copy into instead of creating one; a new one when omitted.
 		@return  The copy: out, when provided. */
 	public function copy(?out:Transform):Transform {
 		if (out == null)

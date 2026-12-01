@@ -4,11 +4,11 @@ import helix.geometry.Ray3D;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 
-/** Checks Camera3D with the library alone: made and copied; its view matrix, projections, a point projected and the ray through a
+/** Checks Camera3D with the library alone: created and copied; its view matrix, projections, a point projected and the ray through a
 	point in the view, perspective and orthographic, pinned to values computed apart from Haxe (the ray from the inverse view-projection,
-	not the way the camera finds it), the view and projections also to raylib 5.5's MatrixLookAt, MatrixPerspective and MatrixOrtho;
+	not the way the camera determines it), the view and projections also to raylib 5.5's MatrixLookAt, MatrixPerspective and MatrixOrtho;
 	its scale and a rotation of another length ignored; each result into a new value or one provided, alike, even when the one
-	provided is its own position; a point on the ray projecting back to where it was picked; and what its frustum holds. */
+	provided is its own position; a point on the ray projecting back to where it was picked; and what its frustum contains. */
 class Camera3DTests {
 	static var checks = 0;
 
@@ -65,8 +65,8 @@ class Camera3DTests {
 			&& camera.orthographicHeight == 10
 			&& camera.near == .1
 			&& camera.far == 1000,
-			"made at the origin, perspective, its defaults");
-		check(matrixIs(camera.computeViewMatrix(), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), "made: looking down -z, the view is the world");
+			"created at the origin, perspective, its defaults");
+		check(matrixIs(camera.computeViewMatrix(), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), "created: looking down -z, the view is the world");
 		var s = sample(true);
 		s.near = 2;
 		s.far = 50;
@@ -236,10 +236,10 @@ class Camera3DTests {
 				check(near(picked.direction.length, 1), "the direction of length 1");
 			}
 
-		// What it sees.
+		// What is in its view.
 		var frustum = sample().computeFrustum(aspect), into = new Frustum();
 		check(frustum.contains(0, 1, 0) && !frustum.contains(4, 5, 16) && !frustum.contains(200, 1, 0),
-			"its frustum holds what it looks at, not what is behind or beside");
+			"its frustum contains what it looks at, not what is behind or beside");
 		var vp = Matrix4.compose(sample().computeViewMatrix(), sample().computeProjectionMatrix(aspect));
 		check(sample().computeFrustum(aspect, into) == into && into.planes.join(",") == Frustum.fromMatrix(vp).planes.join(","),
 			"its frustum, into the one provided: its view-projection's");

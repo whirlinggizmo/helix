@@ -1106,15 +1106,15 @@ class Raygui {
 	public static inline function GuiEnable():Void
 		RGui.GuiEnable();
 
-	/** Disables the controls, so they draw disabled and accept no input. See `GuiLock` for stopping the controls' input while they keep
-		their look.
+	/** Disables the controls, so they draw disabled and don't accept any input. See `GuiLock` for stopping the controls' input while
+		they retain their look.
 
 		A state other than normal, set with `GuiSetState`, is unchanged. */
 	public static inline function GuiDisable():Void
 		RGui.GuiDisable();
 
-	/** Locks the controls until `GuiUnlock`, so they draw as they are and accept no input. See `GuiDisable` for drawing the controls
-		disabled. */
+	/** Locks the controls until `GuiUnlock`, so they draw as they are and don't accept any input. See `GuiDisable` for drawing the
+		controls disabled. */
 	public static inline function GuiLock():Void
 		RGui.GuiLock();
 
@@ -1152,9 +1152,9 @@ class Raygui {
 
 	/** Sets the font the controls draw their text in.
 
-		A font with no texture is ignored.
+		A font without a texture is ignored.
 
-		Loads the default style first when no style is loaded yet, so a control's first use of the style keeps this font.
+		Loads the default style first when a style isn't loaded yet, so a control's first use of the style retains this font.
 
 		@param font  The font. */
 	public static inline function GuiSetFont(font:Font):Void
@@ -1174,7 +1174,7 @@ class Raygui {
 
 		Setting a base property of `DEFAULT` (below 16) sets that property for every control.
 
-		Loads the default style first when no style is loaded yet.
+		Loads the default style first when a style isn't loaded yet.
 
 		@param control  The control (`DEFAULT`, `LABEL`, `BUTTON` and the rest).
 		@param property  The property (`BORDER_COLOR_NORMAL`, `TEXT_SIZE`, `SLIDER_WIDTH` and the rest).
@@ -1184,7 +1184,7 @@ class Raygui {
 
 	/** Returns one property of a control's style.
 
-		Loads the default style first when no style is loaded yet.
+		Loads the default style first when a style isn't loaded yet.
 
 		@param control  The control (`DEFAULT`, `LABEL`, `BUTTON` and the rest).
 		@param property  The property (`BORDER_COLOR_NORMAL`, `TEXT_SIZE`, `SLIDER_WIDTH` and the rest).
@@ -1195,8 +1195,8 @@ class Raygui {
 	/** Loads a style file, as raygui's `GuiLoadStyle` does: a text `.rgs` file's properties and font, or a binary one's.
 
 		Natively the file, and a font it names, are read during the call. In a page, a file ensured (`EnsureAssetAsync`,
-		`helix.raylib.extras.Assets`) is applied at once, a font it names once that font is made, within a frame or two; ensure that font
-		too. A file not ensured logs why and leaves the style as it was. See `GuiLoadStyleAsync` for loading it asynchronously.
+		`helix.raylib.extras.Assets`) is applied at once, a font it names once that font is created, within a frame or two; ensure that
+		font too. A file not ensured logs why, and the style remains unchanged. See `GuiLoadStyleAsync` for loading it asynchronously.
 
 		@param fileName  The style file. */
 	public static inline function GuiLoadStyle(fileName:String):Void
@@ -1218,10 +1218,10 @@ class Raygui {
 	public static inline function GuiDisableTooltip():Void
 		RGui.GuiDisableTooltip();
 
-	/** Sets the tooltip the next controls show while tooltips are on, until the next call. See `GuiEnableTooltip` for turning
-		tooltips on.
+	/** Sets the tooltip the next controls display while tooltips are on, until the next call. See `GuiEnableTooltip` for enabling
+		tooltips.
 
-		@param tooltip  The text, or null for none. */
+		@param tooltip  The text, or null for controls without a tooltip. */
 	public static inline function GuiSetTooltip(tooltip:String):Void
 		RGui.GuiSetTooltip(tooltip);
 
@@ -1276,11 +1276,12 @@ class Raygui {
 		- the `f <size> <charmap> <font>` line, which loads the font at its size with the charmap file's characters. Both files are
 		  beside the style file.
 
-		A font that can't be loaded, or an `f` line naming none, leaves raylib's default font at size 10. A file that can't be read leaves the default style, loaded first.
+		A font that can't be loaded, or an `f` line that doesn't name one, results in raylib's default font at size 10. A file that can't
+		be read results in the default style, loaded first.
 
 		A text file's last line is read only when a line break ends it, as in raygui.
 
-		A binary file sets its properties, and its font when it holds one.
+		A binary file sets its properties, and its font when it contains one.
 
 		@param fileName  The style file.
 		@param done  Optional. Called once the style is loaded, at a later poll.
@@ -1292,7 +1293,7 @@ class Raygui {
 
 		The file's icons replace raygui's from the first, as raygui reads them.
 
-		A file that isn't an icon file changes nothing.
+		A file that isn't an icon file doesn't change anything.
 
 		@param fileName  The icon file.
 		@param loadIconsName  Whether the icons' names are read.
@@ -1304,7 +1305,7 @@ class Raygui {
 	// ---- raygui: its controls (raylib/RGuiControls.hx) ----
 
 	/** Draws a window, a title bar with a close button over a panel, and returns 1 when the close button is clicked. See `GuiPanel`
-		for drawing a panel with no close button.
+		for drawing a panel without a close button.
 
 		@param bounds  The window, its title bar 24 pixels high; it is at least 48.
 		@param title  The title, or null.
@@ -1328,10 +1329,10 @@ class Raygui {
 	public static inline function GuiLine(bounds:Rectangle, text:String):Int
 		return RGuiControls.GuiLine(bounds, text);
 
-	/** Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for showing content larger than the panel.
+	/** Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for displaying content larger than the panel.
 
 		@param bounds  The panel; with a header it is at least 48 pixels high.
-		@param text  The header's text, or null for none.
+		@param text  The header's text, or null for a panel without a header.
 		@return  0. */
 	public static inline function GuiPanel(bounds:Rectangle, text:String):Int
 		return RGuiControls.GuiPanel(bounds, text);
@@ -1340,9 +1341,9 @@ class Raygui {
 
 		Each tab is a toggle 160 pixels wide with a close button.
 
-		A click on a tab makes it the active tab.
+		A click on a tab sets it as the active tab.
 
-		Scrolls the bar so the active tab shows.
+		Scrolls the bar so the active tab is visible.
 
 		@param bounds  The bar; its height is the tabs'.
 		@param text  The tabs' names.
@@ -1353,15 +1354,15 @@ class Raygui {
 		return RGuiControls.GuiTabBar(bounds, text, count, active);
 
 	/** Draws a scroll panel, a view of content larger than the panel, with scroll bars where the content is wider or taller. See
-		`GuiPanel` for drawing a panel with no scrolling.
+		`GuiPanel` for drawing a panel without scrolling.
 
-		The bars and the mouse wheel scroll the content, across while Shift or Control is held.
+		The bars and the mouse wheel scroll the content, across while Shift or Control is down.
 
 		@param bounds  The panel; with a header it is at least 48 pixels high.
-		@param text  The header's text, or null for none.
+		@param text  The header's text, or null for a panel without a header.
 		@param content  The content's size (its x and y aren't read).
 		@param scroll  The content's offset, changed as it scrolls (0 to minus how much is hidden), or null.
-		@param view  Receives the area the content shows in, inside the bars, or null.
+		@param view  Receives the area the content is displayed in, inside the bars, or null.
 		@return  0. */
 	public static inline function GuiScrollPanel(bounds:Rectangle, text:String, content:Rectangle, scroll:Vector2, view:Rectangle):Int
 		return RGuiControls.GuiScrollPanel(bounds, text, content, scroll, view);
@@ -1376,7 +1377,7 @@ class Raygui {
 
 	/** Draws a button and returns 1 when the left button is released over it.
 
-		Drawn focused while the mouse is over the button, and pressed while the left button is held there.
+		Drawn focused while the mouse is over the button, and pressed while the left button is down there.
 
 		@param bounds  The button.
 		@param text  Its text, or null.
@@ -1441,7 +1442,7 @@ class Raygui {
 	public static inline function GuiCheckBox(bounds:Rectangle, text:String, checked:Array<Bool>):Int
 		return RGuiControls.GuiCheckBox(bounds, text, checked);
 
-	/** Draws a combo box, its active item and a button showing which of how many. See `GuiDropdownBox` for listing the items to
+	/** Draws a combo box, its active item and a button displaying which of how many. See `GuiDropdownBox` for listing the items to
 		choose from.
 
 		A press on the item or the button moves to the next item, and from the last back to the first.
@@ -1474,7 +1475,7 @@ class Raygui {
 
 		The application turns edit mode on and off with the result.
 
-		In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while held:
+		In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while down:
 
 		- Home and End
 		- the arrows
@@ -1483,7 +1484,7 @@ class Raygui {
 
 		@param bounds  The box.
 		@param text  The text, in `text[0]`, edited in place.
-		@param textSize  The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer holds them.
+		@param textSize  The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer contains them.
 		@param editMode  Whether it is being edited.
 		@return  1 when its edit mode should flip: while editing, Enter (a single-line box) or a click outside it; otherwise a click on it. Else 0. */
 	public static inline function GuiTextBox(bounds:Rectangle, text:Array<String>, textSize:Int, editMode:Bool):Int
@@ -1524,10 +1525,10 @@ class Raygui {
 	public static inline function GuiValueBox(bounds:Rectangle, text:String, value:Array<Int>, minValue:Int, maxValue:Int, editMode:Bool):Int
 		return RGuiControls.GuiValueBox(bounds, text, value, minValue, maxValue, editMode);
 
-	/** Draws a value box for a number with a fraction, showing and editing the number's text and reading the value from it. See
+	/** Draws a value box for a number with a fraction, displaying and editing the number's text and reading the value from it. See
 		`GuiValueBox` for editing a whole number.
 
-		The application keeps the text.
+		The application stores the text.
 
 		In edit mode, the box accepts digits, '.', and a sign first.
 
@@ -1543,7 +1544,7 @@ class Raygui {
 	/** Draws a slider, a handle along a bar dragged with the left button, and returns 1 when the value changes. See `GuiSliderBar`
 		for drawing a bar filled to the value.
 
-		The drag goes on outside the bar until the left button is released.
+		The drag continues outside the bar until the left button is released.
 
 		@param bounds  The slider.
 		@param textLeft  The text left of it, or null.
@@ -1605,7 +1606,7 @@ class Raygui {
 		@param bounds  The grid.
 		@param text  Not drawn.
 		@param spacing  The space between the strong lines, in pixels.
-		@param subdivs  How many cells between strong lines; 0 draws no lines.
+		@param subdivs  How many cells between strong lines; 0 doesn't draw any lines.
 		@param mouseCell  Receives the cell under the mouse, counted in spacings from the grid's corner, or -1, -1 when it isn't over it;
 			or null.
 		@return  0. */
@@ -1619,8 +1620,8 @@ class Raygui {
 
 		@param bounds  The list.
 		@param text  The items, split at ';'.
-		@param scrollIndex  The first item shown, in `scrollIndex[0]`, or null.
-		@param active  The item chosen, in `active[0]`, -1 for none, or null.
+		@param scrollIndex  The first item displayed, in `scrollIndex[0]`, or null.
+		@param active  The item chosen, in `active[0]`, -1 when there isn't one, or null.
 		@return  0. */
 	public static inline function GuiListView(bounds:Rectangle, text:String, scrollIndex:Array<Int>, active:Array<Int>):Int
 		return RGuiControls.GuiListView(bounds, text, scrollIndex, active);
@@ -1635,9 +1636,9 @@ class Raygui {
 		@param bounds  The list.
 		@param text  The items.
 		@param count  How many items.
-		@param scrollIndex  The first item shown, in `scrollIndex[0]`, or null.
-		@param active  The item chosen, in `active[0]`, -1 for none, or null.
-		@param focus  Receives the item under the mouse, in `focus[0]`, -1 for none, or null.
+		@param scrollIndex  The first item displayed, in `scrollIndex[0]`, or null.
+		@param active  The item chosen, in `active[0]`, -1 when there isn't one, or null.
+		@param focus  Receives the item under the mouse, in `focus[0]`, -1 when there isn't one, or null.
 		@return  0. */
 	public static inline function GuiListViewEx(bounds:Rectangle, text:Array<String>, count:Int, scrollIndex:Array<Int>, active:Array<Int>,
 			focus:Array<Int>):Int
@@ -1659,7 +1660,7 @@ class Raygui {
 
 		A click on the text box starts editing the text.
 
-		With `secretViewActive`, a toggle beside the text box shows the text or hides it behind stars.
+		With `secretViewActive`, a toggle beside the text box displays the text or hides it behind stars.
 
 		One text input box may be open at a time.
 
@@ -1669,20 +1670,20 @@ class Raygui {
 		@param buttons  The buttons' texts, split at ';' ("Ok;Cancel").
 		@param text  The text, in `text[0]`, edited in place.
 		@param textMaxSize  The most bytes the text may use, as `GuiTextBox`'s textSize.
-		@param secretViewActive  Whether the text shows, in `secretViewActive[0]`, or null for a box that always shows it.
+		@param secretViewActive  Whether the text is displayed, in `secretViewActive[0]`, or null for a box that always displays it.
 		@return  The button clicked, from 1, 0 for the close button, else -1. */
 	public static inline function GuiTextInputBox(bounds:Rectangle, title:String, message:String, buttons:String, text:Array<String>, textMaxSize:Int,
 			secretViewActive:Array<Bool>):Int
 		return RGuiControls.GuiTextInputBox(bounds, title, message, buttons, text, textMaxSize, secretViewActive);
 
 	/** Draws a color picker, a saturation and value panel with a hue bar beside it, both dragged with the left button. See
-		`GuiColorPickerHSV` for keeping the hue steady.
+		`GuiColorPickerHSV` for preserving a steady hue.
 
 		Converts the color through HSV each call, so its hue may shift where red, green and blue are close.
 
 		@param bounds  The panel; the hue bar is beside it.
 		@param text  Not drawn.
-		@param color  The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is kept.
+		@param color  The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is preserved.
 		@return  0. */
 	public static inline function GuiColorPicker(bounds:Rectangle, text:String, color:Null<Array<Color>>):Int
 		return RGuiControls.GuiColorPicker(bounds, text, color);
@@ -1692,8 +1693,8 @@ class Raygui {
 
 		@param bounds  The panel.
 		@param text  Not drawn.
-		@param color  The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha is
-			kept.
+		@param color  The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha
+			is preserved.
 		@return  0. */
 	public static inline function GuiColorPanel(bounds:Rectangle, text:String, color:Array<Color>):Int
 		return RGuiControls.GuiColorPanel(bounds, text, color);
@@ -1719,7 +1720,7 @@ class Raygui {
 	/** Draws a color picker for an HSV color, a saturation and value panel with a hue bar beside it. See `GuiColorPicker` for editing
 		a `Color`.
 
-		Keeps the color as HSV, so its hue never shifts.
+		Stores the color as HSV, so its hue never shifts.
 
 		@param bounds  The panel; the hue bar is beside it.
 		@param text  Not drawn.
@@ -1739,7 +1740,7 @@ class Raygui {
 		return RGuiControls.GuiColorPanelHSV(bounds, text, colorHsv);
 	#end
 
-	// ---- raygui.h's functions helix-raylib won't have: each is unsupported, saying what to use ----
+	// ---- raygui.h's functions helix-raylib won't have: each is unsupported, stating what to use ----
 
 	/** Unsupported. See `GuiLoadIconsAsync` for loading an icon file. */
 	public static macro function GuiLoadIcons(args:Array<Expr>):ExprOf<Array<String>>

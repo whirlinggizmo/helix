@@ -6,7 +6,7 @@ import helix.formats.text.Utf8Text;
 /** Provides reading a sound file's length, channels and rate from its first bytes, and for some kinds its last, without decoding it.
 
 	It reads WAV, Ogg (Vorbis, Opus, FLAC and Speex), FLAC and MP3 (MPEG audio layers I to III). With the whole file, it reads the
-	start alone; with part of it, the first 64 KiB is enough for all but an MP3 whose tags are larger, and Ogg's length needs the last
+	start alone; with part of it, the first 64 KiB is enough for all but an MP3 whose tags are larger, and Ogg's length requires the last
 	bytes too, where the last page is.
 
 	```haxe
@@ -25,10 +25,11 @@ class AudioHeader {
 		frame's bitrate, exact for a file of one bitrate and off for one whose bitrate varies.
 
 		@param start  The file's first bytes, as many as there are or as are read; 64 KiB is enough for most files.
-		@param end  Optional. The file's last bytes, up to 64 KiB; Ogg needs them, MP3 reads an ID3v1 tag from them. When omitted and
+		@param end  Optional. The file's last bytes, up to 64 KiB; Ogg requires them, MP3 reads an ID3v1 tag from them. When omitted and
 			`start` is the whole file, `start` is read for both.
 		@param size  The file's size, in bytes.
-		@return  The length, in seconds, or 0 when it can't tell: an unknown kind, too few bytes, or a file that doesn't record it. */
+		@return  The length, in seconds, or 0 when it can't determine it: an unknown kind, too few bytes, or a file that doesn't record
+			it. */
 	public static function readDuration(start:Bytes, ?end:Bytes, size:Int):Float {
 		if (end == null && size <= start.length)
 			end = start;
@@ -49,7 +50,7 @@ class AudioHeader {
 		otherwise.
 
 		@param start  The file's first bytes, as many as there are or as are read; 64 KiB is enough for most files.
-		@return  The channels, or 0 when it can't tell: an unknown kind or too few bytes. */
+		@return  The channels, or 0 when it can't determine it: an unknown kind or too few bytes. */
 	public static function readChannelCount(start:Bytes):Int {
 		if (start.length >= 12 && Utf8Text.matchesAscii(start, 0, "RIFF") && Utf8Text.matchesAscii(start, 8, "WAVE")) {
 			var p = 12;
@@ -90,7 +91,7 @@ class AudioHeader {
 		MP3: the first frame's.
 
 		@param start  The file's first bytes, as many as there are or as are read; 64 KiB is enough for most files.
-		@return  The rate, or 0 when it can't tell: an unknown kind or too few bytes. */
+		@return  The rate, or 0 when it can't determine it: an unknown kind or too few bytes. */
 	public static function readSampleRate(start:Bytes):Int {
 		if (start.length >= 12 && Utf8Text.matchesAscii(start, 0, "RIFF") && Utf8Text.matchesAscii(start, 8, "WAVE")) {
 			var p = 12;
@@ -130,7 +131,7 @@ class AudioHeader {
 		return SAMPLE_RATES[b2 >> 2 & 3] >> (version == 3 ? 0 : version == 2 ? 1 : 2);
 	}
 
-	// Where a file's ID3v2 tags end: 0 when it has none.
+	// Where a file's ID3v2 tags end: 0 when it doesn't have any.
 	static function tagsEnd(start:Bytes):Int {
 		var p = 0;
 		while (p + 10 <= start.length && Utf8Text.matchesAscii(start, p, "ID3")) {
@@ -280,7 +281,8 @@ class AudioHeader {
 		return audio * 8 / (bitrate(b1, b2) * 1000);
 	}
 
-	// The first MPEG audio frame: at p, after the tags, or for a tagged file the first after them that the next follows; -1 when none.
+	// The first MPEG audio frame: at p, after the tags, or for a tagged file the first after them that the next follows; -1 when there
+	// isn't one.
 	static function firstFrame(start:Bytes, p:Int, tagged:Bool):Int {
 		var last = tagged ? start.length - 4 : p;
 		var i = p;
@@ -293,7 +295,7 @@ class AudioHeader {
 		return -1;
 	}
 
-	// The length in bytes of the MPEG audio frame whose header is at p, or 0 when there is no valid header there.
+	// The length in bytes of the MPEG audio frame whose header is at p, or 0 when there isn't a valid header there.
 	static function frameLength(bytes:Bytes, p:Int):Int {
 		if (p + 4 > bytes.length || bytes.get(p) != 0xFF)
 			return 0;

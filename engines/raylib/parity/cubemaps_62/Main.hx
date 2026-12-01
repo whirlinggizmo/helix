@@ -5,7 +5,7 @@ import helix.raylib.Rlgl.*;
 // scene.c's cubemaps, drawn by helix-raylib: the third frame after the skybox's image and the shaders load saved as helix.png. Its files
 // (web/) are raylib's skybox example's image and shaders, and cube.vs and cube.fs, each pair compiled ahead of time.
 class Main {
-	// Face i painted at (x, y): its color, and a white bar along its top from its left, so a face turned or mirrored shows.
+	// Face i painted at (x, y): its color, and a white bar along its top from its left, so a face turned or mirrored is visible.
 	static function paint(image:Image, x:Int, y:Int, size:Int, i:Int):Void {
 		var colors = [RED, LIME, BLUE, GOLD, PURPLE, ORANGE];
 		ImageDrawRectangle(image, x, y, size, size, colors[i]);

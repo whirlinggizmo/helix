@@ -1,6 +1,7 @@
 package helix.tweens;
 
-/** Provides a set of tweens stepped together. A tween leaves the set when it is done, so an application can add one and keep nothing.
+/** Provides a set of tweens stepped together. A tween is removed from the set when it is done, so an application can add one without
+	retaining it.
 
 	```haxe
 	var tweens = new Tweens();
@@ -10,12 +11,12 @@ package helix.tweens;
 	tweens.update(dt);
 	``` */
 class Tweens {
-	/** Gets how many tweens the set holds. */
+	/** Gets how many tweens the set contains. */
 	public var tweenCount(get, never):Int;
 
 	final tweens:Array<Tween> = [];
 
-	// Counts each time the set was stepped or emptied, by which a step under way knows a callback did either.
+	// Counts each time the set was stepped or emptied, by which a step under way detects that a callback performed either.
 	var changes = 0;
 
 	/** Creates an empty set. */
@@ -33,14 +34,14 @@ class Tweens {
 		return tween;
 	}
 
-	/** Steps each tween by some seconds, in the order added, and drops the ones that are done.
+	/** Steps each tween by some seconds, in the order added, and removes the ones that are done.
 
 		@param dt  The seconds to step by. */
 	public function update(dt:Float):Void {
 		var stepped = tweens.length, before = changes;
 		for (index in 0...stepped) {
 			tweens[index].update(dt);
-			// A callback that emptied the set or stepped it leaves this step nothing to go on with.
+			// After a callback that emptied the set or stepped it, this step ends: it doesn't have anything left to continue with.
 			if (changes != before)
 				return;
 		}

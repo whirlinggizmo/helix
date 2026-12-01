@@ -2,16 +2,16 @@ package helix.raylib.internal;
 
 /** Reads the files dropped on the window into memory, for `IsFileDropped` and `LoadDroppedFiles`, which read the paths through it.
 
-	An application naming either links this class, and its start sets `Runtime.dropping`, so every drop from the first frame on is read, as
-	raylib's are; an application naming neither never links the reading, nor the assets and caches the dropped files are kept in, and its
-	drops are ignored. */
+	An application naming either links this class, and its start sets `Runtime.dropping`, so every drop from the first frame on is read,
+	as raylib's are; an application that doesn't name either doesn't link the reading or the assets and caches the dropped files are
+	stored in, and its drops are ignored. */
 @:noCompletion
 class DroppedFiles {
 	static function __init__():Void {
 		Runtime.dropping = drop;
 	}
 
-	/** Returns the paths of the files last dropped, once each was read; empty when none were or after `UnloadDroppedFiles`.
+	/** Returns the paths of the files last dropped, once each was read; empty when there weren't any or after `UnloadDroppedFiles`.
 
 		@return  The paths, `Runtime.dropped` itself. */
 	public static function paths():Array<String> {

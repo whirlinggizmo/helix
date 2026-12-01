@@ -44,7 +44,7 @@ function toFloat32():haxe.io.Bytes
 - `read`: Reads a WAV file.
   - `data`: The file.
   - returns: The sound, its samples as the file stores them.
-  - throws `String`: It isn't a WAV file this reads: it has no RIFF WAVE header (RIFX, RF64, Wave64 and AIFF aren't read), no format or data chunk, a format out of range, or samples stored some other way (ADPCM and compressed encodings aren't read).
+  - throws `String`: It isn't a WAV file this reads: it lacks a RIFF WAVE header (RIFX, RF64, Wave64 and AIFF aren't read) or a format or data chunk, or has a format out of range, or samples stored some other way (ADPCM and compressed encodings aren't read).
 
   The frames are those whole in the data chunk; a data chunk whose size is 0 or 0xFFFFFFFF, as a streamed file leaves it, runs to the file's end, and one larger than the file stops at its end. A `fact` chunk is skipped, as dr_wav skips it for these encodings.
 - `write`: Writes samples as a WAV file, byte for byte as raylib's `ExportWave` writes a `Wave` (dr_wav's writer).
@@ -54,19 +54,19 @@ function toFloat32():haxe.io.Bytes
   - `frameCount`: The frames to write, a sample for each channel.
   - `samples`: The samples, a sample for each channel in turn, `sampleSize / 8` bytes each, little-endian.
   - returns: The WAV file.
-  - throws `String`: The rate is under 1, the channels are outside 1 to 65535, the sample size isn't 8, 16, 24 or 32, the frame count is negative, or there are fewer samples than it needs.
+  - throws `String`: The rate is under 1, the channels are outside 1 to 65535, the sample size isn't 8, 16, 24 or 32, the frame count is negative, or there are fewer samples than it requires.
 
-  8, 16 and 24 bits are integer samples (format 1, 8 bits unsigned), and 32 bits floating point (format 3), as raylib's `Wave` holds them. The file is a 16-byte format chunk and the data chunk, padded to an even size; it has no `fact` chunk. Bytes past the samples are ignored.
+  8, 16 and 24 bits are integer samples (format 1, 8 bits unsigned), and 32 bits floating point (format 3), as raylib's `Wave` stores them. The file is a 16-byte format chunk and the data chunk, padded to an even size; it doesn't have a `fact` chunk. Bytes past the samples are ignored.
 - `sampleRate`: Gets the frames a second, 1 to 384000.
 - `channelCount`: Gets the number of channels a frame has, 1 to 256: 1 is mono, 2 stereo.
-- `sampleSize`: Gets the bits a sample uses in `samples`: 8, 16, 24, 32 or more for `Pcm`, 32 or 64 for `FloatingPoint`, 8 for `ALaw` and `MuLaw`. A file whose samples have bits not a multiple of 8 (12 in 16, say) reports the size they are stored in.
+- `sampleSize`: Gets the bits a sample uses in `samples`: 8, 16, 24, 32 or more for `Pcm`, 32 or 64 for `FloatingPoint`, 8 for `ALaw` and `MuLaw`. A file whose samples have bits not a multiple of 8 (12 in 16, for example) reports the size they are stored in.
 - `encoding`: Gets how the samples are stored.
 - `frameCount`: Gets the frames, a sample for each channel.
 - `samples`: Gets the samples as the file stores them: `frameCount` frames, each a sample for each channel in turn, each `sampleSize / 8` bytes, little-endian.
 - `toInt16`: Returns the samples as 16-bit signed integers, as raylib's `LoadWave` reads a WAV file's (dr_wav's `drwav_read_pcm_frames_s16`).
   - returns: `frameCount` frames, a sample for each channel in turn, 2 bytes each, little-endian.
 
-  8-bit samples are moved to signed and widened; wider integers keep their top 16 bits; floating point is clamped to -1 to 1 and scaled to -32768 to 32767; A-law and mu-law are expanded by G.711's tables.
+  8-bit samples are moved to signed and widened; wider integers retain their top 16 bits; floating point is clamped to -1 to 1 and scaled to -32768 to 32767; A-law and mu-law are expanded by G.711's tables.
 - `toFloat32`: Returns the samples as 32-bit floating point, -1 to 1, as raylib's music streams read a 32-bit WAV file (dr_wav's `drwav_read_pcm_frames_f32`).
   - returns: `frameCount` frames, a sample for each channel in turn, 4 bytes each, little-endian.
 

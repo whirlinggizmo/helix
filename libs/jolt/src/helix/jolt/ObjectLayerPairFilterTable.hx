@@ -8,7 +8,7 @@ package helix.jolt;
 	objectFilter.EnableCollision(LAYER_MOVING, LAYER_MOVING);
 	``` */
 class ObjectLayerPairFilterTable extends ObjectLayerPairFilter {
-	/** Creates a table where no layers collide.
+	/** Creates a table where layers don't collide.
 
 		@param inNumObjectLayers  The number of object layers. */
 	public function new(inNumObjectLayers:Int) {
@@ -24,7 +24,7 @@ class ObjectLayerPairFilterTable extends ObjectLayerPairFilter {
 		return numObjectLayers;
 	}
 
-	/** Makes two object layers collide, each with the other.
+	/** Sets two object layers to collide, each with the other.
 
 		@param inLayer1  One layer.
 		@param inLayer2  The other layer, or the same one. */
@@ -32,7 +32,7 @@ class ObjectLayerPairFilterTable extends ObjectLayerPairFilter {
 		set(inLayer1, inLayer2, true);
 	}
 
-	/** Makes two object layers pass through each other.
+	/** Sets two object layers to pass through each other.
 
 		@param inLayer1  One layer.
 		@param inLayer2  The other layer, or the same one. */

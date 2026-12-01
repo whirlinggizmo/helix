@@ -7,10 +7,10 @@ import helix.services.input.VirtualGamepad;
 
 /** Checks VirtualGamepad over fake events, devices and window (800 by 600): unplugged with the hint until the first touch; a floating
 	stick on each half read through Gamepads; the dead zone; a finger landing on a held stick claiming it; a blocked bound; a lift
-	handing the stick to a finger still down; a fixed stick pushed from its base; a following base; a resize letting go; a physical
-	gamepad replacing the virtual one until the next touch after it leaves; and buttons: shown from the start, pressed by the first touch,
-	slid off and onto, a button turned off, kept from the sticks, and released by a physical gamepad; the diamond; and a tilt
-	stick. */
+	passing the stick to a finger still down; a fixed stick pushed from its base; a following base; a resize releasing the stick; a
+	physical gamepad replacing the virtual one until the next touch after it disconnects; and buttons: displayed from the start, pressed
+	by the first touch, slid off and onto, a disabled button, excluded from the sticks, and released by a physical gamepad; the diamond;
+	and a tilt stick. */
 class VirtualGamepadTests {
 	static var checks = 0;
 
@@ -46,12 +46,12 @@ class VirtualGamepadTests {
 		}
 
 		frame();
-		check(!virtualGamepad.pluggedIn && virtualGamepad.hintVisible && !gamepads.isConnected(0), "before a touch: unplugged, the hint shown");
+		check(!virtualGamepad.pluggedIn && virtualGamepad.hintVisible && !gamepads.isConnected(0), "before a touch: unplugged, the hint displayed");
 		check(near(virtualGamepad.left.baseX, 90) && near(virtualGamepad.left.baseY, 510) && near(virtualGamepad.right.baseX, 710),
 			"each stick's home: one and a half radii in from its half's bottom outer corner");
 
 		devices.touchAvailable = false;
-		check(!virtualGamepad.hintVisible && !touch.available, "no touch: no hint");
+		check(!virtualGamepad.hintVisible && !touch.available, "touch unavailable: the hint isn't displayed");
 		devices.touchAvailable = true;
 
 		frame([TouchDown(1, 200, 300)]);
@@ -61,7 +61,7 @@ class VirtualGamepadTests {
 			&& gamepads.getName(0) == "Virtual gamepad",
 			"the first touch plugs it in");
 		check(virtualGamepad.left.held && virtualGamepad.left.finger == 1 && near(virtualGamepad.left.baseX, 200),
-			"the left half's finger holds the left stick");
+			"the left half's finger claims the left stick");
 		frame([TouchMove(1, 230, 300)]);
 		check(near(gamepads.getAxis(0, LeftX), (30 / 60 - .12) / .88)
 			&& gamepads.getAxis(0, LeftY) == 0, "half a radius right reads past the dead zone");
@@ -69,10 +69,10 @@ class VirtualGamepadTests {
 		check(gamepads.getAxis(0, LeftX) == 0, "a resting thumb stays in the dead zone");
 		frame([TouchMove(1, 390, 300)]);
 		check(near(virtualGamepad.left.knobX, 260)
-			&& near(gamepads.getAxis(0, LeftX), 1), "a push past the radius holds the knob at it, reading 1");
+			&& near(gamepads.getAxis(0, LeftX), 1), "a push past the radius clamps the knob to the radius, reading 1");
 
 		frame([TouchDown(2, 600, 400)]);
-		check(virtualGamepad.right.held && virtualGamepad.right.finger == 2, "the right half's finger holds the right stick");
+		check(virtualGamepad.right.held && virtualGamepad.right.finger == 2, "the right half's finger claims the right stick");
 		frame([TouchMove(2, 600, 340)]);
 		check(near(gamepads.getAxis(0, RightY), -1) && near(gamepads.getAxis(0, LeftX), 1), "both sticks read at once");
 
@@ -81,12 +81,12 @@ class VirtualGamepadTests {
 		frame([TouchUp(3, 750, 50)]);
 
 		frame([TouchDown(4, 100, 100)]);
-		check(virtualGamepad.left.finger == 4 && near(virtualGamepad.left.baseX, 100), "a finger landing in the zone holds the stick instead");
+		check(virtualGamepad.left.finger == 4 && near(virtualGamepad.left.baseX, 100), "a finger landing in the zone claims the stick instead");
 		frame([TouchUp(4, 100, 100)]);
-		check(virtualGamepad.left.finger == 1, "its lift hands the stick to the finger still down in the zone");
+		check(virtualGamepad.left.finger == 1, "its lift passes the stick to the finger still down in the zone");
 
 		frame([TouchUp(1, 390, 300), TouchUp(2, 600, 340)]);
-		check(!virtualGamepad.left.held && gamepads.getAxis(0, LeftX) == 0 && near(virtualGamepad.left.baseX, 90), "let go: 0, back home");
+		check(!virtualGamepad.left.held && gamepads.getAxis(0, LeftX) == 0 && near(virtualGamepad.left.baseX, 90), "released: 0, returned home");
 
 		virtualGamepad.right.basePlacement = Fixed;
 		virtualGamepad.right.fixedBasePosition = new Vector2(700, 500);
@@ -101,7 +101,7 @@ class VirtualGamepadTests {
 		check(near(virtualGamepad.left.baseX, 300), "a following base is pulled along past the radius");
 		window.logicalWidth = 600;
 		frame([TouchMove(6, 360, 300)]);
-		check(!virtualGamepad.left.held, "a resize lets go");
+		check(!virtualGamepad.left.held, "a resize releases the stick");
 		frame([TouchUp(6, 360, 300)]);
 		window.logicalWidth = 800;
 		frame();
@@ -116,7 +116,7 @@ class VirtualGamepadTests {
 		frame([TouchUp(7, 200, 300)]);
 		devices.gamepadConnected = false;
 		frame();
-		check(!virtualGamepad.pluggedIn && virtualGamepad.hintVisible, "the physical gamepad gone: unplugged until a touch");
+		check(!virtualGamepad.pluggedIn && virtualGamepad.hintVisible, "the physical gamepad disconnected: unplugged until a touch");
 		frame([TouchDown(8, 200, 300)]);
 		check(virtualGamepad.pluggedIn, "the next touch plugs it in again");
 
@@ -124,7 +124,7 @@ class VirtualGamepadTests {
 		frame();
 		check(!virtualGamepad.pluggedIn && !gamepads.isConnected(0) && !virtualGamepad.left.held, "disabled: unplugged");
 
-		// Buttons: A (South) at (700, 500), radius 40; B (West) at (600, 500), radius 30; X (North) off.
+		// Buttons: A (South) at (700, 500), radius 40; B (West) at (600, 500), radius 30; X (North) disabled.
 		virtualGamepad.enabled = true;
 		frame([TouchUp(8, 200, 300)]);
 		virtualGamepad.configure({
@@ -135,16 +135,16 @@ class VirtualGamepadTests {
 			]
 		});
 		frame();
-		check(virtualGamepad.visible && !virtualGamepad.pluggedIn && !gamepads.isButtonDown(0, South), "buttons: shown before a touch, and up");
+		check(virtualGamepad.visible && !virtualGamepad.pluggedIn && !gamepads.isButtonDown(0, South), "buttons: displayed before a touch, and up");
 		devices.touchAvailable = false;
-		check(!virtualGamepad.visible, "no touch: no buttons shown");
+		check(!virtualGamepad.visible, "touch unavailable: the buttons aren't displayed");
 		devices.touchAvailable = true;
 		frame([TouchDown(9, 705, 505)]);
 		check(virtualGamepad.pluggedIn && gamepads.isButtonPressed(0, South) && gamepads.isButtonDown(0, South) && !virtualGamepad.right.held
 			&& virtualGamepad.capturesFinger(9),
-			"the first touch on a button plugs the virtual gamepad in and presses the button, and the stick doesn't hold the finger");
+			"the first touch on a button plugs the virtual gamepad in and presses the button, and the stick doesn't claim the finger");
 		frame();
-		check(gamepads.isButtonDown(0, South) && !gamepads.isButtonPressed(0, South), "held: down, pressed once");
+		check(gamepads.isButtonDown(0, South) && !gamepads.isButtonPressed(0, South), "the next frame: down, pressed once");
 		frame([TouchMove(9, 760, 505)]);
 		check(!gamepads.isButtonDown(0, South) && gamepads.isButtonReleased(0, South) && !virtualGamepad.right.held,
 			"sliding off releases the button, and the finger stays a button finger");
@@ -153,15 +153,15 @@ class VirtualGamepadTests {
 		frame([TouchMove(9, 700, 500)]);
 		check(gamepads.isButtonReleased(0, West) && gamepads.isButtonPressed(0, South), "B slid onto A: B released, A pressed");
 		frame([TouchUp(9, 700, 500)]);
-		check(gamepads.isButtonReleased(0, South) && virtualGamepad.capturesFinger(9), "lifting lets go, and the finger is held this frame");
+		check(gamepads.isButtonReleased(0, South) && virtualGamepad.capturesFinger(9), "lifting releases the button, and the finger stays captured this frame");
 		frame();
 		check(!virtualGamepad.capturesFinger(9), "the lifted finger is free the frame after");
 		frame([TouchDown(10, 100, 100)]);
-		check(virtualGamepad.left.held && !gamepads.isButtonDown(0, North), "a finger on a button turned off holds the stick");
+		check(virtualGamepad.left.held && !gamepads.isButtonDown(0, North), "a finger on a disabled button claims the stick");
 		frame([TouchUp(10, 100, 100)]);
 		frame([TouchDown(11, 650, 300), TouchDown(12, 700, 500)]);
 		frame([TouchUp(11, 650, 300)]);
-		check(!virtualGamepad.right.held && gamepads.isButtonDown(0, South), "a stick's finger lifting doesn't hand the stick to a button finger");
+		check(!virtualGamepad.right.held && gamepads.isButtonDown(0, South), "a stick's finger lifting doesn't pass the stick to a button finger");
 		devices.gamepadConnected = true;
 		frame();
 		check(gamepads.isButtonReleased(0, South) && !virtualGamepad.visible, "a physical gamepad releases the virtual buttons and hides them");
@@ -178,7 +178,7 @@ class VirtualGamepadTests {
 		virtualGamepad.configure({left: {tilt: true}});
 		frame([TouchDown(14, 100, 300)]);
 		check(virtualGamepad.right.held && !virtualGamepad.left.held && gamepads.getAxis(0, LeftX) == 0,
-			"a finger on the left half goes to the right stick; the tilt stick reads 0 before the tilt is on");
+			"a finger on the left half is assigned to the right stick; the tilt stick reads 0 before the tilt is enabled");
 		frame([TouchUp(14, 100, 300)]);
 		tilt.requestAccess();
 		frame([TiltState(On), Tilt(10, 5, 0)]);
@@ -195,7 +195,7 @@ class VirtualGamepadTests {
 		devices.gamepadConnected = false;
 		frame([Tilt(10, 20, 0)]);
 		check(virtualGamepad.pluggedIn && gamepads.getAxis(0, LeftX) > 0 && virtualGamepad.hintVisible,
-			"the physical gamepad gone: the tilt plugs the virtual gamepad in without a touch, the finger stick's hint still shown");
+			"physical gamepad unplugged: the tilt plugs the virtual gamepad in without a touch, the finger stick's hint still visible");
 		var stick = virtualGamepad.left;
 		check(near(stick.baseX, 90)
 			&& near(stick.baseY, 510)
@@ -204,15 +204,15 @@ class VirtualGamepadTests {
 			"the tilt stick's base at its home, its knob pushed from the base by the tilt");
 		frame([Tilt(40, 40, 0)]);
 		check(near(gamepads.getAxis(0, LeftX), Math.sqrt(.5)) && near(gamepads.getAxis(0, LeftY), Math.sqrt(.5)),
-			"a full tilt both ways: held to a circle of radius 1");
+			"a full tilt both ways: clamped to a circle of radius 1");
 		virtualGamepad.configure({right: {tilt: true}});
 		frame([Tilt(10, 20, 0), TouchDown(15, 700, 300)]);
 		check(near(gamepads.getAxis(0, RightX), (.5 - .12) / (1 - .12)) && gamepads.getAxis(0, LeftX) == 0 && virtualGamepad.left.held,
-			"the right stick as the tilt stick: RightX reads the tilt, a finger on the right half goes to the left stick");
+			"the right stick as the tilt stick: RightX reads the tilt, a finger on the right half is assigned to the left stick");
 		frame([TouchUp(15, 700, 300)]);
 		virtualGamepad.configure({});
 		frame([TouchDown(16, 100, 300), TouchDown(17, 700, 300)]);
-		check(virtualGamepad.left.finger == 16 && virtualGamepad.right.finger == 17, "tilt turned off: the sticks' zones are the halves again");
+		check(virtualGamepad.left.finger == 16 && virtualGamepad.right.finger == 17, "tilt disabled: the sticks' zones are the halves again");
 		frame([TouchUp(16, 100, 300), TouchUp(17, 700, 300)]);
 		tilt.calibrate();
 		check(tilt.calibrating, "reading level again");
@@ -223,9 +223,9 @@ class VirtualGamepadTests {
 		virtualGamepad.enabled = false;
 		devices.touchAvailable = false;
 		frame([MouseDown(Left, 200, 300), MouseUp(Left, 200, 300)]);
-		check(touch.pressed.length == 0 && !touch.emulated, "without emulation, the left mouse button lands no finger");
+		check(touch.pressed.length == 0 && !touch.emulated, "without emulation, the left mouse button doesn't land a finger");
 		var second = new VirtualGamepad(touch, window, devices, 1);
-		check(!second.visible, "no touch, no emulation: the buttons aren't drawn");
+		check(!second.visible, "without touch or emulation: the buttons aren't drawn");
 		touch.emulated = true;
 		check(second.visible && second.hintVisible && !touch.available, "with emulation: drawn, and touch still unavailable");
 		frame([MouseDown(Left, 200, 300)]);
@@ -233,7 +233,7 @@ class VirtualGamepadTests {
 		check(touch.isFingerPressed(Touch.EMULATED_FINGER)
 			&& near(touch.getX(Touch.EMULATED_FINGER), 200), "a left press lands the finger at the pointer");
 		check(second.pluggedIn && second.left.held && second.left.finger == Touch.EMULATED_FINGER,
-			"the press plugs it in, and the left stick holds the finger");
+			"the press plugs it in, and the left stick claims the finger");
 		frame([MouseMove(260, 300)]);
 		second.poll();
 		check(near(touch.getX(Touch.EMULATED_FINGER), 260)
@@ -244,12 +244,12 @@ class VirtualGamepadTests {
 			&& touch.fingers.length == 0
 			&& !second.left.held, "releasing the left button lifts the finger");
 		frame([MouseDown(Right, 200, 300), MouseUp(Right, 200, 300)]);
-		check(touch.pressed.length == 0, "the right button lands no finger");
+		check(touch.pressed.length == 0, "the right button doesn't land a finger");
 		frame([MouseDown(Left, 200, 300)]);
 		touch.emulated = false;
 		frame();
 		check(touch.isFingerReleased(Touch.EMULATED_FINGER)
-			&& touch.fingers.length == 0, "turned off while down: the finger lifts at the next poll");
+			&& touch.fingers.length == 0, "disabled while down: the finger lifts at the next poll");
 		devices.touchAvailable = true;
 		touch.emulated = true;
 		frame([TouchDown(20, 100, 100), MouseDown(Left, 500, 300)]);

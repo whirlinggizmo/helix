@@ -7,13 +7,13 @@ import haxe.macro.Type;
 import haxe.macro.TypedExprTools;
 #end
 
-/** Warns, as the application builds, where the application's own code reaches the page for something `Raylib` answers
+/** Warns, as the application builds, where the application's own code reaches the page for something `Raylib` provides
 	on every target: the page's storage (`SaveFileTextAsync`, `LoadSavedFileTextAsync`) and its fullscreen (`IsWindowFullscreen`,
 	`ToggleFullscreen`), when the application is built with
 	`-D helix-raylib-host-warnings`: off by default, as a person reads the README and may reach the host on purpose, and on for an agent
 	writing raylib from memory (a trial). Each warning reads as a refusal does ("js.html.Element.requestFullscreen: Works only in a
 	browser. See ToggleFullscreen()."). Each site warns once for each call, and libraries' code isn't looked at. Read from the
-	compiler's typed code, after typing: the fields reached, and the text of a `js.Syntax.code` call. Run by the library's
+	compiler's typed code, after typing: the fields reached, and the text of a `js.Syntax.code` call. Executed by the library's
 	`extraParams.hxml`. */
 @:noCompletion
 class HostReach {
@@ -27,7 +27,7 @@ class HostReach {
 		SAVE => "The save file persists between runs, including both native and web builds."
 	];
 
-	/** The fields that reach the host, by their owner's path and their name, and what answers each. */
+	/** The fields that reach the host, by their owner's path and their name, and what provides each. */
 	static final FIELDS:Map<String, String> = [
 		"js.Browser.getLocalStorage" => SAVE,
 		"js.Browser.getSessionStorage" => SAVE,
@@ -39,7 +39,7 @@ class HostReach {
 		"js.html.Document.exitFullscreen" => FULLSCREEN
 	];
 
-	/** Text that reaches the host in a `js.Syntax.code` string, and what answers each. */
+	/** Text that reaches the host in a `js.Syntax.code` string, and what provides each. */
 	static final SCRIPT:Array<{pattern:EReg, call:String}> = [
 		{pattern: ~/\b(localStorage|sessionStorage|indexedDB)\b/, call: SAVE},
 		{pattern: ~/\bfullscreenElement\b/, call: IS_FULLSCREEN},

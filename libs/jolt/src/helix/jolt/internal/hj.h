@@ -2,8 +2,8 @@
 
    A call's vectors and records cross through two shared areas instead of pointers: hj_io_f's 64 floats and hj_io_i's 64 ints for a
    call's small values (a body's settings in, a transform out), and hj_bulk's buffer for arrays (a mesh's vertices, the poses of many
-   bodies), which grows to what a call asks. Shapes and constraints are handles (indices into tables here), worlds too, and bodies their
-   Jolt ids, so Haxe holds plain integers on both targets. A handle of -1 is none. */
+   bodies), which grows to what a call requests. Shapes and constraints are handles (indices into tables here), worlds too, and bodies
+   their Jolt ids, so Haxe stores plain integers on both targets. A handle of -1 is a null handle. */
 #ifndef HJ_H
 #define HJ_H
 
@@ -45,7 +45,7 @@ HJ_API void hj_world_get_bounds(int32_t world);
 HJ_API void hj_world_optimize_broad_phase(int32_t world);
 HJ_API int32_t hj_world_were_in_contact(int32_t world, int32_t body1, int32_t body2);
 
-/* Shapes made directly. */
+/* Shapes created directly. */
 HJ_API int32_t hj_shape_box(float half_x, float half_y, float half_z, float convex_radius);
 HJ_API int32_t hj_shape_sphere(float radius);
 HJ_API int32_t hj_shape_capsule(float half_height, float radius);
@@ -55,7 +55,7 @@ HJ_API int32_t hj_shape_offset_center_of_mass(int32_t shape, float x, float y, f
 HJ_API int32_t hj_shape_plane(float normal_x, float normal_y, float normal_z, float constant, float half_extent);
 HJ_API int32_t hj_shape_empty(float x, float y, float z);
 
-/* Shapes made from settings: each returns the shape, or -1 with the reason in hj_shape_error's bulk bytes. */
+/* Shapes created from settings: each returns the shape, or -1 with the reason in hj_shape_error's bulk bytes. */
 HJ_API int32_t hj_shape_tapered_capsule(float half_height, float top_radius, float bottom_radius, float density, int32_t user_data);
 /* Reads num_points times x, y, z floats from the bulk buffer. */
 HJ_API int32_t hj_shape_convex_hull(int32_t num_points, float max_convex_radius, float hull_tolerance, float density, int32_t user_data);
@@ -154,7 +154,7 @@ HJ_API int32_t hj_world_get_dropped_contacts(int32_t world);
 HJ_API int32_t hj_bodies_get_positions_and_rotations(int32_t world, int32_t count);
 HJ_API int32_t hj_bodies_get_world_transforms(int32_t world, int32_t count);
 
-/* Queries: each reads its filters from hj_io_i (Filters in hj_queries.cpp), runs into the collector `collector` names (0 all, 1
+/* Queries: each reads its filters from hj_io_i (Filters in hj_queries.cpp), collects into the collector `collector` names (0 all, 1
    closest, 2 any), writes its hits into the bulk buffer and returns how many. A ray's hit is 12 bytes (body, sub shape, fraction), a
    point's 8 (body, sub shape), a shape's 52 (contact points, penetration axis, depth, sub shapes, body), a cast shape's 60 (a shape's
    then fraction, back face). */

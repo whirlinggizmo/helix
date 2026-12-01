@@ -8,10 +8,10 @@ import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 
 /** Checks the draws `UpdateModelAnimation` poses (docs/DECISIONS.md 44, 45), on graphics that count what is live: a mesh drawn through
-	an application's own shader including `<helix/raylib/shaders/skinning.glsl>` before any pose reads no bones (its `boneOffset` 0, the
-	bind pose), posed reads its first bone plus one, and a draw after the posed one reads no bones again; and a texture or a texture unit
-	set on the default shader (`SetShaderValueTexture`, `SetShaderValue` on a sampler), before its skinned twin is made and after, is set
-	on the twin too. Each model is a model of a mesh whose bones the application set, posed as a loaded model is. */
+	an application's own shader including `<helix/raylib/shaders/skinning.glsl>` before any pose doesn't read bones (its `boneOffset` 0,
+	the bind pose), posed reads its first bone plus one, and a draw after the posed one doesn't read bones again; and a texture or a
+	texture unit set on the default shader (`SetShaderValueTexture`, `SetShaderValue` on a sampler), before its skinned twin is created
+	and after, is set on the twin too. Each model is a model of a mesh whose bones the application set, posed as a loaded model is. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Models)
@@ -77,14 +77,14 @@ class SkinningTests {
 		var own = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_skinning.shader"));
 		var still = skinned(own), moving = skinned(own);
 		DrawModel(still, new Vector3(0, 0, 0), 1, WHITE);
-		check(lastOffset(own.program) == 0, "a draw before any pose reads no bones");
+		check(lastOffset(own.program) == 0, "a draw before any pose doesn't read bones");
 		UpdateModelAnimation(moving, anim, 0);
 		DrawModel(moving, new Vector3(0, 0, 0), 1, WHITE);
 		check(lastOffset(own.program) == 1, 'a posed draw reads its first bone plus one, not ${lastOffset(own.program)}');
 		DrawModel(still, new Vector3(0, 0, 0), 1, WHITE);
-		check(lastOffset(own.program) == 0, "a draw after a posed one reads no bones");
-		// UpdateModelAnimationBones, raylib 6.2's bones-only call: a shader reading the bones itself draws the pose, the default shader
-		// leaves the mesh as it was.
+		check(lastOffset(own.program) == 0, "a draw after a posed one doesn't read bones");
+		// UpdateModelAnimationBones, raylib 6.2's bones-only call: a shader reading the bones itself draws the pose, under the default
+		// shader the mesh remains unchanged.
 		var bonesOnly = skinned(own);
 		UpdateModelAnimationBones(bonesOnly, anim, 0);
 		DrawModel(bonesOnly, new Vector3(0, 0, 0), 1, WHITE);
@@ -93,10 +93,10 @@ class SkinningTests {
 		UpdateModelAnimationBones(plain, anim, 0);
 		DrawModel(plain, new Vector3(0, 0, 0), 1, WHITE);
 		check(plain.meshes[0].pose == null && Runtime.frame.defaultProgram.twin == null,
-			"UpdateModelAnimationBones under the default shader leaves the mesh as it was, as raylib's");
+			"UpdateModelAnimationBones under the default shader: the mesh remains unchanged, as raylib's");
 		check(moving.meshes[0].animVertices == null, "a shader reading the bone ids leaves animVertices, as raylib's CPU skinning does");
 
-		// The default shader: a texture and a unit set before its skinned twin is made, and after, reach the twin.
+		// The default shader: a texture and a unit set before its skinned twin is created, and after, reach the twin.
 		var shader = LoadMaterialDefault().shader;
 		var red = LoadTextureFromImage(GenImageColor(2, 2, RED)),
 			blue = LoadTextureFromImage(GenImageColor(2, 2, BLUE));
@@ -107,7 +107,7 @@ class SkinningTests {
 		UpdateModelAnimation(dancer, anim, 0);
 		DrawModel(dancer, new Vector3(0, 0, 0), 1, WHITE);
 		var twin = shader.program.twin;
-		check(twin != null, "a posed draw through the default shader makes its skinned twin");
+		check(twin != null, "a posed draw through the default shader creates its skinned twin");
 		var slot = twin.slotOf("texture0");
 		check(twin.textures[slot] == red.id, "a texture set before the twin is set on it");
 		check(twin.units[slot] == MATERIAL_MAP_EMISSION, "a unit set before the twin is set on it");

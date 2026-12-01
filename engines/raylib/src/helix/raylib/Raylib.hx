@@ -1104,13 +1104,14 @@ class Raylib {
 	public static inline function InitWindow(width:Int, height:Int, title:String):Void
 		RCore.InitWindow(width, height, title);
 
-	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The application goes on after it: the code after the call runs.
+	/** Closes the window, after preserving what `SaveFileTextAsync` wrote. The application proceeds after it: the code after the call
+		executes.
 
-		The window shows nothing after it, and its keys, mouse, touch and gamepads are no longer read. */
+		The window doesn't display anything after it, and its keys, mouse, touch and gamepads aren't read any longer. */
 	public static inline function CloseWindow():Void
 		RCore.CloseWindow();
 
-	/** Returns whether the window should close, after the exit key is pressed or the window is asked to close.
+	/** Returns whether the window should close, after the exit key is pressed or the window is requested to close.
 
 		The exit key is Escape unless `SetExitKey` changed it.
 
@@ -1136,7 +1137,7 @@ class Raylib {
 	public static inline function SetWindowTitle(title:String):Void
 		RCore.SetWindowTitle(title);
 
-	/** Asks for the window's size, and returns at once. See `SetWindowMinSize` and `SetWindowMaxSize` for limiting how small or large it
+	/** Requests the window's size, and returns at once. See `SetWindowMinSize` and `SetWindowMaxSize` for limiting how small or large it
 		can be.
 
 		The window manager may set another size. `GetScreenWidth` and `GetScreenHeight` report it once it has.
@@ -1172,26 +1173,26 @@ class Raylib {
 	public static inline function IsWindowMaximized():Bool
 		return RCore.IsWindowMaximized();
 
-	/** Asks for the window maximized, and returns at once. See `RestoreWindow` for bringing it back.
+	/** Requests that the window be maximized, and returns at once. See `RestoreWindow` for restoring it.
 
 		`IsWindowMaximized` reports it once the window is. Refused where the system can't maximize the window. A refusal is logged. */
 	public static inline function MaximizeWindow():Void
 		RCore.MaximizeWindow();
 
-	/** Asks for the window minimized, and returns at once. See `RestoreWindow` for bringing it back.
+	/** Requests that the window be minimized, and returns at once. See `RestoreWindow` for restoring it.
 
 		`IsWindowMinimized` reports it once the window is. Refused where the system can't minimize the window. A refusal is logged. */
 	public static inline function MinimizeWindow():Void
 		RCore.MinimizeWindow();
 
-	/** Asks for the window back to its size from minimized or maximized, and returns at once. See `MaximizeWindow` and `MinimizeWindow` for
-		changing it.
+	/** Requests that the window be restored to its size from minimized or maximized, and returns at once. See `MaximizeWindow` and
+		`MinimizeWindow` for changing it.
 
 		A minimized window is restored from minimized, any other from maximized. A refusal is logged. */
 	public static inline function RestoreWindow():Void
 		RCore.RestoreWindow();
 
-	/** Asks for the window brought to the front with the keyboard, and returns at once.
+	/** Requests that the window be raised to the front with the keyboard, and returns at once.
 
 		`IsWindowFocused` reports it once the window has the keyboard. A window manager may only flash it. A refusal is logged. */
 	public static inline function SetWindowFocused():Void
@@ -1199,9 +1200,9 @@ class Raylib {
 
 	/** Sets the window's icon. See `SetWindowIcons` for setting several sizes.
 
-		The image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. Another format logs a warning and changes nothing.
+		The image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. Another format logs a warning and doesn't change the icon.
 
-		An image with no data is ignored.
+		An image without data is ignored.
 
 		@param image  The icon. */
 	public static inline function SetWindowIcon(image:Image):Void
@@ -1209,14 +1210,14 @@ class Raylib {
 
 	/** Sets the window's icon from several sizes, using the largest.
 
-		Each image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. One in another format logs a warning and changes nothing.
+		Each image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. One in another format logs a warning and doesn't change the icon.
 
 		@param images  The icons.
 		@param count  How many of them. */
 	public static inline function SetWindowIcons(images:Array<Image>, count:Int):Void
 		RCore.SetWindowIcons(images, count);
 
-	/** Asks for the window's opacity, and returns at once.
+	/** Requests the window's opacity, and returns at once.
 
 		A desktop without a compositor refuses it. A refusal is logged.
 
@@ -1224,7 +1225,7 @@ class Raylib {
 	public static inline function SetWindowOpacity(opacity:Float):Void
 		RCore.SetWindowOpacity(opacity);
 
-	/** Asks for the smallest size the window may have, and returns at once. See `SetWindowMaxSize` for setting the largest.
+	/** Requests the smallest size the window may have, and returns at once. See `SetWindowMaxSize` for setting the largest.
 
 		Refused where the system doesn't allow it, and under 0 pixels. A refusal is logged.
 
@@ -1233,7 +1234,7 @@ class Raylib {
 	public static inline function SetWindowMinSize(width:Int, height:Int):Void
 		RCore.SetWindowMinSize(width, height);
 
-	/** Asks for the largest size the window may have, and returns at once. See `SetWindowMinSize` for setting the smallest.
+	/** Requests the largest size the window may have, and returns at once. See `SetWindowMinSize` for setting the smallest.
 
 		Refused where the system doesn't allow it, and under 0 pixels. A refusal is logged.
 
@@ -1242,7 +1243,7 @@ class Raylib {
 	public static inline function SetWindowMaxSize(width:Int, height:Int):Void
 		RCore.SetWindowMaxSize(width, height);
 
-	/** Returns how many times a second a monitor shows a new picture.
+	/** Returns how many times a second a monitor displays a new picture.
 
 		@param monitor  The monitor.
 		@return  The refresh rate in hertz, or 0 when it isn't known. */
@@ -1267,26 +1268,26 @@ class Raylib {
 	public static inline function IsWindowFocused():Bool
 		return RCore.IsWindowFocused();
 
-	/** Asks for fullscreen, or for the window back at the size and place it had, and returns at once.
+	/** Requests fullscreen, or the window restored to the size and place it had, and returns at once.
 
-		In a page, the browser grants fullscreen only after a key press, click or tap: asked for outside one, it waits for the next. A
+		In a page, the browser grants fullscreen only after a key press, click or tap: requested outside one, it waits for the next. A
 		refusal is logged.
 
 		`IsWindowFullscreen` reports the new state once the window has changed, not when the call returns. */
 	public static inline function ToggleFullscreen():Void
 		RCore.ToggleFullscreen();
 
-	/** Asks for the window to fill the screen without borders, or back to the window, and returns at once. See `ToggleFullscreen` for
+	/** Requests that the window fill the screen without borders, or revert to a window, and returns at once. See `ToggleFullscreen` for
 		fullscreen.
 
 		Called while fullscreen, it only switches to borderless. In a page, the browser grants it only after a key press, click or tap:
-		asked for outside one, it waits for the next. A refusal is logged.
+		requested outside one, it waits for the next. A refusal is logged.
 
 		As in raylib, `IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)` is true while it is, and `IsWindowFullscreen` false. */
 	public static inline function ToggleBorderlessWindowed():Void
 		RCore.ToggleBorderlessWindowed();
 
-	/** Asks for the window's place on the desktop, and returns at once. See `SetWindowMonitor` for moving it to another monitor.
+	/** Requests the window's place on the desktop, and returns at once. See `SetWindowMonitor` for moving it to another monitor.
 
 		`GetWindowPosition` reports it once the window has moved. Refused while the window is fullscreen or maximized, and where the system
 		doesn't allow it, as Wayland doesn't. A refusal is logged.
@@ -1296,7 +1297,7 @@ class Raylib {
 	public static inline function SetWindowPosition(x:Int, y:Int):Void
 		RCore.SetWindowPosition(x, y);
 
-	/** Asks for the window on another monitor, and returns at once. See `SetWindowPosition` for placing it on the desktop.
+	/** Requests that the window be moved to another monitor, and returns at once. See `SetWindowPosition` for placing it on the desktop.
 
 		`GetCurrentMonitor` reports it once the window is there. Where the window can't be moved, a monitor other than its own is refused.
 		A refusal is logged.
@@ -1325,7 +1326,7 @@ class Raylib {
 	public static inline function GetMonitorCount():Int
 		return RCore.GetMonitorCount();
 
-	/** Returns the monitor holding the window.
+	/** Returns the monitor containing the window.
 
 		@return  Its index. */
 	public static inline function GetCurrentMonitor():Int
@@ -1388,13 +1389,13 @@ class Raylib {
 
 	/** Sets flags for the window before `InitWindow` (`FLAG_*`).
 
-		`FLAG_MSAA_4X_HINT` asks for 4 samples a pixel.
+		`FLAG_MSAA_4X_HINT` requests 4 samples a pixel.
 
-		`FLAG_VSYNC_HINT` shows frames at the display's refresh. Without it, frames show as soon as they are drawn.
+		`FLAG_VSYNC_HINT` presents frames at the display's refresh. Without it, frames are presented as soon as they are drawn.
 
-		`FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the
-		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application clears and
-		draws opaquely where it wants no see-through.
+		`FLAG_WINDOW_TRANSPARENT` causes the window to be see-through where drawing results in alpha below 1: the page under the canvas, or
+		the desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application
+		clears and draws opaquely where it doesn't require the window to be see-through.
 
 		The window is resizable whatever the flags.
 
@@ -1404,7 +1405,7 @@ class Raylib {
 
 	/** Sets flags on the open window (`FLAG_*`).
 
-		Changes nothing on the window itself, which stays resizable. `IsWindowState` reads the flags back.
+		Doesn't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
 
 		@param flags  The flags, or'd together. */
 	public static inline function SetWindowState(flags:Int):Void
@@ -1427,7 +1428,7 @@ class Raylib {
 
 	/** Sets the most frames a second, for `EndDrawing` to wait out the rest of each frame.
 
-		@param fps  The frames a second, or 0 for no limit. */
+		@param fps  The frames a second, or 0 for unlimited. */
 	public static inline function SetTargetFPS(fps:Int):Void
 		RCore.SetTargetFPS(fps);
 
@@ -1449,7 +1450,7 @@ class Raylib {
 	public static inline function GetTime():Float
 		return RCore.GetTime();
 
-	/** Sets the key that closes the window, or `KEY_NULL` for none.
+	/** Sets the key that closes the window, or `KEY_NULL` to disable closing by key.
 
 		Escape until set.
 
@@ -1461,47 +1462,48 @@ class Raylib {
 	public static inline function BeginDrawing():Void
 		RCore.BeginDrawing();
 
-	/** Shows the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
+	/** Presents the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
 
-		Does nothing without the define, as `EndDrawing` has shown the frame already.
+		Doesn't do anything without the define, as `EndDrawing` has presented the frame already.
 
-		A frame not shown by the next `EndDrawing` is shown then. */
+		A frame not presented by the next `EndDrawing` is presented then. */
 	public static inline function SwapScreenBuffer():Void
 		RCore.SwapScreenBuffer();
 
-	/** Reads the input that came since the last read: each key's, button's and finger's state, and the window's events.
+	/** Reads the input that arrived since the last read: each key's, button's and finger's state, and the window's events.
 
 		`EndDrawing` reads the input already, unless the application is built with `-D helix-raylib-custom-frame-control`.
 
-		A second read starts a new frame of input, so a key pressed before it reads as held.
+		A second read starts a new frame of input, so a key pressed before it reads as down.
 
 		With `EnableEventWaiting`, waits for an event first. */
 	public static inline function PollInputEvents():Void
 		RCore.PollInputEvents();
 
-	/** Makes each frame wait for an event before the next is read. See `DisableEventWaiting` for going back to reading the events
+	/** Causes each frame to wait for an event before the next is read. See `DisableEventWaiting` for reverting to reading the events
 		there are.
 
 		An event is a key, a mouse button, the mouse moving or the window changing, from a device the application reads.
 
-		The application draws nothing while waiting, and uses little time.
+		The application doesn't draw anything while waiting, and uses little time.
 
-		The platform and helix-raylib's async loads are still served, so a load answers while waiting and is drawn after the next event. */
+		The platform and helix-raylib's async loads are still served, so a load completes while waiting and is drawn after the next
+		event. */
 	public static inline function EnableEventWaiting():Void
 		RCore.EnableEventWaiting();
 
-	/** Makes each frame read the events there are and go on, the default until `EnableEventWaiting`. */
+	/** Causes each frame to read the events there are and proceed, the default until `EnableEventWaiting`. */
 	public static inline function DisableEventWaiting():Void
 		RCore.DisableEventWaiting();
 
-	/** Clears the frame to a color, dropping what was drawn before it.
+	/** Clears the frame to a color, discarding what was drawn before it.
 
 		@param color  The color. */
 	public static inline function ClearBackground(color:Color):Void
 		RCore.ClearBackground(color);
 
 	/** Returns a random whole number from min to max, both included, from raylib's generator. See `LoadRandomSequence` for drawing several
-		numbers with none twice.
+		numbers without repeating one.
 
 		The generator is xoshiro128** (helix-math's `Random`), so a seed produces the numbers raylib's produces.
 
@@ -1523,7 +1525,7 @@ class Raylib {
 	public static inline function SetRandomSeed(seed:Int):Void
 		RCore.SetRandomSeed(seed);
 
-	/** Returns numbers from min to max, both included, none twice, from `GetRandomValue`'s generator.
+	/** Returns numbers from min to max, both included, each at most once, from `GetRandomValue`'s generator.
 
 		A seed produces the numbers raylib's produces.
 
@@ -1538,34 +1540,34 @@ class Raylib {
 
 	/** Frees numbers `LoadRandomSequence` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param sequence  The numbers. */
 	public static inline function UnloadRandomSequence(sequence:Null<Array<Int>>):Void
 		RCore.UnloadRandomSequence(sequence);
 
-	/** Returns whether a key went down this frame.
+	/** Returns whether a key was pressed this frame.
 
 		@param key  The key (`KEY_*`).
 		@return  True for that frame alone. */
 	public static inline function IsKeyPressed(key:Int):Bool
 		return RCore.IsKeyPressed(key);
 
-	/** Returns whether a key is held.
+	/** Returns whether a key is down.
 
 		@param key  The key (`KEY_*`).
 		@return  True while it is down. */
 	public static inline function IsKeyDown(key:Int):Bool
 		return RCore.IsKeyDown(key);
 
-	/** Returns whether a key went up this frame.
+	/** Returns whether a key was released this frame.
 
 		@param key  The key (`KEY_*`).
 		@return  True for that frame alone. */
 	public static inline function IsKeyReleased(key:Int):Bool
 		return RCore.IsKeyReleased(key);
 
-	/** Returns whether a key isn't held.
+	/** Returns whether a key isn't down.
 
 		@param key  The key (`KEY_*`).
 		@return  True while it is up. */
@@ -1576,11 +1578,11 @@ class Raylib {
 
 		A loop calling it until it returns `KEY_NULL` reads every key pressed.
 
-		@return  The key (`KEY_*`), or `KEY_NULL` when no more were pressed. */
+		@return  The key (`KEY_*`), or `KEY_NULL` when there aren't any more. */
 	public static inline function GetKeyPressed():Int
 		return RCore.GetKeyPressed();
 
-	/** Returns whether the system repeated a held key this frame.
+	/** Returns whether the system repeated a key that is down this frame.
 
 		The system starts repeating a key after a moment, at its own rate.
 
@@ -1593,13 +1595,13 @@ class Raylib {
 
 		A loop calling it until it returns 0 reads every character typed.
 
-		Typed text is read from the first call on, so a phone's keyboard shows from then.
+		Typed text is read from the first call on, so a phone's keyboard is displayed from then.
 
-		@return  The character's codepoint, or 0 when no more were typed. */
+		@return  The character's codepoint, or 0 when there aren't any more. */
 	public static inline function GetCharPressed():Int
 		return RCore.GetCharPressed();
 
-	/** Returns whether a mouse button went down this frame.
+	/** Returns whether a mouse button was pressed this frame.
 
 		A free finger (`EnableVirtualGamepad`) touching counts as the left button.
 
@@ -1608,7 +1610,7 @@ class Raylib {
 	public static inline function IsMouseButtonPressed(button:Int):Bool
 		return RCore.IsMouseButtonPressed(button);
 
-	/** Returns whether a mouse button is held.
+	/** Returns whether a mouse button is down.
 
 		A finger down counts as the left button.
 
@@ -1617,7 +1619,7 @@ class Raylib {
 	public static inline function IsMouseButtonDown(button:Int):Bool
 		return RCore.IsMouseButtonDown(button);
 
-	/** Returns whether a mouse button went up this frame.
+	/** Returns whether a mouse button was released this frame.
 
 		The last finger lifting counts as the left button.
 
@@ -1626,7 +1628,7 @@ class Raylib {
 	public static inline function IsMouseButtonReleased(button:Int):Bool
 		return RCore.IsMouseButtonReleased(button);
 
-	/** Returns whether a mouse button isn't held.
+	/** Returns whether a mouse button isn't down.
 
 		@param button  The button (`MOUSE_BUTTON_*`).
 		@return  True while it is up. */
@@ -1659,7 +1661,7 @@ class Raylib {
 		`GetMouseDelta` this frame includes the move.
 
 		Where the system refuses, as Wayland does, the cursor stays. The position reads the place provided until the
-		mouse moves, and a warning says why, once a run for each reason.
+		mouse moves, and a warning states why, once a run for each reason.
 
 		@param x  The place across, in the screen's pixels.
 		@param y  The place down. */
@@ -1688,7 +1690,7 @@ class Raylib {
 	public static inline function GetMouseWheelMoveV(?out:Vector2):Vector2
 		return RCore.GetMouseWheelMoveV(out);
 
-	/** Shows the cursor. */
+	/** Displays the cursor. */
 	public static inline function ShowCursor():Void
 		RCore.ShowCursor();
 
@@ -1702,24 +1704,24 @@ class Raylib {
 	public static inline function IsCursorHidden():Bool
 		return RCore.IsCursorHidden();
 
-	/** Lets go of the mouse that `DisableCursor` locked and shows the cursor, and returns at once.
+	/** Releases the mouse that `DisableCursor` locked and displays the cursor, and returns at once.
 
 		`IsCursorHidden` is false from the call. */
 	public static inline function EnableCursor():Void
 		RCore.EnableCursor();
 
-	/** Locks the mouse to the window and hides the cursor, for looking around, and returns at once. See `EnableCursor` for letting it go.
+	/** Locks the mouse to the window and hides the cursor, for looking around, and returns at once. See `EnableCursor` for releasing it.
 
-		`GetMouseDelta` keeps coming while the position goes on past the window's edges. `IsCursorHidden` is true from the call.
+		`GetMouseDelta` continues while the position moves on past the window's edges. `IsCursorHidden` is true from the call.
 
-		In a page, the browser grants the lock only after a click or key press: asked for outside one, it waits for the next. A refusal
+		In a page, the browser grants the lock only after a click or key press: requested outside one, it waits for the next. A refusal
 		is logged. */
 	public static inline function DisableCursor():Void
 		RCore.DisableCursor();
 
 	/** Returns whether the mouse is over the window.
 
-		@return  True from its first move over the window until it leaves. */
+		@return  True from its first move over the window until it exits. */
 	public static inline function IsCursorOnScreen():Bool
 		return RCore.IsCursorOnScreen();
 
@@ -1744,7 +1746,7 @@ class Raylib {
 
 	/** Returns a finger's position, in the screen's pixels.
 
-		While no finger is down, the first is where the mouse is. See `EnableVirtualGamepad`
+		While there isn't a finger down, the first is where the mouse is. See `EnableVirtualGamepad`
 		(`import helix.raylib.extras.VirtualGamepad.*;`) for on-screen sticks read as a gamepad's.
 
 		@param index  Which finger, 0 for the first down.
@@ -1760,13 +1762,13 @@ class Raylib {
 	public static inline function GetTouchPointId(index:Int):Int
 		return RCore.GetTouchPointId(index);
 
-	/** Returns the first finger's x, in the screen's pixels, the mouse's while no finger is down.
+	/** Returns the first finger's x, in the screen's pixels, the mouse's while there isn't a finger down.
 
 		@return  The x. */
 	public static inline function GetTouchX():Int
 		return RCore.GetTouchX();
 
-	/** Returns the first finger's y, in the screen's pixels, the mouse's while no finger is down.
+	/** Returns the first finger's y, in the screen's pixels, the mouse's while there isn't a finger down.
 
 		@return  The y. */
 	public static inline function GetTouchY():Int
@@ -1853,7 +1855,7 @@ class Raylib {
 
 	/** Returns whether a gamepad is connected.
 
-		A virtual gamepad (`EnableVirtualGamepad`) counts. `IsGamepadVirtual` tells it from a physical one.
+		A virtual gamepad (`EnableVirtualGamepad`) counts. `IsGamepadVirtual` distinguishes it from a physical one.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@return  True while one is connected there. */
@@ -1863,11 +1865,11 @@ class Raylib {
 	/** Returns a gamepad's name.
 
 		@param gamepad  The gamepad, 0 to 3.
-		@return  Its name, or "" when none is connected. */
+		@return  Its name, or "" when a gamepad isn't connected. */
 	public static inline function GetGamepadName(gamepad:Int):String
 		return RCore.GetGamepadName(gamepad);
 
-	/** Returns whether a gamepad's button went down this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button was pressed this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1875,7 +1877,7 @@ class Raylib {
 	public static inline function IsGamepadButtonPressed(gamepad:Int, button:Int):Bool
 		return RCore.IsGamepadButtonPressed(gamepad, button);
 
-	/** Returns whether a gamepad's button is held. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button is down. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1883,7 +1885,7 @@ class Raylib {
 	public static inline function IsGamepadButtonDown(gamepad:Int, button:Int):Bool
 		return RCore.IsGamepadButtonDown(gamepad, button);
 
-	/** Returns whether a gamepad's button went up this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button was released this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1891,7 +1893,7 @@ class Raylib {
 	public static inline function IsGamepadButtonReleased(gamepad:Int, button:Int):Bool
 		return RCore.IsGamepadButtonReleased(gamepad, button);
 
-	/** Returns whether a gamepad's button isn't held.
+	/** Returns whether a gamepad's button isn't down.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1899,11 +1901,11 @@ class Raylib {
 	public static inline function IsGamepadButtonUp(gamepad:Int, button:Int):Bool
 		return RCore.IsGamepadButtonUp(gamepad, button);
 
-	/** Returns the last button held, polling the buttons as raylib does.
+	/** Returns the last button down, polling the buttons as raylib does.
 
-		The poll runs over gamepads 0 to 3, each's buttons in the platform's order.
+		The poll covers gamepads 0 to 3, each's buttons in the platform's order.
 
-		@return  The button (`GAMEPAD_BUTTON_*`), or `GAMEPAD_BUTTON_UNKNOWN` when none is held. */
+		@return  The button (`GAMEPAD_BUTTON_*`), or `GAMEPAD_BUTTON_UNKNOWN` when there isn't a button down. */
 	public static inline function GetGamepadButtonPressed():Int
 		return RCore.GetGamepadButtonPressed();
 
@@ -1930,7 +1932,7 @@ class Raylib {
 
 	/** Frees text `LoadFileText` or `LoadFileTextAsync` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param text  The text. */
 	public static inline function UnloadFileText(text:Null<String>):Void
@@ -1938,13 +1940,13 @@ class Raylib {
 
 	/** Frees bytes `LoadFileData` or `LoadFileDataAsync` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param data  The bytes. */
 	public static inline function UnloadFileData(data:Null<haxe.io.Bytes>):Void
 		RCore.UnloadFileData(data);
 
-	/** Returns the working directory. See `GetApplicationDirectory` for finding
+	/** Returns the working directory. See `GetApplicationDirectory` for locating
 		the application's files.
 
 		helix-raylib doesn't read or write files in it. A load reads the application's files, and a save, an export or a screenshot is
@@ -1965,7 +1967,7 @@ class Raylib {
 
 	/** Changes the working directory.
 
-		helix-raylib's loads, saves, exports and screenshots are unchanged, as none of them uses the working directory.
+		helix-raylib's loads, saves, exports and screenshots are unchanged, as they don't use the working directory.
 
 		A failure logs a warning.
 
@@ -1989,14 +1991,14 @@ class Raylib {
 	/** Returns a file name's extension, from its last dot: ".gz" for "file.tar.gz".
 
 		@param fileName  The file name, or a path.
-		@return  The extension with its dot, or null when there is no dot or the name starts with its only one. */
+		@return  The extension with its dot, or null when there isn't a dot or the name starts with its only one. */
 	public static inline function GetFileExtension(fileName:String):String
 		return RCore.GetFileExtension(fileName);
 
 	/** Returns a path's file name, what follows its last `/` or `\`.
 
 		@param filePath  The path.
-		@return  The file name with its extension, or the path itself when it has no slash. */
+		@return  The file name with its extension, or the path itself when it doesn't have a slash. */
 	public static inline function GetFileName(filePath:String):String
 		return RCore.GetFileName(filePath);
 
@@ -2016,18 +2018,18 @@ class Raylib {
 	public static inline function GetDirectoryPath(filePath:String):String
 		return RCore.GetDirectoryPath(filePath);
 
-	/** Returns the directory a path is in, up to its last `/` or `\` but one at its end, keeping a root's ("/", "C:\").
+	/** Returns the directory a path is in, up to its last `/` or `\` but one at its end, retaining a root's ("/", "C:\").
 
 		"/a" for "/a/b/", "/" for "/a" and "" for "abc".
 
 		Every path is read as a directory's, so a path naming a file returns the file's directory.
 
 		@param dirPath  The path.
-		@return  The directory above it, or "" when there is none. */
+		@return  The directory above it, or "" when there isn't one. */
 	public static inline function GetPrevDirectoryPath(dirPath:String):String
 		return RCore.GetPrevDirectoryPath(dirPath);
 
-	/** Returns whether a file name could name a file on any system: none of `< > : " / \ | ? *` or a control character, and not
+	/** Returns whether a file name could name a file on any system: without any of `< > : " / \ | ? *` or a control character, and not
 		only dots.
 
 		@param fileName  The file name, without a directory.
@@ -2035,9 +2037,9 @@ class Raylib {
 	public static inline function IsFileNameValid(fileName:String):Bool
 		return RCore.IsFileNameValid(fileName);
 
-	/** Makes a directory, succeeding for any path that could name one.
+	/** Creates a directory, succeeding for any path that could name one.
 
-		Nothing is made, as a directory is there once a file is written under it.
+		A directory isn't created, as one exists once a file is written under it.
 
 		@param dirPath  The directory.
 		@return  0 for success, 1 for null or "", and -1 for a path that can't name a directory. */
@@ -2046,7 +2048,7 @@ class Raylib {
 
 	/** Frees a listing `LoadDirectoryFilesAsync` or `LoadDirectoryFilesExAsync` returned.
 
-		Has nothing to free, and the list is unchanged.
+		Doesn't have anything to free, and the list is unchanged.
 
 		@param files  The listing. */
 	public static inline function UnloadDirectoryFiles(files:FilePathList):Void
@@ -2061,7 +2063,7 @@ class Raylib {
 
 		A dropped file counts once its bytes are read, a frame or so after the drop.
 
-		@return  True while dropped files are held. */
+		@return  True while dropped files are retained. */
 	public static inline function IsFileDropped():Bool
 		return RCore.IsFileDropped();
 
@@ -2069,7 +2071,7 @@ class Raylib {
 
 		Each path is helix-raylib's own, `helix-raylib-dropped/<n>/<name>`, which every load reads, as `LoadTextureAsync(path)` does.
 
-		The file's name is the path's last part, with `_` for a character a path can't hold.
+		The file's name is the path's last part, with `_` for a character a path can't contain.
 
 		A directory dropped isn't listed.
 
@@ -2077,15 +2079,15 @@ class Raylib {
 	public static inline function LoadDroppedFiles():FilePathList
 		return RCore.LoadDroppedFiles();
 
-	/** Lets go of the list of files last dropped, so `IsFileDropped` is false until the next drop.
+	/** Releases the list of files last dropped, so `IsFileDropped` is false until the next drop.
 
 		The files stay. A load of one of their paths, started before or after, reads the file until the next drop's files replace them.
 
-		@param files  The list `LoadDroppedFiles` returned. A list of no files changes nothing. */
+		@param files  The list `LoadDroppedFiles` returned. An empty list is ignored. */
 	public static inline function UnloadDroppedFiles(files:FilePathList):Void
 		RCore.UnloadDroppedFiles(files);
 
-	/** Compresses bytes as raylib's `CompressData` does, byte for byte, raw DEFLATE with no zlib header at sdefl's level 8. See
+	/** Compresses bytes as raylib's `CompressData` does, byte for byte, raw DEFLATE without a zlib header at sdefl's level 8. See
 		`DecompressData` for reading them back.
 
 		@param data  The bytes.
@@ -2095,11 +2097,11 @@ class Raylib {
 	public static inline function CompressData(data:haxe.io.Bytes, dataSize:Int, compDataSize:Array<Int>):haxe.io.Bytes
 		return RCore.CompressData(data, dataSize, compDataSize);
 
-	/** Returns DEFLATE data decompressed, a raw stream with no zlib header as `CompressData` makes.
+	/** Returns DEFLATE data decompressed, a raw stream without a zlib header as `CompressData` produces.
 
 		Returns at most 64 MB.
 
-		Data that isn't DEFLATE, or stops short, produces the bytes read before it, perhaps none, and logs a warning.
+		Data that isn't DEFLATE, or stops short, produces the bytes read before it, which may be empty, and logs a warning.
 
 		@param compData  The compressed bytes.
 		@param compDataSize  How many of them.
@@ -2159,37 +2161,37 @@ class Raylib {
 
 	/** Reads files through the application from now on.
 
-		Every load raylib makes of a file (textures, models, sounds, music, data) asks the callback first. A null answer reads the file as
-		it would be read without the callback.
+		Every load raylib performs of a file (textures, models, sounds, music, data) queries the callback first. A null answer reads the
+		file as it would be read without the callback.
 
 		A texture's or model's images decode asynchronously, so `LoadTextureAsync` and `LoadModelAsync` load the ones
 		the callback returns.
 
-		@param callback  Returns a file's bytes or null, or is null for none. */
+		@param callback  Returns a file's bytes or null, or is null to clear the callback. */
 	public static inline function SetLoadFileDataCallback(callback:Null<(fileName:String) -> Null<haxe.io.Bytes>>):Void
 		RCore.SetLoadFileDataCallback(callback);
 
 	/** Writes files through the application from now on (`SaveFileDataAsync`).
 
-		@param callback  Writes a file's bytes, returning whether it did, or is null for none. */
+		@param callback  Writes a file's bytes, returning whether it did, or is null to clear the callback. */
 	public static inline function SetSaveFileDataCallback(callback:Null<(fileName:String, data:haxe.io.Bytes, dataSize:Int) -> Bool>):Void
 		RCore.SetSaveFileDataCallback(callback);
 
 	/** Reads text files through the application from now on (`LoadFileTextAsync`).
 
-		@param callback  Returns a file's text or null, or is null for none. */
+		@param callback  Returns a file's text or null, or is null to clear the callback. */
 	public static inline function SetLoadFileTextCallback(callback:Null<(fileName:String) -> Null<String>>):Void
 		RCore.SetLoadFileTextCallback(callback);
 
 	/** Writes text files through the application from now on (`SaveFileTextAsync`).
 
-		@param callback  Writes a file's text, returning whether it did, or is null for none. */
+		@param callback  Writes a file's text, returning whether it did, or is null to clear the callback. */
 	public static inline function SetSaveFileTextCallback(callback:Null<(fileName:String, text:String) -> Bool>):Void
 		RCore.SetSaveFileTextCallback(callback);
 
 	/** Frees a list's events.
 
-		Has nothing to free, and the list is unchanged.
+		Doesn't have anything to free, and the list is unchanged.
 
 		@param list  The list. */
 	public static inline function UnloadAutomationEventList(list:AutomationEventList):Void
@@ -2197,10 +2199,10 @@ class Raylib {
 
 	/** Sets the list `StartAutomationEventRecording` records into.
 
-		From the first call, the input functions read the input as automation keeps it, so an event `PlayAutomationEvent` plays reads as
+		From the first call, the input functions read the input as automation stores it, so an event `PlayAutomationEvent` plays reads as
 		real input.
 
-		@param list  The list, made by `LoadAutomationEventList(null)` or `LoadAutomationEventListAsync`. */
+		@param list  The list, created by `LoadAutomationEventList(null)` or `LoadAutomationEventListAsync`. */
 	public static inline function SetAutomationEventList(list:AutomationEventList):Void
 		RCore.SetAutomationEventList(list);
 
@@ -2218,12 +2220,12 @@ class Raylib {
 
 		Records:
 
-		- every key, mouse button and finger held.
+		- every key, mouse button and finger down.
 		- the mouse's moves, the wheel's and the fingers'.
-		- the gamepads' buttons held and axes off rest.
+		- the gamepads' buttons down and axes off rest.
 		- the gesture.
 
-		A full list (16384 events) records no more. */
+		A full list (16384 events) doesn't record any more. */
 	public static inline function StartAutomationEventRecording():Void
 		RCore.StartAutomationEventRecording();
 
@@ -2231,16 +2233,16 @@ class Raylib {
 	public static inline function StopAutomationEventRecording():Void
 		RCore.StopAutomationEventRecording();
 
-	/** Plays an event, making its input the input the functions read now.
+	/** Plays an event, setting the input the functions read now to its input.
 
 		The input stays until the devices change it or another event does.
 
-		A window event or an action is done. raylib's `WINDOW_CLOSE` event makes `WindowShouldClose` true.
+		A window event or an action is performed. raylib's `WINDOW_CLOSE` event sets `WindowShouldClose` to true.
 
-		Plays nothing while recording.
+		Doesn't play anything while recording.
 
-		An application plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
-		are played together.
+		An application plays each event in its frame, after the frame's input is read. A key down is an event every frame, so a frame's
+		events are played together.
 
 		@param event  The event. */
 	public static inline function PlayAutomationEvent(event:AutomationEvent):Void
@@ -2248,7 +2250,7 @@ class Raylib {
 
 	/** Writes a message to the log when its level is at least `SetTraceLogLevel`'s.
 
-		The text is written as it is, with no printf formatting. Haxe's string interpolation builds it.
+		The text is written as it is, without printf formatting. Haxe's string interpolation builds it.
 
 		@param logLevel  The level (`LOG_*`).
 		@param text  The message. */
@@ -2275,7 +2277,7 @@ class Raylib {
 	public static inline function BeginMode2D(camera:Camera2D):Void
 		RCore.BeginMode2D(camera);
 
-	/** Goes back to drawing in the screen's pixels. */
+	/** Reverts to drawing in the screen's pixels. */
 	public static inline function EndMode2D():Void
 		RCore.EndMode2D();
 
@@ -2311,7 +2313,7 @@ class Raylib {
 	public static inline function BeginMode3D(camera:Camera3D):Void
 		RCore.BeginMode3D(camera);
 
-	/** Goes back to drawing in 2D, in the screen's pixels, without testing depth. */
+	/** Reverts to drawing in 2D, in the screen's pixels, without testing depth. */
 	public static inline function EndMode3D():Void
 		RCore.EndMode3D();
 
@@ -2328,11 +2330,11 @@ class Raylib {
 
 		`CAMERA_FIRST_PERSON` and `CAMERA_THIRD_PERSON` move along the ground, and `CAMERA_THIRD_PERSON` turns about its target.
 
-		`CAMERA_FREE` also moves up and down by space and left control, and pans while the middle button is held.
+		`CAMERA_FREE` also moves up and down by space and left control, and pans while the middle button is down.
 
 		`CAMERA_FREE`, `CAMERA_ORBITAL` and `CAMERA_THIRD_PERSON` move toward the target by the wheel and the keypad's plus and minus.
 
-		`CAMERA_CUSTOM` leaves the camera unchanged.
+		With `CAMERA_CUSTOM`, the camera remains unchanged.
 
 		@param camera  The camera, changed.
 		@param mode  The mode (`CAMERA_*`). */
@@ -2341,9 +2343,10 @@ class Raylib {
 
 	/** Moves and turns a camera by amounts, as rcamera does. See `UpdateCamera` for moving it by input.
 
-		Pitches first, no further up or down than straight, then yaws and rolls about the camera's own position.
+		Pitches first, at most straight up or down, then yaws and rolls about the camera's own position.
 
-		Then moves forward and right along the ground and up along the camera's up, then toward its target, the distance kept above 0.
+		Then moves forward and right along the ground and up along the camera's up, then toward its target, the distance maintained above
+		0.
 
 		@param camera  The camera, changed.
 		@param movement  The distances it moves: forward (x), right (y) and up (z), in world units.
@@ -2440,7 +2443,7 @@ class Raylib {
 
 	/** Returns the stereo config of a head-mounted display, as raylib 5.5 computes it.
 
-		The config holds:
+		The config contains:
 
 		- each eye's projection, from the field of view the lenses' distortion widens, shifted by the lenses' offset from the eyes'
 		  halves of the screen, between the clip planes (`rlSetClipPlanes`).
@@ -2454,24 +2457,24 @@ class Raylib {
 
 	/** Frees a stereo config.
 
-		Has nothing to free, and logs that, as raylib 5.5 does.
+		Doesn't have anything to free, and logs that, as raylib 5.5 does.
 
 		@param config  The config. */
 	public static inline function UnloadVrStereoConfig(config:VrStereoConfig):Void
 		RCore.UnloadVrStereoConfig(config);
 
-	/** Returns whether a shader was made.
+	/** Returns whether a shader was created.
 
 		@param shader  The shader.
 		@return  True when it was. */
 	public static inline function IsShaderValid(shader:Shader):Bool
 		return RCore.IsShaderValid(shader);
 
-	/** Lets go of the application's hold on a shader, setting its id to 0.
+	/** Releases the application's reference to a shader, setting its id to 0.
 
-		The shader is freed when no material holds it too, else when the last material holding it lets go.
+		The shader is freed when materials don't reference it either, else when the last material referencing it releases it.
 
-		For a material's shader (`material.shader`), lets go of one hold and leaves the material drawing with it while anything holds it.
+		For a material's shader (`material.shader`), releases one reference, and the material draws with it while anything references it.
 
 		The default shader stays.
 
@@ -2479,7 +2482,7 @@ class Raylib {
 	public static inline function UnloadShader(shader:Shader):Void
 		RCore.UnloadShader(shader);
 
-	/** Returns the location of a shader's uniform or texture, by its name. See `GetShaderLocationAttrib` for finding an attribute.
+	/** Returns the location of a shader's uniform or texture, by its name. See `GetShaderLocationAttrib` for locating an attribute.
 
 		@param shader  The shader.
 		@param uniformName  The name.
@@ -2507,7 +2510,7 @@ class Raylib {
 		@param shader  The shader.
 		@param locIndex  The uniform's location.
 		@param value  The value: a number, an array of numbers, a `Vector2`, `Vector3`, `Vector4` or `Color`, or a `haxe.io` typed array or
-			`haxe.io.Bytes`, read as `uniformType` says.
+			`haxe.io.Bytes`, read as `uniformType` specifies.
 		@param uniformType  Its type (`SHADER_UNIFORM_*`). */
 	public static inline function SetShaderValue(shader:Shader, locIndex:Int, value:Dynamic, uniformType:Int):Void
 		RCore.SetShaderValue(shader, locIndex, value, uniformType);
@@ -2516,7 +2519,8 @@ class Raylib {
 
 		@param shader  The shader.
 		@param locIndex  The uniform's location.
-		@param value  The values, in order: an array of numbers, or a `haxe.io` typed array or `haxe.io.Bytes`, read as `uniformType` says.
+		@param value  The values, in order: an array of numbers, or a `haxe.io` typed array or `haxe.io.Bytes`, read as `uniformType`
+			specifies.
 		@param uniformType  Each element's type (`SHADER_UNIFORM_*`).
 		@param count  The elements set. */
 	public static inline function SetShaderValueV(shader:Shader, locIndex:Int, value:Dynamic, uniformType:Int, count:Int):Void
@@ -2533,7 +2537,7 @@ class Raylib {
 	/** Sets a shader's texture for the draws after the call, a `Texture2D` at a `sampler2D` or a cubemap (`LoadTextureCubemap`) at a
 		`samplerCube`.
 
-		A texture at a sampler of the other kind binds nothing.
+		A texture at a sampler of the other kind doesn't bind anything.
 
 		@param shader  The shader.
 		@param locIndex  The texture's location.
@@ -2547,7 +2551,7 @@ class Raylib {
 	public static inline function BeginShaderMode(shader:Shader):Void
 		RCore.BeginShaderMode(shader);
 
-	/** Goes back to the default shader. */
+	/** Reverts to the default shader. */
 	public static inline function EndShaderMode():Void
 		RCore.EndShaderMode();
 
@@ -2560,15 +2564,15 @@ class Raylib {
 		- `BLEND_CUSTOM` and `BLEND_CUSTOM_SEPARATE`, with the factors `rlSetBlendFactors` and `rlSetBlendFactorsSeparate` last set.
 
 		Changing the mode draws the batch first, as does setting a custom mode again after its factors changed. Setting the mode already set
-		changes nothing.
+		doesn't change anything.
 
-		A mode raylib doesn't have changes nothing but the mode remembered.
+		A mode raylib doesn't have changes only the mode remembered.
 
 		@param mode  The mode (`BLEND_*`). */
 	public static inline function BeginBlendMode(mode:Int):Void
 		RCore.BeginBlendMode(mode);
 
-	/** Goes back to blending by alpha, as `BeginBlendMode(BLEND_ALPHA)` does. */
+	/** Reverts to blending by alpha, as `BeginBlendMode(BLEND_ALPHA)` does. */
 	public static inline function EndBlendMode():Void
 		RCore.EndBlendMode();
 
@@ -2587,7 +2591,7 @@ class Raylib {
 
 	// ---- rcore: the window, cursor and clipboard requests in place of rcore's that wait for the window (raylib/RWindowAsync.hx) ----
 
-	/** Asynchronously asks for fullscreen, or for the window back at the size and place it had. See
+	/** Asynchronously requests fullscreen, or the window restored to the size and place it had. See
 		`ToggleBorderlessWindowedAsync` for the borderless window, replacing raylib's `ToggleFullscreen`.
 
 		It may wait for the next key press, click or tap, or be refused.
@@ -2601,10 +2605,10 @@ class Raylib {
 	public static inline function ToggleFullscreenAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.ToggleFullscreenAsync(done, failed);
 
-	/** Asynchronously asks for the window to fill the screen without borders, or back to the window. See
+	/** Asynchronously requests the window to cover the screen without borders, or to revert to the window. See
 		`ToggleFullscreenAsync` for fullscreen, replacing raylib's `ToggleBorderlessWindowed`.
 
-		The window fills the screen without borders.
+		The window covers the screen without borders.
 
 		It may wait for the next key press, click or tap, as `ToggleFullscreenAsync` may.
 
@@ -2617,7 +2621,7 @@ class Raylib {
 	public static inline function ToggleBorderlessWindowedAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.ToggleBorderlessWindowedAsync(done, failed);
 
-	/** Asynchronously asks for the window's size, replacing raylib's `SetWindowSize`. See `SetWindowMinSizeAsync` and `SetWindowMaxSizeAsync` for limiting how small or large it can be.
+	/** Asynchronously requests the window's size, replacing raylib's `SetWindowSize`. See `SetWindowMinSizeAsync` and `SetWindowMaxSizeAsync` for limiting how small or large it can be.
 
 		The window manager may set another size. `GetScreenWidth` and `GetScreenHeight` report it once it has.
 
@@ -2632,7 +2636,7 @@ class Raylib {
 	public static inline function SetWindowSizeAsync(width:Int, height:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowSizeAsync(width, height, done, failed);
 
-	/** Asynchronously asks for the window's place on the desktop, replacing raylib's `SetWindowPosition`. See `SetWindowMonitorAsync` for moving it to another monitor.
+	/** Asynchronously requests the window's place on the desktop, replacing raylib's `SetWindowPosition`. See `SetWindowMonitorAsync` for moving it to another monitor.
 
 		Refused while the window is fullscreen or maximized, and where the system doesn't allow it, as Wayland doesn't.
 
@@ -2643,7 +2647,7 @@ class Raylib {
 	public static inline function SetWindowPositionAsync(x:Int, y:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowPositionAsync(x, y, done, failed);
 
-	/** Asynchronously asks for the window on another monitor, replacing raylib's `SetWindowMonitor`. See `SetWindowPositionAsync` for placing it on the desktop.
+	/** Asynchronously requests the window on another monitor, replacing raylib's `SetWindowMonitor`. See `SetWindowPositionAsync` for placing it on the desktop.
 
 		Where the window can't be moved, a monitor other than its own is refused.
 
@@ -2653,7 +2657,7 @@ class Raylib {
 	public static inline function SetWindowMonitorAsync(monitor:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowMonitorAsync(monitor, done, failed);
 
-	/** Asynchronously asks for the window maximized, replacing raylib's `MaximizeWindow`. See `RestoreWindowAsync` for bringing it back.
+	/** Asynchronously requests the window maximized, replacing raylib's `MaximizeWindow`. See `RestoreWindowAsync` for restoring it.
 
 		Refused where the system can't maximize the window.
 
@@ -2662,7 +2666,7 @@ class Raylib {
 	public static inline function MaximizeWindowAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.MaximizeWindowAsync(done, failed);
 
-	/** Asynchronously asks for the window minimized, replacing raylib's `MinimizeWindow`. See `RestoreWindowAsync` for bringing it back.
+	/** Asynchronously requests the window minimized, replacing raylib's `MinimizeWindow`. See `RestoreWindowAsync` for restoring it.
 
 		Refused where the system can't minimize the window.
 
@@ -2671,7 +2675,7 @@ class Raylib {
 	public static inline function MinimizeWindowAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.MinimizeWindowAsync(done, failed);
 
-	/** Asynchronously asks for the window back to its size from minimized or maximized, replacing raylib's `RestoreWindow`. See `MaximizeWindowAsync` and
+	/** Asynchronously requests the window restored to its size from minimized or maximized, replacing raylib's `RestoreWindow`. See `MaximizeWindowAsync` and
 		`MinimizeWindowAsync` for changing it.
 
 		A minimized window is restored from minimized, any other from maximized.
@@ -2681,16 +2685,16 @@ class Raylib {
 	public static inline function RestoreWindowAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.RestoreWindowAsync(done, failed);
 
-	/** Asynchronously asks for the window brought to the front with the keyboard, replacing raylib's `SetWindowFocused`.
+	/** Asynchronously requests the window raised to the front with the keyboard, replacing raylib's `SetWindowFocused`.
 
 		A window manager may only flash it.
 
-		@param done  Optional. Called once the window has the keyboard or the window manager keeps it elsewhere, at a later poll.
+		@param done  Optional. Called once the window has the keyboard or the window manager retains it elsewhere, at a later poll.
 		@param failed  Optional. Receives why it hasn't; when omitted, it is logged. */
 	public static inline function SetWindowFocusedAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowFocusedAsync(done, failed);
 
-	/** Asynchronously asks for the window's opacity, replacing raylib's `SetWindowOpacity`.
+	/** Asynchronously requests the window's opacity, replacing raylib's `SetWindowOpacity`.
 
 		A desktop without a compositor refuses it.
 
@@ -2700,7 +2704,7 @@ class Raylib {
 	public static inline function SetWindowOpacityAsync(opacity:Float, ?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowOpacityAsync(opacity, done, failed);
 
-	/** Asynchronously asks for the smallest size the window may have, replacing raylib's `SetWindowMinSize`. See `SetWindowMaxSizeAsync` for setting the largest.
+	/** Asynchronously requests the smallest size the window may have, replacing raylib's `SetWindowMinSize`. See `SetWindowMaxSizeAsync` for setting the largest.
 
 		Refused where the system doesn't allow it.
 
@@ -2713,7 +2717,7 @@ class Raylib {
 	public static inline function SetWindowMinSizeAsync(width:Int, height:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.SetWindowMinSizeAsync(width, height, done, failed);
 
-	/** Asynchronously asks for the largest size the window may have, replacing raylib's `SetWindowMaxSize`. See `SetWindowMinSizeAsync` for setting the smallest.
+	/** Asynchronously requests the largest size the window may have, replacing raylib's `SetWindowMaxSize`. See `SetWindowMinSizeAsync` for setting the smallest.
 
 		Refused where the system doesn't allow it.
 
@@ -2727,9 +2731,9 @@ class Raylib {
 		RWindowAsync.SetWindowMaxSizeAsync(width, height, done, failed);
 
 	/** Asynchronously locks the mouse to the window and hides the cursor, for looking around, replacing raylib's `DisableCursor`. See `EnableCursorAsync`
-		for letting it go.
+		for releasing it.
 
-		`GetMouseDelta` keeps coming while the position goes on past the window's edges.
+		`GetMouseDelta` continues to report movement while the position proceeds past the window's edges.
 
 		`IsCursorHidden` is true from the call.
 
@@ -2740,18 +2744,18 @@ class Raylib {
 	public static inline function DisableCursorAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.DisableCursorAsync(done, failed);
 
-	/** Asynchronously lets go of the mouse that `DisableCursorAsync` locked and shows the cursor, replacing raylib's `EnableCursor`.
+	/** Asynchronously releases the mouse that `DisableCursorAsync` locked and displays the cursor, replacing raylib's `EnableCursor`.
 
 		`IsCursorHidden` is false from the call.
 
-		@param done  Optional. Called once the mouse is let go, at a later poll.
+		@param done  Optional. Called once the mouse is released, at a later poll.
 		@param failed  Optional. Receives why it wasn't; when omitted, it is logged. */
 	public static inline function EnableCursorAsync(?done:Void->Void, ?failed:String->Void):Void
 		RWindowAsync.EnableCursorAsync(done, failed);
 
-	/** Asynchronously puts text on the system's clipboard, replacing raylib's `SetClipboardText`. See `GetClipboardTextAsync` for reading it.
+	/** Asynchronously places text on the system's clipboard, replacing raylib's `SetClipboardText`. See `GetClipboardTextAsync` for reading it.
 
-		It may be refused unless it comes soon after a key press.
+		It may be refused unless it arrives soon after a key press.
 
 		@param text  The text.
 		@param done  Optional. Called once the text is on the clipboard, or once it is refused, at a later poll.
@@ -2761,19 +2765,19 @@ class Raylib {
 
 	/** Asynchronously reads the clipboard's text, replacing raylib's `GetClipboardText`. See `GetClipboardImageAsync` for reading an image.
 
-		It may need permission, which the system may ask for.
+		It may require permission, which the system may request.
 
-		@param read  Receives the text at a later poll; "" when the clipboard holds none.
+		@param read  Receives the text at a later poll; "" when the clipboard doesn't contain any.
 		@param failed  Optional. Receives why it couldn't be read; when omitted, it is logged. */
 	public static inline function GetClipboardTextAsync(read:String->Void, ?failed:String->Void):Void
 		RWindowAsync.GetClipboardTextAsync(read, failed);
 
 	/** Asynchronously reads the clipboard's image, replacing raylib's `GetClipboardImage`. See `GetClipboardTextAsync` for reading text.
 
-		It may need permission, which the system may ask for.
+		It may require permission, which the system may request.
 
 		@param loaded  Receives the image once it is decoded, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`.
-		@param failed  Optional. Receives why there is none, or why it couldn't be read; when omitted, it is logged. */
+		@param failed  Optional. Receives why there isn't one, or why it couldn't be read; when omitted, it is logged. */
 	public static inline function GetClipboardImageAsync(loaded:Image->Void, ?failed:String->Void):Void
 		RWindowAsync.GetClipboardImageAsync(loaded, failed);
 
@@ -2836,7 +2840,7 @@ class Raylib {
 	/** Asynchronously writes a file's bytes, replacing raylib's `SaveFileData`. See `SaveFileTextAsync` for writing text.
 
 		They are written through the application's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
-		directory, as `SaveFileTextAsync`'s are, and kept across runs.
+		directory, as `SaveFileTextAsync`'s are, and retained across runs.
 
 		`LoadFileDataAsync` reads them back.
 
@@ -2850,9 +2854,10 @@ class Raylib {
 
 	/** Asynchronously writes a text file, replacing raylib's `SaveFileText`. See `SaveFileDataAsync` for writing bytes.
 
-		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
+		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and its result reported from what
+		that returned.
 
-		Otherwise it is written to the data directory, kept across runs, and answered once the write has finished.
+		Otherwise it is written to the data directory, retained across runs, and its result reported once the write has finished.
 
 		`LoadFileTextAsync` reads it back.
 
@@ -2863,14 +2868,14 @@ class Raylib {
 	public static inline function SaveFileTextAsync(fileName:String, text:String, ?done:Void->Void, ?failed:String->Void):Void
 		RFilesAsync.SaveFileTextAsync(fileName, text, done, failed);
 
-	/** Asynchronously answers whether a file exists, replacing raylib's `FileExists`. See `DirectoryExistsAsync`
+	/** Asynchronously reports whether a file exists, replacing raylib's `FileExists`. See `DirectoryExistsAsync`
 		for a directory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the application's.
 
-		Finding a file reads it, so a load of it after answers at once.
+		Locating a file reads it, so a load of it after completes at once.
 
 		Why a file doesn't exist is logged at `LOG_INFO`.
 
@@ -2879,37 +2884,37 @@ class Raylib {
 	public static inline function FileExistsAsync(fileName:String, answer:Bool->Void):Void
 		RFilesAsync.FileExistsAsync(fileName, answer);
 
-	/** Asynchronously answers whether a saved file exists: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
+	/** Asynchronously reports whether a saved file exists: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
 		`FileExistsAsync` for any other file.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		@param fileName  The file.
 		@param answer  Receives true when it was saved. */
 	public static inline function SavedFileExistsAsync(fileName:String, answer:Bool->Void):Void
 		RFilesAsync.SavedFileExistsAsync(fileName, answer);
 
-	/** Asynchronously answers whether a directory exists, replacing raylib's `DirectoryExists`. See
+	/** Asynchronously reports whether a directory exists, replacing raylib's `DirectoryExists`. See
 		`FileExistsAsync` for a file.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped
 		files, or natively among the application's files. The root ("", "." or "./") always exists.
 
 		`helix-raylib-dropped` and the directories under it contain the dropped files.
 
-		In a page the application's files are on its server, which lists no directory.
+		In a page the application's files are on its server, which doesn't list any directory.
 
 		@param dirPath  The directory.
 		@param answer  Receives true when it exists. */
 	public static inline function DirectoryExistsAsync(dirPath:String, answer:Bool->Void):Void
 		RFilesAsync.DirectoryExistsAsync(dirPath, answer);
 
-	/** Asynchronously answers whether a path is a file, not a directory, replacing raylib's `IsPathFile`. See
+	/** Asynchronously reports whether a path is a file, not a directory, replacing raylib's `IsPathFile`. See
 		`DirectoryExistsAsync` for a directory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		These are files:
 		- a file in the data directory, where `SaveFileText` and `SaveFileData` write
@@ -2917,13 +2922,13 @@ class Raylib {
 		- a file the application has
 
 		@param path  The path.
-		@param answer  Receives true for a file; false for a directory or nothing there. */
+		@param answer  Receives true for a file; false for a directory or a missing path. */
 	public static inline function IsPathFileAsync(path:String, answer:Bool->Void):Void
 		RFilesAsync.IsPathFileAsync(path, answer);
 
-	/** Asynchronously answers a file's size, replacing raylib's `GetFileLength`.
+	/** Asynchronously reports a file's size, replacing raylib's `GetFileLength`.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The size is:
 		- for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size
@@ -2932,29 +2937,30 @@ class Raylib {
 		- for a file of the application's, its size
 
 		@param fileName  The file.
-		@param answer  Receives its size in bytes; 0 when there is no file, as raylib's. */
+		@param answer  Receives its size in bytes; 0 when the file doesn't exist, as raylib's. */
 	public static inline function GetFileLengthAsync(fileName:String, answer:Int->Void):Void
 		RFilesAsync.GetFileLengthAsync(fileName, answer);
 
-	/** Asynchronously answers when a file was last written, replacing raylib's `GetFileModTime`.
+	/** Asynchronously reports when a file was last written, replacing raylib's `GetFileModTime`.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The time is:
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written
 		- for a file of the application's, its time on disk
-		- for a dropped file, the time kept for it
-		- 0 for a file whose time isn't kept, such as one the application's load callback returns or one on a page's server
+		- for a dropped file, the time stored for it
+		- 0 for a file whose time isn't stored, such as one the application's load callback returns or one on a page's server
 
 		@param fileName  The file.
-		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
+		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when the file doesn't exist or doesn't have a time, as
+			raylib's. */
 	public static inline function GetFileModTimeAsync(fileName:String, answer:Int->Void):Void
 		RFilesAsync.GetFileModTimeAsync(fileName, answer);
 
 	/** Asynchronously lists a directory's files and subdirectories, replacing raylib's `LoadDirectoryFiles`. See
 		`LoadDirectoryFilesExAsync` for a filter by extension and the subdirectories' files.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		Each path is the directory's followed by `/` and the name (`dirPath` "levels" produces "levels/1.json"). A subdirectory's has no
 		slash at its end.
@@ -2962,8 +2968,8 @@ class Raylib {
 		The paths are sorted by name.
 
 		The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively
-		the application's files, as raylib lists them. In a page the application's files are on its server, which lists no directory, and the
-		log says so.
+		the application's files, as raylib lists them. In a page the application's files are on its server, which doesn't list any
+		directory, and the log states so.
 
 		@param dirPath  The directory.
 		@param loaded  Receives the list, its `capacity` its `count`; empty, with a warning, when the directory can't be listed, as
@@ -2974,20 +2980,20 @@ class Raylib {
 	/** Asynchronously lists a directory's files with some extensions, and with `scanSubdirs` its subdirectories' too,
 		replacing raylib's `LoadDirectoryFilesEx`. See `LoadDirectoryFilesAsync` for listing one directory's every file and subdirectory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The paths are `LoadDirectoryFilesAsync`'s, a subdirectory's files right after it.
 
-		A filter is `IsFileExtension`'s list. "DIR" in it keeps the subdirectories.
+		A filter is `IsFileExtension`'s list. "DIR" in it includes the subdirectories.
 
-		A null filter keeps every file, and without `scanSubdirs` every subdirectory too.
+		A null filter includes every file, and without `scanSubdirs` every subdirectory too.
 
 		At most 8192 paths are listed (raylib's `MAX_FILEPATH_CAPACITY`), with a warning when there are more.
 
 		@param basePath  The directory.
-		@param filter  The extensions kept, such as ".png;.jpg;DIR", or null for every file.
+		@param filter  The extensions included, such as ".png;.jpg;DIR", or null for every file.
 		@param scanSubdirs  Whether the subdirectories' files are listed too.
-		@param loaded  Receives the list, its `capacity` 8192; a directory that can't be listed adds nothing, with a warning. */
+		@param loaded  Receives the list, its `capacity` 8192; a directory that can't be listed doesn't add anything, with a warning. */
 	public static inline function LoadDirectoryFilesExAsync(basePath:String, filter:String, scanSubdirs:Bool, loaded:FilePathList->Void):Void
 		RFilesAsync.LoadDirectoryFilesExAsync(basePath, filter, scanSubdirs, loaded);
 
@@ -3016,7 +3022,7 @@ class Raylib {
 		- a line starting `c`, the count
 		- a line starting `e`, an event: its frame, type and four parameters
 
-		Other lines are skipped. So is a last line with no newline at its end, as raylib's reading skips it. A line is read 255 characters at most, as raylib's `fgets` reads it.
+		Other lines are skipped. So is a last line without a newline at its end, as raylib's reading skips it. A line is read 255 characters at most, as raylib's `fgets` reads it.
 
 		A count that isn't the number of events read warns, and the count becomes the events read.
 
@@ -3046,7 +3052,7 @@ class Raylib {
 	// ---- rcore: the loads of shaders compiled ahead of time, in place of rcore's shader loads (raylib/RCompiledShaders.hx) ----
 
 	/** Loads a shader compiled ahead of time by `CompileShaderFile`, replacing raylib's `LoadShader`. See `LoadCompiledShaderFromMemory`
-		for making one from compiled data in memory.
+		for creating one from compiled data in memory.
 
 		Its stages are raylib's GLSL (`#version 330`), and may include helix-raylib's shader includes, such as
 		`<helix/raylib/shaders/skinning.glsl>`. Compile each shader with a line in the build's hxml:
@@ -3055,7 +3061,7 @@ class Raylib {
 		--macro helix.raylib.Raylib.CompileShaderFile("shaders/glow.vs", "shaders/glow.fs", "web/glow.shader")
 		```
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or obtained by an async load this run, loads at once.
 		Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the
 		load logs why and returns an empty shader (id 0). See `LoadCompiledShaderAsync` for loading it asynchronously.
 
@@ -3066,7 +3072,7 @@ class Raylib {
 		return RCompiledShaders.LoadCompiledShader(compiledShaderFileName);
 
 	/** Asynchronously loads a shader compiled ahead of time by `CompileShaderFile`, replacing raylib's `LoadShader`. See
-		`LoadCompiledShaderFromMemory` for making one from compiled data in memory.
+		`LoadCompiledShaderFromMemory` for creating one from compiled data in memory.
 
 		Its stages are raylib's GLSL (`#version 330`), and may include helix-raylib's shader includes, such as
 		`<helix/raylib/shaders/skinning.glsl>`. Compile each shader with a line in the build's hxml:
@@ -3083,7 +3089,7 @@ class Raylib {
 	public static inline function LoadCompiledShaderAsync(compiledShaderFileName:String, loaded:Shader->Void, ?failed:String->Void):Void
 		RCompiledShaders.LoadCompiledShaderAsync(compiledShaderFileName, loaded, failed);
 
-	/** Returns a shader made from a compiled shader's data, replacing raylib's `LoadShaderFromMemory`. See `LoadCompiledShader` for
+	/** Returns a shader created from a compiled shader's data, replacing raylib's `LoadShaderFromMemory`. See `LoadCompiledShader` for
 		loading one from a file.
 
 		@param compiledShaderData  The compiled shader, as `CompileShaderFile` writes it.
@@ -3095,9 +3101,9 @@ class Raylib {
 
 	/** Sets the texture, and the rectangle of it, that the filled shapes sample.
 
-		Pointing it at a white pixel in a font's texture lets shapes and text share one draw.
+		Pointing it at a white pixel in a font's texture allows shapes and text to share one draw.
 
-		A texture with no id, or an empty rectangle, restores the default white pixel.
+		A texture without an id, or an empty rectangle, restores the default white pixel.
 
 		@param texture  The texture.
 		@param source  The part of it, in pixels. */
@@ -3112,7 +3118,7 @@ class Raylib {
 
 	/** Returns the rectangle of the shapes texture that the filled shapes sample.
 
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The rectangle, in pixels. */
 	public static inline function GetShapesTextureRectangle(?out:Rectangle):Rectangle
 		return RShapes.GetShapesTextureRectangle(out);
@@ -3154,7 +3160,7 @@ class Raylib {
 
 		@param startPos  The start.
 		@param endPos  The end.
-		@param thick  The thickness, in pixels; 0 or less draws nothing.
+		@param thick  The thickness, in pixels; 0 or less doesn't draw anything.
 		@param color  The color. */
 	public static inline function DrawLineEx(startPos:Vector2, endPos:Vector2, thick:Float, color:Color):Void
 		RShapes.DrawLineEx(startPos, endPos, thick, color);
@@ -3180,7 +3186,7 @@ class Raylib {
 
 		@param centerX  The center's x.
 		@param centerY  The center's y.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param color  The color. */
 	public static inline function DrawCircle(centerX:Int, centerY:Int, radius:Float, color:Color):Void
 		RShapes.DrawCircle(centerX, centerY, radius, color);
@@ -3188,7 +3194,7 @@ class Raylib {
 	/** Draws a filled circle.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param color  The color. */
 	public static inline function DrawCircleV(center:Vector2, radius:Float, color:Color):Void
 		RShapes.DrawCircleV(center, radius, color);
@@ -3196,23 +3202,23 @@ class Raylib {
 	/** Draws a filled slice of a circle, clockwise from one angle to another.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawCircleSector(center:Vector2, radius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void
 		RShapes.DrawCircleSector(center, radius, startAngle, endAngle, segments, color);
 
 	/** Draws a slice of a circle's outline, one pixel wide, with lines from the center to its ends.
 
-		A whole turn draws no lines from the center.
+		A whole turn doesn't draw any lines from the center.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawCircleSectorLines(center:Vector2, radius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void
 		RShapes.DrawCircleSectorLines(center, radius, startAngle, endAngle, segments, color);
@@ -3268,10 +3274,11 @@ class Raylib {
 
 		@param center  The center.
 		@param innerRadius  The radius of its hole; 0 or less draws a slice of a circle.
-		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw
+			anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawRing(center:Vector2, innerRadius:Float, outerRadius:Float, startAngle:Float, endAngle:Float, segments:Int,
 			color:Color):Void
@@ -3279,14 +3286,15 @@ class Raylib {
 
 	/** Draws a ring's outline, or a slice of one, one pixel wide, with lines across its ends.
 
-		A whole turn draws no lines across the ends.
+		A whole turn doesn't draw any lines across the ends.
 
 		@param center  The center.
 		@param innerRadius  The radius of its hole; 0 or less draws a slice of a circle.
-		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw
+			anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawRingLines(center:Vector2, innerRadius:Float, outerRadius:Float, startAngle:Float, endAngle:Float, segments:Int,
 			color:Color):Void
@@ -3379,7 +3387,7 @@ class Raylib {
 
 		@param rec  The rectangle.
 		@param lineThick  The lines' thickness; more than half the rectangle's width or height is half its shorter side, and 0 or less
-			draws the outline that thick outside the rectangle (bars of no width, for 0).
+			draws the outline that thick outside the rectangle (bars of zero width, for 0).
 		@param color  The color. */
 	public static inline function DrawRectangleLinesEx(rec:Rectangle, lineThick:Float, color:Color):Void
 		RShapes.DrawRectangleLinesEx(rec, lineThick, color);
@@ -3388,7 +3396,7 @@ class Raylib {
 
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawRectangleRounded(rec:Rectangle, roundness:Float, segments:Int, color:Color):Void
 		RShapes.DrawRectangleRounded(rec, roundness, segments, color);
@@ -3399,7 +3407,7 @@ class Raylib {
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 or less for square (`DrawRectangleLines`, the rectangle cut to whole pixels), 1 for
 			a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
 		@param color  The color. */
 	public static inline function DrawRectangleRoundedLines(rec:Rectangle, roundness:Float, segments:Int, color:Color):Void
 		RShapes.DrawRectangleRoundedLines(rec, roundness, segments, color);
@@ -3408,7 +3416,7 @@ class Raylib {
 
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 4 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 4 selects enough for a smooth curve.
 		@param lineThick  The lines' thickness; 1 or less draws them one pixel wide.
 		@param color  The color. */
 	public static inline function DrawRectangleRoundedLinesEx(rec:Rectangle, roundness:Float, segments:Int, lineThick:Float, color:Color):Void
@@ -3416,9 +3424,9 @@ class Raylib {
 
 	/** Draws a filled triangle.
 
-		The points must go counterclockwise on the screen, as raylib's must.
+		The points must proceed counterclockwise on the screen, as raylib's must.
 
-		While back faces are culled (`rlEnableBackfaceCulling`, the default), points that go clockwise face away and draw nothing.
+		While back faces are culled (`rlEnableBackfaceCulling`, the default), points that proceed clockwise face away and aren't drawn.
 
 		@param v1  The first point.
 		@param v2  The second point.
@@ -3438,7 +3446,7 @@ class Raylib {
 
 	/** Draws filled triangles that all share the first point, each from it to the next two points.
 
-		The points after the first must go counterclockwise on the screen, as `DrawTriangle`'s must.
+		The points after the first must proceed counterclockwise on the screen, as `DrawTriangle`'s must.
 
 		@param points  The points, the shared one first.
 		@param pointCount  How many of them to draw, 3 or more.
@@ -3535,7 +3543,7 @@ class Raylib {
 
 		@param p1  The start.
 		@param p2  The end.
-		@param thick  The thickness, in pixels; 0 or less draws nothing.
+		@param thick  The thickness, in pixels; 0 or less doesn't draw anything.
 		@param color  The color. */
 	public static inline function DrawSplineSegmentLinear(p1:Vector2, p2:Vector2, thick:Float, color:Color):Void
 		RShapes.DrawSplineSegmentLinear(p1, p2, thick, color);
@@ -3588,7 +3596,7 @@ class Raylib {
 		@param startPos  The start.
 		@param endPos  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be startPos or endPos.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be startPos or endPos.
 		@return  The point. */
 	public static inline function GetSplinePointLinear(startPos:Vector2, endPos:Vector2, t:Float, ?out:Vector2):Vector2
 		return RShapes.GetSplinePointLinear(startPos, endPos, t, out);
@@ -3600,7 +3608,7 @@ class Raylib {
 		@param p3  The third.
 		@param p4  The fourth.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	public static inline function GetSplinePointBasis(p1:Vector2, p2:Vector2, p3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2
 		return RShapes.GetSplinePointBasis(p1, p2, p3, p4, t, out);
@@ -3612,7 +3620,7 @@ class Raylib {
 		@param p3  The end.
 		@param p4  The fourth point, which steers it.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	public static inline function GetSplinePointCatmullRom(p1:Vector2, p2:Vector2, p3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2
 		return RShapes.GetSplinePointCatmullRom(p1, p2, p3, p4, t, out);
@@ -3623,7 +3631,7 @@ class Raylib {
 		@param c2  The control point.
 		@param p3  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the three.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the three.
 		@return  The point. */
 	public static inline function GetSplinePointBezierQuad(p1:Vector2, c2:Vector2, p3:Vector2, t:Float, ?out:Vector2):Vector2
 		return RShapes.GetSplinePointBezierQuad(p1, c2, p3, t, out);
@@ -3635,12 +3643,12 @@ class Raylib {
 		@param c3  The end's control point.
 		@param p4  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	public static inline function GetSplinePointBezierCubic(p1:Vector2, c2:Vector2, c3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2
 		return RShapes.GetSplinePointBezierCubic(p1, c2, c3, p4, t, out);
 
-	/** Returns whether two rectangles overlap. See `GetCollisionRec` for finding where they overlap.
+	/** Returns whether two rectangles overlap. See `GetCollisionRec` for determining where they overlap.
 
 		@param rec1  One rectangle.
 		@param rec2  The other.
@@ -3731,7 +3739,7 @@ class Raylib {
 		@param endPos1  Its end.
 		@param startPos2  The other's start.
 		@param endPos2  Its end.
-		@param collisionPoint  Set to where they cross, when they do; null leaves it out.
+		@param collisionPoint  Set to where they cross, when they cross; null omits it.
 		@return  True when they cross. */
 	public static inline function CheckCollisionLines(startPos1:Vector2, endPos1:Vector2, startPos2:Vector2, endPos2:Vector2, collisionPoint:Vector2):Bool
 		return RShapes.CheckCollisionLines(startPos1, endPos1, startPos2, endPos2, collisionPoint);
@@ -3740,7 +3748,7 @@ class Raylib {
 
 		@param rec1  One rectangle.
 		@param rec2  The other.
-		@param out  Optional. The rectangle to fill; a new one when omitted. It may be rec1 or rec2.
+		@param out  Optional. The rectangle to populate; a new one when omitted. It may be rec1 or rec2.
 		@return  The overlap, or an empty rectangle at 0, 0 when they don't. */
 	public static inline function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):Rectangle
 		return RShapes.GetCollisionRec(rec1, rec2, out);
@@ -3749,7 +3757,7 @@ class Raylib {
 
 	/** Loads a texture from an image file: PNG, JPEG, BMP, TGA, QOI or GIF (its first frame).
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns a texture of id 0, as raylib's load of a missing file does. See `LoadTextureAsync` for loading it
 		asynchronously.
@@ -3759,14 +3767,14 @@ class Raylib {
 	public static inline function LoadTexture(fileName:String):Texture2D
 		return RTextures.LoadTexture(fileName);
 
-	/** Lets go of the application's hold on a texture from its load, and sets the texture's id to 0.
+	/** Releases the application's reference to a texture from its load, and sets the texture's id to 0.
 
-		The texture and its GPU copy are freed once nothing else holds them. Another load of its file, or a material map set to it, keeps it
-		until that lets go.
+		The texture and its GPU copy are freed once they aren't referenced by anything else. Another load of its file, or a material map
+		set to it, retains it until that releases it.
 
-		For a map's texture (`map.texture`), lets go of one hold and leaves the map's id. The map draws the texture while anything holds
-		it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an
-		application set on a map without keeping it.
+		For a map's texture (`map.texture`), releases one reference, and the map's id remains unchanged. The map draws the texture while
+		anything references it, and releases it in turn when its material is freed. So
+		`UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an application set on a map without retaining it.
 
 		@param texture  The texture. */
 	public static inline function UnloadTexture(texture:Texture2D):Void
@@ -3775,7 +3783,7 @@ class Raylib {
 	/** Returns whether a texture was loaded.
 
 		@param texture  The texture.
-		@return  True when it holds an image. */
+		@return  True when it contains an image. */
 	public static inline function IsTextureValid(texture:Texture2D):Bool
 		return RTextures.IsTextureValid(texture);
 
@@ -3784,7 +3792,7 @@ class Raylib {
 		@param texture  The texture.
 		@param posX  The x.
 		@param posY  The y.
-		@param tint  The color it is multiplied by; `WHITE` keeps it as it is. */
+		@param tint  The color it is multiplied by; with `WHITE` it remains unchanged. */
 	public static inline function DrawTexture(texture:Texture2D, posX:Int, posY:Int, tint:Color):Void
 		RTextures.DrawTexture(texture, posX, posY, tint);
 
@@ -3812,7 +3820,7 @@ class Raylib {
 
 		@param texture  The texture.
 		@param source  The part, in the texture's pixels.
-		@param position  Where its top-left corner goes.
+		@param position  Where its top-left corner is placed.
 		@param tint  The color it is multiplied by. */
 	public static inline function DrawTextureRec(texture:Texture2D, source:Rectangle, position:Vector2, tint:Color):Void
 		RTextures.DrawTextureRec(texture, source, position, tint);
@@ -3823,7 +3831,7 @@ class Raylib {
 
 		@param texture  The texture.
 		@param source  The part, in the texture's pixels.
-		@param dest  Where it goes; its x and y are where the origin lands.
+		@param dest  Where it is placed; its x and y are where the origin lands.
 		@param origin  The point it turns about, from dest's top-left corner.
 		@param rotation  Clockwise, in degrees.
 		@param tint  The color it is multiplied by. */
@@ -3833,7 +3841,7 @@ class Raylib {
 	/** Returns a color as four numbers, 0 to 1 each.
 
 		@param color  The color.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  Red, green, blue and alpha as x, y, z and w. */
 	public static inline function ColorNormalize(color:Color, ?out:Vector4):Vector4
 		return RTextures.ColorNormalize(color, out);
@@ -3872,14 +3880,14 @@ class Raylib {
 	/** Returns a color as one number, 0xRRGGBBAA.
 
 		@param color  The color.
-		@return  Red in the top byte, alpha in the bottom; a red of 128 or more makes it negative. */
+		@return  Red in the top byte, alpha in the bottom; a red of 128 or more produces a negative number. */
 	public static inline function ColorToInt(color:Color):Int
 		return RTextures.ColorToInt(color);
 
 	/** Returns a color's hue, saturation and value.
 
 		@param color  The color; its alpha is ignored.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The hue in degrees, 0 to 360, as x; the saturation and value, 0 to 1 each, as y and z. A gray's hue and saturation are 0. */
 	public static inline function ColorToHSV(color:Color, ?out:Vector3):Vector3
 		return RTextures.ColorToHSV(color, out);
@@ -3896,23 +3904,23 @@ class Raylib {
 	/** Returns a color multiplied by another, channel by channel.
 
 		@param color  The color.
-		@param tint  The color it is multiplied by; `WHITE` keeps it as it is.
+		@param tint  The color it is multiplied by; with `WHITE` it remains unchanged.
 		@return  The new color. */
 	public static inline function ColorTint(color:Color, tint:Color):Color
 		return RTextures.ColorTint(color, tint);
 
-	/** Returns a color made darker or lighter, its alpha kept.
+	/** Returns a color darkened or lightened, its alpha retained.
 
 		@param color  The color.
-		@param factor  -1 (black) to 1 (white); 0 keeps it as it is.
+		@param factor  -1 (black) to 1 (white); at 0 it remains unchanged.
 		@return  The new color. */
 	public static inline function ColorBrightness(color:Color, factor:Float):Color
 		return RTextures.ColorBrightness(color, factor);
 
-	/** Returns a color with more or less contrast about the middle gray, its alpha kept.
+	/** Returns a color with more or less contrast about the middle gray, its alpha retained.
 
 		@param color  The color.
-		@param contrast  -1 (all middle gray) to 1; 0 keeps it as it is.
+		@param contrast  -1 (all middle gray) to 1; at 0 it remains unchanged.
 		@return  The new color. */
 	public static inline function ColorContrast(color:Color, contrast:Float):Color
 		return RTextures.ColorContrast(color, contrast);
@@ -3921,7 +3929,7 @@ class Raylib {
 
 		@param dst  The color underneath.
 		@param src  The color drawn over it.
-		@param tint  The color the source is multiplied by; `WHITE` keeps it as it is.
+		@param tint  The color the source is multiplied by; with `WHITE` the source remains unchanged.
 		@return  The blend. */
 	public static inline function ColorAlphaBlend(dst:Color, src:Color, tint:Color):Color
 		return RTextures.ColorAlphaBlend(dst, src, tint);
@@ -3952,8 +3960,8 @@ class Raylib {
 	public static inline function GetPixelDataSize(width:Int, height:Int, format:Int):Int
 		return RTextures.GetPixelDataSize(width, height, format);
 
-	/** Makes a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for
-		making one whose depth a shader samples.
+	/** Creates a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for
+		creating one whose depth a shader samples.
 
 		What is drawn into the render texture stays from frame to frame.
 
@@ -3965,7 +3973,7 @@ class Raylib {
 	public static inline function LoadRenderTexture(width:Int, height:Int):RenderTexture2D
 		return RTextures.LoadRenderTexture(width, height);
 
-	/** Returns whether a render texture was made.
+	/** Returns whether a render texture was created.
 
 		@param target  The render texture.
 		@return  True when it was. */
@@ -3978,21 +3986,22 @@ class Raylib {
 	public static inline function UnloadRenderTexture(target:RenderTexture2D):Void
 		RTextures.UnloadRenderTexture(target);
 
-	/** Draws into a render texture until `EndTextureMode`, over what it holds.
+	/** Draws into a render texture until `EndTextureMode`, over what it contains.
 
 		What was drawn into the render texture before, in this frame or an earlier one, stays until `ClearBackground` clears it.
 
-		A render texture never drawn into holds transparent black.
+		A render texture never drawn into contains transparent black.
 
 		@param target  The render texture. */
 	public static inline function BeginTextureMode(target:RenderTexture2D):Void
 		RTextures.BeginTextureMode(target);
 
-	/** Goes back to drawing on the screen. */
+	/** Reverts to drawing on the screen. */
 	public static inline function EndTextureMode():Void
 		RTextures.EndTextureMode();
 
-	/** Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it says).
+	/** Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it
+		states).
 
 		The filters:
 
@@ -4010,14 +4019,14 @@ class Raylib {
 	public static inline function SetTextureFilter(texture:Texture2D, filter:Int):Void
 		RTextures.SetTextureFilter(texture, filter);
 
-	/** Makes a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
+	/** Generates a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
 
 		The texture's filter is unchanged. A `SetTextureFilter` after the call reads the mipmaps.
 
-		Each level is the rounded average of the 2 by 2 above it, made on the CPU, so the same on every target.
+		Each level is the rounded average of the 2 by 2 above it, generated on the CPU, so the same on every target.
 
-		A texture already drawn gets its mipmaps from its pixels read back from the GPU. Draws asked for before the call this frame don't
-		use them.
+		A texture already drawn obtains its mipmaps from its pixels read back from the GPU. Draws requested before the call this frame
+		don't use them.
 
 		Skipped for a render texture or a cubemap, with a warning.
 
@@ -4027,7 +4036,7 @@ class Raylib {
 
 	/** Loads an image from a file: PNG, JPEG, BMP, TGA, QOI or GIF (its first frame), in RGBA, a QOI file's in its own channels.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAsync` for loading it
 		asynchronously.
@@ -4037,10 +4046,10 @@ class Raylib {
 	public static inline function LoadImage(fileName:String):Image
 		return RTextures.LoadImage(fileName);
 
-	/** Loads an image's raw pixels from a file. A file with fewer bytes than the pixels need produces an empty image, and one too small for
-		the header and the pixels is read from its first byte.
+	/** Loads an image's raw pixels from a file. A file with fewer bytes than the pixels require produces an empty image, and one too
+		small for the header and the pixels is read from its first byte.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageRawAsync` for loading it
 		asynchronously.
@@ -4049,7 +4058,7 @@ class Raylib {
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param format  The pixel format (`PIXELFORMAT_*`).
-		@param headerSize  The bytes before the pixels, skipped when the file holds them and the pixels.
+		@param headerSize  The bytes before the pixels, skipped when the file contains them and the pixels.
 		@return  The image. */
 	public static inline function LoadImageRaw(fileName:String, width:Int, height:Int, format:Int, headerSize:Int):Image
 		return RTextures.LoadImageRaw(fileName, width, height, format, headerSize);
@@ -4057,7 +4066,7 @@ class Raylib {
 	/** Loads an animated image's frames from a file: a GIF's every frame, one under the next, their count in `frames[0]`; any other
 		image one frame.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once.
 		Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the
 		load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAnimAsync` for loading it
 		asynchronously.
@@ -4068,7 +4077,7 @@ class Raylib {
 	public static inline function LoadImageAnim(fileName:String, frames:Array<Int>):Image
 		return RTextures.LoadImageAnim(fileName, frames);
 
-	/** Returns whether an image holds pixels: data, a size, a format and a mipmap level.
+	/** Returns whether an image contains pixels: data, a size, a format and a mipmap level.
 
 		@param image  The image.
 		@return  True when it does. */
@@ -4089,7 +4098,7 @@ class Raylib {
 
 		@param image  The image.
 		@param fileType  ".png" or ".PNG".
-		@param fileSize  Its first element is set to the file's size, 0 for none.
+		@param fileSize  Its first element is set to the file's size, 0 when there isn't one.
 		@return  The file, or null for another type or an empty image. */
 	public static inline function ExportImageToMemory(image:Image, fileType:String, fileSize:Array<Int>):haxe.io.Bytes
 		return RTextures.ExportImageToMemory(image, fileType, fileSize);
@@ -4118,7 +4127,7 @@ class Raylib {
 
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the nearer edge).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the nearer edge).
 		@param inner  The color in the middle.
 		@param outer  The color at the edge and beyond.
 		@return  The image. */
@@ -4129,7 +4138,7 @@ class Raylib {
 
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the edges).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the edges).
 		@param inner  The color in the middle.
 		@param outer  The color at the edges.
 		@return  The image. */
@@ -4167,7 +4176,7 @@ class Raylib {
 		@param height  The height, in pixels.
 		@param offsetX  How far it is moved left, in pixels.
 		@param offsetY  How far it is moved up, in pixels.
-		@param scale  How much of the noise it shows: larger is finer.
+		@param scale  How much of the noise it displays: larger is finer.
 		@return  The image. */
 	public static inline function GenImagePerlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):Image
 		return RTextures.GenImagePerlinNoise(width, height, offsetX, offsetY, scale);
@@ -4203,7 +4212,7 @@ class Raylib {
 
 	/** Returns a rectangle of an image, in its format.
 
-		A rectangle not wholly inside the image, of no size, or of a compressed image produces an empty image, with a warning.
+		A rectangle not wholly inside the image, of zero size, or of a compressed image produces an empty image, with a warning.
 
 		@param image  The image.
 		@param rec  The rectangle, in pixels, cut to whole pixels.
@@ -4257,17 +4266,17 @@ class Raylib {
 
 	/** Converts an image to another pixel format.
 
-		The conversion runs through floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their
+		The conversion uses floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their
 		luminance, and 16-bit channels are rounded.
 
-		An image with mipmaps has them made again.
+		An image with mipmaps has them generated again.
 
 		@param image  The image.
 		@param newFormat  The format (`PIXELFORMAT_UNCOMPRESSED_*`); a compressed one is refused, with a warning. */
 	public static inline function ImageFormat(image:Image, newFormat:Int):Void
 		RTextures.ImageFormat(image, newFormat);
 
-	/** Puts an image on the smallest canvas whose sides are powers of two, at its top-left.
+	/** Places an image on the smallest canvas whose sides are powers of two, at its top-left.
 
 		@param image  The image.
 		@param fill  The color of the canvas around it. */
@@ -4276,9 +4285,9 @@ class Raylib {
 
 	/** Crops an image to a rectangle, cut to the image.
 
-		A rectangle whose corner is past the image's right or bottom edge leaves the image unchanged, with a warning.
+		For a rectangle whose corner is past the image's right or bottom edge, the image remains unchanged, with a warning.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image.
 		@param crop  The rectangle, in pixels. */
@@ -4313,7 +4322,7 @@ class Raylib {
 
 		A grayscale image becomes gray and alpha, any other RGBA.
 
-		A mask of another size changes nothing, with a warning.
+		A mask of another size doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param alphaMask  The mask. */
@@ -4328,7 +4337,7 @@ class Raylib {
 
 	/** Blurs an image with an approximate Gaussian, four passes of a box blur across and down.
 
-		The blur runs over premultiplied alpha, and each channel converted back from it is no higher than 255.
+		The blur is computed over premultiplied alpha, and each channel converted back from it is at most 255.
 
 		A box reaching past the image's last pixel reads 0 there.
 
@@ -4343,7 +4352,7 @@ class Raylib {
 
 		A pixel past an edge is read from the edge.
 
-		A count that isn't square changes nothing, with a warning.
+		A count that isn't square doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param kernel  The weights, rows top first.
@@ -4363,7 +4372,7 @@ class Raylib {
 	public static inline function ImageResize(image:Image, newWidth:Int, newHeight:Int):Void
 		RTextures.ImageResize(image, newWidth, newHeight);
 
-	/** Resizes an image to the nearest pixels, through RGBA, keeping its format.
+	/** Resizes an image to the nearest pixels, through RGBA, retaining its format.
 
 		@param image  The image.
 		@param newWidth  The width, in pixels.
@@ -4371,26 +4380,26 @@ class Raylib {
 	public static inline function ImageResizeNN(image:Image, newWidth:Int, newHeight:Int):Void
 		RTextures.ImageResizeNN(image, newWidth, newHeight);
 
-	/** Puts an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
+	/** Places an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
 
 		The canvas is filled with a color as `SetPixelColor` writes it, so a float format's canvas stays zero.
 
-		A canvas the image's size leaves the image unchanged.
+		With a canvas the image's size, the image remains unchanged.
 
 		@param image  The image.
 		@param newWidth  The canvas's width, in pixels.
 		@param newHeight  The canvas's height, in pixels.
-		@param offsetX  Where the image's left edge goes; negative crops its left.
-		@param offsetY  Where its top edge goes.
+		@param offsetX  Where the image's left edge is placed; negative crops its left.
+		@param offsetY  Where its top edge is placed.
 		@param fill  The canvas's color. */
 	public static inline function ImageResizeCanvas(image:Image, newWidth:Int, newHeight:Int, offsetX:Int, offsetY:Int, fill:Color):Void
 		RTextures.ImageResizeCanvas(image, newWidth, newHeight, offsetX, offsetY, fill);
 
-	/** Makes an image's mipmaps, down to 1 by 1, after its pixels, in its format.
+	/** Generates an image's mipmaps, down to 1 by 1, after its pixels, in its format.
 
-		Levels the image has are kept.
+		Levels the image has are retained.
 
-		Each level is made by `ImageResize` from the last, so the levels differ from raylib's.
+		Each level is generated by `ImageResize` from the last, so the levels differ from raylib's.
 
 		@param image  The image. */
 	public static inline function ImageMipmaps(image:Image):Void
@@ -4401,7 +4410,7 @@ class Raylib {
 		The image becomes R5G6B5, R5G5B5A1 or R4G4B4A4 when the bits are one of those. Other bits produce format 0 with the bits packed
 		in 16, and a warning.
 
-		More than 16 bits changes nothing, with a warning.
+		More than 16 bits doesn't change the image, with a warning.
 
 		@param image  The image.
 		@param rBpp  Red's bits.
@@ -4413,7 +4422,7 @@ class Raylib {
 
 	/** Turns an image upside down, in its format.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image. */
 	public static inline function ImageFlipVertical(image:Image):Void
@@ -4421,13 +4430,13 @@ class Raylib {
 
 	/** Mirrors an image left to right, in its format.
 
-		The image's mipmaps are dropped, though its mipmap count is kept.
+		The image's mipmaps are discarded, though its mipmap count is retained.
 
 		@param image  The image. */
 	public static inline function ImageFlipHorizontal(image:Image):Void
 		RTextures.ImageFlipHorizontal(image);
 
-	/** Turns an image by an angle, on a canvas big enough to hold it, clear around it.
+	/** Turns an image by an angle, on a canvas big enough to contain it, clear around it.
 
 		Each byte of a pixel blends the four it falls between, in every format.
 
@@ -4451,7 +4460,7 @@ class Raylib {
 	/** Multiplies each pixel by a color, channel by channel, alpha too, in the image's format.
 
 		@param image  The image.
-		@param color  The color; `WHITE` keeps it unchanged. */
+		@param color  The color; with `WHITE` it remains unchanged. */
 	public static inline function ImageColorTint(image:Image, color:Color):Void
 		RTextures.ImageColorTint(image, color);
 
@@ -4461,7 +4470,7 @@ class Raylib {
 	public static inline function ImageColorInvert(image:Image):Void
 		RTextures.ImageColorInvert(image);
 
-	/** Makes an image `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha dropped.
+	/** Converts an image to `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha discarded.
 
 		@param image  The image. */
 	public static inline function ImageColorGrayscale(image:Image):Void
@@ -4470,7 +4479,7 @@ class Raylib {
 	/** Changes an image's contrast, in its format.
 
 		@param image  The image.
-		@param contrast  -100 (all mid-gray) to 100; 0 leaves it unchanged. */
+		@param contrast  -100 (all mid-gray) to 100; at 0 it remains unchanged. */
 	public static inline function ImageColorContrast(image:Image, contrast:Float):Void
 		RTextures.ImageColorContrast(image, contrast);
 
@@ -4513,7 +4522,7 @@ class Raylib {
 
 	/** Frees colors `LoadImageColors` returned.
 
-		Does nothing, as the colors need no freeing.
+		Doesn't do anything, as the colors don't require freeing.
 
 		@param colors  The colors. */
 	public static inline function UnloadImageColors(colors:Array<Color>):Void
@@ -4521,18 +4530,18 @@ class Raylib {
 
 	/** Frees colors `LoadImagePalette` returned.
 
-		Does nothing, as the colors need no freeing.
+		Doesn't do anything, as the colors don't require freeing.
 
 		@param colors  The colors. */
 	public static inline function UnloadImagePalette(colors:Array<Color>):Void
 		RTextures.UnloadImagePalette(colors);
 
-	/** Returns the smallest rectangle holding every pixel whose alpha is over a threshold.
+	/** Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
 
 		@param image  The image.
 		@param threshold  The threshold, 0 to 1.
-		@param out  Optional. The rectangle to fill; a new one when omitted.
-		@return  The rectangle, in pixels; all zero when no pixel is over it. */
+		@param out  Optional. The rectangle to populate; a new one when omitted.
+		@return  The rectangle, in pixels; all zero when there isn't a pixel over it. */
 	public static inline function GetImageAlphaBorder(image:Image, threshold:Float, ?out:Rectangle):Rectangle
 		return RTextures.GetImageAlphaBorder(image, threshold, out);
 
@@ -4597,9 +4606,10 @@ class Raylib {
 
 	/** Draws a line of a thickness, as many one-pixel lines side by side as it is thick.
 
-		A line more across than down gets its lines below and above it, any other right and left of it, the odd one out below or right.
+		A line more across than down receives its lines below and above it, any other right and left of it, the odd one out below or
+		right.
 
-		The ends are rounded to whole pixels. A line from a pixel to itself draws nothing.
+		The ends are rounded to whole pixels. A line from a pixel to itself doesn't draw anything.
 
 		@param dst  The image.
 		@param start  The start.
@@ -4724,7 +4734,7 @@ class Raylib {
 
 		@param dst  The image.
 		@param points  The points, the first the fan's middle.
-		@param pointCount  How many; under 3 draws nothing.
+		@param pointCount  How many; under 3 doesn't draw anything.
 		@param color  The color. */
 	public static inline function ImageDrawTriangleFan(dst:Image, points:Array<Vector2>, pointCount:Int, color:Color):Void
 		RTextures.ImageDrawTriangleFan(dst, points, pointCount, color);
@@ -4733,16 +4743,16 @@ class Raylib {
 
 		@param dst  The image.
 		@param points  The points.
-		@param pointCount  How many; under 3 draws nothing.
+		@param pointCount  How many; under 3 doesn't draw anything.
 		@param color  The color. */
 	public static inline function ImageDrawTriangleStrip(dst:Image, points:Array<Vector2>, pointCount:Int, color:Color):Void
 		RTextures.ImageDrawTriangleStrip(dst, points, pointCount, color);
 
 	/** Draws a rectangle of one image into a rectangle of another, tinted and blended over (`ColorAlphaBlend`), in their formats.
 
-		A source with no alpha under an opaque tint is copied, the tint's color ignored.
+		A source without alpha under an opaque tint is copied, the tint's color ignored.
 
-		A float destination is unchanged, as `SetPixelColor` writes none.
+		A float destination is unchanged, as `SetPixelColor` doesn't write one.
 
 		A source rectangle of another whole-pixel size than the destination's is first resized by `ImageResize`, whose pixels differ from
 		raylib's.
@@ -4753,7 +4763,7 @@ class Raylib {
 		@param src  The image drawn from.
 		@param srcRec  The source rectangle, in its pixels, cut to it.
 		@param dstRec  The destination rectangle.
-		@param tint  The color the source is multiplied by; `WHITE` keeps it unchanged. */
+		@param tint  The color the source is multiplied by; with `WHITE` it remains unchanged. */
 	public static inline function ImageDraw(dst:Image, src:Image, srcRec:Rectangle, dstRec:Rectangle, tint:Color):Void
 		RTextures.ImageDraw(dst, src, srcRec, dstRec, tint);
 
@@ -4780,21 +4790,21 @@ class Raylib {
 	public static inline function ImageDrawTextEx(dst:Image, font:Font, text:String, position:Vector2, fontSize:Float, spacing:Float, tint:Color):Void
 		RTextures.ImageDrawTextEx(dst, font, text, position, fontSize, spacing, tint);
 
-	/** Makes a texture of an image in any uncompressed format.
+	/** Creates a texture of an image in any uncompressed format.
 
 		The image's pixels go to the GPU as RGBA when the texture is first drawn, its mipmaps too when it has them (`ImageMipmaps`). A
 		texture with mipmaps is filtered through them, trilinear.
 
 		The texture's format is the image's, so a grayscale image's texture has `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`.
 
-		A compressed format produces no texture, with a warning.
+		A compressed format doesn't produce a texture, with a warning.
 
 		@param image  The image.
 		@return  The texture. */
 	public static inline function LoadTextureFromImage(image:Image):Texture2D
 		return RTextures.LoadTextureFromImage(image);
 
-	/** Makes a cubemap of an image, its six faces laid out by a layout.
+	/** Creates a cubemap of an image, its six faces laid out by a layout.
 
 		The layouts:
 
@@ -4804,7 +4814,8 @@ class Raylib {
 		  of it. A face is the image's width over 3.
 		- `CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE`: 4 faces wide, 3 high, +Y at the top of the second column, then -X, +Z, +X, -Z across, then
 		  -Y below +Z. A face is the image's width over 4.
-		- `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't know produces no cubemap, with a warning.
+		- `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't recognize doesn't produce a cubemap,
+		  with a warning.
 
 		Each face's rows run top first, as GL's cube faces accept them.
 
@@ -4817,20 +4828,20 @@ class Raylib {
 		The cubemap's format is the image's. Its pixels are RGBA on the GPU, sampled linearly.
 
 		An image with mipmaps produces a cubemap with mipmaps, sampled through them. A column's come from the image's levels, read as
-		its first is. The other layouts' are made from each face, as GL's `glGenerateMipmap` makes them.
+		its first is. The other layouts' are generated from each face, as GL's `glGenerateMipmap` generates them.
 
-		No cubemap comes back, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't have), a
-		compressed format, or an image too small for the column it is read as.
+		A cubemap isn't returned, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't
+		have), a compressed format, or an image too small for the column it is read as.
 
 		The cubemap is a `Texture2D`'s record. A material's `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` or `MATERIAL_MAP_PREFILTER`
-		binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap draws
-		nothing.
+		binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap doesn't
+		draw anything.
 
-		`UnloadTexture` lets go of the cubemap, which is counted as any texture is.
+		`UnloadTexture` releases the cubemap, which is counted as any texture is.
 
 		@param image  The image.
 		@param layout  The layout (`CUBEMAP_LAYOUT_*`).
-		@return  The cubemap; id 0 for none. */
+		@return  The cubemap; id 0 when there isn't one. */
 	public static inline function LoadTextureCubemap(image:Image, layout:Int):TextureCubemap
 		return RTextures.LoadTextureCubemap(image, layout);
 
@@ -4838,10 +4849,10 @@ class Raylib {
 
 		The pixels are in the texture's format (`texture.format`), rows top first, its width by its height.
 
-		Draws asked for before the call this frame show the new pixels too when they are on the screen or in a render texture drawn into
-		since. Those in render textures drawn into before the call keep the old.
+		Draws requested before the call this frame display the new pixels too when they are on the screen or in a render texture drawn
+		into since. Those in render textures drawn into before the call retain the old.
 
-		Changes nothing, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
+		Doesn't change the texture, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
 
 		@param texture  The texture.
 		@param pixels  The pixels: their bytes (`haxe.io.Bytes`), or an array of `Color` (R8G8B8A8's bytes, as raylib's `Color *` is). */
@@ -4850,7 +4861,7 @@ class Raylib {
 
 	/** Replaces a rectangle of a texture's pixels, as `UpdateTexture` does the whole.
 
-		A rectangle not inside the texture changes nothing.
+		A rectangle not inside the texture doesn't change the texture.
 
 		@param texture  The texture.
 		@param rec  The rectangle, in pixels from the texture's top-left corner; its numbers are cut to whole pixels.
@@ -4869,14 +4880,14 @@ class Raylib {
 	public static inline function SetTextureWrap(texture:Texture2D, wrap:Int):Void
 		RTextures.SetTextureWrap(texture, wrap);
 
-	/** Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners kept and its edges and middle
-		stretched.
+	/** Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners retained and its edges and
+		middle stretched.
 
-		A rectangle smaller than the borders shrinks them and drops the middle.
+		A rectangle smaller than the borders shrinks them and omits the middle.
 
 		@param texture  The texture.
 		@param nPatchInfo  The patch: its rectangle on the texture, its borders and its layout (`NPATCH_*`).
-		@param dest  Where it goes; its x and y are where the origin lands.
+		@param dest  Where it is placed; its x and y are where the origin lands.
 		@param origin  The point it turns about, from dest's top-left corner.
 		@param rotation  Clockwise, in degrees.
 		@param tint  The color it is multiplied by. */
@@ -4924,7 +4935,7 @@ class Raylib {
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param format  The pixel format (`PIXELFORMAT_*`).
-		@param headerSize  The bytes before the pixels, skipped when the file holds them and the pixels.
+		@param headerSize  The bytes before the pixels, skipped when the file contains them and the pixels.
 		@param loaded  Receives the image.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	public static inline function LoadImageRawAsync(fileName:String, width:Int, height:Int, format:Int, headerSize:Int, loaded:Image->Void,
@@ -4940,11 +4951,11 @@ class Raylib {
 
 		A render texture's rows come bottom first, as raylib's do, so its image is upside down.
 
-		A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update shows.
+		A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update is included.
 
 		A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-		A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+		A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 
 		@param texture  The texture.
 		@param loaded  Receives the image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`.
@@ -4972,7 +4983,7 @@ class Raylib {
 		- ".qoi": RGB or RGBA alone.
 		- ".raw": the pixels as they are.
 
-		The file is kept as `SaveFileDataAsync` keeps it. `TakeScreenshot` writes a real file.
+		The file is stored as `SaveFileDataAsync` stores it. `TakeScreenshot` writes a real file.
 
 		@param image  The image.
 		@param fileName  The file; its extension chooses the format.
@@ -4983,7 +4994,7 @@ class Raylib {
 
 	/** Asynchronously writes an image as a C header through `SaveFileTextAsync`, replacing raylib's `ExportImageAsCode`. See `ExportImageAsync` for writing a PNG, QOI or raw file.
 
-		The header holds:
+		The header contains:
 
 		- the image's size and format, as defines.
 		- its first level's pixels, as an array of bytes, 20 a line.
@@ -5025,7 +5036,7 @@ class Raylib {
 
 		Each "\n" moves down by the size and the space `SetTextLineSpacing` sets.
 
-		@param font  The font; one with no texture draws as the default font. Null is refused, with the reason logged.
+		@param font  The font; one without a texture draws as the default font. Null is refused, with the reason logged.
 		@param text  The text; "\n" starts a line.
 		@param position  The top-left corner.
 		@param fontSize  The height of a line, in pixels; the font is scaled from its size to it.
@@ -5038,7 +5049,7 @@ class Raylib {
 
 		@param font  The font. Null is refused, with the reason logged.
 		@param text  The text.
-		@param position  Where the point goes.
+		@param position  Where the point is placed.
 		@param origin  The point turned about, from the text's top-left corner.
 		@param rotation  The turn, in degrees, clockwise on the screen.
 		@param fontSize  The height of a line, in pixels.
@@ -5085,8 +5096,8 @@ class Raylib {
 		@param text  The text.
 		@param fontSize  The height of a line, in pixels.
 		@param spacing  The space between letters, in pixels.
-		@param out  Optional. The vector to fill; a new one when omitted.
-		@return  The size, in pixels; 0 by 0 for no text, a font with no texture or a null font. */
+		@param out  Optional. The vector to populate; a new one when omitted.
+		@return  The size, in pixels; 0 by 0 for null or empty text, a font without a texture or a null font. */
 	public static inline function MeasureTextEx(font:Font, text:String, fontSize:Float, spacing:Float, ?out:Vector2):Vector2
 		return RText.MeasureTextEx(font, text, fontSize, spacing, out);
 
@@ -5100,7 +5111,7 @@ class Raylib {
 	public static inline function GetGlyphIndex(font:Font, codepoint:Int):Int
 		return RText.GetGlyphIndex(font, codepoint);
 
-	/** Returns a character's glyph in a font, as `GetGlyphIndex` finds it.
+	/** Returns a character's glyph in a font, as `GetGlyphIndex` locates it.
 
 		@param font  The font.
 		@param codepoint  The character.
@@ -5108,23 +5119,23 @@ class Raylib {
 	public static inline function GetGlyphInfo(font:Font, codepoint:Int):GlyphInfo
 		return RText.GetGlyphInfo(font, codepoint);
 
-	/** Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` finds it.
+	/** Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` locates it.
 
 		@param font  The font.
 		@param codepoint  The character.
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The rectangle, in texels; 0 by 0 at 0, 0 for a font that isn't valid (`IsFontValid`). */
 	public static inline function GetGlyphAtlasRec(font:Font, codepoint:Int, ?out:Rectangle):Rectangle
 		return RText.GetGlyphAtlasRec(font, codepoint, out);
 
-	/** Returns raylib's default font, made at the first call.
+	/** Returns raylib's default font, created at the first call.
 
-		Holds 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
+		Contains 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
 
 		Each glyph's image is its part of the font's image, white in `PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA`, so `ImageText` draws with the
 		font.
 
-		The font's texture goes to the GPU when first drawn.
+		The font's texture is uploaded to the GPU when first drawn.
 
 		@return  The font. */
 	public static inline function GetFontDefault():Font
@@ -5133,7 +5144,7 @@ class Raylib {
 	/** Returns whether a font has a size, glyphs, and their places on its texture.
 
 		@param font  The font.
-		@return  True when it does; false for null. */
+		@return  True when it has them; false for null. */
 	public static inline function IsFontValid(font:Font):Bool
 		return RText.IsFontValid(font);
 
@@ -5160,13 +5171,13 @@ class Raylib {
 
 		The image's size is estimated from the glyphs' widths, a power of two wide.
 
-		Packing rows in order (`packMethod` 0) doubles the image's height each time the rows run out, so every glyph has its place.
+		Packing rows in order (`packMethod` 0) doubles the image's height each time the rows are exhausted, so every glyph has its place.
 
 		The skyline packer (`packMethod` 1) skips a glyph that doesn't fit, logs a warning, and places the glyph at 2147483648 across and
 		down.
 
 		@param glyphs  The glyphs, their images 8-bit grayscale.
-		@param glyphRecs  Receives each glyph's place, replacing what it held.
+		@param glyphRecs  Receives each glyph's place, replacing what it contained.
 		@param glyphCount  How many glyphs; 0 for 95.
 		@param fontSize  The font's size, a row's height.
 		@param padding  The empty texels around each glyph.
@@ -5184,7 +5195,7 @@ class Raylib {
 
 		The key becomes clear on the font's texture.
 
-		An image with no such border produces the default font.
+		An image without such a border produces the default font.
 
 		A glyph's height stops at the image's bottom and its width at the image's right edge.
 
@@ -5200,20 +5211,20 @@ class Raylib {
 	/** Loads a font from a file: TrueType or OpenType at 32 pixels with the printable ASCII characters, an AngelCode BMFont file, or an
 		image of glyphs (PNG, BMP, TGA, JPEG or GIF) as raylib reads one.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other
-		file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as
-		raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any
+		other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default
+		font, as raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
 
 		@param fileName  The file.
 		@return  The font, the application's until `UnloadFont`. */
 	public static inline function LoadFont(fileName:String):Font
 		return RText.LoadFont(fileName);
 
-	/** Loads a TrueType or OpenType font at a size, with the characters asked for.
+	/** Loads a TrueType or OpenType font at a size, with the characters requested.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other
-		file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as
-		raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any
+		other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default
+		font, as raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
 
 		@param fileName  The file.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
@@ -5286,19 +5297,19 @@ class Raylib {
 
 		@param text  The text.
 		@param replace  The text replaced.
-		@param by  The text put in its place.
+		@param by  The text inserted in its place.
 		@return  The new text; null when any is null or `replace` is empty. */
 	public static inline function TextReplace(text:String, replace:String, by:String):String
 		return RText.TextReplace(text, replace, by);
 
-	/** Returns text with other text put in at a place in UTF-8 bytes.
+	/** Returns text with other text inserted at a place in UTF-8 bytes.
 
 		The result is at most 1022 bytes.
 
 		A character the place cuts through becomes a "?" for each of its bytes.
 
 		@param text  The text.
-		@param insert  The text put in.
+		@param insert  The text inserted.
 		@param position  Where, in bytes from the start, clamped to the end.
 		@return  The new text; empty when either is null, the position is below 0, or the result is too long. */
 	public static inline function TextInsert(text:String, insert:String, position:Int):String
@@ -5308,29 +5319,30 @@ class Raylib {
 
 		The result is at most 1023 UTF-8 bytes.
 
-		A text that would bring the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
+		A text that would increase the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
 
 		@param textList  The texts; a null one is empty.
 		@param count  How many of them.
-		@param delimiter  The text between them; null for none.
+		@param delimiter  The text between them; null when there isn't one.
 		@return  The joined text. */
 	public static inline function TextJoin(textList:Array<String>, count:Int, delimiter:String):String
 		return RText.TextJoin(textList, count, delimiter);
 
-	/** Returns the pieces of text between a delimiter: one more than the delimiters the text holds, an empty one between two together.
+	/** Returns the pieces of text between a delimiter: one more than the delimiters the text contains, an empty one between two
+		together.
 
 		The delimiter is one byte, its low 8 bits.
 
 		Only the text's first 1023 UTF-8 bytes are read.
 
-		There are at most 128 pieces, the last of them empty when the text holds more.
+		There are at most 128 pieces, the last of them empty when the text contains more.
 
 		A character a piece cuts through becomes a "?" for each of its bytes.
 
 		@param text  The text.
 		@param delimiter  The byte between pieces, such as `",".code`.
 		@param count  Receives how many pieces there are, at its index 0; 0 for null text.
-		@return  The pieces; none for null text. */
+		@return  The pieces; empty for null text. */
 	public static inline function TextSplit(text:String, delimiter:Int, count:Array<Int>):Array<String>
 		return RText.TextSplit(text, delimiter, count);
 
@@ -5342,7 +5354,7 @@ class Raylib {
 	public static inline function TextFindIndex(text:String, find:String):Int
 		return RText.TextFindIndex(text, find);
 
-	/** Returns text with its letters a to z made capitals.
+	/** Returns text with its letters a to z converted to capitals.
 
 		Other letters, as "é", are unchanged.
 
@@ -5351,7 +5363,7 @@ class Raylib {
 	public static inline function TextToUpper(text:String):String
 		return RText.TextToUpper(text);
 
-	/** Returns text with its capitals A to Z made lower case.
+	/** Returns text with its capitals A to Z converted to lower case.
 
 		Other letters, as "É", are unchanged.
 
@@ -5360,9 +5372,9 @@ class Raylib {
 	public static inline function TextToLower(text:String):String
 		return RText.TextToLower(text);
 
-	/** Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for making camel case.
+	/** Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for creating camel case.
 
-		Drops each run of underscores, and makes the first letter and the one after each run capitals if they are a to z.
+		Removes each run of underscores, and converts the first letter and the one after each run to capitals if they are a to z.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -5373,12 +5385,12 @@ class Raylib {
 
 	/** Returns Pascal- or camel-case text, or words, in snake case: "helloWorld" and "Hello World" are "hello_world".
 
-		Makes each capital A to Z lower case, with an underscore before it when it follows a letter a to z, or follows a capital and has a
-		letter a to z after it. "HTTPServer" is "http_server".
+		Converts each capital A to Z to lower case, with an underscore before it when it follows a letter a to z, or follows a capital
+		and has a letter a to z after it. "HTTPServer" is "http_server".
 
-		Makes each space an underscore.
+		Converts each space to an underscore.
 
-		Adds no underscore at the start, nor where the text so far ends in one.
+		Doesn't add an underscore at the start, or where the text so far ends in one.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -5387,11 +5399,11 @@ class Raylib {
 	public static inline function TextToSnake(text:String):String
 		return RText.TextToSnake(text);
 
-	/** Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for making Pascal case.
+	/** Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for creating Pascal case.
 
-		Drops each run of underscores, and makes the letter after each run a capital if it is a to z.
+		Removes each run of underscores, and converts the letter after each run to a capital if it is a to z.
 
-		Makes the first letter lower case if it is A to Z.
+		Converts the first letter to lower case if it is A to Z.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -5402,23 +5414,23 @@ class Raylib {
 
 	/** Returns the whole number text starts with: an optional "+" or "-", then the digits up to the first character that isn't one.
 
-		Skips nothing, not even spaces.
+		Doesn't skip anything, not even spaces.
 
 		A number past 32 bits wraps.
 
 		@param text  The text.
-		@return  The number; 0 when it starts with none, or for null text. */
+		@return  The number; 0 when it doesn't start with one, or for null text. */
 	public static inline function TextToInteger(text:String):Int
 		return RText.TextToInteger(text);
 
 	/** Returns the number text starts with: an optional "+" or "-", digits, then a "." and more digits.
 
-		Reads no exponent, as in "1e3", and skips nothing.
+		Doesn't read an exponent, as in "1e3", and doesn't skip anything.
 
-		Worked out in 32-bit floats, digit by digit, as raylib works it: "0.1" is 0.100000001490116.
+		Computed in 32-bit floats, digit by digit, as raylib computes it: "0.1" is 0.100000001490116.
 
 		@param text  The text.
-		@return  The number; 0 when it starts with none, or for null text. */
+		@return  The number; 0 when it doesn't start with one, or for null text. */
 	public static inline function TextToFloat(text:String):Float
 		return RText.TextToFloat(text);
 
@@ -5426,11 +5438,11 @@ class Raylib {
 
 		@param codepoints  The characters' codes.
 		@param length  How many of them.
-		@return  The text; a code past 0x10FFFF adds nothing. */
+		@return  The text; a code past 0x10FFFF doesn't add anything. */
 	public static inline function LoadUTF8(codepoints:Array<Int>, length:Int):String
 		return RText.LoadUTF8(codepoints, length);
 
-	/** Does nothing, since the garbage collector frees text from `LoadUTF8`.
+	/** Doesn't do anything, since the garbage collector frees text from `LoadUTF8`.
 
 		@param text  The text. */
 	public static inline function UnloadUTF8(text:String):Void
@@ -5444,13 +5456,13 @@ class Raylib {
 	public static inline function LoadCodepoints(text:String, count:Array<Int>):Array<Int>
 		return RText.LoadCodepoints(text, count);
 
-	/** Does nothing, since the garbage collector frees codes from `LoadCodepoints`.
+	/** Doesn't do anything, since the garbage collector frees codes from `LoadCodepoints`.
 
 		@param codepoints  The codes. */
 	public static inline function UnloadCodepoints(codepoints:Array<Int>):Void
 		RText.UnloadCodepoints(codepoints);
 
-	/** Returns how many characters text holds: "héllo→" holds 6, in 9 bytes.
+	/** Returns how many characters text contains: "héllo→" contains 6, in 9 bytes.
 
 		@param text  The text.
 		@return  The count; 0 for null text. */
@@ -5497,9 +5509,9 @@ class Raylib {
 
 	// ---- rtext: the font loads and writes in place of rtext's that wait (raylib/RTextAsync.hx) ----
 
-	/** Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for making a font from bytes already loaded.
+	/** Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for creating a font from bytes already loaded.
 
-		The font holds only the characters the file has. `glyphCount` may be fewer than asked for, and a character it lacks draws as its '?'.
+		The font contains only the characters the file has. `glyphCount` may be fewer than requested, and a character it lacks draws as its '?'.
 
 		Each Unicode space the file has (U+0020, U+00A0, U+2000 to U+200A, U+3000 and the others) is a blank glyph as wide as its advance.
 
@@ -5515,10 +5527,10 @@ class Raylib {
 			?failed:String->Void):Void
 		RTextAsync.LoadFontExAsync(fileName, fontSize, codepoints, codepointCount, loaded, failed);
 
-	/** Asynchronously makes a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name.
+	/** Asynchronously creates a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name.
 		The glyphs are rasterized off the main thread.
 
-		The font holds only the characters the file has, as `LoadFontExAsync`'s does. With none of them, it is the default font.
+		The font contains only the characters the file has, as `LoadFontExAsync`'s does. Without any of them, it is the default font.
 
 		An asynchronously loaded font is invalid until `loaded` is called.
 
@@ -5529,7 +5541,7 @@ class Raylib {
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95.
 		@param loaded  Receives the font once its glyphs are ready.
-		@param failed  Optional. Receives why it couldn't be made; when omitted, it is logged. */
+		@param failed  Optional. Receives why it couldn't be created; when omitted, it is logged. */
 	public static inline function LoadFontFromMemoryAsync(fileType:String, fileData:haxe.io.Bytes, dataSize:Int, fontSize:Int, codepoints:Array<Int>,
 			codepointCount:Int, loaded:Font->Void, ?failed:String->Void):Void
 		RTextAsync.LoadFontFromMemoryAsync(fileType, fileData, dataSize, fontSize, codepoints, codepointCount, loaded, failed);
@@ -5539,14 +5551,14 @@ class Raylib {
 
 		Each glyph's image is 8-bit grayscale, for `GenImageFontAtlas`.
 
-		Under `FONT_SDF` the images hold signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
+		Under `FONT_SDF` the images contain signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
 
 		@param fileData  The font file's bytes.
 		@param dataSize  How many of them.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95.
-		@param type  `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs with no gray, `FONT_SDF` for signed distances. Any
+		@param type  `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs without gray, `FONT_SDF` for signed distances. Any
 			other is treated as `FONT_DEFAULT`.
 		@param loaded  Receives the glyphs once they are ready.
 		@param failed  Optional. Receives why the font couldn't be read; when omitted, it is logged. */
@@ -5557,16 +5569,16 @@ class Raylib {
 	/** Asynchronously writes a font as a C header, the text raylib 5.5's `ExportFontAsCode` writes.
 		The file is written through `SaveFileTextAsync`, replacing raylib's `ExportFontAsCode`.
 
-		The header holds the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the font. The
-		file's name, in Pascal case, names them.
+		The header contains the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the
+		font. The file's name, in Pascal case, names them.
 
 		The pixels are in the texture's format (gray and alpha for the default font and a TrueType font's), compressed as `CompressData`
 		compresses them, 20 bytes a line.
 
-		The pixels are those the font's texture was made from, or the texture's own while it hasn't been drawn.
+		The pixels are those the font's texture was created from, or the texture's own while it hasn't been drawn.
 
-		A texture made otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture it
-		can't read back.
+		A texture created otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture
+		it can't read back.
 
 		@param font  The font.
 		@param fileName  The file.
@@ -5611,10 +5623,10 @@ class Raylib {
 	public static inline function DrawTriangle3D(v1:Vector3, v2:Vector3, v3:Vector3, color:Color):Void
 		RModels.DrawTriangle3D(v1, v2, v3, color);
 
-	/** Draws a strip of triangles in 3D, each point after the second making a triangle with the two before it.
+	/** Draws a strip of triangles in 3D, each point after the second forming a triangle with the two before it.
 
 		@param points  The points.
-		@param pointCount  How many of them. Fewer than 3 draws nothing.
+		@param pointCount  How many of them. Fewer than 3 doesn't draw anything.
 		@param color  The color. */
 	public static inline function DrawTriangleStrip3D(points:Array<Vector3>, pointCount:Int, color:Color):Void
 		RModels.DrawTriangleStrip3D(points, pointCount, color);
@@ -5820,8 +5832,8 @@ class Raylib {
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before and still loaded, loads at once. Natively any
 		other file is read, with its images, during the call. In a page it can't be, as the browser decodes images only asynchronously:
-		the load logs why and returns a model with no meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading it
-		asynchronously.
+		the load logs why and returns a model without meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading
+		it asynchronously.
 
 		@param fileName  The file.
 		@return  The model, the application's until `UnloadModel`. */
@@ -5831,8 +5843,8 @@ class Raylib {
 	/** Loads an .mtl file's materials with the textures they name, as `LoadMaterialsAsync` reads them.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read, with its
-		textures, during the call. In a page it can't be: the load logs why and returns no materials, as raylib's load of a missing file
-		does. See `LoadMaterialsAsync` for loading them asynchronously.
+		textures, during the call. In a page it can't be: the load logs why and returns an empty list of materials, as raylib's load of a
+		missing file does. See `LoadMaterialsAsync` for loading them asynchronously.
 
 		@param fileName  The file.
 		@param materialCount  Receives how many, in its first element.
@@ -5842,10 +5854,11 @@ class Raylib {
 
 	/** Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
 
-		The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+		The model retains the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` doesn't do
+		anything.
 
-		The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`,
-		`UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
+		The model doesn't have any bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and
+		`boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 
 		@param mesh  The mesh.
 		@return  The model. */
@@ -5859,18 +5872,18 @@ class Raylib {
 	public static inline function IsModelValid(model:Model):Bool
 		return RModels.IsModelValid(model);
 
-	/** Lets go of a model's meshes and materials, freeing each that nothing else holds.
+	/** Releases a model's meshes and materials, freeing each that isn't retained by anything else.
 
-		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same
-		file, another model and the application each hold them.
+		Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once they aren't retained by anything else. Another
+		load of the same file, another model and the application each retain them.
 
-		Leaves the default shader and texture.
+		Doesn't free the default shader and texture.
 
-		Copying a texture or shader out of a material (`var t = map.texture`) doesn't hold it, so the copy is freed with the model.
+		Copying a texture or shader out of a material (`var t = map.texture`) doesn't retain it, so the copy is freed with the model.
 
-		Frees a material or mesh shared between models once, when the last model lets go of it.
+		Frees a material or mesh shared between models once, when the last model releases it.
 
-		Leaves the model empty, so unloading it again does nothing.
+		Empties the model, so unloading it again doesn't do anything.
 
 		@param model  The model. */
 	public static inline function UnloadModel(model:Model):Void
@@ -5918,8 +5931,8 @@ class Raylib {
 
 	/** Draws a model's triangles' corners as points one pixel each, placed as `DrawModel` places a model.
 
-		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices. A cloud of points is a mesh of
-		vertices alone.
+		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices. A cloud of points is a
+		mesh of vertices alone.
 
 		Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 
@@ -5932,7 +5945,7 @@ class Raylib {
 
 	/** Draws a model's triangles' corners as points one pixel each, placed as `DrawModelEx` places a model.
 
-		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices.
+		Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices.
 
 		Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 
@@ -5954,7 +5967,7 @@ class Raylib {
 		  map's index with `SetShaderValue`. raylib's skybox sets its `samplerCube` to `MATERIAL_MAP_CUBEMAP`.
 
 		Binds a cubemap (`LoadTextureCubemap`) to a `samplerCube` for `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` and
-		`MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind binds nothing.
+		`MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind isn't bound.
 
 		@param mesh  The mesh.
 		@param material  The material.
@@ -5969,9 +5982,10 @@ class Raylib {
 
 		A mesh posed by `UpdateModelAnimation` draws in that pose through a shader that includes `<helix/raylib/shaders/skinning.glsl>`.
 
-		`LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh drawn
-		alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own, each
-		lit by the lights reaching its part most. Any other shader draws nothing, with a warning, when it has no `mat4` attribute there.
+		`LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh
+		drawn alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own,
+		each lit by the lights reaching its part most. Any other shader doesn't draw anything, with a warning, when it doesn't have a
+		`mat4` attribute there.
 
 		Sets `mvp` to the camera's alone and `matNormal` to the identity.
 
@@ -5989,7 +6003,7 @@ class Raylib {
 
 		A mesh not sent this way is sent when first drawn, as `LoadModel`'s meshes and the `GenMesh*` meshes are.
 
-		An attribute the mesh has no array for reads a default in a shader:
+		An attribute the mesh doesn't have an array for reads a default in a shader:
 
 		- Texture coordinates 0, 0.
 		- Normals 0, 0, 1.
@@ -6005,21 +6019,21 @@ class Raylib {
 
 	/** Changes part of one of a mesh's buffers on the GPU, leaving the mesh's own arrays unchanged, as raylib's does.
 
-		Draws asked for before the call keep the old values, and those after see the change.
+		Draws requested before the call retain the old values, and those after receive the change.
 
-		@param mesh  The mesh, uploaded by `UploadMesh` or drawn once. One that isn't changes nothing.
+		@param mesh  The mesh, uploaded by `UploadMesh` or drawn once. One that isn't doesn't change anything.
 		@param index  The buffer: 0 positions, 1 texture coordinates, 2 normals, 3 colors, 4 tangents, 5 second texture coordinates,
-			6 indices. One the mesh has no array for changes nothing.
+			6 indices. One the mesh doesn't have an array for doesn't change anything.
 		@param data  The new values: raylib's bytes (`haxe.io.Bytes`: 32-bit floats, colors a byte each, indices 16-bit), or an array of
 			the numbers (colors 0 to 255).
 		@param dataSize  How many bytes they are, as raylib counts them.
-		@param offset  Where they go in the buffer, in raylib's bytes. */
+		@param offset  Where they are placed in the buffer, in raylib's bytes. */
 	public static inline function UpdateMeshBuffer(mesh:Mesh, index:Int, data:Dynamic, dataSize:Int, offset:Int):Void
 		RModels.UpdateMeshBuffer(mesh, index, data, dataSize, offset);
 
-	/** Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+	/** Releases the application's hold on a mesh, freeing its GPU buffers unless a model still retains it.
 
-		Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
+		Doesn't do anything for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 
 		@param mesh  The mesh. */
 	public static inline function UnloadMesh(mesh:Mesh):Void
@@ -6027,9 +6041,9 @@ class Raylib {
 
 	/** Returns a flat regular polygon mesh on the XZ plane, facing up and centered on the origin.
 
-		Makes a triangle a side, with no indices and texture coordinates 0.
+		Creates a triangle a side, without indices and with texture coordinates 0.
 
-		@param sides  Its sides. Fewer than 3 make an empty mesh.
+		@param sides  Its sides. Fewer than 3 produce an empty mesh.
 		@param radius  Its corners' distance from the center.
 		@return  The mesh. */
 	public static inline function GenMeshPoly(sides:Int, radius:Float):Mesh
@@ -6056,7 +6070,7 @@ class Raylib {
 
 	/** Returns a sphere mesh centered on the origin with its poles on z, as raylib's (par_shapes') does.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius.
 		@param rings  Rings pole to pole, at least 3.
@@ -6067,7 +6081,7 @@ class Raylib {
 
 	/** Returns a half sphere mesh, open at its base, on the +y side of the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius. A negative one is 0.
 		@param rings  Rings from the pole, at least 3.
@@ -6078,7 +6092,7 @@ class Raylib {
 
 	/** Returns a closed cylinder mesh standing on the XZ plane at the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its radius.
 		@param height  Its height.
@@ -6089,7 +6103,7 @@ class Raylib {
 
 	/** Returns a closed cone mesh standing on the XZ plane at the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  Its base's radius.
 		@param height  Its height.
@@ -6100,7 +6114,7 @@ class Raylib {
 
 	/** Returns a torus mesh on the XY plane, centered on the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  The tube's radius against the ring's, clamped to 0.1 to 1.
 		@param size  The torus's width, out to the ring's middle on each side.
@@ -6112,7 +6126,7 @@ class Raylib {
 
 	/** Returns a trefoil knot mesh centered on the origin.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param radius  The tube's radius in tenths, clamped to 0.5 to 3.
 		@param size  The knot's scale.
@@ -6126,7 +6140,7 @@ class Raylib {
 
 		Reads a pixel's gray as its red, green and blue averaged.
 
-		Makes two triangles a cell, each with a flat normal, and three vertices a triangle, with no indices.
+		Forms a cell of two triangles, each with a flat normal, and a triangle of each three vertices, without indices.
 
 		@param heightmap  The image.
 		@param size  The terrain's size: x and z across the image, y the height of white.
@@ -6136,9 +6150,9 @@ class Raylib {
 
 	/** Returns a maze mesh of cubes from an image, a cube a pixel, each centered on its pixel's place from the origin.
 
-		Makes a white pixel a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
+		Converts a white pixel to a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
 
-		Makes a black pixel a floor and a ceiling, facing in.
+		Converts a black pixel to a floor and a ceiling, facing in.
 
 		Splits the texture in four:
 
@@ -6147,7 +6161,7 @@ class Raylib {
 		- Tops from its bottom left.
 		- Bottoms from its bottom right.
 
-		Makes three vertices a triangle, with no indices.
+		Forms a triangle of each three vertices, without indices.
 
 		@param cubicmap  The image.
 		@param cubeSize  A cube's size: x along the image's width, z along its height, y the walls' height.
@@ -6157,11 +6171,11 @@ class Raylib {
 
 	/** Computes a mesh's tangents from its positions, texture coordinates and normals.
 
-		Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then makes each sum square to
-		the vertex's normal and of length 1, with w the side the summed direction of v is on.
+		Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then orthogonalizes each sum
+		against the vertex's normal and normalizes it, with w the side the summed direction of v is on.
 
-		Assigns a vertex whose tangent comes out near length 0, or along its normal, a tangent square to the normal: x when the normal is
-		mostly z, else (-y, x, 0) of the normal, with w 1.
+		Assigns a vertex whose computed tangent is near length 0, or along its normal, a tangent square to the normal: x when the normal
+		is mostly z, else (-y, x, 0) of the normal, with w 1.
 
 		@param mesh  The mesh. One without positions, texture coordinates or normals is unchanged. */
 	public static inline function GenMeshTangents(mesh:Mesh):Void
@@ -6170,7 +6184,7 @@ class Raylib {
 	/** Loads a glTF or GLB file's animations, as `LoadModelAnimationsAsync` reads them.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read during the call.
-		In a page it can't be: the load logs why and returns no animations, as raylib's load of a missing file does. See
+		In a page it can't be: the load logs why and returns an empty list of animations, as raylib's load of a missing file does. See
 		`LoadModelAnimationsAsync` for loading them asynchronously.
 
 		@param fileName  The file.
@@ -6192,7 +6206,7 @@ class Raylib {
 
 		Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
 
-		Does nothing for a model without bones or an animation without frames.
+		Doesn't do anything for a model without bones or an animation without frames.
 
 		@param model  The model.
 		@param anim  The animation, of the model's skeleton (`IsModelAnimationValid`).
@@ -6204,7 +6218,8 @@ class Raylib {
 
 		Poses the bones as `UpdateModelAnimationBones` does.
 
-		Draws asked for before the call keep the pose they were asked with, so one model can be posed and drawn many times in a frame.
+		Draws requested before the call retain the pose they were requested with, so one model can be posed and drawn many times in a
+		frame.
 
 		Moves a mesh by its material's shader:
 
@@ -6223,10 +6238,10 @@ class Raylib {
 		- `mat4 helixSkin()`, the vertex's skin matrix, as in `gl_Position = mvp*helixSkin()*vec4(vertexPosition, 1.0);`.
 		- `vec3 helixSkinNormal(vec3 normal)`, a normal moved as raylib moves one.
 
-		`animVertices` and `animNormals` hold the moved positions and normals, worked out on the CPU when first read. Each normal is moved
-		by its bones' matrices inverted and transposed, not normalized.
+		`animVertices` and `animNormals` contain the moved positions and normals, computed on the CPU when first read. Each normal is
+		moved by its bones' matrices inverted and transposed, not normalized.
 
-		Leaves a mesh whose shader moves it as raylib leaves it.
+		A mesh whose shader moves it remains unchanged, as in raylib.
 
 		@param model  The model.
 		@param anim  The animation, of the model's skeleton.
@@ -6234,7 +6249,7 @@ class Raylib {
 	public static inline function UpdateModelAnimation(model:Model, anim:ModelAnimation, frame:Float):Void
 		RModels.UpdateModelAnimation(model, anim, frame);
 
-	/** Frees an animation's frames, letting go of its poses and bones and setting its counts to 0.
+	/** Frees an animation's frames, releasing its poses and bones and setting its counts to 0.
 
 		@param anim  The animation. */
 	public static inline function UnloadModelAnimation(anim:ModelAnimation):Void
@@ -6255,7 +6270,7 @@ class Raylib {
 	public static inline function IsModelAnimationValid(model:Model, anim:ModelAnimation):Bool
 		return RModels.IsModelAnimationValid(model, anim);
 
-	/** Returns raylib's default material, which the application holds until `UnloadMaterial`.
+	/** Returns raylib's default material, which the application retains until `UnloadMaterial`.
 
 		The material has:
 
@@ -6264,7 +6279,7 @@ class Raylib {
 		- White diffuse and specular colors.
 		- Empty other maps.
 
-		A model the material is put in holds it too.
+		A model the material is placed in retains it too.
 
 		@return  The material. */
 	public static inline function LoadMaterialDefault():Material
@@ -6277,21 +6292,23 @@ class Raylib {
 	public static inline function IsMaterialValid(material:Material):Bool
 		return RModels.IsMaterialValid(material);
 
-	/** Lets go of a material, freeing what nothing else holds.
+	/** Releases a material, freeing what isn't retained by anything else.
 
 		Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
-		Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
+		Once the material isn't retained by anything else, unloads its shader unless it is the default one, and releases its maps'
+		textures.
 
-		Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
+		Frees each texture once it isn't retained by anything else. Doesn't free a texture the application still retains, or one another
+		load of its file shares.
 
-		Releasing the material again does nothing.
+		Releasing the material again doesn't do anything.
 
 		@param material  The material. */
 	public static inline function UnloadMaterial(material:Material):Void
 		RModels.UnloadMaterial(material);
 
-	/** Sets a texture on a material's map, which holds it from then on (`MaterialMap.texture`).
+	/** Sets a texture on a material's map, which retains it from then on (`MaterialMap.texture`).
 
 		@param material  The material.
 		@param mapType  The map (`MATERIAL_MAP_*`).
@@ -6312,7 +6329,7 @@ class Raylib {
 		Returns a box of zeros for a mesh without positions.
 
 		@param mesh  The mesh.
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box. */
 	public static inline function GetMeshBoundingBox(mesh:Mesh, ?out:BoundingBox):BoundingBox
 		return RModels.GetMeshBoundingBox(mesh, out);
@@ -6323,7 +6340,7 @@ class Raylib {
 		A turned model's box is not its bounds. Transforming its eight corners produces those.
 
 		@param model  The model.
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box. */
 	public static inline function GetModelBoundingBox(model:Model, ?out:BoundingBox):BoundingBox
 		return RModels.GetModelBoundingBox(model, out);
@@ -6366,7 +6383,7 @@ class Raylib {
 		@param ray  The ray.
 		@param center  The sphere's center.
 		@param radius  Its radius.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	public static inline function GetRayCollisionSphere(ray:Ray, center:Vector3, radius:Float, ?out:RayCollision):RayCollision
 		return RModels.GetRayCollisionSphere(ray, center, radius, out);
@@ -6379,7 +6396,7 @@ class Raylib {
 
 		@param ray  The ray.
 		@param box  The box.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	public static inline function GetRayCollisionBox(ray:Ray, box:BoundingBox, ?out:RayCollision):RayCollision
 		return RModels.GetRayCollisionBox(ray, box, out);
@@ -6389,7 +6406,7 @@ class Raylib {
 		@param ray  The ray.
 		@param mesh  The mesh, with its positions.
 		@param transform  The transform.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	public static inline function GetRayCollisionMesh(ray:Ray, mesh:Mesh, transform:Matrix, ?out:RayCollision):RayCollision
 		return RModels.GetRayCollisionMesh(ray, mesh, transform, out);
@@ -6402,7 +6419,7 @@ class Raylib {
 		@param p1  A corner.
 		@param p2  The next.
 		@param p3  The last.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	public static inline function GetRayCollisionTriangle(ray:Ray, p1:Vector3, p2:Vector3, p3:Vector3, ?out:RayCollision):RayCollision
 		return RModels.GetRayCollisionTriangle(ray, p1, p2, p3, out);
@@ -6414,7 +6431,7 @@ class Raylib {
 		@param p2  The next, counterclockwise.
 		@param p3  The next.
 		@param p4  The last.
-		@param out  Optional. The collision to fill, its point and normal in place; a new one when omitted.
+		@param out  Optional. The collision to populate, its point and normal in place; a new one when omitted.
 		@return  The hit. */
 	public static inline function GetRayCollisionQuad(ray:Ray, p1:Vector3, p2:Vector3, p3:Vector3, p4:Vector3, ?out:RayCollision):RayCollision
 		return RModels.GetRayCollisionQuad(ray, p1, p2, p3, p4, out);
@@ -6423,7 +6440,7 @@ class Raylib {
 
 	/** Asynchronously loads a glTF or GLB file's animations, replacing raylib's `LoadModelAnimations`.
 
-		A file without skins produces none. Only the file's first skin is read.
+		A file without skins doesn't produce any animations. Only the file's first skin is read.
 
 		IQM and M3D animations are refused, as is any file but glTF and GLB.
 
@@ -6441,11 +6458,11 @@ class Raylib {
 
 	/** Asynchronously loads an .mtl file's materials with the textures they name, replacing raylib's `LoadMaterials`. See `LoadModelAsync` for loading an OBJ file with the materials its `mtllib` names.
 
-		The application holds each material until `UnloadMaterial`.
+		The application retains each material until `UnloadMaterial`.
 
 		Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 
-		- `map_Kd`, the diffuse texture, or with none MTL's `Kd`, the diffuse color (alpha 255).
+		- `map_Kd`, the diffuse texture, or without one MTL's `Kd`, the diffuse color (alpha 255).
 		- `map_Ks` and MTL's `Ks`, the specular texture and color.
 		- `bump` or `map_bump`, the normal map's texture. The normal map's color is white and its value is MTL's `Ns`, the specular
 		  exponent.
@@ -6455,7 +6472,7 @@ class Raylib {
 		A field a material doesn't set defaults to tinyobj_loader_c's default, as raylib has it. Each color is black and the specular
 		exponent is 1.
 
-		A texture's path is resolved against the file's directory. A texture that can't be read is none (id 0) and is logged.
+		A texture's path is resolved against the file's directory. A texture that can't be read isn't loaded (id 0) and is logged.
 
 		A file that breaks the format fails.
 
@@ -6499,13 +6516,13 @@ class Raylib {
 
 		Sound may wait to play until a first key press, click or tap.
 
-		Does nothing when the output is already open. */
+		Doesn't do anything when the output is already open. */
 	public static inline function InitAudioDevice():Void
 		RAudio.InitAudioDevice();
 
 	/** Closes the audio output, stopping and unloading every sound.
 
-		Does nothing when the output isn't open. */
+		Doesn't do anything when the output isn't open. */
 	public static inline function CloseAudioDevice():Void
 		RAudio.CloseAudioDevice();
 
@@ -6540,7 +6557,7 @@ class Raylib {
 	public static inline function LoadWave(fileName:String):Wave
 		return RAudio.LoadWave(fileName);
 
-	/** Returns whether a wave holds samples.
+	/** Returns whether a wave contains samples.
 
 		@param wave  The wave.
 		@return  True when it has data, frames, a rate, a sample size and channels. */
@@ -6562,11 +6579,11 @@ class Raylib {
 
 	/** Crops a wave to a range of its frames, from `initFrame` up to `finalFrame`, not including it.
 
-		A range outside the wave, or an empty one, changes nothing and logs a warning.
+		A range outside the wave, or an empty one, doesn't change anything and logs a warning.
 
 		@param wave  The wave, changed in place.
-		@param initFrame  The first frame kept.
-		@param finalFrame  The frame after the last one kept, at most `frameCount`. */
+		@param initFrame  The first frame retained.
+		@param finalFrame  The frame after the last one retained, at most `frameCount`. */
 	public static inline function WaveCrop(wave:Wave, initFrame:Int, finalFrame:Int):Void
 		RAudio.WaveCrop(wave, initFrame, finalFrame);
 
@@ -6603,13 +6620,13 @@ class Raylib {
 
 	/** Frees samples `LoadWaveSamples` returned.
 
-		Does nothing, as there is nothing to free.
+		Doesn't do anything, as there isn't anything to free.
 
 		@param samples  The samples. */
 	public static inline function UnloadWaveSamples(samples:Array<Float>):Void
 		RAudio.UnloadWaveSamples(samples);
 
-	/** Loads and decodes a sound file, ready to play: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
+	/** Loads and decodes a sound file, ready to play: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must be called first.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before, loads at once. Natively any other file is read
 		and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns a
@@ -6620,21 +6637,22 @@ class Raylib {
 	public static inline function LoadSound(fileName:String):Sound
 		return RAudio.LoadSound(fileName);
 
-	/** Returns a sound made from a wave, ready to play at once.
+	/** Returns a sound created from a wave, ready to play at once.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
-		The samples are converted to 32-bit floats at 44100 Hz. A wave with 1 or 2 channels keeps them, and one with more is mixed to 2.
+		The samples are converted to 32-bit floats at 44100 Hz. A wave with 1 or 2 channels retains them, and one with more is mixed to
+		2.
 
 		@param wave  The wave. It is unchanged, and may be unloaded after.
-		@return  The sound, or one that isn't valid (`IsSoundValid`) when the wave has no samples or can't be converted. */
+		@return  The sound, or one that isn't valid (`IsSoundValid`) when the wave doesn't have samples or can't be converted. */
 	public static inline function LoadSoundFromWave(wave:Wave):Sound
 		return RAudio.LoadSoundFromWave(wave);
 
 	/** Returns an alias that plays another sound's samples with its own volume, pitch, pan and voice, as raylib's does.
 
-		Uses no memory for samples of its own. Holds a reference to its source's samples, so it plays on after the source is unloaded;
-		they're freed when the last held reference, a load or an alias, is released.
+		Doesn't use any memory for samples of its own. Retains a reference to its source's samples, so it plays on after the source is
+		unloaded; they're freed when the last retained reference, a load or an alias, is released.
 
 		@param source  The sound whose samples it plays.
 		@return  The alias, or one that isn't valid when the source isn't loaded. */
@@ -6643,10 +6661,10 @@ class Raylib {
 
 	/** Frees a sound, stopping it.
 
-		Releases the sound's reference to its samples; they're freed when the last held reference, a load or an alias, is released:
+		Releases the sound's reference to its samples; they're freed when the last retained reference, a load or an alias, is released:
 
 		- a sound loaded from a file: its load's reference to the file's decoded sound.
-		- a sound made from a wave: its own reference to its samples.
+		- a sound created from a wave: its own reference to its samples.
 		- an alias: as `UnloadSoundAlias` releases it.
 
 		Its aliases play on.
@@ -6655,7 +6673,7 @@ class Raylib {
 	public static inline function UnloadSound(sound:Sound):Void
 		RAudio.UnloadSound(sound);
 
-	/** Frees an alias, stopping it, and releases its reference to its source's samples. They're freed when it held the last.
+	/** Frees an alias, stopping it, and releases its reference to its source's samples. They're freed when it retained the last.
 
 		@param alias  The alias. */
 	public static inline function UnloadSoundAlias(alias:Sound):Void
@@ -6664,7 +6682,7 @@ class Raylib {
 	/** Returns whether a sound is loaded.
 
 		@param sound  The sound.
-		@return  True once it is decoded or made, until it is unloaded. */
+		@return  True once it is decoded or created, until it is unloaded. */
 	public static inline function IsSoundValid(sound:Sound):Bool
 		return RAudio.IsSoundValid(sound);
 
@@ -6674,14 +6692,14 @@ class Raylib {
 
 		@param sound  The sound, or one of its aliases.
 		@param data  32-bit float samples at 44100 Hz in the sound's channels (a wave's channels, when 1 or 2), interleaved.
-		@param sampleCount  How many frames to write, at most the sound's `frameCount`. The frames after them keep their samples; for a
-			sound loaded from a file, whose samples aren't held, they are silent. */
+		@param sampleCount  How many frames to write, at most the sound's `frameCount`. The frames after them retain their samples; for a
+			sound loaded from a file, whose samples aren't retained, they are silent. */
 	public static inline function UpdateSound(sound:Sound, data:haxe.io.Bytes, sampleCount:Int):Void
 		RAudio.UpdateSound(sound, data, sampleCount);
 
 	/** Plays a sound from its start, restarting it when it is already playing.
 
-		A sound still decoding starts once decoded, once for each play asked for meanwhile.
+		A sound still decoding starts once decoded, once for each play requested meanwhile.
 
 		Ignored before `InitAudioDevice`, and once the sound is unloaded.
 
@@ -6741,7 +6759,7 @@ class Raylib {
 	public static inline function SetSoundPan(sound:Sound, pan:Float):Void
 		RAudio.SetSoundPan(sound, pan);
 
-	/** Opens a music file to play as it is read: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
+	/** Opens a music file to play as it is read: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must be called first.
 
 		Natively the file is opened during the call. In a page, a file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`)
 		produces its music at once, ready to play as soon as its stream has opened, within a frame or two: `IsMusicValid` is true once
@@ -6755,12 +6773,12 @@ class Raylib {
 
 	/** Returns music opened from a file's bytes, to be played as it is read.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		A FLAC file (".flac" or ".FLAC") is refused. The music is invalid, and "STREAM: Data format not supported" is logged.
 
 		@param fileType  The file's extension, such as ".ogg": Ogg Vorbis, MP3 or WAV.
-		@param data  The file's bytes; they are kept until the music is unloaded.
+		@param data  The file's bytes; they are retained until the music is unloaded.
 		@param dataSize  How many of them.
 		@return  The music. */
 	public static inline function LoadMusicStreamFromMemory(fileType:String, data:haxe.io.Bytes, dataSize:Int):Music
@@ -6794,7 +6812,7 @@ class Raylib {
 	public static inline function IsMusicStreamPlaying(music:Music):Bool
 		return RAudio.IsMusicStreamPlaying(music);
 
-	/** Does nothing, as the stream feeds itself.
+	/** Doesn't do anything, as the stream feeds itself.
 
 		Music that doesn't loop is heard to its last sample, and stops then.
 
@@ -6865,23 +6883,24 @@ class Raylib {
 
 	/** Returns how far music has played, back to 0 at each loop, as raylib's does.
 
-		Holds while paused. Is 0 once stopped, or once played to its end without looping, and starts from 0 when played again.
+		Remains unchanged while paused. Is 0 once stopped, or once played to its end without looping, and starts from 0 when played
+		again.
 
 		@param music  The music.
 		@return  The position, in seconds from its start. */
 	public static inline function GetMusicTimePlayed(music:Music):Float
 		return RAudio.GetMusicTimePlayed(music);
 
-	/** Returns a stream that plays samples the application makes as it goes, each buffer as `UpdateAudioStream` provides it.
+	/** Returns a stream that plays samples the application generates as it proceeds, each buffer as `UpdateAudioStream` provides it.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		Played through helix-services' `SampleQueue`, which the platform resamples.
 
 		@param sampleRate  The frames a second, 8000 to 96000.
 		@param sampleSize  The bits in a sample: 8 (unsigned), 16 (signed) or 32 (float).
 		@param channels  The number of channels, 1 or 2.
-		@return  The stream, or one that isn't valid (`IsAudioStreamValid`) when it can't be made. */
+		@return  The stream, or one that isn't valid (`IsAudioStreamValid`) when it can't be created. */
 	public static inline function LoadAudioStream(sampleRate:Int, sampleSize:Int, channels:Int):AudioStream
 		return RAudio.LoadAudioStream(sampleRate, sampleSize, channels);
 
@@ -6898,9 +6917,9 @@ class Raylib {
 	public static inline function UnloadAudioStream(stream:AudioStream):Void
 		RAudio.UnloadAudioStream(stream);
 
-	/** Feeds a stream its next buffer of samples, as raylib's does, filling the rest of the buffer with silence.
+	/** Feeds a stream its next buffer of samples, as raylib's does, padding the rest of the buffer with silence.
 
-		Accepted only once a buffer has been heard (`IsAudioStreamProcessed`), and only up to a buffer's frames (`SetAudioStreamBufferSizeDefault`). Otherwise the samples are dropped, and a warning is logged.
+		Accepted only once a buffer has been heard (`IsAudioStreamProcessed`), and only up to a buffer's frames (`SetAudioStreamBufferSizeDefault`). Otherwise the samples are discarded, and a warning is logged.
 
 		@param stream  The stream.
 		@param data  The samples in the stream's sample size and channels, interleaved.
@@ -6911,11 +6930,11 @@ class Raylib {
 	/** Returns whether a stream has room for another buffer, as raylib's double buffer has one free.
 
 		@param stream  The stream.
-		@return  True while it holds no more than one buffer not yet heard, when `UpdateAudioStream` would accept samples. */
+		@return  True while it contains at most one buffer not yet heard, when `UpdateAudioStream` would accept samples. */
 	public static inline function IsAudioStreamProcessed(stream:AudioStream):Bool
 		return RAudio.IsAudioStreamProcessed(stream);
 
-	/** Plays a stream: what it holds, and what it receives after.
+	/** Plays a stream: what it contains, and what it receives after.
 
 		A stream with a callback (`SetAudioStreamCallback`) is filled by it at once.
 
@@ -6938,7 +6957,7 @@ class Raylib {
 	/** Returns whether a stream is playing.
 
 		@param stream  The stream.
-		@return  True while it plays, even when it has run out of samples. False while it is paused, as raylib's is. */
+		@return  True while it plays, even when it has exhausted its samples. False while it is paused, as raylib's is. */
 	public static inline function IsAudioStreamPlaying(stream:AudioStream):Bool
 		return RAudio.IsAudioStreamPlaying(stream);
 
@@ -6979,9 +6998,9 @@ class Raylib {
 	public static inline function SetAudioStreamBufferSizeDefault(size:Int):Void
 		RAudio.SetAudioStreamBufferSizeDefault(size);
 
-	/** Sets the callback a stream asks for its samples, or removes it.
+	/** Sets the callback a stream queries for its samples, or removes it.
 
-		While the stream plays, the callback is called with a buffer's frames to fill until the stream holds two buffers ahead of what is heard.
+		While the stream plays, the callback is called with a buffer's frames to populate until the stream contains two buffers ahead of what is heard.
 
 		Called on the main thread as each frame ends (`EndDrawing`'s poll), and once as the stream starts to play. raylib calls it on its audio thread.
 
@@ -6990,7 +7009,7 @@ class Raylib {
 		Ignored for a stream that isn't open.
 
 		@param stream  The stream.
-		@param callback  Receives a buffer to fill, in the stream's sample size and channels, and its frames; null for none. */
+		@param callback  Receives a buffer to populate, in the stream's sample size and channels, and its frames; null to remove it. */
 	public static inline function SetAudioStreamCallback(stream:AudioStream, callback:Null<(bufferData:haxe.io.Bytes, frames:Int) -> Void>):Void
 		RAudio.SetAudioStreamCallback(stream, callback);
 
@@ -6998,7 +7017,7 @@ class Raylib {
 
 	/** Asynchronously loads and decodes a sound file, ready to play at once, replacing raylib's `LoadSound`. See `LoadMusicStreamAsync` for playing a file as it is read.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		A file loaded again shares its first load's decoded sound.
 
@@ -7012,7 +7031,7 @@ class Raylib {
 
 	/** Asynchronously opens a music file to be played as it is read, replacing raylib's `LoadMusicStream`. See `LoadSoundAsync` for decoding a file whole first.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		A FLAC file is refused.
 
@@ -7035,18 +7054,18 @@ class Raylib {
 
 		A ".qoa" file is refused, though raylib writes one.
 
-		The file is written and kept by `SaveFileDataAsync`.
+		The file is written and stored by `SaveFileDataAsync`.
 
 		@param wave  The wave.
 		@param fileName  The file; its extension chooses the format.
 		@param done  Optional. Called once the file is written, or once it is refused, at a later poll.
-		@param failed  Optional. Receives why it wasn't, such as a wave with no samples or another extension; when omitted, it is logged. */
+		@param failed  Optional. Receives why it wasn't, such as a wave without samples or another extension; when omitted, it is logged. */
 	public static inline function ExportWaveAsync(wave:Wave, fileName:String, ?done:Void->Void, ?failed:String->Void):Void
 		RAudioAsync.ExportWaveAsync(wave, fileName, done, failed);
 
 	/** Asynchronously writes a wave as a C header, replacing raylib's `ExportWaveAsCode`. See `ExportWaveAsync` for writing a sound file.
 
-		The header holds:
+		The header contains:
 
 		- the frame count, sample rate, sample size and channel count, as defines.
 		- the samples, as an array of floats with 4 places for 32-bit samples, else of bytes, 20 a line.
@@ -7067,16 +7086,16 @@ class Raylib {
 		`LoadImageFromScreen` for the screen as an `Image`.
 
 		Called while drawing a frame, the screenshot is of the frame drawn so far, as `LoadImageFromScreen` reads it, the draws
-		waiting in rlgl's batch in it. raylib's screenshot leaves those out. Called between frames, it is of the frame last shown.
+		waiting in rlgl's batch in it. raylib's screenshot omits those. Called between frames, it is of the frame last displayed.
 
-		The first call, if nothing is drawn on the screen yet (between frames, or before the frame clears or draws), has no frame to save.
-		It returns at once, and its screenshot is of the next frame, written before that frame's `EndDrawing` returns. `CloseWindow`
-		refuses it when no `EndDrawing` is called after it.
+		The first call, before anything is drawn on the screen (between frames, or before the frame clears or draws), doesn't have a
+		frame to save. It returns at once, and its screenshot is of the next frame, written before that frame's `EndDrawing` returns.
+		`CloseWindow` refuses it when `EndDrawing` isn't called after it.
 
 		From the first call on, every frame is drawn into a texture of the framebuffer's size and copied to the screen as it ends: one
 		more full-screen draw a frame.
 
-		The name's extension picks the format, as `ExportImageAsync` does: ".png", ".qoi" or ".raw". Any other is refused.
+		The name's extension selects the format, as `ExportImageAsync` does: ".png", ".qoi" or ".raw". Any other is refused.
 
 		Natively it is written to the data directory, as `ExportImage` writes, and `LoadImage` reads it back. In a page it is
 		downloaded, named by the name's last part.
@@ -7090,9 +7109,9 @@ class Raylib {
 		return helix.raylib.internal.Wait.section("TakeScreenshot: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.TakeScreenshot, [fileName], true);
 
-	/** Puts text on the system's clipboard, and returns once it is there. See `GetClipboardText` for reading it.
+	/** Places text on the system's clipboard, and returns once it is there. See `GetClipboardText` for reading it.
 
-		A page may refuse it unless it comes soon after a key press. A refusal is logged.
+		A page may refuse it unless it arrives soon after a key press. A refusal is logged.
 
 		@param text  The text. */
 	public static macro function SetClipboardText(text:ExprOf<String>):ExprOf<Void>
@@ -7101,24 +7120,24 @@ class Raylib {
 
 	/** Reads the clipboard's text. See `GetClipboardImage` for reading an image.
 
-		A page may need permission, which the browser may ask the user for.
+		A page may require permission, which the browser may request from the user.
 
-		@return  The text, or "" when the clipboard holds none or can't be read. Why it couldn't is logged. */
+		@return  The text, or "" when the clipboard doesn't contain text or can't be read. Why it couldn't is logged. */
 	public static macro function GetClipboardText():ExprOf<String>
 		return helix.raylib.internal.Wait.section("GetClipboardText: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.GetClipboardText, [], false);
 
 	/** Reads the clipboard's image. See `GetClipboardText` for reading text.
 
-		A page may need permission, which the browser may ask the user for.
+		A page may require permission, which the browser may request from the user.
 
-		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when the clipboard holds none or can't be read. Why it
-			couldn't is logged. */
+		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when the clipboard doesn't contain an image or can't be
+			read. Why it couldn't is logged. */
 	public static macro function GetClipboardImage():ExprOf<Image>
 		return helix.raylib.internal.Wait.section("GetClipboardImage: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.GetClipboardImage, [], false);
 
-	/** Stops the application for a time, drawing nothing and reading no input until it ends.
+	/** Stops the application for a time, without drawing anything or reading input until it ends.
 
 		@param seconds  How long. */
 	public static macro function WaitTime(seconds:ExprOf<Float>):ExprOf<Void>
@@ -7194,7 +7213,7 @@ class Raylib {
 	/** Returns a file's size.
 
 		@param fileName  The file.
-		@return  Its size in bytes; 0 when there is no file, as raylib's. */
+		@return  Its size in bytes; 0 when the file doesn't exist, as raylib's. */
 	public static macro function GetFileLength(fileName:ExprOf<String>):ExprOf<Int>
 		return helix.raylib.internal.Wait.section("GetFileLength: Unsupported in a function used as a value.", macro helix.raylib.modules.RCore.GetFileLength,
 			[fileName], false);
@@ -7202,7 +7221,7 @@ class Raylib {
 	/** Returns whether a path is a file, not a directory. See `DirectoryExists` for a directory.
 
 		@param path  The path.
-		@return  True for a file; false for a directory or nothing there. */
+		@return  True for a file; false for a directory or a missing path. */
 	public static macro function IsPathFile(path:ExprOf<String>):ExprOf<Bool>
 		return helix.raylib.internal.Wait.section("IsPathFile: Unsupported in a function used as a value.", macro helix.raylib.modules.RCore.IsPathFile,
 			[path], false);
@@ -7219,9 +7238,9 @@ class Raylib {
 	/** Lists a directory's files with some extensions, and with `scanSubdirs` its subdirectories' too. See `LoadDirectoryFiles` for listing one directory's every file and subdirectory.
 
 		@param basePath  The directory.
-		@param filter  The extensions kept, such as ".png;.jpg;DIR", or null for every file.
+		@param filter  The extensions listed, such as ".png;.jpg;DIR", or null for every file.
 		@param scanSubdirs  Whether the subdirectories' files are listed too.
-		@return  The list, its `capacity` 8192; a directory that can't be listed adds nothing, with a warning. */
+		@return  The list, its `capacity` 8192; a directory that can't be listed doesn't add anything, with a warning. */
 	public static macro function LoadDirectoryFilesEx(basePath:ExprOf<String>, filter:ExprOf<String>, scanSubdirs:ExprOf<Bool>):ExprOf<FilePathList>
 		return helix.raylib.internal.Wait.section("LoadDirectoryFilesEx: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.LoadDirectoryFilesEx, [basePath, filter, scanSubdirs], false);
@@ -7229,7 +7248,7 @@ class Raylib {
 	/** Returns when a file was last written.
 
 		@param fileName  The file.
-		@return  The time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
+		@return  The time, in whole seconds since the Unix epoch; 0 when the file doesn't exist or doesn't have a time, as raylib's. */
 	public static macro function GetFileModTime(fileName:ExprOf<String>):ExprOf<Int>
 		return helix.raylib.internal.Wait.section("GetFileModTime: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RCore.GetFileModTime, [fileName], false);
@@ -7246,9 +7265,9 @@ class Raylib {
 
 	/** Reads a texture's pixels into an image, and returns once they are read. See `LoadImageFromScreen` for reading the screen.
 
-		What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its
-		updates (`UpdateTexture`) made. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image
-		leaves out the draws waiting in the batch.
+		What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its updates
+		(`UpdateTexture`) applied. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image omits
+		the draws waiting in the batch.
 
 		The image is RGBA, whatever the texture's format.
 
@@ -7256,7 +7275,7 @@ class Raylib {
 
 		A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-		A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+		A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 
 		@param texture  The texture.
 		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when it can't be read. Why it couldn't is logged. */
@@ -7267,11 +7286,11 @@ class Raylib {
 	/** Reads the screen into an image as the frame has drawn it so far, and returns once it is read. See `TakeScreenshot` for saving the
 		frame to a file.
 
-		The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame goes on from there: the
-		draws after the call are drawn over what the image holds. raylib's image leaves out the draws waiting in the batch.
+		The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame proceeds from there:
+		the draws after the call are drawn over what the image contains. raylib's image omits the draws waiting in the batch.
 
-		Called between `EndDrawing` and `BeginDrawing`, the image is the frame last shown, as in raylib. Frames are kept from the first
-		call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
+		Called between `EndDrawing` and `BeginDrawing`, the image is the frame last displayed, as in raylib. Frames are retained from the
+		first call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
 
 		From the first call on, every frame is drawn into a texture of the framebuffer's size and copied to the screen as it ends: one
 		more full-screen draw a frame.
@@ -7353,7 +7372,7 @@ class Raylib {
 		return helix.raylib.internal.Wait.section("ExportWaveAsCode: Unsupported in a function used as a value.",
 			macro helix.raylib.modules.RAudio.ExportWaveAsCode, [wave, fileName], false);
 
-	// ---- raylib.h's functions helix-raylib won't have: each is unsupported, saying what to use ----
+	// ---- raylib.h's functions helix-raylib won't have: each is unsupported, stating what to use ----
 
 	/** Unsupported. */
 	public static macro function GetWindowHandle(args:Array<Expr>):ExprOf<Dynamic>
@@ -7369,7 +7388,7 @@ class Raylib {
 		return helix.platform.macros.Build.unsupported("GetMonitorPhysicalHeight: Unsupported. Use GetMonitorHeight(monitor) for the height in pixels.",
 			macro(0 : Int));
 
-	/** Unsupported. See `haxe.io.Bytes.alloc` for making bytes. */
+	/** Unsupported. See `haxe.io.Bytes.alloc` for creating bytes. */
 	public static macro function MemAlloc(args:Array<Expr>):ExprOf<Dynamic>
 		return helix.platform.macros.Build.unsupported("MemAlloc: Unsupported. Use haxe.io.Bytes.alloc(size) instead.", macro(null : Dynamic));
 
@@ -7395,14 +7414,14 @@ class Raylib {
 		return helix.platform.macros.Build.unsupported("emscripten_cancel_main_loop: Unsupported. Use break in while (!WindowShouldClose()) { ... } instead.",
 			macro {});
 
-	/** Unsupported. See `GetWindowSafeArea` for the part of the window nothing covers, and `SetScreenOrientationAsync` for holding the screen one way up. */
+	/** Unsupported. See `GetWindowSafeArea` for the part of the window that isn't covered, and `SetScreenOrientationAsync` for locking the screen's orientation. */
 	public static macro function emscripten_run_script(args:Array<Expr>):ExprOf<Void>
 		return helix.platform.macros.Build.unsupported("emscripten_run_script: Unsupported. See GetWindowSafeArea(?out:Rectangle) for the safe area, SetScreenOrientationAsync(orientation:Int, ?done:Void->Void, ?failed:String->Void) for the screen's orientation and EnableTiltAsync(?done:Void->Void, ?failed:String->Void) for the tilt in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)",
 			macro {});
 
-	/** Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for how the screen is held. */
+	/** Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for the screen's orientation. */
 	public static macro function emscripten_run_script_int(args:Array<Expr>):ExprOf<Int>
-		return helix.platform.macros.Build.unsupported("emscripten_run_script_int: Unsupported. See IsTouchAvailable() and IsFinePointerAvailable() for the device's touch and pointer, and GetScreenOrientation() for how the screen is held in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)",
+		return helix.platform.macros.Build.unsupported("emscripten_run_script_int: Unsupported. See IsTouchAvailable() and IsFinePointerAvailable() for the device's touch and pointer, and GetScreenOrientation() for the screen's orientation in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)",
 			macro(0 : Int));
 
 	/** Unsupported. See `GetPlatformOS` for naming the system. */
@@ -7480,15 +7499,15 @@ class Raylib {
 	// ---- generated by tools/gen_raylib.py: end ----
 	// ---- Image files, read by the readers the application names ----
 
-	/** Loads an image file, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImage`, as the
-		file is read later. A PNG, JPEG, BMP or TGA file is decoded by the platform, so it produces `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` whatever
-		its channels, where raylib's keeps a grayscale file grayscale; a QOI file keeps its own channels, RGB or RGBA, as raylib's. A
-		GIF file produces its first frame, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, and nothing after it is read;
-		one with no frames, or broken before its first frame ends, fails to load.
+	/** Loads an image file, reporting when it is decoded: helix-raylib's own, in place of raylib's `LoadImage`, as the file is read
+		later. A PNG, JPEG, BMP or TGA file is decoded by the platform, so it produces `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` whatever its
+		channels, where raylib's preserves a grayscale file as grayscale; a QOI file retains its own channels, RGB or RGBA, as raylib's.
+		A GIF file produces its first frame, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, and the frames after it aren't read; one without
+		frames, or broken before its first frame ends, fails to load.
 
 		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
-		application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its
-		extension then. The answer comes at a later frame, never during the call.
+		application that doesn't name a GIF file doesn't include a GIF reader; a name known only while the application is running
+		includes both, the reader chosen by its extension then. The result arrives at a later frame, never during the call.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
 
@@ -7499,7 +7518,7 @@ class Raylib {
 		return helix.raylib.internal.ImageMacro.load(fileName, loaded, failed);
 	}
 
-	/** Decodes an image file's bytes, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImageFromMemory`, as
+	/** Decodes an image file's bytes, reporting when it is decoded: helix-raylib's own, in place of raylib's `LoadImageFromMemory`, as
 		images are decoded asynchronously. The formats and channels are `LoadImageAsync`'s, a GIF file's when the type is ".gif" or
 		".GIF". The reader is chosen as the application builds when the type is a constant, as `LoadImageAsync`'s is by the name.
 
@@ -7515,22 +7534,22 @@ class Raylib {
 		return helix.raylib.internal.ImageMacro.loadFromMemory(fileType, fileData, dataSize, loaded, failed);
 	}
 
-	/** Ends a frame's drawing and shows it, then waits out the rest of the frame (`SetTargetFPS`) and reads the next frame's input. In
-		a page the wait is for the browser's next frame.
+	/** Ends a frame's drawing and presents it, then waits out the rest of the frame (`SetTargetFPS`) and reads the next frame's input.
+		In a page the wait is for the browser's next frame.
 
-		A screenshot the first `TakeScreenshot` left for the next frame, with none to save yet, is of this frame, and its file is
-		written before `EndDrawing` returns.
+		A screenshot the first `TakeScreenshot` deferred to the next frame, when there isn't one to save yet, is of this frame, and its
+		file is written before `EndDrawing` returns.
 
-		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The application then
-		calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
+		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The
+		application then calls `SwapScreenBuffer` to present the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
 	public static macro function EndDrawing():ExprOf<Void> {
 		return helix.raylib.internal.Wait.frame("EndDrawing: Unsupported in a function used as a value.");
 	}
 
-	/** Loads an image file as a texture, answering when it is ready: helix-raylib's own, in place of raylib's `LoadTexture`, as the
-		file is read later. The file is read as `LoadImageAsync` reads it, a GIF file's first frame among them, its reader chosen as
-		the application builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image goes to the GPU
-		when first drawn. The answer comes at a later frame, never during the call.
+	/** Loads an image file as a texture, reporting when it is ready: helix-raylib's own, in place of raylib's `LoadTexture`, as the file
+		is read later. The file is read as `LoadImageAsync` reads it, a GIF file's first frame among them, its reader chosen as the
+		application builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image is uploaded to
+		the GPU when first drawn. The result arrives at a later frame, never during the call.
 
 		An asynchronously loaded texture is invalid until `loaded` is called.
 
@@ -7541,21 +7560,21 @@ class Raylib {
 		return helix.raylib.internal.ImageMacro.loadTexture(fileName, loaded, failed);
 	}
 
-	/** Loads an animated image's frames, answering when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnim`. The
+	/** Loads an animated image's frames, reporting when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnim`. The
 		frames are one image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, the file's screen size, each frame's pixels after the last's
 		(`GetPixelDataSize(width, height, format)` bytes each), and `frames[0]` is set to how many before `loaded` is called. Their
-		delays and loop count aren't kept.
+		delays and loop count aren't retained.
 
 		A GIF file's frames are composited as raylib 5.5's are: the screen starts transparent; each frame is drawn over the last,
-		its transparent pixels not drawn; a frame disposed of to the background, or to the previous frame, has its rectangle put
-		back as it was before it was drawn; and when the file's background index isn't 0, what the first frame doesn't cover is the
-		global table's background color, opaque, its red and blue swapped (black with no such color). A GIF file broken after some
-		frames produces the frames before the break, as raylib's does; one with no frames, or broken before its first frame ends,
+		its transparent pixels not drawn; a frame disposed of to the background, or to the previous frame, has its rectangle restored
+		to what it was before it was drawn; and when the file's background index isn't 0, what the first frame doesn't cover is the
+		global table's background color, opaque, its red and blue swapped (black without such a color). A GIF file broken after some
+		frames produces the frames before the break, as raylib's does; one without frames, or broken before its first frame ends,
 		fails to load. Any other file loads as `LoadImageAsync` loads it, as one frame.
 
 		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
-		application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its
-		extension then. The answer comes at a later frame, never during the call.
+		application that doesn't name a GIF file doesn't include a GIF reader; a name known only while the application is running
+		includes both, the reader chosen by its extension then. The result arrives at a later frame, never during the call.
 
 		An asynchronously loaded image is invalid until `loaded` is called.
 
@@ -7568,7 +7587,7 @@ class Raylib {
 		return helix.raylib.internal.ImageMacro.loadAnim(fileName, frames, loaded, failed);
 	}
 
-	/** Decodes an animated image file's bytes, answering when they are decoded: helix-raylib's own, in place of raylib's
+	/** Decodes an animated image file's bytes, reporting when they are decoded: helix-raylib's own, in place of raylib's
 		`LoadImageAnimFromMemory`. The frames and their count are `LoadImageAnimAsync`'s, of a GIF file when the type is ".gif" or ".GIF";
 		any other type is decoded as `LoadImageFromMemoryAsync` decodes it, as one frame. The reader is chosen as the application builds when
 		the type is a constant, as `LoadImageAnimAsync`'s is by the name.
@@ -7588,7 +7607,7 @@ class Raylib {
 
 	// ---- Fonts, read by the readers the application names ----
 
-	/** Loads a font file, answering when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType
+	/** Loads a font file, reporting when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType
 		file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked
 		onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key
 		from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as
@@ -7606,24 +7625,24 @@ class Raylib {
 	// ---- Models, read by the readers the application names ----
 
 	/** Loads a model from a glTF, GLB or OBJ file, with the files it points to (a glTF file's images and buffers, an OBJ file's material
-		library and its textures), answering when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again,
+		library and its textures), reporting when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again,
 		while a load of it lives, shares its meshes' GPU buffers and its textures, with materials of its own.
 
-		An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or
-		`o` line with faces after it, and where a face's material differs from the face before's, unless that face had none (faces
-		before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a
-		normal, or naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v turned
-		(1 - v), and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file
-		holds; each mesh's material its last face's, or 0 when that is no material of the library. Its materials are the library's,
-		read as `LoadMaterialsAsync` reads them, of the file's last `mtllib` line; with no library, or one that can't be read
-		(logged), the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines
-		against the triangles it has made, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh;
-		helix-raylib does too. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib
-		reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and
-		M3D models aren't read (docs/DECISIONS.md 27).
-		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
-		application naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the
-		application runs brings both, the reader chosen by its extension then.
+		An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or `o`
+		line with faces after it, and where a face's material differs from the face before's, unless that face didn't have one (faces
+		before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a normal, or
+		naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v converted to (1 - v),
+		and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file contains; each
+		mesh's material its last face's, or 0 when that isn't a material of the library. Its materials are the library's, read as
+		`LoadMaterialsAsync` reads them, of the file's last `mtllib` line; without a library, or with one that can't be read (logged),
+		the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines against the
+		triangles it has generated, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh; helix-raylib
+		counts them the same way. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib
+		reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and M3D
+		models aren't read (docs/DECISIONS.md 27). The file's reader is chosen as the application builds when its name is a constant (a
+		string, or constants joined with +), so an application naming only glTF files doesn't include an OBJ reader, and one naming only
+		OBJ files doesn't include a glTF reader; a name known only while the application is running includes both, the reader chosen by
+		its extension then.
 
 		An asynchronously loaded model is invalid until `loaded` is called.
 
@@ -7636,12 +7655,12 @@ class Raylib {
 
 	// ---- Sound files, read by the readers the application names ----
 
-	/** Loads a sound file's samples, answering when they are read: helix-raylib's own, in place of raylib's `LoadWave`. The formats are
+	/** Loads a sound file's samples, reporting when they are read: helix-raylib's own, in place of raylib's `LoadWave`. The formats are
 		`LoadWaveFromMemoryAsync`'s, by the file's extension.
 
 		The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an
-		application naming only Ogg files carries no WAV or QOA reader; a name known only as the application runs brings every reader, the one
-		its extension names chosen then.
+		application naming only Ogg files doesn't include a WAV or QOA reader; a name known only while the application is running
+		includes every reader, the one its extension names chosen then.
 
 		An asynchronously loaded wave is invalid until `loaded` is called.
 
@@ -7652,21 +7671,22 @@ class Raylib {
 		return helix.raylib.internal.WaveMacro.load(fileName, loaded, failed);
 	}
 
-	/** Reads a sound file's samples from its bytes, answering when they are read: helix-raylib's own, in place of raylib's
+	/** Reads a sound file's samples from its bytes, reporting when they are read: helix-raylib's own, in place of raylib's
 		`LoadWaveFromMemory`, as files other than WAV and QOA are decoded off the main thread. Each is read as raylib 5.5 reads it.
 
 		A ".wav" file is read as dr_wav reads it, as 16-bit samples at the file's rate and channels (ADPCM and other compressed WAV
-		encodings aren't read). A ".qoa" file is read as qoa.h reads it, as 16-bit samples, bit for bit. An ".ogg" file (Vorbis) is decoded
-		by the platform at its own rate and made 16-bit as stb_vorbis makes its samples, its frames the stream's length, its last page's
-		position. An ".mp3" file is decoded by the platform at its own rate, every frame of it, as raylib 5.5's dr_mp3 decodes it (a first
-		Xing or Info frame is silence, and the encoder's delay and padding a LAME tag records are kept), and made 16-bit and then 32-bit
-		float samples as that dr_mp3 makes them. An MP3's samples are raylib's and an Ogg file's within 1 in 32768 of them where the
-		platform decodes as raylib does. Where its decoders differ, the samples differ in their last bits, and the frames a decoder leaves
-		off an Ogg stream's end (tens of them) are silence. A file of more than 2 channels is mixed to stereo. A ".flac" file isn't read
-		("WAVE: Data format not supported"). As raylib's, the extension is lower or upper case. The answer comes at a later frame.
+		encodings aren't read). A ".qoa" file is read as qoa.h reads it, as 16-bit samples, bit for bit. An ".ogg" file (Vorbis) is
+		decoded by the platform at its own rate and converted to 16-bit as stb_vorbis converts its samples, its frames the stream's
+		length, its last page's position. An ".mp3" file is decoded by the platform at its own rate, every frame of it, as raylib 5.5's
+		dr_mp3 decodes it (a first Xing or Info frame is silence, and the encoder's delay and padding a LAME tag records are retained),
+		and converted to 16-bit and then 32-bit float samples as that dr_mp3 converts them. An MP3's samples are raylib's and an Ogg
+		file's within 1 in 32768 of them where the platform decodes as raylib does. Where its decoders differ, the samples differ in
+		their last bits, and the frames a decoder omits from an Ogg stream's end (tens of them) are silence. A file of more than 2
+		channels is mixed to stereo. A ".flac" file isn't read ("WAVE: Data format not supported"). As raylib's, the extension is lower
+		or upper case. The result arrives at a later frame.
 
-		The reader is chosen as the application builds when `fileType` is a constant, so an application reading only Ogg files carries no WAV
-		or QOA reader; a type known only as the application runs brings every reader.
+		The reader is chosen as the application builds when `fileType` is a constant, so an application reading only Ogg files doesn't
+		include a WAV or QOA reader; a type known only while the application is running includes every reader.
 
 		An asynchronously loaded wave is invalid until `loaded` is called.
 
@@ -7690,7 +7710,7 @@ class Raylib {
 		--macro helix.raylib.Raylib.CompileShaderFile("shaders/glow.vs", "shaders/glow.fs", "web/glow.shader")
 		```
 
-		The file also holds the shader's shadow variant, which the Lighting extra's shadow pass (`BeginShadowMode`) draws through: its
+		The file also contains the shader's shadow variant, which the Lighting extra's shadow pass (`BeginShadowMode`) draws through: its
 		vertex stage, with a fragment stage writing depth alone and cutting at the material's alpha cutoff where the vertex stage passes
 		`fragTexCoord`.
 
@@ -7698,10 +7718,10 @@ class Raylib {
 		@param fsFileName  The fragment stage's file, or null for raylib's default.
 		@param compiledShaderFileName  The file to write. */
 	public static macro function CompileShaderFile(vsFileName:Null<String>, fsFileName:Null<String>, compiledShaderFileName:String):ExprOf<Void> {
-		// Its result wanted as a value (passed to LoadCompiledShaderFromMemory, say) is refused here, at the application's line.
+		// Its result expected as a value (passed to LoadCompiledShaderFromMemory, say) is refused here, at the application's line.
 		var expected = haxe.macro.Context.getExpectedType();
 		if (expected != null && haxe.macro.TypeTools.toString(expected) != "Void")
-			haxe.macro.Context.error("CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and returns nothing to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader",
+			haxe.macro.Context.error("CompileShaderFile: A macro that writes the compiled shader to compiledShaderFileName, and doesn't return anything to the application. Load that file with LoadCompiledShader(compiledShaderFileName:String):Shader",
 				haxe.macro.Context.currentPos());
 		helix.raylib.internal.ShaderMacro.compileFile(vsFileName, fsFileName, compiledShaderFileName);
 		return macro {};

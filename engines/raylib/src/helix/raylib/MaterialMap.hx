@@ -2,12 +2,12 @@ package helix.raylib;
 
 /** Represents raylib's `MaterialMap`: one of a material's maps (`MATERIAL_MAP_*`), a texture with a color and a value.
 
-	Holds a reference to its texture, so a texture the application unloads lives until the map's reference is released. */
+	Retains a reference to its texture, so a texture the application unloads lives until the map's reference is released. */
 @:structInit
 class MaterialMap {
-	/** Gets or sets the texture, id 0 for none, which draws as white.
+	/** Gets or sets the texture, id 0 when there isn't one, which draws as white.
 
-		Assigning keeps a copy of the record, counted as one of the texture's holders, and releases the texture it replaces.
+		Assigning retains a copy of the record, counted as one of the texture's holders, and releases the texture it replaces.
 
 		A freed material releases its maps' textures. */
 	public var texture(default, set):Texture2D;
@@ -20,7 +20,7 @@ class MaterialMap {
 
 	/** Creates a material map.
 
-		@param texture  Optional. The texture, counted as `texture`'s assignment counts it; none when omitted.
+		@param texture  Optional. The texture, counted as `texture`'s assignment counts it; a texture of id 0 when omitted.
 		@param color  Optional. The color; transparent black when omitted.
 		@param value  The value. */
 	public function new(?texture:Texture2D, ?color:Color, value:Float = 0) {

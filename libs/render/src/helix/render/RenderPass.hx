@@ -11,15 +11,15 @@ class RenderPass {
 	final handle:Int;
 	final width:Int;
 	final height:Int;
-	// The color it is cleared to, or null: for a target, kept as it is; for the screen, opaque black.
+	// The color it is cleared to, or null: for a target, retained as it is; for the screen, opaque black.
 	var clear:Null<Int>;
 	final commands:Array<RenderCommand> = [];
-	// Texture updates made before the pass begins.
+	// Texture updates performed before the pass begins.
 	final updates:Array<() -> Void> = [];
 	// The streams its draws read, uploaded as it begins.
 	final streams:Array<RenderStream> = [];
-	// For a shadow pass, what begins it (the shadow work's, so an application casting none links no shadow pass); null for a target's or
-	// the screen's.
+	// For a shadow pass, what begins it (the shadow work's, so an application that doesn't cast shadows doesn't link any shadow pass);
+	// null for a target's or the screen's.
 	var begin:Null<helix.platform.IGraphics->Void> = null;
 
 	function new(target:Null<RenderTarget2D>, handle:Int, width:Int, height:Int, clear:Null<Int>) {
@@ -39,19 +39,19 @@ class RenderPass {
 	}
 }
 
-/** A command in a pass, run in the order recorded. */
+/** A command in a pass, executed in the order recorded. */
 @:noCompletion
 enum RenderCommand {
 	/** A GPU draw. */
 	Draw(draw:RenderDraw);
 
-	/** The rectangle the following draws fill, in the pass's pixels from its top left. */
+	/** The rectangle the following draws cover, in the pass's pixels from its top left. */
 	Viewport(x:Int, y:Int, width:Int, height:Int);
 
 	/** The rectangle the following draws are clipped to, in the pass's pixels from its top left. */
 	Scissor(x:Int, y:Int, width:Int, height:Int);
 
-	/** No clip for the following draws. */
+	/** Removes the clip for the following draws. */
 	ResetScissor;
 
 	/** A data texture rewritten whole before the following draws: its handle, size in texels and floats as bytes. */

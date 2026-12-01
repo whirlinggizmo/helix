@@ -3,7 +3,7 @@ package helix.raylib.internal;
 #if macro
 import haxe.macro.Expr;
 
-/** Chooses a wave's reader as the application builds (`LoadWaveAsync`, `LoadWaveFromMemoryAsync`), so an application carries only
+/** Chooses a wave's reader as the application builds (`LoadWaveAsync`, `LoadWaveFromMemoryAsync`), so an application includes only
 	the readers it names, as `ModelMacro` chooses a model's. */
 @:noCompletion
 class WaveMacro {
@@ -38,7 +38,7 @@ class WaveMacro {
 		return Wait.placed(macro @:privateAccess helix.raylib.modules.RAudioAsync.loadWaveFromMemory($fileType, $fileData, $dataSize, $read, $loaded, $failed));
 	}
 
-	// A file name's extension as raylib's GetFileExtension returns it: from its last dot, none when the dot leads the name.
+	// A file name's extension as raylib's GetFileExtension returns it: from its last dot, empty when the dot leads the name.
 	static function extension(name:String):String {
 		var dot = name.lastIndexOf(".");
 		return dot <= 0 ? "" : name.substr(dot);

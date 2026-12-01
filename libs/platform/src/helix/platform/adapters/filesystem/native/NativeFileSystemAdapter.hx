@@ -10,14 +10,15 @@ import sys.thread.Thread;
 
 /** Provides `IFileSystem` natively: files under a directory on disk, each operation on a worker thread.
 
-	A write is whole or not at all (`AtomicFile`), so a reader never sees half a file. A located file is its path, with nothing to
-	release. A file's information is its stat: its size, and its modification time to the second or finer, as the OS keeps it. */
+	A write is whole or not at all (`AtomicFile`), so a reader never observes half a file. A located file is its path, and doesn't
+	require a release. A file's information is its stat: its size, and its modification time to the second or finer, as the OS stores
+	it. */
 class NativeFileSystemAdapter implements IFileSystem {
 	var directory:String;
 	var writable:Bool;
 	var mailbox = new Mailbox();
 
-	/** Creates a file system over a directory, made when first written.
+	/** Creates a file system over a directory, created when first written.
 
 		@param options  The directory, and whether it is read-only. */
 	public function new(options:NativeFileSystemAdapterOptions) {
@@ -35,7 +36,7 @@ class NativeFileSystemAdapter implements IFileSystem {
 	function get_canWrite():Bool
 		return writable;
 
-	// Runs work on a worker thread; what it returns is called on the main thread at a later poll, unless aborted.
+	// Executes work on a worker thread; what it returns is called on the main thread at a later poll, unless aborted.
 	function run(work:Void->(Void->Void)):Void->Void {
 		var aborted = false;
 		Thread.create(() -> {
@@ -47,7 +48,7 @@ class NativeFileSystemAdapter implements IFileSystem {
 
 	static inline var READ_ONLY = "Read-only file system";
 
-	// A refusal, answered at a later poll.
+	// A refusal, reported at a later poll.
 	function refuse(failed:String->Void, message:String):Void->Void {
 		var aborted = false;
 		mailbox.post(() -> if (!aborted) failed(message));
@@ -119,7 +120,7 @@ class NativeFileSystemAdapter implements IFileSystem {
 		});
 	}
 
-	// Deletes what dir holds, leaving dir itself. A link is deleted as an entry and never gone through, as `rm -r` does. Each entry is
+	// Deletes what dir contains; dir itself remains. A link is deleted as an entry and never traversed, as `rm -r` does. Each entry is
 	// deleted as a file first, which deletes a file and a link, but for a Windows link to a directory. Then it is deleted as a directory,
 	// which deletes that link and an empty directory. Only a directory of dir's own that refuses both is emptied first.
 	static function removeContents(dir:String):Void
@@ -212,6 +213,6 @@ class NativeFileSystemAdapter implements IFileSystem {
 	public function poll():Void
 		mailbox.deliver();
 
-	/** Does nothing to close: a worker still running finishes on its own, and its answer is dropped. */
+	/** Doesn't do anything to close: a worker still running finishes on its own, and its result is discarded. */
 	public function dispose():Void {}
 }

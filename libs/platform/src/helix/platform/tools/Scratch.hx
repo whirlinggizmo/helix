@@ -2,8 +2,8 @@ package helix.platform.tools;
 
 import haxe.io.Path;
 
-/** The packer's scratch: a new directory under the system's temporary one, and tools run with their output read (line ends as LF, as a
-	tool on Windows writes CRLF to a text stream). */
+/** The packer's scratch: a new directory under the system's temporary one, and tools executed with their output read (line ends as LF,
+	as a tool on Windows writes CRLF to a text stream). */
 @:noCompletion
 class Scratch {
 	/** A new, empty directory under the system's temporary directory, its name starting with prefix; the caller removes it. */
@@ -23,7 +23,7 @@ class Scratch {
 		}
 	}
 
-	/** tool run with args: its exit code, standard output and standard error. */
+	/** tool executed with args: its exit code, standard output and standard error. */
 	public static function run(tool:String, args:Array<String>):{code:Int, out:String, err:String} {
 		var process = new sys.io.Process(tool, args);
 		var out = process.stdout.readAll().toString();
@@ -33,7 +33,8 @@ class Scratch {
 		return {code: code, out: lf(out), err: lf(err)};
 	}
 
-	/** Runs several tools at once, each with its args, and returns each one's exit code, standard output and standard error, in order. */
+	/** Executes several tools at once, each with its args, and returns each one's exit code, standard output and standard error, in
+		order. */
 	public static function runAll(calls:Array<{tool:String, args:Array<String>}>):Array<{code:Int, out:String, err:String}> {
 		var processes = [for (c in calls) new sys.io.Process(c.tool, c.args)];
 		return [
@@ -47,7 +48,7 @@ class Scratch {
 		];
 	}
 
-	/** tool's standard output, run with args; refuses a failure, saying its error. */
+	/** tool's standard output, executed with args; refuses a failure, reporting its error. */
 	public static function output(tool:String, args:Array<String>):String {
 		var result = run(tool, args);
 		if (result.code != 0)

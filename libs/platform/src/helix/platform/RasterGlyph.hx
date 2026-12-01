@@ -2,15 +2,15 @@ package helix.platform;
 
 import haxe.io.Bytes;
 
-/** Represents one glyph from `IFontRasterizer.rasterize`: its bitmap, where it sits, and how far it moves the pen. */
+/** Represents one glyph from `IFontRasterizer.rasterize`: its bitmap, where it is positioned, and how far it moves the pen. */
 typedef RasterGlyph = {
-	/** The codepoint asked for. */
+	/** The codepoint requested. */
 	final codepoint:Int;
 
 	/** Whether the font has a glyph for it. When it doesn't, the bitmap is empty and the advance 0. */
 	final found:Bool;
 
-	/** The bitmap's width, in pixels; 0 for a glyph with no outline, such as a space. */
+	/** The bitmap's width, in pixels; 0 for a glyph without an outline, such as a space. */
 	final width:Int;
 
 	/** The bitmap's height, in pixels. */

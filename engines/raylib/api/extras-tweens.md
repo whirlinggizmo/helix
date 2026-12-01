@@ -31,7 +31,7 @@ function appendDelay(seconds:Float):ColorTween
   - `ease`: Optional. The easing curve; a straight line when omitted.
 - `from`: Gets or sets the color at the start.
 - `to`: Gets or sets the color at the end: the first leg's end, where `append` added more legs.
-- `value`: Gets the color now, its channels rounded and kept to 0 to 255 where the easing curve overshoots.
+- `value`: Gets the color now, its channels rounded and clamped to 0 to 255 where the easing curve overshoots.
 - `append`: Adds a leg: the color fades on from where the tween ended before to another color.
   - `to`: The color at the leg's end.
   - `duration`: The seconds the leg lasts, 0 or more.
@@ -127,7 +127,7 @@ An alias of [`Tweens`](../../../libs/tweens/api/types.md#tweens).
 
 *typedef* in [`engines/raylib/src/helix/raylib/extras/tweens/Vector2CurveTween.hx`](../src/helix/raylib/extras/tweens/Vector2CurveTween.hx), `import helix.raylib.extras.tweens.Vector2CurveTween;`
 
-Represents a `Vector2` moving along a curve by distance, with its heading. It is helix-tweens' `Vector2CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` makes one through points.
+Represents a `Vector2` moving along a curve by distance, with its heading. It is helix-tweens' `Vector2CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` creates one through points.
 
 An alias of [`Vector2CurveTween`](../../../libs/tweens/api/types.md#vector2curvetween).
 
@@ -143,7 +143,7 @@ An alias of [`Vector2Tween`](../../../libs/tweens/api/types.md#vector2tween).
 
 *typedef* in [`engines/raylib/src/helix/raylib/extras/tweens/Vector3CurveTween.hx`](../src/helix/raylib/extras/tweens/Vector3CurveTween.hx), `import helix.raylib.extras.tweens.Vector3CurveTween;`
 
-Represents a `Vector3` moving along a curve by distance, with its heading. It is helix-tweens' `Vector3CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` makes one through points.
+Represents a `Vector3` moving along a curve by distance, with its heading. It is helix-tweens' `Vector3CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` creates one through points.
 
 An alias of [`Vector3CurveTween`](../../../libs/tweens/api/types.md#vector3curvetween).
 

@@ -1,6 +1,6 @@
 package helix.math;
 
-/** Holds a `Matrix4`'s 16 numbers in an array, which JavaScript's engines make and read fastest. `Matrix4Storage.cpp.hx` holds them
+/** Stores a `Matrix4`'s 16 numbers in an array, which JavaScript's engines create and read fastest. `Matrix4Storage.cpp.hx` stores them
 	for hxcpp. */
 @:noCompletion
 class Matrix4Storage {
@@ -23,7 +23,8 @@ class Matrix4Storage {
 	var n14(get, set):Float;
 	var n15(get, set):Float;
 
-	// Makes the 16 numbers the identity's, for the constructor of `Matrix4`. A constructor here would be a call for each new matrix on hxcpp.
+	// Sets the 16 numbers to the identity's, for the constructor of `Matrix4`. A constructor here would be a call for each new matrix on
+	// hxcpp.
 	inline function start():Void
 		values = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 

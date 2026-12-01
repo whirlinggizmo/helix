@@ -2,7 +2,7 @@ package helix.raylib;
 
 /** Represents raylib's `VrDeviceInfo`: a head-mounted display's parameters.
 
-	`LoadVrStereoConfig` makes a stereo config from them. */
+	`LoadVrStereoConfig` creates a stereo config from them. */
 @:structInit
 class VrDeviceInfo {
 	/** Gets or sets the horizontal resolution, in pixels. */

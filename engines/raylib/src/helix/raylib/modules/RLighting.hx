@@ -8,20 +8,20 @@ import helix.raylib.modules.RCore.*;
 import helix.raylib.internal.Defaults;
 #end
 
-/** Holds helix-raylib's lit and PBR shaders, lit by the scene's lights (`CreateLight`), the shadow pass, and turning a light's
-	shadows on and off. Each is written here, and `helix.raylib.extras.Lighting` forwards to each (`tools/gen_raylib.py`). */
+/** Contains helix-raylib's lit and PBR shaders, lit by the scene's lights (`CreateLight`), the shadow pass, and enabling and
+	disabling a light's shadows. Each is written here, and `helix.raylib.extras.Lighting` forwards to each (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RLighting {
 	#if !macro
-	// One texel of a flat normal, which a PBR shader's normalMap reads for a material without one; made with the first PBR shader.
+	// One texel of a flat normal, which a PBR shader's normalMap reads for a material without one; created with the first PBR shader.
 	static var flatNormal:Null<Texture2D>;
 
 	/** Returns raylib's examples' lighting shader (`lighting.vs` and `lighting.fs`), built in. It shines every material alike, one
-		Phong highlight whatever the material says. See `LoadPbrShader` for drawing a glTF's materials as authored.
+		Phong highlight whatever the material specifies. See `LoadPbrShader` for drawing a glTF's materials as authored.
 
 		Set up as raylib's lighting example does: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame;
-		`GetShaderLocation(shader, "ambient")` finds the ambient color. The scene's lights light it (see the class).
+		`GetShaderLocation(shader, "ambient")` locates the ambient color. The scene's lights light it (see the class).
 
 		```haxe
 		var shader = LoadLightingShader();
@@ -46,14 +46,14 @@ class RLighting {
 	/** Returns helix-raylib's PBR shader, built in: a glTF's materials drawn as authored, metallic-roughness under the scene's lights,
 		where `LoadLightingShader` shines every material alike.
 
-		Set up as that one: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame; `GetShaderLocation(shader,
-		"ambient")` finds the ambient color. A light's color is what a white surface facing it shows at intensity 1. Light brighter than
-		white rolls off toward white instead of clipping, and colors in the usual range come out as authored. A material marked `unlit`
-		(glTF's `KHR_materials_unlit`) draws its base color and no light.
+		Set up as that one: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame;
+		`GetShaderLocation(shader, "ambient")` locates the ambient color. A light's color is what a white surface facing it displays at
+		intensity 1. Light brighter than white rolls off toward white instead of clipping, and colors in the usual range are rendered as
+		authored. A material marked `unlit` (glTF's `KHR_materials_unlit`) draws its base color without light.
 
 		Each draw reads the material's maps `MATERIAL_MAP_ALBEDO`, `MATERIAL_MAP_METALNESS`, `MATERIAL_MAP_ROUGHNESS`,
 		`MATERIAL_MAP_NORMAL`, `MATERIAL_MAP_OCCLUSION` and `MATERIAL_MAP_EMISSION`. Their samplers are `albedoMap`, `metalnessMap`,
-		`roughnessMap`, `normalMap`, `occlusionMap` and `emissiveMap`, found at `locs[SHADER_LOC_MAP_ALBEDO]` and the five after it. A
+		`roughnessMap`, `normalMap`, `occlusionMap` and `emissiveMap`, located at `locs[SHADER_LOC_MAP_ALBEDO]` and the five after it. A
 		missing map reads white, and a missing normal map reads a flat normal.
 
 		Each draw also reads the material's values. `maps[MATERIAL_MAP_ALBEDO].color` times the tint is `colDiffuse`.
@@ -61,7 +61,7 @@ class RLighting {
 		emission and alpha cutoff are the Materials extra's. Colors are read as linear, as a glTF's factors are. An image's texels are
 		decoded from sRGB. A material from `LoadMaterialDefault` is a smooth non-metal, both values 0, until set.
 
-		A mesh without tangents under a normal map gets them with its first draw (`GenMeshTangents`).
+		A mesh without tangents under a normal map receives them with its first draw (`GenMeshTangents`).
 
 		```haxe
 		var pbr = LoadPbrShader();
@@ -109,20 +109,20 @@ class RLighting {
 		return shader;
 	}
 
-	/** Removes a light from the scene. It lights nothing after, and its shadows are freed.
+	/** Removes a light from the scene. It doesn't light anything after, and its shadows are freed.
 
 		@param light  The light, from `CreateLight`. */
 	static function UnloadLight(light:Light):Void {
 		helix.raylib.internal.SceneLights.remove(light);
-		// Its place among the lights casting shadows is let go of by the next shadow pass (Shadows).
+		// Its place among the lights casting shadows is released by the next shadow pass (Shadows).
 		@:privateAccess light.shadowCasting = false;
 		@:privateAccess light.shadowIndex = 0;
 	}
 
-	/** Turns a light's shadows on. A light casts none until then. The light's `shadows` say how its shadows are made.
+	/** Enables a light's shadows. A light doesn't cast any until then. The light's `shadows` specify how its shadows are produced.
 
-		4 lights cast shadows at most. Enabling a fifth's is refused, with a warning, and the fifth casts none. `DisableLightShadows` and
-		`UnloadLight` free a light's place for another.
+		4 lights cast shadows at most. Enabling a fifth's is refused, with a warning, and the fifth doesn't cast any.
+		`DisableLightShadows` and `UnloadLight` free a light's place for another.
 
 		@param light  The light, from `CreateLight`.
 		@return  False when 4 other lights already cast shadows. */
@@ -130,7 +130,7 @@ class RLighting {
 		return helix.raylib.internal.Shadows.addCaster(light);
 	}
 
-	/** Turns a light's shadows off, freeing its place among the 4 lights that may cast them. Its `shadows` are kept.
+	/** Disables a light's shadows, freeing its place among the 4 lights that may cast them. Its `shadows` are retained.
 
 		@param light  The light, from `CreateLight`. */
 	static function DisableLightShadows(light:Light):Void {
@@ -146,15 +146,15 @@ class RLighting {
 		return @:privateAccess light.shadowCasting;
 	}
 
-	/** Starts the frame's shadow pass, until `EndShadowMode`: what is drawn casts shadows, from every light that casts them, and is
-		drawn nowhere else. Call it before `BeginDrawing`, or after it and before `BeginMode3D`, not within a 3D or texture mode.
+	/** Starts the frame's shadow pass, until `EndShadowMode`: what is drawn casts shadows, from every light that casts them, and
+		isn't drawn anywhere else. Call it before `BeginDrawing`, or after it and before `BeginMode3D`, not within a 3D or texture mode.
 
-		Draw the casters as the frame draws them, models and meshes posed and placed the same. Each draw runs its own shader's vertex
+		Draw the casters as the frame draws them, models and meshes posed and placed the same. Each draw executes its own shader's vertex
 		stage, so a caster swaying, skinned or instanced there casts its shadow as it is drawn, and writes depth alone. A material with
-		an alpha cutoff (the Materials extra) casts nothing where its albedo's alpha is below the cutoff. Each light's maps receive what was
-		drawn once, less the draws whose bounds fall outside a map's view.
+		an alpha cutoff (the Materials extra) doesn't cast anything where its albedo's alpha is below the cutoff. Each light's maps
+		receive what was drawn once, less the draws whose bounds fall outside a map's view.
 
-		- **What a shadow keeps:** the vertex stage, with the same uniforms as the draw (bone matrices, a sway's time), and the
+		- **What a shadow retains:** the vertex stage, with the same uniforms as the draw (bone matrices, a sway's time), and the
 		  material's alpha cutoff. A fragment stage's own `discard` (a dissolve) isn't in the shadow.
 		- **Cut out:** only where the vertex stage passes on `fragTexCoord`, which the cutoff samples the albedo at. A vertex stage
 		  without it casts its whole shape.

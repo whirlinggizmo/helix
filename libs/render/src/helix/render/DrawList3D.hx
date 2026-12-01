@@ -4,15 +4,16 @@ import helix.geometry.Aabb3D;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 
-/** Represents 3D drawing recorded once and replayed by a `Batch3D` as often as wanted (`Batch3D.drawList`), under a transform: a debug
+/** Represents 3D drawing recorded once and replayed by a `Batch3D` as often as required (`Batch3D.drawList`), under a transform: a debug
 	grid, a path, gizmos, a group of props placed together.
 
 	An application records into it with `Batch3D`'s calls for meshes, models and the batch draws (lines, debug shapes, billboards,
 	points, triangles, shapes, sprites and text), named alike, in the list's own units; `makeEmpty` empties it to record again. A replay
 	draws the calls in the order recorded, batched as `Batch3D` batches them, with the batch's draw state, views, lights, environment and
-	fog at the replay; the list holds no state of its own. It holds references to the meshes, models, materials, textures, regions, fonts
-	and layouts recorded in it and owns none: one disposed after it was recorded makes a replay throw, and a material is drawn as it is
-	at each replay. Arrays, boxes and matrices passed to it are copied. It may be recorded at any time, outside a frame too.
+	fog at the replay; the list doesn't store any state of its own. It stores references to the meshes, models, materials, textures,
+	regions, fonts and layouts recorded in it and doesn't own any of them: one disposed after it was recorded causes a replay to throw,
+	and a material is drawn as it is at each replay. Arrays, boxes and matrices passed to it are copied. It may be recorded at any time,
+	outside a frame too.
 
 	```haxe
 	var guides = new DrawList3D();
@@ -22,8 +23,8 @@ import helix.math.Vector3;
 	batch.drawList(guides, identity);
 	``` */
 class DrawList3D {
-	/** Gets the box around what it holds, in its own units: empty when it holds nothing. A model counts by its box at rest, posed by the
-		bones passed; a billboard by the sphere it can turn in; text as it is measured when recorded. */
+	/** Gets the box around what it contains, in its own units: empty when it doesn't contain anything. A model counts by its box at
+		rest, posed by the bones passed; a billboard by the sphere it can turn in; text as it is measured when recorded. */
 	public final bounds = new Aabb3D();
 
 	/** Gets the number of calls recorded. */
@@ -44,12 +45,13 @@ class DrawList3D {
 
 	/** Records a mesh with a material, placed by a transform.
 
-		@param mesh  The mesh, held.
-		@param material  The material, held, drawn as it is at each replay.
+		@param mesh  The mesh, retained.
+		@param material  The material, retained, drawn as it is at each replay.
 		@param transform  The mesh's place in the list's units, copied.
 		@param skinning  Optional. Its skin's matrices (`Skin3D.computeSkinning`), copied, for a mesh with joints; the mesh is drawn
 			unskinned when omitted.
-		@param morphWeights  Optional. How much of each of its morph targets is added, copied, by target; none when omitted.
+		@param morphWeights  Optional. How much of each of its morph targets is added, copied, by target; the mesh isn't morphed when
+			omitted.
 		@param tint  Optional. A color, 0xAARRGGBB, multiplying the material's `baseColor` for this draw alone; white when omitted.
 		@param state  Optional. State this draw uses in place of the material's (`MeshState3D`), copied; the material's when
 			omitted. */
@@ -65,17 +67,17 @@ class DrawList3D {
 
 	/** Records a mesh many times with one material, each copy placed by its own transform and tinted by its own color, in one GPU draw.
 
-		A shader for it reads each copy's transform as `instanceModel` and its color as `instanceColor`; the default does. A mesh's joints
-		are ignored here.
-		@param mesh  The mesh, held.
-		@param material  The material, held, drawn as it is at each replay.
+		A shader for it reads each copy's transform as `instanceModel` and its color as `instanceColor`; the default shader reads both. A
+		mesh's joints are ignored here.
+		@param mesh  The mesh, retained.
+		@param material  The material, retained, drawn as it is at each replay.
 		@param transforms  Each copy's place in the list's units, copied.
 		@param colors  Optional. Each copy's color, 0xAARRGGBB, multiplying its base color, copied, indexed as `transforms`; white when
 			omitted.
 		@param transform  Optional. The parent all the copies are placed in, in the list's units, copied; identity when omitted.
 		@param firstInstanceIndex  Optional. The index in `transforms` of the first copy recorded; defaults to 0.
-		@param instanceCount  Optional. How many copies are recorded from it; every one to the end of `transforms` when omitted. None
-			draws nothing.
+		@param instanceCount  Optional. How many copies are recorded from it; every one to the end of `transforms` when omitted. 0
+			doesn't draw anything.
 		@throws String  Copies past the end of `transforms`. */
 	public function drawMeshInstanced(mesh:GpuMesh3D, material:Material3D, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4,
 			firstInstanceIndex = 0, ?instanceCount:Int):Void {
@@ -93,7 +95,7 @@ class DrawList3D {
 
 	/** Records a model: each of its meshes with its material, placed by a transform, each skinned mesh posed by its skin.
 
-		@param model  The model, held.
+		@param model  The model, retained.
 		@param transform  The model's place in the list's units, copied.
 		@param boneMatrices  Optional. Each of its skeleton's bones' place in the model (`Skeleton3D.computeWorld`), copied; the rest
 			pose when omitted. Ignored for a model without a skeleton.
@@ -125,7 +127,7 @@ class DrawList3D {
 
 	/** Records lines through positions, as segments two by two or as one strip, of a width in pixels.
 
-		A line wider than a pixel is a quad made in the vertex stage, facing the screen, the same on every graphics adapter.
+		A line wider than a pixel is a quad generated in the vertex stage, facing the screen, the same on every graphics adapter.
 		@param positions  The positions, x, y and z each, copied.
 		@param color  The color of lines without colors of their own.
 		@param colors  Optional. Each position's color, 0xAARRGGBB, blended along each line; `color` everywhere when omitted.
@@ -180,7 +182,7 @@ class DrawList3D {
 
 	/** Records a texture's region facing the camera, upright with the camera's up and turned about its center, its center at a point.
 
-		@param region  The region of the texture, held.
+		@param region  The region of the texture, retained.
 		@param x  The center's x.
 		@param y  The center's y.
 		@param z  The center's z.
@@ -204,7 +206,7 @@ class DrawList3D {
 		@param positions  The points' positions, x, y and z each, in the list's units; copied.
 		@param color  The color of points without one of their own.
 		@param colors  Optional. Each point's own color, 0xAARRGGBB; `color` for every point when omitted.
-		@param texture  Optional. The texture across each square, held; white when omitted.
+		@param texture  Optional. The texture across each square, retained; white when omitted.
 		@param transform  Optional. What the positions are moved by, in the list's units, copied; identity when omitted. */
 	public function drawPoints(positions:Array<Float>, color:Int, ?colors:Array<Int>, ?texture:Texture2D, ?transform:Matrix4):Void {
 		var p = positions.copy(),
@@ -215,7 +217,7 @@ class DrawList3D {
 		pointsBox(p, t);
 	}
 
-	/** Records triangles as provided, in the list's units: textured, colored by vertex, or both, unlit, for what has no mesh.
+	/** Records triangles as provided, in the list's units: textured, colored by vertex, or both, unlit, for what doesn't have a mesh.
 
 		The arrays are copied, so they may be reused.
 		@param texture  The texture, or null for white.
@@ -242,7 +244,7 @@ class DrawList3D {
 	/** Records lines through points in a plane, one after another, joined at each point with a miter, or a bevel where the miter would
 		reach past twice the thickness, as `Batch3D.drawPolyline` draws them; two points are one line, its ends square, cut at the points.
 
-		@param points  The points, x and y each, in the plane's units, copied; fewer than two draws nothing.
+		@param points  The points, x and y each, in the plane's units, copied; fewer than two doesn't draw anything.
 		@param thickness  The width, in the plane's units.
 		@param color  The color.
 		@param transform  Optional. The plane it is drawn in, in the list's units, copied; identity when omitted. */
@@ -380,10 +382,10 @@ class DrawList3D {
 
 	/** Records a filled polygon in a plane, convex or not, whose edges don't cross.
 
-		@param points  The corners in order, x and y each, either way round, copied; fewer than three draws nothing.
+		@param points  The corners in order, x and y each, either way round, copied; fewer than three doesn't draw anything.
 		@param color  The color.
 		@param transform  Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
-		@return  False when its edges cross, and nothing is recorded. */
+		@return  False when its edges cross, and the polygon isn't recorded. */
 	public function fillPolygon(points:Array<Float>, color:Int, ?transform:Matrix4):Bool {
 		if (points.length >= 6 && Tessellator2D.crosses(points))
 			return false;
@@ -395,7 +397,7 @@ class DrawList3D {
 
 	/** Records a polygon's outline in a plane: lines through its corners and back to the first, joined as `drawPolyline` joins them.
 
-		@param points  The corners in order, x and y each, copied; fewer than two draws nothing.
+		@param points  The corners in order, x and y each, copied; fewer than two doesn't draw anything.
 		@param thickness  The outline's width, centered on the edges.
 		@param color  The color.
 		@param transform  Optional. The plane it is drawn in, in the list's units, copied; identity when omitted. */
@@ -407,9 +409,9 @@ class DrawList3D {
 
 	/** Records a texture's region in a plane, turned and scaled about its origin, as `Batch3D.drawSprite` draws it.
 
-		@param region  The region of the texture, held.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down the texture.
+		@param region  The region of the texture, retained.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down the texture.
 		@param rotation  Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
 		@param scaleX  Optional. The scale across; defaults to 1, a unit a texel.
 		@param scaleY  Optional. The scale down; defaults to 1.
@@ -431,13 +433,13 @@ class DrawList3D {
 
 	/** Records a rectangle of a texture drawn into a rectangle in a plane, as `Batch3D.drawTextureRegion` draws it.
 
-		@param texture  The texture, held.
+		@param texture  The texture, retained.
 		@param regionX  The part's left edge, in texels from the texture's left.
 		@param regionY  The part's top edge, in texels from the texture's top.
 		@param regionWidth  The part's width, in texels; negative mirrors it across.
 		@param regionHeight  The part's height, in texels; negative mirrors it down.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down the texture.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down the texture.
 		@param width  The width it is drawn at.
 		@param height  The height it is drawn at.
 		@param rotation  Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
@@ -456,8 +458,8 @@ class DrawList3D {
 
 	/** Records text in a font in a plane, as `Batch3D.drawText` draws it.
 
-		@param font  The font, held.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+		@param font  The font, retained.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` specifies.
 		@param x  The left edge.
 		@param y  The top of the first line, lines following down the texture.
 		@param color  Optional. The color; defaults to white.
@@ -472,9 +474,10 @@ class DrawList3D {
 		planeBox(x, y, x + measured.x, y + measured.y);
 	}
 
-	/** Records laid-out text in a plane, as `Batch3D.drawTextLayout` draws it; the layout is held, and drawn as it is at each replay.
+	/** Records laid-out text in a plane, as `Batch3D.drawTextLayout` draws it; the layout is retained, and drawn as it is at each
+		replay.
 
-		@param layout  The layout, held.
+		@param layout  The layout, retained.
 		@param x  The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest
 			line when `maxWidth` is 0.
 		@param y  The top of the first line.
@@ -515,7 +518,7 @@ class DrawList3D {
 		return c;
 	}
 
-	// A call's own transform, or none, then the list's placement.
+	// A call's own transform, if it has one, then the list's placement.
 	static function placed(own:Null<Matrix4>, place:Matrix4, out:Matrix4):Matrix4
 		return own == null ? out.copyFrom(place) : Matrix4.compose(own, place, out);
 

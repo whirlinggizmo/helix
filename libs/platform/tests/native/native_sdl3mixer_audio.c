@@ -1,7 +1,7 @@
-/* The native audio adapter's C (adapters/audio/sdl3mixer/internal) rendered with no device (helix_audio_generate): clips, voices, pan, pitch,
-   the volume and pan ramps, stereo clips and streams balanced, positions read and moved, streams' lengths, streams from a file and from a
-   download arriving slowly or stopping, looping, queues fed, run dry and fed again, and a render thread racing the main one. No
-   audible-output claim. */
+/* The native audio adapter's C (adapters/audio/sdl3mixer/internal) rendered without a device (helix_audio_generate): clips, voices, pan,
+   pitch, the volume and pan ramps, stereo clips and streams balanced, positions read and moved, streams' lengths, streams from a file
+   and from a download arriving slowly or stopping, looping, queues fed, run dry and fed again, and a render thread racing the main one.
+   The check doesn't claim audible output. */
 #include "audio_sdl3mixer.h"
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -82,7 +82,7 @@ int main(void) {
     helix_audio_stop(voice); CHECK(!helix_audio_is_playing(voice) && !helix_audio_set_volume(voice, 1));
     helix_audio_stop(voice);
     helix_audio_feed(); helix_audio_generate(out, 8); CHECK(out[0] == 0 && out[7] == 0);
-    /* Once through: it ends, and says so. */
+    /* Once through: it ends, and reports it. */
     voice = helix_audio_play_clip(clip, 0, 1); CHECK(voice > 0 && helix_audio_set_pan(voice, -1));
     helix_audio_generate(out, 8); CHECK(NEAR(out[4], .2f) && out[8] == 0 && !helix_audio_is_playing(voice));
     /* Pan and volume ramp across a block, from where the last ended. */
@@ -213,7 +213,7 @@ int main(void) {
     CHECK(helix_audio_queued_frames(queue) == 0 && helix_audio_is_playing(voice) && last[0] == 0 && fabs(helix_audio_position(voice) - .5) < 1e-6);
     CHECK(helix_audio_queue_samples(queue, fed, (int)sizeof fed)); render(735 * 2, last);
     CHECK(fabs(last[0] - .5f) < 1e-3 && helix_audio_queued_frames(queue) < 11025);
-    /* Played again: the earlier voice ends, the samples kept; stopped: what was queued is dropped. */
+    /* Played again: the earlier voice ends, the samples retained; stopped: what was queued is discarded. */
     queued = helix_audio_queued_frames(queue);
     const int again = helix_audio_play_queue(queue, 1);
     CHECK(again > 0 && !helix_audio_is_playing(voice) && helix_audio_queued_frames(queue) == queued && helix_audio_position(again) == 0);

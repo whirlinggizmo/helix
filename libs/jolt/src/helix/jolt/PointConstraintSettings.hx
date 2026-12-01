@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents a constraint holding a point of one body to a point of another, the bodies free to turn: a ball joint. */
+/** Represents a constraint attaching a point of one body to a point of another, the bodies free to turn: a ball joint. */
 class PointConstraintSettings extends TwoBodyConstraintSettings<TwoBodyConstraint> {
 	/** Gets or sets the point on the first body, in meters. Defaults to (0, 0, 0). */
 	public var mPoint1:RVec3;

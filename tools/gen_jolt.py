@@ -1,16 +1,16 @@
-"""helix-jolt's committed files made from Jolt Physics: its vendored sources, hxcpp's list of them, and the WebAssembly module a page loads.
+"""helix-jolt's committed files generated from Jolt Physics: its vendored sources, hxcpp's list of them, and the WebAssembly module a page loads.
 
 - Sources: Jolt's C++ (its Jolt/ directory's .cpp, .h and .inl files, and its LICENSE) from the release archive dependencies.json pins
   (jolt), checked against its hash, into libs/jolt/vendor/jolt.
 - hxcpp's list: libs/jolt/vendor/jolt/files.xml, the file group a native build compiles, every source but the GPU compute adapters
-  (Compute/DX12, Compute/VK, Compute/MTL), with the defines and flags that keep Jolt deterministic across targets.
+  (Compute/DX12, Compute/VK, Compute/MTL), with the defines and flags that preserve Jolt's determinism across targets.
 - The module: libs/jolt/wasm/jolt.wasm, Jolt and helix-jolt's C++ (libs/jolt/src/helix/jolt/internal) built by Emscripten as a standalone
-  module (no JavaScript of Emscripten's), single threaded, with the same defines. Emscripten is found at HELIX_EMSDK, EMSDK or
-  ~/toolchains/emsdk. Objects are kept in build/jolt-wasm between builds.
+  module (without Emscripten's JavaScript), single threaded, with the same defines. Emscripten is located at HELIX_EMSDK, EMSDK or
+  ~/toolchains/emsdk. Objects are retained in build/jolt-wasm between builds.
 
     python3 tools/gen_jolt.py            # vendors the sources when they're missing, writes files.xml, builds jolt.wasm
     python3 tools/gen_jolt.py --vendor   # vendors the sources again, from the archive
-    python3 tools/gen_jolt.py --check    # fails when files.xml or the vendored tree isn't what the pin and this tool make
+    python3 tools/gen_jolt.py --check    # fails when files.xml or the vendored tree isn't what the pin and this tool produce
 
 Standard library only."""
 import hashlib
@@ -34,8 +34,8 @@ VENDOR = LIBRARY / 'vendor' / 'jolt'
 INTERNAL = LIBRARY / 'src' / 'helix' / 'jolt' / 'internal'
 WASM = LIBRARY / 'wasm' / 'jolt.wasm'
 OBJECTS = ROOT / 'build' / 'jolt-wasm'
-# The defines every translation unit of Jolt and helix-jolt shares, natively and in the module: a build that differs in one makes a
-# different Jolt, and the same steps would no longer produce the same bits.
+# The defines every translation unit of Jolt and helix-jolt shares, natively and in the module: a build that differs in one produces
+# a different Jolt, and the same steps wouldn't produce the same bits any longer.
 DEFINES = ['JPH_CROSS_PLATFORM_DETERMINISTIC', 'JPH_OBJECT_LAYER_BITS=32', 'NDEBUG']
 SKIPPED = ('Compute/DX12/', 'Compute/VK/', 'Compute/MTL/')
 
@@ -86,7 +86,7 @@ def sources():
 
 
 def files_xml():
-    """hxcpp's file group for Jolt and helix-jolt's C++, with the shared defines and the flags that keep floating point exact."""
+    """hxcpp's file group for Jolt and helix-jolt's C++, with the shared defines and the flags that maintain exact floating point."""
     flags = [f"  <compilerflag value='-D{d}'/>" for d in DEFINES]
     lines = ['<xml>', '<!-- Written by tools/gen_jolt.py. -->', "<files id='helix-jolt' dir='${HELIX_JOLT}/vendor/jolt/Jolt'>",
              "  <compilerflag value='-I${HELIX_JOLT}/vendor/jolt'/>", "  <compilerflag value='-I${HELIX_JOLT}/src/helix/jolt/internal'/>",
@@ -108,7 +108,7 @@ def emsdk_env():
     home = os.environ.get('HELIX_EMSDK') or os.environ.get('EMSDK') or str(Path.home() / 'toolchains/emsdk')
     script = Path(home) / 'emsdk_env.sh'
     if not script.exists():
-        sys.exit(f'gen_jolt: no Emscripten at {home} (HELIX_EMSDK, EMSDK or ~/toolchains/emsdk)')
+        sys.exit(f'gen_jolt: Emscripten isn\'t installed at {home} (HELIX_EMSDK, EMSDK or ~/toolchains/emsdk)')
     out = subprocess.run(['bash', '-c', f'source "{script}" >/dev/null 2>&1 && env -0'], capture_output=True, check=True).stdout
     env = dict(line.split('=', 1) for line in out.decode().split('\0') if '=' in line)
     pinned = json.loads((ROOT / 'dependencies.json').read_text(encoding='utf-8'))['emscripten']['version']

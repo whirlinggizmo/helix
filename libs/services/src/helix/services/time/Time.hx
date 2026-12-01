@@ -5,9 +5,9 @@ import helix.platform.ISystem;
 
 /** Provides a frame's time, in the game's seconds and in real seconds, the frames a second, and how much of a frame aimed for is left.
 
-	The game's seconds can be scaled and paused, and timers run on them. The application constructs one `Time` and calls `poll` once a
-	frame. Game code then moves by `delta`. Something that must keep time while the game is paused, such as a menu's animation, moves by
-	`realDelta`, or by a second `Time` of its own.
+	The game's seconds can be scaled and paused, and timers operate on them. The application constructs one `Time` and calls `poll` once
+	a frame. Game code then moves by `delta`. Something that must track time while the game is paused, such as a menu's animation, moves
+	by `realDelta`, or by a second `Time` of its own.
 
 	```haxe
 	var time = new Time(system);
@@ -46,7 +46,7 @@ class Time implements IPollable {
 	/** Gets the game's seconds this frame, which is `realDelta` times `scale`, or 0 while paused. */
 	public var delta(default, null):Float = 0;
 
-	/** Gets the real seconds this frame, at most `maxDelta`. It isn't scaled, and it keeps running while paused. */
+	/** Gets the real seconds this frame, at most `maxDelta`. It isn't scaled, and it continues while paused. */
 	public var realDelta(default, null):Float = 0;
 
 	/** Gets the game's seconds since this `Time` was created, which is the sum of every `delta`. */
@@ -68,7 +68,7 @@ class Time implements IPollable {
 
 	/** Gets or sets the most real seconds one frame counts. Defaults to 0.25, and is clamped to at least 0.001.
 
-		It keeps a frame after a stall, such as a page in the background or a debugger, from jumping ahead. */
+		It prevents a frame after a stall, such as a page in the background or a debugger, from jumping ahead. */
 	public var maxDelta(default, set):Float = 0.25;
 
 	function set_maxDelta(value:Float):Float {
@@ -82,8 +82,8 @@ class Time implements IPollable {
 	function get_fps():Float
 		return sampleSum > 0 ? 1 / sampleSum : 0;
 
-	/** Gets or sets the real seconds a frame is aimed to last, as a frame rate's limit: 0, the default, for none. The loop's owner waits
-		out what `getRemaining` returns, as only it can (a page can't wait, and skips a frame of the display's instead). */
+	/** Gets or sets the real seconds a frame is aimed to last, as a frame rate's limit: 0, the default, when there isn't one. The loop's
+		owner waits out what `getRemaining` returns, as only it can (a page can't wait, and skips a frame of the display's instead). */
 	public var targetDelta(default, set):Float = 0;
 
 	function set_targetDelta(value:Float):Float {
@@ -109,7 +109,7 @@ class Time implements IPollable {
 
 	/** Calls a function each time an interval of the game's time passes, until it is cancelled.
 
-		A frame longer than the interval calls it once for each interval the frame holds.
+		A frame longer than the interval calls it once for each interval the frame contains.
 
 		@param seconds  The game's seconds between calls. Must be more than 0.
 		@param f  The function.
@@ -117,7 +117,7 @@ class Time implements IPollable {
 		@throws String  When seconds is 0 or less. */
 	public function every(seconds:Float, f:Void->Void):Timer {
 		if (!(seconds > 0))
-			throw 'every needs an interval more than 0, not $seconds';
+			throw 'every requires an interval more than 0, not $seconds';
 		return add(new Timer(elapsed + seconds, seconds, made++, f));
 	}
 
@@ -140,7 +140,7 @@ class Time implements IPollable {
 		for (timer in timers)
 			timer.fresh = false;
 		// One at a time, the earliest due first, so a repeating timer whose next call also falls in this frame has its turn among the
-		// others; a timer made by one of them waits for the next poll.
+		// others; a timer created by one of them waits for the next poll.
 		polling = true;
 		while (true) {
 			var next:Timer = null;

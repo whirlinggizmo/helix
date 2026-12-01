@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Checks helix-raylib in a page, where only a browser answers: each page test in engines/raylib/tests/page (a main class of its own,
-built with helix-raylib for the page beside an index.html holding the canvas) runs in Chromium (tools/capture_page.cjs), headless or with
---headed in its window on this machine's display, and
-leaves {passed, checks, failures} in window.helixResult. A test's .files directory, when there is one, is served beside the page. A
+"""Checks helix-raylib in a page, where only a browser responds: each page test in engines/raylib/tests/page (a main class of its own,
+built with helix-raylib for the page beside an index.html containing the canvas) runs in Chromium (tools/capture_page.cjs), headless or
+with --headed in its window on this machine's display, and
+stores {passed, checks, failures} in window.helixResult. A test's .files directory, when there is one, is served beside the page. A
 test's check.json, when there is one, names points of the page's screenshot and the colors expected there, each within a tolerance per
 channel, as tools/test_platform.py checks an example's, and the page's errors it expects (errors), each a part of an error's text. Any
 other error of the page fails it. Exits 1 on any failure.
@@ -23,8 +23,8 @@ OUT = ROOT / 'build/results/raylib-page'
 # Whether the pages run in the browser's window on this machine's display (--headed), not headless.
 HEADED = False
 sys.path.insert(0, str(ROOT / 'tools'))
-# The page each test runs in: its canvas, filling a white page, and the test's script.
-# The page's icon is none (data:), as the examples' is: a visible browser asks for /favicon.ico, whose 404 is a console error.
+# The page each test runs in: its canvas, covering a white page, and the test's script.
+# The page's icon is empty (data:), as the examples' is: a visible browser requests /favicon.ico, whose 404 is a console error.
 PAGE = ('<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body{margin:0;height:100%;background:#fff}canvas{display:block;width:100%;'
         'height:100%}</style><canvas id="canvas"></canvas><script src="app.js"></script>\n')
 
@@ -60,7 +60,7 @@ def run(name, browser):
         return [f'the errors expected of the page never came: {unseen}']
     result = printed['result']
     if result is None:
-        return ['no result']
+        return ['didn\'t report a result']
     problems = list(result['failures'])
     if 'points' in expectations:
         problems += check_pixels(screenshot, expectations)

@@ -1,5 +1,5 @@
 """Writes a suite's two sides from its one list of cases (engines/raylib/parity/README.md): its cases.py's CASES, in a neutral syntax both C and Haxe
-read once translated, put into its templates (ref.c.in, or scene.c.in for a pixel suite, and its Haxe harness's <Main>.hx.in) where
+read once translated, inserted into its templates (ref.c.in, or scene.c.in for a pixel suite, and its Haxe harness's <Main>.hx.in) where
 @CASES@ stands. Imported by tools/test_raylib_parity.py, which writes them under build/raylib-parity, never beside the suite.
 
 A case is a string of statements, written the same for both, or (name, statements) for a drawing whose vertices shape(name) then prints.
@@ -18,7 +18,8 @@ from pathlib import Path
 
 
 def _call(s, word):
-    """(start, end, arguments) of the first call word(...) in s, its arguments split at their top-level commas; None if there's none."""
+    """(start, end, arguments) of the first call word(...) in s, its arguments split at their top-level commas; None if there isn't
+    one."""
     i = 0
     while True:
         i = s.find(word + '(', i)

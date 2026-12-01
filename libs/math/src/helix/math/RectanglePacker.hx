@@ -1,15 +1,15 @@
 package helix.math;
 
 /** Provides packing rectangles into an area, as stb_rect_pack 1.01 does (public domain, Sean Barrett), which raylib packs its font
-	atlases with: a skyline, each rectangle placed as low as it goes and then as far left, the tallest first. */
+	atlases with: a skyline, each rectangle placed as low as it fits and then as far left, the tallest first. */
 class RectanglePacker {
 	/** Places rectangles in an area.
 
 		@param width  The area's width.
 		@param height  The area's height.
 		@param sizes  Each rectangle's width and height, flat: width, height, width, height.
-		@return  Each rectangle's place, flat, in the same order: x, y, and 1 when it was placed or 0 when it didn't fit. A rectangle with
-			no width or height is placed at 0, 0. */
+		@return  Each rectangle's place, flat, in the same order: x, y, and 1 when it was placed or 0 when it didn't fit. A rectangle
+			without width or height is placed at 0, 0. */
 	public static function pack(width:Int, height:Int, sizes:Array<Int>):Array<Int> {
 		var count = sizes.length >> 1;
 		var nodes = [for (_ in 0...count) new Node(0, 0)];
@@ -18,9 +18,9 @@ class RectanglePacker {
 		var free = count > 0 ? nodes[0] : null;
 		var active = new Node(0, 0);
 		active.next = new Node(width, 1 << 30);
-		// stb_rect_pack rounds widths up to a step that keeps a node for each rectangle enough.
+		// stb_rect_pack rounds widths up to a step that retains a node for each rectangle enough.
 		var align = count > 0 ? Std.int((width + count - 1) / count) : 1;
-		// Tallest first, then widest; ties keep their order.
+		// Tallest first, then widest; ties retain their order.
 		var order = [for (i in 0...count) i];
 		order.sort((a, b) -> {
 			var taller = sizes[b * 2 + 1] - sizes[a * 2 + 1],

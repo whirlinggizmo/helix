@@ -4,13 +4,13 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 
-/** Provides the tools `ShaderCompiler` runs: glslang, which compiles GLSL to SPIR-V, and SPIRV-Cross, which translates SPIR-V to every
-	other dialect and reflects it.
+/** Provides the tools `ShaderCompiler` executes: glslang, which compiles GLSL to SPIR-V, and SPIRV-Cross, which translates SPIR-V to
+	every other dialect and reflects it.
 
-	Each is pinned here and kept in the user's cache (`Downloads`), fetched the first time it's needed and checked against its SHA-256:
-	glslang's official release for the system, or for Linux on ARM, which it doesn't publish for, Whirling Gizmo's build of it
+	Each is pinned here and stored in the user's cache (`Downloads`), fetched the first time it's required and checked against its
+	SHA-256: glslang's official release for the system, or for Linux on ARM, which it doesn't publish for, Whirling Gizmo's build of it
 	(github.com/whirlinggizmo/helix-tools); SPIRV-Cross, which publishes source only, from Whirling Gizmo's builds, or on a system they
-	don't cover built from its pinned source once by hxcpp with the system's C++ compiler. Windows on ARM runs the x86_64 tools.
+	don't cover built from its pinned source once by hxcpp with the system's C++ compiler. Windows on ARM executes the x86_64 tools.
 	`HELIX_GLSLANG` and `HELIX_SPIRV_CROSS` name tools of the user's own instead, unchecked. To move to newer releases, change a version,
 	its URLs and its hashes together (helix-tools builds the new ones from its own pins). */
 @:noCompletion
@@ -61,7 +61,7 @@ class ShaderTools {
 		}
 	];
 
-	// SPIRV-Cross's source, built where there's no build for the system.
+	// SPIRV-Cross's source, built where a build for the system doesn't exist.
 	static final SPIRV_CROSS_SOURCE = {
 		url: 'https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/$SPIRV_CROSS_VERSION.tar.gz',
 		sha256: "f708982e88b763ef5b0394ed468fc2c3628f68cdab89f2e7a946cd628c04e721"
@@ -69,7 +69,7 @@ class ShaderTools {
 
 	/** Returns glslang's executable, its pinned release unpacked into the cache the first time, or the one `HELIX_GLSLANG` names.
 
-		@throws CommandException  There's no release for this system, or it can't be fetched. */
+		@throws CommandException  A release doesn't exist for this system, or it can't be fetched. */
 	public static function glslang():String {
 		var given = Downloads.given("HELIX_GLSLANG");
 		if (given != null)
@@ -103,7 +103,7 @@ class ShaderTools {
 		var directory = Path.directory(executable);
 		var hxcpp = try Scratch.run("haxelib", ["path", "hxcpp"]).code == 0 catch (_) false;
 		if (!hxcpp)
-			throw new CommandException("shader: there's no build of SPIRV-Cross for this system, so it's built from its source once, by hxcpp, which isn't"
+			throw new CommandException("shader: a build of SPIRV-Cross doesn't exist for this system, so it's built from its source once, by hxcpp, which isn't"
 				+
 				" installed: haxelib install hxcpp (and a C++ compiler: MSVC on Windows, clang or gcc elsewhere), or name a spirv-cross in HELIX_SPIRV_CROSS");
 		var archive = Downloads.fetch([SPIRV_CROSS_SOURCE.url], SPIRV_CROSS_SOURCE.sha256, "shader");
@@ -154,9 +154,9 @@ $files </files>
 		return executable;
 	}
 
-	/** Returns where the pinned glslang's executable is kept in the cache, whether it's there or not.
+	/** Returns where the pinned glslang's executable is stored in the cache, whether it's there or not.
 
-		@throws CommandException  There's no release for this system. */
+		@throws CommandException  A release doesn't exist for this system. */
 	public static function glslangLocation():String
 		return Path.join([
 			Downloads.cache(),
@@ -165,11 +165,11 @@ $files </files>
 			exe("glslang")
 		]);
 
-	/** Returns where the pinned SPIRV-Cross's executable is kept in the cache, whether it's there or not. */
+	/** Returns where the pinned SPIRV-Cross's executable is stored in the cache, whether it's there or not. */
 	public static function spirvCrossLocation():String
 		return Path.join([Downloads.cache(), 'spirv-cross-$SPIRV_CROSS_VERSION', "bin", exe("spirv-cross")]);
 
-	/** Returns whether this machine is ARM 64-bit, as the system says. */
+	/** Returns whether this machine is ARM 64-bit, as the system reports. */
 	public static function arm64():Bool {
 		var machine = Sys.systemName() == "Windows" ? Sys.getEnv("PROCESSOR_ARCHITECTURE") : output("uname", ["-m"]);
 		machine = machine == null ? "" : StringTools.trim(machine).toLowerCase();
@@ -193,12 +193,12 @@ $files </files>
 	static function glslangSystem():String {
 		var key = system();
 		if (!GLSLANG.exists(key))
-			throw new CommandException('shader: there\'s no glslang release for $key (HELIX_GLSLANG can name a glslang of your own)');
+			throw new CommandException('shader: a glslang release doesn\'t exist for $key (HELIX_GLSLANG can name a glslang of your own)');
 		return key;
 	}
 
 	// Unpacks a release's zip, fetched and checked, into the directory above executable's bin/. Unpacked beside it first and renamed
-	// into place, so compiles fetching at once never see a part: the first to finish places it, and the others drop theirs.
+	// into place, so compiles fetching at once never observe a part: the first to finish places it, and the others discard theirs.
 	static function unpack(release:{url:String, sha256:String}, executable:String):Void {
 		var directory = Path.directory(Path.directory(executable));
 		var archive = Downloads.fetch([release.url], release.sha256, "shader");
@@ -220,7 +220,7 @@ $files </files>
 	static function exe(name:String):String
 		return Sys.systemName() == "Windows" ? name + ".exe" : name;
 
-	// A tool's standard output, or null when it couldn't run.
+	// A tool's standard output, or null when it couldn't be executed.
 	static function output(tool:String, args:Array<String>):Null<String> {
 		try {
 			var process = new sys.io.Process(tool, args);

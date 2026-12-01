@@ -4,8 +4,8 @@ package helix.services.shaders;
 	camera, the lights) and shared textures (a shadow map), by name.
 
 	A values reads a shared block or texture from, in order: what it shares itself, its base's (and its base's base), then its scene
-	(`IShaderValues.scene`), its own or else its base's. So a material made once is drawn in any scene by passing its draw that scene, and
-	one scene binds every material in it:
+	(`IShaderValues.scene`), its own or else its base's. So a material created once is drawn in any scene by passing its draw that scene,
+	and one scene binds every material in it:
 
 	```haxe
 	var main = new ShaderScene();
@@ -20,10 +20,10 @@ package helix.services.shaders;
 	drawn.scene = pass == Shadow ? shadowPass : main;
 	```
 
-	Changing a values' scene, or a scene's blocks and textures, costs no copy: each shared slot of the values points at the new bytes or
-	texture at its next read. A block a shader names shared that neither the values, its base nor the scene shares makes a draw throw,
-	naming it. A block whose layout a shader doesn't have is refused where it is shared with the shader's values, and skipped by a
-	scene for a shader that doesn't name it. */
+	Changing a values' scene, or a scene's blocks and textures, doesn't cost a copy: each shared slot of the values points at the new
+	bytes or texture at its next read. A block a shader names shared that isn't shared by the values, its base or the scene causes a draw
+	to throw, naming it. A block whose layout a shader doesn't have is refused where it is shared with the shader's values, and skipped
+	by a scene for a shader that doesn't name it. */
 class ShaderScene {
 	/** Creates an empty scene. */
 	public function new() {}
@@ -62,7 +62,7 @@ class ShaderScene {
 			textures[id] = null;
 	}
 
-	/** Finds a shared block by name.
+	/** Locates a shared block by name.
 
 		@param blockName  The block's name.
 		@return  The block, or null. */
@@ -70,16 +70,16 @@ class ShaderScene {
 		return blocks.get(blockName);
 	}
 
-	/** Finds the shared block holding a uniform, so a uniform of a shared block is written through the scene
+	/** Locates the shared block containing a uniform, so a uniform of a shared block is written through the scene
 		(`scene.findSharedBlockOf(viewProjection).writeMatrix(viewProjection, m)`).
 
 		@param uniform  The uniform.
-		@return  The block shared under its block's name, or null when the uniform isn't a shared block's or none is shared. */
+		@return  The block shared under its block's name, or null when the uniform isn't a shared block's or one isn't shared. */
 	public function findSharedBlockOf(uniform:ShaderUniform):Null<ShaderBlockValues> {
 		return uniform.shared ? blocks.get(uniform.blockName) : null;
 	}
 
-	/** Finds a shared texture by sampler name.
+	/** Locates a shared texture by sampler name.
 
 		@param samplerName  The sampler's GLSL name.
 		@return  The shared texture, or null. */

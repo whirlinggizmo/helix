@@ -26,10 +26,10 @@ static SDL_Window *window;
 static SDL_GLContext context;
 static int samples=1,focused=1,vsync=1;
 
-/* GL's wait for the display. On Windows, where the compositor (DWM) shows the frame (windowed, and in SDL's fullscreen too, a borderless
-   window at the desktop's mode), the swap interval is 0 and the swap waits on the compositor (DwmFlush), as GLFW does in a window: a GL
-   driver may busy-wait inside a vsynced swap there (Intel's did, a whole core at 60 frames a second). Elsewhere the swap waits
-   (interval 1). A window opened without vsync swaps at once (interval 0) and waits on nothing. */
+/* GL's wait for the display. On Windows, where the compositor (DWM) presents the frame (windowed, and in SDL's fullscreen too, a
+   borderless window at the desktop's mode), the swap interval is 0 and the swap waits on the compositor (DwmFlush), as GLFW does in a
+   window: a GL driver may busy-wait inside a vsynced swap there (Intel's did, a whole core at 60 frames a second). Elsewhere the swap
+   waits (interval 1). A window opened without vsync swaps at once (interval 0) and doesn't wait on anything. */
 static int compositor_waits;
 static void swap_interval(void){
 #if defined(_WIN32)
@@ -40,7 +40,7 @@ static void swap_interval(void){
 }
 
 /* The window with a GL 4.1 core context (forward compatible, as macOS requires), 24-bit depth and 8-bit stencil, 8-bit alpha when it is
-   transparent (flags), and the samples asked for: fewer when the GL can't make that many, down to none. */
+   transparent (flags), and the samples requested: fewer when the GL can't create that many, down to a single sample. */
 static int open_gl(int sample_count,SDL_WindowFlags flags){
  for(int n=sample_count>1?sample_count:1;;n/=2){
   SDL_GL_ResetAttributes();
@@ -57,10 +57,10 @@ static int open_gl(int sample_count,SDL_WindowFlags flags){
  }
 }
 
-/* Opens the window, asking for sample_count samples a pixel (1: none), with a GL context made current (with_gl) or without one (SDL_GPU
-   claims the window and makes its own multisampled textures), see-through where drawing leaves alpha below 1 when transparent, where the
-   window system allows it. 0 when SDL or the window can't be had. Windows is told the application isn't DPI aware, so sizes are logical
-   pixels. */
+/* Opens the window, requesting sample_count samples a pixel (1: without multisampling), with a GL context made current (with_gl) or
+   without one (SDL_GPU claims the window and creates its own multisampled textures), see-through where the drawn alpha is below 1 when
+   transparent, where the window system allows it. 0 when SDL or the window can't be had. Windows is informed that the application isn't
+   DPI aware, so sizes are logical pixels. */
 int helix_sdl3_open(int sample_count,int with_gl,int with_vsync,int transparent){
  SDL_WindowFlags flags=SDL_WINDOW_RESIZABLE|(transparent?SDL_WINDOW_TRANSPARENT:0);
  if(window)return 1;
@@ -88,7 +88,7 @@ void *helix_sdl3_window(void){return window;}
 int helix_sdl3_is_open(void){return window!=NULL;}
 int helix_sdl3_focused(void){return focused;}
 void helix_sdl3_set_focused(int value){focused=value!=0;}
-/* The paths of the files last dropped, each SDL's copy, kept until the next drop's are cleared for it. */
+/* The paths of the files last dropped, each SDL's copy, retained until the next drop's are cleared for it. */
 static char **dropped;
 static int dropped_count,dropped_capacity;
 void helix_sdl3_drop_clear(void){
@@ -130,8 +130,8 @@ double helix_sdl3_memory_bytes(void){
 #endif
 }
 
-/* Names the application for SDL, which uses the name where the OS shows one (its audio mixer, a Wayland compositor): once, before any of
-   SDL's subsystems starts, by whichever adapter starts one first. */
+/* Names the application for SDL, which uses the name where the OS displays one (its audio mixer, a Wayland compositor): once, before any
+   of SDL's subsystems starts, by whichever adapter starts one first. */
 void helix_sdl3_name_app(const char *name){
  static int named;
  if(named)return;
@@ -139,9 +139,10 @@ void helix_sdl3_name_app(const char *name){
  SDL_SetAppMetadata(name,NULL,NULL);
 }
 
-/* A directory the OS keeps for the user, asked of the OS when its environment variable is unset: 0 the home directory, 1 the roaming
-   application data, 2 the local application data. On Windows its shell folders (SHGetFolderPathW, as SDL_GetPrefPath asks); elsewhere the
-   home directory from the user database, and none for 1 and 2. UTF-8, valid until the next call; NULL when the OS has none. */
+/* A directory the OS maintains for the user, queried from the OS when its environment variable is unset: 0 the home directory, 1 the
+   roaming application data, 2 the local application data. On Windows its shell folders (SHGetFolderPathW, as SDL_GetPrefPath queries
+   them); elsewhere the home directory from the user database, and NULL for 1 and 2. UTF-8, valid until the next call; NULL when the OS
+   doesn't have one. */
 const char *helix_sdl3_os_directory(int which){
  static char path[4096];
 #if defined(_WIN32)

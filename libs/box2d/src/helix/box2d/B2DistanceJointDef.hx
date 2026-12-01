@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Keeps a point on body A and a point on body B at a distance, like a segment. Useful for ropes and springs. */
+/** Maintains a point on body A and a point on body B at a distance, like a segment. Useful for ropes and springs. */
 class B2DistanceJointDef {
 	/** Base joint definition. Its bodies, frames and thresholds are set here. */
 	public var base:B2JointDef;
@@ -23,7 +23,7 @@ class B2DistanceJointDef {
 	/** The spring damping ratio, non-dimensional. Defaults to 0. */
 	public var dampingRatio:Float;
 
-	/** Whether the joint keeps its length between `minLength` and `maxLength`. Defaults to false. */
+	/** Whether the joint maintains its length between `minLength` and `maxLength`. Defaults to false. */
 	public var enableLimit:Bool;
 
 	/** The shortest length for the limit, in length units. Clamped to a stable minimum. Defaults to 0. */
@@ -41,7 +41,7 @@ class B2DistanceJointDef {
 	/** The speed the motor aims for, usually in meters per second. Defaults to 0. */
 	public var motorSpeed:Float;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultDistanceJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultDistanceJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2DistanceJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultDistanceJointDef(this);

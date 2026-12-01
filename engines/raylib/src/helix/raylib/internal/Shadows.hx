@@ -6,16 +6,16 @@ import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.services.shaders.ShaderUniform;
 
-/** Holds the scene's shadows (the Lighting extra's `EnableLightShadows`, `BeginShadowMode` and `EndShadowMode`): the lights casting
-	them, 4 at most, in the order turned on, and the shadow map their maps are layers of. The map is as large as the largest `mapSize` a
-	casting light asks for, and each light's maps are whole layers of it. Each pass reads the casting lights' `shadows`, each field held
-	to its range there.
+/** Stores the scene's shadows (the Lighting extra's `EnableLightShadows`, `BeginShadowMode` and `EndShadowMode`): the lights casting
+	them, 4 at most, in the order enabled, and the shadow map their maps are layers of. The map is as large as the largest `mapSize` a
+	casting light requests, and each light's maps are whole layers of it. Each pass reads the casting lights' `shadows`, each field
+	clamped to its range there.
 
 	`BeginShadowMode` fits each casting light's maps (a directional light's cascades to the camera's view out to its distance, snapped to
 	its texels, or one map over its box; a spot light's cone; a point light's six faces), adds a depth-only pass for each, and until
-	`EndShadowMode` draws each caster into the passes whose view holds its bounds: a mesh through its program's caster (`Program.caster`:
-	its own vertex stage writing depth alone), the batch through its program's. Every lit draw after it reads the maps, written into its
-	program once a pass (`receive`).
+	`EndShadowMode` draws each caster into the passes whose view contains its bounds: a mesh through its program's caster
+	(`Program.caster`: its own vertex stage writing depth alone), the batch through its program's. Every lit draw after it reads the
+	maps, written into its program once a pass (`receive`).
 
 	Linked only by an application calling `EnableLightShadows` or `BeginShadowMode`. */
 @:noCompletion
@@ -46,7 +46,7 @@ class Shadows {
 
 	// The lights casting shadows, in the order turned on.
 	static final casters:Array<helix.raylib.extras.Light> = [];
-	// The last pass's maps: each one's view and projection, both composed, the volume it covers and its pass in the frame being made;
+	// The last pass's maps: each one's view and projection, both composed, the volume it covers and its pass in the frame being drawn;
 	// and how many.
 	static final views = [for (_ in 0...MOST_MAPS) new Matrix4()];
 	static final projections = [for (_ in 0...MOST_MAPS) new Matrix4()];
@@ -61,10 +61,10 @@ class Shadows {
 	static final splits:Array<Float> = [for (_ in 0...MOST_LIGHTS * 4) 0.];
 	static final forward:Array<Float> = [0, 0, -1, 0];
 	static var castCount = 0;
-	// Which maps the draw being cast reaches, found from its bounds (bound); all when none are found.
+	// Which maps the draw being cast reaches, determined from its bounds (bound); all when its bounds aren't determined.
 	static final reached:Array<Bool> = [for (_ in 0...MOST_MAPS) true];
 	static var bounded = false;
-	// The shadow map, its size and layers, and the graphics it was made on; 0 until a pass.
+	// The shadow map, its size and layers, and the graphics it was created on; 0 until a pass.
 	static var map = 0;
 	static var mapSize = 0;
 	static var mapLayers = 0;
@@ -75,7 +75,7 @@ class Shadows {
 	static final receivers = new Map<Program, Receiver>();
 	// Each pass's number, from 1, which a receiver's stamp is checked against.
 	static var stamp = 0;
-	// Whether between BeginShadowMode and EndShadowMode, and what the pass replaced, put back at its end.
+	// Whether between BeginShadowMode and EndShadowMode, and what the pass replaced, restored at its end.
 	static var active = false;
 	static var savedEyes:Null<(add:() -> Void, mesh:Bool)->Void>;
 	static var savedRunLighting:Null<(p:Program, data:haxe.io.Bytes, first:Int, count:Int, stride:Int) -> Void>;
@@ -104,7 +104,7 @@ class Shadows {
 	static final points:Array<Float> = [];
 	static final ends = [0., 0, 0, 0];
 
-	/** Turns a light's shadows on, made as its options say (`Light.shadows`, read at each pass). A fifth light's stay off, with a
+	/** Enables a light's shadows, created as its options specify (`Light.shadows`, read at each pass). A fifth light's stay off, with a
 		warning.
 
 		@param light  The light.
@@ -123,7 +123,7 @@ class Shadows {
 		return true;
 	}
 
-	// Drops the lights turned off or out of the scene (UnloadLight turns them off).
+	// Removes the lights disabled or out of the scene (UnloadLight disables them).
 	static function purge():Void {
 		var i = casters.length;
 		while (i-- > 0)
@@ -163,7 +163,7 @@ class Shadows {
 		forward[3] = -(forward[0] * p.x + forward[1] * p.y + forward[2] * p.z);
 		mapCount = 0;
 		castCount = 0;
-		// The map's size, the largest a light casting asks for, which each of its maps fills.
+		// The map's size, the largest a light casting requests, which each of its maps occupies.
 		var size = 0;
 		for (light in casters) {
 			var asked = mapSizeOf(light.shadows);
@@ -174,7 +174,7 @@ class Shadows {
 			light.shadowIndex = 0;
 			if (!light.enabled)
 				continue;
-			// The light's options, read now and each held to its range.
+			// The light's options, read now and each clamped to its range.
 			var s = light.shadows, c = castCount;
 			var distance = s.distance > 1e-6 ? s.distance : 1e-6;
 			var softness = clamp(s.softness, 0, 8);
@@ -284,7 +284,7 @@ class Shadows {
 	static inline function clamp(x:Float, low:Float, high:Float):Float
 		return x > low ? (x < high ? x : high) : low;
 
-	// A light's map size: what its options ask for, rounded down to a power of two from 256 to 4096.
+	// A light's map size: what its options request, rounded down to a power of two from 256 to 4096.
 	static function mapSizeOf(s:helix.raylib.extras.ShadowOptions):Int {
 		var size = 256;
 		while (size * 2 <= s.mapSize && size < 4096)
@@ -453,7 +453,7 @@ class Shadows {
 	static function beginPass(target:Int):Void
 		Runtime.graphics.beginShadowPass(map, -2 - target);
 
-	// The state the casters are drawn in: depth tested and written, no color.
+	// The state the casters are drawn in: depth tested and written, without color.
 	static function depthAlone(frame:Frame):Void {
 		frame.depthTest = true;
 		frame.depthMask = true;
@@ -474,7 +474,8 @@ class Shadows {
 			reached[k] = volumes[k].intersectsBounds(box);
 	}
 
-	// The draws' hook in the pass (RModels.surfacing): the draw made through its shader's caster, cut at its material's alpha cutoff.
+	// The draws' hook in the pass (RModels.surfacing): the draw performed through its shader's caster, cut at its material's alpha
+	// cutoff.
 	static function surface(shader:helix.raylib.Shader, m:helix.raylib.Material, modelEmissive:Null<Array<Float>>):helix.raylib.Shader {
 		if (savedSurfacing != null)
 			shader = savedSurfacing(shader, m, modelEmissive);
@@ -494,7 +495,7 @@ class Shadows {
 			twin.values.writeFloat(u, cutoff);
 	}
 
-	/** Returns the shader the shadow pass draws through in a program's place, made with its first draw there: a compiled shader's
+	/** Returns the shader the shadow pass draws through in a program's place, created with its first draw there: a compiled shader's
 		shadow variant, or for a built-in shader the default vertex stage's (an instanced twin's own, `Program.casterShaders`), with its
 		skinned twin, which place a vertex as each of them does. Its program is a twin of the program's (`Program.mirror`), written every uniform the program is, and writes depth alone.
 
@@ -550,7 +551,7 @@ class Shadows {
 	}
 }
 
-// What a program receiving the shadows was sent: the pass whose shadows it holds, and its uniforms of them, by the indices of FIELDS.
+// What a program receiving the shadows was sent: the pass whose shadows it contains, and its uniforms of them, by the indices of FIELDS.
 private class Receiver {
 	public var stamp = 0;
 	public final fields:Array<Null<ShaderUniform>>;

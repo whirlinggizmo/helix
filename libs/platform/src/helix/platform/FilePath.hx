@@ -4,7 +4,7 @@ package helix.platform;
 	every target. */
 class FilePath {
 	/** Returns whether a path is one `IFileSystem` accepts: plain names of letters, digits, `_`, `-` and `.` joined by `/`, at most 256
-		characters, none empty, `.` or `..`.
+		characters, and each name isn't empty, `.` or `..`.
 
 		@param path  The path.
 		@return  True when it is. */
@@ -35,7 +35,7 @@ class FilePath {
 	}
 
 	/** Returns whether a name can be one directory's on every OS, as an application's company and product are: 1 to 64 characters, not
-		`.` or `..`, no `/ \\ : * ? " < > |` or control characters, and no space or `.` at its end, which Windows drops.
+		`.` or `..`, without `/ \\ : * ? " < > |` or control characters, and without a space or `.` at its end, which Windows removes.
 
 		@param name  The name.
 		@return  True when it can. */

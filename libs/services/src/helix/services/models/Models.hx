@@ -21,11 +21,11 @@ import helix.services.assets.Assets;
 import helix.services.images.Images;
 
 /** Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it
-	names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) brought in and its images decoded for
-	the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so an application carries only the reader it calls. An
-	application that receives a name as it runs chooses between them itself.
+	names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for
+	the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An
+	application that receives a name as it executes chooses between them itself.
 
-	The file is read by helix-formats' `GltfFile`. Each node of its scene puts its transform, and its parents', into its meshes'
+	The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes'
 	positions, normals and tangents (`Mesh3D.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
 	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3D.skeleton`), and its animations of that
 	skeleton's bones `Animation3D`s. Only triangles are read; morph targets aren't yet.
@@ -34,14 +34,15 @@ import helix.services.images.Images;
 	texture coordinate or normal it doesn't have fails, and a library that can't be read is logged and skipped, its materials' names
 	then standing for materials with every value its default. Its faces become a mesh for each object,
 	group and material (`ObjFile.computeParts`), each corner that differs a vertex of its own, its texture coordinates' v turned to run
-	down the image as glTF's do, and its normals made length 1, or computed from the triangles where the file has none for some of
-	its corners. Its materials are returned as `GltfMaterial`s (`Model3D.materials` says how), and the textures they name decoded. It has
-	no skeleton or animations.
+	down the image as glTF's do, and its normals normalized, or computed from the triangles where the file doesn't have one for some
+	of its corners. Its materials are returned as `GltfMaterial`s (`Model3D.materials` states how), and the textures they name decoded.
+	It doesn't have a skeleton or animations.
 
-	Each image, held in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the application never
-	holds its pixels: a `ModelImage3D` carries the decoded image for what uploads it, and the image file's bytes for decoding it again.
+	Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the
+	application never stores its pixels: a `ModelImage3D` contains the decoded image for what uploads it, and the image file's bytes
+	for decoding it again.
 
-	Its answers come as the assets and images it reads through are polled.
+	Its results arrive as the assets and images it reads through are polled.
 
 	```haxe
 	var models = new Models(assets, images);
@@ -51,7 +52,7 @@ class Models {
 	final assets:Assets;
 	final images:Images;
 
-	/** Creates the models over the assets they are found in and the images that decode theirs.
+	/** Creates the models over the assets they are located in and the images that decode theirs.
 
 		@param assets  The assets the files are read through.
 		@param images  The images a model's are decoded by (`Images.decodeForGpu`). */
@@ -68,7 +69,7 @@ class Models {
 		@param path  The file, as the assets name it.
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function loadGltf(path:String, loaded:Model3D->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
 		var decoded:Array<Null<ModelImage3D>> = [];
@@ -91,7 +92,7 @@ class Models {
 				fail('$path: $e');
 				return;
 			}
-			// What's left to come: each buffer the file names, then each image once the buffers are in.
+			// What remains to arrive: each buffer the file names, then each image once the buffers are in.
 			var left = 1;
 			function done():Void {
 				if (--left > 0 || aborted || finished)
@@ -151,7 +152,7 @@ class Models {
 			aborted = true;
 			for (abort in aborts)
 				abort();
-			// Nothing delivered is touched: an abort after the answer does nothing.
+			// What was delivered isn't touched: an abort after the result doesn't do anything.
 			if (!finished)
 				disposeAll(decoded);
 		};
@@ -165,7 +166,7 @@ class Models {
 		@param path  The file, as the assets name it.
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function loadObj(path:String, loaded:Model3D->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
 		var decoded:Array<Null<ModelImage3D>> = [];
@@ -252,13 +253,14 @@ class Models {
 			aborted = true;
 			for (abort in aborts)
 				abort();
-			// Nothing delivered is touched: an abort after the answer does nothing.
+			// What was delivered isn't touched: an abort after the result doesn't do anything.
 			if (!finished)
 				disposeAll(decoded);
 		};
 	}
 
-	// An image in a file of its own: read through the assets and decoded for the GPU, as one held in the model is. A failure names the file.
+	// An image in a file of its own: read through the assets and decoded for the GPU, as one contained in the model is. A failure names
+	// the file.
 	function loadImage(path:String, loaded:ModelImage3D->Void, failed:String->Void):Void->Void {
 		var aborted = false, abortDecode:Null<Void->Void> = null;
 		var abortLoad = assets.read(path,
@@ -281,8 +283,8 @@ class Models {
 	}
 
 	// An MTL material as glTF's: its diffuse color and opacity the base color, its diffuse texture the base color image, its computed
-	// metalness and roughness, its normal map, and its emissive color and texture (the color white when a texture comes without one).
-	// The constructor is helix-formats' own; the models are where an OBJ material is made one.
+	// metalness and roughness, its normal map, and its emissive color and texture (the color white when a texture is named without one).
+	// The constructor is helix-formats' own; the models are where an OBJ material is converted to one.
 
 	@:access(helix.formats.gltf.GltfMaterial)
 	static function material(m:MtlMaterial, image:Null<String>->Int):GltfMaterial {
@@ -298,7 +300,8 @@ class Models {
 	}
 
 	// A part's triangles as a mesh: a vertex for each corner whose position, texture coordinate and normal differ, the triangles indexing
-	// them; v turned to run down the image; normals made length 1, or computed when a corner has none; colors from the positions'.
+	// them; v turned to run down the image; normals normalized, or computed when a corner doesn't have one; colors from the
+	// positions'.
 	static function objMesh(file:ObjFile, corners:haxe.ds.ReadOnlyArray<Int>):Mesh3D {
 		var mesh = new Mesh3D();
 		var positions = [], texCoords = [], normals = [], colors = [], indices = [];
@@ -356,8 +359,8 @@ class Models {
 	}
 
 	// What a model has: the scene's meshes, each node's transform, after its parents', in its positions, normals and tangents (a
-	// mirroring one turning its triangles round, as glTF has it), a skinned mesh's left as it is; triangles alone; each one's material,
-	// skin and node's transform; and the skeleton, its skins and its animations.
+	// mirroring one turning its triangles round, as glTF has it), a skinned mesh's remaining unchanged; triangles alone; each one's
+	// material, skin and node's transform; and the skeleton, its skins and its animations.
 	static function contents(file:GltfFile, path:String) {
 		var meshes = [], materials = [], skins = [], transforms = [], all = file.meshes, nodes = file.nodes;
 		// The skeleton: every joint and the nodes above it, parents first, in the scene's order.

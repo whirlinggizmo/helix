@@ -22,8 +22,8 @@ typedef ShaderMember = {
 	/** The number of elements: 1, an array's length, or the length of the array of structs it is a field of. */
 	final elementCount:Int;
 
-	/** Whether the program's code reads it, as glslang's reflection of the stages finds; an unread one is still reflected, at its place.
-		It is the whole member's: an array read at any element is active. */
+	/** Whether the program's code reads it, as glslang's reflection of the stages determines; an unread one is still reflected, at its
+		place. It is the whole member's: an array read at any element is active. */
 	final active:Bool;
 
 	/** The bytes from one element to the next: 16 for a scalar or a vector, 16 a column for a matrix (64 for a `mat4`), a struct's size for

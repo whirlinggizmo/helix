@@ -17,15 +17,15 @@ using StringTools;
 
 /** helix-render's build-time shader work, which the compile macros of `Batch2D`, `Batch3D` and `Material3D` call: its own stages written
 	in the form of the application's, its includes added, the `View` block shared where a shader declares it, a fragment stage wrapped so
-	the clip planes cut it, every shader compiled with `clipScale` and `points`, and the names helix-render fills checked for their
-	types. */
+	the clip planes cut it, every shader compiled with `clipScale` and `points`, and the names helix-render populates checked for
+	their types. */
 @:noCompletion
 class RenderShaders {
 	/** Compiles one of helix-render's own pairs of stages, beside this file, as every helix-render shader is compiled. */
 	public static macro function compileOwn(vertex:String, fragment:String):ExprOf<helix.services.shaders.Shader> {
 		var pos = Context.currentPos();
 		// The shadows are compiled into the lit stage unless the application is built without them (-D helix_render_no_shadows), for an application
-		// that never casts and counts its raw bytes: the shadow GLSL is a few kilobytes of text, near nothing compressed.
+		// that never casts and counts its raw bytes: the shadow GLSL is a few kilobytes of text, very little once compressed.
 		return make(own(vertex), own(fragment), {defines: Context.defined("helix_render_no_shadows") ? [] : ["HELIX_RENDER_SHADOWS"]}, pos);
 	}
 
@@ -42,7 +42,7 @@ class RenderShaders {
 		"material.glsl"
 	];
 
-	/** Each name helix-render fills, with the GLSL type it is declared with, so a shader declaring one with another type stops the build. */
+	/** Each name helix-render populates, with the GLSL type it is declared with, so a shader declaring one with another type stops the build. */
 	static final NAMES = [
 		"vertexPosition" => "vec3",
 		"vertexTexCoord" => "vec2",
@@ -141,7 +141,7 @@ class RenderShaders {
 		return {name: FileSystem.fullPath(path), text: File.getContent(path)};
 	}
 
-	/** An application's file, relative to the file holding the call. */
+	/** An application's file, relative to the file containing the call. */
 	public static function file(path:String, pos:Position):{name:String, text:String} {
 		return ShaderMacros.file(path, pos);
 	}
@@ -210,7 +210,7 @@ class RenderShaders {
 		} : made;
 	}
 
-	/** Why a shader declares a name helix-render fills with another type than it fills, or null. */
+	/** Why a shader declares a name helix-render populates with another type than it populates, or null. */
 	public static function check(shader:Shader):Null<String> {
 		for (u in shader.uniforms) {
 			var type = NAMES.get(u.name);
@@ -238,8 +238,8 @@ class RenderShaders {
 		return version.replace(text, line);
 	}
 
-	// A fragment stage wrapped so the clip planes cut it before its main runs, where the vertex stage writes worldPosition: decided from
-	// the stages' reflection (their outputs and inputs), never their text. Only the wrap itself, renaming main, edits the text.
+	// A fragment stage wrapped so the clip planes cut it before its main executes, where the vertex stage writes worldPosition: decided
+	// from the stages' reflection (their outputs and inputs), never their text. Only the wrap itself, renaming main, edits the text.
 	static function wrapClip(source:ShaderSource, fragment:String):String {
 		var writes = Lambda.exists(source.vertexOutputs, v -> v.glslName == "worldPosition");
 		var main = ~/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/;

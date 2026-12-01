@@ -13,10 +13,11 @@ class Analyser {
 	/** Gets the group it reads. */
 	public var group(default, null):Group;
 
-	/** Gets how many of the latest frames it keeps. */
+	/** Gets how many of the latest frames it retains. */
 	public var frameCount(default, null):Int;
 
-	/** Gets how many frames it has read since it was added, so a reader can tell which of the latest are new since its last read. */
+	/** Gets how many frames it has read since it was added, so a reader can determine which of the latest are new since its last
+		read. */
 	public var framesPassed(get, never):Float;
 
 	function get_framesPassed():Float {
@@ -27,7 +28,7 @@ class Analyser {
 
 		@param into  Receives the frames as 32-bit floats, -1 to 1, stereo interleaved, left first, the oldest first. Its length sets how
 			many, up to `frameCount`.
-		@return  The frames copied, fewer than asked until enough have played. */
+		@return  The frames copied, fewer than requested until enough have played. */
 	public function getSamples(into:Bytes):Int {
 		throw new NotImplementedException();
 	}
@@ -48,7 +49,7 @@ class Analyser {
 		throw new NotImplementedException();
 	}
 
-	/** Removes it from its group. Its members change nothing after. */
+	/** Removes it from its group. Its members don't change anything after. */
 	public function remove():Void {
 		throw new NotImplementedException();
 	}

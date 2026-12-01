@@ -29,7 +29,7 @@ class TweenSequence extends Tween {
 	/** Places a tween after everything placed before it.
 
 		The tween lasts the time its delay, its duration and its repeats add up to when it is placed, at its `timeScale` then.
-		Nothing placed after a tween that repeats for ever is reached.
+		A tween or call placed after a tween that repeats for ever is never reached.
 
 		@param tween  The tween, or another sequence.
 		@return  This sequence.
@@ -107,7 +107,7 @@ class TweenSequence extends Tween {
 		return this;
 	}
 
-	// Keeps the placements in the order of their times, a later one after those placed before at the same time.
+	// Maintains the placements in the order of their times, a later one after those placed before at the same time.
 	function add(placement:Placement):Void {
 		var index = placements.length;
 		while (index > 0 && placements[index - 1].time > placement.time)
@@ -132,7 +132,7 @@ class TweenSequence extends Tween {
 	function show(placement:Placement, seconds:Float, backward:Bool, calls:Bool):Void {
 		var tween = placement.tween;
 		if (tween == null || placement.instant) {
-			// A call, or a tween of no length, has a time alone: reached forwards once, and once again backwards.
+			// A call, or a tween of length 0, has a time alone: reached forwards once, and once again backwards.
 			if (backward ? !placement.passed || placement.time < seconds : placement.passed || placement.time > seconds)
 				return;
 			placement.passed = !backward;
@@ -152,7 +152,7 @@ class TweenSequence extends Tween {
 			target = 0;
 		if (target == tween.time && !placement.instant)
 			return;
-		// A tween moved off its end is no longer done, and ends again where the move brings it to an end.
+		// A tween moved off its end isn't done any longer, and ends again where the move reaches an end.
 		tween.done = false;
 		tween.reversed = backward;
 		tween.moveTo(target, backward, calls);
@@ -193,10 +193,10 @@ private class Placement {
 	/** Gets or sets the tween's seconds to one of the sequence's: the tween's `timeScale` when placed. */
 	public var scale = 1.;
 
-	/** Gets or sets whether the tween lasts no time, and is shown as the sequence passes its time, as a call is made. */
+	/** Gets or sets whether the tween lasts 0 seconds, and is drawn as the sequence passes its time, the way a call is called. */
 	public var instant = false;
 
-	/** Gets or sets whether the sequence is past the call, or past the tween that lasts no time. */
+	/** Gets or sets whether the sequence is past the call, or past the tween that lasts 0 seconds. */
 	public var passed = false;
 
 	/** Creates a placement.

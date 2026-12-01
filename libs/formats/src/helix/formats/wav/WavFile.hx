@@ -25,7 +25,7 @@ class WavFile {
 	public final channelCount:Int;
 
 	/** Gets the bits a sample uses in `samples`: 8, 16, 24, 32 or more for `Pcm`, 32 or 64 for `FloatingPoint`, 8 for `ALaw` and
-		`MuLaw`. A file whose samples have bits not a multiple of 8 (12 in 16, say) reports the size they are stored in. */
+		`MuLaw`. A file whose samples have bits not a multiple of 8 (12 in 16, for example) reports the size they are stored in. */
 	public final sampleSize:Int;
 
 	/** Gets how the samples are stored. */
@@ -54,12 +54,13 @@ class WavFile {
 
 		@param data  The file.
 		@return  The sound, its samples as the file stores them.
-		@throws String  It isn't a WAV file this reads: it has no RIFF WAVE header (RIFX, RF64, Wave64 and AIFF aren't read), no
-			format or data chunk, a format out of range, or samples stored some other way (ADPCM and compressed encodings aren't read). */
+		@throws String  It isn't a WAV file this reads: it lacks a RIFF WAVE header (RIFX, RF64, Wave64 and AIFF aren't read) or a format
+			or data chunk, or has a format out of range, or samples stored some other way (ADPCM and compressed encodings aren't
+			read). */
 	public static function read(data:Bytes):WavFile {
 		var size = data.length;
 		if (!Utf8Text.matchesAscii(data, 0, "RIFF") || !Utf8Text.matchesAscii(data, 8, "WAVE"))
-			throw "not a WAV file: no RIFF WAVE header";
+			throw "not a WAV file: it lacks a RIFF WAVE header";
 		var formatTag = 0, channelCount = 0, sampleRate = 0, blockAlign = 0, bitsPerSample = 0, subFormat = 0;
 		var foundFormat = false;
 		var dataPos = -1, dataSize = 0;
@@ -116,7 +117,7 @@ class WavFile {
 			}
 		}
 		if (!foundFormat || dataPos < 0)
-			throw "not a WAV file: it has no format or no data chunk";
+			throw "not a WAV file: it lacks a format chunk or a data chunk";
 		if (sampleRate <= 0 || sampleRate > 384000 || channelCount == 0 || channelCount > 256 || bitsPerSample == 0 || bitsPerSample > 64 || blockAlign == 0)
 			throw "not a WAV file: its format is out of range";
 		var tag = formatTag == EXTENSIBLE ? subFormat : formatTag;
@@ -140,7 +141,7 @@ class WavFile {
 
 	/** Returns the samples as 16-bit signed integers, as raylib's `LoadWave` reads a WAV file's (dr_wav's `drwav_read_pcm_frames_s16`).
 
-		8-bit samples are moved to signed and widened; wider integers keep their top 16 bits; floating point is clamped to -1 to 1 and
+		8-bit samples are moved to signed and widened; wider integers retain their top 16 bits; floating point is clamped to -1 to 1 and
 		scaled to -32768 to 32767; A-law and mu-law are expanded by G.711's tables.
 
 		@return  `frameCount` frames, a sample for each channel in turn, 2 bytes each, little-endian. */
@@ -235,8 +236,8 @@ class WavFile {
 	/** Writes samples as a WAV file, byte for byte as raylib's `ExportWave` writes a `Wave` (dr_wav's writer).
 
 		8, 16 and 24 bits are integer samples (format 1, 8 bits unsigned), and 32 bits floating point (format 3), as raylib's `Wave`
-		holds them. The file is a 16-byte format chunk and the data chunk, padded to an even size; it has no `fact` chunk. Bytes past the
-		samples are ignored.
+		stores them. The file is a 16-byte format chunk and the data chunk, padded to an even size; it doesn't have a `fact` chunk. Bytes
+		past the samples are ignored.
 
 		@param sampleRate  The frames a second.
 		@param channelCount  The channels a frame has.
@@ -245,7 +246,7 @@ class WavFile {
 		@param samples  The samples, a sample for each channel in turn, `sampleSize / 8` bytes each, little-endian.
 		@return  The WAV file.
 		@throws String  The rate is under 1, the channels are outside 1 to 65535, the sample size isn't 8, 16, 24 or 32, the frame
-			count is negative, or there are fewer samples than it needs. */
+			count is negative, or there are fewer samples than it requires. */
 	public static function write(sampleRate:Int, channelCount:Int, sampleSize:Int, frameCount:Int, samples:Bytes):Bytes {
 		if (sampleRate < 1 || channelCount < 1 || channelCount > 0xFFFF)
 			throw 'A WAV file of $channelCount channels at $sampleRate frames a second: the rate must be 1 or more, the channels 1 to 65535';
@@ -253,7 +254,7 @@ class WavFile {
 			throw 'A WAV file of $sampleSize-bit samples: WAV accepts 8, 16, 24 or 32';
 		var dataSize = frameCount * channelCount * (sampleSize >> 3);
 		if (frameCount < 0 || samples.length < dataSize)
-			throw 'A WAV file of $frameCount frames of $channelCount channels needs $dataSize bytes, provided ${samples.length}';
+			throw 'A WAV file of $frameCount frames of $channelCount channels requires $dataSize bytes, provided ${samples.length}';
 		var padding = dataSize & 1;
 		var out = Bytes.alloc(44 + dataSize + padding);
 		out.blit(0, Bytes.ofString("RIFF"), 0, 4);
@@ -333,4 +334,4 @@ class WavFile {
 }
 
 /* Ported from dr_wav v0.13.16 (raylib 5.5's copy), by David Reid, which is in the public domain or under MIT No Attribution
-	(Copyright 2023 David Reid), at its user's choice; no notice is required. */
+	(Copyright 2023 David Reid), at its user's choice; a notice isn't required. */

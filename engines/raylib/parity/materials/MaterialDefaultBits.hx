@@ -4,8 +4,8 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 
-// helix-raylib's materials, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py. Where ref.c sees a texture freed or kept by
-// whether GL reuses its name, this sees its pixels gone or there (Textures.imageOf).
+// helix-raylib's materials, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py. Where ref.c detects a texture freed
+// or retained by whether GL reuses its name, this detects its pixels absent or present (Textures.imageOf).
 @:access(helix.raylib.internal.Runtime)
 class MaterialDefaultBits {
 	static function line(s:String)
@@ -31,7 +31,7 @@ class MaterialDefaultBits {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function pixels(key:String, t:Texture2D) {

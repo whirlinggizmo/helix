@@ -5,6 +5,6 @@ enum Sdl3WindowGraphics {
 	/** A GL 4.1 context, for `SokolGraphicsAdapter`. */
 	Gl;
 
-	/** No GL context, for `Sdl3GpuGraphicsAdapter`. */
+	/** Without a GL context, for `Sdl3GpuGraphicsAdapter`. */
 	Gpu;
 }

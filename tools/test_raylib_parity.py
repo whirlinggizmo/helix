@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """Checks helix-raylib against raylib's own C (engines/raylib/parity/README.md): each suite in engines/raylib/parity/<suite> runs a C reference built against the
 raylib release its manifest names, its oracle (docs/DECISIONS.md 24: 6.2 where helix-raylib took a 6.2 fix, 5.5 elsewhere), and helix-raylib
-doing the same.
+performing the same.
 
     python3 tools/test_raylib_parity.py [--list] [SUITE ...]
 
 For each suite (all by default, or the names given): raylib's release tarball for its oracle is fetched from GitHub, checked against its
 sha256 here (RELEASES), and built once (make PLATFORM=PLATFORM_DESKTOP) into build/raylib/<version>/. The suite's sources are written
 into build/raylib-parity/<suite>/ (a generated suite's two sides from its one list of cases, by engines/raylib/parity/shared/gen.py) with its assets,
-and its C reference is built and run on a private display (tools/private_display.py), with SDL's dummy audio and no session bus.
+and its C reference is built and run on a private display (tools/private_display.py), with SDL's dummy audio and without a session bus.
 
 A value suite's Haxe harness is then built for Node (js) and hxcpp (cpp), or the ones its manifest's targets name (page: the harness
 in a headless Chromium, Playwright's own, muted, through tools/capture_page.cjs, for what only a browser has), and run, each
-printing what the reference prints, a line at a time. Each section's lines (by their first word, or as the manifest's sections say) are compared word by word: words and integers
+printing what the reference prints, a line at a time. Each section's lines (by their first word, or as the manifest's sections specify) are compared word by word: words and integers
 exactly, other numbers relative to max(1, |either|, the line's scale), within the section's bar (the manifest's bars, a target's own where it names one, else its
 tolerance). A pixel suite's helix-raylib application is built natively for each graphics adapter it names (gl, sdl_gpu), its shaders (the manifest's
 shaders) compiled ahead of time by the same build, and run on the private display,
 and its frame compared with raylib's: how many pixels differ at all, against the adapter's allowance. Each section's or adapter's
 worst is printed beside its bar. Exits 1 on any failure.
 
-Linux only: the C references and native applications need a private display (Xvfb, Openbox), and raylib's desktop build X11, GL and a C
-compiler (cc). --list prints the suites, their oracles and what each covers, and builds nothing."""
+Linux only: the C references and native applications require a private display (Xvfb, Openbox), and raylib's desktop build X11, GL and a
+C compiler (cc). --list prints the suites, their oracles and what each covers, and doesn't build anything."""
 import hashlib
 import json
 import math
@@ -53,9 +53,9 @@ LINK = ['-lGL', '-lm', '-lpthread', '-ldl', '-lrt', '-lX11']
 # The libraries a value harness builds with (helix-raylib itself from its source, without its application loop).
 LIBRARIES = ['helix-log', 'helix-math', 'helix-geometry', 'helix-tweens', 'helix-formats', 'helix-platform', 'helix-services']
 TIMEOUT = 300
-# The targets a value suite's harness runs on, unless its manifest names others (targets): a suite whose functions need what one target
-# lacks (the native font rasterizer) runs on the other alone, and one needing a browser (Web Audio's decoder) names page, the harness
-# built for the browser and run in a headless Chromium, its lines the page's result (window.helixResult).
+# The targets a value suite's harness runs on, unless its manifest names others (targets): a suite whose functions require what one
+# target lacks (the native font rasterizer) runs on the other alone, and one requiring a browser (Web Audio's decoder) names page, the
+# harness built for the browser and run in a headless Chromium, its lines the page's result (window.helixResult).
 TARGETS = ['js', 'cpp']
 # The SDL3 a native build links (tools/sdl3.py), found once.
 SDL3 = None
@@ -103,7 +103,7 @@ def raylib(version):
 def stage(name, manifest, source, out):
     """Writes a suite's sources into out/src and its assets into out; returns the C reference's and the Haxe main's paths."""
     import importlib.util
-    sys.dont_write_bytecode = True  # the suites' modules are read where they are, leaving nothing beside them
+    sys.dont_write_bytecode = True  # the suites' modules are read where they are, without leaving anything beside them
     suite = PARITY / name
     src = out / 'src'
     if src.exists():
@@ -133,7 +133,7 @@ def stage(name, manifest, source, out):
 
 
 def build_reference(manifest, reference, source, out):
-    """Builds the C reference into out/ref, linked with raylib's library unless the manifest says it's built alone."""
+    """Builds the C reference into out/ref, linked with raylib's library unless the manifest states it's built alone."""
     command = ['cc', str(reference), '-o', str(out / 'ref'), '-I', str(source / 'src'), '-I', str(PARITY / 'shared')]
     if manifest.get('link', True):
         command += [str(source / 'src/libraylib.a')] + LINK
@@ -194,7 +194,8 @@ def number(token, hex_bits):
 def sections(path, manifest):
     """A value output's lines by section, in order: a line's first word, or the manifest's pattern's group of it, after the last header
     line (a first word in its headers) where it names some. A scale line (NAME scale SCALE CLASS) sets what the lines after it are
-    measured against, and puts CLASS after their section's name; scale lines are a section of their own. Each line comes with its scale."""
+    measured against, and places CLASS after their section's name; scale lines are a section of their own. Each line is paired with its
+    scale."""
     spec = manifest.get('sections', {})
     pattern = re.compile(spec['pattern']) if 'pattern' in spec else None
     headers = set(spec.get('headers', []))
@@ -258,7 +259,7 @@ def compare(reference, other, manifest):
 def bar(manifest, key, target):
     """(the worst difference allowed, the non-finite numbers allowed) in a section on a target: its own bar in the manifest's bars (the
     target's, where the bar names one: {"worst": 0, "page": 1e-4}), else its tolerance (the target's, where tolerance names each) and
-    none."""
+    zero."""
     tolerance = manifest['tolerance']
     if isinstance(tolerance, dict):
         tolerance = tolerance[target]
@@ -270,8 +271,8 @@ def bar(manifest, key, target):
     return own, 0
 
 def check_values(name, manifest, main, out, display, env):
-    """Builds and runs a value suite's harness for each of its targets (js and cpp, unless its manifest's targets say fewer) and compares
-    each with ref.txt; returns the problems."""
+    """Builds and runs a value suite's harness for each of its targets (js and cpp, unless its manifest's targets specify fewer) and
+    compares each with ref.txt; returns the problems."""
     targets = manifest.get('targets', TARGETS)
     ran = run([str(out / 'ref')], display, out, what='the C reference')
     (out / 'ref.txt').write_text(ran.stdout, encoding='utf-8')
@@ -291,7 +292,7 @@ def check_values(name, manifest, main, out, display, env):
                   what='the page harness')
         printed = json.loads(ran.stdout)
         if printed['errors'] or not isinstance(printed['result'], str):
-            raise Failure(f'the page harness: {printed["errors"] or "no result"}')
+            raise Failure("the page harness: " + str(printed["errors"] or "didn't report a result"))
         (out / 'page.txt').write_text(printed['result'], encoding='utf-8')
     if 'cpp' in targets:
         import native_build
@@ -355,7 +356,7 @@ def check_pixels(name, manifest, main, out, display, env):
         (out / 'ref.png').unlink()
     run([str(out / 'ref')], display, out, what='the C reference')
     if not (out / 'ref.png').is_file():
-        raise Failure('the C reference saved no ref.png')
+        raise Failure('the C reference didn\'t save a ref.png')
     shutil.copy2(out / 'ref.png', out / 'raylib.png')
     problems = []
     for adapter, allowance in manifest['adapters'].items():

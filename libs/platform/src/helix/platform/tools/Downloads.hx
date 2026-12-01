@@ -5,9 +5,10 @@ import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
 
-/** The tools' pinned downloads, kept in the user's cache for the libraries' tools (%LOCALAPPDATA%, ~/Library/Caches or $XDG_CACHE_HOME, under
-	helix/tools): each fetched once, checked against its SHA-256 as it arrives and never kept when it differs, and put in place only whole;
-	and the archives they come in unpacked (zip, and gzipped tar). Messages go to the standard error, so a command's output stays its own. */
+/** The tools' pinned downloads, stored in the user's cache for the libraries' tools (%LOCALAPPDATA%, ~/Library/Caches or
+	$XDG_CACHE_HOME, under helix/tools): each fetched once, checked against its SHA-256 as it arrives and never retained when it differs,
+	and placed only whole; and the archives they arrive in unpacked (zip, and gzipped tar). Messages are written to the standard error,
+	so a command's output remains its own. */
 @:noCompletion
 class Downloads {
 	/** The user's cache for the libraries' tools. */
@@ -25,12 +26,12 @@ class Downloads {
 	public static function home():String {
 		var home = Sys.getEnv(Sys.systemName() == "Windows" ? "USERPROFILE" : "HOME");
 		if (home == null || home == "")
-			throw new CommandException("helix: no home directory (HOME, or USERPROFILE on Windows) to keep the tools' cache in");
+			throw new CommandException("helix: the home directory (HOME, or USERPROFILE on Windows) to store the tools' cache in isn't set");
 		return home;
 	}
 
 	/** The tool the environment variable names in place of the cache's (one of the user's own, for a machine without a network), or null
-		when it names none; refuses one that isn't a file. Its version is the user's to choose: it isn't checked. */
+		when it doesn't name one; refuses one that isn't a file. Its version is the user's to choose: it isn't checked. */
 	public static function given(variable:String):Null<String> {
 		var path = Sys.getEnv(variable);
 		if (path == null || path == "")
@@ -44,8 +45,8 @@ class Downloads {
 	public static function say(message:String):Void
 		Sys.stderr().writeString(message + "\n");
 
-	/** The bytes at the first of urls that serves the file whose SHA-256 is sha256 (lowercase hex); refuses when none does, naming each
-		failure. */
+	/** The bytes at the first of urls that serves the file whose SHA-256 is sha256 (lowercase hex); refuses when they all fail, naming
+		each failure. */
 	public static function fetch(urls:Array<String>, sha256:String, tool:String):Bytes {
 		var failures = [];
 		for (url in urls) {
@@ -54,19 +55,19 @@ class Downloads {
 			if (data == null)
 				continue;
 			var digest = Sha256.hex(data);
-			// Never used, wherever it came from, unless it's the pinned one.
+			// Never used, wherever it originated from, unless it's the pinned one.
 			if (digest != sha256) {
 				failures.push('$url: SHA-256 $digest, not the pinned $sha256');
 				continue;
 			}
 			return data;
 		}
-		throw new CommandException('$tool: no source provided the pinned file:\n  ' + failures.join("\n  "));
+		throw new CommandException('$tool: every source failed to provide the pinned file:\n  ' + failures.join("\n  "));
 	}
 
-	// The body at url (https), following up to 8 redirects; null, its failure added to failures, when it can't be had. HTTP/1.1 read by
-	// hand: haxe.Http follows no redirect (GitHub's release downloads are one) and reads a chunked body (GitHub's archives) through a string,
-	// which binary data breaks in Haxe's interpreter.
+	// The body at url (https), following up to 8 redirects; null, its failure added to failures, when it can't be obtained. HTTP/1.1
+	// read by hand: haxe.Http doesn't follow a redirect (GitHub's release downloads are one) and reads a chunked body (GitHub's
+	// archives) through a string, which binary data breaks in Haxe's interpreter.
 	static function get(url:String, failures:Array<String>):Null<Bytes> {
 		var at = url;
 		for (_ in 0...8) {
@@ -141,7 +142,7 @@ class Downloads {
 		return null;
 	}
 
-	/** data written to path whole: into a .part file first, renamed into place (made executable with executable, outside Windows). */
+	/** data written to path whole: into a .part file first, renamed into place (marked executable with executable, outside Windows). */
 	public static function place(path:String, data:Bytes, executable = false):Void {
 		Files.makeDirectory(Path.directory(path));
 		var partial = path + ".part";

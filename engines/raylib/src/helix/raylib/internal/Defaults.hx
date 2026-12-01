@@ -5,7 +5,7 @@ import haxe.macro.Context;
 import haxe.macro.Expr;
 #end
 
-/** Holds helix-raylib's model shaders, compiled as the application builds from its files in `helix/raylib/shaders/`: raylib's default
+/** Contains helix-raylib's model shaders, compiled as the application builds from its files in `helix/raylib/shaders/`: raylib's default
 	(unlit), its variant reading a material's values, the lit one, the PBR one, each one's skinned twin, the lit and PBR ones' instanced
 	twins, the shadow pass's, the sprite shader, and the particle shaders. */
 @:noCompletion
@@ -36,7 +36,7 @@ class Defaults {
 
 	/** Returns raylib's default shader skinned: its vertex stage moving each vertex by its bones from the frame's bone palette, its
 		fragment stage the default's. `Skinning` draws a posed mesh through it in place of the default shader, so an application that never
-		poses a model (`UpdateModelAnimation`) links none of it. */
+		poses a model (`UpdateModelAnimation`) doesn't link any of it. */
 	public static macro function skinnedShader():ExprOf<helix.services.shaders.Shader> {
 		return ShaderMacro.program("raylib default vertex shader, skinned", ShaderMacro.builtIn("unlit_skinned.vs", Context.currentPos()),
 			"raylib default fragment shader", null, Context.currentPos());
@@ -44,7 +44,7 @@ class Defaults {
 
 	/** Returns raylib's default shader reading a material's values (the Materials extra's): its fragment stage cutting the material out
 		below its alpha cutoff and adding the light it and its model emit. The Materials extra draws through it a material drawn with
-		the default shader that is cut out or emits light, so an application not using the extra links none of it. */
+		the default shader that is cut out or emits light, so an application not using the extra doesn't link any of it. */
 	public static macro function materialShader():ExprOf<helix.services.shaders.Shader> {
 		var pos = Context.currentPos();
 		return ShaderMacro.program("raylib default vertex shader", null, "helix-raylib material fragment shader",

@@ -6,7 +6,7 @@ import helix.math.Transform3D;
 
 /** Represents an animation of a skeleton: tracks moving its bones over time. */
 class Animation3D {
-	/** Gets its name: empty for none. */
+	/** Gets its name: empty when it doesn't have one. */
 	public final name:String;
 
 	/** Gets its tracks. */
@@ -32,9 +32,9 @@ class Animation3D {
 		this.tracks = tracks;
 	}
 
-	/** Returns a skeleton's pose at a time: its rest pose, with each track's part of its bone's transform at that time; a bone no track
-		moves keeps its rest. Before a track's first key it holds the first; after its last, the last, so playing it over and over is the
-		caller's (the time modulo `duration`).
+	/** Returns a skeleton's pose at a time: its rest pose, with each track's part of its bone's transform at that time; a bone that isn't
+		moved by any track retains its rest. Before a track's first key it retains the first; after its last, the last, so playing it
+		over and over is the caller's (the time modulo `duration`).
 
 		@param skeleton  The skeleton.
 		@param time  The time, in seconds.

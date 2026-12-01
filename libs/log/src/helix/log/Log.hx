@@ -1,14 +1,14 @@
 package helix.log;
 
-/** Provides the log: messages for whoever is developing the application, each with how much it matters and, optionally, a tag saying
+/** Provides the log: messages for whoever is developing the application, each with how much it matters and, optionally, a tag stating
 	what it's about.
 
-	A line says where it was written from, as trace does (`Game.hx:42: [physics] ball at 10, 4`). In the browser it goes to the console
-	(console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines go to the standard output and
-	warnings and errors to the standard error, colored by level unless the `NO_COLOR` environment variable is set.
+	A line states where it was written from, as trace does (`Game.hx:42: [physics] ball at 10, 4`). In the browser it is written to the
+	console (console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines are written to the
+	standard output and warnings and errors to the standard error, colored by level unless the `NO_COLOR` environment variable is set.
 
-	What's written is what's at or above `Log.level`, or a tag's own level when it has one. `Log.debug` is gone from a release build, so it
-	can be left in freely. `trace` goes through the log as Info once `install` is called.
+	What's written is what's at or above `Log.level`, or a tag's own level when it has one. `Log.debug` is omitted from a release build,
+	so a call to it can remain in the source freely. `trace` is routed through the log as Info once `install` is called.
 	```haxe
 	Log.install();
 	Log.info("level 3 loaded");
@@ -19,24 +19,24 @@ package helix.log;
 class Log {
 	/** Gets or sets the least a message must matter to be written, unless its tag has a level of its own.
 
-		It starts as Debug in a debug build and Info in a release. Off writes nothing. */
+		It starts as Debug in a debug build and Info in a release. Off doesn't write anything. */
 	public static var level:LogLevel = #if debug Debug #else Info #end;
 
-	/** Gets whether `trace` goes through the log: true from `install` until `uninstall`. */
+	/** Gets whether `trace` is routed through the log: true from `install` until `uninstall`. */
 	public static var installed(get, never):Bool;
 
 	static var tagLevels:Map<String, LogLevel> = [];
 	static var listeners:Array<(LogLevel, String) -> Void> = [];
-	// trace as it was before install, and the function install put in its place.
+	// trace as it was before install, and the function install substituted for it.
 	static var plainTrace:Null<(Dynamic, ?haxe.PosInfos) -> Void>;
 	static var ownTrace:Null<(Dynamic, ?haxe.PosInfos) -> Void>;
 	#if sys
 	static var color = Sys.getEnv("NO_COLOR") == null || Sys.getEnv("NO_COLOR") == "";
 	#end
 
-	/** Writes a message as Debug: detail for finding a fault.
+	/** Writes a message as Debug: detail for locating a fault.
 
-		A release build leaves the call out.
+		A release build omits the call.
 		@param message  The message: anything, written as a string.
 		@param tag  Optional. What it's about. */
 	public static inline function debug(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void {
@@ -52,7 +52,7 @@ class Log {
 	public static function info(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
 		write(Info, message, tag, pos);
 
-	/** Writes a message as Warning: something went wrong and the application carried on.
+	/** Writes a message as Warning: a problem occurred and the application continued.
 
 		@param message  The message: anything, written as a string.
 		@param tag  Optional. What it's about. */
@@ -66,7 +66,7 @@ class Log {
 	public static function error(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
 		write(Error, message, tag, pos);
 
-	/** Writes a message at a level, when `isWritten` lets it through.
+	/** Writes a message at a level, when `isWritten` permits it.
 
 		Each listener receives the line, then the console or the process's output.
 		@param level  How much it matters.
@@ -128,7 +128,7 @@ class Log {
 
 	/** Adds a listener that receives each line written, for an in-application console, an overlay or a test.
 
-		Adding the same listener again does nothing.
+		A listener already added isn't added again.
 		@param listener  Receives the line's level and the line as written. */
 	public static function listen(listener:(LogLevel, String) -> Void):Void
 		if (listeners.indexOf(listener) < 0)
@@ -142,7 +142,7 @@ class Log {
 
 	/** Routes `trace` through the log as Info, its extra values after the first.
 
-		Calling it again while installed does nothing. */
+		Calling it again while installed doesn't change anything. */
 	public static function install():Void {
 		if (ownTrace != null)
 			return;
@@ -159,7 +159,8 @@ class Log {
 
 	/** Restores `trace` to what it was before `install`.
 
-		If something else replaced `trace` after `install`, that replacement is kept, and the log stops being installed all the same. */
+		If something else replaced `trace` after `install`, that replacement is retained, and the log stops being installed all the
+		same. */
 	public static function uninstall():Void {
 		if (ownTrace == null)
 			return;
@@ -189,7 +190,7 @@ class Log {
 	}
 
 	#if sys
-	// The line in an ANSI color, unless NO_COLOR says not to.
+	// The line in an ANSI color, unless NO_COLOR disables it.
 	static function colored(line:String, code:String):String
 		return color ? '\x1b[${code}m$line\x1b[0m' : line;
 	#end

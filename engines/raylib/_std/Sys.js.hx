@@ -1,6 +1,6 @@
 /** Haxe's `Sys` in a page: the application's options, the console and the clock, so an application that reads them natively reads them
-	here. Haxe has no `Sys` in a page. With `-D helix-raylib-portable-sys` this file is on the class path for JS (`SysCalls`), and natively
-	`Sys` is Haxe's own. The calls that can't be answered here (`sleep`, `command`, `exit` and the rest) are unsupported
+	here. Haxe doesn't have a `Sys` in a page. With `-D helix-raylib-portable-sys` this file is on the class path for JS (`SysCalls`),
+	and natively `Sys` is Haxe's own. The calls that can't be provided here (`sleep`, `command`, `exit` and the rest) are unsupported
 	with the define, each naming itself. */
 class Sys {
 	static var line = "";
@@ -50,7 +50,7 @@ class Sys {
 		return null;
 	}
 
-	/** Returns the environment variables, of which there are none here.
+	/** Returns the environment variables, which don't exist here.
 
 		@return  An empty map. */
 	public static function environment():Map<String, String> {
@@ -92,7 +92,7 @@ class Sys {
 
 	/** Unsupported.
 
-		@return  Nothing. */
+		@return  Null. */
 	public static function getCwd():String {
 		return null;
 	}
@@ -104,7 +104,7 @@ class Sys {
 
 	/** Unsupported.
 
-		@return  Nothing. */
+		@return  Null. */
 	public static function systemName():String {
 		return null;
 	}
@@ -113,7 +113,7 @@ class Sys {
 
 		@param cmd  The command.
 		@param args  Its arguments.
-		@return  Nothing. */
+		@return  Zero. */
 	public static function command(cmd:String, ?args:Array<String>):Int {
 		return 0;
 	}
@@ -125,14 +125,14 @@ class Sys {
 
 	/** Unsupported.
 
-		@return  Nothing. */
+		@return  Null. */
 	public static function executablePath():String {
 		return null;
 	}
 
 	/** Unsupported.
 
-		@return  Nothing. */
+		@return  Null. */
 	public static function programPath():String {
 		return null;
 	}
@@ -140,7 +140,7 @@ class Sys {
 	/** Unsupported.
 
 		@param echo  Whether the character is echoed.
-		@return  Nothing. */
+		@return  Zero. */
 	public static function getChar(echo:Bool):Int {
 		return 0;
 	}

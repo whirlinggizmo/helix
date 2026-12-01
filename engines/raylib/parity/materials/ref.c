@@ -1,7 +1,7 @@
-// raylib 5.5's materials, printed for tools/test_raylib_parity.py: LoadMaterialDefault's maps, IsMaterialValid on it and on materials without
-// maps or a shader, and what UnloadMaterial leaves: the default texture, a map's own texture freed (GL takes its name again for the next
-// texture made), and the default shader; a texture given to a model, unloaded, then the model, freed after both; and a model's texture
-// read from a second load of its file after UnloadMaterial frees the first load's material.
+// raylib 5.5's materials, printed for tools/test_raylib_parity.py: LoadMaterialDefault's maps, IsMaterialValid on it and on materials
+// without maps or a shader, and what remains after UnloadMaterial: the default texture, a map's own texture freed (GL takes its name
+// again for the next texture created), and the default shader; a texture given to a model, unloaded, then the model, freed after both;
+// and a model's texture read from a second load of its file after UnloadMaterial frees the first load's material.
 #include "raylib.h"
 #include "rlgl.h"
 #include "parity.h"
@@ -15,7 +15,7 @@ static void texture(const char *key, Texture2D t) {
     printf("%s %s %d %d %d %d\n", key, t.id == rlGetTextureIdDefault() ? "default" : "own", t.width, t.height, t.mipmaps, t.format);
 }
 
-// A texture's pixels, read back and made RGBA.
+// A texture's pixels, read back and converted to RGBA.
 static void pixels(const char *key, Texture2D t) {
     Image im = LoadImageFromTexture(t);
     ImageFormat(&im, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);

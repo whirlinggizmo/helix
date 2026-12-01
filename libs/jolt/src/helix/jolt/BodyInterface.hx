@@ -3,7 +3,7 @@ package helix.jolt;
 import helix.jolt.internal.Hj;
 import helix.jolt.internal.Io;
 
-/** Provides the calls that make, change and read bodies, by their ids. Returned by `PhysicsSystem.GetBodyInterface`.
+/** Provides the calls that create, change and read bodies, by their ids. Returned by `PhysicsSystem.GetBodyInterface`.
 
 	```haxe
 	var id = bodyInterface.CreateAndAddBody(settings, EActivation_Activate);
@@ -12,7 +12,7 @@ import helix.jolt.internal.Io;
 	bodyInterface.GetPosition(id, position);
 	```
 
-	A call on an id that names no body is skipped, and one returning a value returns zero, the identity or false. */
+	A call on an id that doesn't name a body is skipped, and one returning a value returns zero, the identity or false. */
 class BodyInterface {
 	var world:Int;
 	var bodies:BodyLockInterfaceNoLock;
@@ -22,12 +22,12 @@ class BodyInterface {
 		this.bodies = bodies;
 	}
 
-	/** Makes a body, not yet in the simulation.
+	/** Creates a body, not yet in the simulation.
 
-		`AddBody` puts the body in the simulation. See `CreateAndAddBody` for making and adding a body in one call.
+		`AddBody` places the body in the simulation. See `CreateAndAddBody` for creating and adding a body in one call.
 
-		@param inSettings  What the body is made from, read once.
-		@return  The body, or null when the system holds `JoltSettings.mMaxBodies` already. */
+		@param inSettings  What the body is created from, read once.
+		@return  The body, or null when the system contains `JoltSettings.mMaxBodies` already. */
 	public function CreateBody(inSettings:BodyCreationSettings):Body {
 		var shape = inSettings.GetShape();
 		if (shape == null)
@@ -37,11 +37,11 @@ class BodyInterface {
 		return id == -1 ? null : bodies.body(new BodyID(id));
 	}
 
-	/** Makes a body and adds it to the simulation.
+	/** Creates a body and adds it to the simulation.
 
-		@param inSettings  What the body is made from, read once.
+		@param inSettings  What the body is created from, read once.
 		@param inActivationMode  Whether the body wakes.
-		@return  The body's id, invalid when the system holds `JoltSettings.mMaxBodies` already. */
+		@return  The body's id, invalid when the system contains `JoltSettings.mMaxBodies` already. */
 	public function CreateAndAddBody(inSettings:BodyCreationSettings, inActivationMode:EActivation):BodyID {
 		var shape = inSettings.GetShape();
 		if (shape == null)
@@ -50,7 +50,7 @@ class BodyInterface {
 		return new BodyID(Hj.bodyCreate(world, shape.handle, 1, cast inActivationMode));
 	}
 
-	/** Destroys a body, which must have been removed. Its id names no body after.
+	/** Destroys a body, which must have been removed. Its id doesn't name a body after.
 
 		@param inBodyID  The body. */
 	public function DestroyBody(inBodyID:BodyID):Void {
@@ -66,7 +66,7 @@ class BodyInterface {
 		Hj.bodyAdd(world, inBodyID.GetIndexAndSequenceNumber(), (cast inActivationMode : Int));
 	}
 
-	/** Removes a body from the simulation, keeping it to add again.
+	/** Removes a body from the simulation, retaining it to add again.
 
 		@param inBodyID  The body. */
 	public function RemoveBody(inBodyID:BodyID):Void {
@@ -81,9 +81,9 @@ class BodyInterface {
 		return Hj.bodyIsAdded(world, inBodyID.GetIndexAndSequenceNumber()) != 0;
 	}
 
-	/** Makes a constraint between two bodies, not yet acting.
+	/** Creates a constraint between two bodies, not yet acting.
 
-		`PhysicsSystem.AddConstraint` makes it act. An invalid id for either body, such as
+		`PhysicsSystem.AddConstraint` applies it. An invalid id for either body, such as
 		`JoltInterface.sGetFixedToWorldBody().GetID()`, fixes the other body to the world.
 
 		```haxe
@@ -95,7 +95,7 @@ class BodyInterface {
 		@param inSettings  The constraint's kind and settings, read once.
 		@param inBodyID1  The first body.
 		@param inBodyID2  The second body.
-		@return  The constraint, of the kind the settings make (a `HingeConstraint` from `HingeConstraintSettings`), or null when both
+		@return  The constraint, of the kind the settings create (a `HingeConstraint` from `HingeConstraintSettings`), or null when both
 		ids are invalid. */
 	public function CreateConstraint<T:TwoBodyConstraint>(inSettings:TwoBodyConstraintSettings<T>, inBodyID1:BodyID, inBodyID2:BodyID):T {
 		var handle = Hj.constraintCreate(world, inSettings.write(), inBodyID1.GetIndexAndSequenceNumber(), inBodyID2.GetIndexAndSequenceNumber());
@@ -172,7 +172,7 @@ class BodyInterface {
 	/** Returns a body's position.
 
 		@param inBodyID  The body.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The position, in meters. */
 	public function GetPosition(inBodyID:BodyID, ?out:RVec3):RVec3 {
 		Hj.bodyGetPositionAndRotation(world, inBodyID.GetIndexAndSequenceNumber());
@@ -191,7 +191,7 @@ class BodyInterface {
 	/** Returns a body's rotation.
 
 		@param inBodyID  The body.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The rotation. */
 	public function GetRotation(inBodyID:BodyID, ?out:Quat):Quat {
 		Hj.bodyGetPositionAndRotation(world, inBodyID.GetIndexAndSequenceNumber());
@@ -201,7 +201,7 @@ class BodyInterface {
 	/** Returns a body's transform: its rotation and position, for drawing it.
 
 		@param inBodyID  The body.
-		@param out  Optional. The transform to fill; a new one when omitted.
+		@param out  Optional. The transform to populate; a new one when omitted.
 		@return  The transform. */
 	public function GetWorldTransform(inBodyID:BodyID, ?out:RMat44):RMat44 {
 		Hj.bodyGetWorldTransform(world, inBodyID.GetIndexAndSequenceNumber());
@@ -211,7 +211,7 @@ class BodyInterface {
 	/** Returns the transform of a body's center of mass.
 
 		@param inBodyID  The body.
-		@param out  Optional. The transform to fill; a new one when omitted.
+		@param out  Optional. The transform to populate; a new one when omitted.
 		@return  The transform. */
 	public function GetCenterOfMassTransform(inBodyID:BodyID, ?out:RMat44):RMat44 {
 		Hj.bodyGetCenterOfMassTransform(world, inBodyID.GetIndexAndSequenceNumber());
@@ -242,7 +242,7 @@ class BodyInterface {
 	/** Returns a body's velocity.
 
 		@param inBodyID  The body.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The velocity, in meters a second. */
 	public function GetLinearVelocity(inBodyID:BodyID, ?out:Vec3):Vec3 {
 		Hj.bodyGetVelocities(world, inBodyID.GetIndexAndSequenceNumber());
@@ -268,7 +268,7 @@ class BodyInterface {
 	/** Returns a body's angular velocity.
 
 		@param inBodyID  The body.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The angular velocity, in radians a second about each axis. */
 	public function GetAngularVelocity(inBodyID:BodyID, ?out:Vec3):Vec3 {
 		Hj.bodyGetVelocities(world, inBodyID.GetIndexAndSequenceNumber());
@@ -279,7 +279,7 @@ class BodyInterface {
 
 		@param inBodyID  The body.
 		@param inPoint  The point, in the world, in meters.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The velocity, in meters a second. */
 	public function GetPointVelocity(inBodyID:BodyID, inPoint:RVec3, ?out:Vec3):Vec3 {
 		Hj.bodyGetPointVelocity(world, inBodyID.GetIndexAndSequenceNumber(), inPoint.x, inPoint.y, inPoint.z);
@@ -353,7 +353,7 @@ class BodyInterface {
 
 	/** Changes how a body moves.
 
-		A body made static becomes kinematic or dynamic only when made with `BodyCreationSettings.mAllowDynamicOrKinematic`.
+		A body created static becomes kinematic or dynamic only when created with `BodyCreationSettings.mAllowDynamicOrKinematic`.
 
 		@param inBodyID  The body.
 		@param inMotionType  How the body moves.
@@ -426,7 +426,7 @@ class BodyInterface {
 		return Hj.bodyGetGravityFactor(world, inBodyID.GetIndexAndSequenceNumber());
 	}
 
-	/** Makes a body a sensor or a solid body. `BodyCreationSettings.mIsSensor` says what a sensor detects.
+	/** Sets a body as a sensor or a solid body. `BodyCreationSettings.mIsSensor` describes what a sensor detects.
 
 		@param inBodyID  The body.
 		@param inIsSensor  Whether the body is a sensor. */
@@ -442,7 +442,7 @@ class BodyInterface {
 		return Hj.bodyIsSensor(world, inBodyID.GetIndexAndSequenceNumber()) != 0;
 	}
 
-	/** Returns the number an application keeps with a body.
+	/** Returns the number an application stores with a body.
 
 		@param inBodyID  The body.
 		@return  The number. */
@@ -450,7 +450,7 @@ class BodyInterface {
 		return Hj.bodyGetUserData(world, inBodyID.GetIndexAndSequenceNumber());
 	}
 
-	/** Sets the number an application keeps with a body.
+	/** Sets the number an application stores with a body.
 
 		@param inBodyID  The body.
 		@param inUserData  The number. */
@@ -458,10 +458,10 @@ class BodyInterface {
 		Hj.bodySetUserData(world, inBodyID.GetIndexAndSequenceNumber(), inUserData);
 	}
 
-	/** Returns a body's shape where the body is, for asking the shape about a query's hit.
+	/** Returns a body's shape where the body is, for querying the shape about a query's hit.
 
 		@param inBodyID  The body.
-		@param out  Optional. The transformed shape to fill; a new one when omitted.
+		@param out  Optional. The transformed shape to populate; a new one when omitted.
 		@return  The transformed shape. */
 	public function GetTransformedShape(inBodyID:BodyID, ?out:TransformedShape):TransformedShape {
 		var transformed = out == null ? new TransformedShape() : out;
@@ -474,10 +474,10 @@ class BodyInterface {
 		The bodies cross from the module in one copy, where `GetPositionAndRotation` crosses once a body. Only the floats of the
 		bodies listed are written.
 
-		@param inBodyIDs  The bodies, such as `PhysicsSystem.GetActiveBodies` fills.
+		@param inBodyIDs  The bodies, such as `PhysicsSystem.GetActiveBodies` populates.
 		@param outValues  Receives 7 floats a body: the floats from index `7 * i` are the body `inBodyIDs.at(i)`'s position x, y and z,
 		then its rotation's x, y, z and w.
-		@return  The number of bodies read: fewer than `inBodyIDs` lists when `outValues` holds fewer. */
+		@return  The number of bodies read: fewer than `inBodyIDs` lists when `outValues` accommodates fewer. */
 	public function GetPositionsAndRotations(inBodyIDs:BodyIDVector, outValues:haxe.io.Float32Array):Int {
 		var count = inBodyIDs.size();
 		if (outValues.length < count * 7)
@@ -497,7 +497,7 @@ class BodyInterface {
 		The transforms suit helix-raylib's `DrawMeshInstanced`.
 
 		@param inBodyIDs  The bodies.
-		@param outTransforms  Receives a transform a body, in the order of `inBodyIDs`. Transforms in the array are filled in place, and ones are added when it is shorter.
+		@param outTransforms  Receives a transform a body, in the order of `inBodyIDs`. Transforms in the array are populated in place, and ones are added when it is shorter.
 		@return  The number of bodies read. */
 	public function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):Int {
 		var count = inBodyIDs.size();

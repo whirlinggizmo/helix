@@ -8,13 +8,13 @@ import helix.raylib.internal.Runtime;
 import helix.raylib.modules.RGui;
 import helix.raylib.modules.RGuiSkins;
 
-/** Checks helix-raylib's skins for raygui (`helix.raylib.extras.GuiSkins`), on graphics that keep nothing: no hook until a skin is set, so
-	an application setting none draws as raygui does; a skinned button drawing exactly the vertices `DrawTextureNPatch` draws for its
-	state's patch, normal, focused, pressed (falling back to focused) and disabled (falling back to normal); a skin set on `DEFAULT` set
-	on every control, a control's own after it kept; a sheet cut down and across; a skin put back after one call; a one-call skin used by
-	the next call alone; the text offsets a sheet's lip and lift produce, and a base moving its control's text; icon textures laid out
-	by their width; a button of images and its click mask; and `GuiClearSkins` drawing flat again. The controls are locked
-	(`GuiLock`), so the state is the one `GuiSetState` sets, with no mouse. */
+/** Checks helix-raylib's skins for raygui (`helix.raylib.extras.GuiSkins`), on graphics that don't retain anything: the hook absent
+	until a skin is set, so an application that doesn't set a skin draws as raygui does; a skinned button drawing exactly the vertices
+	`DrawTextureNPatch` draws for its state's patch, normal, focused, pressed (falling back to focused) and disabled (falling back to
+	normal); a skin set on `DEFAULT` set on every control, a control's own after it retained; a sheet cut down and across; a skin
+	restored after one call; a one-call skin used by the next call alone; the text offsets a sheet's lip and lift produce, and a base
+	moving its control's text; icon textures laid out by their width; a button of images and its click mask; and `GuiClearSkins` drawing
+	flat again. The controls are locked (`GuiLock`), so the state is the one `GuiSetState` sets, without a mouse. */
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.modules.RGui)
 @:access(helix.raylib.modules.RGuiSkins)
@@ -64,8 +64,8 @@ class GuiSkinsTests {
 		var bounds = new Rectangle(10, 20, 150, 40);
 		GuiLock();
 
-		// No skin set: no hook, and a button draws flat.
-		check(!RGui.drawSkin(BUTTON, GUI_SKIN_BASE, STATE_NORMAL, bounds, null, BLANK), "no skin drawn until one is set");
+		// Without a skin set: the hook absent, and a button draws flat.
+		check(!RGui.drawSkin(BUTTON, GUI_SKIN_BASE, STATE_NORMAL, bounds, null, BLANK), "a skin isn't drawn until one is set");
 		GuiButton(bounds, "");
 		var flat = drawn();
 		check(flat.length > 0, "a flat button draws");
@@ -98,13 +98,13 @@ class GuiSkinsTests {
 		check(across.normal.source.x == 0 && across.focused.source.x == 32 && across.pressed == null && across.disabled == null,
 			"a sheet one cell high, read across");
 
-		// DEFAULT sets every control; a control's own after it is kept.
+		// DEFAULT sets every control; a control's own after it is retained.
 		GuiSetSkin(DEFAULT, GUI_SKIN_BASE, down);
 		check(GuiGetSkin(SLIDER, GUI_SKIN_BASE) == down && GuiGetSkin(DEFAULT, GUI_SKIN_BASE) == down, "DEFAULT sets every control");
 		GuiSetSkin(BUTTON, GUI_SKIN_BASE, skin);
 		check(GuiGetSkin(BUTTON, GUI_SKIN_BASE) == skin && GuiGetSkin(TOGGLE, GUI_SKIN_BASE) == down, "a control's own after DEFAULT");
 
-		// A skin put back after one call changes that call alone.
+		// A skin restored after one call changes that call alone.
 		var kept = GuiGetSkin(BUTTON, GUI_SKIN_BASE);
 		GuiSetSkin(BUTTON, GUI_SKIN_BASE, GuiSkinFromTexture(sheet, patch(64)));
 		GuiButton(bounds, "");
@@ -115,7 +115,7 @@ class GuiSkinsTests {
 		GuiButton(bounds, "");
 		var back = drawn();
 		DrawTextureNPatch(sheet, patch(0), bounds, new Vector2(0, 0), 0, WHITE);
-		check(back == drawn(), "the skin put back");
+		check(back == drawn(), "the skin restored");
 
 		// A one-call skin: the next call uses it, the one after draws GuiSetSkin's again.
 		GuiSetSkinOnce(BUTTON, GUI_SKIN_BASE, GuiSkinFromTexture(sheet, patch(64)));
@@ -133,12 +133,12 @@ class GuiSkinsTests {
 		var lipped = GuiSkinFromSheet(sheet, 64, 32, 8, 8, 8, 8, 4, 2);
 		check(lipped.normalTextOffset.y == -2 && lipped.disabledTextOffset.y == -2 && lipped.pressedTextOffset.y == 2 && lipped.focusedTextOffset.y == -4,
 			"the offsets from a lip of 4 and a lift of 2");
-		check(GuiSkinFromSheet(sheet, 64, 32, 8, 8, 8, 8).pressedTextOffset.y == 0, "no lip, no offsets");
+		check(GuiSkinFromSheet(sheet, 64, 32, 8, 8, 8, 8).pressedTextOffset.y == 0, "without a lip, zero offsets");
 		GuiSetSkin(BUTTON, GUI_SKIN_BASE, lipped);
 		RGui.drawSkin(BUTTON, GUI_SKIN_BASE, STATE_PRESSED, bounds, null, BLANK);
 		check(RGui.textOffsetBounds == bounds && RGui.textOffsetY == 2, "a pressed base moves the text 2 down inside it");
 		RGui.drawSkin(SLIDER, GUI_SKIN_BASE, STATE_NORMAL, bounds, null, BLANK);
-		check(RGui.textOffsetBounds == null, "a base with no offset moves none");
+		check(RGui.textOffsetBounds == null, "a base without an offset doesn't move the text");
 		drawn();
 
 		// An icon drawn from a texture is laid out by its width, raygui's icon by its own.
@@ -150,7 +150,7 @@ class GuiSkinsTests {
 		GuiSetIconTexture(ICON_229, null);
 		check(RGui.iconWidth(ICON_229) == 16, "raygui's icon again");
 
-		// A button of images draws its state's texture over its bounds; a click mask's clear texels don't answer.
+		// A button of images draws its state's texture over its bounds; a click mask's clear texels don't respond.
 		var up = LoadTextureFromImage(GenImageColor(8, 8, WHITE)),
 			off = LoadTextureFromImage(GenImageColor(8, 8, GRAY));
 		check(GuiTextureButton(bounds, up, null, null, off) == 0, "a locked image button isn't clicked");
@@ -161,9 +161,9 @@ class GuiSkinsTests {
 		check(drawn() != normalDrawn, "a disabled image button draws its disabled texture");
 		var mask = GenImageColor(2, 2, BLANK);
 		ImageDrawPixel(mask, 1, 1, WHITE);
-		check(!RGuiSkins.masked(mask, bounds, new Vector2(20, 25)), "a clear texel doesn't answer");
+		check(!RGuiSkins.masked(mask, bounds, new Vector2(20, 25)), "a clear texel doesn't respond");
 		check(RGuiSkins.masked(mask, bounds, new Vector2(150, 55)), "an opaque one does");
-		check(RGuiSkins.masked(null, bounds, new Vector2(20, 25)), "no mask, the whole rectangle answers");
+		check(RGuiSkins.masked(null, bounds, new Vector2(20, 25)), "without a mask, the whole rectangle responds");
 
 		// Cleared: flat again.
 		GuiClearSkins();

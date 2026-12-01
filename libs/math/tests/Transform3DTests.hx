@@ -4,12 +4,12 @@ import helix.math.Quaternion;
 import helix.math.Transform3D;
 import helix.math.Vector3;
 
-/** Checks Transform3D with the library alone: made, copied and reset, each returning itself; its forward, right and up; moved along
-	them, along the ground and toward a point (stopping short of it); turned around its own axes, the pitch locked short of straight up and
-	down, turned to face a point at once or by a step, and swung around one; points carried and its matrix, pinned to rotation matrices
-	computed apart from Haxe; each result into a new value or the one provided, alike, even when the one provided is its own
+/** Checks Transform3D with the library alone: created, copied and reset, each returning itself; its forward, right and up; moved along
+	them, along the ground and toward a point (stopping short of it); turned around its own axes, the pitch locked short of straight up
+	and down, turned to face a point at once or by a step, and swung around one; points transformed and its matrix, pinned to rotation
+	matrices computed apart from Haxe; each result into a new value or the one provided, alike, even when the one provided is its own
 	position; recovered from a matrix, one that mirrors, one that flattens and one that shears (its nearest rotation, as the SVD
-	finds it); and whole numbers multiplied as floats on the interpreter. */
+	determines it); and whole numbers multiplied as floats on the interpreter. */
 class Transform3DTests {
 	static var checks = 0;
 
@@ -64,7 +64,7 @@ class Transform3DTests {
 
 	static function main():Void {
 		var t = new Transform3D();
-		check(at(t.position, 0, 0, 0) && turnsAs(t.rotation, [0, 0, 0, 1]) && at(t.scale, 1, 1, 1), "made at the origin, unturned, at scale 1");
+		check(at(t.position, 0, 0, 0) && turnsAs(t.rotation, [0, 0, 0, 1]) && at(t.scale, 1, 1, 1), "created at the origin, unturned, at scale 1");
 		check(at(t.computeForward(), 0, 0, -1) && at(t.computeRight(), 1, 0, 0) && at(t.computeUp(), 0, 1, 0), "facing -z, its right +x, its up +y");
 		var s = sample();
 		check(t.copyFrom(s) == t && t.position.equals(s.position) && t.position != s.position && t.rotation != s.rotation && t.rotation.x == s.rotation.x
@@ -81,8 +81,8 @@ class Transform3DTests {
 		var m = new Matrix4();
 		check(sample().toMatrix(m) == m && matrixIs(m, matrix), "its matrix, into the one provided");
 		var point = threeWays((t, out) -> t.transformPoint(1.5, 2, -.5, out), "transformPoint");
-		check(at(point, 3.959185008805524, -2.134837102889302, 4.482666205135998), "a point carried: pinned");
-		check(point.equals(sample().toMatrix().transformPoint(1.5, 2, -.5), 1e-14), "a point carried as its matrix carries it");
+		check(at(point, 3.959185008805524, -2.134837102889302, 4.482666205135998), "a point transformed: pinned");
+		check(point.equals(sample().toMatrix().transformPoint(1.5, 2, -.5), 1e-14), "a point transformed as its matrix transforms it");
 		check(at(threeWays((t, out) -> t.computeForward(out), "computeForward"), 0.6054964131013196, 0.6675276789610274, -0.43333692612370306),
 			"its forward: pinned");
 		check(at(threeWays((t, out) -> t.computeRight(out), "computeRight"), 0.3980680463041947, 0.21746556482323484, 0.8912073600614354), "its right: pinned");
@@ -96,7 +96,7 @@ class Transform3DTests {
 			"moved forward 2, left 1 and up a half: pinned");
 		s = sample();
 		check(s.moveForward(2, true) == s && s.moveRight(-1, true) == s && at(s.position, 4.218571550049526, -4, -0.07702770446787821),
-			"moved along the ground: its height kept, pinned");
+			"moved along the ground: its height preserved, pinned");
 		var level = new Transform3D();
 		level.pitch(Math.PI / 3);
 		check(level.moveRight(2, true).moveForward(3, true) == level
@@ -108,7 +108,7 @@ class Transform3DTests {
 		walker.moveToward(0, 0, 0, 100);
 		check(near(walker.position.length, .001), "stopped short of the point, the nearest distance away");
 		walker.moveToward(0, 0, 0, 1);
-		check(near(walker.position.length, .001), "no nearer once there");
+		check(near(walker.position.length, .001), "not nearer once there");
 		walker.moveToward(0, 0, 0, -1, 0);
 		check(near(walker.position.length, 1.001), "moved away");
 		walker.position.set(0, 0, 0);
@@ -133,13 +133,13 @@ class Transform3DTests {
 		// The pitch locked 0.001 radians short of straight up and down.
 		turner.makeIdentity();
 		turner.pitch(2, true);
-		check(near(fromUp(turner.computeForward()), .001, 1e-12), "locked: no higher than 0.001 radians short of straight up");
+		check(near(fromUp(turner.computeForward()), .001, 1e-12), "locked: not higher than 0.001 radians short of straight up");
 		turner.pitch(.5, true);
-		check(near(fromUp(turner.computeForward()), .001, 1e-12), "and no further when pitched up again");
+		check(near(fromUp(turner.computeForward()), .001, 1e-12), "and not further when pitched up again");
 		turner.pitch(-.2, true);
 		check(near(fromUp(turner.computeForward()), .201, 1e-12), "but back down freely");
 		turner.pitch(-10, true);
-		check(near(fromUp(turner.computeForward()), Math.PI - .001, 1e-12), "and no lower than 0.001 radians short of straight down");
+		check(near(fromUp(turner.computeForward()), Math.PI - .001, 1e-12), "and not lower than 0.001 radians short of straight down");
 		turner.makeIdentity().yaw(1.2).pitch(.7);
 		turner.pitch(1, true);
 		check(near(fromUp(turner.computeForward()), .001, 1e-12)
@@ -147,14 +147,14 @@ class Transform3DTests {
 		turner.makeIdentity().pitch(Math.PI / 2 - .0005);
 		var past = turner.computeForward();
 		turner.pitch(.0002, true);
-		check(turner.computeForward().equals(past, 1e-15), "already nearer straight up than the lock: no further");
+		check(turner.computeForward().equals(past, 1e-15), "already nearer straight up than the lock: not further");
 		turner.pitch(-.1, true);
 		check(near(fromUp(turner.computeForward()), .1005, 1e-12), "but back toward level");
 		var rolled = new Transform3D().roll(.7),
 			free = new Transform3D().roll(.7);
 		rolled.pitch(3, true);
 		free.pitch(3);
-		check(rolled.computeForward().equals(free.computeForward(), 1e-15), "rolled, it never comes near straight up: the lock leaves it");
+		check(rolled.computeForward().equals(free.computeForward(), 1e-15), "rolled, it never moves near straight up: the lock doesn't change it");
 		var tilted = new Transform3D().roll(.0005), most = 0.;
 		for (_ in 0...40) {
 			tilted.pitch(.1, true);
@@ -172,7 +172,7 @@ class Transform3DTests {
 			&& near(s.computeRight().y, 0)
 			&& s.computeUp().y > 0, "facing it, its right level");
 		var before = new Quaternion().copyFrom(s.rotation);
-		check(s.lookAt(3, -4, 2) == s && s.rotation.x == before.x && s.rotation.w == before.w, "a point at its position leaves it as it is");
+		check(s.lookAt(3, -4, 2) == s && s.rotation.x == before.x && s.rotation.w == before.w, "with a point at its position, it remains as it is");
 		s.lookAt(3, -10, 2, 0, 0, -1);
 		check(s.computeForward().equals(new Vector3(0, -1, 0), 1e-15)
 			&& s.computeUp().equals(new Vector3(0, 0, -1), 1e-15), "an up provided");
@@ -201,15 +201,15 @@ class Transform3DTests {
 		check(near(fromUp(orbiter.position), .001, 1e-12)
 			&& near(orbiter.position.length, 5, 1e-12)
 			&& orbiter.computeForward().equals(orbiter.position.negate().normalize(), 1e-12),
-			"locked: no higher than 0.001 radians short of straight above, still facing it");
+			"locked: not higher than 0.001 radians short of straight above, still facing it");
 		orbiter.orbit(0, 0, 0, 0, -20, true);
-		check(near(fromUp(orbiter.position), Math.PI - .001, 1e-12), "and no lower than short of straight below");
+		check(near(fromUp(orbiter.position), Math.PI - .001, 1e-12), "and not lower than short of straight below");
 		var around = new Transform3D();
 		around.position.set(2, 1, -3);
 		around.orbit(2, 1, -3, .4, .2);
 		check(at(around.position, 2, 1, -3), "around its own position: it only turns");
 
-		// Back from a matrix: what made it, or the matrix again.
+		// Back from a matrix: what formed it, or the matrix again.
 		for (made in [
 			sample(),
 			{
@@ -238,7 +238,7 @@ class Transform3DTests {
 			&& at(t.position, 3, -4, 2)
 			&& turnsAs(t.rotation, [sampled.x, sampled.y, sampled.z, sampled.w])
 			&& at(t.scale, 2, .5, 1.5),
-			"back from its matrix into the one provided: what made it");
+			"back from its matrix into the one provided: what formed it");
 		var mirrored = Transform3D.fromMatrix(Matrix4.fromScale(1, 1, -1));
 		check(at(mirrored.scale, -1, 1, 1) && near(Math.abs(mirrored.rotation.y), 1) && at(mirrored.computeForward(), 0, 0, 1),
 			"a matrix that mirrors z: x's scale less than 0, its rotation a half turn, facing the way the matrix does");
@@ -295,13 +295,13 @@ class Transform3DTests {
 		turret.rotateToward(11, 2, 3, .5);
 		check(turret.rotation.x == aim.rotation.x && turret.rotation.y == aim.rotation.y && turret.rotation.z == aim.rotation.z
 			&& turret.rotation.w == aim.rotation.w,
-			"within a step: facing the point exactly, as lookAt leaves it");
+			"within a step: facing the point exactly, as lookAt sets it");
 		check(turret.computeForward().equals(new Vector3(1, 0, 0), 1e-15), "its forward at the point");
 		turret.rotateToward(1, 2, 3, .5);
 		turret.rotateToward(1, 9, 3, 0);
 		turret.rotateToward(1, 9, 3, -1);
 		check(turret.rotation.x == aim.rotation.x && turret.rotation.w == aim.rotation.w,
-			"a point at its position, or a step of 0 or less, leaves it as it is");
+			"with a point at its position, or a step of 0 or less, it remains as it is");
 		aim.lookAt(1, 2, 13, 1, 0, 0);
 		turret.rotateToward(1, 2, 13, 9, 1, 0, 0);
 		check(turret.rotation.x == aim.rotation.x

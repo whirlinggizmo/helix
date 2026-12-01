@@ -9,7 +9,7 @@ import sys.FileSystem;
 using StringTools;
 #end
 
-/** Finds the application's own code among the compiler's typed code, for the checks that look at it after typing (`HostReach`,
+/** Locates the application's own code among the compiler's typed code, for the checks that look at it after typing (`HostReach`,
 	`ObjectCasts`). Libraries' code and the standard library's aren't the application's. */
 @:noCompletion
 class ApplicationCode {
@@ -18,7 +18,7 @@ class ApplicationCode {
 	static final files = new Map<String, Bool>();
 
 	/** Returns the code of each class of the application's among `types`: each field's, its constructor's and its static initialization's.
-		An extern class has none.
+		An extern class doesn't have any.
 
 		@param types  The types `Context.onAfterTyping` provides. */
 	public static function bodies(types:Array<ModuleType>):Array<TypedExpr> {
@@ -45,7 +45,7 @@ class ApplicationCode {
 		return out;
 	}
 
-	/** Returns whether a position is in the application's own code: in a file under none of the libraries' class paths.
+	/** Returns whether a position is in the application's own code: in a file that isn't under any of the libraries' class paths.
 
 		@param pos  The position. */
 	public static function own(pos:Position):Bool {

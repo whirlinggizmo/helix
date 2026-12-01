@@ -12,12 +12,12 @@ import helix.services.fonts.Font2D;
 import helix.services.fonts.Glyph2D;
 import helix.services.images.Image;
 
-/** Checks helix-render's work on the CPU over a recording stand-in for the GPU: the frame's passes in order, copies made on write and
+/** Checks helix-render's work on the CPU over a recording stand-in for the GPU: the frame's passes in order, copies created on write and
 	their textures pooled, clears recorded in order, viewports and scissors; the 2D batch's joining and splitting of GPU draws, culling,
-	shapes, sprites and draw lists; text measured, wrapped and aligned, a character a font lacks drawn as its stand-in and warned of once;
-	the 3D batch's views, points, lines, polygon modes, instances,
-	meshes, materials, mesh state and skinning, a mesh's large points, a lit material drawn black where nothing emits light, the lights chosen
-	for a draw by its box, and a light casting shadows drawn into its passes first. */
+	shapes, sprites and draw lists; text measured, wrapped and aligned, a character a font lacks drawn as its stand-in and warned of
+	once; the 3D batch's views, points, lines, polygon modes, instances, meshes, materials, mesh state and skinning, a mesh's large
+	points, a lit material drawn black without a light, the lights chosen for a draw by its box, and a light casting shadows drawn into
+	its passes first. */
 @:access(helix.services.fonts)
 @:access(helix.render)
 class RenderTests {
@@ -57,12 +57,12 @@ class RenderTests {
 		return buffers.length == 2 && buffers[0].stride == 4 && buffers[1].stride == 56 && buffers[1].instanced;
 	}
 
-	// The vertices a draw makes as triangles: a run of sprites' six a quad, its first, second and third corners then its first, third
+	// The vertices a draw produces as triangles: a run of sprites' six a quad, its first, second and third corners then its first, third
 	// and fourth.
 	static function vertexCount(d:Dynamic):Int
 		return isSprites(d) ? (d.instanceCount : Int) * 6 : (d.count : Int);
 
-	// Where a run of sprites' record holds a part of a vertex (0 x, 1 y, 2 u, 3 v), the vertex counted as its triangles make them.
+	// Where a run of sprites' record stores a part of a vertex (0 x, 1 y, 2 u, 3 v), the vertex counted as its triangles produce them.
 	static function spriteAt(d:Dynamic, i:Int, part:Int):Int {
 		var quad = Std.int(i / 6), corner = [0, 1, 2, 0, 2, 3][i % 6];
 		var at:Int = (d.firstInstance + quad) * 56;
@@ -122,9 +122,9 @@ class RenderTests {
 			&& many.msaaSampleCount == 4
 			&& odd.msaaSampleCount == 2
 			&& g.log.indexOf('target ${plain.handle} 8 8 samples 1') >= 0,
-			"a count provided, passed to the platform, held to what it draws with and rounded down to a power of two");
+			"a count provided, passed to the platform, clamped to what it draws with and rounded down to a power of two");
 		throws(() -> r.createRenderTarget(0, 4), "above 0", "a size of 0 refused");
-		throws(() -> r.endFrame(), "no frame", "endFrame outside a frame");
+		throws(() -> r.endFrame(), "without a frame", "endFrame outside a frame");
 		r.beginFrame(200, 100, 0xff102030);
 		throws(() -> r.beginFrame(10, 10), "already", "a frame inside a frame");
 		r.beginTarget(target, 0xff800000);
@@ -166,7 +166,7 @@ class RenderTests {
 		b.end();
 		r.endTarget();
 		check(target.handle != first
-			&& target.sharedTexture.texture == target.handle, "a target read then drawn into gets a fresh texture");
+			&& target.sharedTexture.texture == target.handle, "a target read then drawn into receives a fresh texture");
 		b.begin();
 		b.drawTexture(target, 0, 0);
 		b.end();
@@ -175,7 +175,7 @@ class RenderTests {
 		check(g.draws[0].textures[0] == first && g.draws[2].textures[0] == first && g.draws[3].textures[0] == second,
 			"the copy pass reads the old texture, the screen's first draw the old, its second the new");
 		check(g.log.indexOf('begin target $second clear 0 0 0 0') >= 0, "the fresh texture cleared, then the old copied into it");
-		check(g.textures.exists(first), "the old texture kept after the frame, pooled");
+		check(g.textures.exists(first), "the old texture retained after the frame, pooled");
 		// The next frame reuses the pooled one: two textures, ping-ponged.
 		r.beginFrame(200, 100);
 		b.begin();
@@ -185,7 +185,7 @@ class RenderTests {
 		r.endTarget();
 		r.endFrame();
 		check(target.handle == first, "a target read and redrawn each frame ping-pongs between two textures");
-		// A frame where nothing reads it: no copy, and the pooled texture freed after a frame unused.
+		// A frame where the target isn't read: a copy isn't created, and the pooled texture freed after a frame unused.
 		r.beginFrame(200, 100);
 		r.beginTarget(target, 0xff000000);
 		r.endTarget();
@@ -194,7 +194,7 @@ class RenderTests {
 		r.endFrame();
 		check(!g.textures.exists(second), "a pooled texture unused for a frame is freed");
 
-		// clearTarget with a batch open: the draws before dropped, the batch still open.
+		// clearTarget with a batch open: the draws before discarded, the batch still open.
 		g.forget();
 		r.beginFrame(200, 100);
 		b.begin();
@@ -205,7 +205,7 @@ class RenderTests {
 		b.end();
 		r.endFrame();
 		check(g.draws.length == 1 && g.draws[0].count == 6 && g.log.indexOf("begin screen 200 100 clear FF00FF00") >= 0,
-			"the draws before a clear dropped, the pass cleared to its color");
+			"the draws before a clear discarded, the pass cleared to its color");
 
 		// Viewport and scissor, from the top left, passed to the platform from the bottom left.
 		g.forget();
@@ -243,7 +243,7 @@ class RenderTests {
 		r.endFrame();
 		check(g.log[0] == 'update $held 1 1 2 2' && g.log[1] == 'update $held 3 3 1 1' && !g.textures.exists(held),
 			"updates before the pass; the texture freed after the frame");
-		// The screen's pass is drawn last, so an update called in it still goes ahead of a target pass begun after it.
+		// The screen's pass is drawn last, so an update called in it still precedes a target pass begun after it.
 		var later = r.createTexture(Image.filled(4, 4, 0xffffffff));
 		g.forget();
 		r.beginFrame(200, 100);
@@ -258,7 +258,7 @@ class RenderTests {
 		for (i => l in g.log)
 			if (targetAt < 0 && StringTools.startsWith(l, "begin target"))
 				targetAt = i;
-		check(updatedAt >= 0 && targetAt > updatedAt, "an update in the screen's pass runs before a target pass begun after it: " + g.log);
+		check(updatedAt >= 0 && targetAt > updatedAt, "an update in the screen's pass executes before a target pass begun after it: " + g.log);
 		later.dispose();
 		r.beginFrame(10, 10);
 		b.begin();
@@ -307,7 +307,7 @@ class RenderTests {
 		check(g.draws[2].textures[0] == sheet.handle && !isSprites(g.draws[2]) && near(vertexU(g.draws[2], 0), 63.5 / 64),
 			"a circle drawn as triangles from the white texel");
 		b.resetState();
-		check(b.transform.tx == 0 && b.customData == 0 && b.blend == Blend.ALPHA, "resetState puts the draw state back");
+		check(b.transform.tx == 0 && b.customData == 0 && b.blend == Blend.ALPHA, "resetState restores the draw state");
 
 		g.forget();
 		r.beginFrame(400, 300);
@@ -325,7 +325,7 @@ class RenderTests {
 		check(g.draws.length == 5
 			&& g.draws[2].pipeline.blend == Blend.ADDITIVE, "a texture, a blend and a scissor each start the next GPU draw");
 		check(g.draws[0].pipeline.depthTest == Off && g.draws[0].pipeline.cull == None && g.draws[0].pipeline.flip == ClipScale,
-			"2D: no depth, no culling, flipped by the clip scale");
+			"2D: without depth or culling, flipped by the clip scale");
 		throws(() -> b.drawTexture(other, 0, 0), "outside begin", "a draw outside begin and end");
 		// A sprite's flips and origin.
 		g.forget();
@@ -359,7 +359,7 @@ class RenderTests {
 		b.culling = true;
 		b.end();
 		r.endFrame();
-		check(g.draws.length == 2 && g.draws[1].count == 6, "what is out of the camera's or the viewport's view skipped; with culling off drawn");
+		check(g.draws.length == 2 && g.draws[1].count == 6, "what is out of the camera's or the viewport's view skipped; with culling disabled drawn");
 		r.dispose();
 	}
 
@@ -374,7 +374,7 @@ class RenderTests {
 		size = f.measureText("ab\nabc", 20, 1);
 		check(near(size.x, (15) * 2 + 2) && near(size.y, (12 + 10) * 2), "two lines at twice the size, letter spacing between characters: " + size);
 		var layout = new TextLayout2D(f, "aaaa bbbb cc", 10);
-		check(layout.lineCount == 1 && near(layout.width, 20 + 3 + 20 + 3 + 10), "no width: one line");
+		check(layout.lineCount == 1 && near(layout.width, 20 + 3 + 20 + 3 + 10), "without a width: one line");
 		layout.maxWidth = 45;
 		check(layout.lineCount == 2 && near(layout.width, 43) && near(layout.height, 22), "wrapped between words: "
 			+ layout.lineCount
@@ -383,7 +383,7 @@ class RenderTests {
 		layout.text = "aaaaaaaaaaaa";
 		check(layout.lineCount == 2 && near(layout.width, 45), "a word wider than the box broken between characters");
 		layout.text = "aa\n\nbb";
-		check(layout.lineCount == 3, "line breaks kept, an empty line too");
+		check(layout.lineCount == 3, "line breaks retained, an empty line too");
 		layout.maxWidth = -5;
 		check(layout.maxWidth == 0, "a width below 0 is 0");
 		layout.text = "a";
@@ -399,7 +399,7 @@ class RenderTests {
 		check(d.textures[0] == f.atlas.handle && near(vertexX(d, 0, 24), 10 + 100 - 5) && near(vertexY(d, 0, 24), 0),
 			"a right-aligned line ends at the box's right edge, its glyph's top at the ascent");
 		check(vertexCount(d) == 18 && near(vertexX(d, 6, 24), 0) && near(vertexX(d, 12, 24), 8) && near(vertexY(d, 6, 24), 50),
-			"a space draws nothing; text's top at y");
+			"a space doesn't draw anything; text's top at y");
 		r.dispose();
 		kerning();
 	}
@@ -425,7 +425,7 @@ class RenderTests {
 		b.end();
 		r.endFrame();
 		var d = g.draws[0];
-		check(near(vertexX(d, 6, 24), 3) && near(vertexX(d, 18, 24), 5), "drawn kerned, and unkerned when asked");
+		check(near(vertexX(d, 6, 24), 3) && near(vertexX(d, 18, 24), 5), "drawn kerned, and unkerned when requested");
 		check(f.atlas.sampling == helix.platform.Sampling.LINEAR, "a coverage font's atlas sampled linearly");
 		var hard = r.createFont(new Font2D(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
 		check(hard.atlas.sampling == helix.platform.Sampling.NEAREST, "a hard-edged font's atlas sampled nearest");
@@ -456,7 +456,7 @@ class RenderTests {
 
 		var noQuestion = r.createFont(new Font2D(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2D(65, 0, 0, 4, 8, 0, -8, 5)]));
 		check(near(noQuestion.measureText("AéA").x, 10) && warnings.length == 3 && warnings[2].indexOf("nothing") >= 0,
-			"with neither '?' nor .notdef, a character it lacks skipped, and warned of: " + warnings);
+			"without '?' or .notdef, a character it lacks skipped, and warned of: " + warnings);
 		noQuestion.measureText("é");
 		check(warnings.length == 3, "warned once per font");
 		noQuestion.dispose();
@@ -473,7 +473,8 @@ class RenderTests {
 	static function shapes():Void {
 		var count = 0;
 		var t = new Tessellator2D((_, _, _, _, _, _) -> count++);
-		check(!t.fillPolygon([0, 0, 10, 10, 10, 0, 0, 10]) && count == 0, "a polygon whose edges cross is refused, nothing drawn");
+		check(!t.fillPolygon([0, 0, 10, 10, 10, 0, 0, 10])
+			&& count == 0, "a polygon whose edges cross is refused, without drawing anything");
 		check(t.fillPolygon([0, 0, 10, 0, 10, 10, 5, 4, 0, 10]) && count == 3, "a concave pentagon is three triangles");
 		count = 0;
 		t.stroke([0, 0, 10, 0, 10, 10], false, 2);
@@ -497,7 +498,7 @@ class RenderTests {
 		var points = [0., 0, 5, 5, 0, 10];
 		list.fillPolygon(points, 0xffffffff);
 		points[0] = 1000;
-		check(list.callCount == 3 && list.bounds.maxX == 41 && list.bounds.minY == -1, "a list's box around what it holds; arrays copied");
+		check(list.callCount == 3 && list.bounds.maxX == 41 && list.bounds.minY == -1, "a list's box around what it contains; arrays copied");
 		r.beginFrame(100, 100);
 		b.begin();
 		b.drawList(list, Matrix3.fromTranslation(10, 10));
@@ -565,7 +566,7 @@ class RenderTests {
 			"one-pixel points, a large point and a wide line as quads, thin lines, a triangle's edges, a sprite in the plane; out of view skipped: " +
 			kinds.join(" "));
 		check(g.draws[1].pipeline.buffers[0].stride == 60 && g.draws[0].pipeline.buffers[0].stride == 40,
-			"quads made in the vertex stage read 60-byte vertices");
+			"quads created in the vertex stage read 60-byte vertices");
 		r.dispose();
 	}
 
@@ -595,8 +596,8 @@ class RenderTests {
 		check(g.draws.length == 3, "a mesh behind the camera culled: " + g.draws.length);
 		var d = g.draws[0];
 		check(d.pipeline.depthTest == Off && d.pipeline.indexed && d.count == 36 && d.pipeline.cull == Back,
-			"the state's depth test in place of the material's, its cull kept, indexed");
-		check(g.draws[1].instanceCount == 1 && g.draws[1].firstInstance == 0, "instanced copies out of view left out: " + g.draws[1].instanceCount);
+			"the state's depth test in place of the material's, its cull retained, indexed");
+		check(g.draws[1].instanceCount == 1 && g.draws[1].firstInstance == 0, "instanced copies out of view omitted: " + g.draws[1].instanceCount);
 		check(g.draws[2].pipeline.primitive == Lines && g.draws[2].count == 72, "a mesh's edges in polygon mode Lines");
 		// Skinning: two joints, a vertex on each.
 		var skinned = new Mesh3D();
@@ -644,7 +645,7 @@ class RenderTests {
 							m.type == "int" ? bytes.getInt32(m.offset + i * 4) : bytes.getFloat(m.offset + Std.int(i / 4) * m.stride + i % 4 * 4)
 					];
 				}
-		throw 'no uniform $name';
+		throw 'uniform $name isn\'t declared';
 	}
 
 	static function points3D():Void {
@@ -694,7 +695,7 @@ class RenderTests {
 		b.end();
 		r.endFrame();
 		check(g.draws.length == 1 && !declaresBlock(g, g.draws[0], "Lighting") && Batch3D.makeLighting == null,
-			"a lit material with no light: drawn black, with no lighting linked");
+			"a lit material without a light: drawn black, without linking the lighting");
 		// Ten point lights a unit apart, from 1 to 10 from the box's face; one past its range; a spot turned away and one whose cone
 		// reaches the box's edge.
 		for (i in 0...10) {
@@ -732,7 +733,7 @@ class RenderTests {
 		b.end();
 		r.endFrame();
 		check(g.draws.length == 2
-			&& declaresBlock(g, g.draws[0], "Lighting"), "a lit material drawn by the lit program, once lights are made");
+			&& declaresBlock(g, g.draws[0], "Lighting"), "a lit material drawn by the lit program, once lights are created");
 		var many = g.draws[0], few = g.draws[1];
 		var positions = uniformOf(g, many, "lightPositions", 32);
 		inline function tenths(v:Float):Float
@@ -742,9 +743,9 @@ class RenderTests {
 			"the 8 lights reaching the box most, most first, the spot 2.5 away between the point lights 2 and 3 away: " + placesChosen);
 		var kinds = uniformOf(g, few, "lightDirections", 8);
 		check(uniformOf(g, few, "lightCount", 1)[0] == 2 && kinds[3] == 3 && kinds[7] == 2,
-			"a point light past its range and a spot turned away left out, the hemisphere light first: " + kinds);
-		// A sun casting, two cascades, and a material casting none: the sun's two passes before the screen's, the caster drawn
-		// depth alone into each, and the lit draw told its shadow's index.
+			"a point light past its range and a spot turned away omitted, the hemisphere light first: " + kinds);
+		// A sun casting, two cascades, and a material that doesn't cast any: the sun's two passes before the screen's, the caster drawn
+		// depth alone into each, and the lit draw provided its shadow's index.
 		b.lights.resize(0);
 		var sun = new DirectionalLight3D();
 		sun.castsShadow = true;
@@ -766,7 +767,7 @@ class RenderTests {
 		];
 		check(order.join(", ") == "shadow 0, shadow 1, begin 100", "the shadow passes first, a layer each: " + order.join(", "));
 		check(g.draws.length == 4 && g.draws[0].pipeline.depthOnly && g.draws[1].pipeline.depthOnly && !g.draws[2].pipeline.depthOnly,
-			"the caster drawn depth alone into each pass, the glass into none: " + g.draws.length);
+			"the caster drawn depth alone into each pass, the glass not drawn into any: " + g.draws.length);
 		check(uniformOf(g, g.draws[2], "lightCones", 4)[2] == 0, "the lit draw reading the sun's shadow, its index 0");
 		check(uniformOf(g, g.draws[2], "shadowParams", 4)[0] == 0 + 32 * 2 + 1024 * 16, "its first map, two of them, a radius of 1");
 		r.dispose();

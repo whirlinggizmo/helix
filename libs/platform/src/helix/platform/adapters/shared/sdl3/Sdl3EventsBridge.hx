@@ -1,7 +1,7 @@
 package helix.platform.adapters.shared.sdl3;
 
 /** Provides SDL3's events, drained from SDL's one queue at each poll and read one record at a time, for the events adapter and the
-	device adapters built over it: which devices are wanted, and the gamepads' state.
+	device adapters built over it: which devices are requested, and the gamepads' state.
 
 	hxcpp builds the C with the application. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>

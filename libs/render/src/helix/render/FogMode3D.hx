@@ -5,7 +5,7 @@ package helix.render;
 @:build(helix.platform.macros.EnumNames.build())
 #end
 enum abstract FogMode3D(Int) {
-	/** From none at `Fog3D.near` to all fog at `Fog3D.far`: three.js's Fog. */
+	/** From zero at `Fog3D.near` to all fog at `Fog3D.far`: three.js's Fog. */
 	var Linear = 0;
 
 	/** 1 - e^-(density × distance)²: three.js's FogExp2. */

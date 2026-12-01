@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import helix.platform.*;
 
-// Graphics that keeps nothing: handles counted up, every call accepted.
+// Graphics that doesn't retain anything: handles counted up, every call accepted.
 class StubGraphics implements IGraphics {
 	var next = 1;
 

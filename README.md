@@ -2,7 +2,7 @@
 
 HeliX is a suite of libraries and engines for Haxe game development.  It provides useful core libraries, platform abstractions, higher level services, and a game engine that mirrors [Raylib](https://github.com/raysan5/raylib)'s 5.5 API (with some [extras](https://whirlinggizmo.github.io/helix/api/helix/raylib/extras/index.html)). 
 
-> **Work in progress.** No API is stable yet, and any name may change in any commit. Caveat Emptor.
+> **Work in progress.** The APIs aren't stable yet, and any name may change in any commit. Caveat Emptor.
 
 ## Components
 
@@ -48,12 +48,12 @@ haxe build-native.hxml   # native/Main, with hxcpp and SDL3 installed (CONTRIBUT
 
 - [GOALS.md](GOALS.md): what the libraries are for.
 - [CONTRIBUTING.md](CONTRIBUTING.md): prerequisites, the checks and the tools.
-- [docs/PLAN.md](docs/PLAN.md): the layers, what makes a library, and how the next one is built.
+- [docs/PLAN.md](docs/PLAN.md): the layers, what constitutes a library, and how the next one is built.
 - [docs/PLATFORM.md](docs/PLATFORM.md): each platform interface, what it means and what each adapter does.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interfaces, adapters and the adapter rule.
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md): names, units, layout and doc comments.
 - [The API reference](https://whirlinggizmo.github.io/helix/api/index.html), generated from the doc comments. Each library's `api/`
-  directory holds the same as Markdown.
+  directory contains the same as Markdown.
 - [docs/benchmarks.md](docs/benchmarks.md): the measurements: speed and size against raylib (C), Godot, three.js, Lime and helix-legacy,
   and each library's web size ladder.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what's next. [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are.

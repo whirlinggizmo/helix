@@ -2,9 +2,9 @@ package helix.services.assets;
 
 import haxe.io.Bytes;
 
-/** Keeps nothing between runs. Each file is downloaded once a run and held in memory. It is meant for development.
+/** Doesn't retain anything between runs. Each file is downloaded once a run and stored in memory. It is meant for development.
 
-	Its downloads ask past the HTTP caches, so a run sees the server's files as they are now. */
+	Its downloads bypass the HTTP caches, so a run receives the server's files as they are now. */
 class MemoryCache extends AssetCache {
 	// This run's files, by server and path.
 	final held = new Map<String, Bytes>();

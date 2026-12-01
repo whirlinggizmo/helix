@@ -10,8 +10,8 @@ import helix.raylib.extras.Emitter;
 import helix.raylib.extras.Emitter2D;
 import helix.raylib.extras.Emitter3D;
 
-/** Runs the Particles extra's emitters on the CPU: births (where, how fast, how long each lives, within the emitter's fields), and a 2D
-	emitter's motion and its quads in the frame's batch. A 3D emitter's particles are drawn from their births by `EmitterDraws`.
+/** Simulates the Particles extra's emitters on the CPU: births (where, how fast, how long each lives, within the emitter's fields), and
+	a 2D emitter's motion and its quads in the frame's batch. A 3D emitter's particles are drawn from their births by `EmitterDraws`.
 
 	Births draw from the emitter's own random numbers and use `Trig` for their trigonometry, so a seed produces the same particles
 	on every target. Linked by the Particles extra's calls alone. */
@@ -46,7 +46,7 @@ class Emitters {
 	/** The most keys and palette colors read. */
 	public static inline final MAX_KEYS = 8;
 
-	/** The steps a second a prewarm runs in, and the most it runs. */
+	/** The steps a second a prewarm executes in, and the most it executes. */
 	static inline final PREWARM_RATE = 30;
 
 	static inline final MAX_PREWARM_STEPS = 1000;
@@ -55,10 +55,10 @@ class Emitters {
 	static inline final DEGREES = 0.017453292519943295;
 
 	/** Advances an emitter by a time, at a position now: the births its rate owes, along the way from where it was, each at the time it
-		passed there; a 2D emitter's particles moved; and the dead let go.
+		passed there; a 2D emitter's particles moved; and the dead released.
 
 		@param e  The emitter.
-		@param dt  The seconds since its last update; none for 0, less, or NaN.
+		@param dt  The seconds since its last update; the emitter remains unchanged for 0, less, or NaN.
 		@param x  Its position now.
 		@param y  Its position now.
 		@param z  Its position now, 0 for a 2D emitter.
@@ -101,7 +101,7 @@ class Emitters {
 	/** Emits particles at once at a position, at the emitter's time now.
 
 		@param e  The emitter.
-		@param count  How many; none for 0 or less.
+		@param count  How many; the emitter remains unchanged for 0 or less.
 		@param x  The position.
 		@param y  The position.
 		@param z  The position, 0 for a 2D emitter.
@@ -115,11 +115,11 @@ class Emitters {
 		settle(e);
 	}
 
-	/** Runs an emitter ahead in time at a position, in steps of a thirtieth of a second at most: no further than its longest life, as the
+	/** Advances an emitter in time at a position, in steps of a thirtieth of a second at most: at most its longest life, as the
 		particles born before that are dead.
 
 		@param e  The emitter.
-		@param seconds  How far ahead; none for 0, less, or NaN.
+		@param seconds  How far ahead; the emitter remains unchanged for 0, less, or NaN.
 		@param x  The position.
 		@param y  The position.
 		@param z  The position, 0 for a 2D emitter.
@@ -157,7 +157,7 @@ class Emitters {
 		return e.maxLife > low ? e.maxLife : low;
 	}
 
-	// Lets the oldest go while they're dead, and counts those alive.
+	// Releases the oldest while they're dead, and counts those alive.
 	static function settle(e:Emitter):Void {
 		var s = e.slots, n = e.capacity;
 		while (e.span > 0) {
@@ -192,7 +192,7 @@ class Emitters {
 	static inline function signed(e:Emitter):Float
 		return next(e) * 2 - 1;
 
-	// The points and directions a birth draws, kept so a birth allocates nothing.
+	// The points and directions a birth draws, retained so a birth doesn't allocate anything.
 	static final point2 = new Vector2();
 	static final point3 = new Vector3();
 
@@ -211,7 +211,8 @@ class Emitters {
 			box(e, e.spawnShell, flat);
 		else if (shape == 2)
 			ellipsoid(e, e.spawnShell, flat);
-		// The velocity: its direction, of no length up, turned up to spread off it, its speed varied, and the emitter's own motion added.
+		// The velocity: its direction, up when its length is zero, turned up to spread off it, its speed varied, and the emitter's own
+		// motion added.
 		var dx = flat ? e2.direction.x : e3.direction.x,
 			dy = flat ? e2.direction.y : e3.direction.y,
 			dz = flat ? 0 : e3.direction.z;
@@ -295,7 +296,7 @@ class Emitters {
 	static final axes:Array<Int> = [0, 0, 0];
 	static var axisCount = 0;
 
-	// Finds the axes whose half size is over 0.
+	// Determines the axes whose half size is over 0.
 	static function findAxes():Void {
 		axisCount = 0;
 		for (i in 0...3)
@@ -306,8 +307,8 @@ class Emitters {
 	// The most tries at a point over a curved surface, before the last tried is used.
 	static inline final TRIES = 32;
 
-	// An offset in a box (a rectangle in 2D) of the half sizes, or on its surface: a face picked by its area (an edge by its length, an
-	// end of a line), then a point on it.
+	// An offset in a box (a rectangle in 2D) of the half sizes, or on its surface: a face selected by its area (an edge by its length,
+	// an end of a line), then a point on it.
 	static function box(e:Emitter, shell:Bool, flat:Bool):Void {
 		for (i in 0...(flat ? 2 : 3))
 			offset[i] = signed(e) * half[i];
@@ -340,7 +341,8 @@ class Emitters {
 	}
 
 	// An offset in an ellipsoid (an ellipse in 2D) of the half sizes as radii, or on its surface: a ball of the shape's dimensions
-	// stretched to them, inside; on the surface, a point of the unit sphere (circle) kept as often as the stretched surface's area there.
+	// stretched to them, inside; on the surface, a point of the unit sphere (circle) retained as often as the stretched surface's area
+	// there.
 	static function ellipsoid(e:Emitter, shell:Bool, flat:Bool):Void {
 		findAxes();
 		if (axisCount == 0)
@@ -447,9 +449,9 @@ class Emitters {
 	public static final colorValues:Array<Int> = [for (_ in 0...MAX_KEYS) 0];
 	public static var colorCount = 0;
 
-	/** Reads an emitter's size and color keys into `sizeTimes` and the rest: its first 8 keys, each time held to 0 to 1, sorted by time,
-		those of one time in the list's order. No keys read as the default's: a 3D emitter's size 0.25 or a 2D emitter's 16, and white
-		fading to clear.
+	/** Reads an emitter's size and color keys into `sizeTimes` and the rest: its first 8 keys, each time clamped to 0 to 1, sorted by
+		time, those of one time in the list's order. Where it doesn't have any, the keys read as the default's: a 3D emitter's size 0.25
+		or a 2D emitter's 16, and white fading to clear.
 
 		@param e  The emitter.
 		@param flat  Whether it is a 2D emitter. */
@@ -495,7 +497,7 @@ class Emitters {
 		colorCount = keys;
 	}
 
-	/** Returns how much of a particle's alpha its pulse leaves at an age: 1 at the beat's high point, 1 less `pulseDepth` at its low.
+	/** Returns how much of a particle's alpha its pulse retains at an age: 1 at the beat's high point, 1 less `pulseDepth` at its low.
 
 		@param e  The emitter.
 		@param phase  The particle's phase, 0 to 1.
@@ -528,7 +530,7 @@ class Emitters {
 	/** Returns the color curve at a point of a life, as `sizeAt` reads the sizes, each channel between two points rounded.
 
 		@param t  The point, 0 at birth to 1 at death.
-		@return  The color, as a `Color` holds it. */
+		@return  The color, as a `Color` stores it. */
 	public static function colorAt(t:Float):Int {
 		var value = colorValues[0];
 		for (i in 1...colorCount) {
@@ -548,12 +550,12 @@ class Emitters {
 	}
 
 	// A channel of the color between two, rounded, in its place.
-	// The soft round dot a particle draws without a texture, made once for each graphics.
+	// The soft round dot a particle draws without a texture, created once for each graphics.
 	static var dot:Null<helix.raylib.Texture2D>;
 	static var dotGraphics:Null<helix.platform.IGraphics>;
 
 	/** Returns the texture a particle draws: its emitter's, or a soft round dot, white, 32 texels a side, its alpha falling smoothly from
-		its middle to its edge, made the first time it's asked for and filtered bilinearly.
+		its middle to its edge, created the first time it's requested and filtered bilinearly.
 
 		@param e  The emitter. */
 	public static function textureOf(e:Emitter):helix.raylib.Texture2D {
@@ -598,7 +600,8 @@ class Emitters {
 		out[3] = r == null ? texture.height : r.height;
 	}
 
-	/** Returns how many of the flipbook's frames are played: its `frameCount`, all of them when 0 or less, held to the frames there are.
+	/** Returns how many of the flipbook's frames are played: its `frameCount`, all of them when 0 or less, clamped to the frames there
+		are.
 
 		@param e  The emitter. */
 	public static function framesOf(e:Emitter):Int {
@@ -606,7 +609,7 @@ class Emitters {
 		return e.frameCount <= 0 || e.frameCount > all ? all : e.frameCount;
 	}
 
-	// What a 2D draw reads, kept so a draw allocates nothing: the texture's part, and the quad's color.
+	// What a 2D draw reads, retained so a draw doesn't allocate anything: the texture's part, and the quad's color.
 	static final part:Array<Float> = [0, 0, 0, 0];
 
 	/** Draws a 2D emitter's particles into the frame's batch, oldest first, each a quad of its texture as `DrawTexturePro` draws one.

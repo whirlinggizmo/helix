@@ -3,17 +3,17 @@ package helix.geometry;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 
-/** Represents a ray: a point it starts from and a direction it goes in, for picking and line of sight.
+/** Represents a ray: a point it starts from and a direction it extends in, for picking and line of sight.
 
 	A ray meets a plane, a sphere, bounds, a triangle or a mesh at most once: the first point at or after its origin. Starting inside a
-	sphere, bounds or a closed mesh, that is where it leaves. Each test returns where, as a `RayHit3D`, or null when the ray misses,
+	sphere, bounds or a closed mesh, that is where it exits. Each test returns where, as a `RayHit3D`, or null when the ray misses,
 	its out unchanged. A hit's distance is how far along the direction it is, in the direction's lengths: with a direction of length 1,
-	in world units. With an out, no test allocates. */
+	in world units. With an out, the tests don't allocate. */
 class Ray3D {
 	/** Gets the point it starts from. */
 	public final origin = new Vector3(0, 0, 0);
 
-	/** Gets the way it goes; any length but 0. */
+	/** Gets the direction it extends in; any length but 0. */
 	public final direction = new Vector3(0, 0, -1);
 
 	/** Creates a ray from the origin along -z. */
@@ -56,8 +56,8 @@ class Ray3D {
 		return out == null ? new Vector3(x, y, z) : out.set(x, y, z);
 	}
 
-	/** Returns the ray moved by a transform: its origin as a point, its direction as a direction. A ray put into a mesh's own space with
-		its transform's inverse meets the mesh where the world's ray meets the mesh drawn with the transform.
+	/** Returns the ray moved by a transform: its origin as a point, its direction as a direction. A ray converted to a mesh's own space
+		with its transform's inverse meets the mesh where the world's ray meets the mesh drawn with the transform.
 
 		@param matrix  The transform.
 		@param out  Optional. Set to the moved ray; may be this one.
@@ -75,7 +75,7 @@ class Ray3D {
 
 		@param plane  The plane.
 		@param out  Optional. Set to the hit.
-		@return  The hit; null when the ray runs along the plane or away from it. */
+		@return  The hit; null when the ray extends along the plane or away from it. */
 	public function intersectPlane(plane:Plane, ?out:RayHit3D):Null<RayHit3D> {
 		var normal = plane.normal;
 		var denominator = normal.x * direction.x + normal.y * direction.y + normal.z * direction.z;
@@ -87,7 +87,7 @@ class Ray3D {
 		return hit(t, normal.x, normal.y, normal.z, -1, out);
 	}
 
-	/** Returns where the ray meets a sphere: where it goes in, or from inside, where it comes out. The hit's normal points out of the
+	/** Returns where the ray meets a sphere: where it enters, or from inside, where it exits. The hit's normal points out of the
 		sphere.
 
 		@param sphere  The sphere; an empty one is never met.
@@ -119,7 +119,7 @@ class Ray3D {
 		return length == 0 ? hit(t, 0, 0, 0, -1, out) : hit(t, px / length, py / length, pz / length, -1, out);
 	}
 
-	/** Returns where the ray meets bounds: where it goes in, or from inside, where it comes out. The hit's normal points out of the face
+	/** Returns where the ray meets bounds: where it enters, or from inside, where it exits. The hit's normal points out of the face
 		it is on.
 
 		@param bounds  The bounds; empty ones are never met.
@@ -140,7 +140,7 @@ class Ray3D {
 					return null;
 				continue;
 			}
-			// Going in through the face the direction meets first, out through the other.
+			// Entering through the face the direction meets first, out through the other.
 			var enter = ((d > 0 ? min : max) - o) / d,
 				leave = ((d > 0 ? max : min) - o) / d;
 			if (enter > near) {
@@ -175,7 +175,7 @@ class Ray3D {
 		@param cy  Its y.
 		@param cz  Its z.
 		@param out  Optional. Set to the hit.
-		@return  The hit; null when it misses, runs along it, or the triangle has no area. */
+		@return  The hit; null when it misses, extends along it, or the triangle doesn't have an area. */
 	public function intersectTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:RayHit3D):Null<RayHit3D> {
 		var t = triangleDistance(ax, ay, az, bx, by, bz, cx, cy, cz);
 		if (t < 0)
@@ -188,8 +188,9 @@ class Ray3D {
 
 		@param mesh  The mesh.
 		@param transform  Optional. Where the mesh is: its positions are moved by it. Omitted, they are as they are.
-		@param out  Optional. Set to the hit; its `triangleIndex` says which, counted in the order the indices (or the vertices) list them.
-		@return  The nearest hit; null when it meets none. */
+		@param out  Optional. Set to the hit; its `triangleIndex` indicates which, counted in the order the indices (or the vertices)
+			list them.
+		@return  The nearest hit; null when it doesn't meet any. */
 	public function intersectMesh(mesh:Mesh3D, ?transform:Matrix4, ?out:RayHit3D):Null<RayHit3D> {
 		var p = mesh.positions, indices = mesh.indices, m = transform;
 		var best = Math.POSITIVE_INFINITY, bestTriangle = -1;
@@ -236,7 +237,7 @@ class Ray3D {
 			py = dz * e2x - dx * e2z,
 			pz = dx * e2y - dy * e2x;
 		var det = e1x * px + e1y * py + e1z * pz;
-		// Along it, or a triangle of no area, to the precision of its sizes.
+		// Along it, or a triangle without area, to the precision of its sizes.
 		var scale = Math.sqrt((e1x * e1x + e1y * e1y + e1z * e1z) * (e2x * e2x + e2y * e2y + e2z * e2z) * (dx * dx + dy * dy + dz * dz));
 		if (scale == 0 || Math.abs(det) <= scale * 1e-12)
 			return -1;

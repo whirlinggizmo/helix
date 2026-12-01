@@ -9,7 +9,7 @@ import helix.raylib.internal.Runtime;
 class Parity {
 	static final out = new StringBuf();
 
-	/** Whether a drawn vertex's z is printed: 2D vertices carry rlgl's batch depth in raylib, draw order in helix-raylib. */
+	/** Whether a drawn vertex's z is printed: 2D vertices store rlgl's batch depth in raylib, draw order in helix-raylib. */
 	public static var depth = true;
 
 	public static function V2(x:Float, y:Float):Vector2
@@ -25,7 +25,7 @@ class Parity {
 	public static function line(s:String):Void
 		out.add(s + "\n");
 
-	/** helix-raylib drawing into a frame of its own, on graphics that keep nothing, for `shape` to read back. */
+	/** helix-raylib drawing into a frame of its own, on graphics that don't retain anything, for `shape` to read back. */
 	public static function open():Void {
 		Raylib.SetTraceLogLevel(Raylib.LOG_NONE);
 		var g = new StubGraphics();
@@ -42,14 +42,14 @@ class Parity {
 			if (d.buffers != null)
 				continue;
 			if (d.sprite) {
-				// A sprite run: each record's quad as rlgl's batch holds it, its two triangles' corners 0 1 2 and 0 2 3, flat, no normal, the
-				// rectangle's u0, v0 then u0, v1 then u1, v1 then u1, v0.
+				// A sprite run: each record's quad as rlgl's batch stores it, its two triangles' corners 0 1 2 and 0 2 3, flat, without
+				// a normal, the rectangle's u0, v0 then u0, v1 then u1, v1 then u1, v0.
 				for (i in d.firstInstance...d.firstInstance + d.instances) {
 					var at = i * 52;
 					for (c in [0, 1, 2, 0, 2, 3]) {
 						var u = f.spriteData.getFloat(at + (c < 2 ? 32 : 40)),
 							v = f.spriteData.getFloat(at + (c == 0 || c == 3 ? 36 : 44));
-						// Flat, with the normal rlgl's batch would hold, the frame's.
+						// Flat, with the normal rlgl's batch would store, the frame's.
 						var v8 = [
 							f.spriteData.getFloat(at + c * 8),
 							f.spriteData.getFloat(at + c * 8 + 4),
@@ -129,7 +129,7 @@ class Parity {
 		}
 	}
 
-	/** Text: its UTF-8 bytes' count and the bytes in hex ("-" for none), or NULL, as parity.h's str prints raylib's. */
+	/** Text: its UTF-8 bytes' count and the bytes in hex ("-" when there aren't any), or NULL, as parity.h's str prints raylib's. */
 	public static function str(name:String, s:Null<String>):Void {
 		if (s == null) {
 			line('$name str NULL');

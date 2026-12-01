@@ -6,7 +6,7 @@ import helix.services.input.Touch;
 import helix.services.screen.Screen;
 
 /** Checks a finger read as the mouse over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): a finger down
-	holds the left button at its position, its lift releases it, and a finger landing and lifting within a frame presses and releases
+	sets the left button down at its position, its lift releases it, and a finger landing and lifting within a frame presses and releases
 	it there. */
 @:access(helix.raylib.internal.Runtime)
 class TouchTests {
@@ -51,11 +51,12 @@ class TouchTests {
 		check(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && tap.x == 120 && tap.y == 140,
 			"a finger landing and lifting within a frame presses and releases the mouse there");
 		var into = new Vector2();
-		check(GetMousePosition(into) == into && into != tap && into.x == 120 && into.y == 140, "GetMousePosition fills out");
+		check(GetMousePosition(into) == into && into != tap && into.x == 120 && into.y == 140, "GetMousePosition populates out");
 		into.set(0, 0);
-		check(GetTouchPosition(0, into) == into && into.x == 120 && into.y == 140, "GetTouchPosition fills out");
+		check(GetTouchPosition(0, into) == into && into.x == 120 && into.y == 140, "GetTouchPosition populates out");
 		frame();
-		check(!IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT), "the frame after the tap: neither");
+		check(!IsMouseButtonPressed(MOUSE_BUTTON_LEFT)
+			&& !IsMouseButtonReleased(MOUSE_BUTTON_LEFT), "the frame after the tap: not pressed or released");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

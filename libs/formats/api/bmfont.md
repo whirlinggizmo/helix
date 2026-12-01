@@ -38,7 +38,7 @@ final channel:Int
 
 Represents a bitmap font read from AngelCode BMFont's text format (.fnt): its size and line metrics, its pages, glyphs and kerning pairs, in pixels.
 
-`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value quoted when it holds spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats are not read.
+`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value quoted when it contains spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats are not read.
 
 ```haxe
 var font = BmFontFile.read(text, "fonts/title.fnt");
@@ -62,16 +62,16 @@ final kernings:Array<BmFontKerning>
   - `text`: The file's text.
   - `path`: The file's path, against whose directory its pages' paths are resolved.
   - returns: The font.
-  - throws `String`: It is not BMFont's text format (it has no `common` line, or is BMFont's XML or binary format), or a number in it isn't one.
-- `face`: Gets the font's face name, `info`'s `face`: empty when the file has none.
-- `size`: Gets the size the font was made at, `info`'s `size`, in pixels: negative when it is the glyphs' cell height rather than the em's.
+  - throws `String`: It is not BMFont's text format (it doesn't have a `common` line, or is BMFont's XML or binary format), or a number in it isn't one.
+- `face`: Gets the font's face name, `info`'s `face`: empty when the file doesn't have one.
+- `size`: Gets the size the font was created at, `info`'s `size`, in pixels: negative when it is the glyphs' cell height rather than the em's.
 - `lineHeight`: Gets the distance from one line's top to the next's, `common`'s `lineHeight`, in pixels.
 - `base`: Gets the distance from a line's top to its baseline, `common`'s `base`, in pixels.
 - `scaleWidth`: Gets the width of each page's image, `common`'s `scaleW`, in pixels.
 - `scaleHeight`: Gets the height of each page's image, `common`'s `scaleH`, in pixels.
 - `pages`: Gets the font's pages, in the file's order.
 - `chars`: Gets the font's glyphs, in the file's order.
-- `kernings`: Gets the font's kerning pairs, in the file's order: empty when it has none.
+- `kernings`: Gets the font's kerning pairs, in the file's order: empty when it doesn't have any.
 
 ## BmFontKerning
 
@@ -93,7 +93,7 @@ final amount:Int
 
 *class* in [`libs/formats/src/helix/formats/bmfont/BmFontPage.hx`](../src/helix/formats/bmfont/BmFontPage.hx), `import helix.formats.bmfont.BmFontPage;`
 
-Represents one page of a BMFont: an image holding some of its glyphs, named by its id.
+Represents one page of a BMFont: an image containing some of its glyphs, named by its id.
 
 ```haxe
 final id:Int

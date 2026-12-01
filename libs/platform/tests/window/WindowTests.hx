@@ -4,45 +4,45 @@ import helix.platform.IEvents;
 import helix.platform.IMouse;
 import helix.platform.IWindow;
 
-/** Represents one request: what it asks, and what its answer must agree with. */
+/** Represents one request: what it requests, and what its answer must agree with. */
 typedef Request = {
 	/** The request's name, in its answer's line and a failure's message. */
 	final name:String;
 
-	/** Asks, returning what the request returned. */
+	/** Sends the request, returning what the request returned. */
 	final ask:(done:Void->Void, failed:String->Void)->Bool;
 
-	/** Whether the request returns true; false for one refused before it asks. */
+	/** Whether the request returns true; false for one refused before it is sent. */
 	final ?asks:Bool;
 
-	/** Checks the window agrees with a `done`, once it has come; omitted, any `done` agrees. */
+	/** Checks the window agrees with a `done`, once it has arrived; omitted, any `done` agrees. */
 	final ?granted:() -> Bool;
 
 	/** What the answer must be on this target: "done", or "failed"; omitted, either, as the window manager decides. */
 	final ?expected:String;
 }
 
-/** Checks helix-platform's window requests against the interface, with the library alone: each answers once, at a later `IEvents.poll`
-	and never during its call, with `done` once the window reflects it or `failed` and a reason; a request refused before it asks returns
-	false and answers nothing. What a page can't do fails and what it can is done; natively, what the window manager does is its own, so
-	each answer is listed (`<request>: done` or `failed: <reason>`) as what this desktop honors. The mouse's lock and the clipboard
-	answer the same way, and are checked here too, as are a dropped file read (`drop`) and the safe area (`checkSafeArea`): natively each is done, the clipboard reading back what was put on it; in a page the
-	lock already as asked is done, and the clipboard answers as the browser decides.
+/** Checks helix-platform's window requests against the interface, with the library alone: each responds once, at a later `IEvents.poll`
+	and never during its call, with `done` once the window reflects it or `failed` and a reason; a request refused before it is sent
+	returns false and doesn't respond. What a page can't do fails and what it can is done; natively, what the window manager performs is
+	its own, so each answer is listed (`<request>: done` or `failed: <reason>`) as what this desktop honors. The mouse's lock and the
+	clipboard respond the same way, and are checked here too, as are a dropped file read (`drop`) and the safe area (`checkSafeArea`): natively each is done, the clipboard reading back what was placed on it; in a page the
+	lock already as requested is done, and the clipboard responds as the browser decides.
 
 	Built from the hxml files beside it: in a page, and natively over SDL3 on the display provided to it (a private one in the checks). It
 	ends with `{passed, checks, failures, answers}` as JSON: printed natively, exiting 1 on a failure, and in a page in `window.helixResult`, null
-	until then. Run by `tools/test_platform.py`. */
+	until then. Executed by `tools/test_platform.py`. */
 #if cpp
 @:cppFileCode("#include <SDL3/SDL.h>")
 // SDL's headers in this class's own .cpp alone (it pushes SDL's drop events), from the platform's vendored copy, as the adapters use
-// them: a system without SDL3's headers installed (Windows) has no other.
+// them: a system without SDL3's headers installed (Windows) doesn't have any others.
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='haxe'><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3'/></files>")
 #end
 class WindowTests {
-	// How long a request may need to answer, in seconds: the native adapter fails one after a second.
+	// The time a request may require to respond, in seconds: the native adapter fails one after a second.
 	static inline final TIMEOUT = 3.;
-	// Frames after an answer in which a second one would be seen.
+	// Frames after an answer in which a second one would be detected.
 	static inline final SETTLE = 10;
 
 	static var window:IWindow;
@@ -91,8 +91,8 @@ class WindowTests {
 		#end
 	}
 
-	/** Runs one frame: polls the events, which the answers come after, and asks the next request once the last has answered and settled.
-		False once every request has. */
+	/** Runs one frame: polls the events, which the responses arrive after, and sends the next request once the last has responded and
+		settled. False once every request has. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
@@ -114,16 +114,16 @@ class WindowTests {
 			calling = false;
 			var asks = request.asks != false;
 			check(result == asks, '${request.name}: returned $result');
-			check(answers.length == 0, '${request.name}: answered during the call');
+			check(answers.length == 0, '${request.name}: responded during the call');
 			if (!asks) {
-				printed.push('${request.name}: refused before asking');
+				printed.push('${request.name}: refused before sending');
 				advance();
 			}
 			return true;
 		}
 		if (answers.length == 0) {
 			if (now - asked > TIMEOUT) {
-				check(false, '${request.name}: no answer after $TIMEOUT seconds');
+				check(false, '${request.name}: without a response after $TIMEOUT seconds');
 				advance();
 			}
 			return true;
@@ -132,12 +132,12 @@ class WindowTests {
 			return true;
 		var answer = answers[0];
 		printed.push('${request.name}: $answer');
-		check(answers.length == 1, '${request.name}: answered ${answers.length} times: $answers');
+		check(answers.length == 1, '${request.name}: responded ${answers.length} times: $answers');
 		check(answer == "done" || StringTools.startsWith(answer, "failed: ") && answer.length > 8, '${request.name}: $answer');
 		if (request.expected != null)
 			check(StringTools.startsWith(answer, request.expected), '${request.name}: $answer, expected ${request.expected}');
 		if (answer == "done" && request.granted != null)
-			check(request.granted(), '${request.name}: done, but the window doesn\'t say so');
+			check(request.granted(), '${request.name}: done, but the window doesn\'t indicate it');
 		advance();
 		return true;
 	}
@@ -176,8 +176,8 @@ class WindowTests {
 			'safe area $found, expected the window less $top,$right,$bottom,$left');
 	}
 
-	/** Checks a page's onClose with pagehides sent to the page: called at one going for good, not at one kept in the back-forward cache,
-		and not once set back to null. */
+	/** Checks a page's onClose with pagehides sent to the page: called at one unloading the page, not at one stored in the back-forward
+		cache, and not once set back to null. */
 	static function checkOnClose():Void {
 		#if js
 		var calls = 0;
@@ -188,14 +188,14 @@ class WindowTests {
 		hide(true);
 		check(calls == 0, 'onClose: called at a pagehide into the back-forward cache');
 		hide(false);
-		check(calls == 1, 'onClose: called $calls times at a pagehide going for good');
+		check(calls == 1, 'onClose: called $calls times at a pagehide unloading the page');
 		window.onClose = null;
 		hide(false);
 		check(calls == 1, 'onClose: called after it was set to null');
 		#end
 	}
 
-	/** Makes the requests: on both targets, then each target's own. */
+	/** Creates the requests: on both targets, then each target's own. */
 	static function setup():Void {
 		checkSafeArea();
 		checkOnClose();
@@ -358,7 +358,7 @@ class WindowTests {
 		#end
 	}
 
-	/** Drops a file named dropped.txt holding `DROPPED` on the window, as the player would: natively SDL's drop events for a file
+	/** Drops a file named dropped.txt containing `DROPPED` on the window, as the player would: natively SDL's drop events for a file
 		written beside the application, in a page a drop event on the canvas. */
 	static function drop():Void {
 		#if js
@@ -372,14 +372,14 @@ class WindowTests {
 	}
 
 	#if cpp
-	// SDL's events for one file dropped: the file, then the drop's end. SDL keeps the copy of the path as the event's data.
+	// SDL's events for one file dropped: the file, then the drop's end. SDL retains the copy of the path as the event's data.
 
 	@:functionCode("SDL_Event e;SDL_zero(e);e.type=SDL_EVENT_DROP_FILE;e.drop.data=SDL_strdup(path.utf8_str());SDL_PushEvent(&e);
 		SDL_zero(e);e.type=SDL_EVENT_DROP_COMPLETE;SDL_PushEvent(&e);")
 	static function pushDrop(path:String):Void {}
 	#end
 
-	// A 1 x 1 PNG, put on the clipboard and read back.
+	// A 1 x 1 PNG, placed on the clipboard and read back.
 	static final PNG = haxe.crypto.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==");
 
 	static function finish():Void {

@@ -80,7 +80,7 @@ class AnimBits {
 			LoadModelAnimationsAsync(file, a -> anims = a, e -> throw e);
 			pump(() -> anims != null);
 			line('model ${model.meshCount} ${model.materialCount} ${model.boneCount}');
-			// Names as raylib's C prints them, its struct holding 31 bytes: helix-raylib keeps them whole, and these are ASCII.
+			// Names as raylib's C prints them, its struct containing 31 bytes: helix-raylib retains them whole, and these are ASCII.
 			for (b in 0...model.boneCount) {
 				line('bone $b ${model.bones[b].name.substr(0, 31)} ${model.bones[b].parent}');
 				tr('bind $b', model.bindPose[b]);

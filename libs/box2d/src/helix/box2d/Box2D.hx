@@ -25,22 +25,23 @@ package helix.box2d;
 	```
 
 	Natively, Box2D is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
-	module (`box2d.wasm`) and calls `loaded` once the module runs.
+	module (`box2d.wasm`) and calls `loaded` once the module executes.
 
-	The build of Box2D the module holds is single precision and cross-platform deterministic: the same steps from the same state
+	The build of Box2D the module contains is single precision and cross-platform deterministic: the same steps from the same state
 	produce the same bits natively and in a page.
 
 	Box2D's types are Haxe types named as Box2D names them with a capital first letter (`b2BodyDef` is `B2BodyDef`), as Haxe requires;
-	functions, fields, enum values and constants keep Box2D's names. A struct Box2D passes by value is a Haxe object, which the garbage
-	collector frees; a function returning one accepts an optional `out` that receives the result. What Box2D holds (a world, a body,
+	functions, fields, enum values and constants retain Box2D's names. A struct Box2D passes by value is a Haxe object, which the garbage
+	collector frees; a function returning one accepts an optional `out` that receives the result. What Box2D stores (a world, a body,
 	a shape, a joint, a chain) is reached by its id and lives in the module until it is destroyed.
 
-	A def from its `b2Default` function, or from its constructor, holds Box2D's defaults, with the structs it holds already made
-	(`def.base.localFrameA.p`, `shapeDef.material.friction`), so their fields are set directly. An `out` is filled in place, and an
-	array a call fills reuses the elements it holds and grows as needed, so a step's reads allocate nothing when each is passed the same one.
+	A def from its `b2Default` function, or from its constructor, contains Box2D's defaults, with the structs it contains already
+	created (`def.base.localFrameA.p`, `shapeDef.material.friction`), so their fields are set directly. An `out` is populated in place,
+	and an array a call populates reuses the elements it contains and grows as required, so a step's reads don't allocate anything when
+	each is passed the same one.
 
 	A callback is a Haxe function. The ids, vectors and structs it receives are reused from one call to the next, so it copies one it
-	keeps. Natively, a callback Box2D calls during a step (a filter, pre-solve, friction or restitution) may run on one of Box2D's
+	retains. Natively, a callback Box2D calls during a step (a filter, pre-solve, friction or restitution) may execute on one of Box2D's
 	threads when the world has more than one worker. */
 class Box2D {
 	#if !macro
@@ -87,7 +88,7 @@ class Box2D {
 				exports._initialize();
 				ready();
 				loaded();
-			}, error -> fail(failed, url + " couldn't be run: " + error));
+			}, error -> fail(failed, url + " couldn't be executed: " + error));
 		};
 		if (js.Syntax.code("typeof process !== 'undefined' && process.versions != null && process.versions.node != null")) {
 			var bytes:Dynamic = null;
@@ -175,16 +176,16 @@ class Box2D {
 	/** The maximum number of worlds at once. */
 	public static inline final B2_MAX_WORLDS = 128;
 
-	/** The longest body name kept, in characters. */
+	/** The longest body name retained, in characters. */
 	public static inline final B2_NAME_LENGTH = 10;
 
-	/** The index that stands for none. */
+	/** The index that stands for a missing index. */
 	public static inline final B2_NULL_INDEX = -1;
 
 	/** Pi, as Box2D uses it. */
 	public static inline final B2_PI = 3.14159265359;
 
-	/** The distance at which contacts are made ahead of touching: 4 times `B2_LINEAR_SLOP`. */
+	/** The distance at which contacts are created ahead of touching: 4 times `B2_LINEAR_SLOP`. */
 	public static var B2_SPECULATIVE_DISTANCE(get, never):Float;
 
 	/** The time a body must be still before it sleeps, in seconds. */
@@ -230,16 +231,16 @@ class Box2D {
 	/** The position (0, 0), new each time it is read. */
 	public static var b2Pos_zero(get, never):B2Pos;
 
-	/** The rotation that turns nothing, new each time it is read. */
+	/** The rotation that doesn't turn anything, new each time it is read. */
 	public static var b2Rot_identity(get, never):B2Rot;
 
-	/** The transform that moves and turns nothing, new each time it is read. */
+	/** The transform that doesn't move or turn anything, new each time it is read. */
 	public static var b2Transform_identity(get, never):B2Transform;
 
 	/** The vector (0, 0), new each time it is read. */
 	public static var b2Vec2_zero(get, never):B2Vec2;
 
-	/** The world transform that moves and turns nothing, new each time it is read. */
+	/** The world transform that doesn't move or turn anything, new each time it is read. */
 	public static var b2WorldTransform_identity(get, never):B2WorldTransform;
 
 	/** An empty simplex cache, for a first call of `b2ComputeShapeDistance`, new each time it is read. */
@@ -797,7 +798,7 @@ class Box2D {
 	/** The `B2JointType` value b2_revoluteJoint: Rotate around a pivot. */
 	public static inline final b2_revoluteJoint:B2JointType = B2JointType.b2_revoluteJoint;
 
-	/** The `B2JointType` value b2_weldJoint: Bring two bodies together with some flex. */
+	/** The `B2JointType` value b2_weldJoint: Join two bodies together with some flex. */
 	public static inline final b2_weldJoint:B2JointType = B2JointType.b2_weldJoint;
 
 	/** The `B2JointType` value b2_wheelJoint: Wheel spins with shock absorber. */
@@ -821,7 +822,7 @@ class Box2D {
 	/** The `B2ShapeType` value b2_shapeTypeCount: The number of shape types. */
 	public static inline final b2_shapeTypeCount:B2ShapeType = B2ShapeType.b2_shapeTypeCount;
 
-	/** The `B2TOIState` value b2_toiStateUnknown: The computation didn't finish or hasn't run. */
+	/** The `B2TOIState` value b2_toiStateUnknown: The computation didn't finish or hasn't executed. */
 	public static inline final b2_toiStateUnknown:B2TOIState = B2TOIState.b2_toiStateUnknown;
 
 	/** The `B2TOIState` value b2_toiStateFailed: The root finder failed, and the fraction is the last time known to be safe. */
@@ -830,7 +831,7 @@ class Box2D {
 	/** The `B2TOIState` value b2_toiStateOverlapped: The shapes already overlap at the start of the sweep, and the fraction is 0. */
 	public static inline final b2_toiStateOverlapped:B2TOIState = B2TOIState.b2_toiStateOverlapped;
 
-	/** The `B2TOIState` value b2_toiStateHit: The shapes come within the target separation, and the fraction is when. */
+	/** The `B2TOIState` value b2_toiStateHit: The shapes arrive within the target separation, and the fraction is when. */
 	public static inline final b2_toiStateHit:B2TOIState = B2TOIState.b2_toiStateHit;
 
 	/** The `B2TOIState` value b2_toiStateSeparated: The shapes stay separated for the whole sweep, and the fraction is the sweep's end. */
@@ -854,7 +855,7 @@ class Box2D {
 
 	/** Returns the version of Box2D.
 
-		@param out  Optional. The `B2Version` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Version` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Version`, which is `out` when provided. */
 	public static function b2GetVersion(?out:B2Version):B2Version {
 		return helix.box2d.internal.Calls.b2GetVersion(out);
@@ -893,7 +894,7 @@ class Box2D {
 
 	/** Returns the milliseconds that have passed since an earlier tick count, and replaces that count with the current one.
 
-		@param ticks  A one-element array holding a tick count returned by `b2GetTicks`. The call stores the current tick count at index 0.
+		@param ticks  A one-element array containing a tick count returned by `b2GetTicks`. The call stores the current tick count at index 0.
 		@return  The elapsed time, in milliseconds. */
 	public static function b2GetMillisecondsAndReset(ticks:Array<haxe.Int64>):Float {
 		return helix.box2d.internal.Calls.b2GetMillisecondsAndReset(ticks);
@@ -906,7 +907,7 @@ class Box2D {
 		@param hash  The starting hash value, `B2_HASH_INIT` for the first buffer.
 		@param data  The bytes to hash, read from index 0.
 		@param count  The number of bytes to hash.
-		@return  The hash, as an unsigned 32-bit value held in an `Int`. */
+		@return  The hash, as an unsigned 32-bit value stored in an `Int`. */
 	public static function b2Hash(hash:Int, data:haxe.io.Bytes, count:Int):Int {
 		return helix.box2d.internal.Calls.b2Hash(hash, data, count);
 	}
@@ -1072,7 +1073,7 @@ class Box2D {
 	/** Returns the cosine and sine of an angle, computed so the result is the same on every platform.
 
 		@param radians  The angle, in radians.
-		@param out  Optional. The `B2CosSin` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CosSin` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2CosSin`, which is `out` when provided. */
 	public static function b2ComputeCosSin(radians:Float, ?out:B2CosSin):B2CosSin {
 		return helix.box2d.internal.Calls.b2ComputeCosSin(radians, out);
@@ -1100,8 +1101,8 @@ class Box2D {
 
 		@param v  The vector.
 		@param s  The scalar.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The `B2Vec2`, which is `out` when provided. It holds `(s * v.y, -s * v.x)`. */
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+		@return  The `B2Vec2`, which is `out` when provided. It contains `(s * v.y, -s * v.x)`. */
 	public static function b2CrossVS(v:B2Vec2, s:Float, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2CrossVS(v, s, out);
 	}
@@ -1110,8 +1111,8 @@ class Box2D {
 
 		@param s  The scalar.
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The `B2Vec2`, which is `out` when provided. It holds `(-s * v.y, s * v.x)`. */
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+		@return  The `B2Vec2`, which is `out` when provided. It contains `(-s * v.y, s * v.x)`. */
 	public static function b2CrossSV(s:Float, v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2CrossSV(s, v, out);
 	}
@@ -1119,8 +1120,8 @@ class Box2D {
 	/** Returns the vector rotated 90 degrees counter-clockwise, which is `b2CrossSV(1, v)`.
 
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The `B2Vec2`, which is `out` when provided. It holds `(-v.y, v.x)`. */
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+		@return  The `B2Vec2`, which is `out` when provided. It contains `(-v.y, v.x)`. */
 	public static function b2LeftPerp(v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2LeftPerp(v, out);
 	}
@@ -1128,8 +1129,8 @@ class Box2D {
 	/** Returns the vector rotated 90 degrees clockwise, which is `b2CrossVS(v, 1)`.
 
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The `B2Vec2`, which is `out` when provided. It holds `(v.y, -v.x)`. */
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+		@return  The `B2Vec2`, which is `out` when provided. It contains `(v.y, -v.x)`. */
 	public static function b2RightPerp(v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2RightPerp(v, out);
 	}
@@ -1138,7 +1139,7 @@ class Box2D {
 
 		@param a  The first vector.
 		@param b  The second vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Add(a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Add(a, b, out);
@@ -1148,7 +1149,7 @@ class Box2D {
 
 		@param a  The vector to subtract from.
 		@param b  The vector to subtract.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Sub(a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Sub(a, b, out);
@@ -1157,7 +1158,7 @@ class Box2D {
 	/** Returns the negation of a vector.
 
 		@param a  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Neg(a:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Neg(a, out);
@@ -1168,7 +1169,7 @@ class Box2D {
 		@param a  The vector at `t` of 0.
 		@param b  The vector at `t` of 1.
 		@param t  The fraction, 0 to 1.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Lerp(a:B2Vec2, b:B2Vec2, t:Float, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Lerp(a, b, t, out);
@@ -1178,7 +1179,7 @@ class Box2D {
 
 		@param a  The first vector.
 		@param b  The second vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Mul(a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Mul(a, b, out);
@@ -1188,7 +1189,7 @@ class Box2D {
 
 		@param s  The scalar.
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2MulSV(s:Float, v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2MulSV(s, v, out);
@@ -1199,7 +1200,7 @@ class Box2D {
 		@param a  The vector to add to.
 		@param s  The scalar.
 		@param b  The vector to scale.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2MulAdd(a:B2Vec2, s:Float, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2MulAdd(a, s, b, out);
@@ -1210,7 +1211,7 @@ class Box2D {
 		@param a  The vector to subtract from.
 		@param s  The scalar.
 		@param b  The vector to scale.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2MulSub(a:B2Vec2, s:Float, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2MulSub(a, s, b, out);
@@ -1219,7 +1220,7 @@ class Box2D {
 	/** Returns the absolute value of each component of a vector.
 
 		@param a  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Abs(a:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Abs(a, out);
@@ -1229,7 +1230,7 @@ class Box2D {
 
 		@param a  The first vector.
 		@param b  The second vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Min(a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Min(a, b, out);
@@ -1239,7 +1240,7 @@ class Box2D {
 
 		@param a  The first vector.
 		@param b  The second vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Max(a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Max(a, b, out);
@@ -1250,7 +1251,7 @@ class Box2D {
 		@param v  The vector.
 		@param a  The lower bound vector.
 		@param b  The upper bound vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Clamp(v:B2Vec2, a:B2Vec2, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Clamp(v, a, b, out);
@@ -1278,7 +1279,7 @@ class Box2D {
 		Returns the zero vector when the length is too small to scale.
 
 		@param a  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Normalize(a:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Normalize(a, out);
@@ -1298,7 +1299,7 @@ class Box2D {
 
 		@param length  A one-element array. The call stores the original length at index 0.
 		@param a  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2GetLengthAndNormalize(length:Array<Float>, a:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2GetLengthAndNormalize(length, a, out);
@@ -1307,7 +1308,7 @@ class Box2D {
 	/** Returns a rotation scaled to unit magnitude.
 
 		@param q  The rotation.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2NormalizeRot(q:B2Rot, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2NormalizeRot(q, out);
@@ -1319,7 +1320,7 @@ class Box2D {
 
 		@param q1  The initial rotation.
 		@param deltaAngle  The angular displacement, in radians.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2IntegrateRotation(q1:B2Rot, deltaAngle:Float, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2IntegrateRotation(q1, deltaAngle, out);
@@ -1345,7 +1346,7 @@ class Box2D {
 	/** Returns the rotation for an angle.
 
 		@param radians  The angle, in radians.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2MakeRot(radians:Float, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2MakeRot(radians, out);
@@ -1354,7 +1355,7 @@ class Box2D {
 	/** Returns the rotation whose x-axis is a unit vector.
 
 		@param unitVector  The unit vector, which must be normalized.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2MakeRotFromUnitVector(unitVector:B2Vec2, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2MakeRotFromUnitVector(unitVector, out);
@@ -1364,7 +1365,7 @@ class Box2D {
 
 		@param v1  The first unit vector.
 		@param v2  The second unit vector.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2ComputeRotationBetweenUnitVectors(v1:B2Vec2, v2:B2Vec2, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2ComputeRotationBetweenUnitVectors(v1, v2, out);
@@ -1381,7 +1382,7 @@ class Box2D {
 	/** Returns the inverse of a rotation.
 
 		@param a  The rotation.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2InvertRot(a:B2Rot, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2InvertRot(a, out);
@@ -1392,7 +1393,7 @@ class Box2D {
 		@param q1  The rotation at `t` of 0.
 		@param q2  The rotation at `t` of 1.
 		@param t  The fraction, 0 to 1.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2NLerp(q1:B2Rot, q2:B2Rot, t:Float, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2NLerp(q1, q2, t, out);
@@ -1419,7 +1420,7 @@ class Box2D {
 	/** Returns the x-axis of a rotation.
 
 		@param q  The rotation.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Rot_GetXAxis(q:B2Rot, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Rot_GetXAxis(q, out);
@@ -1428,7 +1429,7 @@ class Box2D {
 	/** Returns the y-axis of a rotation.
 
 		@param q  The rotation.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Rot_GetYAxis(q:B2Rot, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Rot_GetYAxis(q, out);
@@ -1438,7 +1439,7 @@ class Box2D {
 
 		@param q  The left rotation.
 		@param r  The right rotation.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2MulRot(q:B2Rot, r:B2Rot, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2MulRot(q, r, out);
@@ -1450,7 +1451,7 @@ class Box2D {
 
 		@param a  The rotation to invert.
 		@param b  The rotation to multiply by.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Rot`, which is `out` when provided. */
 	public static function b2InvMulRot(a:B2Rot, b:B2Rot, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2InvMulRot(a, b, out);
@@ -1465,7 +1466,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2RelativeAngle(a, b);
 	}
 
-	/** Returns an angle brought into the range [-pi, pi].
+	/** Returns an angle wrapped into the range [-pi, pi].
 
 		The angle's magnitude should stay below 10000 radians. Unwind angles regularly.
 
@@ -1479,7 +1480,7 @@ class Box2D {
 
 		@param q  The rotation.
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2RotateVector(q:B2Rot, v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2RotateVector(q, v, out);
@@ -1489,7 +1490,7 @@ class Box2D {
 
 		@param q  The rotation to invert.
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2InvRotateVector(q:B2Rot, v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2InvRotateVector(q, v, out);
@@ -1499,7 +1500,7 @@ class Box2D {
 
 		@param t  The transform.
 		@param p  The point.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2TransformPoint(t:B2Transform, p:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2TransformPoint(t, p, out);
@@ -1509,7 +1510,7 @@ class Box2D {
 
 		@param t  The transform to invert.
 		@param p  The point.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2InvTransformPoint(t:B2Transform, p:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2InvTransformPoint(t, p, out);
@@ -1521,7 +1522,7 @@ class Box2D {
 
 		@param A  The outer transform.
 		@param B  The inner transform.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Transform`, which is `out` when provided. */
 	public static function b2MulTransforms(A:B2Transform, B:B2Transform, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2MulTransforms(A, B, out);
@@ -1533,7 +1534,7 @@ class Box2D {
 
 		@param A  The transform of frame `A`.
 		@param B  The transform of frame `B`.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Transform`, which is `out` when provided. */
 	public static function b2InvMulTransforms(A:B2Transform, B:B2Transform, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2InvMulTransforms(A, B, out);
@@ -1544,7 +1545,7 @@ class Box2D {
 		Returns a copy of the vector in single precision.
 
 		@param v  The vector.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Pos`, which is `out` when provided. */
 	public static function b2ToPos(v:B2Vec2, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2ToPos(v, out);
@@ -1555,7 +1556,7 @@ class Box2D {
 		Returns a copy of the position in single precision.
 
 		@param p  The world position.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2ToVec2(p:B2Pos, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2ToVec2(p, out);
@@ -1585,7 +1586,7 @@ class Box2D {
 
 		@param a  The position to subtract from.
 		@param b  The position to subtract.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2SubPos(a:B2Pos, b:B2Pos, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2SubPos(a, b, out);
@@ -1595,7 +1596,7 @@ class Box2D {
 
 		@param p  The world position.
 		@param d  The offset.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Pos`, which is `out` when provided. */
 	public static function b2OffsetPos(p:B2Pos, d:B2Vec2, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2OffsetPos(p, d, out);
@@ -1606,7 +1607,7 @@ class Box2D {
 		@param a  The position at `t` of 0.
 		@param b  The position at `t` of 1.
 		@param t  The fraction, 0 to 1.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Pos`, which is `out` when provided. */
 	public static function b2LerpPos(a:B2Pos, b:B2Pos, t:Float, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2LerpPos(a, b, t, out);
@@ -1616,7 +1617,7 @@ class Box2D {
 
 		@param t  The world transform.
 		@param p  The local point.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Pos`, which is `out` when provided. */
 	public static function b2TransformWorldPoint(t:B2WorldTransform, p:B2Vec2, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2TransformWorldPoint(t, p, out);
@@ -1626,7 +1627,7 @@ class Box2D {
 
 		@param t  The world transform.
 		@param p  The world position.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2InvTransformWorldPoint(t:B2WorldTransform, p:B2Pos, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2InvTransformWorldPoint(t, p, out);
@@ -1636,7 +1637,7 @@ class Box2D {
 
 		@param A  The world transform of frame `A`.
 		@param B  The world transform of frame `B`.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Transform`, which is `out` when provided. */
 	public static function b2InvMulWorldTransforms(A:B2WorldTransform, B:B2WorldTransform, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2InvMulWorldTransforms(A, B, out);
@@ -1646,7 +1647,7 @@ class Box2D {
 
 		@param A  The world transform.
 		@param B  The local transform.
-		@param out  Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2WorldTransform`, which is `out` when provided. */
 	public static function b2MulWorldTransforms(A:B2WorldTransform, B:B2Transform, ?out:B2WorldTransform):B2WorldTransform {
 		return helix.box2d.internal.Calls.b2MulWorldTransforms(A, B, out);
@@ -1656,7 +1657,7 @@ class Box2D {
 
 		@param t  The world transform.
 		@param base  The base world position.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Transform`, which is `out` when provided. */
 	public static function b2ToRelativeTransform(t:B2WorldTransform, base:B2Pos, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2ToRelativeTransform(t, base, out);
@@ -1664,10 +1665,10 @@ class Box2D {
 
 	/** Returns a transform as a world transform.
 
-		The conversion loses nothing.
+		The conversion doesn't lose anything.
 
 		@param t  The transform.
-		@param out  Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2WorldTransform`, which is `out` when provided. */
 	public static function b2MakeWorldTransform(t:B2Transform, ?out:B2WorldTransform):B2WorldTransform {
 		return helix.box2d.internal.Calls.b2MakeWorldTransform(t, out);
@@ -1677,7 +1678,7 @@ class Box2D {
 
 		@param A  The matrix.
 		@param v  The vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2MulMV(A:B2Mat22, v:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2MulMV(A, v, out);
@@ -1688,7 +1689,7 @@ class Box2D {
 		Returns the zero matrix when the matrix is singular.
 
 		@param A  The matrix.
-		@param out  Optional. The `B2Mat22` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Mat22` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Mat22`, which is `out` when provided. */
 	public static function b2GetInverse22(A:B2Mat22, ?out:B2Mat22):B2Mat22 {
 		return helix.box2d.internal.Calls.b2GetInverse22(A, out);
@@ -1700,7 +1701,7 @@ class Box2D {
 
 		@param A  The matrix.
 		@param b  The right-hand side column vector.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2Solve22(A:B2Mat22, b:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Solve22(A, b, out);
@@ -1718,7 +1719,7 @@ class Box2D {
 	/** Returns the center of a bounding box.
 
 		@param a  The bounding box.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2AABB_Center(a:B2AABB, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2AABB_Center(a, out);
@@ -1727,7 +1728,7 @@ class Box2D {
 	/** Returns the half-widths of a bounding box.
 
 		@param a  The bounding box.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2Vec2`, which is `out` when provided. */
 	public static function b2AABB_Extents(a:B2AABB, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2AABB_Extents(a, out);
@@ -1737,7 +1738,7 @@ class Box2D {
 
 		@param a  The first bounding box.
 		@param b  The second bounding box.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2AABB`, which is `out` when provided. */
 	public static function b2AABB_Union(a:B2AABB, b:B2AABB, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2AABB_Union(a, b, out);
@@ -1757,7 +1758,7 @@ class Box2D {
 		@param points  The circle centers, read from index 0 up to `count`.
 		@param count  The number of points. Must be greater than zero.
 		@param radius  The radius of every circle.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The `B2AABB`, which is `out` when provided. */
 	public static function b2MakeAABB(points:Array<B2Vec2>, count:Int, radius:Float, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2MakeAABB(points, count, radius, out);
@@ -1774,7 +1775,7 @@ class Box2D {
 
 	/** Returns the new velocity of a one-dimensional mass-spring-damper that drives toward a position of zero.
 
-		Compute the new position with `position += timeStep * newVelocity`. The solution is stable because it uses implicit integration, and needs no transcendental functions.
+		Compute the new position with `position += timeStep * newVelocity`. The solution is stable because it uses implicit integration, and doesn't require any transcendental functions.
 
 		@param hertz  The spring frequency, in hertz.
 		@param dampingRatio  The damping ratio, where 1 is critical damping.
@@ -1809,100 +1810,100 @@ class Box2D {
 	/** Returns whether a ray cast input has finite values and a `maxFraction` from 0 up to `B2_HUGE`.
 
 		@param input  The ray cast input to check.
-		@return  True when the input is valid, false when it holds a NaN, an infinity or an out of range `maxFraction`. */
+		@return  True when the input is valid, false when it contains a NaN, an infinity or an out of range `maxFraction`. */
 	public static function b2IsValidRay(input:B2RayCastInput):Bool {
 		return helix.box2d.internal.Calls.b2IsValidRay(input);
 	}
 
-	/** Makes a convex polygon from a convex hull.
+	/** Creates a convex polygon from a convex hull.
 
-		The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5. Do not fill in the hull's fields by hand.
+		The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5. Do not populate the hull's fields by hand.
 
 		@param hull  The hull, computed by `b2ComputeHull`.
-		@param radius  The rounding radius of the polygon, in length units. Zero makes sharp corners.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param radius  The rounding radius of the polygon, in length units. Zero produces sharp corners.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakePolygon(hull:B2Hull, radius:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakePolygon(hull, radius, out);
 	}
 
-	/** Makes a convex polygon from a convex hull, moved and rotated by an offset.
+	/** Creates a convex polygon from a convex hull, moved and rotated by an offset.
 
-		The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
+		The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
 
 		@param hull  The hull, computed by `b2ComputeHull`.
 		@param position  The offset of the polygon, in length units.
 		@param rotation  The rotation of the polygon.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon, with sharp corners. */
 	public static function b2MakeOffsetPolygon(hull:B2Hull, position:B2Vec2, rotation:B2Rot, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeOffsetPolygon(hull, position, rotation, out);
 	}
 
-	/** Makes a rounded convex polygon from a convex hull, moved and rotated by an offset.
+	/** Creates a rounded convex polygon from a convex hull, moved and rotated by an offset.
 
-		The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
+		The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
 
 		@param hull  The hull, computed by `b2ComputeHull`.
 		@param position  The offset of the polygon, in length units.
 		@param rotation  The rotation of the polygon.
 		@param radius  The rounding radius of the polygon, in length units.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeOffsetRoundedPolygon(hull:B2Hull, position:B2Vec2, rotation:B2Rot, radius:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeOffsetRoundedPolygon(hull, position, rotation, radius, out);
 	}
 
-	/** Makes a square polygon centered on the origin, without a convex hull.
+	/** Creates a square polygon centered on the origin, without a convex hull.
 
 		@param halfWidth  The half-width of the square, in length units.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeSquare(halfWidth:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeSquare(halfWidth, out);
 	}
 
-	/** Makes a box polygon centered on the origin, without a convex hull.
+	/** Creates a box polygon centered on the origin, without a convex hull.
 
 		@param halfWidth  The half-width along the x-axis, in length units.
 		@param halfHeight  The half-height along the y-axis, in length units.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeBox(halfWidth:Float, halfHeight:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeBox(halfWidth, halfHeight, out);
 	}
 
-	/** Makes a box polygon with rounded corners centered on the origin, without a convex hull.
+	/** Creates a box polygon with rounded corners centered on the origin, without a convex hull.
 
 		@param halfWidth  The half-width along the x-axis, in length units.
 		@param halfHeight  The half-height along the y-axis, in length units.
 		@param radius  The rounding radius, in length units. The rounding extends beyond the half-width and half-height.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeRoundedBox(halfWidth:Float, halfHeight:Float, radius:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeRoundedBox(halfWidth, halfHeight, radius, out);
 	}
 
-	/** Makes a box polygon moved and rotated by an offset, without a convex hull.
+	/** Creates a box polygon moved and rotated by an offset, without a convex hull.
 
 		@param halfWidth  The half-width along the box's x-axis, in length units.
 		@param halfHeight  The half-height along the box's y-axis, in length units.
 		@param center  The local center of the box, in length units.
 		@param rotation  The local rotation of the box.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeOffsetBox(halfWidth:Float, halfHeight:Float, center:B2Vec2, rotation:B2Rot, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeOffsetBox(halfWidth, halfHeight, center, rotation, out);
 	}
 
-	/** Makes a box polygon with rounded corners, moved and rotated by an offset, without a convex hull.
+	/** Creates a box polygon with rounded corners, moved and rotated by an offset, without a convex hull.
 
 		@param halfWidth  The half-width along the box's x-axis, in length units.
 		@param halfHeight  The half-height along the box's y-axis, in length units.
 		@param center  The local center of the box, in length units.
 		@param rotation  The local rotation of the box.
 		@param radius  The rounding radius, in length units. The rounding extends beyond the half-width and half-height.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon. */
 	public static function b2MakeOffsetRoundedBox(halfWidth:Float, halfHeight:Float, center:B2Vec2, rotation:B2Rot, radius:Float, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2MakeOffsetRoundedBox(halfWidth, halfHeight, center, rotation, radius, out);
@@ -1912,7 +1913,7 @@ class Box2D {
 
 		@param transform  The transform to apply.
 		@param polygon  The polygon to transform.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The transformed polygon. */
 	public static function b2TransformPolygon(transform:B2Transform, polygon:B2Polygon, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2TransformPolygon(transform, polygon, out);
@@ -1922,7 +1923,7 @@ class Box2D {
 
 		@param shape  The circle.
 		@param density  The density, in kilograms per square meter.
-		@param out  Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The mass data. */
 	public static function b2ComputeCircleMass(shape:B2Circle, density:Float, ?out:B2MassData):B2MassData {
 		return helix.box2d.internal.Calls.b2ComputeCircleMass(shape, density, out);
@@ -1932,7 +1933,7 @@ class Box2D {
 
 		@param shape  The capsule.
 		@param density  The density, in kilograms per square meter.
-		@param out  Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The mass data. */
 	public static function b2ComputeCapsuleMass(shape:B2Capsule, density:Float, ?out:B2MassData):B2MassData {
 		return helix.box2d.internal.Calls.b2ComputeCapsuleMass(shape, density, out);
@@ -1942,7 +1943,7 @@ class Box2D {
 
 		@param shape  The polygon.
 		@param density  The density, in kilograms per square meter.
-		@param out  Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The mass data. */
 	public static function b2ComputePolygonMass(shape:B2Polygon, density:Float, ?out:B2MassData):B2MassData {
 		return helix.box2d.internal.Calls.b2ComputePolygonMass(shape, density, out);
@@ -1952,7 +1953,7 @@ class Box2D {
 
 		@param shape  The circle, in its local space.
 		@param transform  The world transform of the shape.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The axis-aligned bounding box in world space. */
 	public static function b2ComputeCircleBounds(shape:B2Circle, transform:B2WorldTransform, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2ComputeCircleBounds(shape, transform, out);
@@ -1962,7 +1963,7 @@ class Box2D {
 
 		@param shape  The capsule, in its local space.
 		@param transform  The world transform of the shape.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The axis-aligned bounding box in world space. */
 	public static function b2ComputeCapsuleBounds(shape:B2Capsule, transform:B2WorldTransform, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2ComputeCapsuleBounds(shape, transform, out);
@@ -1972,7 +1973,7 @@ class Box2D {
 
 		@param shape  The polygon, in its local space.
 		@param transform  The world transform of the shape.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The axis-aligned bounding box in world space. */
 	public static function b2ComputePolygonBounds(shape:B2Polygon, transform:B2WorldTransform, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2ComputePolygonBounds(shape, transform, out);
@@ -1982,7 +1983,7 @@ class Box2D {
 
 		@param shape  The line segment, in its local space.
 		@param transform  The world transform of the shape.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The axis-aligned bounding box in world space. */
 	public static function b2ComputeSegmentBounds(shape:B2Segment, transform:B2WorldTransform, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2ComputeSegmentBounds(shape, transform, out);
@@ -2019,7 +2020,7 @@ class Box2D {
 
 		@param shape  The circle.
 		@param input  The ray, in the shape's local space.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the ray misses. */
 	public static function b2CastRayCircle(shape:B2Circle, input:B2RayCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastRayCircle(shape, input, out);
@@ -2029,7 +2030,7 @@ class Box2D {
 
 		@param shape  The capsule.
 		@param input  The ray, in the shape's local space.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the ray misses. */
 	public static function b2CastRayCapsule(shape:B2Capsule, input:B2RayCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastRayCapsule(shape, input, out);
@@ -2040,7 +2041,7 @@ class Box2D {
 		@param shape  The line segment.
 		@param input  The ray, in the segment's local space.
 		@param oneSided  When true, a hit from the left side of the segment counts as a miss.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the ray misses. */
 	public static function b2CastRaySegment(shape:B2Segment, input:B2RayCastInput, oneSided:Bool, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastRaySegment(shape, input, oneSided, out);
@@ -2050,7 +2051,7 @@ class Box2D {
 
 		@param shape  The polygon.
 		@param input  The ray, in the shape's local space.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the ray misses. */
 	public static function b2CastRayPolygon(shape:B2Polygon, input:B2RayCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastRayPolygon(shape, input, out);
@@ -2060,7 +2061,7 @@ class Box2D {
 
 		@param shape  The shape that stays in place.
 		@param input  The moving shape, its translation and its `maxFraction`.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the moving shape misses. */
 	public static function b2CastShapeCircle(shape:B2Circle, input:B2ShapeCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastShapeCircle(shape, input, out);
@@ -2070,7 +2071,7 @@ class Box2D {
 
 		@param shape  The shape that stays in place.
 		@param input  The moving shape, its translation and its `maxFraction`.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the moving shape misses. */
 	public static function b2CastShapeCapsule(shape:B2Capsule, input:B2ShapeCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastShapeCapsule(shape, input, out);
@@ -2080,7 +2081,7 @@ class Box2D {
 
 		@param shape  The shape that stays in place.
 		@param input  The moving shape, its translation and its `maxFraction`.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the moving shape misses. */
 	public static function b2CastShapeSegment(shape:B2Segment, input:B2ShapeCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastShapeSegment(shape, input, out);
@@ -2090,7 +2091,7 @@ class Box2D {
 
 		@param shape  The shape that stays in place.
 		@param input  The moving shape, its translation and its `maxFraction`.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output. `hit` is false when the moving shape misses. */
 	public static function b2CastShapePolygon(shape:B2Polygon, input:B2ShapeCastInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastShapePolygon(shape, input, out);
@@ -2102,7 +2103,7 @@ class Box2D {
 
 		@param points  The points. Read from index 0 up to `count`.
 		@param count  The number of points. Must be at least 3 and at most `B2_MAX_POLYGON_VERTICES`.
-		@param out  Optional. The `B2Hull` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Hull` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The hull. Its `count` is 0 when the computation fails. */
 	public static function b2ComputeHull(points:Array<B2Vec2>, count:Int, ?out:B2Hull):B2Hull {
 		return helix.box2d.internal.Calls.b2ComputeHull(points, count, out);
@@ -2124,7 +2125,7 @@ class Box2D {
 		@param q1  The second end point of the first segment.
 		@param p2  The first end point of the second segment.
 		@param q2  The second end point of the second segment.
-		@param out  Optional. The `B2SegmentDistanceResult` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2SegmentDistanceResult` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The closest point on each segment, the fractions along each segment and the squared distance between the points. */
 	public static function b2ComputeSegmentDistance(p1:B2Vec2, q1:B2Vec2, p2:B2Vec2, q2:B2Vec2, ?out:B2SegmentDistanceResult):B2SegmentDistanceResult {
 		return helix.box2d.internal.Calls.b2ComputeSegmentDistance(p1, q1, p2, q2, out);
@@ -2134,9 +2135,9 @@ class Box2D {
 
 		@param input  The two proxies, the transform of proxy B in proxy A's frame and whether the proxy radii count.
 		@param cache  The simplex cache. Updated by the call, so a later call with a nearby transform starts faster. Set its `count` to 0 on the first call.
-		@param simplexes  Optional. Receives the algorithm's simplexes, for debugging, from index 0. Elements it holds are reused, and missing ones are made.
+		@param simplexes  Optional. Receives the algorithm's simplexes, for debugging, from index 0. Elements it contains are reused, and missing ones are created.
 		@param simplexCapacity  Optional. The most simplexes to store; 0 when omitted.
-		@param out  Optional. The `B2DistanceOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2DistanceOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The closest points on each proxy, the distance, and the iteration and simplex counts. */
 	public static function b2ComputeShapeDistance(input:B2DistanceInput, cache:B2SimplexCache, ?simplexes:Array<B2Simplex>, simplexCapacity = 0,
 			?out:B2DistanceOutput):B2DistanceOutput {
@@ -2148,31 +2149,31 @@ class Box2D {
 		The hit point and normal are in shape A's frame. Shapes that already touch produce a `fraction` of 0.
 
 		@param input  The two proxies, the transform of proxy B in proxy A's frame, the translation of B, `maxFraction` and `canEncroach`.
-		@param out  Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast output, in shape A's frame. `hit` is false when B misses A. */
 	public static function b2CastShape(input:B2ShapeCastPairInput, ?out:B2CastOutput):B2CastOutput {
 		return helix.box2d.internal.Calls.b2CastShape(input, out);
 	}
 
-	/** Makes a proxy for the overlap, shape cast and distance functions. The points are copied.
+	/** Creates a proxy for the overlap, shape cast and distance functions. The points are copied.
 
 		@param points  The points. Read from index 0 up to `count`.
 		@param count  The number of points. At most `B2_MAX_POLYGON_VERTICES`, and a larger count is clamped to it.
 		@param radius  The radius around the points, in length units.
-		@param out  Optional. The `B2ShapeProxy` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeProxy` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The proxy. */
 	public static function b2MakeProxy(points:Array<B2Vec2>, count:Int, radius:Float, ?out:B2ShapeProxy):B2ShapeProxy {
 		return helix.box2d.internal.Calls.b2MakeProxy(points, count, radius, out);
 	}
 
-	/** Makes a proxy for the overlap, shape cast and distance functions, with its points moved and rotated by an offset. The points are copied.
+	/** Creates a proxy for the overlap, shape cast and distance functions, with its points moved and rotated by an offset. The points are copied.
 
 		@param points  The points. Read from index 0 up to `count`.
 		@param count  The number of points. At most `B2_MAX_POLYGON_VERTICES`, and a larger count is clamped to it.
 		@param radius  The radius around the points, in length units.
 		@param position  The offset of the points, in length units.
 		@param rotation  The rotation of the points.
-		@param out  Optional. The `B2ShapeProxy` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeProxy` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The proxy. */
 	public static function b2MakeOffsetProxy(points:Array<B2Vec2>, count:Int, radius:Float, position:B2Vec2, rotation:B2Rot, ?out:B2ShapeProxy):B2ShapeProxy {
 		return helix.box2d.internal.Calls.b2MakeOffsetProxy(points, count, radius, position, rotation, out);
@@ -2180,9 +2181,9 @@ class Box2D {
 
 	/** Evaluates the transform of a sweep at a time.
 
-		@param sweep  The sweep, holding the center of mass and rotation at the start and the end.
+		@param sweep  The sweep, containing the center of mass and rotation at the start and the end.
 		@param time  The time as a fraction from 0 (the start) to 1 (the end).
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The transform of the body's origin at that time. */
 	public static function b2GetSweepTransform(sweep:B2Sweep, time:Float, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2GetSweepTransform(sweep, time, out);
@@ -2193,7 +2194,7 @@ class Box2D {
 		Time is a fraction from 0 to `maxFraction`. The computation uses a swept separating axis and can miss intermediate collisions where the shapes pass without penetrating. Call it again when the time interval changes.
 
 		@param input  The two proxies, their sweeps and the interval `maxFraction`.
-		@param out  Optional. The `B2TOIOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2TOIOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The output state and the time fraction. */
 	public static function b2ComputeTimeOfImpact(input:B2TOIInput, ?out:B2TOIOutput):B2TOIOutput {
 		return helix.box2d.internal.Calls.b2ComputeTimeOfImpact(input, out);
@@ -2204,7 +2205,7 @@ class Box2D {
 		@param circleA  The first circle. Shape A, in its local space.
 		@param circleB  The second circle. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideCircles(circleA:B2Circle, circleB:B2Circle, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideCircles(circleA, circleB, xf, out);
@@ -2215,7 +2216,7 @@ class Box2D {
 		@param capsuleA  The capsule. Shape A, in its local space.
 		@param circleB  The circle. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideCapsuleAndCircle(capsuleA:B2Capsule, circleB:B2Circle, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideCapsuleAndCircle(capsuleA, circleB, xf, out);
@@ -2226,7 +2227,7 @@ class Box2D {
 		@param segmentA  The segment. Shape A, in its local space.
 		@param circleB  The circle. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideSegmentAndCircle(segmentA:B2Segment, circleB:B2Circle, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideSegmentAndCircle(segmentA, circleB, xf, out);
@@ -2237,7 +2238,7 @@ class Box2D {
 		@param polygonA  The polygon. Shape A, in its local space.
 		@param circleB  The circle. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollidePolygonAndCircle(polygonA:B2Polygon, circleB:B2Circle, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollidePolygonAndCircle(polygonA, circleB, xf, out);
@@ -2248,7 +2249,7 @@ class Box2D {
 		@param capsuleA  The first capsule. Shape A, in its local space.
 		@param capsuleB  The second capsule. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideCapsules(capsuleA:B2Capsule, capsuleB:B2Capsule, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideCapsules(capsuleA, capsuleB, xf, out);
@@ -2259,7 +2260,7 @@ class Box2D {
 		@param segmentA  The segment. Shape A, in its local space.
 		@param capsuleB  The capsule. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideSegmentAndCapsule(segmentA:B2Segment, capsuleB:B2Capsule, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideSegmentAndCapsule(segmentA, capsuleB, xf, out);
@@ -2270,7 +2271,7 @@ class Box2D {
 		@param polygonA  The polygon. Shape A, in its local space.
 		@param capsuleB  The capsule. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollidePolygonAndCapsule(polygonA:B2Polygon, capsuleB:B2Capsule, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollidePolygonAndCapsule(polygonA, capsuleB, xf, out);
@@ -2281,7 +2282,7 @@ class Box2D {
 		@param polygonA  The first polygon. Shape A, in its local space.
 		@param polygonB  The second polygon. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollidePolygons(polygonA:B2Polygon, polygonB:B2Polygon, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollidePolygons(polygonA, polygonB, xf, out);
@@ -2292,7 +2293,7 @@ class Box2D {
 		@param segmentA  The segment. Shape A, in its local space.
 		@param polygonB  The polygon. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideSegmentAndPolygon(segmentA:B2Segment, polygonB:B2Polygon, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideSegmentAndPolygon(segmentA, polygonB, xf, out);
@@ -2303,7 +2304,7 @@ class Box2D {
 		@param segmentA  The chain segment. Shape A, in its local space.
 		@param circleB  The circle. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideChainSegmentAndCircle(segmentA:B2ChainSegment, circleB:B2Circle, xf:B2Transform, ?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideChainSegmentAndCircle(segmentA, circleB, xf, out);
@@ -2315,7 +2316,7 @@ class Box2D {
 		@param capsuleB  The capsule. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
 		@param cache  The simplex cache, updated by the call. Set its `count` to 0 on the first call.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideChainSegmentAndCapsule(segmentA:B2ChainSegment, capsuleB:B2Capsule, xf:B2Transform, cache:B2SimplexCache,
 			?out:B2LocalManifold):B2LocalManifold {
@@ -2328,22 +2329,22 @@ class Box2D {
 		@param polygonB  The polygon. Shape B, in its local space.
 		@param xf  The transform of shape B in shape A's frame.
 		@param cache  The simplex cache, updated by the call. Set its `count` to 0 on the first call.
-		@param out  Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch. */
 	public static function b2CollideChainSegmentAndPolygon(segmentA:B2ChainSegment, polygonB:B2Polygon, xf:B2Transform, cache:B2SimplexCache,
 			?out:B2LocalManifold):B2LocalManifold {
 		return helix.box2d.internal.Calls.b2CollideChainSegmentAndPolygon(segmentA, polygonB, xf, cache, out);
 	}
 
-	/** Solves where a mover goes when the collision planes hold it back.
+	/** Solves where a mover arrives when the collision planes restrain it.
 
 		It moves the mover by as much of `targetDelta` as the planes allow, setting each plane's `push`.
 
-		@param targetDelta  The translation wanted, from the position the collision planes were found at.
+		@param targetDelta  The translation requested, from the position the collision planes were located at.
 		@param planes  The collision planes. Each one's `push` is set in place.
 		@param count  The number of planes to use, from the first.
-		@param out  Optional. The `B2PlaneSolverResult` to fill in place; a new one when omitted.
-		@return  The translation reached and the iterations it needed. */
+		@param out  Optional. The `B2PlaneSolverResult` to populate in place; a new one when omitted.
+		@return  The translation reached and the iterations it required. */
 	public static function b2SolvePlanes(targetDelta:B2Vec2, planes:Array<B2CollisionPlane>, count:Int, ?out:B2PlaneSolverResult):B2PlaneSolverResult {
 		return helix.box2d.internal.Calls.b2SolvePlanes(targetDelta, planes, count, out);
 	}
@@ -2355,7 +2356,7 @@ class Box2D {
 		@param vector  The vector to clip.
 		@param planes  The collision planes, after `b2SolvePlanes`.
 		@param count  The number of planes to use, from the first.
-		@param out  Optional. The `B2Vec2` to fill in place; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place; a new one when omitted.
 		@return  The clipped vector. */
 	public static function b2ClipVector(vector:B2Vec2, planes:Array<B2CollisionPlane>, count:Int, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2ClipVector(vector, planes, count, out);
@@ -2365,9 +2366,9 @@ class Box2D {
 
 	/** Returns a world definition set to Box2D's defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2WorldDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The world definition. */
 	public static function b2DefaultWorldDef(?out:B2WorldDef):B2WorldDef {
 		return helix.box2d.internal.Calls.b2DefaultWorldDef(out);
@@ -2375,9 +2376,9 @@ class Box2D {
 
 	/** Returns a body definition set to Box2D's defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2BodyDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2BodyDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The body definition. */
 	public static function b2DefaultBodyDef(?out:B2BodyDef):B2BodyDef {
 		return helix.box2d.internal.Calls.b2DefaultBodyDef(out);
@@ -2385,7 +2386,7 @@ class Box2D {
 
 	/** Returns a collision filter set to Box2D's defaults.
 
-		@param out  Optional. The `B2Filter` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Filter` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The filter, with `categoryBits` 1, `maskBits` of all ones and `groupIndex` 0. */
 	public static function b2DefaultFilter(?out:B2Filter):B2Filter {
 		return helix.box2d.internal.Calls.b2DefaultFilter(out);
@@ -2393,7 +2394,7 @@ class Box2D {
 
 	/** Returns a query filter set to Box2D's defaults.
 
-		@param out  Optional. The `B2QueryFilter` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2QueryFilter` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The query filter, with `categoryBits` 1 and `maskBits` of all ones. */
 	public static function b2DefaultQueryFilter(?out:B2QueryFilter):B2QueryFilter {
 		return helix.box2d.internal.Calls.b2DefaultQueryFilter(out);
@@ -2401,7 +2402,7 @@ class Box2D {
 
 	/** Returns a surface material set to Box2D's defaults.
 
-		@param out  Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The surface material. */
 	public static function b2DefaultSurfaceMaterial(?out:B2SurfaceMaterial):B2SurfaceMaterial {
 		return helix.box2d.internal.Calls.b2DefaultSurfaceMaterial(out);
@@ -2409,9 +2410,9 @@ class Box2D {
 
 	/** Returns a shape definition set to Box2D's defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2ShapeDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The shape definition. */
 	public static function b2DefaultShapeDef(?out:B2ShapeDef):B2ShapeDef {
 		return helix.box2d.internal.Calls.b2DefaultShapeDef(out);
@@ -2419,9 +2420,9 @@ class Box2D {
 
 	/** Returns a chain definition set to Box2D's defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2ChainDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ChainDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The chain definition. */
 	public static function b2DefaultChainDef(?out:B2ChainDef):B2ChainDef {
 		return helix.box2d.internal.Calls.b2DefaultChainDef(out);
@@ -2431,9 +2432,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2DistanceJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2DistanceJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The distance joint definition. */
 	public static function b2DefaultDistanceJointDef(?out:B2DistanceJointDef):B2DistanceJointDef {
 		return helix.box2d.internal.Calls.b2DefaultDistanceJointDef(out);
@@ -2443,9 +2444,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2FilterJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2FilterJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The filter joint definition. */
 	public static function b2DefaultFilterJointDef(?out:B2FilterJointDef):B2FilterJointDef {
 		return helix.box2d.internal.Calls.b2DefaultFilterJointDef(out);
@@ -2455,9 +2456,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2MotorJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MotorJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The motor joint definition. */
 	public static function b2DefaultMotorJointDef(?out:B2MotorJointDef):B2MotorJointDef {
 		return helix.box2d.internal.Calls.b2DefaultMotorJointDef(out);
@@ -2467,9 +2468,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2PrismaticJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2PrismaticJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The prismatic joint definition. */
 	public static function b2DefaultPrismaticJointDef(?out:B2PrismaticJointDef):B2PrismaticJointDef {
 		return helix.box2d.internal.Calls.b2DefaultPrismaticJointDef(out);
@@ -2479,9 +2480,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2RevoluteJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2RevoluteJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The revolute joint definition. */
 	public static function b2DefaultRevoluteJointDef(?out:B2RevoluteJointDef):B2RevoluteJointDef {
 		return helix.box2d.internal.Calls.b2DefaultRevoluteJointDef(out);
@@ -2491,9 +2492,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2WeldJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WeldJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The weld joint definition. */
 	public static function b2DefaultWeldJointDef(?out:B2WeldJointDef):B2WeldJointDef {
 		return helix.box2d.internal.Calls.b2DefaultWeldJointDef(out);
@@ -2503,9 +2504,9 @@ class Box2D {
 
 		Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2WheelJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WheelJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The wheel joint definition. */
 	public static function b2DefaultWheelJointDef(?out:B2WheelJointDef):B2WheelJointDef {
 		return helix.box2d.internal.Calls.b2DefaultWheelJointDef(out);
@@ -2513,9 +2514,9 @@ class Box2D {
 
 	/** Returns a explosion definition set to Box2D's defaults.
 
-		Make a definition with this call rather than with zeros, which are not its defaults.
+		Create a definition with this call rather than with zeros, which are not its defaults.
 
-		@param out  Optional. The `B2ExplosionDef` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ExplosionDef` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The explosion definition. */
 	public static function b2DefaultExplosionDef(?out:B2ExplosionDef):B2ExplosionDef {
 		return helix.box2d.internal.Calls.b2DefaultExplosionDef(out);
@@ -2533,7 +2534,7 @@ class Box2D {
 
 	/** Returns a debug draw interface set to Box2D's defaults, so an application can implement a subset of the drawing callbacks.
 
-		@param out  Optional. The `B2DebugDraw` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2DebugDraw` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The debug draw interface. Each drawing callback is an empty function, `drawingBounds` covers the whole world, `forceScale` and `jointScale` are 1, and `drawShapes` is true. */
 	public static function b2DefaultDebugDraw(?out:B2DebugDraw):B2DebugDraw {
 		return helix.box2d.internal.Calls.b2DefaultDebugDraw(out);
@@ -2547,8 +2548,8 @@ class Box2D {
 
 		Invalid values in the definition are rejected and logged, and the null world id is returned.
 
-		@param def  The world's definition. Make it with `b2DefaultWorldDef`. The definition is not retained.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param def  The world's definition. Create it with `b2DefaultWorldDef`. The definition is not retained.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new world's id. */
 	public static function b2CreateWorld(def:B2WorldDef, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2CreateWorld(def, out);
@@ -2563,7 +2564,7 @@ class Box2D {
 
 	/** Returns whether a world id refers to a world that exists.
 
-		Detects an id left over from a world that was destroyed. A null world id is not valid.
+		Detects an id remaining from a world that was destroyed. A null world id is not valid.
 
 		@param id  The world id to check.
 		@return  True when the world exists. */
@@ -2597,7 +2598,7 @@ class Box2D {
 	/** Returns the world bounds, the union of the bounds of all shapes.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The bounds, in world coordinates. */
 	public static function b2World_GetBounds(worldId:B2WorldId, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2World_GetBounds(worldId, out);
@@ -2605,10 +2606,10 @@ class Box2D {
 
 	/** Returns the body events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the application keeps after that.
+		The event data is valid until the next step. Copy anything the application retains after that.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2BodyEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2BodyEvents` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The body events. */
 	public static function b2World_GetBodyEvents(worldId:B2WorldId, ?out:B2BodyEvents):B2BodyEvents {
 		return helix.box2d.internal.Calls.b2World_GetBodyEvents(worldId, out);
@@ -2616,10 +2617,10 @@ class Box2D {
 
 	/** Returns the sensor events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the application keeps after that.
+		The event data is valid until the next step. Copy anything the application retains after that.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2SensorEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2SensorEvents` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The sensor events. */
 	public static function b2World_GetSensorEvents(worldId:B2WorldId, ?out:B2SensorEvents):B2SensorEvents {
 		return helix.box2d.internal.Calls.b2World_GetSensorEvents(worldId, out);
@@ -2627,10 +2628,10 @@ class Box2D {
 
 	/** Returns the contact events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the application keeps after that.
+		The event data is valid until the next step. Copy anything the application retains after that.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2ContactEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ContactEvents` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The contact events. */
 	public static function b2World_GetContactEvents(worldId:B2WorldId, ?out:B2ContactEvents):B2ContactEvents {
 		return helix.box2d.internal.Calls.b2World_GetContactEvents(worldId, out);
@@ -2638,10 +2639,10 @@ class Box2D {
 
 	/** Returns the joint events from the most recent time step.
 
-		The event data is valid until the next step. Copy anything the application keeps after that.
+		The event data is valid until the next step. Copy anything the application retains after that.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2JointEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointEvents` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The joint events. */
 	public static function b2World_GetJointEvents(worldId:B2WorldId, ?out:B2JointEvents):B2JointEvents {
 		return helix.box2d.internal.Calls.b2World_GetJointEvents(worldId, out);
@@ -2649,7 +2650,7 @@ class Box2D {
 
 	/** Calls a callback for each shape whose bounds may overlap a box.
 
-		Shapes are reported when their bounds overlap the box. The shapes themselves may not overlap it. The box is relative to the origin, which keeps the test precise far from the world origin in large world mode. Near the world origin, provide `b2Pos_zero` and a box in world coordinates.
+		Shapes are reported when their bounds overlap the box. The shapes themselves may not overlap it. The box is relative to the origin, which maintains the test's precision far from the world origin in large world mode. Near the world origin, provide `b2Pos_zero` and a box in world coordinates.
 
 		@param worldId  The world.
 		@param origin  The origin the box is relative to.
@@ -2657,7 +2658,7 @@ class Box2D {
 		@param filter  The filter that chooses which shapes are reported.
 		@param fcn  The callback, called for each shape found. Returning false stops the query.
 		@param context  A value passed to the callback.
-		@param out  Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Counters of the tree traversal. */
 	public static function b2World_OverlapAABB(worldId:B2WorldId, origin:B2Pos, aabb:B2AABB, filter:B2QueryFilter, fcn:B2OverlapResultCallbackFcn,
 			context:Dynamic, ?out:B2TreeStats):B2TreeStats {
@@ -2674,7 +2675,7 @@ class Box2D {
 		@param filter  The filter that chooses which shapes are reported.
 		@param fcn  The callback, called for each shape found. Returning false stops the query.
 		@param context  A value passed to the callback.
-		@param out  Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Counters of the tree traversal. */
 	public static function b2World_OverlapShape(worldId:B2WorldId, origin:B2Pos, proxy:B2ShapeProxy, filter:B2QueryFilter, fcn:B2OverlapResultCallbackFcn,
 			context:Dynamic, ?out:B2TreeStats):B2TreeStats {
@@ -2683,7 +2684,7 @@ class Box2D {
 
 	/** Casts a ray into the world and calls a callback for each shape in its path.
 
-		The callback chooses whether the cast finds the closest hit, any hit or several hits, by the value it returns. The callback may receive shapes in any order. See `b2World_CastRayClosest` for finding the closest hit alone.
+		The callback chooses whether the cast locates the closest hit, any hit or several hits, by the value it returns. The callback may receive shapes in any order. See `b2World_CastRayClosest` for locating the closest hit alone.
 
 		@param worldId  The world to cast the ray against.
 		@param origin  The start point of the ray.
@@ -2691,7 +2692,7 @@ class Box2D {
 		@param filter  The filter that chooses which shapes the ray can hit.
 		@param fcn  The callback, called for each hit. It returns -1 to ignore the shape, 0 to stop, the hit's fraction to clip the cast to the closest hit, or 1 to continue.
 		@param context  A value passed to the callback.
-		@param out  Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Counters of the tree traversal. */
 	public static function b2World_CastRay(worldId:B2WorldId, origin:B2Pos, translation:B2Vec2, filter:B2QueryFilter, fcn:B2CastResultCallbackFcn,
 			context:Dynamic, ?out:B2TreeStats):B2TreeStats {
@@ -2700,14 +2701,14 @@ class Box2D {
 
 	/** Casts a ray into the world and returns the closest hit.
 
-		Ignores shapes that contain the ray's start point. Allows no custom filtering. See `b2World_CastRay` for a callback that chooses what to keep.
+		Ignores shapes that contain the ray's start point. Doesn't allow any custom filtering. See `b2World_CastRay` for a callback that chooses what to retain.
 
 		@param worldId  The world.
 		@param origin  The start point of the ray.
 		@param translation  The vector from the ray's start point to its end point.
 		@param filter  The filter that chooses which shapes the ray can hit.
-		@param out  Optional. The `B2RayResult` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The hit, with its `hit` field false when the ray hit no shape. */
+		@param out  Optional. The `B2RayResult` to populate in place, its objects and arrays reused; a new one when omitted.
+		@return  The hit, with its `hit` field false when the ray didn't hit a shape. */
 	public static function b2World_CastRayClosest(worldId:B2WorldId, origin:B2Pos, translation:B2Vec2, filter:B2QueryFilter, ?out:B2RayResult):B2RayResult {
 		return helix.box2d.internal.Calls.b2World_CastRayClosest(worldId, origin, translation, filter, out);
 	}
@@ -2723,30 +2724,30 @@ class Box2D {
 		@param filter  The filter that chooses which shapes the proxy can hit.
 		@param fcn  The callback, called for each hit. It returns -1 to ignore the shape, 0 to stop, the hit's fraction to clip the cast to the closest hit, or 1 to continue.
 		@param context  A value passed to the callback.
-		@param out  Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Counters of the tree traversal. */
 	public static function b2World_CastShape(worldId:B2WorldId, origin:B2Pos, proxy:B2ShapeProxy, translation:B2Vec2, filter:B2QueryFilter,
 			fcn:B2CastResultCallbackFcn, context:Dynamic, ?out:B2TreeStats):B2TreeStats {
 		return helix.box2d.internal.Calls.b2World_CastShape(worldId, origin, proxy, translation, filter, fcn, context, out);
 	}
 
-	/** Casts a capsule mover through the world and returns how far it gets.
+	/** Casts a capsule mover through the world and returns how far it travels.
 
-		This is a shape cast made for character movement: it slides along shapes and keeps the mover from sinking into them. The mover capsule is relative to the origin. Near the origin, pass a zero origin and a capsule in world coordinates.
+		This is a shape cast designed for character movement: it slides along shapes and prevents the mover from sinking into them. The mover capsule is relative to the origin. Near the origin, pass a zero origin and a capsule in world coordinates.
 
 		@param worldId  The world to cast the mover in.
 		@param origin  The point the mover capsule is relative to.
 		@param mover  The mover capsule.
 		@param translation  How far the mover is meant to move.
 		@param filter  The filter that chooses which shapes the mover can hit.
-		@return  The fraction of the translation reached before the first hit, 1 when nothing is hit. */
+		@return  The fraction of the translation reached before the first hit, 1 when the mover doesn't hit any shape. */
 	public static function b2World_CastMover(worldId:B2WorldId, origin:B2Pos, mover:B2Capsule, translation:B2Vec2, filter:B2QueryFilter):Float {
 		return helix.box2d.internal.Calls.b2World_CastMover(worldId, origin, mover, translation, filter);
 	}
 
 	/** Collides a capsule mover with the world and calls a callback for each collision plane found.
 
-		The planes, made into `B2CollisionPlane`s, go to `b2SolvePlanes`, for kinematic character movement. The mover capsule and the planes are relative to the origin.
+		The planes, converted to `B2CollisionPlane`s, are passed to `b2SolvePlanes`, for kinematic character movement. The mover capsule and the planes are relative to the origin.
 
 		@param worldId  The world to collide the mover with.
 		@param origin  The point the mover capsule and the planes are relative to.
@@ -2761,10 +2762,10 @@ class Box2D {
 
 	/** Sets whether bodies in the world can fall asleep.
 
-		An application that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
+		An application that doesn't require sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
 
 		@param worldId  The world.
-		@param flag  True to let bodies sleep. */
+		@param flag  True to allow bodies to sleep. */
 	public static function b2World_EnableSleeping(worldId:B2WorldId, flag:Bool):Void {
 		helix.box2d.internal.Calls.b2World_EnableSleeping(worldId, flag);
 	}
@@ -2779,7 +2780,7 @@ class Box2D {
 
 	/** Sets whether continuous collision between dynamic and static bodies is on.
 
-		Continuous collision keeps fast bodies from passing through static ones. The performance gain from disabling it is small. The default is set by `B2WorldDef.enableContinuous`.
+		Continuous collision prevents fast bodies from passing through static ones. The performance gain from disabling it is small. The default is set by `B2WorldDef.enableContinuous`.
 
 		@param worldId  The world.
 		@param flag  True to enable continuous collision. */
@@ -2797,7 +2798,7 @@ class Box2D {
 
 	/** Sets the speed below which a collision doesn't bounce.
 
-		A very small value keeps bodies from sleeping. The default is set by `B2WorldDef.restitutionThreshold`.
+		A very small value prevents bodies from sleeping. The default is set by `B2WorldDef.restitutionThreshold`.
 
 		@param worldId  The world.
 		@param value  The threshold, usually in meters per second. */
@@ -2869,7 +2870,7 @@ class Box2D {
 
 	/** Registers the callback that decides whether two shapes collide.
 
-		Optional. The callback is called when the broad phase finds a pair of shapes that may collide. It adds to the shapes' filters.
+		Optional. The callback is called when the broad phase detects a pair of shapes that may collide. It adds to the shapes' filters.
 
 		@param worldId  The world.
 		@param fcn  The callback. When null, the callback is removed.
@@ -2880,7 +2881,7 @@ class Box2D {
 
 	/** Registers the callbacks called before a contact is solved and before continuous collision.
 
-		Optional. The pre-solve callback can disable a contact for a step. The callbacks run during the step, so they must not change the world.
+		Optional. The pre-solve callback can disable a contact for a step. The callbacks execute during the step, so they must not change the world.
 
 		@param worldId  The world.
 		@param preSolveFcn  The pre-solve callback. When null, it is removed.
@@ -2893,7 +2894,7 @@ class Box2D {
 
 	/** Sets the gravity vector of the world.
 
-		Box2D has no up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
+		Box2D doesn't have an up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
 
 		@param worldId  The world.
 		@param gravity  The gravity, usually in meters per second squared. */
@@ -2904,7 +2905,7 @@ class Box2D {
 	/** Returns the gravity vector of the world.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The gravity, usually in meters per second squared. */
 	public static function b2World_GetGravity(worldId:B2WorldId, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2World_GetGravity(worldId, out);
@@ -2978,7 +2979,7 @@ class Box2D {
 
 	/** Sets whether constraints are warm started.
 
-		Meant for testing. Disabling warm starting greatly reduces stability and gains no performance.
+		Meant for testing. Disabling warm starting greatly reduces stability and doesn't gain any performance.
 
 		@param worldId  The world.
 		@param flag  True to enable warm starting. */
@@ -3015,7 +3016,7 @@ class Box2D {
 	/** Returns the timings of the most recent step.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2Profile` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Profile` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The profile, with times in milliseconds. */
 	public static function b2World_GetProfile(worldId:B2WorldId, ?out:B2Profile):B2Profile {
 		return helix.box2d.internal.Calls.b2World_GetProfile(worldId, out);
@@ -3024,7 +3025,7 @@ class Box2D {
 	/** Returns the world's counters and sizes.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2Counters` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Counters` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The counters. */
 	public static function b2World_GetCounters(worldId:B2WorldId, ?out:B2Counters):B2Counters {
 		return helix.box2d.internal.Calls.b2World_GetCounters(worldId, out);
@@ -3032,10 +3033,10 @@ class Box2D {
 
 	/** Returns the largest sizes the world has reached.
 
-		Provide the result in a `B2WorldDef` to avoid allocations and copies while the application runs.
+		Provide the result in a `B2WorldDef` to avoid allocations and copies while the application is running.
 
 		@param worldId  The world.
-		@param out  Optional. The `B2Capacity` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Capacity` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The capacities. */
 	public static function b2World_GetMaxCapacity(worldId:B2WorldId, ?out:B2Capacity):B2Capacity {
 		return helix.box2d.internal.Calls.b2World_GetMaxCapacity(worldId, out);
@@ -3079,9 +3080,9 @@ class Box2D {
 
 	/** Sets the number of workers a step spreads its work across.
 
-		The count is clamped to the range [1, `B2_MAX_WORKERS`]. A count above 1 runs Box2D's own threads, and a count of 1 runs the step on the calling thread. The call is refused while the world is locked.
+		The count is clamped to the range [1, `B2_MAX_WORKERS`]. A count above 1 uses Box2D's own threads, and a count of 1 executes the step on the calling thread. The call is refused while the world is locked.
 
-		_Note that in a page the module runs one worker, whatever the count._
+		_Note that in a page the module uses one worker, whatever the count._
 
 		@param worldId  The world.
 		@param count  The number of workers. */
@@ -3093,7 +3094,7 @@ class Box2D {
 
 		Returns 0 when the world id is not valid.
 
-		_Note that in a page the module runs one worker, whatever the count._
+		_Note that in a page the module uses one worker, whatever the count._
 
 		@param worldId  The world.
 		@return  The number of workers. */
@@ -3122,19 +3123,19 @@ class Box2D {
 
 	/** Writes a snapshot of the world's simulation state into a buffer.
 
-		Call with an image whose capacity is 0 to learn the size needed, then again with a buffer of at least that size. Call between steps. Callbacks and user data are not part of a snapshot.
+		Call with an image whose capacity is 0 to learn the size required, then again with a buffer of at least that size. Call between steps. Callbacks and user data are not part of a snapshot.
 
 		@param worldId  The world to snapshot.
 		@param image  The buffer to write into.
 		@param capacity  The size of the buffer, in bytes.
-		@return  The number of bytes the snapshot needs. Nothing is written when that exceeds the capacity. 0 when the world is in the middle of a step. */
+		@return  The number of bytes the snapshot requires. The snapshot isn't written when that exceeds the capacity. 0 when the world is in the middle of a step. */
 	public static function b2World_GetSnapshot(worldId:B2WorldId, image:haxe.io.Bytes, capacity:Int):Int {
 		return helix.box2d.internal.Calls.b2World_GetSnapshot(worldId, image, capacity);
 	}
 
 	/** Restores a world's simulation state from a snapshot.
 
-		Ids from this world stay valid for objects that existed when the snapshot was written. Callbacks and the worker count are kept. User data on shapes, bodies and joints is cleared.
+		Ids from this world stay valid for objects that existed when the snapshot was written. Callbacks and the worker count are retained. User data on shapes, bodies and joints is cleared.
 
 		@param worldId  The world to restore.
 		@param image  A snapshot written by `b2World_GetSnapshot`.
@@ -3150,8 +3151,8 @@ class Box2D {
 
 		@param image  A snapshot written by `b2World_GetSnapshot`.
 		@param size  The size of the snapshot, in bytes.
-		@param workerCount  The new world's number of workers. 0 runs one worker. In a page the module runs one worker, whatever the count.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param workerCount  The new world's number of workers. 0 uses one worker. In a page the module uses one worker, whatever the count.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new world's id, or `b2_nullWorldId` on failure. */
 	public static function b2CreateWorldFromSnapshot(image:haxe.io.Bytes, size:Int, workerCount:Int, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2CreateWorldFromSnapshot(image, size, workerCount, out);
@@ -3159,7 +3160,7 @@ class Box2D {
 
 	/** Creates a rigid body in a world.
 
-		The definition is not retained. A body has no shapes until `b2CreateCircleShape` and the other shape calls add them. Refused and logged during a callback.
+		The definition is not retained. A body doesn't have any shapes until `b2CreateCircleShape` and the other shape calls add them. Refused and logged during a callback.
 
 		```haxe
 		var bodyDef = Box2D.b2DefaultBodyDef();
@@ -3167,8 +3168,8 @@ class Box2D {
 		```
 
 		@param worldId  The world.
-		@param def  The body's definition. Make it with `b2DefaultBodyDef`.
-		@param out  Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param def  The body's definition. Create it with `b2DefaultBodyDef`.
+		@param out  Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new body's id. */
 	public static function b2CreateBody(worldId:B2WorldId, def:B2BodyDef, ?out:B2BodyId):B2BodyId {
 		return helix.box2d.internal.Calls.b2CreateBody(worldId, def, out);
@@ -3185,7 +3186,7 @@ class Box2D {
 
 	/** Returns whether a body id refers to a body that exists.
 
-		Detects an id left over from a body that was destroyed. A null body id is not valid.
+		Detects an id remaining from a body that was destroyed. A null body id is not valid.
 
 		@param id  The body id to check.
 		@return  True when the body exists. */
@@ -3224,7 +3225,7 @@ class Box2D {
 	/** Returns the body's name.
 
 		@param bodyId  The body.
-		@return  The name, empty when none was set. */
+		@return  The name, empty when a name wasn't set. */
 	public static function b2Body_GetName(bodyId:B2BodyId):String {
 		return helix.box2d.internal.Calls.b2Body_GetName(bodyId);
 	}
@@ -3248,7 +3249,7 @@ class Box2D {
 	/** Returns the position of the body's origin in the world.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The position. */
 	public static function b2Body_GetPosition(bodyId:B2BodyId, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2Body_GetPosition(bodyId, out);
@@ -3257,7 +3258,7 @@ class Box2D {
 	/** Returns the body's rotation in the world.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The rotation, a cosine and sine pair. */
 	public static function b2Body_GetRotation(bodyId:B2BodyId, ?out:B2Rot):B2Rot {
 		return helix.box2d.internal.Calls.b2Body_GetRotation(bodyId, out);
@@ -3266,7 +3267,7 @@ class Box2D {
 	/** Returns the body's transform in the world.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The transform. */
 	public static function b2Body_GetTransform(bodyId:B2BodyId, ?out:B2WorldTransform):B2WorldTransform {
 		return helix.box2d.internal.Calls.b2Body_GetTransform(bodyId, out);
@@ -3287,7 +3288,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param worldPoint  The point in world coordinates.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The point in the body's local space. */
 	public static function b2Body_GetLocalPoint(bodyId:B2BodyId, worldPoint:B2Pos, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetLocalPoint(bodyId, worldPoint, out);
@@ -3297,7 +3298,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param localPoint  The point in the body's local space.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The point in world coordinates. */
 	public static function b2Body_GetWorldPoint(bodyId:B2BodyId, localPoint:B2Vec2, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2Body_GetWorldPoint(bodyId, localPoint, out);
@@ -3307,7 +3308,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param worldVector  The vector in world coordinates.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The vector in the body's local space. */
 	public static function b2Body_GetLocalVector(bodyId:B2BodyId, worldVector:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetLocalVector(bodyId, worldVector, out);
@@ -3317,7 +3318,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param localVector  The vector in the body's local space.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The vector in world coordinates. */
 	public static function b2Body_GetWorldVector(bodyId:B2BodyId, localVector:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetWorldVector(bodyId, localVector, out);
@@ -3326,7 +3327,7 @@ class Box2D {
 	/** Returns the linear velocity of the body's center of mass.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The velocity, usually in meters per second. */
 	public static function b2Body_GetLinearVelocity(bodyId:B2BodyId, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetLinearVelocity(bodyId, out);
@@ -3358,7 +3359,7 @@ class Box2D {
 
 	/** Sets the body's velocity to reach a transform after a time step.
 
-		The result is close to the target but may not be exact. Meant for kinematic bodies. The target is not applied when the needed velocity is below the sleep threshold and the body is asleep.
+		The result is close to the target but may not be exact. Meant for kinematic bodies. The target is not applied when the required velocity is below the sleep threshold and the body is asleep.
 
 		@param bodyId  The body.
 		@param target  The transform to reach at the end of the next step.
@@ -3372,7 +3373,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param localPoint  The point in the body's local space.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The velocity, usually in meters per second. */
 	public static function b2Body_GetLocalPointVelocity(bodyId:B2BodyId, localPoint:B2Vec2, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetLocalPointVelocity(bodyId, localPoint, out);
@@ -3382,7 +3383,7 @@ class Box2D {
 
 		@param bodyId  The body.
 		@param worldPoint  The point in world coordinates.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The velocity, usually in meters per second. */
 	public static function b2Body_GetWorldPointVelocity(bodyId:B2BodyId, worldPoint:B2Pos, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetWorldPointVelocity(bodyId, worldPoint, out);
@@ -3490,7 +3491,7 @@ class Box2D {
 	/** Returns the body's center of mass in its local space.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The center of mass. */
 	public static function b2Body_GetLocalCenter(bodyId:B2BodyId, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Body_GetLocalCenter(bodyId, out);
@@ -3499,7 +3500,7 @@ class Box2D {
 	/** Returns the body's center of mass in the world.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The center of mass, in world coordinates. */
 	public static function b2Body_GetWorldCenter(bodyId:B2BodyId, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2Body_GetWorldCenter(bodyId, out);
@@ -3518,7 +3519,7 @@ class Box2D {
 	/** Returns the body's mass data.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The mass, center of mass and rotational inertia. */
 	public static function b2Body_GetMassData(bodyId:B2BodyId, ?out:B2MassData):B2MassData {
 		return helix.box2d.internal.Calls.b2Body_GetMassData(bodyId, out);
@@ -3526,7 +3527,7 @@ class Box2D {
 
 	/** Recomputes the body's mass properties from its shapes.
 
-		Needed to undo an override from `b2Body_SetMassData`, or when automatic mass computation is off. Call it for a body of any type. Sensor shapes may have mass.
+		Required to undo an override from `b2Body_SetMassData`, or when automatic mass computation is off. Call it for a body of any type. Sensor shapes may have mass.
 
 		@param bodyId  The body. */
 	public static function b2Body_UpdateMassFromShapes(bodyId:B2BodyId):Void {
@@ -3619,7 +3620,7 @@ class Box2D {
 		Disabling sleep wakes the body and its island.
 
 		@param bodyId  The body.
-		@param enableSleep  True to let the body sleep. */
+		@param enableSleep  True to allow the body to sleep. */
 	public static function b2Body_EnableSleeping(bodyId:B2BodyId, enableSleep:Bool):Void {
 		helix.box2d.internal.Calls.b2Body_EnableSleeping(bodyId, enableSleep);
 	}
@@ -3676,7 +3677,7 @@ class Box2D {
 
 	/** Removes the body from the simulation.
 
-		Expensive. The body keeps its shapes and joints, and `b2Body_Enable` adds it back.
+		Expensive. The body retains its shapes and joints, and `b2Body_Enable` adds it back.
 
 		@param bodyId  The body. */
 	public static function b2Body_Disable(bodyId:B2BodyId):Void {
@@ -3705,7 +3706,7 @@ class Box2D {
 	/** Returns which motions of the body are locked.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2MotionLocks` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MotionLocks` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The locks. */
 	public static function b2Body_GetMotionLocks(bodyId:B2BodyId, ?out:B2MotionLocks):B2MotionLocks {
 		return helix.box2d.internal.Calls.b2Body_GetMotionLocks(bodyId, out);
@@ -3713,10 +3714,10 @@ class Box2D {
 
 	/** Sets whether the body is a bullet.
 
-		A bullet gets continuous collision against dynamic and kinematic bodies, but not against other bullets. Only dynamic bodies can be bullets.
+		A bullet receives continuous collision against dynamic and kinematic bodies, but not against other bullets. Only dynamic bodies can be bullets.
 
 		@param bodyId  The body.
-		@param flag  True to make the body a bullet. */
+		@param flag  True to set the body as a bullet. */
 	public static function b2Body_SetBullet(bodyId:B2BodyId, flag:Bool):Void {
 		helix.box2d.internal.Calls.b2Body_SetBullet(bodyId, flag);
 	}
@@ -3731,7 +3732,7 @@ class Box2D {
 
 	/** Sets whether the body's contacts reuse their manifolds when the body moves slightly.
 
-		Recycling saves work. Disabling it can avoid ghost collisions on characters, at the cost of more work each step. Contacts that exist keep their setting. Contacts created after the call use the new one. The default is set by `B2BodyDef.enableContactRecycling`.
+		Recycling saves work. Disabling it can avoid ghost collisions on characters, at the cost of more work each step. Contacts that exist retain their setting. Contacts created after the call use the new one. The default is set by `B2BodyDef.enableContactRecycling`.
 
 		@param bodyId  The body.
 		@param flag  True to enable contact recycling. */
@@ -3749,7 +3750,7 @@ class Box2D {
 
 	/** Sets whether all the body's shapes generate contact events.
 
-		Each shape's setting is `B2ShapeDef.enableContactEvents`. _Note that changing this while the world runs can leave begin and end touch events unpaired._
+		Each shape's setting is `B2ShapeDef.enableContactEvents`. _Note that changing this while the world steps can cause begin and end touch events to remain unpaired._
 
 		@param bodyId  The body.
 		@param flag  True to enable contact events. */
@@ -3767,10 +3768,10 @@ class Box2D {
 		helix.box2d.internal.Calls.b2Body_EnableHitEvents(bodyId, flag);
 	}
 
-	/** Returns the world that holds the body.
+	/** Returns the world that contains the body.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The world's id. */
 	public static function b2Body_GetWorld(bodyId:B2BodyId, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2Body_GetWorld(bodyId, out);
@@ -3784,12 +3785,12 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2Body_GetShapeCount(bodyId);
 	}
 
-	/** Fills an array with the ids of the body's shapes, up to a capacity.
+	/** Populates an array with the ids of the body's shapes, up to a capacity.
 
-		A capacity of `b2Body_GetShapeCount` holds them all.
+		A capacity of `b2Body_GetShapeCount` accommodates them all.
 
 		@param bodyId  The body.
-		@param shapeArray  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param shapeArray  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
 		@return  The number of ids stored in the array. */
 	public static function b2Body_GetShapes(bodyId:B2BodyId, shapeArray:Array<B2ShapeId>, capacity:Int):Int {
@@ -3804,19 +3805,19 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2Body_GetJointCount(bodyId);
 	}
 
-	/** Fills an array with the ids of the body's joints, up to a capacity.
+	/** Populates an array with the ids of the body's joints, up to a capacity.
 
-		A capacity of `b2Body_GetJointCount` holds them all.
+		A capacity of `b2Body_GetJointCount` accommodates them all.
 
 		@param bodyId  The body.
-		@param jointArray  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param jointArray  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
 		@return  The number of ids stored in the array. */
 	public static function b2Body_GetJoints(bodyId:B2BodyId, jointArray:Array<B2JointId>, capacity:Int):Int {
 		return helix.box2d.internal.Calls.b2Body_GetJoints(bodyId, jointArray, capacity);
 	}
 
-	/** Returns the capacity needed to read all the touching contacts of the body.
+	/** Returns the capacity required to read all the touching contacts of the body.
 
 		@param bodyId  The body.
 		@return  The capacity. */
@@ -3824,14 +3825,14 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2Body_GetContactCapacity(bodyId);
 	}
 
-	/** Fills an array with the body's touching contacts, up to a capacity.
+	/** Populates an array with the body's touching contacts, up to a capacity.
 
 		Box2D uses speculative collision, so some contact points may be separated.
 
 		_Note that only the elements below the returned count are valid._
 
 		@param bodyId  The body.
-		@param contactData  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param contactData  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
 		@return  The number of contacts stored in the array. */
 	public static function b2Body_GetContactData(bodyId:B2BodyId, contactData:Array<B2ContactData>, capacity:Int):Int {
@@ -3840,10 +3841,10 @@ class Box2D {
 
 	/** Returns the world bounds of all the body's shapes.
 
-		The bounds may not contain the body's origin. When the body has no shapes, the bounds are empty and centered on the origin.
+		The bounds may not contain the body's origin. When the body doesn't have any shapes, the bounds are empty and centered on the origin.
 
 		@param bodyId  The body.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The bounds, in world coordinates. */
 	public static function b2Body_ComputeBounds(bodyId:B2BodyId, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2Body_ComputeBounds(bodyId, out);
@@ -3882,7 +3883,7 @@ class Box2D {
 		@param bodyId  The body to attach the shape to.
 		@param def  The shape's definition.
 		@param circle  The circle, in the body's local space.
-		@param out  Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new shape's id, or `b2_nullShapeId` when the circle is invalid. */
 	public static function b2CreateCircleShape(bodyId:B2BodyId, def:B2ShapeDef, circle:B2Circle, ?out:B2ShapeId):B2ShapeId {
 		return helix.box2d.internal.Calls.b2CreateCircleShape(bodyId, def, circle, out);
@@ -3895,7 +3896,7 @@ class Box2D {
 		@param bodyId  The body to attach the shape to.
 		@param def  The shape's definition.
 		@param segment  The segment, in the body's local space.
-		@param out  Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new shape's id, or `b2_nullShapeId` when the segment is too short. */
 	public static function b2CreateSegmentShape(bodyId:B2BodyId, def:B2ShapeDef, segment:B2Segment, ?out:B2ShapeId):B2ShapeId {
 		return helix.box2d.internal.Calls.b2CreateSegmentShape(bodyId, def, segment, out);
@@ -3905,14 +3906,14 @@ class Box2D {
 
 		The shape definition and the chain segment are copied. Contacts are created at the next step.
 
-		The segment belongs to no chain, so `b2Shape_GetParentChain` returns `b2_nullChainId` for it. Its `chainId` field is ignored.
+		The segment doesn't belong to a chain, so `b2Shape_GetParentChain` returns `b2_nullChainId` for it. Its `chainId` field is ignored.
 
-		A loose chain segment uses more memory than the segments of a chain made by `b2CreateChain`, which is preferred.
+		A loose chain segment uses more memory than the segments of a chain created by `b2CreateChain`, which is preferred.
 
 		@param bodyId  The body to attach the shape to.
 		@param def  The shape's definition.
 		@param chainSegment  The chain segment, in the body's local space.
-		@param out  Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new shape's id, or `b2_nullShapeId` when the segment is too short. */
 	public static function b2CreateChainSegmentShape(bodyId:B2BodyId, def:B2ShapeDef, chainSegment:B2ChainSegment, ?out:B2ShapeId):B2ShapeId {
 		return helix.box2d.internal.Calls.b2CreateChainSegmentShape(bodyId, def, chainSegment, out);
@@ -3925,7 +3926,7 @@ class Box2D {
 		@param bodyId  The body to attach the shape to.
 		@param def  The shape's definition.
 		@param capsule  The capsule, in the body's local space.
-		@param out  Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new shape's id, or `b2_nullShapeId` when the capsule's length is too small. */
 	public static function b2CreateCapsuleShape(bodyId:B2BodyId, def:B2ShapeDef, capsule:B2Capsule, ?out:B2ShapeId):B2ShapeId {
 		return helix.box2d.internal.Calls.b2CreateCapsuleShape(bodyId, def, capsule, out);
@@ -3940,7 +3941,7 @@ class Box2D {
 		@param bodyId  The body to attach the shape to.
 		@param def  The shape's definition.
 		@param polygon  The polygon, in the body's local space.
-		@param out  Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new shape's id, or `b2_nullShapeId` when the polygon is invalid. */
 	public static function b2CreatePolygonShape(bodyId:B2BodyId, def:B2ShapeDef, polygon:B2Polygon, ?out:B2ShapeId):B2ShapeId {
 		return helix.box2d.internal.Calls.b2CreatePolygonShape(bodyId, def, polygon, out);
@@ -3979,7 +3980,7 @@ class Box2D {
 	/** Returns the id of the body a shape is attached to.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The body's id. */
 	public static function b2Shape_GetBody(shapeId:B2ShapeId, ?out:B2BodyId):B2BodyId {
 		return helix.box2d.internal.Calls.b2Shape_GetBody(shapeId, out);
@@ -3988,7 +3989,7 @@ class Box2D {
 	/** Returns the id of the world that owns a shape.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The world's id. */
 	public static function b2Shape_GetWorld(shapeId:B2ShapeId, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2Shape_GetWorld(shapeId, out);
@@ -4014,10 +4015,10 @@ class Box2D {
 
 	/** Returns the user data of a shape.
 
-		Useful for finding the application's object from a shape id received in an event or a query.
+		Useful for locating the application's object from a shape id received in an event or a query.
 
 		@param shapeId  The shape.
-		@return  The value set by `b2Shape_SetUserData`, or null when none was set. */
+		@return  The value set by `b2Shape_SetUserData`, or null when a value wasn't set. */
 	public static function b2Shape_GetUserData(shapeId:B2ShapeId):Dynamic {
 		return helix.box2d.internal.Calls.b2Shape_GetUserData(shapeId);
 	}
@@ -4110,7 +4111,7 @@ class Box2D {
 	/** Returns the surface material of a shape.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The surface material. */
 	public static function b2Shape_GetSurfaceMaterial(shapeId:B2ShapeId, ?out:B2SurfaceMaterial):B2SurfaceMaterial {
 		return helix.box2d.internal.Calls.b2Shape_GetSurfaceMaterial(shapeId, out);
@@ -4119,7 +4120,7 @@ class Box2D {
 	/** Returns the collision filter of a shape.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2Filter` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Filter` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The filter. */
 	public static function b2Shape_GetFilter(shapeId:B2ShapeId, ?out:B2Filter):B2Filter {
 		return helix.box2d.internal.Calls.b2Shape_GetFilter(shapeId, out);
@@ -4127,7 +4128,7 @@ class Box2D {
 
 	/** Sets the collision filter of a shape.
 
-		Costs almost as much as recreating the shape. Contacts that no longer pass the filter are destroyed at once. New contacts are created at the next step, and the sensor overlaps are updated then too.
+		Costs almost as much as recreating the shape. Contacts that don't pass the filter any longer are destroyed at once. New contacts are created at the next step, and the sensor overlaps are updated then too.
 
 		See `B2ShapeDef` for the filter.
 
@@ -4237,7 +4238,7 @@ class Box2D {
 		@param shapeId  The shape.
 		@param origin  The ray's start, in world space.
 		@param translation  The ray's displacement, in meters.
-		@param out  Optional. The `B2WorldCastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldCastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The cast result. */
 	public static function b2Shape_CastRay(shapeId:B2ShapeId, origin:B2Pos, translation:B2Vec2, ?out:B2WorldCastOutput):B2WorldCastOutput {
 		return helix.box2d.internal.Calls.b2Shape_CastRay(shapeId, origin, translation, out);
@@ -4248,7 +4249,7 @@ class Box2D {
 		Asserts that the shape is a circle.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2Circle` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Circle` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The circle, in the body's local space. */
 	public static function b2Shape_GetCircle(shapeId:B2ShapeId, ?out:B2Circle):B2Circle {
 		return helix.box2d.internal.Calls.b2Shape_GetCircle(shapeId, out);
@@ -4259,7 +4260,7 @@ class Box2D {
 		Asserts that the shape is a segment.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2Segment` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Segment` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The segment, in the body's local space. */
 	public static function b2Shape_GetSegment(shapeId:B2ShapeId, ?out:B2Segment):B2Segment {
 		return helix.box2d.internal.Calls.b2Shape_GetSegment(shapeId, out);
@@ -4267,10 +4268,10 @@ class Box2D {
 
 	/** Returns a copy of the chain segment of a chain segment shape.
 
-		Chain segment shapes come from chains and from `b2CreateChainSegmentShape`. Asserts that the shape is a chain segment.
+		Chain segment shapes originate from chains and from `b2CreateChainSegmentShape`. Asserts that the shape is a chain segment.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2ChainSegment` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ChainSegment` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The chain segment, in the body's local space. */
 	public static function b2Shape_GetChainSegment(shapeId:B2ShapeId, ?out:B2ChainSegment):B2ChainSegment {
 		return helix.box2d.internal.Calls.b2Shape_GetChainSegment(shapeId, out);
@@ -4281,7 +4282,7 @@ class Box2D {
 		Asserts that the shape is a capsule.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2Capsule` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Capsule` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The capsule, in the body's local space. */
 	public static function b2Shape_GetCapsule(shapeId:B2ShapeId, ?out:B2Capsule):B2Capsule {
 		return helix.box2d.internal.Calls.b2Shape_GetCapsule(shapeId, out);
@@ -4292,7 +4293,7 @@ class Box2D {
 		Asserts that the shape is a polygon.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The polygon, in the body's local space. */
 	public static function b2Shape_GetPolygon(shapeId:B2ShapeId, ?out:B2Polygon):B2Polygon {
 		return helix.box2d.internal.Calls.b2Shape_GetPolygon(shapeId, out);
@@ -4348,7 +4349,7 @@ class Box2D {
 
 	/** Changes a shape into a loose chain segment, or updates its chain segment.
 
-		The shape then belongs to no chain. Asserts when the shape is a chain segment owned by a chain.
+		The shape then doesn't belong to a chain. Asserts when the shape is a chain segment owned by a chain.
 
 		The body's mass data is not updated. See `b2Body_UpdateMassFromShapes`.
 
@@ -4363,13 +4364,13 @@ class Box2D {
 	/** Returns the chain a chain segment shape belongs to.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2ChainId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ChainId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The chain's id, or `b2_nullChainId` when the shape isn't a chain segment of a chain. */
 	public static function b2Shape_GetParentChain(shapeId:B2ShapeId, ?out:B2ChainId):B2ChainId {
 		return helix.box2d.internal.Calls.b2Shape_GetParentChain(shapeId, out);
 	}
 
-	/** Returns the capacity needed to retrieve all the touching contacts of a shape.
+	/** Returns the capacity required to retrieve all the touching contacts of a shape.
 
 		Pass the result as the capacity of `b2Shape_GetContactData`.
 
@@ -4381,7 +4382,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2Shape_GetContactCapacity(shapeId);
 	}
 
-	/** Fills an array with the touching contacts of a shape.
+	/** Populates an array with the touching contacts of a shape.
 
 		The shape is `shapeIdA` or `shapeIdB` in each contact. Box2D collides speculatively, so some contact points may be separated.
 
@@ -4392,26 +4393,26 @@ class Box2D {
 		Refused while the world is stepping, such as from a callback.
 
 		@param shapeId  The shape.
-		@param contactData  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param contactData  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
-		@return  The number of elements filled. */
+		@return  The number of elements populated. */
 	public static function b2Shape_GetContactData(shapeId:B2ShapeId, contactData:Array<B2ContactData>, capacity:Int):Int {
 		return helix.box2d.internal.Calls.b2Shape_GetContactData(shapeId, contactData, capacity);
 	}
 
-	/** Returns the capacity needed to retrieve all the shapes overlapping a sensor shape.
+	/** Returns the capacity required to retrieve all the shapes overlapping a sensor shape.
 
 		Returns 0 when the shape isn't a sensor.
 
 		Refused while the world is stepping, such as from a callback.
 
 		@param shapeId  The sensor shape.
-		@return  The capacity `b2Shape_GetSensorData` needs to return every overlap. */
+		@return  The capacity `b2Shape_GetSensorData` requires to return every overlap. */
 	public static function b2Shape_GetSensorCapacity(shapeId:B2ShapeId):Int {
 		return helix.box2d.internal.Calls.b2Shape_GetSensorCapacity(shapeId);
 	}
 
-	/** Fills an array with the shapes that overlapped a sensor shape at the previous step.
+	/** Populates an array with the shapes that overlapped a sensor shape at the previous step.
 
 		Returns 0 when the shape isn't a sensor.
 
@@ -4420,9 +4421,9 @@ class Box2D {
 		Refused while the world is stepping, such as from a callback.
 
 		@param shapeId  The sensor shape.
-		@param visitorIds  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param visitorIds  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
-		@return  The number of elements filled. */
+		@return  The number of elements populated. */
 	public static function b2Shape_GetSensorData(shapeId:B2ShapeId, visitorIds:Array<B2ShapeId>, capacity:Int):Int {
 		return helix.box2d.internal.Calls.b2Shape_GetSensorData(shapeId, visitorIds, capacity);
 	}
@@ -4430,7 +4431,7 @@ class Box2D {
 	/** Returns the current bounding box of a shape, in world space.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The bounding box. */
 	public static function b2Shape_GetBounds(shapeId:B2ShapeId, ?out:B2AABB):B2AABB {
 		return helix.box2d.internal.Calls.b2Shape_GetBounds(shapeId, out);
@@ -4439,7 +4440,7 @@ class Box2D {
 	/** Computes the mass data of a shape from its geometry and density.
 
 		@param shapeId  The shape.
-		@param out  Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The mass data, in the body's local space. */
 	public static function b2Shape_ComputeMassData(shapeId:B2ShapeId, ?out:B2MassData):B2MassData {
 		return helix.box2d.internal.Calls.b2Shape_ComputeMassData(shapeId, out);
@@ -4451,7 +4452,7 @@ class Box2D {
 
 		@param shapeId  The shape.
 		@param target  The target point, in world space.
-		@param out  Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The closest point, in world space. */
 	public static function b2Shape_GetClosestPoint(shapeId:B2ShapeId, target:B2Pos, ?out:B2Pos):B2Pos {
 		return helix.box2d.internal.Calls.b2Shape_GetClosestPoint(shapeId, target, out);
@@ -4472,13 +4473,13 @@ class Box2D {
 
 	/** Creates a chain shape and attaches it to a body.
 
-		The chain makes one chain segment shape for each segment, with ghost vertices at its ends and at the seam of a loop. See `B2ChainDef` for the points and the materials.
+		The chain creates one chain segment shape for each segment, with ghost vertices at its ends and at the seam of a loop. See `B2ChainDef` for the points and the materials.
 
 		Refused while the world is stepping, such as from a callback.
 
 		@param bodyId  The body to attach the chain to.
 		@param def  The chain's definition.
-		@param out  Optional. The `B2ChainId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2ChainId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new chain's id. */
 	public static function b2CreateChain(bodyId:B2BodyId, def:B2ChainDef, ?out:B2ChainId):B2ChainId {
 		return helix.box2d.internal.Calls.b2CreateChain(bodyId, def, out);
@@ -4496,7 +4497,7 @@ class Box2D {
 	/** Returns the id of the world that owns a chain shape.
 
 		@param chainId  The chain.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The world's id. */
 	public static function b2Chain_GetWorld(chainId:B2ChainId, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2Chain_GetWorld(chainId, out);
@@ -4510,14 +4511,14 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2Chain_GetSegmentCount(chainId);
 	}
 
-	/** Fills an array with the segment shape ids of a chain shape.
+	/** Populates an array with the segment shape ids of a chain shape.
 
 		Refused while the world is stepping, such as from a callback.
 
 		@param chainId  The chain.
-		@param segmentArray  The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+		@param segmentArray  The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
 		@param capacity  The most to store.
-		@return  The number of elements filled. */
+		@return  The number of elements populated. */
 	public static function b2Chain_GetSegments(chainId:B2ChainId, segmentArray:Array<B2ShapeId>, capacity:Int):Int {
 		return helix.box2d.internal.Calls.b2Chain_GetSegments(chainId, segmentArray, capacity);
 	}
@@ -4547,7 +4548,7 @@ class Box2D {
 
 		@param chainId  The chain.
 		@param segmentIndex  The index of the segment, from 0 up to the segment count.
-		@param out  Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The surface material. */
 	public static function b2Chain_GetSurfaceMaterial(chainId:B2ChainId, segmentIndex:Int, ?out:B2SurfaceMaterial):B2SurfaceMaterial {
 		return helix.box2d.internal.Calls.b2Chain_GetSurfaceMaterial(chainId, segmentIndex, out);
@@ -4593,7 +4594,7 @@ class Box2D {
 	/** Returns the id of body A of a joint.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Body A's id. */
 	public static function b2Joint_GetBodyA(jointId:B2JointId, ?out:B2BodyId):B2BodyId {
 		return helix.box2d.internal.Calls.b2Joint_GetBodyA(jointId, out);
@@ -4602,7 +4603,7 @@ class Box2D {
 	/** Returns the id of body B of a joint.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  Body B's id. */
 	public static function b2Joint_GetBodyB(jointId:B2JointId, ?out:B2BodyId):B2BodyId {
 		return helix.box2d.internal.Calls.b2Joint_GetBodyB(jointId, out);
@@ -4611,7 +4612,7 @@ class Box2D {
 	/** Returns the id of the world that owns a joint.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The world's id. */
 	public static function b2Joint_GetWorld(jointId:B2JointId, ?out:B2WorldId):B2WorldId {
 		return helix.box2d.internal.Calls.b2Joint_GetWorld(jointId, out);
@@ -4630,7 +4631,7 @@ class Box2D {
 	/** Returns the frame of a joint on body A.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The frame, in body A's local space. */
 	public static function b2Joint_GetLocalFrameA(jointId:B2JointId, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2Joint_GetLocalFrameA(jointId, out);
@@ -4649,7 +4650,7 @@ class Box2D {
 	/** Returns the frame of a joint on body B.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The frame, in body B's local space. */
 	public static function b2Joint_GetLocalFrameB(jointId:B2JointId, ?out:B2Transform):B2Transform {
 		return helix.box2d.internal.Calls.b2Joint_GetLocalFrameB(jointId, out);
@@ -4660,7 +4661,7 @@ class Box2D {
 		Refused while the world is stepping, such as from a callback.
 
 		@param jointId  The joint.
-		@param shouldCollide  True to let the connected bodies collide. */
+		@param shouldCollide  True to allow the connected bodies to collide. */
 	public static function b2Joint_SetCollideConnected(jointId:B2JointId, shouldCollide:Bool):Void {
 		helix.box2d.internal.Calls.b2Joint_SetCollideConnected(jointId, shouldCollide);
 	}
@@ -4684,7 +4685,7 @@ class Box2D {
 	/** Returns the user data of a joint.
 
 		@param jointId  The joint.
-		@return  The value set by `b2Joint_SetUserData`, or null when none was set. */
+		@return  The value set by `b2Joint_SetUserData`, or null when a value wasn't set. */
 	public static function b2Joint_GetUserData(jointId:B2JointId):Dynamic {
 		return helix.box2d.internal.Calls.b2Joint_GetUserData(jointId);
 	}
@@ -4701,7 +4702,7 @@ class Box2D {
 		The force is the one applied at the last step.
 
 		@param jointId  The joint.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The force. */
 	public static function b2Joint_GetConstraintForce(jointId:B2JointId, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2Joint_GetConstraintForce(jointId, out);
@@ -4797,13 +4798,13 @@ class Box2D {
 
 	/** Creates a distance joint between two bodies and returns its id.
 
-		The joint keeps a point on body A and a point on body B a set distance apart, and works as a rope or a spring. See `B2DistanceJointDef` for the settings.
+		The joint maintains a point on body A and a point on body B a set distance apart, and works as a rope or a spring. See `B2DistanceJointDef` for the settings.
 
 		Wakes both bodies when either is asleep. When the joint's `collideConnected` is false, the contacts that already exist between the two bodies are destroyed. Returns a null joint id when the world is locked, as during a step, or when the definition is invalid.
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateDistanceJoint(worldId:B2WorldId, def:B2DistanceJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateDistanceJoint(worldId, def, out);
@@ -4832,7 +4833,7 @@ class Box2D {
 		When disabled, the joint is rigid at its rest length.
 
 		@param jointId  The distance joint.
-		@param enableSpring  True to enable the spring, false to make the joint rigid. */
+		@param enableSpring  True to enable the spring, false to set the joint rigid. */
 	public static function b2DistanceJoint_EnableSpring(jointId:B2JointId, enableSpring:Bool):Void {
 		helix.box2d.internal.Calls.b2DistanceJoint_EnableSpring(jointId, enableSpring);
 	}
@@ -4873,7 +4874,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2DistanceJoint_SetSpringHertz(jointId, hertz);
 	}
 
-	/** Sets the distance joint's spring damping ratio, which has no unit.
+	/** Sets the distance joint's spring damping ratio, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -4891,7 +4892,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2DistanceJoint_GetSpringHertz(jointId);
 	}
 
-	/** Returns the distance joint's spring damping ratio, which has no unit.
+	/** Returns the distance joint's spring damping ratio, which doesn't have a unit.
 
 		@param jointId  The distance joint.
 		@return  The spring damping ratio. */
@@ -5024,13 +5025,13 @@ class Box2D {
 
 	/** Creates a filter joint between two bodies and returns its id.
 
-		The joint disables collision between the two bodies and keeps them in the same simulation island. See `B2FilterJointDef` for the settings.
+		The joint disables collision between the two bodies and maintains them in the same simulation island. See `B2FilterJointDef` for the settings.
 
 		Wakes both bodies when either is asleep. When the joint's `collideConnected` is false, the contacts that already exist between the two bodies are destroyed. Returns a null joint id when the world is locked, as during a step, or when the definition is invalid.
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateFilterJoint(worldId:B2WorldId, def:B2FilterJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateFilterJoint(worldId, def, out);
@@ -5044,7 +5045,7 @@ class Box2D {
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateMotorJoint(worldId:B2WorldId, def:B2MotorJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateMotorJoint(worldId, def, out);
@@ -5061,7 +5062,7 @@ class Box2D {
 	/** Returns the relative linear velocity the motor joint drives toward, in meters per second.
 
 		@param jointId  The motor joint.
-		@param out  Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The desired relative linear velocity. */
 	public static function b2MotorJoint_GetLinearVelocity(jointId:B2JointId, ?out:B2Vec2):B2Vec2 {
 		return helix.box2d.internal.Calls.b2MotorJoint_GetLinearVelocity(jointId, out);
@@ -5133,7 +5134,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2MotorJoint_GetLinearHertz(jointId);
 	}
 
-	/** Sets the damping ratio of the motor joint's linear spring, which has no unit.
+	/** Sets the damping ratio of the motor joint's linear spring, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -5143,7 +5144,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2MotorJoint_SetLinearDampingRatio(jointId, damping);
 	}
 
-	/** Returns the damping ratio of the motor joint's linear spring, which has no unit.
+	/** Returns the damping ratio of the motor joint's linear spring, which doesn't have a unit.
 
 		@param jointId  The motor joint.
 		@return  The linear spring damping ratio. */
@@ -5169,7 +5170,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2MotorJoint_GetAngularHertz(jointId);
 	}
 
-	/** Sets the damping ratio of the motor joint's angular spring, which has no unit.
+	/** Sets the damping ratio of the motor joint's angular spring, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -5179,7 +5180,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2MotorJoint_SetAngularDampingRatio(jointId, damping);
 	}
 
-	/** Returns the damping ratio of the motor joint's angular spring, which has no unit.
+	/** Returns the damping ratio of the motor joint's angular spring, which doesn't have a unit.
 
 		@param jointId  The motor joint.
 		@return  The angular spring damping ratio. */
@@ -5231,7 +5232,7 @@ class Box2D {
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreatePrismaticJoint(worldId:B2WorldId, def:B2PrismaticJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreatePrismaticJoint(worldId, def, out);
@@ -5273,7 +5274,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2PrismaticJoint_GetSpringHertz(jointId);
 	}
 
-	/** Sets the prismatic joint's spring damping ratio, which has no unit.
+	/** Sets the prismatic joint's spring damping ratio, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -5283,7 +5284,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2PrismaticJoint_SetSpringDampingRatio(jointId, dampingRatio);
 	}
 
-	/** Returns the prismatic joint's spring damping ratio, which has no unit.
+	/** Returns the prismatic joint's spring damping ratio, which doesn't have a unit.
 
 		@param jointId  The prismatic joint.
 		@return  The spring damping ratio. */
@@ -5436,7 +5437,7 @@ class Box2D {
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateRevoluteJoint(worldId:B2WorldId, def:B2RevoluteJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateRevoluteJoint(worldId, def, out);
@@ -5476,7 +5477,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2RevoluteJoint_GetSpringHertz(jointId);
 	}
 
-	/** Sets the revolute joint's spring damping ratio, which has no unit.
+	/** Sets the revolute joint's spring damping ratio, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -5486,7 +5487,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2RevoluteJoint_SetSpringDampingRatio(jointId, dampingRatio);
 	}
 
-	/** Returns the revolute joint's spring damping ratio, which has no unit.
+	/** Returns the revolute joint's spring damping ratio, which doesn't have a unit.
 
 		@param jointId  The revolute joint.
 		@return  The spring damping ratio. */
@@ -5639,7 +5640,7 @@ class Box2D {
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateWeldJoint(worldId:B2WorldId, def:B2WeldJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateWeldJoint(worldId, def, out);
@@ -5647,7 +5648,7 @@ class Box2D {
 
 	/** Sets the weld joint's linear stiffness, in hertz.
 
-		A stiffness of 0 makes the linear constraint rigid.
+		A stiffness of 0 causes the linear constraint to be rigid.
 
 		@param jointId  The weld joint.
 		@param hertz  The linear stiffness, in hertz. */
@@ -5663,7 +5664,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2WeldJoint_GetLinearHertz(jointId);
 	}
 
-	/** Sets the weld joint's linear damping ratio, which has no unit.
+	/** Sets the weld joint's linear damping ratio, which doesn't have a unit.
 
 		@param jointId  The weld joint.
 		@param dampingRatio  The linear damping ratio. */
@@ -5671,7 +5672,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2WeldJoint_SetLinearDampingRatio(jointId, dampingRatio);
 	}
 
-	/** Returns the weld joint's linear damping ratio, which has no unit.
+	/** Returns the weld joint's linear damping ratio, which doesn't have a unit.
 
 		@param jointId  The weld joint.
 		@return  The linear damping ratio. */
@@ -5681,7 +5682,7 @@ class Box2D {
 
 	/** Sets the weld joint's angular stiffness, in hertz.
 
-		A stiffness of 0 makes the angular constraint rigid.
+		A stiffness of 0 causes the angular constraint to be rigid.
 
 		@param jointId  The weld joint.
 		@param hertz  The angular stiffness, in hertz. */
@@ -5697,7 +5698,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2WeldJoint_GetAngularHertz(jointId);
 	}
 
-	/** Sets the weld joint's angular damping ratio, which has no unit.
+	/** Sets the weld joint's angular damping ratio, which doesn't have a unit.
 
 		@param jointId  The weld joint.
 		@param dampingRatio  The angular damping ratio. */
@@ -5705,7 +5706,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2WeldJoint_SetAngularDampingRatio(jointId, dampingRatio);
 	}
 
-	/** Returns the weld joint's angular damping ratio, which has no unit.
+	/** Returns the weld joint's angular damping ratio, which doesn't have a unit.
 
 		@param jointId  The weld joint.
 		@return  The angular damping ratio. */
@@ -5721,7 +5722,7 @@ class Box2D {
 
 		@param worldId  The world.
 		@param def  The joint's definition, read during the call.
-		@param out  Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+		@param out  Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
 		@return  The new joint's id. */
 	public static function b2CreateWheelJoint(worldId:B2WorldId, def:B2WheelJointDef, ?out:B2JointId):B2JointId {
 		return helix.box2d.internal.Calls.b2CreateWheelJoint(worldId, def, out);
@@ -5761,7 +5762,7 @@ class Box2D {
 		return helix.box2d.internal.Calls.b2WheelJoint_GetSpringHertz(jointId);
 	}
 
-	/** Sets the wheel joint's spring damping ratio, which has no unit.
+	/** Sets the wheel joint's spring damping ratio, which doesn't have a unit.
 
 		A ratio of 1 is critical damping.
 
@@ -5771,7 +5772,7 @@ class Box2D {
 		helix.box2d.internal.Calls.b2WheelJoint_SetSpringDampingRatio(jointId, dampingRatio);
 	}
 
-	/** Returns the wheel joint's spring damping ratio, which has no unit.
+	/** Returns the wheel joint's spring damping ratio, which doesn't have a unit.
 
 		@param jointId  The wheel joint.
 		@return  The spring damping ratio. */
@@ -5845,7 +5846,7 @@ class Box2D {
 	/** Sets the speed the wheel joint's motor drives the wheel's rotation at, in radians per second.
 
 		@param jointId  The wheel joint.
-		@param motorSpeed  The target speed, in radians per second. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground needs a negative speed. */
+		@param motorSpeed  The target speed, in radians per second. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground requires a negative speed. */
 	public static function b2WheelJoint_SetTargetMotorSpeed(jointId:B2JointId, motorSpeed:Float):Void {
 		helix.box2d.internal.Calls.b2WheelJoint_SetTargetMotorSpeed(jointId, motorSpeed);
 	}
@@ -5894,11 +5895,12 @@ class Box2D {
 
 	/** Returns the data of a contact: its id, its two shapes and its manifold.
 
-		The manifold is a copy of the contact's and may have no points when the shapes are not touching. The contact id must be valid.
+				The manifold is a copy of the contact's and may not have any points when the shapes are not touching.
+		The contact id must be valid.
 
-		@param contactId  The contact.
-		@param out  Optional. The `B2ContactData` to fill in place, its objects and arrays reused; a new one when omitted.
-		@return  The contact's data. */
+				@param contactId  The contact.
+				@param out  Optional. The `B2ContactData` to populate in place, its objects and arrays reused; a new one when omitted.
+				@return  The contact's data. */
 	public static function b2Contact_GetData(contactId:B2ContactId, ?out:B2ContactData):B2ContactData {
 		return helix.box2d.internal.Calls.b2Contact_GetData(contactId, out);
 	}

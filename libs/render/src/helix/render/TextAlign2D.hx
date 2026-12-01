@@ -1,6 +1,6 @@
 package helix.render;
 
-/** Specifies where each line of a `TextLayout2D` sits across its box. */
+/** Specifies where each line of a `TextLayout2D` is positioned across its box. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())
 #end

@@ -1,4 +1,4 @@
-# The falling box in Node, as a page runs it, over box2d.wasm: haxe build-node.hxml -> main.js, and box2d.wasm copied beside it;
+# The falling box in Node, as a page executes it, over box2d.wasm: haxe build-node.hxml -> main.js, and box2d.wasm copied beside it;
 # node main.js from this directory.
 -lib helix-box2d
 -D helix-company=helix

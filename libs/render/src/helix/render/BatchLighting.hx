@@ -14,8 +14,8 @@ import helix.services.shaders.ShaderVertexLayout;
 /** `Batch3D`'s lit work: the lit materials' shader, the `Lighting` block written at each `begin` and shared through each view's scene,
 	the lights read then, the 8 chosen for each draw, and a lit material's names written on its draw.
 
-	It is linked only by what emits light (`install`, which `Light3D` lists), so an application drawing nothing lit carries none
-	of it. */
+	It is linked only by what emits light (`install`, which `Light3D` lists), so an application that doesn't draw anything lit doesn't
+	include any of it. */
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3D)
@@ -25,7 +25,7 @@ class BatchLighting {
 	// The floats a light is read as (Light3D.writeLight).
 	static inline final FLOATS = 16;
 
-	/** Makes the batches light their lit materials, from their next `begin`. */
+	/** Sets the batches to light their lit materials, from their next `begin`. */
 	static function install():Void {
 		if (Batch3D.makeLighting == null)
 			Batch3D.makeLighting = attach;
@@ -38,11 +38,11 @@ class BatchLighting {
 		batch.lightingPrepare = l.prepare;
 	}
 
-	// The names the draw being made fills, and its material and mesh, as prepare found them.
+	// The names the draw being created populates, and its material and mesh, as prepare located them.
 	var drawFill:Null<LitFill> = null;
 	var drawMaterial:Null<Material3D> = null;
 	var drawMesh:Null<GpuMesh3D> = null;
-	// Whether each mesh layout holds tangents, for the normal map.
+	// Whether each mesh layout contains tangents, for the normal map.
 	final tangents = new ObjectMap<ShaderVertexLayout, Bool>();
 	// A draw's box in the world, or the first view's eye, for its lights.
 	final box = new Aabb3D();
@@ -60,16 +60,16 @@ class BatchLighting {
 	}
 
 	// The shadow work, a hook a BatchShadows sets at the first begin once a light has cast (BatchShadows.install), so an application
-	// casting no shadow links none of it: choosing the casting lights, writing their index into the lights read and their maps into the
-	// block, and making the frame's shadow passes, fitted to the views.
+	// that doesn't cast a shadow doesn't link any of it: choosing the casting lights, writing their index into the lights read and their
+	// maps into the block, and creating the frame's shadow passes, fitted to the views.
 	static var makeShadows:Null<BatchLighting->Void> = null;
 
 	var shadowsBegin:Null<Array<View3D>->Void> = null;
 
 	/** Prepares a draw: from its application's shader or null, the shader it is drawn with, the lit materials' for a material lit (a lit
 		shading, or emissive light to add) or null for the unlit one; and the batch's `lightWriter` set to `write` where that shader reads
-		a lit name, the lights reaching its box in the world chosen (a batch draw's, with no box, those reaching the first view's eye), or
-		to null. */
+		a lit name, the lights reaching its box in the world chosen (a batch draw's, without a box, those reaching the first view's eye),
+		or to null. */
 	function prepare(custom:Null<Shader>, material:Null<Material3D>, mesh:Null<GpuMesh3D>, bounds:Null<Aabb3D>, transform:Null<Matrix4>):Null<Shader> {
 		batch.lightWriter = null;
 		var s = custom;
@@ -94,7 +94,7 @@ class BatchLighting {
 		return s;
 	}
 
-	// write, made once as a function value.
+	// write, created once as a function value.
 	final writer:ShaderValues->Void;
 
 	/** Writes the prepared draw's lights, and its material's lit names, on its values. */
@@ -164,7 +164,7 @@ class BatchLighting {
 				amount *= falloffAt(box, f, at, kind);
 			if (!(amount > 0))
 				continue;
-			// Kept in order, most first; past MOST, the least drops out.
+			// Maintained in order, most first; past MOST, the least is discarded.
 			var k = chosenCount < MOST ? chosenCount++ : MOST;
 			if (k == MOST && amount <= reach[MOST - 1])
 				continue;
@@ -231,7 +231,7 @@ class BatchLighting {
 		return t * t * (3 - 2 * t);
 	}
 
-	/** The names this shader is filled by, found once. */
+	/** The names this shader is populated by, located once. */
 	function fillFor(s:Shader):LitFill {
 		var f = fills.get(s);
 		if (f == null)
@@ -257,7 +257,7 @@ class BatchLighting {
 			values.writeFloats(f.lightCones, cones);
 	}
 
-	/** Whether a mesh's records hold tangents, found once a layout. */
+	/** Whether a mesh's records contain tangents, determined once a layout. */
 	function hasTangents(layout:ShaderVertexLayout):Bool {
 		var found = tangents.get(layout);
 		if (found == null)
@@ -315,7 +315,8 @@ class BatchLighting {
 	}
 }
 
-/** The lit names helix-render fills in one shader, found once by name: the draw's lights and a material's lit colors, values and maps. */
+/** The lit names helix-render populates in one shader, located once by name: the draw's lights and a material's lit colors, values
+	and maps. */
 @:noCompletion
 @:allow(helix.render)
 class LitFill {
@@ -402,7 +403,7 @@ class LitFill {
 			|| emissiveTexture.declared;
 	}
 
-	/** Whether the draw's own values hold a name: declared, and not in a shared block. */
+	/** Whether the draw's own values contain a name: declared, and not in a shared block. */
 	static inline function holds(u:ShaderUniform):Bool
 		return u.declared && !u.shared;
 }

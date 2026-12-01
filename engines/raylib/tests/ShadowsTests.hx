@@ -9,16 +9,16 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Program;
 import helix.raylib.internal.Runtime;
 
-/** Checks the Lighting extra's shadows on graphics that count what is live: casting off until `EnableLightShadows` turns it on, and
-	a light's `shadows` set alone casting nothing; the shadows' defaults filled, out-of-range fields clamped where the pass reads them,
-	and a field written after casting is on applying at the next pass; a pass made for each map
-	of each light casting (a directional light's cascades, a spot light's one map, a point light's six faces) into one shadow map of
-	their layers, as large as the largest asked, each pass the whole layer; the casters drawn into the maps their bounds reach and
-	nowhere else, through a depth-only pipeline, a cut-out material's alpha cutoff and an application's own vertex stage's uniforms
-	reaching its shadow draw, a posed model cast through its caster's skinned twin, the batch cast too; a fifth light's shadows refused
-	with a warning and `EnableLightShadows` returning false, a light turned off freeing its place and keeping its options; the lit draws after the pass receiving the shadows
-	(their lights' shadow, the matrices, the strengths, the map), and `shadowed` false written for a material shadows don't fall on;
-	a frame without the pass keeping the last one's shadows. */
+/** Checks the Lighting extra's shadows on graphics that count what is live: casting off until `EnableLightShadows` enables it, and a
+	light's `shadows` set alone not casting anything; the shadows' defaults populated, out-of-range fields clamped where the pass reads
+	them, and a field written after casting is on applying at the next pass; a pass created for each map of each light casting (a
+	directional light's cascades, a spot light's one map, a point light's six faces) into one shadow map of their layers, as large as the
+	largest requested, each pass the whole layer; the casters drawn into the maps their bounds reach and not anywhere else, through a
+	depth-only pipeline, a cut-out material's alpha cutoff and an application's own vertex stage's uniforms reaching its shadow draw, a
+	posed model cast through its caster's skinned twin, the batch cast too; a fifth light's shadows refused with a warning and
+	`EnableLightShadows` returning false, a light disabled freeing its place and retaining its options; the lit draws after the pass
+	receiving the shadows (their lights' shadow, the matrices, the strengths, the map), and `shadowed` false written for a material
+	shadows don't fall on; a frame without the pass retaining the last one's shadows. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Program)
@@ -85,19 +85,19 @@ class ShadowsTests {
 
 		// Casting off until EnableLightShadows; a light's shadows every default, the same options at each read.
 		var sun = CreateLight(LIGHT_DIRECTIONAL, new Vector3(-4, 8, 0), Vector3Zero(), WHITE, shader);
-		check(!IsLightCastingShadows(sun), "a light casts no shadows until EnableLightShadows");
+		check(!IsLightCastingShadows(sun), "a light doesn't cast shadows until EnableLightShadows");
 		var o = sun.shadows;
 		check(o != null && o == sun.shadows && o.mapSize == 2048 && o.distance == 50 && o.cascadeCount == 1 && o.bias == 1 && o.slopeBias == 4
 			&& o.normalOffset == 1 && o.softness == 1 && o.strength == 1 && o.bounds == null,
 			"a light's shadows: every default, the same options at each read");
 		o.cascadeCount = 2;
-		check(!IsLightCastingShadows(sun), "a light's shadows set alone cast nothing");
+		check(!IsLightCastingShadows(sun), "a light's shadows set alone don't cast anything");
 		BeginShadowMode(camera);
-		check(shadowPasses().length == 0, "no shadow pass for a light whose shadows are set but off");
+		check(shadowPasses().length == 0, "zero shadow passes for a light whose shadows are set but off");
 		EndShadowMode();
 		frame.draw(800, 450, true);
 
-		// Out of range: each option clamped where the pass reads it, the field kept as written.
+		// Out of range: each option clamped where the pass reads it, the field retained as written.
 		o.mapSize = 3000;
 		o.cascadeCount = 9;
 		o.strength = 2;
@@ -110,7 +110,7 @@ class ShadowsTests {
 			&& helix.raylib.internal.Shadows.params[0] == 32 * 4
 			&& helix.raylib.internal.Shadows.params[1] == 0,
 			"a strength of 2 read as 1, a softness and a bias of -1 as 0");
-		check(o.mapSize == 3000 && o.cascadeCount == 9 && o.strength == 2 && o.softness == -1, "the fields kept as written");
+		check(o.mapSize == 3000 && o.cascadeCount == 9 && o.strength == 2 && o.softness == -1, "the fields retained as written");
 		EndShadowMode();
 		frame.draw(800, 450, true);
 		o.mapSize = 100;
@@ -148,17 +148,17 @@ class ShadowsTests {
 		var passes = shadowPasses();
 		check(passes.length == 9, "9 shadow passes: 2 cascades, 6 faces and a spot's map");
 		var map = @:privateAccess helix.raylib.internal.Shadows.map;
-		check(graphics.shadowMaps.get(map).join(",") == "2048,9", "one shadow map, as large as the largest asked for, of 9 layers");
+		check(graphics.shadowMaps.get(map).join(",") == "2048,9", "one shadow map, as large as the largest requested, of 9 layers");
 		check(passes[0].width == 2048 && passes[0].draws.length == 0, "a pass the size of the map, empty until a caster is drawn");
 
 		// A cube at the origin: cast into the cascades and the spot's map, and the lamp's faces looking toward it, not the screen.
 		var screenDraws = frame.passes[frame.passes.length - 1].draws.length;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		var drawn = [for (q in passes) q.draws.length];
-		check(drawn[1] == 1 && drawn[8] == 1, "the cube cast into the cascade holding it and the spot's map");
+		check(drawn[1] == 1 && drawn[8] == 1, "the cube cast into the cascade containing it and the spot's map");
 		var faces = drawn.slice(2, 8);
 		check(faces[1] == 1 && faces[3] == 1 && faces[0] == 0 && faces[2] == 0, "the cube cast into the lamp's faces toward -x and -y, not those away from it");
-		check(frame.passes[frame.passes.length - 1].draws.length == screenDraws, "a caster drawn nowhere else");
+		check(frame.passes[frame.passes.length - 1].draws.length == screenDraws, "a caster not drawn anywhere else");
 		var shadowDraw:Dynamic = passes[8].draws[0];
 		var desc = graphics.pipelines.get(shadowDraw.pipeline);
 		check(desc.depthOnly && desc.depthTest == LessEqual && desc.depthWrite, "cast through a depth-only pipeline, depth tested and written");
@@ -168,7 +168,7 @@ class ShadowsTests {
 					if (d.viewport != null)
 						d
 		].length == 0,
-			"every casting light's passes the whole 2048 map, the lamp's 512 and the sun's 1024 asked for too");
+			"every casting light's passes the whole 2048 map, the lamp's 512 and the sun's 1024 requested too");
 		// A cube far from every map's view isn't cast.
 		var before = [for (q in passes) q.draws.length];
 		DrawModel(cube, new Vector3(0, 0, 200), 1, WHITE);
@@ -205,17 +205,17 @@ class ShadowsTests {
 		check(drawnInt(p, lastDraw(), "shadowed") == 0, "shadowed false written for a material shadows don't fall on");
 		SetMaterialShadowed(cube.materials[0], true);
 
-		// A frame without the pass keeps the last one's shadows.
+		// A frame without the pass retains the last one's shadows.
 		frame.draw(800, 450, true);
 		check([for (b in graphics.shadowPasses) b[0] == map ? b[1] : -1].join(",") == "0,1,2,3,4,5,6,7,8",
 			"each pass drawn into its layer of the shadow map, in order");
-		check(shadowPasses().length == 0, "a frame drawn: its shadow passes gone");
+		check(shadowPasses().length == 0, "a frame drawn: its shadow passes removed");
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(lastDraw().textures[helix.raylib.internal.ShadowSlots.slotOf(p)] == map
 			&& near(drawnFloat(p, lastDraw(), "helixShadowMatrices", 0, 0), m.m0)
 			&& drawnInt(p, lastDraw(), "lights.shadow", 0) > 0,
-			"a frame without the pass keeps the last one's shadows");
-		// An application's own shader reading helixShadow alone, none of its lights' other fields: its lights' shadows written.
+			"a frame without the pass retains the last one's shadows");
+		// An application's own shader reading helixShadow alone, not any of its lights' other fields: its lights' shadows written.
 		var shade = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("own_shadows.shader"));
 		var shaded = LoadModelFromMesh(GenMeshCube(1, 1, 1));
 		shaded.materials[0].shader = shade;
@@ -232,7 +232,7 @@ class ShadowsTests {
 		leaf.materials[0].shader = shader;
 		SetMaterialAlphaCutoff(leaf.materials[0], 0.5);
 		var sway = LoadCompiledShaderFromMemory(haxe.Resource.getBytes("sway.shader"));
-		check(sway.program.casterSource != null, "a compiled shader carries its shadow variant");
+		check(sway.program.casterSource != null, "a compiled shader includes its shadow variant");
 		SetShaderValue(sway, GetShaderLocation(sway, "sway"), 0.25, SHADER_UNIFORM_FLOAT);
 		var tree = LoadModelFromMesh(GenMeshCube(1, 1, 1));
 		tree.materials[0].shader = sway;
@@ -280,7 +280,7 @@ class ShadowsTests {
 		EndShadowMode();
 		frame.draw(800, 450, true);
 
-		// A fifth light's shadows refused with a warning; one light turned off, another in its place; an unloaded light's let go of.
+		// A fifth light's shadows refused with a warning; one light disabled, another in its place; an unloaded light's released.
 		var fourth = CreateLight(LIGHT_DIRECTIONAL, new Vector3(4, 8, 0), Vector3Zero(), WHITE, shader);
 		EnableLightShadows(fourth);
 		var fifth = CreateLight(LIGHT_DIRECTIONAL, new Vector3(0, 8, 4), Vector3Zero(), WHITE, shader);
@@ -289,15 +289,15 @@ class ShadowsTests {
 		check(!IsLightCastingShadows(fifth) && warnings.length == 1 && warnings[0].indexOf("4 lights cast shadows at most") >= 0,
 			"a fifth light's shadows off, with a warning");
 		DisableLightShadows(lamp);
-		check(!IsLightCastingShadows(lamp), "DisableLightShadows turns casting off");
-		check(lamp.shadows.mapSize == 512 && lamp.shadows.strength == 0.5, "a light turned off keeps its options");
+		check(!IsLightCastingShadows(lamp), "DisableLightShadows disables casting");
+		check(lamp.shadows.mapSize == 512 && lamp.shadows.strength == 0.5, "a light disabled retains its options");
 		EnableLightShadows(fifth);
-		check(IsLightCastingShadows(fifth), "a light turned off frees its place for another");
+		check(IsLightCastingShadows(fifth), "a light disabled frees its place for another");
 		UnloadLight(fourth);
 		check(!IsLightCastingShadows(fourth), "an unloaded light's shadows freed");
 		EnableLightShadows(lamp);
 		check(IsLightCastingShadows(lamp) && lamp.shadows.mapSize == 512 && lamp.shadows.strength == 0.5,
-			"a light turned on again once a fourth is unloaded, its options as they were");
+			"a light enabled again once a fourth is unloaded, its options as they were");
 		BeginShadowMode(camera);
 		check(shadowPasses().length == 10, "10 shadow passes: the sun's 2 cascades, the spot's map, the fifth's map and the lamp's 6 faces");
 		EndShadowMode();

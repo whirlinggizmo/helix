@@ -17,7 +17,7 @@ import helix.raylib.internal.Answers.*;
 class RCompiledShaders {
 	#if !macro
 	/** Loads a shader compiled ahead of time by `CompileShaderFile`, replacing raylib's `LoadShader`. See `LoadCompiledShaderFromMemory`
-		for making one from compiled data in memory.
+		for creating one from compiled data in memory.
 
 		Its stages are raylib's GLSL (`#version 330`), and may include helix-raylib's shader includes, such as
 		`<helix/raylib/shaders/skinning.glsl>`. Compile each shader with a line in the build's hxml:
@@ -26,7 +26,7 @@ class RCompiledShaders {
 		--macro helix.raylib.Raylib.CompileShaderFile("shaders/glow.vs", "shaders/glow.fs", "web/glow.shader")
 		```
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or obtained by an async load this run, loads at once.
 		Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the
 		load logs why and returns an empty shader (id 0). See `LoadCompiledShaderAsync` for loading it asynchronously.
 
@@ -46,7 +46,7 @@ class RCompiledShaders {
 	}
 
 	/** Asynchronously loads a shader compiled ahead of time by `CompileShaderFile`, replacing raylib's `LoadShader`. See
-		`LoadCompiledShaderFromMemory` for making one from compiled data in memory.
+		`LoadCompiledShaderFromMemory` for creating one from compiled data in memory.
 
 		Its stages are raylib's GLSL (`#version 330`), and may include helix-raylib's shader includes, such as
 		`<helix/raylib/shaders/skinning.glsl>`. Compile each shader with a line in the build's hxml:
@@ -76,7 +76,7 @@ class RCompiledShaders {
 		});
 	}
 
-	/** Returns a shader made from a compiled shader's data, replacing raylib's `LoadShaderFromMemory`. See `LoadCompiledShader` for
+	/** Returns a shader created from a compiled shader's data, replacing raylib's `LoadShaderFromMemory`. See `LoadCompiledShader` for
 		loading one from a file.
 
 		@param compiledShaderData  The compiled shader, as `CompileShaderFile` writes it.
@@ -89,12 +89,12 @@ class RCompiledShaders {
 		return empty();
 	}
 
-	// The shader a failed load returns: id 0, with no locations.
+	// The shader a failed load returns: id 0, without locations.
 	static function empty():Shader {
 		return new Shader(0, [for (_ in 0...32) -1], null);
 	}
 
-	// A compiled shader's data read to the value a shader is made of (`make`); null when the data isn't a compiled shader.
+	// A compiled shader's data read to the value a shader is created from (`make`); null when the data isn't a compiled shader.
 	static function read(data:haxe.io.Bytes):Null<Dynamic> {
 		var value:Dynamic = try haxe.Json.parse(data.toString()) catch (_:Dynamic) null;
 		if (value == null || value.kind != "shader" || value.source == null || !Std.isOfType(value.source.attributes, Array))
@@ -105,7 +105,7 @@ class RCompiledShaders {
 	// A shader of a compiled shader's value (`read`), its uniforms' initializers written as GL sets them when it links.
 	static function make(value:Dynamic, name:String):Shader {
 		var shader = RModels.makeShader(new helix.services.shaders.Shader(value.source, name));
-		// Its shadow variant, made a program by the shadow pass's first draw through it (Shadows).
+		// Its shadow variant, converted to a program by the shadow pass's first draw through it (Shadows).
 		shader.program.casterSource = value.shadow;
 		var initials:Array<Dynamic> = Std.isOfType(value.initials, Array) ? value.initials : [];
 		for (i in initials)

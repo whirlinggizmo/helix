@@ -7,10 +7,10 @@ import helix.raylib.internal.Runtime;
 /** Checks `UpdateModelAnimationMasked` and `GetModelBoneMask` on a chain of three bones (a root, a spine on it, an arm on the spine) and
 	two animations of one frame: the first raising the root by one, as a run's hips, the second turning the spine a quarter about z. A
 	blend of 0 poses the first, every bone weighted 1 at a blend of 1 the second, and a blend of 2 is clamped to 1. The spine's mask
-	keeps the first's root and uses the second's spine and arm relative to their parents: the spine follows the raised root. Under a
-	root turned a quarter, the spine turns with the root relative to its parent, and keeps the second's facing with the rotation in the
-	model. Another rotation space, or a mask of another count of bones, leaves the model as it was. The mask is the spine's branch,
-	fills the array provided, and is 0 for a bone the model hasn't. */
+	retains the first's root and uses the second's spine and arm relative to their parents: the spine follows the raised root. Under a
+	root turned a quarter, the spine turns with the root relative to its parent, and retains the second's facing with the rotation in the
+	model. With another rotation space, or a mask of another count of bones, the model remains unchanged. The mask is the spine's branch,
+	populates the array provided, and is 0 for a bone the model hasn't. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.Model)
 class AnimationMaskTests {
@@ -47,7 +47,7 @@ class AnimationMaskTests {
 		return model;
 	}
 
-	// An animation of one frame, its poses in the model as raylib's loader leaves them.
+	// An animation of one frame, its poses in the model as raylib's loader places them.
 	static function animation(frame:Array<Transform>):ModelAnimation {
 		var anim = new ModelAnimation();
 		anim.boneCount = 3;
@@ -67,7 +67,7 @@ class AnimationMaskTests {
 		Runtime.graphics = graphics;
 		Runtime.frame = new Frame(graphics);
 		var quarter = Math.sqrt(0.5);
-		// The run: the root raised by one, the spine and arm carried up with it.
+		// The run: the root raised by one, the spine and arm moved up with it.
 		var run = animation([pose(0, 1, 0, 0, 1), pose(0, 2, 0, 0, 1), pose(1, 2, 0, 0, 1)]);
 		// The attack: the root still, the spine turned a quarter about z, the arm turned with it, now one up from the spine.
 		var attack = animation([
@@ -93,7 +93,7 @@ class AnimationMaskTests {
 		var spine = GetModelBoneMask(model, "spine");
 		check(spine.join(",") == "0,1,1", 'the spine\'s mask is the spine and the arm: $spine');
 		UpdateModelAnimationMasked(model, run, 0, attack, 0, spine, 1);
-		check(same(model.pose[0], 0, 1, 0, 0, 1), "the mask keeps the first's root, raised");
+		check(same(model.pose[0], 0, 1, 0, 0, 1), "the mask retains the first's root, raised");
 		check(same(model.pose[1], 0, 2, 0, quarter, quarter), "the spine is the second's, on the raised root");
 		check(same(model.pose[2], 0, 3, 0, quarter, quarter), "the arm follows the turned spine on the raised root");
 
@@ -107,19 +107,19 @@ class AnimationMaskTests {
 		check(same(model.pose[1], -1, 0, 0, 1, 0) && same(model.pose[2], -2, 0, 0, 1, 0),
 			"relative to its parent, the attack's spine turns with the turned root, a half turn in all");
 		UpdateModelAnimationMasked(model, turned, 0, attack, 0, spine, 1, BLEND_ROTATION_MODEL);
-		check(same(model.pose[1], -1, 0, 0, quarter, quarter), "in the model, the spine keeps the attack's quarter turn, placed on the turned root");
+		check(same(model.pose[1], -1, 0, 0, quarter, quarter), "in the model, the spine retains the attack's quarter turn, placed on the turned root");
 		check(same(model.pose[2], -1, 1, 0, quarter, quarter), "and the arm hangs from it as the attack hangs it");
-		check(same(model.pose[0], 0, 0, 0, quarter, quarter), "the root, weighted 0, keeps the run's turn");
+		check(same(model.pose[0], 0, 0, 0, quarter, quarter), "the root, weighted 0, retains the run's turn");
 		UpdateModelAnimationMasked(model, run, 0, attack, 0, spine, 1, 2);
-		check(same(model.pose[1], -1, 0, 0, quarter, quarter), "a rotation space that isn't a BLEND_ROTATION_ value leaves the model as it was");
+		check(same(model.pose[1], -1, 0, 0, quarter, quarter), "a rotation space that isn't a BLEND_ROTATION_ value: the model remains unchanged");
 
 		UpdateModelAnimationMasked(model, run, 0, attack, 0, [1., 1.], 1);
-		check(same(model.pose[2], -1, 1, 0, quarter, quarter), "a mask of another count of bones leaves the model as it was");
+		check(same(model.pose[2], -1, 1, 0, quarter, quarter), "a mask of another count of bones: the model remains unchanged");
 
 		var reused = [9., 9., 9., 9., 9.];
 		var filled = GetModelBoneMask(model, "arm", reused);
-		check(filled == reused && filled.join(",") == "0,0,1", 'the mask fills the array provided, sized to the bones: $filled');
-		check(GetModelBoneMask(model, "tail").join(",") == "0,0,0", "a bone the model hasn't masks nothing");
+		check(filled == reused && filled.join(",") == "0,0,1", 'the mask populates the array provided, sized to the bones: $filled');
+		check(GetModelBoneMask(model, "tail").join(",") == "0,0,0", "a bone the model doesn't have doesn't mask anything");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

@@ -17,7 +17,7 @@ class B2WeldJointDef {
 	/** The angular damping ratio, non-dimensional. 1 is critical damping. Defaults to 0. */
 	public var angularDampingRatio:Float;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultWeldJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultWeldJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2WeldJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultWeldJointDef(this);

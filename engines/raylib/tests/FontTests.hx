@@ -4,10 +4,10 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 import helix.services.screen.Screen;
 
-/** Checks the text functions when provided a null font, as an application's font is until its `...Async` load's `loaded` is called, on graphics
-	that keep nothing: the draws and `MeasureTextEx` refused, the reason logged the first time alone, drawing nothing and measuring
-	0 by 0; `IsFontValid` false; the glyph lookups returning index 0, an empty glyph and an empty rectangle; and a font with no texture
-	drawn as the default font, as before. Run by helix.py test on Node and natively. */
+/** Checks the text functions when provided a null font, as an application's font is until its `...Async` load's `loaded` is called, on
+	graphics that don't retain anything: the draws and `MeasureTextEx` refused, the reason logged the first time alone, not drawing
+	anything and measuring 0 by 0; `IsFontValid` false; the glyph lookups returning index 0, an empty glyph and an empty rectangle; and a
+	font without a texture drawn as the default font, as before. Executed by helix.py test on Node and natively. */
 @:access(helix.raylib.internal.Frame)
 class FontTests {
 	static var checks = 0;
@@ -41,10 +41,10 @@ class FontTests {
 
 		var drawn = sprites(() -> DrawTextEx(GetFontDefault(), "Hi", at, 10, 1, WHITE));
 		check(drawn == 2, 'two letters in the default font: $drawn');
-		check(sprites(() -> DrawTextEx(new Font(), "Hi", at, 10, 1, WHITE)) == drawn, "a font with no texture draws as the default font");
-		check(warnings.length == 0, 'nothing logged for a font with no texture: $warnings');
+		check(sprites(() -> DrawTextEx(new Font(), "Hi", at, 10, 1, WHITE)) == drawn, "a font without a texture draws as the default font");
+		check(warnings.length == 0, 'a font without a texture doesn\'t log anything: $warnings');
 
-		check(sprites(() -> DrawTextEx(none, "Hi", at, 10, 1, WHITE)) == 0, "DrawTextEx: a null font draws nothing");
+		check(sprites(() -> DrawTextEx(none, "Hi", at, 10, 1, WHITE)) == 0, "DrawTextEx: a null font doesn't draw anything");
 		check(warnings.length == 1
 			&& warnings[0] == "FONT: DrawTextEx refused: the font is null. An asynchronously loaded font is invalid until its loaded callback is called.",
 			'the refusal, logged: $warnings');
@@ -63,7 +63,7 @@ class FontTests {
 		check(rec != null && rec.width == 0 && rec.height == 0, "GetGlyphAtlasRec: an empty rectangle");
 		check(GetGlyphInfo(GetFontDefault(), "H".code).value == "H".code, "a valid font's glyph, as before");
 
-		// With an out: filled and returned, zeroed where the result is 0 by 0.
+		// With an out: populated and returned, zeroed where the result is 0 by 0.
 		var measured = new Vector2(3, 3);
 		check(MeasureTextEx(none, "Hi", 10, 1, measured) == measured
 			&& measured.x == 0
@@ -74,7 +74,7 @@ class FontTests {
 			&& measured != alone
 			&& measured.x == alone.x
 			&& measured.y == alone.y,
-			'MeasureTextEx: out filled as a new vector is: $measured');
+			'MeasureTextEx: out populated as a new vector is: $measured');
 		var atlas = new Rectangle(9, 9, 9, 9);
 		check(GetGlyphAtlasRec(none, "H".code, atlas) == atlas
 			&& atlas.x == 0
@@ -89,7 +89,7 @@ class FontTests {
 			&& atlas.y == own.y
 			&& atlas.width == own.width
 			&& atlas.height == own.height,
-			"GetGlyphAtlasRec: out filled with the glyph's rectangle");
+			"GetGlyphAtlasRec: out populated with the glyph's rectangle");
 		copied.width = -1;
 		check(copied != own && own.width == atlas.width, "GetGlyphAtlasRec: a copy, changed without changing the font");
 

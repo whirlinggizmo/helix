@@ -12,9 +12,9 @@ import helix.services.shaders.ShaderValues;
 /** Draws a textured quad through a shader of its own, with helix-platform and helix-services' shaders alone.
 
 	The shader is `quad.vert` and `quad.frag`, compiled while the application builds. Its values are set by name: the vertex stage's
-	`offsetScale` once, the fragment stage's `tint` once and its `time` each frame (its handle found once, the frame's number over 60, so
-	a frame always looks alike), and its texture `image`, a 2x2 checker. Each frame hands the values to `IGraphics.draw` as they are. The
-	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame. */
+	`offsetScale` once, the fragment stage's `tint` once and its `time` each frame (its handle obtained once, the frame's number over 60,
+	so a frame always looks alike), and its texture `image`, a 2x2 checker. Each frame passes the values to `IGraphics.draw` as they
+	are. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
 	static var window:IWindow;
 	static var events:IEvents;
@@ -51,7 +51,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the program, its values, the quad, the texture and the pipeline. */
+	/** Creates the program, its values, the quad, the texture and the pipeline. */
 	static function setup():Void {
 		window.title = "helix-services: a shader's values";
 		var frames = system.getOption("quit_after_frame");
@@ -59,16 +59,16 @@ class Main {
 			framesLeft = Std.parseInt(frames);
 		var shader = Shader.compile("quad.vert", "quad.frag");
 		program = graphics.createShader(shader.source);
-		// Defaults are values the application makes: values made over them read what they don't write from them.
+		// Defaults are values the application creates: values created over them read what they don't write from them.
 		var defaults = new ShaderValues(shader);
 		defaults.writeVector(shader.getUniform("offsetScale"), 0, 0, 1, 1);
 		defaults.writeColor(shader.getUniform("tint"), 0xffffffff);
 		values = new ShaderValues(shader, defaults);
 		values.writeVector(shader.getUniform("offsetScale"), 0, 0, .6, .6);
 		values.writeColor(shader.getUniform("tint"), 0xffffc080);
-		// Set each frame through its handle, found once.
+		// Set each frame through its handle, obtained once.
 		time = shader.getUniform("time");
-		// A 2x2 checker, drawn nearest and repeated so the quad shows its texels.
+		// A 2x2 checker, drawn nearest and repeated so the quad displays its texels.
 		var checker = Bytes.alloc(16);
 		for (i in 0...4)
 			checker.setInt32(i * 4, i == 0 || i == 3 ? 0xffffffff : 0xff303030);
@@ -118,7 +118,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.disposePipeline(pipeline);
 		graphics.disposeTexture(texture);

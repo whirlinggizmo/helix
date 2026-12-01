@@ -12,7 +12,7 @@ class RayCastResult {
 		`physicsSystem.GetBodyLockInterfaceNoLock().TryGetBody(hit.mBodyID).GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, point)`. */
 	public var mSubShapeID2:SubShapeID;
 
-	/** Creates a result of no hit. */
+	/** Creates a result without a hit. */
 	public function new() {
 		mBodyID = new BodyID();
 		mSubShapeID2 = new SubShapeID();

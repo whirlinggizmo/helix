@@ -7,8 +7,8 @@ import helix.platform.StreamSource;
 /** Reads files as they are from a file system, and writes them there when it is writable.
 
 	Natively the shipped files are usually a read-only `NativeFileSystemAdapter` over `ISystem.getApplicationDirectory()`. Its files are
-	never checked: they are what shipped. A game's own files are a `NativeFileSystemAdapter` over `ISystem.getDataDirectory()`, made
-	writable, or in a page a `BrowserFileSystemAdapter` named for it.
+	never checked: they are what shipped. A game's own files are a `NativeFileSystemAdapter` over `ISystem.getDataDirectory()`,
+	constructed as writable, or in a page a `BrowserFileSystemAdapter` named for it.
 
 	Its root is the file system's (`IFileSystem.root`). Natively, when the root is a directory, a path is read as a directory path: `\`
 	is a separator on Windows, where a drive letter's case is ignored, and `..` climbs a directory. A page's database stores names alone:
@@ -19,7 +19,7 @@ class FileSystemSource extends AssetSource {
 	final fileSystem:IFileSystem;
 	final canWrite:Bool;
 	#if sys
-	// The root as an absolute directory path, `/` between its names, a drive letter in lower case; found when first needed.
+	// The root as an absolute directory path, `/` between its names, a drive letter in lower case; determined when first required.
 	var directory:Null<String> = null;
 	#end
 

@@ -2,21 +2,21 @@ package helix.raylib.internal;
 
 import haxe.io.Bytes;
 
-/** Holds what helix-raylib's wave readers do to the platform's decoded samples to produce raylib's: Ogg's floats made 16-bit as
-	stb_vorbis makes them; an MP3's Xing, Info or VBRI tag hidden, so the decoder reads every frame as raylib 5.5's dr_mp3 does, and
-	its floats made dr_mp3's 16-bit steps. */
+/** Contains what helix-raylib's wave readers perform on the platform's decoded samples to produce raylib's: Ogg's floats converted to
+	16-bit as stb_vorbis converts them; an MP3's Xing, Info or VBRI tag hidden, so the decoder reads every frame as raylib 5.5's dr_mp3
+	does, and its floats converted to dr_mp3's 16-bit steps. */
 @:noCompletion
 class Waves {
 	/** Returns the rate a sound file's header records (helix-formats' `AudioHeader.readSampleRate`, passed its first 64 KiB), the
-		rate raylib keeps and helix-raylib asks the platform's decoder for.
+		rate raylib retains and helix-raylib requests from the platform's decoder.
 
 		@param data  The file.
 		@return  The frames a second, or 0 when the header can't be read. */
 	public static function readSampleRate(data:Bytes):Int
 		return helix.formats.audio.AudioHeader.readSampleRate(data.length > 65536 ? data.sub(0, 65536) : data);
 
-	/** Returns floats as 16-bit samples, as stb_vorbis's `stb_vorbis_get_samples_short_interleaved` makes them: each scaled by 32768,
-		rounded to the nearest, a half to even (its float addition of 384), and held to -32768 to 32767.
+	/** Returns floats as 16-bit samples, as stb_vorbis's `stb_vorbis_get_samples_short_interleaved` produces them: each scaled by 32768,
+		rounded to the nearest, a half to even (its float addition of 384), and clamped to -32768 to 32767.
 
 		@param floats  The 32-bit float samples.
 		@param count  How many samples to return: those past the floats are silence.
@@ -33,8 +33,8 @@ class Waves {
 	}
 
 	/** Returns an MP3 file with its first frame's Xing, Info or VBRI tag hidden (its four letters zeroed), so a decoder that trims the
-		LAME delay and padding the tag records, and skips the tag's frame, decodes that frame as silence and keeps every sample, as
-		raylib 5.5's dr_mp3 (0.6.39), which reads no tag, does. A file without one is returned as it is.
+		LAME delay and padding the tag records, and skips the tag's frame, decodes that frame as silence and retains every sample, as
+		raylib 5.5's dr_mp3 (0.6.39), which doesn't read any tag, does. A file without one is returned as it is.
 
 		@param data  The file.
 		@return  The file, or a copy with its tag hidden. */
@@ -58,13 +58,13 @@ class Waves {
 	}
 
 	/** Returns an MP3's decoded floats as raylib 5.5's dr_mp3 (0.6.39) produces them: decoded to 16-bit samples (minimp3's integer output
-		on x86-64: each scaled by 32768, held to -32768 to 32767 and rounded to the nearest, a half to even, as its SSE loop converts,
+		on x86-64: each scaled by 32768, clamped to -32768 to 32767 and rounded to the nearest, a half to even, as its SSE loop converts,
 		but every 16th frame, which its scalar synth_pair converts, a half added and truncated toward zero, then a step down below zero),
-		then made floats again over 32768. A first frame of silence goes before them when the decoder left out the frame of a hidden
+		then converted to floats again over 32768. A first frame of silence precedes them when the decoder omitted the frame of a hidden
 		tag (`hideMp3Tag`), as Chromium does, so the frames are dr_mp3's: one for each frame of the file.
 
 		@param floats  The 32-bit float samples decoded.
-		@param channelCount  The channels they hold.
+		@param channelCount  The channels they contain.
 		@param file  The file decoded, its tag hidden or not.
 		@param hidden  Whether `hideMp3Tag` hid a tag in it.
 		@return  The samples, 32-bit floats. */
@@ -84,7 +84,7 @@ class Waves {
 				if (v < 0)
 					v--;
 			} else {
-				// The SSE loop: held to -32768 to 32767, then rounded to the nearest, a half to even (_mm_cvtps_epi32).
+				// The SSE loop: clamped to -32768 to 32767, then rounded to the nearest, a half to even (_mm_cvtps_epi32).
 				var held = scaled < -32768 ? -32768 : scaled > 32767 ? 32767 : scaled;
 				var low = Math.ffloor(held), rest = held - low;
 				v = rest > 0.5 || (rest == 0.5 && Math.abs(low % 2) == 1) ? low + 1 : low;
@@ -117,7 +117,7 @@ class Waves {
 		return {count: count, samples: samples};
 	}
 
-	// Where a file's ID3v2 tags end: 0 when it has none.
+	// Where a file's ID3v2 tags end: 0 when it doesn't have any.
 	static function tagsEnd(data:Bytes):Int {
 		var p = 0;
 		while (p + 10 <= data.length && matches(data, p, "ID3"))

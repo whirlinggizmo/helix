@@ -8,7 +8,7 @@
 
 #define MAX_MATERIAL_MAPS 12  // rmodels.c's, from config.h
 
-// A texture: none (id 0), raylib's default one, or its own, its size, mipmaps, format and pixels, read back and made RGBA.
+// A texture: none (id 0), raylib's default one, or its own, its size, mipmaps, format and pixels, read back and converted to RGBA.
 static void texture(const char *key, Texture2D t) {
     if (t.id == 0) { printf("%s none\n", key); return; }
     if (t.id == rlGetTextureIdDefault()) { printf("%s default %d %d %d %d\n", key, t.width, t.height, t.mipmaps, t.format); return; }
@@ -33,7 +33,7 @@ static void materials(const char *name, Material *ms, int count) {
     }
 }
 
-// A model, or "failed" where LoadModel can't read the file and gives no meshes.
+// A model, or "failed" where LoadModel can't read the file and doesn't return any meshes.
 static void model(const char *name, const char *file) {
     Model model = LoadModel(file);
     if (model.meshCount == 0) { printf("%s failed\n", name); UnloadModel(model); return; }

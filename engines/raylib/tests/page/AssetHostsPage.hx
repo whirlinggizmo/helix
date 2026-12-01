@@ -4,9 +4,9 @@ import js.Browser;
 
 /** Checks the asset hosts in a page (tools/test_raylib_pages.py), over the directories of AssetHostsPage.files beside the page: the
 	default host, the page's own directory; a directory host before a URL host overriding its file, and the second read for a file the
-	first has none of, which costs the page's one 404 (AssetHostsPage.check.json); the cache listed by directory, each file with its
-	host's URL, whatever the hosts in use; the cache emptied, and a deleted file fetched and listed again. Leaves
-	{passed, checks, failures} in `window.helixResult`. */
+	first doesn't have, which costs the page's one 404 (AssetHostsPage.check.json); the cache listed by directory, each file with its
+	host's URL, whatever the hosts in use; the cache emptied, and a deleted file fetched and listed again. Stores {passed, checks,
+	failures} in `window.helixResult`. */
 class AssetHostsPage {
 	static var checks = 0;
 	static final failures:Array<String> = [];
@@ -30,7 +30,8 @@ class AssetHostsPage {
 		return list;
 	}
 
-	// The whole cache's listing once it is the one expected, a fetched file being stored after its load answers, or as it is two seconds on.
+	// The whole cache's listing once it is the one expected, a fetched file being stored after its load completes, or as it is two
+	// seconds on.
 	static function settled(expected:String):String {
 		var list = cached(""), tries = 0;
 		while (list != expected && tries++ < 20) {
@@ -48,10 +49,10 @@ class AssetHostsPage {
 		check(GetAssetHosts().length == 1 && GetAssetHosts()[0] == "", 'the default host, the page\'s own directory: ${GetAssetHosts()}');
 		check(LoadFileText("base/a.txt") == "base a", "a file read from the page's own directory");
 
-		// A directory before a URL overrides its file, and the URL is read for a file the directory has none of.
+		// A directory before a URL overrides its file, and the URL is read for a file the directory doesn't have.
 		SetAssetHosts(["mods/", root + "base/"]);
 		check(LoadFileText("a.txt") == "modded a", 'the first host\'s file: ${LoadFileText("a.txt")}');
-		check(LoadFileText("levels/b.txt") == "b", "the second host's file where the first has none");
+		check(LoadFileText("levels/b.txt") == "b", "the second host's file where the first doesn't have one");
 		var both = 'a.txt ${root}mods/,base/a.txt $root,levels/b.txt ${root}base/';
 		check(settled(both) == both, 'the cache listed by file name, each file with its host\'s URL: ${cached("")}');
 

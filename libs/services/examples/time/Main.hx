@@ -5,10 +5,10 @@ import helix.platform.IPollable;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
 
-/** Shows Time: one timer, a quarter second of game time from the start.
+/** Demonstrates Time: one timer, a quarter second of game time from the start.
 
 	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
-	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	application manages them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -51,7 +51,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the game's time and its one timer. */
+	/** Creates the game's time and its one timer. */
 	static function setup():Void {
 		time = new Time(system);
 		polled.push(time);
@@ -61,7 +61,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
+	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -77,7 +77,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		time.dispose();
 		graphics.dispose();

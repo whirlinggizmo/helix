@@ -3,49 +3,51 @@ package helix.raylib.extras;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
 
-/** Represents how `DrawFrameStatsEx` (`helix.raylib.extras.Debug`) draws the frame's cost: which stats it shows, and their look.
+/** Represents how `DrawFrameStatsEx` (`helix.raylib.extras.Debug`) draws the frame's cost: which stats it displays, and their look.
 
 	Every field has a default, so a style sets only what it changes: `{fontSize: 24, triangles: true}`.
 
-	Each stat shown is a line of its own. */
+	Each stat displayed is a line of its own. */
 @:structInit class FrameStatsStyle {
-	/** Gets or sets a value indicating whether the frames a second show. Defaults to true. */
+	/** Gets or sets a value indicating whether the frames a second are displayed. Defaults to true. */
 	public var fps:Bool = true;
 
-	/** Gets or sets a value indicating whether the frame time shows: its mean and its slowest 5% (p95) over the last half second, in
-		milliseconds. Defaults to true. */
+	/** Gets or sets a value indicating whether the frame time is displayed: its mean and its slowest 5% (p95) over the last half second,
+		in milliseconds. Defaults to true. */
 	public var frameTime:Bool = true;
 
-	/** Gets or sets a value indicating whether the last frame's draw calls show: how many draws it sent the GPU. Defaults to true. */
+	/** Gets or sets a value indicating whether the last frame's draw calls are displayed: how many draws it sent the GPU. Defaults to
+		true. */
 	public var drawCalls:Bool = true;
 
-	/** Gets or sets a value indicating whether the last frame's triangles drawn show. Defaults to false. */
+	/** Gets or sets a value indicating whether the last frame's triangles drawn are displayed. Defaults to false. */
 	public var triangles:Bool = false;
 
-	/** Gets or sets a value indicating whether the last frame's state changes show: how often its draws switched shader, render state or
-		textures. Defaults to false. */
+	/** Gets or sets a value indicating whether the last frame's state changes are displayed: how often its draws switched shader, render
+		state or textures. Defaults to false. */
 	public var stateChanges:Bool = false;
 
-	/** Gets or sets a value indicating whether the megabytes of textures helix-raylib holds on the GPU show. Defaults to false.
+	/** Gets or sets a value indicating whether the megabytes of textures helix-raylib stores on the GPU are displayed. Defaults to
+		false.
 
 		Counts textures, cubemaps, render textures with their samples and depth, and the skinning palettes, as the graphics reports them,
 		without the GPU's own padding. The screen's own aren't counted. */
 	public var gpuTextures:Bool = false;
 
-	/** Gets or sets a value indicating whether the megabytes of buffers helix-raylib holds on the GPU show. Defaults to false.
+	/** Gets or sets a value indicating whether the megabytes of buffers helix-raylib stores on the GPU are displayed. Defaults to false.
 
 		Counts meshes' vertices and indices, the frame's batch and its quad indices, and a frame's instances, as the graphics reports them. */
 	public var gpuBuffers:Bool = false;
 
-	/** Gets or sets a value indicating whether the megabytes of memory the application holds show. Defaults to false.
+	/** Gets or sets a value indicating whether the megabytes of memory the application occupies are displayed. Defaults to false.
 
 		Natively, the process's resident memory.
 
-		In a page, the script heap where the browser reports it, and nothing where it doesn't. */
+		In a page, the script heap where the browser reports it, and the stat isn't displayed where the browser doesn't. */
 	public var memory:Bool = false;
 
 	/** Gets or sets the frame rate that sets the stats' color, in frames a second. Defaults to 0, for the target `SetTargetFPS` set, or the
-		monitor's refresh rate when none is set. */
+		monitor's refresh rate when a target isn't set. */
 	public var targetFps:Int = 0;
 
 	/** Gets or sets the text's color when the frame rate is at or above the target. Defaults to `GREEN`. */
@@ -73,6 +75,6 @@ import helix.raylib.Raylib.*;
 	/** Gets or sets the space around the text inside its background, in pixels. Defaults to 4. */
 	public var padding:Int = 4;
 
-	/** Gets or sets the background's color behind the text and its padding. Defaults to `BLANK`, for none. */
+	/** Gets or sets the background's color behind the text and its padding. Defaults to `BLANK`, which doesn't draw a background. */
 	public var backgroundColor:Color = BLANK;
 }

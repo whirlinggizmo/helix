@@ -1,10 +1,10 @@
 """rlgl_62: raylib 6.2's rlgl, those calls helix-raylib takes from 6.2, read back from rlgl's batch against helix-raylib's frame. One list for
 both sides (shared/gen.py's syntax): tex and tex2 are textures, tri, quad and seg add a triangle's, a quad's and a line's vertices at an x,
 drawn prints each vertex drawn since the last with its draw call's texture, all in ref.c.in and RlglBits.hx.in. Each case starts on a new draw call, RL_QUADS with the white texture, as each drawn flushes the batch. Each fix has a
-case built from the input that showed its bug in raylib 5.5."""
+case built from the input that revealed its bug in raylib 5.5."""
 
 CASES = [
-    # rlSetTexture then a change of mode: the texture is kept (5.5 drew the triangles untextured).
+    # rlSetTexture then a change of mode: the texture is retained (5.5 drew the triangles untextured).
     'rlSetTexture(tex.id); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlSetTexture(0); drawn("trianglestextured");',
     'rlSetTexture(tex.id); rlBegin(RL_LINES); seg(0); rlEnd(); rlSetTexture(0); drawn("linestextured");',
     'rlSetTexture(tex.id); rlBegin(RL_QUADS); quad(0); rlEnd(); rlSetTexture(0); drawn("quadstextured");',
@@ -12,7 +12,7 @@ CASES = [
     'rlSetTexture(tex.id); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlBegin(RL_LINES); seg(2); rlEnd(); rlSetTexture(0); drawn("secondmode");',
     'rlSetTexture(tex.id); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlBegin(RL_LINES); seg(2); rlEnd(); rlBegin(RL_TRIANGLES); tri(4); rlEnd(); '
     'rlSetTexture(0); drawn("thirdmode");',
-    # The same mode again keeps the draw call and its texture.
+    # The same mode again preserves the draw call and its texture.
     'rlSetTexture(tex.id); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlBegin(RL_TRIANGLES); tri(2); rlEnd(); rlSetTexture(0); drawn("samemode");',
     # rlSetTexture(0) leaves the vertices after it with the draw call's texture, until the next change of mode.
     'rlSetTexture(tex.id); rlBegin(RL_QUADS); quad(0); rlEnd(); rlSetTexture(0); rlBegin(RL_QUADS); quad(2); rlEnd(); drawn("zerosamemode");',
@@ -21,11 +21,11 @@ CASES = [
     'rlSetTexture(tex.id); rlBegin(RL_QUADS); quad(0); rlEnd(); rlSetTexture(tex2.id); rlBegin(RL_QUADS); quad(2); rlEnd(); rlSetTexture(0); '
     'drawn("switch");',
     'rlBegin(RL_TRIANGLES); tri(0); rlSetTexture(tex2.id); tri(2); rlEnd(); rlSetTexture(0); drawn("inside");',
-    # Nothing set: the white texture in every mode.
+    # Without a texture set: the white texture in every mode.
     'rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlBegin(RL_LINES); seg(2); rlEnd(); rlBegin(RL_QUADS); quad(4); rlEnd(); drawn("untextured");',
     # rlSetTexture before the first change of mode of a pair, the second without: the first's texture, then white.
     'rlSetTexture(tex2.id); rlBegin(RL_LINES); seg(0); rlEnd(); rlBegin(RL_QUADS); quad(2); rlEnd(); rlSetTexture(0); drawn("pair");',
-    # rlPushMatrix past its 32: the 33rd saves nothing and changes nothing (5.5 wrote past the stack), so 32 pops end the transform.
+    # rlPushMatrix past its 32: the 33rd doesn't save or change anything (5.5 wrote past the stack), so 32 pops end the transform.
     {'c': 'for (int i = 0; i < 33; i++) rlPushMatrix(); rlTranslatef(1, 2, 3); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); '
           'for (int i = 0; i < 32; i++) rlPopMatrix(); rlBegin(RL_TRIANGLES); tri(0); rlEnd(); rlPopMatrix(); rlBegin(RL_TRIANGLES); tri(5); rlEnd(); '
           'drawn("overflow");',

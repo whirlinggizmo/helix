@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Describes the contact points between two colliding shapes. Box2D uses speculative collision, so some points may be separated. Box2D fills it. */
+/** Describes the contact points between two colliding shapes. Box2D uses speculative collision, so some points may be separated. Box2D populates it. */
 class B2Manifold {
 	/** The unit normal in the world, pointing from shape A to shape B. */
 	public var normal:B2Vec2;

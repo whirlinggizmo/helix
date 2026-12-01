@@ -5,7 +5,7 @@ import helix.platform.Wrap;
 
 /** Represents how a draw samples a texture: its filter, how it wraps along u and v, how its mipmaps are read, and its anisotropy.
 
-	It is a small value passed with each texture a draw uses. Adapters keep one sampler for each value used.
+	It is a small value passed with each texture a draw uses. Adapters maintain one sampler for each value used.
 
 	```haxe
 	var tiled = new Sampling(Nearest, Repeat, Repeat);
@@ -26,8 +26,8 @@ abstract Sampling(Int) to Int {
 		@param wrapV  Optional. How the texture wraps along v; defaults to Clamp.
 		@param mipmapFilter  Optional. How a texture's mipmaps are read; defaults to Linear for a Linear filter and Nearest for a Nearest one.
 		@param anisotropy  Optional. The most texels read along a surface seen at a slant, 1 to 16, rounded down to 1, 2, 4, 8 or 16 and
-			clamped to what the GPU has; defaults to 1, for none. It is used only with a Linear filter and Linear mipmaps, and ignored
-			otherwise. */
+			clamped to what the GPU has; defaults to 1, which disables anisotropy. It is used only with a Linear filter and Linear
+			mipmaps, and ignored otherwise. */
 	public inline function new(filter:Filter, wrapU:Wrap = Clamp, wrapV:Wrap = Clamp, ?mipmapFilter:MipmapFilter, anisotropy:Int = 1)
 		this = (filter : Int) | (wrapU : Int) << 1 | (wrapV : Int) << 3 | ((mipmapFilter == null ? (filter : Int) == 1 ? MipmapFilter.Linear : MipmapFilter.Nearest : mipmapFilter) : Int) << 5 | (anisotropy >= 16 ? 4 : anisotropy >= 8 ? 3 : anisotropy >= 4 ? 2 : anisotropy >= 2 ? 1 : 0) << 7;
 

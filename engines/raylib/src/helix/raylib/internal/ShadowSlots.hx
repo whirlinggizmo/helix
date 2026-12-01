@@ -4,10 +4,10 @@ package helix.raylib.internal;
 	program's own (`Program.setTexture`), so its draws bind a texture of the sampler's kind: an empty one until a light casts shadows
 	(`Shadows`), then the frame's shadow map.
 
-	Linked by the lit shaders' loads and the compiled shaders', so an application loading neither links none of it. */
+	Linked by the lit shaders' loads and the compiled shaders', so an application that doesn't load either doesn't link any of it. */
 @:noCompletion
 class ShadowSlots {
-	// The empty shadow map's texture id, and the graphics it was made on.
+	// The empty shadow map's texture id, and the graphics it was created on.
 	static var empty = 0;
 	static var emptyGraphics:Null<helix.platform.IGraphics>;
 
@@ -21,7 +21,7 @@ class ShadowSlots {
 		return -1;
 	}
 
-	/** Binds a texture to a program's shadow sampler, and to its twins'; nothing for a program without one.
+	/** Binds a texture to a program's shadow sampler, and to its twins'; a program without one remains unchanged.
 
 		@param p  The program.
 		@param id  The texture's id (`Textures.fromHandle`), or 0 for the empty shadow map. */
@@ -36,7 +36,7 @@ class ShadowSlots {
 			}
 			id = empty;
 		}
-		// Set when unset: the Shadowmaps extra's resolver, set first, finds the textures as Textures.handle does.
+		// Set when unset: the Shadowmaps extra's resolver, set first, locates the textures as Textures.handle does.
 		if (Program.resolve == null)
 			Program.resolve = Textures.handle;
 		p.setTexture(slot, id);

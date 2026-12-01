@@ -11,9 +11,9 @@ import helix.math.Vector3;
 		fire();
 	```
 
-	A sphere with a radius below 0 is empty: the sphere holds no point and touches no shape. `set`, `copyFrom`, `makeEmpty` and `expand`
-	change this sphere and return it. The others write their result into an optional out, the last argument, and return it: a new value
-	when omitted. */
+	A sphere with a radius below 0 is empty: the sphere doesn't contain any point or touch any shape. `set`, `copyFrom`, `makeEmpty` and
+	`expand` change this sphere and return it. The others write their result into an optional out, the last argument, and return it: a
+	new value when omitted. */
 class Sphere {
 	/** Gets the center. */
 	public final center:Vector3;
@@ -21,7 +21,7 @@ class Sphere {
 	/** Gets or sets the radius; below 0 while empty. */
 	public var radius:Float;
 
-	/** Creates a sphere, of radius 1 at the origin unless told.
+	/** Creates a sphere, of radius 1 at the origin unless specified.
 
 		@param x  Optional. The center's x; defaults to 0.
 		@param y  Optional. The center's y; defaults to 0.
@@ -55,7 +55,7 @@ class Sphere {
 		return this;
 	}
 
-	/** Makes the sphere empty: at the origin, with a radius of -1.
+	/** Sets the sphere to empty: at the origin, with a radius of -1.
 
 		@return  This sphere. */
 	public function makeEmpty():Sphere
@@ -70,7 +70,7 @@ class Sphere {
 	/** Returns the smallest sphere around a box.
 
 		@param bounds  The box.
-		@param out  Optional. The sphere to fill; a new one when omitted.
+		@param out  Optional. The sphere to populate; a new one when omitted.
 		@return  The sphere; an empty sphere for an empty box. */
 	public static function fromBounds(bounds:Aabb3D, ?out:Sphere):Sphere {
 		if (out == null)
@@ -89,8 +89,8 @@ class Sphere {
 		@param pointCount  How many points.
 		@param offset  Optional. Where the first point's x is in `points`; defaults to 0.
 		@param stride  Optional. How many numbers from one point's x to the next point's; defaults to 3.
-		@param out  Optional. The sphere to fill; a new one when omitted.
-		@return  The sphere; an empty sphere for no points. */
+		@param out  Optional. The sphere to populate; a new one when omitted.
+		@return  The sphere; an empty sphere when there aren't any points. */
 	public static function fromPoints(points:Array<Float>, pointCount:Int, offset = 0, stride = 3, ?out:Sphere):Sphere {
 		if (out == null)
 			out = new Sphere();
@@ -171,7 +171,7 @@ class Sphere {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The nearest point: the point itself when inside the sphere, and the center for an empty sphere. */
 	public function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var dx = x - center.x, dy = y - center.y, dz = z - center.z;
@@ -186,7 +186,7 @@ class Sphere {
 		return out == null ? new Vector3(x, y, z) : out.set(x, y, z);
 	}
 
-	/** Grows this sphere to hold a point: the smallest sphere holding the sphere as it was and the point.
+	/** Grows this sphere to contain a point: the smallest sphere containing the sphere as it was and the point.
 
 		@param x  The point's x.
 		@param y  The point's y.
@@ -207,11 +207,11 @@ class Sphere {
 		return this;
 	}
 
-	/** Returns the smallest sphere holding this sphere and another.
+	/** Returns the smallest sphere containing this sphere and another.
 
-		An empty sphere adds nothing: the union with one is the other sphere.
+		An empty sphere doesn't add anything: the union with one is the other sphere.
 		@param other  The other sphere.
-		@param out  Optional. The sphere to fill; a new one when omitted. It may be this sphere or the other.
+		@param out  Optional. The sphere to populate; a new one when omitted. It may be this sphere or the other.
 		@return  The union. */
 	public function union(other:Sphere, ?out:Sphere):Sphere {
 		if (out == null)
@@ -224,7 +224,7 @@ class Sphere {
 			dy = other.center.y - center.y,
 			dz = other.center.z - center.z;
 		var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-		// One holds the other.
+		// One contains the other.
 		if (distance + other.radius <= radius)
 			return out.copyFrom(this);
 		if (distance + radius <= other.radius)
@@ -237,8 +237,9 @@ class Sphere {
 	/** Returns this sphere moved by a matrix: its center moved, its radius scaled by the largest scale the matrix applies to an axis.
 
 		@param matrix  The matrix.
-		@param out  Optional. The sphere to fill; a new one when omitted. It may be this sphere.
-		@return  The moved sphere, which holds every moved point of this sphere unless the matrix shears. An empty sphere stays empty. */
+		@param out  Optional. The sphere to populate; a new one when omitted. It may be this sphere.
+		@return  The moved sphere, which contains every moved point of this sphere unless the matrix shears. An empty sphere stays
+			empty. */
 	public function transform(matrix:Matrix4, ?out:Sphere):Sphere {
 		if (out == null)
 			out = new Sphere();
@@ -256,7 +257,7 @@ class Sphere {
 
 	/** Returns the box around this sphere.
 
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box; an empty box for an empty sphere. */
 	public function getBounds(?out:Aabb3D):Aabb3D {
 		if (out == null)

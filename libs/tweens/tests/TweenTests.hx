@@ -16,7 +16,7 @@ import helix.tweens.Vector4Tween;
 
 /** Checks a tween's timing and each kind with the library alone: a play from its start to exactly its end, the delay, repeats and
 	the wait before each, yoyo, a tween that repeats for ever, the speed, pausing, playing backwards, seeking, restarting, finishing
-	and cancelling, each callback and when it is made; then a number, the vectors written in place, a rotation, a color, and a point
+	and cancelling, each callback and when it is called; then a number, the vectors written in place, a rotation, a color, and a point
 	along a curve by distance with its heading; then a tween of several legs and waits, repeated, played back and forth, backwards
 	and sought, for each kind. */
 class TweenTests {
@@ -122,17 +122,17 @@ class TweenTests {
 		}
 		check(starts && between && ends, "each of the thirty easing curves: exactly the start, the curve between, exactly the end");
 
-		// The delay isn't played time, and what is left of a step after the delay is played.
+		// The delay isn't played time, and what remains of a step after the delay is played.
 		var late = new FloatTween(0, 4, 4);
 		late.delay = 1;
 		var began = 0;
 		late.onStart = () -> began++;
 		late.update(.75);
-		check(late.time == 0 && late.value == 0 && began == 0, "nothing moves during the delay");
+		check(late.time == 0 && late.value == 0 && began == 0, "the tween doesn't move during the delay");
 		late.update(.75);
-		check(late.time == .5 && late.value == .5 && began == 1, "the step past the delay plays what is left of it");
+		check(late.time == .5 && late.value == .5 && began == 1, "the step past the delay plays what remains of it");
 
-		// A step of no time, or less.
+		// A step of 0 seconds, or less.
 		var still = new FloatTween(0, 1, 1);
 		var stillUpdates = 0;
 		still.onUpdate = () -> stillUpdates++;
@@ -140,9 +140,9 @@ class TweenTests {
 		still.update(0);
 		still.update(-3);
 		still.update(Math.NaN);
-		check(still.time == .5 && stillUpdates == 1, "a step of 0, less than 0 or not a number moves nothing and makes no call");
+		check(still.time == .5 && stillUpdates == 1, "a step of 0, less than 0 or not a number doesn't move the tween or invoke a callback");
 
-		// A play of no seconds jumps to its end with any step.
+		// A play of 0 seconds jumps to its end with any step.
 		var jump = new FloatTween(3, 9, 0);
 		var jumped = 0;
 		jump.onComplete = () -> jumped++;
@@ -172,7 +172,7 @@ class TweenTests {
 		check(held.time == 0, "a paused tween stays");
 		held.paused = false;
 		held.update(.5);
-		check(held.time == .5, "and goes on when no longer paused");
+		check(held.time == .5, "and proceeds when not paused any longer");
 	}
 
 	static function repeats():Void {
@@ -185,9 +185,9 @@ class TweenTests {
 		};
 		tween.onComplete = () -> completes++;
 		tween.update(4);
-		check(tween.value == 4 && tween.progress == 1 && !tween.done && repeats == 0, "the end of a play is held until the repeat begins");
+		check(tween.value == 4 && tween.progress == 1 && !tween.done && repeats == 0, "the end of a play is retained until the repeat begins");
 		tween.update(1);
-		check(tween.value == 1 && tween.time == 5 && tween.progress == .25 && repeats == 1, "the repeat jumps to the start, with what the step had left");
+		check(tween.value == 1 && tween.time == 5 && tween.progress == .25 && repeats == 1, "the repeat jumps to the start, with what remained of the step");
 		check(seen == 4, "the play ended exactly at its end before the repeat began");
 		tween.update(9);
 		check(tween.value == 4 && tween.time == 12 && tween.done && repeats == 2 && completes == 1, "two repeats are three plays, then done");
@@ -199,7 +199,7 @@ class TweenTests {
 		var waited = 0;
 		waiting.onRepeat = () -> waited++;
 		waiting.update(2.5);
-		check(waiting.value == 2 && waiting.time == 2.5 && waited == 0 && !waiting.done, "the end is held through the wait before a repeat");
+		check(waiting.value == 2 && waiting.time == 2.5 && waited == 0 && !waiting.done, "the end is retained through the wait before a repeat");
 		waiting.update(1);
 		check(waiting.value == .5 && waited == 1, "the repeat begins after its wait");
 		waiting.update(2);
@@ -210,7 +210,7 @@ class TweenTests {
 		yoyo.repeatCount = 1;
 		yoyo.yoyo = true;
 		yoyo.update(5);
-		check(yoyo.value == 3 && yoyo.progress == .25, "a yoyo's repeat plays back the way the play came");
+		check(yoyo.value == 3 && yoyo.progress == .25, "a yoyo's repeat plays back the way the play moved");
 		yoyo.update(3);
 		check(yoyo.value == 0 && yoyo.done, "and ends where the tween began");
 
@@ -224,7 +224,7 @@ class TweenTests {
 		endless.finish();
 		check(endless.done && endless.value == 1 && ended == 1 && endless.time == 1001, "finish ends its current play");
 
-		// A play of no seconds with a wait: each repeat is an instant.
+		// A play of 0 seconds with a wait: each repeat is an instant.
 		var blink = new FloatTween(0, 1, 0);
 		blink.repeatCount = 2;
 		blink.repeatDelay = 1;
@@ -245,11 +245,11 @@ class TweenTests {
 		tween.reverse();
 		check(tween.reversed, "reverse plays backwards");
 		tween.update(1);
-		check(tween.value == 2 && tween.time == 2, "back the way the tween came");
+		check(tween.value == 2 && tween.time == 2, "back the way the tween moved");
 		tween.update(5);
 		check(tween.value == 0 && tween.done && completes == 1, "done at its start, with onComplete");
 		tween.play();
-		check(!tween.reversed && !tween.done, "play sets a done tween going forwards");
+		check(!tween.reversed && !tween.done, "play starts a done tween forwards");
 		tween.update(4);
 		check(tween.value == 4 && tween.done && completes == 2, "to its end again");
 
@@ -266,14 +266,14 @@ class TweenTests {
 		looped.update(10);
 		check(looped.value == 0 && looped.done && repeats == 4, "back through each repeat to the start");
 
-		// play and reverse set a paused tween going.
+		// play and reverse start a paused tween.
 		var paused = new FloatTween(0, 1, 1);
 		paused.paused = true;
 		paused.play();
-		check(!paused.paused, "play sets a paused tween going");
+		check(!paused.paused, "play starts a paused tween");
 		paused.paused = true;
 		paused.reverse();
-		check(!paused.paused, "reverse does too");
+		check(!paused.paused, "reverse starts one too");
 
 		// Seeking.
 		var sought = new FloatTween(0, 4, 4);
@@ -284,20 +284,20 @@ class TweenTests {
 		sought.onRepeat = () -> calls++;
 		sought.onComplete = () -> calls++;
 		sought.seek(5);
-		check(sought.value == 1 && sought.time == 5 && calls == 0, "seek jumps, with no callback");
+		check(sought.value == 1 && sought.time == 5 && calls == 0, "seek jumps, without a callback");
 		sought.seek(1);
 		check(sought.value == 1 && sought.time == 1 && calls == 0, "backwards too");
 		sought.seek(100);
-		check(sought.time == 8 && sought.value == 4 && !sought.done && calls == 0, "kept to the tween's end, and not done by the jump");
+		check(sought.time == 8 && sought.value == 4 && !sought.done && calls == 0, "clamped to the tween's end, and not done by the jump");
 		sought.seek(-1);
-		check(sought.time == 0 && sought.value == 0, "kept to 0");
+		check(sought.time == 0 && sought.value == 0, "clamped to 0");
 		sought.seek(Math.NaN);
-		check(sought.time == 0, "not a number is no jump");
+		check(sought.time == 0, "not a number doesn't jump");
 		sought.seek(8);
 		sought.update(.1);
 		check(sought.done && calls == 1, "the step after a jump to the end ends the tween");
 		sought.seek(2);
-		check(!sought.done, "seek sets a done tween going");
+		check(!sought.done, "seek starts a done tween");
 		var skipped = new FloatTween(0, 4, 4);
 		skipped.delay = 3;
 		skipped.seek(1);
@@ -313,7 +313,7 @@ class TweenTests {
 		again.update(20);
 		check(again.done && starts == 1, "played out");
 		again.restart();
-		check(!again.done && again.time == 0 && again.value == 0, "restart puts the tween at its start");
+		check(!again.done && again.time == 0 && again.value == 0, "restart places the tween at its start");
 		again.update(.5);
 		check(again.time == 0, "its delay to come again");
 		again.update(1.5);
@@ -334,7 +334,7 @@ class TweenTests {
 		check(finished.done && finished.value == 4 && finished.time == 16 && ends == 1 && others == 0,
 			"finish jumps to the end of the last play and calls onComplete alone");
 		finished.finish();
-		check(ends == 1, "finish does nothing when done");
+		check(ends == 1, "finish doesn't do anything when done");
 
 		// Cancelling.
 		var cancelled = new FloatTween(0, 4, 4);
@@ -346,7 +346,7 @@ class TweenTests {
 		check(cancelled.done && cancelled.value == 1 && cancelCalls == 0, "cancel stops the tween where it is, without onComplete");
 		cancelled.play();
 		cancelled.update(1);
-		check(cancelled.value == 2 && !cancelled.done, "play sets a cancelled tween going");
+		check(cancelled.value == 2 && !cancelled.done, "play starts a cancelled tween");
 		var stopper = new FloatTween(0, 2, 2);
 		stopper.repeatCount = -1;
 		stopper.onRepeat = () -> stopper.cancel();
@@ -372,7 +372,7 @@ class TweenTests {
 		check(position.x == 3 && position.y == 2 && position.z == 1, "the out is moved, though it was the start");
 		slide.to.set(9, 2, 1);
 		slide.update(.5);
-		check(position.x == 7 && position.z == 1.5, "moving the end's components moves where the tween goes");
+		check(position.x == 7 && position.z == 1.5, "moving the end's components moves where the tween proceeds");
 		slide.update(1);
 		check(position.x == 9 && position.y == 2 && position.z == 1 && slide.done, "to the end");
 		var untouched = new Vector3(7, 7, 7);
@@ -381,7 +381,7 @@ class TweenTests {
 		waiting.update(.5);
 		check(untouched.x == 7, "an out isn't written before the tween starts");
 		var own = new Vector3Tween(new Vector3(1, 2, 3), new Vector3(3, 2, 1), 1);
-		check(own.value.x == 1 && own.value.z == 3 && own.value != own.from, "with no out the tween's own vector starts at the start");
+		check(own.value.x == 1 && own.value.z == 3 && own.value != own.from, "without an out the tween's own vector starts at the start");
 		var third = new Vector3Tween(new Vector3(.1, .1, .1), new Vector3(.3, .7, .9), 3);
 		for (_ in 0...3)
 			third.update(1);
@@ -415,7 +415,7 @@ class TweenTests {
 		check(fade.value == 0x00ff8040, "a color ends at its end");
 		var over = new ColorTween(0x00000000, 0xc8c8c8c8, 1, Ease.of(t -> 2 * t));
 		over.update(.75);
-		check(over.value == 0xffffffff, "a curve that overshoots is kept to 255");
+		check(over.value == 0xffffffff, "a curve that overshoots is clamped to 255");
 		over.ease = Ease.of(t -> -t);
 		over.restart();
 		over.update(.5);
@@ -432,7 +432,7 @@ class TweenTests {
 		var path = Curve.polyline([0, 0, 0, 3, 0, 0, 3, 1, 0], 3);
 		var cart = new Vector3();
 		var ride = new Vector3CurveTween(path, 4, null, cart);
-		check(ride.value == cart && ride.curve == path && cart.x == 0, "the out, the curve, and nothing written yet");
+		check(ride.value == cart && ride.curve == path && cart.x == 0, "the out, the curve, and the out not written yet");
 		check(near(ride.direction.x, 1) && near(ride.direction.y, 0), "the heading at the curve's start when new");
 		ride.update(2);
 		check(near(cart.x, 2) && near(cart.y, 0), "half the time is half the distance, not half the parameter");
@@ -466,21 +466,21 @@ class TweenTests {
 		// Past the ends.
 		var past = new Vector3CurveTween(path, 1, Ease.of(t -> 2 * t));
 		past.update(.75);
-		check(past.value.x == 3 && past.value.y == 1, "an open curve holds the point at its end");
+		check(past.value.x == 3 && past.value.y == 1, "an open curve clamps the point at its end");
 		var square = Curve.polyline([0, 0, 4, 0, 4, 4, 0, 4], 2, true);
 		var guard = new Vector2();
 		var patrol = new Vector2CurveTween(square, 16, guard);
 		patrol.to = 2;
 		patrol.update(4);
-		check(near(guard.x, 4) && near(guard.y, 4), "a Vector2 along a closed curve, the easing curve left out");
+		check(near(guard.x, 4) && near(guard.y, 4), "a Vector2 along a closed curve, the easing curve omitted");
 		patrol.update(6);
-		check(near(guard.x, 4) && near(guard.y, 0), "a to past 1 carries on round a closed curve");
+		check(near(guard.x, 4) && near(guard.y, 0), "a to past 1 continues round a closed curve");
 		patrol.update(1);
 		check(near(guard.x, 4) && near(guard.y, 2) && near(patrol.direction.x, 0) && near(patrol.direction.y, 1), "heading the curve's way");
 		var corners = [0., 0, 0, 4, 0, 0, 4, 0, 4];
 		var walk = new Vector3CurveTween(Curve.through(corners, 3, true), 12, cart);
 		walk.update(1);
-		check(near(walk.direction.length, 1) && cart == walk.value, "a Vector3 through points, the easing curve left out");
+		check(near(walk.direction.length, 1) && cart == walk.value, "a Vector3 through points, the easing curve omitted");
 
 		check(refuses(() -> new Vector3CurveTween(square, 1)), "a Vector3CurveTween refuses a curve in 2 dimensions");
 		check(refuses(() -> new Vector2CurveTween(path, 1)), "a Vector2CurveTween refuses a curve in 3");
@@ -501,7 +501,7 @@ class TweenTests {
 		plain.update(1);
 		check(plain.value == 4, "the first leg's end");
 		plain.update(.5);
-		check(plain.value == 4 && plain.amount == 0 && plain.time == 2.5, "a wait holds the value, at amount 0");
+		check(plain.value == 4 && plain.amount == 0 && plain.time == 2.5, "a wait retains the value, at amount 0");
 		plain.update(1.5);
 		check(plain.value == 2 && plain.amount == .25, "the second leg by its own curve, from the first leg's end");
 		plain.update(1);
@@ -511,7 +511,7 @@ class TweenTests {
 		plain.update(1);
 		check(plain.time == 6 && completes == 1, "and stays");
 
-		// Each end is the end's own number, and a leg left out of the curve is a straight line.
+		// Each end is the end's own number, and a leg omitted from the curve is a straight line.
 		var exact = new FloatTween(.1, .7, 3).append(.3, 3).append(.9, 3);
 		for (_ in 0...3)
 			exact.update(1);
@@ -520,7 +520,7 @@ class TweenTests {
 			exact.update(1);
 		check(exact.value == .3, "and the next");
 		exact.update(1.5);
-		check(near(exact.value, .6) && exact.amount == .5, "a leg with no curve is a straight line");
+		check(near(exact.value, .6) && exact.amount == .5, "a leg without a curve is a straight line");
 		exact.update(1.5);
 		check(exact.value == .9 && exact.amount == 1 && exact.done, "the last leg ends at amount 1");
 
@@ -537,7 +537,7 @@ class TweenTests {
 		forth.update(1.5);
 		check(forth.value == 20, "forth");
 		forth.update(2);
-		check(forth.value == 30 && forth.amount == 0, "a yoyo comes back through the wait");
+		check(forth.value == 30 && forth.amount == 0, "a yoyo returns through the wait");
 		forth.update(1);
 		check(forth.value == 20, "then back down the last leg");
 		forth.update(1);
@@ -548,7 +548,7 @@ class TweenTests {
 		// Backwards and sought.
 		var sought = new FloatTween(0, 10, 1).append(30, 1).append(0, 2);
 		sought.seek(1.5);
-		check(sought.value == 20 && sought.time == 1.5, "a seek finds its leg");
+		check(sought.value == 20 && sought.time == 1.5, "a seek locates its leg");
 		sought.seek(3);
 		check(sought.value == 15, "and another");
 		sought.seek(.5);
@@ -567,7 +567,7 @@ class TweenTests {
 		sought.finish();
 		check(sought.value == 0 && sought.time == 4 && sought.amount == 1, "finish jumps to the last leg's end");
 
-		// The first leg's ends stay settable, and the second leg leaves from where the first ends.
+		// The first leg's ends stay settable, and the second leg starts from where the first ends.
 		var moved = new FloatTween(0, 10, 1).append(100, 1);
 		moved.from = 2;
 		moved.to = 20;
@@ -575,23 +575,23 @@ class TweenTests {
 		moved.update(.5);
 		check(moved.value == 6.5, "from, to and ease are the first leg's");
 		moved.update(1);
-		check(moved.value == 60, "the second leg leaves from the first leg's to");
+		check(moved.value == 60, "the second leg starts from the first leg's to");
 
-		// A leg of no seconds jumps.
+		// A leg of 0 seconds jumps.
 		var jump = new FloatTween(0, 1, 1).append(5, 0).append(6, 1);
-		check(jump.duration == 2, "a leg of no seconds adds none");
+		check(jump.duration == 2, "a leg of 0 seconds doesn't add any");
 		jump.update(1);
-		check(jump.value == 5, "played forwards, a leg of no seconds is at its end");
+		check(jump.value == 5, "played forwards, a leg of 0 seconds is at its end");
 		jump.update(.5);
-		check(jump.value == 5.5, "and the leg after leaves from there");
+		check(jump.value == 5.5, "and the leg after starts from there");
 		jump.reverse();
 		jump.update(.5);
 		check(jump.value == 1, "played backwards, it is at its start");
 		var last = new FloatTween(0, 1, 1).append(9, 0);
 		last.update(1);
-		check(last.value == 9 && last.done, "a last leg of no seconds is reached at the end");
+		check(last.value == 9 && last.done, "a last leg of 0 seconds is reached at the end");
 		var none = new FloatTween(3, 4, 0).append(5, 0);
-		check(none.value == 3, "a tween of no seconds starts at its start");
+		check(none.value == 3, "a tween of 0 seconds starts at its start");
 		none.update(0);
 		check(none.value == 5 && none.done, "and jumps to its last leg's end");
 		var negative = new FloatTween(0, 1, 1).append(2, -3).appendDelay(-1);
@@ -602,9 +602,9 @@ class TweenTests {
 		var lift = new Vector3Tween(position, new Vector3(2, 0, 0), 1, null, position).append(top, 2).appendDelay(1).append(position, 1);
 		top.set(9, 9, 9);
 		lift.update(2);
-		check(position.x == 1 && position.y == 2 && lift.value == position, "a vector's second leg, the tween keeping a copy of its end");
+		check(position.x == 1 && position.y == 2 && lift.value == position, "a vector's second leg, the tween retaining a copy of its end");
 		lift.update(1.5);
-		check(position.x == 0 && position.y == 4, "held through a wait");
+		check(position.x == 0 && position.y == 4, "retained through a wait");
 		lift.update(1);
 		check(position.x == 0 && position.y == 2, "and on to where the out was when appended");
 		lift.update(.5);
@@ -631,7 +631,7 @@ class TweenTests {
 		// A color.
 		var flash = new ColorTween(0xffffffff, 0xffff0000, 1).appendDelay(1).append(0x00000000, 2);
 		flash.update(1.5);
-		check(flash.value == 0xffff0000, "a color held through a wait");
+		check(flash.value == 0xffff0000, "a color retained through a wait");
 		flash.update(1.5);
 		check(flash.value == 0x80800000, "a color's second leg, each channel on its own");
 		flash.update(1);

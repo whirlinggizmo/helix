@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import helix.formats.qoi.QoiFile;
 
 /** Checks QoiFile with the library alone: its files byte for byte as raylib 5.5's qoi.h writes them (each file's length and CRC-32,
-	produced by qoi.h compiled with gcc, on the same made-up images), for 3 and 4 channels, a single pixel, runs, the index, small and
+	produced by qoi.h compiled with gcc, on the same synthetic images), for 3 and 4 channels, a single pixel, runs, the index, small and
 	larger differences and a changing alpha; each read back to the pixels written, its size, channels and colorspace; a file that ends
 	early; and what throws. */
 class QoiTests {
@@ -24,7 +24,7 @@ class QoiTests {
 		return state >>> 24;
 	}
 
-	// A made-up image's bytes, as the C side made them: 0 flat, 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise,
+	// A synthetic image's bytes, as the C side generated them: 0 flat, 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise,
 	// 4 a gradient with a little noise, 5 flat squares with specks and a mostly opaque alpha.
 	static function pixels(pattern:Int, width:Int, height:Int, channels:Int):Bytes {
 		var bytes = Bytes.alloc(width * height * channels);
@@ -55,7 +55,7 @@ class QoiTests {
 		return false;
 	}
 
-	// The QOI of a made-up image is qoi.h's, by its length and CRC-32, and reads back to it.
+	// The QOI of a synthetic image is qoi.h's, by its length and CRC-32, and reads back to it.
 	static function same(pattern:Int, width:Int, height:Int, channels:Int, length:Int, crc32:Int):Void {
 		var what = '$width x $height, $channels channels, pattern $pattern';
 		var image = pixels(pattern, width, height, channels);
@@ -85,7 +85,7 @@ class QoiTests {
 		same(0, 64, 64, 4, 94, 0xe87f11eb); // runs of 62
 		same(5, 64, 64, 4, 6645, 0x59bb6fee);
 
-		// A file that ends early keeps the color it ended on.
+		// A file that ends early retains the color it ended on.
 		var image = pixels(2, 8, 8, 4);
 		var qoi = QoiFile.write(8, 8, 4, image);
 		var cut = Bytes.alloc(14 + 5 + 8);
@@ -112,8 +112,8 @@ class QoiTests {
 		huge.set(4, 0x7F);
 		check(thrown(() -> QoiFile.read(huge)), "over 400 million pixels throws");
 		check(thrown(() -> QoiFile.write(8, 8, 2, image)), "writing 2 channels throws");
-		check(thrown(() -> QoiFile.write(0, 8, 4, image)), "writing no width throws");
-		check(thrown(() -> QoiFile.write(9, 8, 4, image)), "writing more pixels than the image holds throws");
+		check(thrown(() -> QoiFile.write(0, 8, 4, image)), "writing a zero width throws");
+		check(thrown(() -> QoiFile.write(9, 8, 4, image)), "writing more pixels than the image contains throws");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

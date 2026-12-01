@@ -5,8 +5,8 @@ import haxe.io.Bytes;
 
 /** Represents a GIF file (GIF87a or GIF89a): its screen, its global color table and loop count, and its frames as the file writes them.
 
-	Every frame is read, its LZW data decoded and its interlaced rows put in order, with its graphic control block's transparency,
-	disposal and delay. `computeFrames` draws them onto the screen in turn, as a browser shows them.
+	Every frame is read, its LZW data decoded and its interlaced rows placed in order, with its graphic control block's transparency,
+	disposal and delay. `computeFrames` draws them onto the screen in turn, as a browser displays them.
 
 	```haxe
 	var gif = GifFile.read(bytes);
@@ -20,17 +20,18 @@ class GifFile {
 	/** Gets the screen's height, in pixels. */
 	public final height:Int;
 
-	/** Gets the global color table, each color `0xFFRRGGBB`, or null when the file has none. */
+	/** Gets the global color table, each color `0xFFRRGGBB`, or null when the file doesn't have one. */
 	public final colors:Null<Array<Int>>;
 
 	/** Gets the global color table's index of the background color, as the file writes it. Browsers don't draw it; the screen starts
 		transparent. */
 	public final backgroundIndex:Int;
 
-	/** Gets the loop count of the file's NETSCAPE2.0 block: 0 to loop forever, or how many times it loops; -1 when the file has none. */
+	/** Gets the loop count of the file's NETSCAPE2.0 block: 0 to loop forever, or how many times it loops; -1 when the file doesn't have
+		one. */
 	public final loopCount:Int;
 
-	/** Gets the frames, in the file's order. A file may have none. */
+	/** Gets the frames, in the file's order. The array may be empty. */
 	public final frames:Array<GifFrame>;
 
 	function new(width:Int, height:Int, colors:Null<Array<Int>>, backgroundIndex:Int, loopCount:Int, frames:Array<GifFrame>) {
@@ -46,15 +47,15 @@ class GifFile {
 
 		A file ending where a block would start, without its trailer, is read up to there. Blocks after the trailer are ignored, and so
 		are extensions other than the graphic control block and the NETSCAPE2.0 (or ANIMEXTS1.0) loop count. A frame's image data
-		holding more pixels than its rectangle has the rest ignored. With a frame limit, nothing after that many frames is read, so a file
-		broken after them reads as those frames.
+		containing more pixels than its rectangle has the rest ignored. With a frame limit, the file isn't read past that many frames, so
+		a file broken after them reads as those frames.
 
 		@param data  The file.
 		@param maxFrameCount  Optional. The most frames to read; every frame when omitted.
 		@return  The file's screen and frames.
-		@throws String  It isn't a GIF file (its signature is wrong, or its screen is 0 pixels wide or high, or over 400 million pixels), or
-			it is broken: it ends inside a block, a frame lies outside the screen, has no color table, or has image data that is wrong or
-			ends before its last pixel, a graphic control block isn't 4 bytes, or a block is of no kind GIF has. */
+		@throws String  It isn't a GIF file (its signature is wrong, or its screen is 0 pixels wide or high, or over 400 million pixels),
+			or it is broken: it ends inside a block, a frame lies outside the screen, doesn't have a color table, or has image data that
+			is wrong or ends before its last pixel, a graphic control block isn't 4 bytes, or a block isn't of a kind GIF has. */
 	public static function read(data:Bytes, ?maxFrameCount:Int):GifFile {
 		var reader = new GifReader(data);
 		if (!matches(data, 0, "GIF87a") && !matches(data, 0, "GIF89a"))
@@ -120,7 +121,7 @@ class GifFile {
 				var local = (packed & 0x80) != 0 ? reader.readColors(2 << (packed & 7)) : null;
 				var colors = local != null ? local : global;
 				if (colors == null)
-					throw 'a broken GIF file: frame ${frames.length} has no color table';
+					throw 'a broken GIF file: frame ${frames.length} doesn\'t have a color table';
 				var interlaced = (packed & 0x40) != 0;
 				var indices = reader.readIndices(w, h, interlaced, frames.length);
 				frames.push(new GifFrame(x, y, w, h, interlaced, colors, indices, transparentIndex, disposal, delay));
@@ -133,18 +134,19 @@ class GifFile {
 		return new GifFile(width, height, global, backgroundIndex, loopCount, frames);
 	}
 
-	/** Returns each frame as a browser shows it: the whole screen after the frame is drawn, RGBA, 8 bits a channel, rows top first.
+	/** Returns each frame as a browser displays it: the whole screen after the frame is drawn, RGBA, 8 bits a channel, rows top first.
 
-		The screen starts transparent (every byte 0). Each frame is drawn over what the frames before left: its pixels of its transparent
-		index, or of an index past its color table's end, aren't drawn, and the rest are opaque. Before the next frame is drawn, the
-		frame's rectangle is disposed of as its `disposal` says: kept, cleared to transparent, or put back as it was before the frame.
+		The screen starts transparent (every byte 0). Each frame is drawn over the result of the frames before: its pixels of its
+		transparent index, or of an index past its color table's end, aren't drawn, and the rest are opaque. Before the next frame is
+		drawn, the frame's rectangle is disposed of as its `disposal` specifies: retained, cleared to transparent, or restored to its
+		state before the frame.
 
 		@return  Each frame's pixels, `width * height * 4` bytes, in the frames' order.
-		@throws String  The frames need over 2 GB. */
+		@throws String  The frames require over 2 GB. */
 	public function computeFrames():Array<Bytes> {
 		var size = width * height * 4;
 		if (size * 1.0 * frames.length > 0x7FFFFFFF)
-			throw 'GIF frames of $width x $height pixels, ${frames.length} of them, need over 2 GB';
+			throw 'GIF frames of $width x $height pixels, ${frames.length} of them, require over 2 GB';
 		var screen = Bytes.alloc(size), result = [];
 		for (frame in frames) {
 			var before = frame.disposal == GifDisposal.Previous ? screen.sub(0, size) : null;
@@ -255,7 +257,7 @@ private class GifReader {
 			throw 'a broken GIF file: frame $frameIndex\'s LZW code size is $minimum';
 		var total = width * height;
 		var indices = Bytes.alloc(total);
-		// The row each decoded row goes to: in order, or by the four interlaced passes.
+		// The row each decoded row is written to: in order, or by the four interlaced passes.
 		var rows = new Vector<Int>(height);
 		var n = 0;
 		if (interlaced) {
@@ -313,7 +315,7 @@ private class GifReader {
 				break;
 			}
 			if (code > next || (code == next && old < 0) || (old < 0 && code > clear))
-				throw 'a broken GIF file: frame $frameIndex\'s image data holds a code it can\'t ($code)';
+				throw 'a broken GIF file: frame $frameIndex\'s image data contains a code it can\'t ($code)';
 			// The code's string, last index first: of a known code, or of the code before and its first index.
 			var depth = 0, string = code;
 			if (code == next) {

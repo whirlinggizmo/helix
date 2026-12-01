@@ -5,7 +5,7 @@ import helix.math.Trig;
 typedef Part = {name:String, bytes:Bytes, at:Int};
 
 /** helix.math.Trig's results over fixed inputs, every result's 64 bits hashed: the hash must be the same under the interpreter, in JS and in
-	hxcpp (helix.py test runs each). Inputs from a generator exact in doubles on every target, in four ranges and two
+	hxcpp (helix.py test executes each). Inputs from a generator exact in doubles on every target, in four ranges and two
 	past the three-part reduction (fewer: the interpreter is slow there), and the functions' own edges.
 	Each part (the inputs, each function in each range, the edges) is hashed too, so a difference between targets or machines can be placed. */
 class TrigBits {
@@ -31,7 +31,8 @@ class TrigBits {
 		p.at += 8;
 	}
 
-	/** v's bits at `at`, every NaN as one: a NaN's sign and payload aren't promised (an x86 makes negative ones, an arm64 positive ones). */
+	/** v's bits at `at`, every NaN as one: a NaN's sign and payload aren't promised (an x86 produces negative ones, an arm64 positive
+		ones). */
 	static function write(bytes:Bytes, at:Int, v:Float):Void {
 		if (Math.isNaN(v)) {
 			bytes.setInt32(at, 0);

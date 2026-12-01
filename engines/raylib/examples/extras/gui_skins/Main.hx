@@ -5,12 +5,12 @@ import helix.raylib.Raygui.*;
 import helix.raylib.extras.GuiSkins.*;
 
 /** Skins raygui's controls (`helix.raylib.extras.GuiSkins`): a settings panel of buttons, a slider, a checkbox and a progress bar, each
-	part drawn from Kenney's UI Pack (CC0, `web/assets/License.txt`) as a nine-patch, so its corners keep their shape at any size, in the pack's font. The
-	buttons read their four states from one sheet (`web/assets/button.png`: normal, focused, pressed, disabled, top down), their faces on a
-	lip their text stays centered on, the pressed face pushed down onto it with its text. Each button shows an icon from the pack
-	before its text, and a round button of images alone, which answers on its face and not its clear corners, sets the volume to
-	full. The
-	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
+	part drawn from Kenney's UI Pack (CC0, `web/assets/License.txt`) as a nine-patch, so its corners retain their shape at any size, in
+	the pack's font. The buttons read their four states from one sheet (`web/assets/button.png`: normal, focused, pressed, disabled, top
+	down), their faces on a lip their text stays centered on, the pressed face pushed down onto it with its text. Each button displays an
+	icon from the pack before its text, and a round button of images alone, which responds to a press on its face and not on its clear
+	corners, sets the volume to full. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page)
+	quits it after that frame. */
 class Main {
 	static function main():Void {
 		InitWindow(800, 450, "helix-raylib: GUI skins");
@@ -40,7 +40,7 @@ class Main {
 				if (Lambda.count(textures) == names.length)
 					skin(textures);
 			});
-		// The star button answers on its round face alone, its image's clear corners left out.
+		// The star button responds to a press on its round face alone, its image's clear corners omitted.
 		var starMask:Null<Image> = null;
 		LoadImageAsync("assets/star_button.png", image -> starMask = image);
 		LoadFontExAsync("assets/font.ttf", 20, null, 0, font -> GuiSetFont(font));
@@ -48,7 +48,7 @@ class Main {
 		for (state in [TEXT_COLOR_NORMAL, TEXT_COLOR_FOCUSED, TEXT_COLOR_PRESSED])
 			GuiSetStyle(BUTTON, state, ColorToInt(WHITE));
 		GuiSetStyle(SLIDER, SLIDER_WIDTH, 24);
-		// The fill, the blue rail with its caps, laid over the grey rail's whole rectangle and shown up to the progress.
+		// The fill, the blue rail with its caps, laid over the grey rail's whole rectangle and displayed up to the progress.
 		GuiSetStyle(PROGRESSBAR, BORDER_WIDTH, 0);
 		GuiSetStyle(PROGRESSBAR, PROGRESS_PADDING, 0);
 		var volume = [0.6];
@@ -106,7 +106,7 @@ class Main {
 		GuiSetIconTexture(ICON_231, t["icon_reset"]);
 	}
 
-	// A whole texture as a three-patch across, its caps cap texels wide, drawn at the texture's own height so they keep their shape.
+	// A whole texture as a three-patch across, its caps cap texels wide, drawn at the texture's own height so they retain their shape.
 	static function caps(texture:Texture2D, cap:Int):NPatchInfo
 		return new NPatchInfo(new Rectangle(0, 0, texture.width, texture.height), cap, 0, cap, 0, NPATCH_THREE_PATCH_HORIZONTAL);
 

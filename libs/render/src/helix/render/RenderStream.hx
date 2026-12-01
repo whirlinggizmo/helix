@@ -5,7 +5,7 @@ import helix.platform.IGraphics;
 import helix.services.shaders.ShaderVertexLayout;
 
 /** A frame's vertices of one layout, written on the CPU as draws are recorded and uploaded at the start of each pass that draws from
-	them: a stream buffer on the GPU, grown before the frame's first pass when the frame holds more than it can. */
+	them: a stream buffer on the GPU, grown before the frame's first pass when the frame contains more than it can store. */
 @:noCompletion
 @:allow(helix.render)
 class RenderStream {
@@ -34,7 +34,7 @@ class RenderStream {
 	inline function get_count():Int
 		return Std.int(used / stride);
 
-	/** Makes room for records and returns the byte offset of the first. */
+	/** Reserves room for records and returns the byte offset of the first. */
 	function reserve(records:Int):Int {
 		var at = used;
 		var need = used + records * stride;
@@ -50,7 +50,7 @@ class RenderStream {
 		return at;
 	}
 
-	/** Grows the GPU buffer to hold the frame's records, outside a pass. */
+	/** Grows the GPU buffer to contain the frame's records, outside a pass. */
 	function prepare():Void {
 		if (used == 0 || used <= capacity)
 			return;

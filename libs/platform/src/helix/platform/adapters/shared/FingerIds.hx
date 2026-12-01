@@ -1,16 +1,16 @@
 package helix.platform.adapters.shared;
 
-/** Provides a page's finger ids from the browser's pointer ids: a landing finger receives the smallest id no finger down has, as the native
-	events adapter numbers SDL's fingers. */
+/** Provides a page's finger ids from the browser's pointer ids: a landing finger receives the smallest id not used by any finger down,
+	as the native events adapter numbers SDL's fingers. */
 @:noCompletion
 class FingerIds {
 	// The browser's pointer id of the finger down in each id; null where the id is free.
 	final pointers:Array<Null<Int>> = [];
 
-	/** Creates the ids, with no finger down. */
+	/** Creates the ids, with every id free. */
 	public function new() {}
 
-	/** Returns the id a landing finger receives: the smallest no finger down has.
+	/** Returns the id a landing finger receives: the smallest not used by any finger down.
 
 		@param pointer  The browser's pointer id.
 		@return  The finger's id. */

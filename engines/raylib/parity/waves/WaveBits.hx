@@ -3,10 +3,10 @@ import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.internal.Runtime;
 
-// helix-raylib's waves, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py: each file read through LoadWaveFromMemoryAsync
-// with its type a constant (its reader chosen as the application builds), the last through a type known only as it runs. The files are
-// compiled in (the manifest's resources), so the page needs no server. Natively the platform's decoder answers on its worker, in a
-// page through the browser's promises, so each wave is waited for across turns of the event loop.
+// helix-raylib's waves, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py: each file read through
+// LoadWaveFromMemoryAsync with its type a constant (its reader chosen as the application builds), the last through a type known only as
+// it runs. The files are compiled in (the manifest's resources), so the page doesn't require a server. Natively the platform's decoder
+// responds on its worker, in a page through the browser's promises, so each wave is waited for across turns of the event loop.
 @:access(helix.raylib.internal.Runtime)
 class WaveBits {
 	static final out = new StringBuf();
@@ -28,7 +28,7 @@ class WaveBits {
 		}
 	}
 
-	// Pumps helix-raylib's polls and later answers until the wave answers, then prints it and goes on.
+	// Pumps helix-raylib's polls and later responses until the wave responds, then prints it and proceeds.
 	static function wait(name:String, start:(Wave->Void, String->Void)->Void, next:Void->Void):Void {
 		var answered = false, wave:Null<Wave> = null;
 		start(w -> {
@@ -54,7 +54,7 @@ class WaveBits {
 				WaitTime(0.001);
 				#end
 			}
-			throw '$name never answered';
+			throw '$name never completed';
 		}
 		step();
 	}
@@ -93,7 +93,7 @@ class WaveBits {
 		run(0);
 	}
 
-	// FLAC music, refused by its file (answered at the next turn) and its bytes before any device is asked for, as raylib refuses it.
+	// FLAC music, refused by its file (reported at the next turn) and its bytes before any device is requested, as raylib refuses it.
 	static function music():Void {
 		var valid = -1;
 		LoadMusicStreamAsync("tone48.flac", music -> valid = IsMusicValid(music) ? 1 : 0, _ -> valid = 0);

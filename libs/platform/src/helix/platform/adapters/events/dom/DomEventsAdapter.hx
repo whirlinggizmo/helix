@@ -12,8 +12,8 @@ import js.html.CanvasElement;
 /** Provides `IEvents` in a browser page.
 
 	It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on
-	the canvas, and for the player's first press anywhere in the page, until it comes. Each listener only records; `poll` hands over what was recorded since the
-	last one, after which the window's requests answer, and the mouse's and the clipboard's whose answer was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`,
+	the canvas, and for the player's first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the
+	last one, after which the window's requests complete, and the mouse's and the clipboard's whose result was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`,
 	`DomTiltAdapter`) add their events to the same records. */
 class DomEventsAdapter implements IEvents {
 	@:allow(helix.platform.adapters)
@@ -29,7 +29,7 @@ class DomEventsAdapter implements IEvents {
 	/** Starts listening to the page and the canvas the application draws in.
 
 		@param options  The canvas's id.
-		@throws String  No canvas has that id. */
+		@throws String  The page doesn't have a canvas with that id. */
 	public function new(options:DomEventsAdapterOptions) {
 		canvas = DomPage.canvas(options.canvasId);
 		var window = Browser.window, document = Browser.document;
@@ -54,8 +54,8 @@ class DomEventsAdapter implements IEvents {
 			stream.record(GraphicsLost);
 		});
 		listeners.add(canvas, "webglcontextrestored", _ -> stream.record(GraphicsRestored));
-		// A drop's files, which the canvas receives rather than the page opening them; a dragged directory is no file. Every drop since the
-		// last poll is one FilesDropped, delivered at the poll's end.
+		// A drop's files, which the canvas receives rather than the page opening them; a dragged directory isn't a file. Every drop
+		// since the last poll is one FilesDropped, delivered at the poll's end.
 		listeners.add(canvas, "dragover", e -> e.preventDefault());
 		listeners.add(canvas, "drop", e -> {
 			e.preventDefault();
@@ -82,8 +82,8 @@ class DomEventsAdapter implements IEvents {
 			dropping = [];
 			stream.deliver(FilesDropped(DomPage.dropped.length));
 		});
-		// The first press, heard before the page's elements and the device adapters, so Unlocked comes before that press's own event: a
-		// key or a mouse button going down, or a finger lifting, as a browser counts them.
+		// The first press, heard before the page's elements and the device adapters, so Unlocked arrives before that press's own event:
+		// a key or a mouse button pressed, or a finger lifting, as a browser counts them.
 		var press = (e:Dynamic) -> {
 			pressListeners.removeAll();
 			stream.record(Unlocked);

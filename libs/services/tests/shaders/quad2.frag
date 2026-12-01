@@ -1,5 +1,5 @@
 #version 450
-// quad.frag changed, as a file a reload brings: a new member first, time gone.
+// quad.frag changed, as a file a reload delivers: a new member first, time removed.
 layout(location = 0) in vec2 uv;
 struct Light { vec3 color; int on; };
 layout(binding = 1) uniform Look {

@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents a constraint between two bodies. `BodyInterface.CreateConstraint` returns the kind its settings make. */
+/** Represents a constraint between two bodies. `BodyInterface.CreateConstraint` returns the kind its settings create. */
 class TwoBodyConstraint extends Constraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {
 		super(world, handle);

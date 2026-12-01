@@ -4,7 +4,7 @@ import helix.raylib.extras.Screen.*;
 import helix.raylib.extras.tweens.*;
 
 /** Plays tweens (`helix.raylib.extras.tweens`): a panel slides in and its title fades in after it, the two placed in a sequence; a
-	ball goes back and forth for ever; and a block crosses with a bounce, waits and comes back smoothly, one tween of two legs. One
+	ball moves back and forth for ever; and a block crosses with a bounce, waits and returns smoothly, one tween of two legs. One
 	set steps them all. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it
 	after that frame. */
 class Main {

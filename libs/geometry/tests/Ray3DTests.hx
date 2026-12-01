@@ -9,8 +9,8 @@ import helix.math.Vector3;
 
 /** Checks Ray3D with the library alone, against hits worked by hand: a plane from either side, along it and behind; a sphere from
 	outside, from inside, behind and missed; bounds through each face, from inside, along a face and empty; a triangle from both sides,
-	on its edge, off it and of no area; a mesh's nearest triangle, moved, and which; distances in the direction's lengths; a ray moved by
-	a transform; and every hit into the one provided, a miss leaving it as it was. */
+	on its edge, off it and without area; a mesh's nearest triangle, moved, and which; distances in the direction's lengths; a ray moved
+	by a transform; and every hit into the one provided, the one provided unchanged by a miss. */
 class Ray3DTests {
 	static var checks = 0;
 
@@ -36,7 +36,7 @@ class Ray3DTests {
 
 	static function main():Void {
 		var ray = new Ray3D();
-		check(at(ray.origin, 0, 0, 0) && at(ray.direction, 0, 0, -1), "made at the origin, along -z");
+		check(at(ray.origin, 0, 0, 0) && at(ray.direction, 0, 0, -1), "created at the origin, along -z");
 		check(ray.set(1, 2, 3, 0, 0, 2) == ray && at(ray.computePoint(1.5), 1, 2, 6), "a point along it, in the direction's lengths");
 		var other = new Ray3D().copyFrom(ray);
 		check(at(other.origin, 1, 2, 3) && at(other.direction, 0, 0, 2) && other.origin != ray.origin, "copied");
@@ -50,23 +50,23 @@ class Ray3DTests {
 		check(is(new Ray3D().set(4, 0, 0, -1, 0, 0).intersectPlane(Plane.fromPointNormal(1, 1, 0, -1, -1, 0)), 2, [2, 0, 0],
 			[-Math.sqrt(.5), -Math.sqrt(.5), 0]),
 			"a tilted plane from behind: the normal still the plane's");
-		check(new Ray3D().set(0, 10, 0, 1, 0, 0).intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 1, 0)) == null, "along it: none");
-		check(new Ray3D().set(0, 10, 0, 0, 1, 0).intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 1, 0)) == null, "away from it: none");
+		check(new Ray3D().set(0, 10, 0, 1, 0, 0).intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 1, 0)) == null, "along it: a miss");
+		check(new Ray3D().set(0, 10, 0, 0, 1, 0).intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 1, 0)) == null, "away from it: a miss");
 
 		// A sphere.
 		var toSphere = new Ray3D().set(0, 0, 10, 0, 0, -1);
-		check(is(toSphere.intersectSphere(new Sphere(0, 0, 0, 2)), 8, [0, 0, 2], [0, 0, 1]), "a sphere from outside: where it goes in");
+		check(is(toSphere.intersectSphere(new Sphere(0, 0, 0, 2)), 8, [0, 0, 2], [0, 0, 1]), "a sphere from outside: where it enters");
 		check(is(new Ray3D().set(0, 0, 0, 1, 0, 0).intersectSphere(new Sphere(0, 0, 0, 2)), 2, [2, 0, 0], [1, 0, 0]),
-			"from inside: where it comes out, its normal still out");
-		check(new Ray3D().set(0, 0, 10, 0, 0, 1).intersectSphere(new Sphere(0, 0, 0, 2)) == null, "behind it: none");
-		check(new Ray3D().set(3, 0, 10, 0, 0, -1).intersectSphere(new Sphere(0, 0, 0, 2)) == null, "beside it: none");
+			"from inside: where it exits, its normal still out");
+		check(new Ray3D().set(0, 0, 10, 0, 0, 1).intersectSphere(new Sphere(0, 0, 0, 2)) == null, "behind it: a miss");
+		check(new Ray3D().set(3, 0, 10, 0, 0, -1).intersectSphere(new Sphere(0, 0, 0, 2)) == null, "beside it: a miss");
 		var grazing = new Ray3D().set(2, 0, 10, 0, 0, -1).intersectSphere(new Sphere(0, 0, 0, 2));
 		check(is(grazing, 10, [2, 0, 0], [1, 0, 0]), "touching its edge: met there");
 		check(is(toSphere.intersectSphere(new Sphere(0, 1, 3, 2)), 7 - Math.sqrt(3), [0, 0, 3 + Math.sqrt(3)], [0, -.5, Math.sqrt(3) / 2]),
 			"a sphere off the ray's line");
 		check(toSphere.intersectSphere(new Sphere(0, 0, 0, -1)) == null
 			&& toSphere.intersectSphere(new Sphere(0, 0, 0, 2).makeEmpty()) == null,
-			"an empty sphere: none");
+			"an empty sphere: a miss");
 
 		// Bounds.
 		var box = new Aabb3D().set(-1, -2, -3, 1, 2, 3);
@@ -74,22 +74,22 @@ class Ray3DTests {
 		check(is(new Ray3D().set(0, -6, 0, 0, 2, 0).intersectBounds(box), 2, [0, -2, 0], [0, -1, 0]), "through -y");
 		check(is(new Ray3D().set(.5, .5, 9, 0, 0, -1).intersectBounds(box), 6, [.5, .5, 3], [0, 0, 1]), "through +z");
 		check(is(new Ray3D().set(0, 0, 0, 0, 0, -1).intersectBounds(box), 3, [0, 0, -3], [0, 0, -1]),
-			"from inside: where it comes out, its normal out of that face");
+			"from inside: where it exits, its normal out of that face");
 		check(is(new Ray3D().set(-5, 3, 0, 2, -1, 0).intersectBounds(box), 2, [-1, 1, 0], [-1, 0, 0]), "slanting in through -x");
-		check(new Ray3D().set(5, 0, 0, 1, 0, 0).intersectBounds(box) == null, "behind it: none");
-		check(new Ray3D().set(5, 5, 0, -1, 0, 0).intersectBounds(box) == null, "beside it, along it: none");
-		check(new Ray3D().set(0, 0, 0, 1, 0, 0).intersectBounds(new Aabb3D()) == null, "empty bounds: none");
+		check(new Ray3D().set(5, 0, 0, 1, 0, 0).intersectBounds(box) == null, "behind it: a miss");
+		check(new Ray3D().set(5, 5, 0, -1, 0, 0).intersectBounds(box) == null, "beside it, along it: a miss");
+		check(new Ray3D().set(0, 0, 0, 1, 0, 0).intersectBounds(new Aabb3D()) == null, "empty bounds: a miss");
 
 		// A triangle, counterclockwise from +z.
 		var front = new Ray3D().set(.25, .25, 5, 0, 0, -1),
 			back = new Ray3D().set(.25, .25, -5, 0, 0, 1);
 		check(is(front.intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0), 5, [.25, .25, 0], [0, 0, 1]), "a triangle from its front");
 		check(is(back.intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0), 5, [.25, .25, 0], [0, 0, 1]), "from its back, its normal its front's");
-		check(new Ray3D().set(.6, .6, 5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "beside it: none");
+		check(new Ray3D().set(.6, .6, 5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "beside it: a miss");
 		check(new Ray3D().set(.5, .5, 5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) != null, "on its edge: met");
-		check(new Ray3D().set(0, 0, 5, 1, 0, 0).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "along its plane: none");
-		check(front.intersectTriangle(0, 0, 0, 1, 0, 0, 2, 0, 0) == null, "no area: none");
-		check(new Ray3D().set(.25, .25, -5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "behind: none");
+		check(new Ray3D().set(0, 0, 5, 1, 0, 0).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "along its plane: a miss");
+		check(front.intersectTriangle(0, 0, 0, 1, 0, 0, 2, 0, 0) == null, "without area: a miss");
+		check(new Ray3D().set(.25, .25, -5, 0, 0, -1).intersectTriangle(0, 0, 0, 1, 0, 0, 0, 1, 0) == null, "behind: a miss");
 
 		// A mesh: a box 2 across, moved to x 10.
 		var cube = Mesh3D.fromBox(2, 2, 2),
@@ -104,14 +104,14 @@ class Ray3DTests {
 		for (c in 0...3)
 			normalX += p[i[hitTriangle * 3 + c] * 3];
 		check(hitTriangle >= 0 && normalX == -3, "its triangle, counted as the indices list them: one of the -x face's");
-		check(new Ray3D().set(5, .5, .25, 1, 0, 0).intersectMesh(cube) == null, "behind it: none");
+		check(new Ray3D().set(5, .5, .25, 1, 0, 0).intersectMesh(cube) == null, "behind it: a miss");
 		var inside = new Ray3D().set(0, .5, .25, 1, 0, 0).intersectMesh(cube);
-		check(inside != null && near(inside.distance, 1) && at(inside.normal, 1, 0, 0), "from inside a closed mesh: where it comes out");
+		check(inside != null && near(inside.distance, 1) && at(inside.normal, 1, 0, 0), "from inside a closed mesh: where it exits");
 		var flat = Mesh3D.fromBox(2, 2, 2).toUnindexed();
 		var unindexed = along.intersectMesh(flat, placed);
 		check(unindexed != null && near(unindexed.distance, 9) && unindexed.triangleIndex == hitTriangle, "without indices, the same triangle");
 
-		// Into the hit provided; a miss leaves it.
+		// Into the hit provided; a miss doesn't change it.
 		var given = new RayHit3D();
 		check(toSphere.intersectSphere(new Sphere(0, 0, 0, 2), given) == given && near(given.distance, 8), "a hit into the one provided");
 		check(toSphere.intersectSphere(new Sphere(50, 0, 0, 2), given) == null
@@ -119,8 +119,8 @@ class Ray3DTests {
 			&& at(given.point, 0, 0, 2), "a miss: it unchanged");
 		check(along.intersectMesh(cube, placed, given) == given
 			&& given.triangleIndex == hitTriangle, "a mesh's hit into the one provided");
-		check(toSphere.intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 0, 1), given) == given
-			&& given.triangleIndex == -1, "another test's: no triangle");
+		check(toSphere.intersectPlane(Plane.fromPointNormal(0, 0, 0, 0, 0, 1), given) == given && given.triangleIndex == -1,
+			"another test's: a triangle index of -1");
 		var copy = new RayHit3D().copyFrom(given);
 		check(copy.distance == given.distance
 			&& at(copy.point, given.point.x, given.point.y, given.point.z)

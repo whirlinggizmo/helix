@@ -3,7 +3,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.Raygui.*;
 
 // ref.c's raygui controls in each state, drawn by helix-raylib; its third frame saved as helix.png. The mouse is played off the window
-// each frame, so only the state set with GuiSetState shows.
+// each frame, so only the state set with GuiSetState is displayed.
 class Main {
 	static inline final MOUSE_POSITION = 7;
 

@@ -1,17 +1,17 @@
 #ifndef HELIX_GRAPHICS_H
 #define HELIX_GRAPHICS_H
 #include <stdint.h>
-/* The graphics calls every native graphics adapter's C implements (sokol_gfx's, SDL_GPU's), which NativeGraphics makes IGraphics of through
-   GraphicsDeviceBridge. Handles are nonzero; 0 from a maker, or from an int-returning call, means it refused. Each adapter's own header adds
-   its setup, dispose and program making, which differ in what they take. */
-/* The bits a handle may use: NativeGraphics puts the resource's kind above them (GraphicsHandle), and takes it off before a handle comes
-   back here. */
+/* The graphics calls every native graphics adapter's C implements (sokol_gfx's, SDL_GPU's), which NativeGraphics converts to IGraphics
+   through GraphicsDeviceBridge. Handles are nonzero; 0 from a call that creates a resource, or from an int-returning call, means it
+   refused. Each adapter's own header adds its setup, dispose and program creation, which differ in what they accept. */
+/* The bits a handle may use: NativeGraphics places the resource's kind above them (GraphicsHandle), and removes it before a handle
+   returns here. */
 #define HELIX_HANDLE_MASK 0x0fffffffu
 /* IGraphics' limits (PipelineDesc): the vertex buffers a pipeline reads, and its attributes across them, each at a slot below that many. */
 #define HELIX_MAX_VERTEX_BUFFERS 8
 #define HELIX_MAX_VERTEX_ATTRIBUTES 16
 /* helix.platform.VertexFormat's formats, by number: Float1 to Float4, UByte4Norm, Byte4Norm, UShort2Norm, Short2Norm, UShort4Norm,
-   Short4Norm, Half2, Half4. Each one's bytes in a record, 0 for a number no format has. */
+   Short4Norm, Half2, Half4. Each one's bytes in a record, 0 for a number that isn't a format's. */
 #define HELIX_VERTEX_FORMATS 12
 static inline int helix_vertex_format_bytes(int format){static const int bytes[HELIX_VERTEX_FORMATS]={4,8,12,16,4,4,4,4,8,8,4,8};return format>=0&&format<HELIX_VERTEX_FORMATS?bytes[format]:0;}
 #ifdef __cplusplus
@@ -24,7 +24,7 @@ int helix_begin(int width,int height,uint32_t color);int helix_viewport(int x,in
 int helix_draw(uint32_t pipeline,const uint32_t *buffers,const int *offsets,int buffer_count,uint32_t indices,int first,int count,int first_instance,int instance_count,
  const uint32_t *textures,const int *samplings,int texture_count,const void *uniforms,int uniform_bytes);
 void helix_end(void);void helix_present(void);int helix_dispose_resource(int kind,uint32_t handle);
-/* The bytes the buffers (kind 0) or textures (1) alive hold on the GPU, as made, without the GPU's own padding. */
+/* The bytes the buffers (kind 0) or textures (1) alive store on the GPU, as created, without the GPU's own padding. */
 double helix_gpu_bytes(int kind);
 int helix_scissor(int x,int y,int w,int h,int on);int helix_read_width(uint32_t target);int helix_read_height(uint32_t target);int helix_read_pixels(uint32_t target,unsigned char *out);
 #ifdef __cplusplus

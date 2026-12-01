@@ -1,9 +1,9 @@
 import helix.geometry.Geometry3D;
 import helix.math.Vector3;
 
-/** Checks Geometry3D with the library alone, against answers worked by hand: the nearest point on a segment along it, before its start,
-	past its end and of no length; the distance to a segment; the nearest point on a triangle over its inside, each edge and each corner,
-	and on one of no area; and where two segments come nearest, crossing, apart, parallel, end to end and of no length. */
+/** Checks Geometry3D with the library alone, against results worked by hand: the nearest point on a segment along it, before its start,
+	past its end and of length 0; the distance to a segment; the nearest point on a triangle over its inside, each edge and each corner,
+	and on one without area; and where two segments are nearest, crossing, apart, parallel, end to end and of length 0. */
 class Geometry3DTests {
 	static var checks = 0;
 
@@ -47,7 +47,7 @@ class Geometry3DTests {
 			&& at(Geometry3D.getClosestPointOnSegment(14, 5, 2, 0, 0, 0, 10, 0, 0), 10, 0, 0),
 			"before its start and past its end: the ends");
 		check(at(Geometry3D.getClosestPointOnSegment(2.5, 2, 3, 1, 2, 3, 3, 0, 5), 1.5, 1.5, 3.5), "a slanted segment");
-		check(at(Geometry3D.getClosestPointOnSegment(9, 9, 9, 1, 2, 3, 1, 2, 3), 1, 2, 3), "a segment of no length: its start");
+		check(at(Geometry3D.getClosestPointOnSegment(9, 9, 9, 1, 2, 3, 1, 2, 3), 1, 2, 3), "a segment of length 0: its start");
 		var point = new Vector3();
 		check(Geometry3D.getClosestPointOnSegment(5, 1, 0, 0, 0, 0, 10, 0, 0, point) == point
 			&& at(point, 5, 0, 0), "into the vector provided");
@@ -56,7 +56,7 @@ class Geometry3DTests {
 			&& near(Geometry3D.getDistanceToSegment(10, 0, 12, 0, 0, 0, 10, 0, 0), 12)
 			&& Geometry3D.getDistanceToSegment(4, 0, 0, 0, 0, 0, 10, 0, 0) == 0,
 			"the distance beside it, past each end, and on it");
-		check(near(Geometry3D.getDistanceToSegment(4, 6, 3, 1, 2, 3, 1, 2, 3), 5), "the distance to a segment of no length");
+		check(near(Geometry3D.getDistanceToSegment(4, 6, 3, 1, 2, 3, 1, 2, 3), 5), "the distance to a segment of length 0");
 
 		// A triangle: its inside, its three edges and its three corners.
 		check(at(onTriangle(1, 1, 5), 1, 1, 0) && at(onTriangle(1, 2, -3), 1, 2, 0), "over a triangle's inside, from either side: straight down");
@@ -70,7 +70,7 @@ class Geometry3DTests {
 			&& at(point, 1, 1, 0),
 			"into the vector provided");
 		check(at(Geometry3D.getClosestPointOnTriangle(3, 1, 0, 0, 0, 0, 2, 0, 0, 4, 0, 0), 3, 0, 0),
-			"a triangle of no area, its corners in a line: that segment");
+			"a triangle without area, its corners in a line: that segment");
 		check(at(Geometry3D.getClosestPointOnTriangle(3, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2), 2, 2, 2), "a triangle of one point: that point");
 		var leaning = [1., 0, 2, 5, 1, -1, 2, 4, 3];
 		var worst = 0.;
@@ -86,14 +86,14 @@ class Geometry3DTests {
 			if (found > searched(x, y, z, leaning) + 1e-9 || gap > .05)
 				worst = Math.max(worst, gap + 1);
 		}
-		check(worst == 0, "a leaning triangle: 40 points' nearest as near as a search of the triangle finds");
+		check(worst == 0, "a leaning triangle: 40 points' nearest as near as a search of the triangle determines");
 
 		// Two segments.
 		var a = new Vector3(), b = new Vector3();
 		check(Geometry3D.getClosestPointsBetweenSegments(0, 0, 0, 2, 0, 0, 1, -1, 0, 1, 1, 0, a, b) == 0
 			&& at(a, 1, 0, 0)
 			&& at(b, 1, 0, 0),
-			"segments crossing: no distance, both points the crossing");
+			"segments crossing: a distance of 0, both points the crossing");
 		check(near(Geometry3D.getClosestPointsBetweenSegments(0, 0, 0, 2, 0, 0, 1, -1, 3, 1, 1, 3, a, b), 3)
 			&& at(a, 1, 0, 0)
 			&& at(b, 1, 0, 3),
@@ -121,21 +121,21 @@ class Geometry3DTests {
 		check(near(Geometry3D.getClosestPointsBetweenSegments(1, 2, 3, 1, 2, 3, 4, 6, 3, 4, 6, 3, a, b), 5)
 			&& at(a, 1, 2, 3)
 			&& at(b, 4, 6, 3),
-			"both of no length: their points");
+			"both of length 0: their points");
 		check(near(Geometry3D.getClosestPointsBetweenSegments(5, 3, 0, 5, 3, 0, 0, 0, 0, 10, 0, 0, a, b), 3)
 			&& at(a, 5, 3, 0)
 			&& at(b, 5, 0, 0),
-			"the first of no length: its point, and the second's nearest");
+			"the first of length 0: its point, and the second's nearest");
 		check(near(Geometry3D.getClosestPointsBetweenSegments(0, 0, 0, 10, 0, 0, 12, 0, 4, 12, 0, 4, a, b), Math.sqrt(20))
 			&& at(a, 10, 0, 0)
 			&& at(b, 12, 0, 4),
-			"the second of no length: its point, and the first's nearest");
+			"the second of length 0: its point, and the first's nearest");
 		a.set(9, 9, 9);
 		check(near(Geometry3D.getClosestPointsBetweenSegments(0, 0, 0, 2, 0, 0, 1, -1, 3, 1, 1, 3), 3)
 			&& near(Geometry3D.getClosestPointsBetweenSegments(0, 0, 0, 2, 0, 0, 1, -1, 3, 1, 1, 3, null, b), 3)
 			&& at(a, 9, 9, 9)
 			&& at(b, 1, 0, 3),
-			"the distance alone, and with one point asked for");
+			"the distance alone, and with one point requested");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

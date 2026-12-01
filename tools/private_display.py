@@ -16,13 +16,14 @@ def lock_owner(number):
     except (OSError,ValueError):return None
 
 def start(number,width,height):
-    """Starts Xvfb on display number; returns its process and environment, or None when another server holds the number."""
-    # SDL 3.4 tries Wayland before X11 when the session is Wayland's, which would open the window on the user's desktop: it's told X11.
+    """Starts Xvfb on display number; returns its process and environment, or None when another server uses the number."""
+    # SDL 3.4 tries Wayland before X11 when the session is Wayland's, which would open the window on the user's desktop: it's set to X11.
     display=f':{number}';env=dict(os.environ,DISPLAY=display,SDL_VIDEO_DRIVER='x11');env.pop('XAUTHORITY',None);env.pop('WAYLAND_DISPLAY',None)
     server=subprocess.Popen(['Xvfb',display,'-screen','0',f'{width}x{height}x24','+extension','GLX','+extension','RANDR','-nolisten','tcp'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     for _ in range(50):
-        # Xvfb exits when the number is held (its lock file), but not before another check's server may answer on it: two checks starting
-        # together would share one display, and the first to end would take it from the other. A server is this one's when the lock names it.
+        # Xvfb exits when the number is in use (its lock file), but not before another check's server may answer on it: two checks
+        # starting together would share one display, and the first to end would take it from the other. A server is this one's when the
+        # lock names it.
         if server.poll() is not None:return None
         if subprocess.run(['xrandr','--current'],env=env,capture_output=True).returncode==0:
             if lock_owner(number)==server.pid:return server,env
@@ -34,15 +35,15 @@ def start(number,width,height):
 @contextmanager
 def private_display(width=1920,height=1080):
     """Yields an environment whose DISPLAY is a private server of its own, one width x height monitor: the first display number from
-    140 no X server holds, so checks in several checkouts run at once."""
+    140 that isn't in use by any X server, so checks in several checkouts run at once."""
     for tool in ('Xvfb','xrandr','openbox'):
-        if not shutil.which(tool):raise RuntimeError(f'{tool} is needed for a private display')
+        if not shutil.which(tool):raise RuntimeError(f'{tool} is required for a private display')
     started=None
     for number in range(140,200):
         if os.path.exists(f'/tmp/.X11-unix/X{number}') or os.path.exists(f'/tmp/.X{number}-lock'):continue
         started=start(number,width,height)
         if started:break
-    if not started:raise RuntimeError('no free display number in 140-199')
+    if not started:raise RuntimeError('every display number in 140-199 is in use')
     server,env=started
     manager=None
     try:

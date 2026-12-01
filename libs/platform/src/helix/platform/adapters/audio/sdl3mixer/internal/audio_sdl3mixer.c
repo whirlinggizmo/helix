@@ -5,15 +5,17 @@
 #include "SDL_mixer_internal.h"
 #include <math.h>
 
-/* Voices are SDL3_mixer tracks: a clip's plays its audio, a stream's an audio stream the main thread fills from SDL3_mixer's decoder, a
-   queue's the queue's audio stream, which the main thread fills with samples; a stream's and a queue's track are told to wait rather than
-   stop when they run dry. Volume and pan are the track's cooked callback's: equal power for a mono voice, a balance for a stereo one,
-   ramped linearly across each block from where the last ended, as SDL applies a gain change at once. */
+/* Voices are SDL3_mixer tracks: a clip's plays its audio, a stream's an audio stream the main thread populates from SDL3_mixer's
+   decoder, a queue's the queue's audio stream, which the main thread populates with samples; a stream's and a queue's track are set to
+   wait rather than stop when their audio streams are empty. Volume and pan are the track's cooked callback's: equal power for a mono
+   voice, a balance for a stereo one, ramped linearly across each block from where the last ended, as SDL applies a gain change at
+   once. */
 
 #define RATE 44100
-/* How far a download must have arrived past the decoder's reads before it decodes: a codec takes a short read for the end of the file. */
+/* How far a download must have arrived past the decoder's reads before it decodes: a codec interprets a short read as the end of the
+   file. */
 #define MARGIN (16 * 1024)
-/* A stream keeps a second decoded ahead; a download's voice sounds once that much is decoded, a file's once a tenth of it is. */
+/* A stream maintains a second decoded ahead; a download's voice sounds once that much is decoded, a file's once a tenth of it is. */
 #define AHEAD RATE
 #define START_DOWNLOAD RATE
 #define START_FILE (RATE / 10)
@@ -21,13 +23,14 @@
 #define BUDGET_NS 2000000
 
 typedef struct download { int id, refs, released, ended; unsigned char *bytes; Sint64 total, avail; struct download *next; } download_t;
-/* A decoder's view of a download: its read position. Its size is what has arrived, so a codec that asks for it at open (Ogg's, for the
-   length) sees the end of what is there; seeking is within the whole file, its end the file's, as SDL3_mixer takes the length a decoder
-   sees from a seek to the end (WAV's checks it against the samples' chunk) and a codec may seek past what has arrived, reading nothing. */
+/* A decoder's view of a download: its read position. Its size is what has arrived, so a codec that requests it at open (Ogg's, for the
+   length) observes the end of what is there; seeking is within the whole file, its end the file's, as SDL3_mixer obtains the length a
+   decoder observes from a seek to the end (WAV's checks it against the samples' chunk) and a codec may seek past what has arrived, where
+   its reads return zero bytes. */
 typedef struct { download_t *download; Sint64 position; } reader_t;
 typedef struct clip { int id, channels; Sint64 frames; MIX_Audio *audio; struct clip *next; } clip_t;
 /* A queue's samples in an audio stream, which SDL locks itself as the device's thread reads it: put is how many frames were ever added,
-   voice the one playing it (0 for none). */
+   voice the one playing it (0 when there isn't one). */
 typedef struct queue { int id, channels, rate, voice; Sint64 put; SDL_AudioStream *stream; struct queue *next; } queue_t;
 typedef struct voice {
     int id, clip, loop, paused, started, finished, decoded, channels;
@@ -97,13 +100,13 @@ static MIX_AudioDecoder *download_decoder(download_t *d, reader_t **reader) {
     if (reader) *reader = r;
     return MIX_CreateAudioDecoder_IO(stream, true, 0);
 }
-/* A decoder's file length in seconds, or 0 when it doesn't know it. */
+/* A decoder's file length in seconds, or 0 when it doesn't have it. */
 static double decoder_duration(MIX_AudioDecoder *decoder) {
     SDL_AudioSpec spec;
     const Sint64 frames = SDL_GetNumberProperty(MIX_GetAudioDecoderProperties(decoder), MIX_PROP_METADATA_DURATION_FRAMES_NUMBER, -1);
     return frames > 0 && MIX_GetAudioDecoderFormat(decoder, &spec) && spec.freq > 0 ? (double)frames / spec.freq : 0;
 }
-/* A new decoder for a stream's voice, from its start: its format and, the first time, its length taken from the file. */
+/* A new decoder for a stream's voice, from its start: its format and, the first time, its length read from the file. */
 static MIX_AudioDecoder *voice_decoder(voice_t *v) {
     v->reader = NULL; v->decoded = 0;
     MIX_AudioDecoder *decoder = v->path ? MIX_CreateAudioDecoder(v->path, 0) : download_decoder(v->download, &v->reader);
@@ -166,7 +169,7 @@ static void free_voice(voice_t *v) {
     if (v->download) unref(v->download);
     SDL_free(v->path); SDL_free(v);
 }
-/* Ends a voice; it's freed at the next feed. A queue's voice lets go of the queue's stream at once, so the queue may be played again or
+/* Ends a voice; it's freed at the next feed. A queue's voice releases the queue's stream at once, so the queue may be played again or
    disposed. */
 static void end_voice(voice_t *v) {
     if (v->started) MIX_StopTrack(v->track, 0);
@@ -174,7 +177,7 @@ static void end_voice(voice_t *v) {
     SDL_SetAtomicInt(&v->ended, 1);
 }
 
-/* SDL3_mixer stays initialized without a mixer, so clips are still made and files checked. */
+/* SDL3_mixer stays initialized without a mixer, so clips are still created and files checked. */
 int helix_audio_init(void) { return initialized || (initialized = MIX_Init()); }
 int helix_audio_open(int device) {
     if (mixer) return 1;
@@ -194,14 +197,14 @@ void helix_audio_close(void) {
     while (clips) { clip_t *c = clips; clips = c->next; MIX_DestroyAudio(c->audio); SDL_free(c); }
     while (queues) { queue_t *q = queues; queues = q->next; SDL_DestroyAudioStream(q->stream); SDL_free(q); }
     while (downloads) { download_t *d = downloads; downloads = d->next; SDL_free(d->bytes); SDL_free(d); }
-    /* Disposing a device's mixer closes the device, which joins its thread: no callback runs after it returns. */
+    /* Disposing a device's mixer closes the device, which joins its thread: callbacks don't execute after it returns. */
     if (mixer) { MIX_DestroyMixer(mixer); mixer = NULL; }
     if (device_open) { SDL_QuitSubSystem(SDL_INIT_AUDIO); device_open = 0; }
     MIX_Quit(); initialized = 0;
 }
 int helix_audio_generate(float *out, int frames) {
     if (!mixer || device_open || frames < 0) return -1;
-    /* MIX_Generate answers how much it mixed from playing tracks; the buffer is filled either way. */
+    /* MIX_Generate returns how much it mixed from playing tracks; the buffer is populated either way. */
     return MIX_Generate(mixer, out, frames * 2 * (int)sizeof(float)) < 0 ? -1 : frames;
 }
 
@@ -258,7 +261,8 @@ void helix_audio_download_release(int download) {
     if (d && !d->released) { d->released = 1; unref(d); }
 }
 
-/* The channels a decoder plays: 1 or 2, more mixed down to 2 (voice_decoder); 0 when there is no decoder or format. */
+/* The channels a decoder plays: 1 or 2, more mixed down to 2 (voice_decoder); 0 when there isn't a decoder or it doesn't have a
+   format. */
 static int decoder_channels(MIX_AudioDecoder *decoder) {
     SDL_AudioSpec spec;
     const int channels = decoder && MIX_GetAudioDecoderFormat(decoder, &spec) ? (spec.channels > 1 ? 2 : spec.channels) : 0;
@@ -369,7 +373,7 @@ void helix_audio_stop(int voice) {
     if (!v) return;
     queue_t *q = v->queue;
     end_voice(v);
-    /* A queue's voice stopped drops what it hadn't played. */
+    /* A queue's voice stopped discards what it hadn't played. */
     if (q) SDL_ClearAudioStream(q->stream);
 }
 void helix_audio_pause(int voice, int paused) {
@@ -397,9 +401,9 @@ int helix_audio_set_pan(int voice, float pan) {
 }
 int helix_audio_is_playing(int voice) { return find_voice(voice) != NULL; }
 
-/* Frames of a stream's voice queued for its track and not yet taken. */
+/* Frames of a stream's voice queued for its track and not yet consumed. */
 static Sint64 stream_queued(voice_t *v) { return SDL_GetAudioStreamQueued(v->input) / (v->spec.channels * (int)sizeof(float)); }
-/* Frames of a queue taken by its track since its voice started. */
+/* Frames of a queue consumed by its track since its voice started. */
 static Sint64 queue_played(voice_t *v) {
     queue_t *q = v->queue;
     SDL_LockAudioStream(q->stream);
@@ -417,7 +421,7 @@ double helix_audio_position(int voice) {
     if (v->length > 0) frames = v->loop ? frames % v->length : SDL_min(frames, v->length);
     return (double)frames / RATE;
 }
-/* Moves a stream's decoder to frame (at RATE) through SDL3_mixer's own decoder seek, which its API doesn't offer, and drops what was
+/* Moves a stream's decoder to frame (at RATE) through SDL3_mixer's own decoder seek, which its API doesn't offer, and discards what was
    decoded ahead. */
 static int stream_seek(voice_t *v, Sint64 frame) {
     MIX_AudioDecoder *decoder = v->decoder;
@@ -454,7 +458,7 @@ int helix_audio_queue_samples(int queue, const void *samples, int bytes) {
     if (!q) return 0;
     const int frames = bytes / (q->channels * (int)sizeof(float));
     if (frames <= 0 || !samples) return 1;
-    /* SDL's stream takes its own lock; put is the main thread's. */
+    /* SDL's stream acquires its own lock; put is the main thread's. */
     if (!SDL_PutAudioStreamData(q->stream, samples, frames * q->channels * (int)sizeof(float))) return 0;
     q->put += frames;
     return 1;

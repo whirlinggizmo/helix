@@ -2,27 +2,27 @@ package helix.services.shaders;
 
 import haxe.macro.Expr;
 
-/** Represents one shader compiled once for each combination of features while the application builds, and found by its features.
+/** Represents one shader compiled once for each combination of features while the application builds, and located by its features.
 
 	A feature is a define a variant has on or off (`USE_MAP`, `SKINNED`): a name alone, defined as 1 when on. A value that differs
-	between variants is a feature's business in the GLSL (`#ifdef MANY_LIGHTS`), so no two spellings of one feature exist. A feature's
+	between variants is a feature's business in the GLSL (`#ifdef MANY_LIGHTS`), so one feature doesn't have two spellings. A feature's
 	own uniforms are loose uniforms under its `#ifdef`, in either form of stage (`Shader`). The combinations are fixed by the build:
 	`getShader` throws for one not compiled, naming it; `findShader` returns null.
 
 	A shared block (`ShaderOptions.shared`) is laid out alike in every variant that declares it, which the build checks, refusing a
 	feature that changes it: one `ShaderBlockValues` serves every variant.
 
-	Each variant is a shader of its own, carried whole in the application, its size the size of its dialects: every combination of n
-	features is 2^n of them, compiled when `ShaderVariantOptions.combinations` is omitted, at most 8 features. A library keeps them few
-	by compiling only the combinations it draws with, and by making what doesn't change a stage's inputs a uniform.
+	Each variant is a shader of its own, included whole in the application, its size the size of its dialects: every combination of n
+	features is 2^n of them, compiled when `ShaderVariantOptions.combinations` is omitted, at most 8 features. A library limits them
+	by compiling only the combinations it draws with, and by declaring as a uniform what doesn't change a stage's inputs.
 
 	```haxe
 	var lit = ShaderVariants.compile("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], {combinations: [[], ["SKINNED"], ["INSTANCED"]]});
 	var skinned = lit.getShader(lit.getFeature("SKINNED"));
 	```
 
-	A class `ShaderValueClasses.buildVariants` makes holds the features as constants (`LitValues.SKINNED`), so the compiler checks
-	them. With `ShaderOptions.file`, `Shaders.watchVariants` replaces each variant in place when the file changes. */
+	A class that `ShaderValueClasses.buildVariants` creates contains the features as constants (`LitValues.SKINNED`), so the compiler
+	checks them. With `ShaderOptions.file`, `Shaders.watchVariants` replaces each variant in place when the file changes. */
 class ShaderVariants implements IShaderHandles {
 	/** Gets the features, in order: feature i is bit i of a `ShaderFeatures`. */
 	public final featureNames:Array<String>;
@@ -85,8 +85,8 @@ class ShaderVariants implements IShaderHandles {
 		variants as a value in the application.
 
 		Each variant compiles as `Shader.compile` does, with its features defined and the options' defines.
-		@param vertex  The vertex stage's file, relative to the file holding the call.
-		@param fragment  The fragment stage's file, relative to the file holding the call.
+		@param vertex  The vertex stage's file, relative to the file containing the call.
+		@param fragment  The fragment stage's file, relative to the file containing the call.
 		@param features  The features, each a name, bit i of a `ShaderFeatures` the i-th: a constant array at the call or a class's static
 			constant, as the options.
 		@param options  Optional. The combinations, the defines every variant has, includes, shared blocks, a check, and a file: a constant
@@ -137,16 +137,16 @@ class ShaderVariants implements IShaderHandles {
 	/** Returns a feature by name, as a set of one.
 
 		@param name  The feature.
-		@return  The set holding it.
+		@return  The set containing it.
 		@throws String  A name that isn't one of the features. */
 	public function getFeature(name:String):ShaderFeatures {
 		var i = featureNames.indexOf(name);
 		if (i < 0)
-			throw 'shader variants: no feature $name; the features are ${featureNames.join(", ")}';
+			throw 'shader variants: $name isn\'t a feature; the features are ${featureNames.join(", ")}';
 		return 1 << i;
 	}
 
-	/** Returns a combination from its features' names, as data or a by-name layer holds it.
+	/** Returns a combination from its features' names, as data or a by-name layer stores it.
 
 		@param names  The features' names, in any order.
 		@return  The combination.
@@ -158,7 +158,7 @@ class ShaderVariants implements IShaderHandles {
 		return set;
 	}
 
-	/** Returns the names of a combination's features, in bit order, as messages and logs show a combination
+	/** Returns the names of a combination's features, in bit order, as messages and logs display a combination
 		(`computeFeatureNames(skinned | instanced)` is `["SKINNED", "INSTANCED"]`); `variantFeatures` lists the combinations compiled.
 
 		@param features  The combination.
@@ -190,7 +190,8 @@ class ShaderVariants implements IShaderHandles {
 		return false;
 	}
 
-	/** Returns a handle for a uniform no variant may declare until a replacement, binding when one does (`Shader.reserveUniform`).
+	/** Returns a handle for a uniform that might not be declared by any variant until a replacement, binding when one declares it
+		(`Shader.reserveUniform`).
 
 		@param name  Its path.
 		@return  The handle, the same each call. */
@@ -204,7 +205,8 @@ class ShaderVariants implements IShaderHandles {
 		return u;
 	}
 
-	/** Returns a uniform and element for a bracketed path no variant may declare until a replacement (`Shader.reserveUniformPath`).
+	/** Returns a uniform and element for a bracketed path that might not be declared by any variant until a replacement
+		(`Shader.reserveUniformPath`).
 
 		@param path  The path.
 		@return  The uniform and the element. */
@@ -223,7 +225,7 @@ class ShaderVariants implements IShaderHandles {
 		return made;
 	}
 
-	/** Returns a handle for a texture no variant may sample until a replacement, binding when one does.
+	/** Returns a handle for a texture that might not be sampled by any variant until a replacement, binding when one samples it.
 
 		@param name  Its GLSL name.
 		@return  The handle, the same each call. */
@@ -241,15 +243,15 @@ class ShaderVariants implements IShaderHandles {
 
 		@param name  Its GLSL name.
 		@return  The attribute.
-		@throws String  A name no variant reads. */
+		@throws String  A name the variants don't read. */
 	public function getAttribute(name:String):ShaderAttribute {
 		var a = findAttribute(name);
 		if (a == null)
-			throw 'shader variants: no variant reads attribute $name';
+			throw 'shader variants: the variants don\'t read the attribute $name';
 		return a;
 	}
 
-	/** Finds a vertex attribute no variant may read.
+	/** Locates a vertex attribute that might not be read by any variant.
 
 		@param name  Its GLSL name.
 		@return  The attribute, or null. */
@@ -279,12 +281,12 @@ class ShaderVariants implements IShaderHandles {
 	public function getShader(features:ShaderFeatures):Shader {
 		var s = findShader(features);
 		if (s == null)
-			throw 'shader variants: no variant [${computeFeatureNames(features).join(", ")}] was compiled; the combinations are '
+			throw 'shader variants: the variant [${computeFeatureNames(features).join(", ")}] wasn\'t compiled; the combinations are '
 				+ [for (f in variantFeatures) '[${computeFeatureNames(f).join(", ")}]'].join(", ");
 		return s;
 	}
 
-	/** Finds the variant with exactly a combination of features, which may not have been compiled.
+	/** Locates the variant with exactly a combination of features, which may not have been compiled.
 
 		@param features  The combination.
 		@return  The variant, or null. */
@@ -297,18 +299,18 @@ class ShaderVariants implements IShaderHandles {
 
 		@param name  Its path, or the name `Shader.withNames` assigned it.
 		@return  The handle, the same each call.
-		@throws String  A name no variant declares; for `lights[0].position`, it names `lights.position` and `getUniformPath`. */
+		@throws String  A name the variants don't declare; for `lights[0].position`, it names `lights.position` and `getUniformPath`. */
 	public function getUniform(name:String):ShaderUniform {
 		var u = findUniform(name);
 		if (u == null) {
 			if (name.indexOf("[") >= 0)
-				throw 'shader variants: no uniform $name: an array of structs\' field is one uniform, its elements by index; getUniformPath turns $name into it and an element';
-			throw 'shader variants: no variant declares uniform $name; they declare ${[for (u in uniformList) u.name].join(", ")}';
+				throw 'shader variants: the uniform $name isn\'t declared: an array of structs\' field is one uniform, its elements by index; getUniformPath converts $name to it and an element';
+			throw 'shader variants: the variants don\'t declare the uniform $name; they declare ${[for (u in uniformList) u.name].join(", ")}';
 		}
 		return u;
 	}
 
-	/** Finds the handle of a uniform that no variant may declare.
+	/** Locates the handle of a uniform that might not be declared by any variant.
 
 		@param name  Its path.
 		@return  The handle, or null. */
@@ -321,19 +323,19 @@ class ShaderVariants implements IShaderHandles {
 
 		@param path  The path.
 		@return  The uniform and the element, the same object for the same path.
-		@throws String  A path whose uniform no variant declares, or an index past its elements. */
+		@throws String  A path whose uniform the variants don't declare, or an index past its elements. */
 	public function getUniformPath(path:String):ShaderUniformPath {
 		var found = findUniformPath(path);
 		if (found == null)
-			throw 'shader variants: no variant declares the path $path, or it is past the uniform\'s elements';
+			throw 'shader variants: the variants don\'t declare the path $path, or it is past the uniform\'s elements';
 		return found;
 	}
 
-	/** Finds a uniform and element from a path no variant may declare.
+	/** Locates a uniform and element from a path that might not be declared by any variant.
 
 		@param path  The path.
-		@return  The uniform and the element, or null: for a uniform no variant declares, an index past its elements, or a path naming a
-			struct or a struct's element rather than a field. */
+		@return  The uniform and the element, or null: for a uniform the variants don't declare, an index past its elements, or a path
+			naming a struct or a struct's element rather than a field. */
 	public function findUniformPath(path:String):Null<ShaderUniformPath> {
 		var known = paths.get(path);
 		if (known != null)
@@ -357,15 +359,15 @@ class ShaderVariants implements IShaderHandles {
 
 		@param name  Its GLSL name.
 		@return  The handle, the same each call.
-		@throws String  A name no variant declares. */
+		@throws String  A name the variants don't declare. */
 	public function getSampler(name:String):ShaderSampler {
 		var s = findSampler(name);
 		if (s == null)
-			throw 'shader variants: no variant samples texture $name';
+			throw 'shader variants: the variants don\'t sample the texture $name';
 		return s;
 	}
 
-	/** Finds the handle of a texture no variant may sample.
+	/** Locates the handle of a texture that might not be sampled by any variant.
 
 		@param name  Its GLSL name.
 		@return  The handle, or null. */
@@ -374,14 +376,14 @@ class ShaderVariants implements IShaderHandles {
 		return s != null && s.declared ? s : null;
 	}
 
-	// The set's own handles: each name any variant declares, found by it on every variant's values.
+	// The set's own handles: each name any variant declares, located by it on every variant's values.
 	final handles = new Map<String, ShaderUniform>();
 	final samplerHandles = new Map<String, ShaderSampler>();
 	final paths = new Map<String, ShaderUniformPath>();
 	var uniformList:Array<ShaderUniform> = [];
 	var samplerList:Array<ShaderSampler> = [];
 
-	// The set's handles from its variants' declarations, made before updated in place.
+	// The set's handles from its variants' declarations, created before updated in place.
 	function gather():Void {
 		uniformList = [];
 		samplerList = [];
@@ -450,7 +452,7 @@ class ShaderVariants implements IShaderHandles {
 	function refuse(why:String):Void
 		reloadError = why;
 
-	/** Finds a shared block's layout, for the library's values. */
+	/** Locates a shared block's layout, for the library's values. */
 	@:noCompletion
 	public function findSharedLayout(blockName:String):Null<helix.services.shaders.ShaderLayout.ShaderBlockLayout> {
 		for (s in shaders) {

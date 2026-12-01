@@ -26,11 +26,11 @@ DrawEmitter3D(smoke);
 EndMode3D();
 ```
 
-A 3D emitter's particles are worked out on the GPU from their age, so thousands cost about what spawning them does. Each emitter draws in a call of its own, its particles facing the camera. A 2D emitter's particles are moved on the CPU and drawn as quads in the same batch as `DrawTexture`, so they layer in draw order with sprites and share their draw calls when they share a texture.
+A 3D emitter's particles are computed on the GPU from their age, so thousands cost about as much as spawning them. Each emitter draws in a call of its own, its particles facing the camera. A 2D emitter's particles are moved on the CPU and drawn as quads in the same batch as `DrawTexture`, so they layer in draw order with sprites and share their draw calls when they share a texture.
 
-A particle stays where it was born when the emitter moves, so a moving emitter leaves a trail. Particles aren't sorted among themselves: `BLEND_ALPHA` suits soft, pale particles such as smoke and dust, and `BLEND_ADDITIVE` suits glows, sparks and fire.
+A particle stays where it was born when the emitter moves, so a moving emitter produces a trail. Particles aren't sorted among themselves: `BLEND_ALPHA` suits soft, pale particles such as smoke and dust, and `BLEND_ADDITIVE` suits glows, sparks and fire.
 
-A field read at a particle's birth (life, spawn, direction, speed, size variance, spin, orbit, palette) changes the particles born after. A field read over a particle's life (gravity, drag, wander, sizes, colors, pulse, texture, blend mode) changes every particle alive. A value out of its range is held to it where it's read. An application that calls none of this links none of it.
+A field read at a particle's birth (life, spawn, direction, speed, size variance, spin, orbit, palette) changes the particles born after. A field read over a particle's life (gravity, drag, wander, sizes, colors, pulse, texture, blend mode) changes every particle alive. A value out of its range is clamped to that range where it's read. An application that doesn't call any of this doesn't link any of it.
 
 ### particles: emitters in 3D, drawn on the GPU, and in 2D, drawn in the batch
 
@@ -55,10 +55,10 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
   - `maxParticles`: The most alive at once, 1 or more.
   - returns: The emitter, the application's until `UnloadEmitter3D`.
 
-  A `maxParticles` over 524288 is held to 524288.
+  A `maxParticles` over 524288 is clamped to 524288.
 - `UnloadEmitter3D`: Frees a 3D emitter and its particles.
   - `emitter`: The emitter.
-- `UpdateEmitter3D`: Advances a 3D emitter by the frame's time. The particles its rate owes are born along the way from where it was to its `position`, so a fast emitter leaves an even trail. Call it once a frame, before `DrawEmitter3D`. An emitter not updated holds still.
+- `UpdateEmitter3D`: Advances a 3D emitter by the frame's time. The particles its rate owes are born along the way from where it was to its `position`, so a fast emitter produces an even trail. Call it once a frame, before `DrawEmitter3D`. An emitter not updated remains still.
   - `emitter`: The emitter.
   - `deltaTime`: The seconds since its last update, as `GetFrameTime` returns them.
 - `DrawEmitter3D`: Draws a 3D emitter's particles through the current camera, as `DrawCube` draws: inside `BeginMode3D`, in world units facing the camera, hidden by what's drawn before them but not hiding what's drawn after. Outside it, through the screen's, a unit a pixel.
@@ -66,7 +66,7 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
 - `EmitParticles3D`: Emits particles at once at a 3D emitter's position, whatever its rate: a burst.
   - `emitter`: The emitter.
   - `count`: How many.
-- `PrewarmEmitter3D`: Runs a 3D emitter ahead in time without drawing, so a fire is already going when first seen.
+- `PrewarmEmitter3D`: Runs a 3D emitter ahead in time without drawing, so a fire is already burning when first displayed.
   - `emitter`: The emitter.
   - `seconds`: How far ahead.
 - `ClearEmitter3D`: Removes every particle alive, and starts the emitter's random numbers again from its `seed`.
@@ -76,7 +76,7 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
   - returns: The emitter, the application's until `UnloadEmitter2D`.
 - `UnloadEmitter2D`: Frees a 2D emitter and its particles.
   - `emitter`: The emitter.
-- `UpdateEmitter2D`: Advances a 2D emitter by the frame's time, moving each particle. The particles its rate owes are born along the way from where it was to its `position`. Call it once a frame, before `DrawEmitter2D`. An emitter not updated holds still.
+- `UpdateEmitter2D`: Advances a 2D emitter by the frame's time, moving each particle. The particles its rate owes are born along the way from where it was to its `position`. Call it once a frame, before `DrawEmitter2D`. An emitter not updated remains still.
   - `emitter`: The emitter.
   - `deltaTime`: The seconds since its last update, as `GetFrameTime` returns them.
 - `DrawEmitter2D`: Draws a 2D emitter's particles into the batch through the current camera, as `DrawTexture` draws: in screen pixels, or through `BeginMode2D`'s camera. Inside `BeginMode3D`, flat in the world's XY plane, a pixel a unit.
@@ -94,7 +94,7 @@ static function ClearEmitter2D(emitter:Emitter2D):Void
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Emitter2D.hx`](../src/helix/raylib/extras/Emitter2D.hx), `import helix.raylib.extras.Emitter2D;`, extends `Emitter`
 
-Represents a 2D particle emitter, made by `LoadEmitter2D`.
+Represents a 2D particle emitter, created by `LoadEmitter2D`.
 
 ```haxe
 var position:Vector2
@@ -106,8 +106,8 @@ var alignToMotion:Bool
 ```
 
 - `position`: Gets or sets where the emitter is, in pixels. `UpdateEmitter2D` spawns particles along the way from where it was.
-- `direction`: Gets or sets the direction particles are born moving in, its length ignored: up the screen by default. A direction of no length is up the screen.
-- `gravity`: Gets or sets the acceleration every particle feels, in pixels a second squared: none by default.
+- `direction`: Gets or sets the direction particles are born moving in, its length ignored: up the screen by default. A zero-length direction is up the screen.
+- `gravity`: Gets or sets the acceleration every particle feels, in pixels a second squared: zero by default.
 - `spawnShape`: Gets or sets where around the position particles are born: `Point` by default.
 - `spawnHalfSize`: Gets or sets the half width and height of a `Rectangle` spawn shape, or the radii of an `Ellipse` across and down, in pixels: 0 by default. A half size of 0 flattens the shape.
 - `alignToMotion`: Gets or sets whether each particle turns to face along its motion, as sparks and arrows do, its spin added: false by default.
@@ -116,7 +116,7 @@ var alignToMotion:Bool
 
 *class* in [`engines/raylib/src/helix/raylib/extras/Emitter3D.hx`](../src/helix/raylib/extras/Emitter3D.hx), `import helix.raylib.extras.Emitter3D;`, extends `Emitter`
 
-Represents a 3D particle emitter, made by `LoadEmitter3D`.
+Represents a 3D particle emitter, created by `LoadEmitter3D`.
 
 ```haxe
 var position:Vector3
@@ -129,12 +129,12 @@ var ambient:Color
 ```
 
 - `position`: Gets or sets where the emitter is, in world units. `UpdateEmitter3D` spawns particles along the way from where it was.
-- `direction`: Gets or sets the direction particles are born moving in, its length ignored: up by default. A direction of no length is up.
-- `gravity`: Gets or sets the acceleration every particle feels, in units a second squared: none by default. `(0, -9.8, 0)` for falling sparks.
+- `direction`: Gets or sets the direction particles are born moving in, its length ignored: up by default. A zero-length direction is up.
+- `gravity`: Gets or sets the acceleration every particle feels, in units a second squared: zero by default. `(0, -9.8, 0)` for falling sparks.
 - `spawnShape`: Gets or sets where around the position particles are born: `Point` by default.
 - `spawnHalfSize`: Gets or sets the half width, height and depth of a `Box` spawn shape, or the radii of an `Ellipsoid` across, up and through, in world units: 0 by default. A half size of 0 flattens the shape.
 - `lit`: Gets or sets whether the scene's lights (the Lighting extra) light the particles, each by the lights at its place: false by default.
-- `ambient`: Gets or sets the light a lit particle gets from all around, added to the scene lights': a dim grey by default. Its alpha is ignored. Ignored unless `lit`.
+- `ambient`: Gets or sets the light a lit particle receives from all around, added to the scene lights': a dim grey by default. Its alpha is ignored. Ignored unless `lit`.
 
 ## EmitterShape2D
 
@@ -198,24 +198,24 @@ var seed:Int
 ```
 
 - `particleCount`: Gets how many of its particles are alive.
-- `rate`: Gets or sets how many particles are born a second while it's updated, 0 or more: 10 by default. At 0 none are born, and those alive live on.
+- `rate`: Gets or sets how many particles are born a second while it's updated, 0 or more: 10 by default. At 0 particles aren't born, and those alive live on.
 - `minLife`: Gets or sets the shortest a particle lives, in seconds: 1 by default.
 - `maxLife`: Gets or sets the longest a particle lives, in seconds: 1 by default. At least `minLife`.
-- `spawnShell`: Gets or sets whether particles are born on the spawn shape's surface rather than inside it: false by default. They are spread evenly over the surface as it looks: a shape flattened by a half size of 0 is its outline, so an ellipsoid of height 0 makes a ring. A `Point` ignores it.
+- `spawnShell`: Gets or sets whether particles are born on the spawn shape's surface rather than inside it: false by default. They are spread evenly over the surface as it looks: a shape flattened by a half size of 0 is its outline, so an ellipsoid of height 0 produces a ring. A `Point` ignores it.
 - `spread`: Gets or sets the half angle of the cone around `direction` particles are thrown within, 0 to 180 degrees: 30 by default. 180 throws them every way.
 - `speed`: Gets or sets how fast particles are born moving, 0 or more: 1 unit a second for an `Emitter3D` and 60 pixels a second for an `Emitter2D` by default.
 - `speedVariance`: Gets or sets how much a particle's speed varies either way, 0 to 1 of `speed`: 0 by default.
 - `inheritVelocity`: Gets or sets the share of the emitter's own motion particles are born with, 0 to 1: 0 by default. 1 throws them along as it moves. Ignored with `localSpace`.
-- `localSpace`: Gets or sets whether particles move with the emitter: false by default, each particle left on its own path as the emitter moves. True moves every particle alive by the emitter's motion, as an aura around a moving character does. The orbit then circles where the emitter is now, and `inheritVelocity` does nothing.
+- `localSpace`: Gets or sets whether particles move with the emitter: false by default, each particle remaining on its own path as the emitter moves. True moves every particle alive by the emitter's motion, as an aura around a moving character does. The orbit then circles where the emitter is now, and `inheritVelocity` is ignored.
 - `drag`: Gets or sets how much the air slows particles, in proportion to their speed, a second: 0 by default.
 - `wanderDistance`: Gets or sets how far a particle strays from its path on a smooth wandering course: 0 by default. Dust motes and fireflies wander.
 - `wanderRate`: Gets or sets how often a wandering particle's course turns, a second: 1 by default.
-- `sizeKeys`: Gets or sets each particle's size over its life, the keys read in order of `at`: 0.25 for an `Emitter3D` and 16 for an `Emitter2D` at 0 and at 1 by default. Before the first key the first key's size holds, and after the last the last's. One key is a size for the whole life, and none is the default's. 8 at most; past that, ignored.
+- `sizeKeys`: Gets or sets each particle's size over its life, the keys read in order of `at`: 0.25 for an `Emitter3D` and 16 for an `Emitter2D` at 0 and at 1 by default. Before the first key the first key's size applies, and after the last the last's. One key is a size for the whole life, and an empty array uses the default's. 8 at most; past that, ignored.
 - `sizeVariance`: Gets or sets how much a particle's size varies at birth, 0 to 1 of itself: 0 by default.
-- `colorKeys`: Gets or sets each particle's color over its life, the keys read in order of `at`: white at 0 and white of alpha 0 at 1 by default, fading it out. Before the first key the first key's color holds, and after the last the last's. One key is a color for the whole life, and none is the default's. 8 at most; past that, ignored.
-- `pulseRate`: Gets or sets how many times a second each particle's alpha beats, on a phase of its own picked at its birth: 0 by default, no beat.
+- `colorKeys`: Gets or sets each particle's color over its life, the keys read in order of `at`: white at 0 and white of alpha 0 at 1 by default, fading it out. Before the first key the first key's color applies, and after the last the last's. One key is a color for the whole life, and an empty array uses the default's. 8 at most; past that, ignored.
+- `pulseRate`: Gets or sets how many times a second each particle's alpha beats, on a phase of its own selected at its birth: 0 by default, without a beat.
 - `pulseDepth`: Gets or sets how far a particle's alpha falls at a beat's low point, 0 to 1 of itself: 1 by default, to clear.
-- `palette`: Gets or sets colors a particle may be tinted by, one picked at its birth: none by default, untinted. 8 at most; past that, ignored.
+- `palette`: Gets or sets colors a particle may be tinted by, one selected at its birth: empty by default, untinted. 8 at most; past that, ignored.
 - `texture`: Gets or sets the texture each particle draws: a soft round dot when null, the default.
 - `source`: Gets or sets the part of `texture` drawn: all of it when null, the default.
 - `frameColumns`: Gets or sets the flipbook's frames across `source`: 1 by default.
@@ -236,7 +236,7 @@ var seed:Int
 
 Represents a particle's color at a point of its life.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {at:Float, color:Color}
@@ -256,7 +256,7 @@ var color:Color
 
 Represents a particle's size at a point of its life.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {at:Float, size:Float}

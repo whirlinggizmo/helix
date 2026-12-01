@@ -9,16 +9,16 @@ import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 import helix.platform.adapters.shared.sdl3.Sdl3EventsBridge;
 
 /** Provides `IEvents` on SDL3, natively: its one queue drained at each poll, after which the window's requests, the mouse's lock and
-	the clipboard's answer.
+	the clipboard's requests complete.
 
-	The window must be open (`Sdl3WindowAdapter`) before the first poll. SDL's events for a device are turned off until its adapter is
+	The window must be open (`Sdl3WindowAdapter`) before the first poll. SDL's events for a device are disabled until its adapter is
 	constructed over this one (`Sdl3KeyboardAdapter`, `Sdl3MouseAdapter`, `Sdl3TouchAdapter`, `Sdl3GamepadsAdapter`), except a key,
-	a mouse button and a finger lifting, which stay on until the first press has come. */
+	a mouse button and a finger lifting, which stay enabled until the first press has arrived. */
 class Sdl3EventsAdapter implements IEvents {
 	@:allow(helix.platform.adapters)
 	final stream = new EventStream();
 
-	/** Sets up SDL's events, with no device's wanted yet. */
+	/** Sets up SDL's events, with each device's events not yet requested. */
 	public function new() {
 		Sdl3Bridge.nameApp(ApplicationName.product());
 		Sdl3EventsBridge.setup();
@@ -34,7 +34,7 @@ class Sdl3EventsAdapter implements IEvents {
 		if (Sdl3Bridge.isOpen() != 0)
 			drain();
 		stream.end();
-		// The requests answer once SDL has reported what they changed: the window's, the mouse's lock, the clipboard's.
+		// The requests complete once SDL has reported what they changed: the window's, the mouse's lock, the clipboard's.
 		PollAnswers.poll();
 	}
 

@@ -12,8 +12,8 @@ import helix.raylib.modules.RTextures.*;
 @:allow(helix.raylib)
 class RRenderTextureFit {
 	#if !macro
-	/** Draws a render texture fitted to the screen: as large as fits, its aspect kept, centered with bars beside or above it, and the
-		right way up. Drawn between `BeginDrawing` and `EndDrawing`, outside the render texture's `BeginTextureMode`.
+	/** Draws a render texture fitted to the screen: as large as fits, its aspect preserved, centered with bars beside or above it, and
+		the right way up. Drawn between `BeginDrawing` and `EndDrawing`, outside the render texture's `BeginTextureMode`.
 
 		@param target  The render texture.
 		@param integerScale  Whether its size is a whole multiple of the render texture's, for pixel art. A screen smaller than the render
@@ -43,7 +43,7 @@ class RRenderTextureFit {
 
 		@param target  The render texture.
 		@param integerScale  Whether its size is a whole multiple of the render texture's.
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  out, or the new rectangle, in screen pixels. */
 	static function GetRenderTextureFitRectangle(target:RenderTexture2D, integerScale:Bool, ?out:Rectangle):Rectangle {
 		if (out == null)
@@ -56,12 +56,13 @@ class RRenderTextureFit {
 		return out;
 	}
 
-	// Where fit last put a render texture: its top-left on the screen, and its scale.
+	// Where fit last positioned a render texture: its top-left on the screen, and its scale.
 	static var fitX:Float;
 	static var fitY:Float;
 	static var fitScale:Float;
 
-	// Finds where a render texture of a size is drawn fitted to the screen: a whole scale when asked, and when the screen holds one.
+	// Determines where a render texture of a size is drawn fitted to the screen: a whole scale when requested, and when the screen
+	// contains one.
 	static function fit(width:Int, height:Int, integerScale:Bool):Void {
 		var screenWidth = GetScreenWidth(), screenHeight = GetScreenHeight();
 		fitScale = width <= 0 || height <= 0 ? 0 : Math.min(screenWidth / width, screenHeight / height);

@@ -5,8 +5,8 @@ import helix.platform.IHttp;
 import helix.platform.adapters.shared.Mailbox;
 import sys.thread.Thread;
 
-/** Represents a response's body arriving on a worker thread, each part handed to the main thread; it stops the transfer, by throwing, once
-	aborted. */
+/** Represents a response's body arriving on a worker thread, each part passed to the main thread; it stops the transfer, by throwing,
+	once aborted. */
 private class Parts extends haxe.io.Output {
 	var transfer:Transfer;
 
@@ -29,15 +29,15 @@ private class Parts extends haxe.io.Output {
 	}
 }
 
-/** Waits for a socket's connection, begun without blocking, then makes the socket block; for `Connecting` and `ConnectingSsl`. */
+/** Waits for a socket's connection, begun without blocking, then sets the socket to blocking; for `Connecting` and `ConnectingSsl`. */
 @:allow(helix.platform.adapters.http.haxehttp)
 private class Connection {
-	/** Waits up to `timeout` seconds for `socket`'s connection, throwing why when it doesn't come or is refused. */
+	/** Waits up to `timeout` seconds for `socket`'s connection, throwing why when it doesn't arrive or is refused. */
 	static function await(socket:sys.net.Socket, timeout:Float):Void {
 		var ready = sys.net.Socket.select([], [socket], [socket], timeout);
 		if (ready.write.length == 0 && ready.others.length == 0)
 			throw Request.silence(timeout);
-		// A connection refused is ready too, with no peer.
+		// A connection refused is ready too, without a peer.
 		if (socket.peer() == null)
 			throw "The connection was refused";
 		socket.setBlocking(true);
@@ -58,7 +58,7 @@ private class Connecting extends sys.net.Socket {
 
 	public override function connect(host:sys.net.Host, port:Int):Void {
 		setBlocking(false);
-		// A connection begun but not yet made throws nothing.
+		// A connection begun but not yet established doesn't throw anything.
 		super.connect(host, port);
 		Connection.await(this, timeout);
 	}
@@ -97,9 +97,9 @@ private class ConnectingSsl extends sys.ssl.Socket {
 }
 
 /** Represents a socket's input whose reads fail for the idle timeout when they end once it has passed, on every system. A read the
-	socket's timeout ends comes from hxcpp as Blocked on Linux and macOS, but as the connection closed on Windows: hxcpp's socket code treats
-	only WSAEWOULDBLOCK as blocking, and Windows ends the wait with WSAETIMEDOUT. So a read that fails, however it's reported, after waiting
-	the timeout (less a twentieth of a second, for the system's timer) fails as silence. */
+	socket's timeout ends is reported by hxcpp as Blocked on Linux and macOS, but as the connection closed on Windows: hxcpp's socket
+	code treats only WSAEWOULDBLOCK as blocking, and Windows ends the wait with WSAETIMEDOUT. So a read that fails, however it's
+	reported, after waiting the timeout (less a twentieth of a second, for the system's timer) fails as silence. */
 private class Idle extends haxe.io.Input {
 	var input:haxe.io.Input;
 	var timeout:Float;
@@ -128,8 +128,8 @@ private class Idle extends haxe.io.Input {
 
 /** Represents one request over `sys.Http`, reading the response itself.
 
-	`sys.Http` retries a read that finds the connection closed while it reads the head, so a server that closes before a whole head would
-	spin its thread forever; here that throws, and the transfer fails. An HTTP error status isn't thrown: it's a response. */
+	`sys.Http` retries a read that detects the connection closed while it reads the head, so a server that closes before a whole head
+	would spin its thread forever; here that throws, and the transfer fails. An HTTP error status isn't thrown: it's a response. */
 @:allow(helix.platform.adapters.http.haxehttp)
 private class Request extends sys.Http {
 	// The most bytes a response's head may have.
@@ -144,9 +144,9 @@ private class Request extends sys.Http {
 		this.timeout = timeout;
 	}
 
-	/** Returns why a request failed that received nothing for `timeout` seconds. */
+	/** Returns why a request failed that didn't receive anything for `timeout` seconds. */
 	static function silence(timeout:Float):String
-		return 'Nothing arrived from the server for $timeout ${timeout == 1 ? "second" : "seconds"}';
+		return 'The server didn\'t send anything for $timeout ${timeout == 1 ? "second" : "seconds"}';
 
 	/** Returns the socket for `url`'s scheme, its connect and each read and write stopping after `timeout` seconds. */
 	static function socketFor(url:String, timeout:Float):sys.net.Socket
@@ -218,13 +218,14 @@ private class Request extends sys.Http {
 	}
 }
 
-/** Represents one GET on its worker thread, with its callbacks, run on the main thread through the mailbox. */
+/** Represents one GET on its worker thread, with its callbacks, called on the main thread through the mailbox. */
 @:allow(helix.platform.adapters.http.haxehttp)
 private class Transfer {
 	/** The adapter's mailbox. */
 	var mailbox:Mailbox;
 
-	/** Whether the transfer was aborted, set on the main thread; the worker stops at its next write, and nothing more is delivered. */
+	/** Whether the transfer was aborted, set on the main thread; the worker stops at its next write, and the transfer doesn't deliver
+		anything more. */
 	var aborted = false;
 
 	/** The response's head, delivered once. */
@@ -251,11 +252,11 @@ private class Transfer {
 
 /** Provides `IHttp` natively over `sys.Http`, on a worker thread for each transfer.
 
-	It fetches http and https URLs only, failing others; `noCache` has no cache to bypass; an abort stops a transfer at its next part of the
-	body, not while it connects. The idle timeout holds for each wait on the connection: its connect, each read and each write. Looking up
-	the server's name isn't timed; the system's resolver times out on its own. */
+	It fetches http and https URLs only, failing others; `noCache` doesn't have a cache to bypass; an abort stops a transfer at its next
+	part of the body, not while it connects. The idle timeout applies to each wait on the connection: its connect, each read and each
+	write. Looking up the server's name isn't timed; the system's resolver times out on its own. */
 class HaxeHttpAdapter implements IHttp {
-	// How long a request may receive nothing, in seconds, when it isn't provided: IHttp.get's default.
+	// How long a request may wait without receiving anything, in seconds, when it isn't provided: IHttp.get's default.
 	static inline final IDLE_TIMEOUT = 30.;
 
 	var mailbox = new Mailbox();
@@ -301,7 +302,7 @@ class HaxeHttpAdapter implements IHttp {
 				};
 				try {
 					http.customRequest(false, new Parts(transfer), Request.socketFor(url, timeout));
-					finish(error != null ? error : headed ? null : "No HTTP response");
+					finish(error != null ? error : headed ? null : "The server didn't send an HTTP response");
 				} catch (e:Dynamic) {
 					finish(Std.string(e));
 				}

@@ -2,13 +2,13 @@ package helix.platform;
 
 /** Specifies the device's tilt status (`Event.TiltState`, after `ITilt.requestAccess`). */
 enum TiltStatus {
-	/** Not read: it was never asked for, or it was turned off. */
+	/** Not read: it was never requested, or it was disabled. */
 	Off;
 
-	/** Waiting for the next tap, where a page asks for permission. */
+	/** Waiting for the next tap, where a page requests permission. */
 	WaitingForTap;
 
-	/** Asked for, and listening. The first reading turns the tilt On. After a second and a half without a reading, the status is
+	/** Requested, and listening. The first reading sets the tilt to On. After a second and a half without a reading, the status is
 		Unavailable. */
 	Starting;
 
@@ -18,9 +18,10 @@ enum TiltStatus {
 	/** Permission was refused. */
 	Refused;
 
-	/** The device reports no readings: there is no sensor, or none answered, or none is read on this target. */
+	/** The device doesn't report readings: the device doesn't have a sensor, or its sensors didn't respond, or sensors aren't read on this
+		target. */
 	Unavailable;
 
-	/** The page isn't secure (not HTTPS), so the browser reports no readings. */
+	/** The page isn't secure (not HTTPS), so the browser doesn't report readings. */
 	NeedsHttps;
 }

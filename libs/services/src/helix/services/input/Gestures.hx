@@ -8,8 +8,8 @@ import helix.platform.ISystem;
 import helix.platform.IWindow;
 
 /** Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in
-	or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they came. Every mouse button counts as
-	one finger. Positions and distances are fractions of the window, 0 to 1 across it.
+	or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they arrived. Every mouse button counts
+	as one finger. Positions and distances are fractions of the window, 0 to 1 across it.
 
 	The application constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's
 	events arrive only while their adapters exist, so the application constructs those too.
@@ -33,7 +33,7 @@ class Gestures implements IPollable {
 	// The gesture now, before `enabled` applies.
 	var gesture:Gesture = None;
 
-	/** Creates the gestures, none detected yet.
+	/** Creates the gestures, before any is detected.
 
 		@param events  The platform's events, whose last `poll` this one reads.
 		@param window  The window, whose framebuffer's size positions are fractions of.

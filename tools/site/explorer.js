@@ -1,6 +1,6 @@
-// Opens the API reference's tree down to the page shown and marks its type or package, makes each folder a link to its page, and filters the tree and the search by library. Added to each page by tools/build_pages.py, after dox's index.js.
+// Opens the API reference's tree down to the page displayed and marks its type or package, converts each folder to a link to its page, and filters the tree and the search by library. Added to each page by tools/build_pages.py, after dox's index.js.
 $(function () {
-	// The theme's toggle shows a sun in the dark theme and a moon in the light one.
+	// The theme's toggle displays a sun in the dark theme and a moon in the light one.
 	var toggled = window.toggleTheme, themeIcon = function () {
 		$("#theme-toggle i").toggleClass("fa-sun-o", isDarkTheme()).toggleClass("fa-moon-o", !isDarkTheme());
 	};
@@ -32,7 +32,7 @@ $(function () {
 	});
 	// The side column stays in view as the page scrolls.
 	// The footer's link, the tables' folder icons and the theme's toggle are light in the dark theme (dox's own are black and #222).
-	// The members' items are for the search alone (tools/build_pages.py), never shown in the tree.
+	// The members' items are for the search alone (tools/build_pages.py), never displayed in the tree.
 	$("head").append("<style>#nav a.nav-header.current{background:#999;color:#fff}.dark-theme #nav a.nav-header.current{background:#269}.dark-theme .copyright a{color:#CCC !important}.dark-theme .table .fa{color:#888}.dark-theme #theme-toggle{color:#CCC !important}#nav li.member-index{display:none}@media (min-width:768px){.main-content .span3{position:sticky;top:20px}}h2.raylib-module{margin-top:2em;border-bottom:2px solid #ccc;padding-bottom:.2em}h4.raylib-group{margin:1.5em 0 .5em;border-bottom:1px solid #ddd;padding-bottom:.2em}.raylib-contents p{margin:.8em 0 .2em}.raylib-contents ul{margin:0 0 0 1em;list-style:none;columns:3;column-gap:2em}.raylib-contents li{break-inside:avoid;margin-bottom:.15em}a.raylib-top{float:right;font-size:14px;font-weight:normal;margin-top:.6em}@media (max-width:767px){.raylib-contents ul{columns:1}}</style>");
 	filter();
 	var parts = location.href.slice(root.length).split(/[?#]/)[0].split("/");
@@ -82,8 +82,8 @@ $(function () {
 		column.scrollTop = marked.offset().top - $(column).offset().top - column.clientHeight / 3;
 });
 
-// The Filter button narrows the tree and the search to the libraries checked in its panel, as GitHub's filters do: none checked shows
-// every library, and the button counts those checked. The browser keeps the choice.
+// The Filter button narrows the tree and the search to the libraries checked in its panel, as GitHub's filters do: an empty selection
+// displays every library, and the button counts those checked. The browser retains the choice.
 function filter() {
 	var libraries = $("#nav > ul > li.expando > ul > li.expando"), key = "libraryFilter", checked = [];
 	var library = function (item) {
@@ -121,7 +121,7 @@ function filter() {
 		panel.find(".library-filter-clear").toggle(checked.length > 0);
 		window.searchQuery($("#search").val());
 	};
-	// The search lists what the filter shows: each result's library is its link's first package (helix/raylib/...).
+	// The search lists what the filter displays: each result's library is its link's first package (helix/raylib/...).
 	var search = window.searchQuery;
 	window.searchQuery = function (query) {
 		search(query);

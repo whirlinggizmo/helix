@@ -8,11 +8,11 @@ import helix.services.input.Tilt;
 import helix.services.input.Touch;
 import helix.services.screen.Screen;
 
-/** Checks `extras.Device`'s answers about the device and the page over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and
-	`FakeDevices`, and a window here that holds the screen one way up): the safe area in the screen's coordinates, a design's among them;
-	the device, whether the build is a page's known as it builds; whether the window closes and goes fullscreen; the orientation asked for, granted, refused and out of
-	range; and the tilt, its range and its level, refused where the platform can't read it. Each `...Async` call answers once, at a
-	later poll. */
+/** Checks what `extras.Device` reports about the device and the page over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and
+	`FakeDevices`, and a window here that locks the screen one way up): the safe area in the screen's coordinates, a design's among them;
+	the device, whether the build is a page's determined as it builds; whether the window closes and enters fullscreen; the orientation
+	requested, granted, refused and out of range; and the tilt, its range and its level, refused where the platform can't read it. Each
+	`...Async` call reports once, at a later poll. */
 @:access(helix.raylib.internal.Runtime)
 class DeviceTests {
 	static var checks = 0;
@@ -37,14 +37,14 @@ class DeviceTests {
 			Runtime.tiltService.poll();
 	}
 
-	// Calls a request, checking it answers once, after its call: "done", or "failed: " and the reason.
+	// Calls a request, checking it reports once, after its call: "done", or "failed: " and the reason.
 	static function answer(request:(done:Void->Void, failed:String->Void)->Void):String {
 		var answers:Array<String> = [], calling = true;
 		request(() -> answers.push(calling ? "during the call" : "done"), error -> answers.push(calling ? "during the call" : 'failed: $error'));
 		calling = false;
 		for (_ in 0...4)
 			frame();
-		check(answers.length == 1, 'answered once: $answers');
+		check(answers.length == 1, 'reported once: $answers');
 		return answers[0];
 	}
 
@@ -74,10 +74,10 @@ class DeviceTests {
 		Runtime.screen = new Screen(window, events);
 		window.insetLeft = window.insetTop = window.insetBottom = 0;
 		safe = GetWindowSafeArea();
-		check(safe.x == 0 && safe.y == 0 && safe.width == 800 && safe.height == 600, 'no insets, the whole window: $safe');
+		check(safe.x == 0 && safe.y == 0 && safe.width == 800 && safe.height == 600, 'without insets, the whole window: $safe');
 		var area = new Rectangle(1, 1, 1, 1);
 		check(GetWindowSafeArea(area) == area && area != safe && area.x == 0 && area.y == 0 && area.width == 800 && area.height == 600,
-			'GetWindowSafeArea fills out: $area');
+			'GetWindowSafeArea populates out: $area');
 
 		// The device.
 		var devices = new FakeDevices();
@@ -91,31 +91,31 @@ class DeviceTests {
 
 		// The window's abilities.
 		check(!IsWindowCloseable(), "a window that can't close (the fake's, as a page's)");
-		check(IsFullscreenAvailable(), "a window that can go fullscreen");
+		check(IsFullscreenAvailable(), "a window that can enter fullscreen");
 
 		// Orientation.
-		check(GetScreenOrientation() == ORIENTATION_ANY, "not held until asked");
+		check(GetScreenOrientation() == ORIENTATION_ANY, "not locked until requested");
 		check(answer((d, f) -> SetScreenOrientationAsync(ORIENTATION_LANDSCAPE, d, f)) == "done"
 			&& GetScreenOrientation() == ORIENTATION_LANDSCAPE,
-			"held landscape once granted");
+			"locked landscape once granted");
 		check(answer((d, f) -> SetScreenOrientationAsync(ORIENTATION_ANY, d, f)) == "done"
 			&& GetScreenOrientation() == ORIENTATION_ANY, "released");
 		window.locks = false;
-		check(answer((d, f) -> SetScreenOrientationAsync(ORIENTATION_PORTRAIT, d, f)) == "failed: the screen can't be held one way up here",
-			"refused where it can't be asked");
+		check(answer((d, f) -> SetScreenOrientationAsync(ORIENTATION_PORTRAIT, d, f)) == "failed: the screen can't be locked one way up here",
+			"refused where it can't be requested");
 		check(answer((d, f) -> SetScreenOrientationAsync(7, d, f)).indexOf("failed: 7 is not") == 0, "a value out of range is refused");
 
-		// The tilt: off until asked, refused where it can't be read, and read once granted.
-		check(Runtime.tiltService == null, "the tilt isn't made until a tilt function is called");
+		// The tilt: off until requested, refused where it can't be read, and read once granted.
+		check(Runtime.tiltService == null, "the tilt isn't created until a tilt function is called");
 		var devices = new FakeDevices();
 		Runtime.tiltService = new Tilt(events, devices);
 		var tilt = GetTilt();
-		check(tilt.x == 0 && tilt.y == 0, "no tilt before readings");
+		check(tilt.x == 0 && tilt.y == 0, "zero tilt before readings");
 		var asked = [];
 		EnableTiltAsync(() -> asked.push("done"), why -> asked.push(why));
-		check(devices.tiltRequested && asked.length == 0, "asked of the platform, answering later");
+		check(devices.tiltRequested && asked.length == 0, "requested of the platform, reporting later");
 		events.next.push(TiltState(On));
-		// Held steady at level for over half a second, then tilted 15 degrees right and 30 forward.
+		// Steady at level for over half a second, then tilted 15 degrees right and 30 forward.
 		var start = haxe.Timer.stamp();
 		while (haxe.Timer.stamp() - start < .6) {
 			events.next.push(Tilt(10, 5, 0));
@@ -131,12 +131,12 @@ class DeviceTests {
 		tilt = GetTilt();
 		check(Math.abs(tilt.x - .25) < 1e-9 && Math.abs(tilt.y - .5) < 1e-9, 'the tilt over 60 degrees: $tilt');
 		var tilted = new Vector2();
-		check(GetTilt(tilted) == tilted && tilted != tilt && tilted.x == tilt.x && tilted.y == tilt.y, 'GetTilt fills out: $tilted');
+		check(GetTilt(tilted) == tilted && tilted != tilt && tilted.x == tilt.x && tilted.y == tilt.y, 'GetTilt populates out: $tilted');
 		CalibrateTilt();
 		tilt = GetTilt();
 		check(tilt.x == 0 && tilt.y == 0, "level calibrated again, reading 0 meanwhile");
 		DisableTilt();
-		check(!devices.tiltRequested, "turned off");
+		check(!devices.tiltRequested, "disabled");
 		Runtime.tiltService = new Tilt(events, new UnreadableTilt());
 		check(answer((d, f) -> EnableTiltAsync(d, f)) == "failed: the tilt can't be read here", "refused where the tilt can't be read");
 
@@ -149,9 +149,9 @@ class DeviceTests {
 	}
 }
 
-/** A window that holds the screen one way up when `locks`, answering at the next `answer`. */
+/** A window that locks the screen one way up when `locks`, responding at the next `answer`. */
 class TurningWindow extends FakeWindow {
-	/** Gets or sets whether it can hold the screen. */
+	/** Gets or sets whether it can lock the screen. */
 	public var locks = true;
 
 	var held:Orientation = Any;

@@ -10,13 +10,13 @@ import helix.raylib.modules.RDebug;
 import helix.services.screen.Screen;
 import helix.services.time.Time;
 
-/** Checks helix-raylib's debug drawing (`helix.raylib.extras.Debug`), on graphics that keep nothing: a skeleton's lines end where a
-	two-bone model's bones are, posed and unposed, scaled and moved as DrawModel places it; the posed box drawn at its corners; the
-	stats' size following the style's fields, the font size scaling with the screen's height and a size under 1 refused; what is drawn
-	matching what is measured; the frame time's mean and p95 over a half second of a ring that wraps; the draws, triangles and state
-	changes of a frame with known draws; the colors against a target, a provided one, SetTargetFPS's and the monitor's; and the stats
-	read, over the last half second and over a recording, which starts at the EndDrawing after its start, starts again at a second
-	start and keeps its latest 65536 frames. */
+/** Checks helix-raylib's debug drawing (`helix.raylib.extras.Debug`), on graphics that don't retain anything: a skeleton's lines end
+	where a two-bone model's bones are, posed and unposed, scaled and moved as DrawModel places it; the posed box drawn at its corners;
+	the stats' size following the style's fields, the font size scaling with the screen's height and a size under 1 refused; what is
+	drawn matching what is measured; the frame time's mean and p95 over a half second of a ring that wraps; the draws, triangles and
+	state changes of a frame with known draws; the colors against a target, a provided one, SetTargetFPS's and the monitor's; and the
+	stats read, over the last half second and over a recording, which starts at the EndDrawing after its start, starts again at a second
+	start and retains its latest 65536 frames. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Models)
@@ -117,7 +117,7 @@ class DebugTests {
 		var at = new Vector3(10, 0, 0);
 
 		// The skeleton: a model never posed draws its bind pose, a posed one where the bones are now, scaled and moved as DrawModel.
-		check(model.pose == null, "a model never posed has no pose");
+		check(model.pose == null, "a model never posed doesn't have a pose");
 		DrawModelSkeleton(model, new Vector3(1, 2, 3), 2, YELLOW);
 		var lines = drawn(true);
 		check(lines.length == 2 * (1 + 2 * 3), 'a root, its child, a cross on each: 7 lines, not ${lines.length / 2}');
@@ -132,7 +132,7 @@ class DebugTests {
 		check(hasLine(lines, 10 - arm, 1, 0, 10 + arm, 1, 0), "a cross at the root, 2% of the bounds' diagonal across each way");
 		var bare = LoadModelFromMesh(GenMeshCube(1, 1, 1));
 		DrawModelSkeleton(bare, at, 1, YELLOW);
-		check(drawn(true).length == 0, "a model without bones draws nothing");
+		check(drawn(true).length == 0, "a model without bones doesn't draw anything");
 
 		// The posed box: the cube raised by one, scaled by 2 and moved, at its eight corners.
 		DrawModelBoundingBoxPosed(model, at, 2, RED);
@@ -159,13 +159,13 @@ class DebugTests {
 			triangles: true,
 			stateChanges: true
 		}).y, 50), "five lines at 10");
-		check(near(MeasureFrameStats({fontSize: 10, padding: 0, fps: false}).y, 20), "a stat left out is a line fewer");
+		check(near(MeasureFrameStats({fontSize: 10, padding: 0, fps: false}).y, 20), "a stat omitted is a line fewer");
 		var none = MeasureFrameStats({fps: false, frameTime: false, drawCalls: false});
-		check(none.x == 0 && none.y == 0, "no stat shown measures nothing");
+		check(none.x == 0 && none.y == 0, "a style that doesn't display any stat measures zero");
 		check(MeasureFrameStats({fontSize: 10, padding: 0, spacing: 4}).x > base.x, "wider spacing is wider");
-		check(near(MeasureFrameStats({}).y, 17 * 3 + 8), "no font size scales to a 36th of 600 lines, 17");
+		check(near(MeasureFrameStats({}).y, 17 * 3 + 8), "without a font size, scales to a 36th of 600 lines, 17");
 		screenOf(720);
-		check(near(MeasureFrameStats({}).y, 20 * 3 + 8), "no font size is 20 at 720 lines");
+		check(near(MeasureFrameStats({}).y, 20 * 3 + 8), "without a font size, 20 at 720 lines");
 		var refused = "";
 		try
 			MeasureFrameStats({fontSize: 0})
@@ -180,8 +180,8 @@ class DebugTests {
 		check(refused.indexOf("fontSize") >= 0, "DrawFrameStats refuses one too");
 		Runtime.frame.draw(64, 64, true);
 
-		// The GPU memory lines: a 512 x 512 texture is a megabyte of textures once drawn (sent at its first draw), and none once unloaded;
-		// the frame's own buffers (its batch, constants and quad indices) are what the buffers line shows.
+		// The GPU memory lines: a 512 x 512 texture is a megabyte of textures once drawn (sent at its first draw), and zero once
+		// unloaded; the frame's own buffers (its batch, constants and quad indices) are what the buffers line displays.
 		var memory:FrameStatsStyle = {
 			fps: false,
 			frameTime: false,
@@ -190,7 +190,7 @@ class DebugTests {
 			gpuBuffers: true
 		};
 		var before = RDebug.plain(memory);
-		check(before[0] == "GPU textures: 0.0 MB", 'no texture of size yet: "${before[0]}"');
+		check(before[0] == "GPU textures: 0.0 MB", 'zero texture memory yet: "${before[0]}"');
 		check(StringTools.startsWith(before[1], "GPU buffers: ")
 			&& StringTools.endsWith(before[1], " MB")
 			&& Runtime.graphics.bufferBytes > 0,
@@ -212,8 +212,8 @@ class DebugTests {
 			drawCalls: false,
 			gpuTextures: true
 		}).y == 10, "a memory stat is a line");
-		// The application's memory, as the platform tells it: a line of megabytes where it can (natively, Chromium), no line where it
-		// can't.
+		// The application's memory, as the platform reports it: a line of megabytes where it can (natively, Chromium), and an empty list
+		// where it can't.
 		var held = RDebug.plain({
 			fps: false,
 			frameTime: false,
@@ -225,7 +225,7 @@ class DebugTests {
 			&& StringTools.startsWith(held[0], "Memory: ")
 			&& StringTools.endsWith(held[0], " MB")
 			&& Std.parseFloat(held[0].substr(8)) > 0,
-			'the memory line, or none where the platform can\'t tell: ${held}');
+			'the memory line, or an empty list where the platform can\'t report it: ${held}');
 
 		// What is drawn is what is measured: the background and the text within it span the measured size from the position.
 		var style:FrameStatsStyle = {fontSize: 12, backgroundColor: BLACK, triangles: true};
@@ -242,7 +242,7 @@ class DebugTests {
 		check(near(minX, 5) && near(minY, 7), 'drawn from the position, not $minX, $minY');
 		check(near(maxX, 5 + size.x) && near(maxY, 7 + size.y), 'drawn as measured ${size.x} by ${size.y}, not ${maxX - 5} by ${maxY - 7}');
 
-		// The numbers keep their places: very different counts draw the same box, measured as drawn with the widest values, and a
+		// The numbers retain their places: very different counts draw the same box, measured as drawn with the widest values, and a
 		// number ending alike ends at the same x.
 		var fixed:FrameStatsStyle = {
 			fontSize: 12,
@@ -295,7 +295,7 @@ class DebugTests {
 		var text = RDebug.plain({});
 		check(text[1] == "Frame: 17.96 ms (p95 50.00 ms)", 'the frame line: ${text[1]}');
 		RDebug.record(5);
-		check(RDebug.plain({})[1] == "Frame: 999.99 ms (p95 999.99 ms)", "times past 999.99 are shown as it");
+		check(RDebug.plain({})[1] == "Frame: 999.99 ms (p95 999.99 ms)", "times past 999.99 are displayed as it");
 
 		// The counts: a frame of two rectangles (one draw), a texture (a second, a change), a rectangle again (a third, a second change).
 		var texture = LoadTextureFromImage(GenImageColor(2, 2, RED));
@@ -314,7 +314,7 @@ class DebugTests {
 		Runtime.frame.draw(64, 64, true);
 		check(RDebug.draws == 1 && RDebug.triangles == 2 && RDebug.changes == 0, "the next frame's counts are its own");
 
-		// The colors: the frame rate against a target. 60 polls 0.02 s apart make 50 frames a second.
+		// The colors: the frame rate against a target. 60 polls 0.02 s apart produce 50 frames a second.
 		var system:FakeSystem = cast Runtime.system;
 		for (_ in 0...60) {
 			system.now += .02;
@@ -335,7 +335,7 @@ class DebugTests {
 		check(is(colors({}), RED), "and 200");
 		SetTargetFPS(0);
 		var refresh = GetMonitorRefreshRate(GetCurrentMonitor());
-		check(is(colors({}), 50 >= refresh ? GREEN : 100 < refresh ? RED : YELLOW), 'with none the monitor\'s $refresh is');
+		check(is(colors({}), 50 >= refresh ? GREEN : 100 < refresh ? RED : YELLOW), 'without a target, the monitor\'s $refresh is');
 		DrawFrameStatsEx(new Vector2(0, 0), {targetFps: 50, onTargetColor: BLUE, fontSize: 8});
 		var f = Runtime.frame;
 		f.flush();
@@ -362,25 +362,25 @@ class DebugTests {
 		check(stats.frames == 4 && near(stats.meanFrameTime, .125) && near(stats.fps, 8), 'the last half second is 4 frames of 0.125 s: $stats');
 		check(near(stats.drawCalls, 1) && near(stats.triangles, 2) && near(stats.stateChanges, 0), 'a draw of two triangles a frame: $stats');
 		check(stats.gpuTextureBytes == Runtime.graphics.textureBytes && stats.memoryBytes == system.getMemoryBytes(),
-			"the memory held as the graphics and the system count it");
+			"the memory used as the graphics and the system count it");
 
 		// A recording: its first frame starts at the EndDrawing after the call, so the frame ending there isn't recorded.
-		check(StopFrameStatsRecording().frames == 0, "nothing recorded without a start");
+		check(StopFrameStatsRecording().frames == 0, "doesn't record anything without a start");
 		StartFrameStatsRecording();
 		frameOf(.5, 1);
 		frameOf(.1, 1);
 		frameOf(.2, 2);
 		frameOf(.3, 3);
 		stats = GetFrameStats();
-		check(stats.frames == 2 && near(stats.slowestFrameTime, .3), 'the last half second goes on while recording, 0.3 and 0.2 s: $stats');
+		check(stats.frames == 2 && near(stats.slowestFrameTime, .3), 'the last half second continues while recording, 0.3 and 0.2 s: $stats');
 		stats = StopFrameStatsRecording();
 		check(stats.frames == 3 && near(stats.meanFrameTime, .2) && near(stats.fps, 5), 'three frames of 0.1, 0.2 and 0.3 s: $stats');
 		check(near(stats.p95FrameTime, .3) && near(stats.slowestFrameTime, .3), 'the p95 of three is the slowest: $stats');
 		check(near(stats.drawCalls, 1) && near(stats.triangles, 4), 'one draw a frame, and 2, 4 and 6 triangles: $stats');
 		frameOf(.1, 1);
-		check(StopFrameStatsRecording().frames == 0, "a second stop returns nothing");
+		check(StopFrameStatsRecording().frames == 0, "a second stop returns an empty recording");
 
-		// A second start drops the frames recorded.
+		// A second start discards the frames recorded.
 		StartFrameStatsRecording();
 		frameOf(.1, 1);
 		frameOf(.1, 1);
@@ -390,7 +390,7 @@ class DebugTests {
 		stats = StopFrameStatsRecording();
 		check(stats.frames == 1 && near(stats.meanFrameTime, .4), 'only the frame after the second start: $stats');
 
-		// The p95 of 40 frames is the second slowest, and a recording keeps its latest 65536 frames.
+		// The p95 of 40 frames is the second slowest, and a recording retains its latest 65536 frames.
 		StartFrameStatsRecording();
 		RDebug.recordingStarts = false;
 		for (k in 0...40)
@@ -403,7 +403,7 @@ class DebugTests {
 		for (_ in 0...RDebug.RECORDED)
 			RDebug.record(.01);
 		stats = StopFrameStatsRecording();
-		check(stats.frames == 65536 && near(stats.slowestFrameTime, .01), 'the latest 65536, the oldest dropped: ${stats.frames}');
+		check(stats.frames == 65536 && near(stats.slowestFrameTime, .01), 'the latest 65536, the oldest discarded: ${stats.frames}');
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

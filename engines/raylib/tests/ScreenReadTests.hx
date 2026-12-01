@@ -8,15 +8,16 @@ import helix.raylib.internal.Runtime;
 import helix.services.screen.Screen;
 import helix.services.time.Time;
 
-/** Checks the screen reads that wait, `LoadImageFromTexture` and `LoadImageFromScreen`, on graphics that paint each target and the screen
-	in one color, counting the draws into it. A render texture drawn then read holds its clear and its draws, its frame's screen pass left to
-	the frame's end; drawn into again and read, it holds both passes' draws; read inside `BeginTextureMode`, it holds the draw still in rlgl's
-	batch. The screen read part way through a frame holds the frame's clear and the draws drawn so far, those still in rlgl's batch too, at the
-	framebuffer's size; the frame goes on in the same target, the later draws on top, and is copied to the screen without blending as it ends.
-	Every frame after draws into the target and is copied to the screen, its scissors at the framebuffer's scale, so a read between frames
-	holds the frame last shown; a frame drawn without a clear or a read is black. Once the framebuffer's size changes, the target is made again
-	at it, and a read before the next frame is black. A new window's first read, between frames, is black. Before `InitWindow`, the screen read
-	logs why and returns an empty image. Run by helix.py test on Node and natively. */
+/** Checks the screen reads that wait, `LoadImageFromTexture` and `LoadImageFromScreen`, on graphics that paint each target and the
+	screen in one color, counting the draws into it. A render texture drawn then read contains its clear and its draws, its frame's
+	screen pass left to the frame's end; drawn into again and read, it contains both passes' draws; read inside `BeginTextureMode`, it
+	contains the draw still in rlgl's batch. The screen read part way through a frame contains the frame's clear and the draws drawn so
+	far, those still in rlgl's batch too, at the framebuffer's size; the frame continues in the same target, the later draws on top, and
+	is copied to the screen without blending as it ends. Every frame after draws into the target and is copied to the screen, its
+	scissors at the framebuffer's scale, so a read between frames contains the frame last displayed; a frame drawn without a clear or a
+	read is black. Once the framebuffer's size changes, the target is created again at it, and a read before the next frame is black. A
+	new window's first read, between frames, is black. Before `InitWindow`, the screen read logs why and returns an empty image. Executed
+	by helix.py test on Node and natively. */
 @:access(helix.raylib.internal.Runtime)
 class ScreenReadTests {
 	public static var checks = 0;
@@ -56,9 +57,9 @@ class ScreenReadTests {
 @:build(helix.raylib.internal.Wait.build())
 @:access(helix.raylib.internal.Runtime)
 class ScreenReads {
-	/** Runs every read and checks it.
+	/** Executes every read and checks it.
 
-		@return  The checks made. */
+		@return  The checks performed. */
 	public static function all():Int {
 		var warnings:Array<String> = [];
 		SetTraceLogLevel(LOG_WARNING);
@@ -96,7 +97,7 @@ class ScreenReads {
 			'the texture\'s size, RGBA: ${image.width} x ${image.height}, ${image.format}');
 		ScreenReadTests.check(pixel(image, 3, 1) == "10 20 1 128", 'its clear and its one draw: ${pixel(image, 3, 1)}');
 
-		// Drawn into again in the same frame: the pass goes on over what the target holds.
+		// Drawn into again in the same frame: the pass continues over what the target contains.
 		BeginTextureMode(target);
 		DrawRectangle(0, 0, 2, 2, red);
 		EndTextureMode();
@@ -138,13 +139,13 @@ class ScreenReads {
 			'the framebuffer\'s size, RGBA: ${shot.width} x ${shot.height}, ${shot.format}');
 		ScreenReadTests.check(pixel(shot, 15, 11) == "30 40 2 255", 'the clear and both draws, opaque: ${pixel(shot, 15, 11)}');
 
-		// The frame goes on in the target, then the target is copied to the screen.
+		// The frame continues in the target, then the target is copied to the screen.
 		DrawRectangle(4, 4, 2, 2, red);
 		graphics.log.resize(0);
 		EndDrawing();
 		ScreenReadTests.check(graphics.log.join(",") == 'resume $held,draw $held,end,frame,copy $held,endFrame',
-			'the frame goes on over the target and is copied to the screen: ${graphics.log}');
-		ScreenReadTests.check(graphics.painted(0) == "30 40 3", 'the screen holds the frame, the later draws on top: ${graphics.painted(0)}');
+			'the frame continues over the target and is copied to the screen: ${graphics.log}');
+		ScreenReadTests.check(graphics.painted(0) == "30 40 3", 'the screen contains the frame, the later draws on top: ${graphics.painted(0)}');
 		ScreenReadTests.check(graphics.copyBlend == Blend.OPAQUE, "the copy doesn't blend");
 
 		// The next frame draws into the target too, and is copied to the screen.
@@ -155,22 +156,22 @@ class ScreenReads {
 		EndDrawing();
 		ScreenReadTests.check(graphics.log.join(",") == 'clear $held,draw $held,end,frame,copy $held,endFrame',
 			'the next frame draws into the target, copied to the screen: ${graphics.log}');
-		ScreenReadTests.check(graphics.painted(0) == "50 60 1", 'the screen shows the next frame: ${graphics.painted(0)}');
+		ScreenReadTests.check(graphics.painted(0) == "50 60 1", 'the screen displays the next frame: ${graphics.painted(0)}');
 
-		// Read between frames: the frame last shown, the target resumed and nothing drawn.
+		// Read between frames: the frame last displayed, the target resumed and not anything drawn.
 		graphics.log.resize(0);
 		shot = LoadImageFromScreen();
 		ScreenReadTests.check(graphics.log.join(",") == 'resume $held,end,read $held', 'between frames, the target read as it is: ${graphics.log}');
 		ScreenReadTests.check(shot.width == 16 && shot.height == 12 && pixel(shot, 3, 3) == "50 60 1 255",
-			'between frames, the frame last shown: ${shot.width} x ${shot.height}, ${pixel(shot, 3, 3)}');
+			'between frames, the frame last displayed: ${shot.width} x ${shot.height}, ${pixel(shot, 3, 3)}');
 
-		// A frame drawn without a clear after that read goes on over the frame last shown, as raylib's screen keeps it.
+		// A frame drawn without a clear after that read continues over the frame last displayed, as raylib's screen retains it.
 		BeginDrawing();
 		DrawRectangle(0, 0, 2, 2, red);
 		graphics.log.resize(0);
 		EndDrawing();
 		ScreenReadTests.check(graphics.log.join(",") == 'resume $held,draw $held,end,frame,copy $held,endFrame',
-			'the frame goes on over what was read: ${graphics.log}');
+			'the frame continues over what was read: ${graphics.log}');
 		ScreenReadTests.check(graphics.painted(0) == "50 60 2", 'the screen: ${graphics.painted(0)}');
 
 		// A frame drawn without a clear or a read is black, as the screen's are; its scissor at the framebuffer's scale.
@@ -186,7 +187,7 @@ class ScreenReads {
 		ScreenReadTests.check(graphics.painted(0) == "0 0 1", 'the screen, black: ${graphics.painted(0)}');
 		ScreenReadTests.check(graphics.scissors.join(",") == "2 6 4 4", 'the scissor in framebuffer pixels: ${graphics.scissors}');
 
-		// Read twice in a frame: the second read goes on in the same target.
+		// Read twice in a frame: the second read continues in the same target.
 		BeginDrawing();
 		ClearBackground(new Color(70, 80, 0, 255));
 		DrawRectangle(0, 0, 2, 2, red);
@@ -201,7 +202,7 @@ class ScreenReads {
 		EndDrawing();
 		ScreenReadTests.check(graphics.painted(0) == "70 80 2", 'the screen: ${graphics.painted(0)}');
 
-		// The framebuffer's size changed between frames: the target made again at it, the read black.
+		// The framebuffer's size changed between frames: the target created again at it, the read black.
 		window.logicalWidth = 10;
 		graphics.log.resize(0);
 		shot = LoadImageFromScreen();
@@ -219,7 +220,7 @@ class ScreenReads {
 			'the frame after draws into the new target: ${graphics.log}');
 		ScreenReadTests.check(graphics.painted(0) == "90 100 1", 'the screen: ${graphics.painted(0)}');
 
-		// Resized with no read: the frame's end makes the target again.
+		// Resized without a read: the frame's end creates the target again.
 		window.logicalWidth = 12;
 		BeginDrawing();
 		ClearBackground(new Color(110, 120, 0, 255));
@@ -231,7 +232,7 @@ class ScreenReads {
 			'a target of the new size, drawn into: ${graphics.log}');
 		ScreenReadTests.check(graphics.painted(0) == "110 120 0", 'the screen: ${graphics.painted(0)}');
 
-		// A new window's first read, between frames, before a frame was kept: black.
+		// A new window's first read, between frames, before a frame was retained: black.
 		Runtime.frame = new Frame(graphics);
 		BeginDrawing();
 		ClearBackground(new Color(130, 140, 0, 255));
@@ -265,7 +266,7 @@ private class PaintingGraphics extends CountingGraphics {
 	/** The passes' calls, the draws named by what they draw into. */
 	public final log:Array<String> = [];
 
-	/** The render targets made, in order. */
+	/** The render targets created, in order. */
 	public final targets:Array<Int> = [];
 
 	/** The scissors applied, "x y width height" each. */

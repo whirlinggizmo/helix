@@ -1,10 +1,10 @@
-"""List the libraries' public types and members that have no doc comment (docs/CONVENTIONS.md), and fail if there are any; fail if a
-doc comment's note ("Note that ...") isn't in italics; fail if a comment or a string says give or take (given, takes, gives ...) where it
+"""List the libraries' public types and members that don't have a doc comment (docs/CONVENTIONS.md), and fail if there are any; fail if a
+doc comment's note ("Note that ...") isn't in italics; fail if a comment or a string uses give or take (given, takes, gives ...) where it
 means provided, accepts or returns; and fail if the code, the examples, the tools or the docs name the earlier C frameworks (wgrender, libwgf, libwgt): what they
-taught is recorded in DECISIONS.md, which may name them, and AGENTS.md, which says where to read them, may too.
+taught is recorded in DECISIONS.md, which may name them, and AGENTS.md, which states where to read them, may too.
 
 Covers each library and engine (libs/<library>/src/helix, engines/<engine>/src/helix). A member that implements an interface's is documented on the
-interface, and an override on what it overrides; adapters' internal packages (C bridges) are left out."""
+interface, and an override on what it overrides; adapters' internal packages (C bridges) are omitted."""
 from pathlib import Path
 import re
 import sys
@@ -12,13 +12,13 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 EARLIER=re.compile(r'wgrender|libwgf|libwgt',re.I)
 # Where the earlier frameworks' names don't belong: everything a reader reads but the record (DECISIONS.md) and the agents' instructions
-# (AGENTS.md, which says where to read them).
+# (AGENTS.md, which states where to read them).
 SOURCES=sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob('*/*/src/helix') if p.parts[-4] in ('libs','engines'))
 NAMED=['libs','engines','tools','helix.py','README.md','CONTRIBUTING.md','GOALS.md','docs/ARCHITECTURE.md','docs/CONVENTIONS.md','docs/PLATFORM.md','docs/PLAN.md','docs/ROADMAP.md','docs/benchmarks.md']
 # A note's paragraph starting without its italics' underscore, at a doc comment's start or a line's.
 NOTE=re.compile(r'^[ \t]*(?:/\*\*[ \t]*)?Note that\b',re.M)
-# Give and take, in a comment's own words (what's quoted, `code` or "a message", left out) or a string's (its $interpolations left
-# out), but for raylib's own messages, which helix-raylib prints as raylib does.
+# Give and take, in a comment's own words (what's quoted, `code` or "a message", omitted) or a string's (its $interpolations
+# omitted), but for raylib's own messages, which helix-raylib prints as raylib does.
 GIVE_TAKE=re.compile(r'\b(?:give|gives|given|giving|gave|take|takes|taken|taking|took)\b',re.I)
 COMMENT=re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*',re.S)
 INTERPOLATED=re.compile(r'\$\{[^}]*\}|\$\w+')
@@ -53,7 +53,7 @@ def interface_members():
     found={}
     for path in (p for d in SOURCES for p in (ROOT/d).rglob('*.hx')):
         text=path.read_text(encoding='utf-8')
-        for m in re.finditer(r'\binterface\s+(\w+)[^{]*\{(.*?)\n\}',text,re.S):
+        for m in re.finditer(r'^[ \t]*(?:extern\s+|private\s+)*interface\s+(\w+)[^{]*\{(.*?)\n\}',text,re.S|re.M):
             found[m.group(1)]=set(re.findall(r'\b(?:function|var)\s+(\w+)',m.group(2)))
     return found
 

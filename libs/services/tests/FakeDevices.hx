@@ -8,9 +8,9 @@ import helix.platform.GamepadAxis;
 import helix.platform.GamepadButton;
 
 /** Stands in for the platform's keyboard, mouse, touch, gamepads and tilt in the services' tests: the gamepads' axes set by the test, and whether
-	tilt access is held. */
+	tilt access is retained. */
 class FakeDevices implements IKeyboard implements IMouse implements ITouch implements IGamepads implements ITilt {
-	/** Gets or sets whether the cursor shows. */
+	/** Gets or sets whether the cursor is displayed. */
 	public var cursorVisible(get, set):Bool;
 
 	var visible = true;
@@ -32,7 +32,7 @@ class FakeDevices implements IKeyboard implements IMouse implements ITouch imple
 	function set_cursorShape(to:CursorShape):CursorShape
 		return shape = to;
 
-	/** Gets whether the mouse is locked: as last asked, granted at once. */
+	/** Gets whether the mouse is locked: as last requested, granted at once. */
 	public var locked(get, never):Bool;
 
 	var held = false;
@@ -40,10 +40,10 @@ class FakeDevices implements IKeyboard implements IMouse implements ITouch imple
 	function get_locked():Bool
 		return held;
 
-	// The answers due at the next answer().
+	// The callbacks due at the next answer().
 	var due:Array<Void->Void> = [];
 
-	/** Locks or lets go of the mouse at once, `done` called at the next `answer`, as an `IEvents.poll` would. */
+	/** Locks or releases the mouse at once, `done` called at the next `answer`, as an `IEvents.poll` would. */
 	public function requestLock(locked:Bool, ?done:Void->Void, ?failed:String->Void):Bool {
 		held = locked;
 		if (done != null)
@@ -51,7 +51,7 @@ class FakeDevices implements IKeyboard implements IMouse implements ITouch imple
 		return true;
 	}
 
-	/** Answers the locks asked for since the last call, as an `IEvents.poll` would. */
+	/** Completes the locks requested since the last call, as an `IEvents.poll` would. */
 	public function answer():Void {
 		var now = due;
 		due = [];
@@ -59,11 +59,11 @@ class FakeDevices implements IKeyboard implements IMouse implements ITouch imple
 			f();
 	}
 
-	/** Says the gamepad shakes when one is connected. */
+	/** Reports that the gamepad shakes when one is connected. */
 	public function setVibration(slot:Int, low:Float, high:Float, seconds:Float):Bool
 		return isConnected(slot);
 
-	/** Adds none. */
+	/** Doesn't add any mappings. */
 	public function addMappings(mappings:String):Int
 		return 0;
 
@@ -71,20 +71,20 @@ class FakeDevices implements IKeyboard implements IMouse implements ITouch imple
 	public function canSetPosition():Bool
 		return true;
 
-	/** Records nothing and says it moved. */
+	/** Doesn't record anything, and reports that the cursor moved. */
 	public function setPosition(x:Float, y:Float):Bool
 		return true;
 
 	/** Gets the gamepads' axes, slot * GamepadAxis.COUNT + axis. */
 	public final axes = [for (_ in 0...4 * GamepadAxis.COUNT) 0.];
 
-	/** Gets a value indicating whether tilt access was asked for and not released. */
+	/** Gets a value indicating whether tilt access was requested and not released. */
 	public var tiltRequested(default, null) = false;
 
 	/** Creates them, with a gamepad in slot 0 alone. */
 	public function new() {}
 
-	/** Gets or sets whether typed text arrives; nothing types in the tests. */
+	/** Gets or sets whether typed text arrives; the tests don't type. */
 	public var textInput(get, set):Bool;
 
 	var typing = false;

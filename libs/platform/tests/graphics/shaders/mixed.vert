@@ -1,6 +1,6 @@
 #version 450
-// A position, a color and a texture coordinate from one record, shown as the color's red and green and the coordinate's two. Block 0 is
-// the clip scale the adapter writes (ClipScale).
+// A position, a color and a texture coordinate from one record, displayed as the color's red and green and the coordinate's two. Block 0
+// is the clip scale the adapter writes (ClipScale).
 layout(location = 0) in vec2 position;
 layout(location = 1) in vec4 color;
 layout(location = 2) in vec2 texCoord;

@@ -671,14 +671,14 @@ static macro function DetachAudioMixedProcessor(...args):Void
 - `GetWindowHandle`: Unsupported.
 - `GetMonitorPhysicalWidth`: Unsupported. See `GetMonitorWidth` for reading the width in pixels.
 - `GetMonitorPhysicalHeight`: Unsupported. See `GetMonitorHeight` for reading the height in pixels.
-- `MemAlloc`: Unsupported. See `haxe.io.Bytes.alloc` for making bytes.
+- `MemAlloc`: Unsupported. See `haxe.io.Bytes.alloc` for creating bytes.
 - `MemRealloc`: Unsupported. See `haxe.io.Bytes.alloc` and `blit` for copying into new bytes.
 - `MemFree`: Unsupported.
 - `emscripten_set_main_loop`: Unsupported. See `WindowShouldClose` for writing the loop.
 - `emscripten_set_main_loop_arg`: Unsupported. See `WindowShouldClose` for writing the loop.
 - `emscripten_cancel_main_loop`: Unsupported. See `WindowShouldClose` for writing the loop.
-- `emscripten_run_script`: Unsupported. See `GetWindowSafeArea` for the part of the window nothing covers, and `SetScreenOrientationAsync` for holding the screen one way up.
-- `emscripten_run_script_int`: Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for how the screen is held.
+- `emscripten_run_script`: Unsupported. See `GetWindowSafeArea` for the part of the window that isn't covered, and `SetScreenOrientationAsync` for locking the screen's orientation.
+- `emscripten_run_script_int`: Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for the screen's orientation.
 - `emscripten_run_script_string`: Unsupported. See `GetPlatformOS` for naming the system.
 - `emscripten_get_now`: Unsupported. See `GetTime` for reading the seconds since `InitWindow`.
 - `emscripten_sleep`: Unsupported. See `WaitTime` for waiting.
@@ -913,7 +913,7 @@ static macro function LoadAutomationEventList(fileName:Null<String>):AutomationE
   --macro helix.raylib.Raylib.CompileShaderFile("shaders/glow.vs", "shaders/glow.fs", "web/glow.shader")
   ```
 
-  The file also holds the shader's shadow variant, which the Lighting extra's shadow pass (`BeginShadowMode`) draws through: its vertex stage, with a fragment stage writing depth alone and cutting at the material's alpha cutoff where the vertex stage passes `fragTexCoord`.
+  The file also contains the shader's shadow variant, which the Lighting extra's shadow pass (`BeginShadowMode`) draws through: its vertex stage, with a fragment stage writing depth alone and cutting at the material's alpha cutoff where the vertex stage passes `fragTexCoord`.
 - `LoadAutomationEventList`: Loads an automation events list from a file, and returns the list once it is read. With a null `fileName`, returns an empty list to record into, its capacity raylib's 16384.
   - `fileName`: The file, as `ExportAutomationEventList` writes it, or null (or 0, as raylib's examples write it).
   - returns: The list, or an empty one when the file couldn't be read. Why it couldn't is logged.

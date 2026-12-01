@@ -9,7 +9,8 @@ import helix.raylib.internal.Models;
 import helix.raylib.internal.Runtime;
 #end
 
-/** Holds helix-raylib's merge of models. It is written here, and `helix.raylib.extras.Models` forwards to it (`tools/gen_raylib.py`). */
+/** Contains helix-raylib's merge of models. It is written here, and `helix.raylib.extras.Models` forwards to it
+	(`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RModelsMerged {
@@ -24,18 +25,18 @@ class RModelsMerged {
 
 		A shader that ignores the vertex color draws a merged mesh without the materials' colors.
 
-		A mesh lacking normals, texture coordinates or colors that another merged mesh has gets normals (0, 0, 1), texture coordinates
-		(0, 0) and white colors. Tangents are kept when every merged mesh has them. `texcoords2` is dropped.
+		A mesh lacking normals, texture coordinates or colors that another merged mesh has receives normals (0, 0, 1), texture
+		coordinates (0, 0) and white colors. Tangents are retained when every merged mesh has them. `texcoords2` is discarded.
 
 		With `skeleton`, the new model has the bones, bind pose and transform of `skeleton`, and an animation that poses `skeleton` poses
-		the new model. Each provided model's bones are matched to the bones of `skeleton` by name. A vertex following a bone that `skeleton`
-		lacks follows the nearest ancestor of that bone that `skeleton` has. A vertex with no such ancestor stays where it is when the new
-		model is posed. A provided model bound in another bind pose is rebound to the bind pose of `skeleton`. A vertex following several
-		bones whose bind poses differ by different amounts is rebound approximately. A provided model without bones is placed where its
-		transform put it.
+		the new model. Each provided model's bones are matched to the bones of `skeleton` by name. A vertex following a bone that
+		`skeleton` lacks follows the nearest ancestor of that bone that `skeleton` has. A vertex without such an ancestor stays where it
+		is when the new model is posed. A provided model bound in another bind pose is rebound to the bind pose of `skeleton`. A vertex
+		following several bones whose bind poses differ by different amounts is rebound approximately. A provided model without bones is
+		placed where its transform positioned it.
 
-		Without `skeleton`, the new model has no bones and the identity transform. Each provided model's transform is multiplied into the
-		model's vertices, and a provided model with bones is merged at its bind pose.
+		Without `skeleton`, the new model has the identity transform and doesn't have any bones. Each provided model's transform is
+		multiplied into the model's vertices, and a provided model with bones is merged at its bind pose.
 
 		The merged meshes are uploaded. Refused, with the reason logged, for an empty list, for a provided model with bones whose transform
 		differs from the transform of `skeleton`, and for a `skeleton` of more than 256 bones.
@@ -45,7 +46,7 @@ class RModelsMerged {
 		@return  The new model, or null when refused. */
 	static function LoadModelFromModels(models:Array<Model>, ?skeleton:Model):Null<Model> {
 		if (models.length == 0)
-			return refuse("no models");
+			return refuse("an empty list");
 		if (skeleton != null && skeleton.boneCount > 256)
 			return refuse('a skeleton of ${skeleton.boneCount} bones, over 256');
 		var skeletonTransform:Null<Matrix4> = skeleton == null ? null : skeleton.transform;
@@ -54,7 +55,7 @@ class RModelsMerged {
 				if (hasBones(model) && !near(model.transform, skeletonTransform, 1e-5))
 					return refuse("a model with bones whose transform differs from the skeleton's");
 
-		// Each group is the meshes of one material but for its diffuse color, in the order the groups' first meshes come.
+		// Each group is the meshes of one material but for its diffuse color, in the order the groups' first meshes appear.
 		var groupMaterials:Array<Material> = [],
 			groups:Array<Array<Mesh3D>> = [];
 		for (model in models) {
@@ -227,7 +228,8 @@ class RModelsMerged {
 	}
 
 	// Each of a model's bones' new index in the skeleton, by name, or its nearest ancestor's, or -1; and when a bind pose differs, what
-	// moves a vertex following each bone from the model's bind pose to the skeleton's (null for a bone the skeleton has nothing for).
+	// moves a vertex following each bone from the model's bind pose to the skeleton's (null for a bone the skeleton doesn't have
+	// anything for).
 	static function bonesOnto(model:Model, skeleton:Model):{newJointIndices:Array<Int>, rebinds:Null<Array<Null<Matrix4>>>} {
 		var byName = new Map<String, Int>();
 		if (hasBones(skeleton))

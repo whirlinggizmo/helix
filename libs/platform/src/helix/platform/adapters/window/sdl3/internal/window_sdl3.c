@@ -11,15 +11,15 @@ float helix_window_pixel_ratio(void){float d=WINDOW?SDL_GetWindowPixelDensity(WI
 void helix_window_set_title(const char*title){SDL_SetWindowTitle(WINDOW,title);}
 int helix_window_width(void){int w=0,h=0;SDL_GetWindowSize(WINDOW,&w,&h);return w;}
 int helix_window_height(void){int w=0,h=0;SDL_GetWindowSize(WINDOW,&w,&h);return h;}
-/* The safe area SDL reports, or the whole window where it reports none. */
+/* The safe area SDL reports, or the whole window where it doesn't report one. */
 static SDL_Rect safe_area(void){SDL_Rect r={0,0,0,0};if(!SDL_GetWindowSafeArea(WINDOW,&r)||r.w<=0||r.h<=0){r.x=r.y=0;SDL_GetWindowSize(WINDOW,&r.w,&r.h);}return r;}
 int helix_window_safe_x(void){return safe_area().x;}
 int helix_window_safe_y(void){return safe_area().y;}
 int helix_window_safe_width(void){return safe_area().w;}
 int helix_window_safe_height(void){return safe_area().h;}
 int helix_window_set_size(int w,int h){return SDL_SetWindowSize(WINDOW,w,h);}
-/* Whether a move can work: not on Wayland, nor on X11 served by XWayland, where the compositor places windows and ignores an
-   application's moves (asked of X as the XWAYLAND extension). */
+/* Whether a move can work: not on Wayland or on X11 served by XWayland, where the compositor places windows and ignores an
+   application's moves (queried from X as the XWAYLAND extension). */
 int helix_window_can_move(void){
  const char *driver=SDL_GetCurrentVideoDriver();
  if(!driver)return 0;
@@ -37,7 +37,7 @@ int helix_window_x(void){int x=0,y=0;SDL_GetWindowPosition(WINDOW,&x,&y);return 
 int helix_window_y(void){int x=0,y=0;SDL_GetWindowPosition(WINDOW,&x,&y);return y;}
 int helix_window_set_position(int x,int y){return SDL_SetWindowPosition(WINDOW,x,y);}
 int helix_window_fullscreen(void){return (SDL_GetWindowFlags(WINDOW)&SDL_WINDOW_FULLSCREEN)!=0;}
-/* Fullscreen on the window's display at the desktop's mode (SDL's default; no mode change). */
+/* Fullscreen on the window's display at the desktop's mode (SDL's default; the mode doesn't change). */
 int helix_window_set_fullscreen(int on){return SDL_SetWindowFullscreen(WINDOW,on!=0);}
 int helix_window_visible(void){return (SDL_GetWindowFlags(WINDOW)&SDL_WINDOW_HIDDEN)==0;}
 int helix_window_set_visible(int on){return on?SDL_ShowWindow(WINDOW):SDL_HideWindow(WINDOW);}
@@ -81,8 +81,8 @@ float helix_display_refresh_rate(int i){
 }
 const char*helix_display_name(int i){SDL_DisplayID id=display_id(i);const char*n=id?SDL_GetDisplayName(id):NULL;return n?n:"";}
 
-/* The window's events counted as SDL queues them (an event watch, called on the main thread as SDL pumps), so a request can tell that
-   the event it waits for has come since it asked; by window_sdl3.h's kinds (HELIX_WINDOW_EVENT_*). */
+/* The window's events counted as SDL queues them (an event watch, called on the main thread as SDL pumps), so a request can determine
+   that the event it waits for has arrived since it was requested; by window_sdl3.h's kinds (HELIX_WINDOW_EVENT_*). */
 static const Uint32 watched[HELIX_WINDOW_EVENT_KINDS]={SDL_EVENT_WINDOW_SHOWN,SDL_EVENT_WINDOW_HIDDEN,SDL_EVENT_WINDOW_MOVED,
  SDL_EVENT_WINDOW_RESIZED,SDL_EVENT_WINDOW_MINIMIZED,SDL_EVENT_WINDOW_MAXIMIZED,SDL_EVENT_WINDOW_RESTORED,SDL_EVENT_WINDOW_FOCUS_GAINED,
  SDL_EVENT_WINDOW_DISPLAY_CHANGED,SDL_EVENT_WINDOW_ENTER_FULLSCREEN,SDL_EVENT_WINDOW_LEAVE_FULLSCREEN};

@@ -6,10 +6,10 @@ import helix.platform.adapters.shared.dom.DomImages;
 import js.html.ImageBitmap;
 import helix.platform.IImageDecoder;
 
-/** Provides `IImageDecoder` in a page over its own decoder (`createImageBitmap`, with no color conversion or premultiplying).
+/** Provides `IImageDecoder` in a page over its own decoder (`createImageBitmap`, without color conversion or premultiplying).
 
 	`decodeForGpu` returns the bitmap itself, which the graphics adapter uploads as it is. `decode` reads it back through an
-	`OffscreenCanvas`, which stores pixels premultiplied, so a partly transparent pixel may come back a level or two from the file's
+	`OffscreenCanvas`, which stores pixels premultiplied, so a partly transparent pixel may be read back a level or two off the file's
 	value. */
 class CanvasImageDecoderAdapter implements IImageDecoder {
 	var closed = false;
@@ -36,7 +36,7 @@ class CanvasImageDecoderAdapter implements IImageDecoder {
 			(error:Dynamic) -> if (!closed) failed("Image decode failed: " + Std.string(error)));
 	}
 
-	/** Does nothing: the page's promises already resolve on the main thread. */
+	/** Doesn't do anything: the page's promises already resolve on the main thread. */
 	public function poll():Void {}
 
 	public function dispose():Void
@@ -44,7 +44,7 @@ class CanvasImageDecoderAdapter implements IImageDecoder {
 }
 
 /** The browser's decoded image, registered with the page's images (`DomImages`) for the graphics adapter, its pixels read back through a
-	canvas when asked for. */
+	canvas when requested. */
 private class BitmapImage implements IDecodedImage {
 	public var width(get, never):Int;
 

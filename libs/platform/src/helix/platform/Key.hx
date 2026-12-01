@@ -370,7 +370,7 @@ enum abstract Key(Int) to Int {
 		The name is a key's own spelling or a digit, such as "A", "space", "KeypadEnter" or "0".
 		@param name  The key's name.
 		@return  The key.
-		@throws String  When no key has the name. */
+		@throws String  When the name doesn't match any key. */
 	public static function named(name:String):Key {
 		var upper = name.toUpperCase();
 		for (i in 0...names.length)

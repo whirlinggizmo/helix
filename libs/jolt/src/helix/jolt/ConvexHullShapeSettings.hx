@@ -14,7 +14,7 @@ class ConvexHullShapeSettings extends ConvexShapeSettings {
 	/** Gets or sets how far a point may be from the hull built, in meters. Defaults to 0.001. */
 	public var mHullTolerance:Float = 0.001;
 
-	/** Creates the settings with no points. */
+	/** Creates the settings without any points. */
 	public function new() {
 		super();
 	}

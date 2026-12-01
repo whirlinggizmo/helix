@@ -168,7 +168,7 @@ static function QuaternionEquals(p:Quaternion, q:Quaternion):Int
 static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quaternion, scale:Vector3):Void
 ```
 
-- `Clamp`: Returns a value kept between two others. The two in the wrong order are swapped.
+- `Clamp`: Returns a value clamped between two others. The two in the wrong order are swapped.
   - `value`: The value.
   - `min`: The least.
   - `max`: The most.
@@ -200,32 +200,32 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `y`: The other.
   - returns: 1 if they are, 0 if not.
 
-  Counts them equal when they are no further apart than `EPSILON`, times the larger magnitude when that is over 1.
+  Counts them equal when they are at most `EPSILON` apart, times the larger magnitude when that is over 1.
 - `Vector2Zero`: Returns (0, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector2One`: Returns (1, 1).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector2Add`: Returns the sum of two vectors.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The sum.
 - `Vector2AddValue`: Returns a vector with a value added to each component.
   - `v`: The vector.
   - `add`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The sum.
 - `Vector2Subtract`: Returns one vector less another.
   - `v1`: The first.
   - `v2`: The one subtracted from it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The difference.
 - `Vector2SubtractValue`: Returns a vector with a value subtracted from each component.
   - `v`: The vector.
   - `sub`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The difference.
 - `Vector2Length`: Returns a vector's length.
   - `v`: The vector.
@@ -260,80 +260,80 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
 - `Vector2Scale`: Returns a vector scaled.
   - `v`: The vector.
   - `scale`: The scale.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The scaled vector.
 - `Vector2Multiply`: Returns two vectors multiplied component by component.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The product.
 - `Vector2Negate`: Returns a vector pointing the other way.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The negated vector.
 - `Vector2Divide`: Returns one vector divided by another, component by component.
   - `v1`: The one divided.
   - `v2`: The one dividing it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The quotient.
 - `Vector2Normalize`: Returns a vector of length 1 in the same direction, or (0, 0) for (0, 0).
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The direction.
 - `Vector2Transform`: Returns a point transformed by a matrix, the point at z 0.
   - `v`: The point.
   - `mat`: The matrix.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The transformed point's x and y.
 - `Vector2Lerp`: Returns a point part of the way from one to another.
   - `v1`: The start.
   - `v2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The point.
 - `Vector2Reflect`: Returns a direction reflected off a surface.
   - `v`: The direction.
   - `normal`: The surface's normal, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or normal.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or normal.
   - returns: The reflected direction.
 - `Vector2Min`: Returns the least of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the least.
 - `Vector2Max`: Returns the most of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the most.
 - `Vector2Rotate`: Returns a vector turned by an angle, from x toward y.
   - `v`: The vector.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The turned vector.
 - `Vector2MoveTowards`: Returns a point moved toward a target by at most a distance.
   - `v`: The point.
   - `target`: The target.
   - `maxDistance`: The most it moves.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or target.
   - returns: The moved point.
 
-  Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+  Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 - `Vector2Invert`: Returns 1 divided by each of a vector's components.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The inverted vector.
-- `Vector2Clamp`: Returns a vector with each component kept between two others'. A component's two bounds in the wrong order are swapped.
+- `Vector2Clamp`: Returns a vector with each component clamped between two others'. A component's two bounds in the wrong order are swapped.
   - `v`: The vector.
   - `min`: The least components.
   - `max`: The most.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v, min or max.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v, min or max.
   - returns: The vector.
-- `Vector2ClampValue`: Returns a vector with its length kept between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
+- `Vector2ClampValue`: Returns a vector with its length clamped between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
   - `v`: The vector.
   - `min`: The least length.
   - `max`: The most length.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The vector.
 - `Vector2Equals`: Returns whether two vectors are equal but for rounding, each component as `FloatEquals` compares it.
   - `p`: One.
@@ -342,53 +342,53 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
 - `Vector2Refract`: Returns a direction bent passing into a surface, or (0, 0) when it is wholly reflected instead.
   - `v`: The direction, of length 1.
   - `n`: The surface's normal, of length 1.
-  - `r`: The ratio of the refractive indices, the one it leaves over the one it enters.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or n.
+  - `r`: The ratio of the refractive indices, the one it exits over the one it enters.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or n.
   - returns: The bent direction.
 - `Vector3Zero`: Returns (0, 0, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector3One`: Returns (1, 1, 1).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector3Add`: Returns the sum of two vectors.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The sum.
 - `Vector3AddValue`: Returns a vector with a value added to each component.
   - `v`: The vector.
   - `add`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The sum.
 - `Vector3Subtract`: Returns one vector less another.
   - `v1`: The first.
   - `v2`: The one subtracted from it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The difference.
 - `Vector3SubtractValue`: Returns a vector with a value subtracted from each component.
   - `v`: The vector.
   - `sub`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The difference.
 - `Vector3Scale`: Returns a vector scaled.
   - `v`: The vector.
   - `scalar`: The scale.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The scaled vector.
 - `Vector3Multiply`: Returns two vectors multiplied component by component.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The product.
 - `Vector3CrossProduct`: Returns the cross product.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The product.
 - `Vector3Perpendicular`: Returns a vector perpendicular to another: its cross product with the axis the vector is least along.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The perpendicular vector.
 - `Vector3Length`: Returns a vector's length.
   - `v`: The vector.
@@ -414,59 +414,59 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - returns: The angle, in radians.
 - `Vector3Negate`: Returns a vector pointing the other way.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The negated vector.
 - `Vector3Divide`: Returns one vector divided by another, component by component.
   - `v1`: The one divided.
   - `v2`: The one dividing it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The quotient.
 - `Vector3Normalize`: Returns a vector of length 1 in the same direction, or the vector itself when its length is 0.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The direction.
 - `Vector3Project`: Returns the part of one vector along another.
   - `v1`: The vector.
   - `v2`: The direction it is projected onto.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The projection.
 - `Vector3Reject`: Returns the part of one vector across another: the vector less its projection.
   - `v1`: The vector.
   - `v2`: The direction removed from it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The rejection.
-- `Vector3OrthoNormalize`: Makes two vectors of length 1 and at right angles to each other, the first keeping its direction (Gram-Schmidt).
+- `Vector3OrthoNormalize`: Normalizes two vectors and sets them at right angles to each other, the first retaining its direction (Gram-Schmidt).
   - `v1`: The first, set to its direction.
   - `v2`: The second, set at right angles to the first, in the plane the two were in and on its own side.
 - `Vector3Transform`: Returns a point transformed by a matrix.
   - `v`: The point.
   - `mat`: The matrix.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The transformed point.
 - `Vector3RotateByQuaternion`: Returns a vector turned by a quaternion.
   - `v`: The vector.
   - `q`: The quaternion, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The turned vector.
 - `Vector3RotateByAxisAngle`: Returns a vector turned about an axis.
   - `v`: The vector.
   - `axis`: The axis.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or axis.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or axis.
   - returns: The turned vector.
 - `Vector3MoveTowards`: Returns a point moved toward a target by at most a distance.
   - `v`: The point.
   - `target`: The target.
   - `maxDistance`: The most it moves.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or target.
   - returns: The moved point.
 
-  Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+  Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 - `Vector3Lerp`: Returns a point part of the way from one to another.
   - `v1`: The start.
   - `v2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The point.
 - `Vector3CubicHermite`: Returns a point part of the way along a cubic Hermite curve, from one point to another, leaving and arriving along tangents.
   - `v1`: The start.
@@ -474,61 +474,61 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `v2`: The end.
   - `tangent2`: The tangent arriving at it.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1, tangent1, v2 or tangent2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1, tangent1, v2 or tangent2.
   - returns: The point.
 - `Vector3Reflect`: Returns a direction reflected off a surface.
   - `v`: The direction.
   - `normal`: The surface's normal, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or normal.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or normal.
   - returns: The reflected direction.
 - `Vector3Min`: Returns the least of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the least.
 - `Vector3Max`: Returns the most of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the most.
-- `Vector3Barycenter`: Returns a point's barycentric coordinates in a triangle: how much of each corner it is made of.
+- `Vector3Barycenter`: Returns a point's barycentric coordinates in a triangle: how much of each corner it is composed of.
   - `p`: The point.
   - `a`: The first corner.
   - `b`: The second.
   - `c`: The third.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be p, a, b or c.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be p, a, b or c.
   - returns: How much of a (x), b (y) and c (z).
 - `Vector3Unproject`: Returns a point in normalized device coordinates (each from -1 to 1) mapped back into the world, through a view and a projection.
   - `source`: The point.
   - `projection`: The projection.
   - `view`: The view.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be source.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be source.
   - returns: The point in the world.
 
   A view and a projection without an inverse produce a point of NaN.
 - `Vector3ToFloatV`: Returns a vector's components as an array: x, y, z.
   - `v`: The vector.
-  - `out`: Optional. The array to fill; a new one when omitted.
+  - `out`: Optional. The array to populate; a new one when omitted.
   - returns: The array.
 - `Vector3ToFloat`: Returns a vector's components as an array: x, y, z. raymath's macro for `Vector3ToFloatV`'s array, the same here.
   - `vec`: The vector.
-  - `out`: Optional. The array to fill; a new one when omitted.
+  - `out`: Optional. The array to populate; a new one when omitted.
   - returns: The array.
 - `Vector3Invert`: Returns 1 divided by each of a vector's components.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The inverted vector.
-- `Vector3Clamp`: Returns a vector with each component kept between two others'. A component's two bounds in the wrong order are swapped.
+- `Vector3Clamp`: Returns a vector with each component clamped between two others'. A component's two bounds in the wrong order are swapped.
   - `v`: The vector.
   - `min`: The least components.
   - `max`: The most.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v, min or max.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v, min or max.
   - returns: The vector.
-- `Vector3ClampValue`: Returns a vector with its length kept between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
+- `Vector3ClampValue`: Returns a vector with its length clamped between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
   - `v`: The vector.
   - `min`: The least length.
   - `max`: The most length.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The vector.
 - `Vector3Equals`: Returns whether two vectors are equal but for rounding, each component as `FloatEquals` compares it.
   - `p`: One.
@@ -537,34 +537,34 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
 - `Vector3Refract`: Returns a direction bent passing into a surface, or (0, 0, 0) when it is wholly reflected instead.
   - `v`: The direction, of length 1.
   - `n`: The surface's normal, of length 1.
-  - `r`: The ratio of the refractive indices, the one it leaves over the one it enters.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or n.
+  - `r`: The ratio of the refractive indices, the one it exits over the one it enters.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or n.
   - returns: The bent direction.
 - `Vector4Zero`: Returns (0, 0, 0, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector4One`: Returns (1, 1, 1, 1).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `Vector4Add`: Returns the sum of two vectors.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The sum.
 - `Vector4AddValue`: Returns a vector with a value added to each component.
   - `v`: The vector.
   - `add`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The sum.
 - `Vector4Subtract`: Returns one vector less another.
   - `v1`: The first.
   - `v2`: The one subtracted from it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The difference.
 - `Vector4SubtractValue`: Returns a vector with a value subtracted from each component.
   - `v`: The vector.
   - `add`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The difference.
 - `Vector4Length`: Returns a vector's length.
   - `v`: The vector.
@@ -587,53 +587,53 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
 - `Vector4Scale`: Returns a vector scaled.
   - `v`: The vector.
   - `scale`: The scale.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The scaled vector.
 - `Vector4Multiply`: Returns two vectors multiplied component by component.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The product.
 - `Vector4Negate`: Returns a vector pointing the other way.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The negated vector.
 - `Vector4Divide`: Returns one vector divided by another, component by component.
   - `v1`: The one divided.
   - `v2`: The one dividing it.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The quotient.
 - `Vector4Normalize`: Returns a vector of length 1 in the same direction, or (0, 0, 0, 0) for (0, 0, 0, 0).
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The direction.
 - `Vector4Min`: Returns the least of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the least.
 - `Vector4Max`: Returns the most of two vectors' components, each on its own.
   - `v1`: One.
   - `v2`: The other.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The vector of the most.
 - `Vector4Lerp`: Returns a point part of the way from one to another.
   - `v1`: The start.
   - `v2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
   - returns: The point.
 - `Vector4MoveTowards`: Returns a point moved toward a target by at most a distance.
   - `v`: The point.
   - `target`: The target.
   - `maxDistance`: The most it moves.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v or target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v or target.
   - returns: The moved point.
 
-  Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+  Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 - `Vector4Invert`: Returns 1 divided by each of a vector's components.
   - `v`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be v.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be v.
   - returns: The inverted vector.
 - `Vector4Equals`: Returns whether two vectors are equal but for rounding, each component as `FloatEquals` compares it.
   - `p`: One.
@@ -647,68 +647,68 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - returns: The trace.
 - `MatrixTranspose`: Returns a matrix transposed.
   - `mat`: The matrix.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be mat.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be mat.
   - returns: Its transpose.
 - `MatrixInvert`: Returns a matrix's inverse.
   - `mat`: The matrix.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be mat.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be mat.
   - returns: Its inverse.
 
   A matrix without an inverse produces a matrix of NaN.
 - `MatrixIdentity`: Returns the identity matrix.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixAdd`: Returns the sum of two matrices.
   - `left`: One.
   - `right`: The other.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be left or right.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be left or right.
   - returns: The sum.
 - `MatrixSubtract`: Returns one matrix less another.
   - `left`: The first.
   - `right`: The one subtracted from it.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be left or right.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be left or right.
   - returns: The difference.
 - `MatrixMultiply`: Returns two matrices multiplied: left, then right.
   - `left`: The first.
   - `right`: The second.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be left or right.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be left or right.
   - returns: The product.
 - `MatrixTranslate`: Returns a translation.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotate`: Returns a rotation about an axis.
   - `axis`: The axis.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotateX`: Returns a rotation about x.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotateY`: Returns a rotation about y.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotateZ`: Returns a rotation about z.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotateXYZ`: Returns a rotation by three angles that turns a point about z, then y, then x. See `MatrixRotateZYX` for turning in the reverse order.
   - `angle`: The angles, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixRotateZYX`: Returns a rotation by three angles that turns a point about x, then y, then z, the reverse of `MatrixRotateXYZ`.
   - `angle`: The angles, in radians.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixScale`: Returns a scale.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixFrustum`: Returns a perspective projection by its near plane's edges.
   - `left`: The near plane's left.
@@ -717,14 +717,14 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `top`: Its top.
   - `nearPlane`: The near plane.
   - `farPlane`: The far plane.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixPerspective`: Returns a perspective projection.
   - `fovY`: The field of view, top to bottom, in radians.
   - `aspect`: Width over height.
   - `nearPlane`: The near plane.
   - `farPlane`: The far plane.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixOrtho`: Returns an orthographic projection.
   - `left`: Left.
@@ -733,88 +733,88 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `top`: Top.
   - `nearPlane`: The near plane.
   - `farPlane`: The far plane.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixLookAt`: Returns a view looking from eye at target.
   - `eye`: Where from.
   - `target`: What at.
   - `up`: Up.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `MatrixToFloatV`: Returns a matrix's values as an array, by columns: m0 to m15, as a shader accepts them.
   - `mat`: The matrix.
-  - `out`: Optional. The array to fill; a new one when omitted.
+  - `out`: Optional. The array to populate; a new one when omitted.
   - returns: The array.
 - `MatrixToFloat`: Returns a matrix's values as an array, by columns: m0 to m15, as a shader and `rlMultMatrixf` accept them. raymath's macro for `MatrixToFloatV`'s array, the same here.
   - `mat`: The matrix.
-  - `out`: Optional. The array to fill; a new one when omitted.
+  - `out`: Optional. The array to populate; a new one when omitted.
   - returns: The array.
 - `QuaternionAdd`: Returns the sum of two quaternions.
   - `q1`: One.
   - `q2`: The other.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The sum.
 - `QuaternionAddValue`: Returns a quaternion with a value added to each component.
   - `q`: The quaternion.
   - `add`: The value.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: The sum.
 - `QuaternionSubtract`: Returns one quaternion less another.
   - `q1`: The first.
   - `q2`: The one subtracted from it.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The difference.
 - `QuaternionSubtractValue`: Returns a quaternion with a value subtracted from each component.
   - `q`: The quaternion.
   - `sub`: The value.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: The difference.
 - `QuaternionIdentity`: Returns the identity quaternion.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `QuaternionLength`: Returns a quaternion's length.
   - `q`: The quaternion.
   - returns: The length.
 - `QuaternionNormalize`: Returns a quaternion of length 1 in the same direction, or the identity when its length is 0.
   - `q`: The quaternion.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: The normalized quaternion.
 - `QuaternionInvert`: Returns the rotation back from a quaternion's.
   - `q`: The quaternion, of length 1.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: Its inverse.
 - `QuaternionMultiply`: Returns two quaternions multiplied: the rotation q2, then q1.
   - `q1`: The first.
   - `q2`: The second.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The product.
 - `QuaternionScale`: Returns a quaternion scaled.
   - `q`: The quaternion.
   - `mul`: The scale.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: The scaled quaternion.
 - `QuaternionDivide`: Returns one quaternion divided by another, component by component.
   - `q1`: The one divided.
   - `q2`: The one dividing it.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The quotient.
 - `QuaternionLerp`: Returns a quaternion part of the way from one to another, component by component.
   - `q1`: The start.
   - `q2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The quaternion.
 - `QuaternionNlerp`: Returns a quaternion part of the way from one to another the short way round, component by component, then normalized.
   - `q1`: The start.
   - `q2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The quaternion.
 - `QuaternionSlerp`: Returns a rotation part of the way from one to another at a steady turn, the short way round (spherical linear interpolation).
   - `q1`: The start.
   - `q2`: The end.
   - `amount`: 0 for the start, 1 for the end.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
   - returns: The quaternion.
 - `QuaternionCubicHermiteSpline`: Returns a rotation part of the way along a cubic Hermite curve, from one quaternion to another, leaving and arriving along tangents, normalized.
   - `q1`: The start.
@@ -822,12 +822,12 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `q2`: The end.
   - `inTangent2`: The tangent arriving at it.
   - `t`: 0 for the start, 1 for the end.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q1, outTangent1, q2 or inTangent2.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q1, outTangent1, q2 or inTangent2.
   - returns: The quaternion.
 - `QuaternionFromVector3ToVector3`: Returns the rotation turning one direction to another.
   - `from`: The direction turned from.
   - `to`: The direction turned to.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion, of length 1; the identity when either direction is all 0.
 
   Accepts directions of any length.
@@ -835,20 +835,20 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   Opposite directions produce half a turn about a direction square to the first.
 - `QuaternionFromMatrix`: Returns a rotation matrix's rotation as a quaternion.
   - `mat`: The matrix.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `QuaternionToMatrix`: Returns a quaternion's rotation as a matrix.
   - `q`: The quaternion.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `QuaternionFromAxisAngle`: Returns the rotation about an axis as a quaternion, normalized.
   - `axis`: The axis.
   - `angle`: The angle, in radians.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 
   Returns the identity for an axis of length 0.
-- `QuaternionToAxisAngle`: Finds a quaternion's rotation as an axis and an angle about it.
+- `QuaternionToAxisAngle`: Determines a quaternion's rotation as an axis and an angle about it.
   - `q`: The quaternion, of length 1.
   - `outAxis`: Its first element is set to the axis, of length 1.
   - `outAngle`: Its first element is set to the angle, in radians, 0 to pi.
@@ -858,18 +858,18 @@ static function MatrixDecompose(mat:Matrix, translation:Vector3, rotation:Quater
   - `pitch`: About x, in radians.
   - `yaw`: About y.
   - `roll`: About z.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `QuaternionToEuler`: Returns a quaternion's rotation as Euler angles: about x (pitch), y (yaw) and z (roll), as `QuaternionFromEuler` accepts them.
   - `q`: The quaternion, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The angles, in radians.
 
-  At a yaw of a quarter turn either way, where pitch and roll turn about one axis, the roll is 0 and the pitch carries the whole turn.
+  At a yaw of a quarter turn either way, where pitch and roll turn about one axis, the roll is 0 and the pitch includes the whole turn.
 - `QuaternionTransform`: Returns a quaternion's four components transformed by a matrix, as a point with w.
   - `q`: The quaternion.
   - `mat`: The matrix.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be q.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be q.
   - returns: The transformed quaternion.
 - `QuaternionEquals`: Returns whether two quaternions are the same rotation but for rounding: equal as `FloatEquals` compares each component, or one the other negated.
   - `p`: One.

@@ -4,8 +4,8 @@ import helix.raylib.extras.Screen.*;
 import helix.raylib.extras.VirtualGamepad.*;
 
 /** Moves a ball with an on-screen stick (`helix.raylib.extras.VirtualGamepad`): a floating stick where a finger lands, full at 80
-	pixels, and a pause button at the top right that keeps its finger off the stick. Touch reads as gamepad 0, so a physical gamepad
-	moves the ball alike, and the arrow keys too. The application draws the stick itself. The `quit_after_frame` option
+	pixels, and a pause button at the top right that prevents its finger from reaching the stick. Touch reads as gamepad 0, so a physical
+	gamepad moves the ball alike, and the arrow keys too. The application draws the stick itself. The `quit_after_frame` option
 	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static function main():Void {

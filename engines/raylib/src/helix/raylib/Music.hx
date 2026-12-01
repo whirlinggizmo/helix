@@ -1,6 +1,6 @@
 package helix.raylib;
 
-/** Represents raylib's `Music`: a sound played as it is read, never held whole, through helix-services' `Audio.stream`. */
+/** Represents raylib's `Music`: a sound played as it is read, never stored whole, through helix-services' `Audio.stream`. */
 class Music {
 	/** Gets or sets a value indicating whether the music starts again from its beginning when it ends. Defaults to true, as raylib's. */
 	public var looping = true;
@@ -13,7 +13,7 @@ class Music {
 	}
 
 	// The service's streamed sound once opened; its voice; whether a play waits for it to open; its settings; its open's abort; where a
-	// seek before it plays puts it, -1 for none.
+	// seek before it plays positions it, -1 when there isn't one.
 	@:allow(helix.raylib)
 	var sound:Null<helix.services.audio.Sound> = null;
 	@:allow(helix.raylib)

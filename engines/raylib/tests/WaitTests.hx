@@ -5,11 +5,12 @@ import helix.services.screen.Screen;
 import helix.services.time.Time;
 
 /** Checks the calls a page waits for (helix-raylib's Wait), written as raylib's applications write them: a loop calling `EndDrawing()`
-	in a function of its own, one frame an iteration, with `continue` and `break`, a `do`-`while`, and loops over a range and an array; the clipboard written, then read; `WaitTime`; a frame ended in a function the loop
-	calls; a load in a function returning its value, used as a statement, a value, an argument and in a string; functions calling each
-	other; a method of an object, and one overriding it that calls it; a `throw` after a wait caught by the caller; and a function reaching no wait, which returns its value at
-	once, as do functions calling each other that reach none. In a page the frames come from the test's own timer and a function that waits returns at its first wait; natively each call
-	returns when it is done. On graphics, a window and files of the test's own. */
+	in a function of its own, one frame an iteration, with `continue` and `break`, a `do`-`while`, and loops over a range and an array;
+	the clipboard written, then read; `WaitTime`; a frame ended in a function the loop calls; a load in a function returning its value,
+	used as a statement, a value, an argument and in a string; functions calling each other; a method of an object, and one overriding it
+	that calls it; a `throw` after a wait caught by the caller; and a function not reaching a wait, which returns its value at once, as
+	do functions calling each other that don't reach one. In a page the frames originate from the test's own timer and a function that
+	waits returns at its first wait; natively each call returns once complete. On graphics, a window and files of the test's own. */
 @:access(helix.raylib.internal.Runtime)
 class WaitTests {
 	public static var checks = 0;
@@ -31,7 +32,7 @@ class WaitTests {
 
 	static function main():Void {
 		SetTraceLogLevel(LOG_NONE);
-		// No key ends the application, which has no keyboard.
+		// The application doesn't have an exit key, as it doesn't have a keyboard.
 		Runtime.exitKey = 0;
 		Runtime.system = new FakeSystem();
 		Runtime.time = new Time(Runtime.system);
@@ -50,9 +51,9 @@ class WaitTests {
 		Runtime.setFiles(files, [new helix.services.assets.FileSystemSource(shipped)]);
 
 		var doubled:Dynamic = WaitShapes.plain(4);
-		check(doubled == 8, 'a function reaching no wait returns its value at once: $doubled');
+		check(doubled == 8, 'a function not reaching a wait returns its value at once: $doubled');
 		var counted:Dynamic = WaitShapes.ping(5);
-		check(counted == 5, 'functions calling each other that reach no wait return their value at once: $counted');
+		check(counted == 5, 'functions calling each other that don\'t reach a wait return their value at once: $counted');
 		#if js
 		Runtime.requestFrame = f -> haxe.Timer.delay(() -> f(0), 0);
 		WaitShapes.log = [];
@@ -75,19 +76,19 @@ class WaitTests {
 class WaitShapes {
 	public static var log:Array<String>;
 
-	/** Runs every shape and checks it.
+	/** Executes every shape and checks it.
 
-		@return  The checks made. */
+		@return  The checks performed. */
 	public static function all():Int {
 		log = [];
 		var before = Runtime.frames;
 		var ran = loop(3);
-		WaitTests.check(log.join(",") == "0,2,after" && ran == 3, 'frames 0 and 2 ran, 1 continued, the loop broke at 3, then what follows: $log');
+		WaitTests.check(log.join(",") == "0,2,after" && ran == 3, 'frames 0 and 2 executed, 1 continued, the loop broke at 3, then what follows: $log');
 		WaitTests.check(Runtime.frames - before == 3, 'each iteration is one frame: ${Runtime.frames - before}');
 
 		log = [];
 		before = Runtime.frames;
-		WaitTests.check(doWhile(2) == 2 && log.join(",") == "0,1,after", 'a do-while runs its body before its condition: $log');
+		WaitTests.check(doWhile(2) == 2 && log.join(",") == "0,1,after", 'a do-while executes its body before its condition: $log');
 		WaitTests.check(Runtime.frames - before == 2, 'a do-while\'s iteration is one frame: ${Runtime.frames - before}');
 
 		log = [];
@@ -101,7 +102,7 @@ class WaitShapes {
 		WaitTests.check(Runtime.frames - before == 2, 'the two that reached 0 as even ended a frame: ${Runtime.frames - before}');
 
 		var counter = new WaitCounter();
-		WaitTests.check(counter.count(2) == 2 && counter.count(3) == 5, "a method that waits keeps its object");
+		WaitTests.check(counter.count(2) == 2 && counter.count(3) == 5, "a method that waits retains its object");
 		before = Runtime.frames;
 		var doubler:WaitCounter = new WaitDoubler();
 		var doubled = doubler.count(2);
@@ -133,7 +134,7 @@ class WaitShapes {
 		return WaitTests.checks;
 	}
 
-	/** Returns its argument doubled, reaching no wait.
+	/** Returns its argument doubled, without reaching a wait.
 
 		@param n  The number.
 		@return  Twice it. */
@@ -141,7 +142,7 @@ class WaitShapes {
 		return n * 2;
 	}
 
-	/** Counts down to 0 through `pong`, reaching no wait.
+	/** Counts down to 0 through `pong`, without reaching a wait.
 
 		@param n  The count.
 		@return  The count. */
@@ -176,10 +177,10 @@ class WaitShapes {
 		return i;
 	}
 
-	/** Runs frames in a `do`-`while`, each ended in the loop's own body.
+	/** Executes frames in a `do`-`while`, each ended in the loop's own body.
 
 		@param frames  How many.
-		@return  The frames run. */
+		@return  The frames executed. */
 	public static function doWhile(frames:Int):Int {
 		var i = 0;
 		do {
@@ -297,10 +298,10 @@ class WaitCounter {
 		return total = value;
 	}
 
-	/** Creates one that counted nothing. */
+	/** Creates one with a count of zero. */
 	public function new() {}
 
-	/** Runs frames, counting each.
+	/** Executes frames, counting each.
 
 		@param frames  How many.
 		@return  The frames counted so far. */
@@ -317,7 +318,7 @@ class WaitCounter {
 /** Counts its frames twice over, by calling the function it overrides. */
 @:build(helix.raylib.internal.Wait.build())
 class WaitDoubler extends WaitCounter {
-	/** Creates one that counted nothing. */
+	/** Creates one with a count of zero. */
 	public function new() {
 		super();
 	}
@@ -331,7 +332,7 @@ class WaitDoubler extends WaitCounter {
 		return -1;
 	}
 
-	/** Runs frames, then reads and writes the count through the accessors of the property it overrides.
+	/** Executes frames, then reads and writes the count through the accessors of the property it overrides.
 
 		@param frames  How many.
 		@return  The steps' values, joined. */
@@ -347,7 +348,7 @@ class WaitDoubler extends WaitCounter {
 	}
 }
 
-/** A clipboard answering at the next poll, as a page's does: its text kept, and no image. */
+/** A clipboard responding at the next poll, as a page's does: its text stored, without an image. */
 class WaitClipboard implements helix.platform.IClipboard {
 	var text = "";
 
@@ -368,12 +369,12 @@ class WaitClipboard implements helix.platform.IClipboard {
 	}
 
 	public function requestImage(read:haxe.io.Bytes->Void, ?failed:String->Void):Bool {
-		Runtime.later(() -> if (failed != null) failed("no image"));
+		Runtime.later(() -> if (failed != null) failed("the clipboard doesn't contain an image"));
 		return true;
 	}
 
 	public function setImage(png:haxe.io.Bytes, ?done:Void->Void, ?failed:String->Void):Void {
-		Runtime.later(() -> if (failed != null) failed("no images"));
+		Runtime.later(() -> if (failed != null) failed("the clipboard doesn't accept images"));
 	}
 
 	public function dispose():Void {}

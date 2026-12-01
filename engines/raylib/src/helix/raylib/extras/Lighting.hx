@@ -27,15 +27,15 @@ import helix.raylib.modules.RLights;
 		SHADER_UNIFORM_VEC3);
 	```
 
-	**Lights.** `CreateLight` makes a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application makes. A light shines
-	on every lit draw, whichever shader it was made with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an application's own that includes
-	`<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`, `position`, `target`, `color`,
-	and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light moves or changes by setting
-	them, with no other call. A spot light is made with `LIGHT_SPOT` and its cone set by its angles. `UnloadLight` removes the light
-	from the scene.
+	**Lights.** `CreateLight` creates a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application
+	creates. A light shines on every lit draw, whichever shader it was created with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an
+	application's own that includes `<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`,
+	`position`, `target`, `color`, and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light
+	moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles.
+	`UnloadLight` removes the light from the scene.
 
 	**Which lights reach a draw.** Each draw is lit by the 8 lights that reach it most, scored against its bounds: a light's brightness
-	(its color times its intensity), times its falloff at the bounds' nearest point (none past its range), times a spot light's cone.
+	(its color times its intensity), times its falloff at the bounds' nearest point (zero past its range), times a spot light's cone.
 	A directional light reaches everything. A point or spot light without a range reaches everything too, so a scene of many lamps sets
 	a range on each. `DrawMeshInstanced` scores its lights against the bounds of all its instances. When more than 8 lights reach
 	them, it splits the instances by place into draws of their own, each lit by the 8 reaching its part most. It draws
@@ -48,8 +48,8 @@ import helix.raylib.modules.RLights;
 	emissive, vec3 fragPosition, vec3 normal)`, the material's `metallicValue` and `roughnessValue` (its metalness and roughness maps'
 	`value`), and its `emissiveColor` and `alphaCutoff` (the Materials extra), each written by every draw. Both
 	accept the world position and normal as raylib's `lighting.vs` passes them: `fragPosition` is
-	`vec3(matModel*vec4(vertexPosition, 1.0))` and `fragNormal` is `normalize(vec3(matNormal*vec4(vertexNormal, 1.0)))`. A model posed
-	by `UpdateModelAnimation` under a lit shader is skinned on the GPU. An application that calls none of this links none of it.
+	`vec3(matModel*vec4(vertexPosition, 1.0))` and `fragNormal` is `normalize(vec3(matNormal*vec4(vertexNormal, 1.0)))`. A model posed by
+	`UpdateModelAnimation` under a lit shader is skinned on the GPU. An application that doesn't call any of this doesn't link any of it.
 
 	**Shadows.**
 
@@ -71,19 +71,19 @@ import helix.raylib.modules.RLights;
 	EndDrawing();
 	```
 
-	A light casts shadows once `EnableLightShadows` turns them on, 4 lights at most. The light's `shadows` say how they are made, each
-	field read at each shadow pass. The casting lights share one shadow map, as large as the largest `mapSize` asked
-	for. One shadow pass a frame, between `BeginShadowMode` and `EndShadowMode`, makes the shadows of every such light: its casters
-	are drawn once there and cast for each light. A frame without the pass keeps the shadows of the last one. Every lit draw receives them, and an application's own shader through
-	`<helix/raylib/shaders/shadows.glsl>`: `float helixShadow(int light, vec3 fragPosition, vec3 fragNormal)`, its light an index of
-	`lights`, 0 in full shadow to 1 in full light. A directional light's shadows follow the camera, and a point light's fall every way
-	from it.
+	A light casts shadows once `EnableLightShadows` enables them, 4 lights at most. The light's `shadows` specify how they are produced,
+	each field read at each shadow pass. The casting lights share one shadow map, as large as the largest `mapSize` requested. One shadow
+	pass a frame, between `BeginShadowMode` and `EndShadowMode`, renders the shadows of every such light: its casters are drawn once
+	there and cast for each light. A frame without the pass retains the shadows of the last one. Every lit draw receives them, and an
+	application's own shader through `<helix/raylib/shaders/shadows.glsl>`:
+	`float helixShadow(int light, vec3 fragPosition, vec3 fragNormal)`, its light an index of `lights`, 0 in full shadow to 1 in full
+	light. A directional light's shadows follow the camera, and a point light's fall every way from it.
 
-	A shader compiled by `CompileShaderFile` carries its shadow variant: its own vertex stage, with a fragment stage writing depth alone
+	A shader compiled by `CompileShaderFile` includes its shadow variant: its own vertex stage, with a fragment stage writing depth alone
 	and cutting at the material's alpha cutoff (the Materials extra). The shadow pass draws through it. */
 class Lighting {
-	/** The lights raylib's lighting examples make room for, `MAX_LIGHTS` in their `rlights.h`. An application makes as many as it needs
-		(`CreateLight`). */
+	/** The lights raylib's lighting examples reserve room for, `MAX_LIGHTS` in their `rlights.h`. An application creates as many as it
+		requires (`CreateLight`). */
 	public static inline final MAX_LIGHTS = 4;
 
 	/** A light shining one way from far off, from its position toward its target: a light's `type`,
@@ -101,28 +101,29 @@ class Lighting {
 	// helix-raylib's own functions; edit a function in its section, then run python3 tools/gen_raylib.py.
 	// ---- generated by tools/gen_raylib.py: functions ----
 	#if !macro
-	// ---- lights: the scene's lights, made as raylib's lighting examples' rlights.h makes them (raylib/RLights.hx) ----
+	// ---- lights: the scene's lights, created as raylib's lighting examples' rlights.h creates them (raylib/RLights.hx) ----
 
-	/** Makes a light of the scene, as `CreateLight` in raylib's lighting examples' `rlights.h` makes one of a shader. The light shines on every lit draw, whichever shader
-		it was made with: the Lighting extra's `LoadLightingShader` and `LoadPbrShader`, and a shader declaring rlights' `lights`, such as
-		raylib's examples' `lighting.fs` or one including `<helix/raylib/shaders/lights.glsl>`. An application makes as many lights as it
-		needs.
+	/** Creates a light of the scene, as `CreateLight` in raylib's lighting examples' `rlights.h` creates one of a shader. The light
+		shines on every lit draw, whichever shader it was created with: the Lighting extra's `LoadLightingShader` and `LoadPbrShader`,
+		and a shader declaring rlights' `lights`, such as raylib's examples' `lighting.fs` or one including
+		`<helix/raylib/shaders/lights.glsl>`. An application creates as many lights as it requires.
 
-		Each draw is lit by the lights reaching it most, as many as its shader's `lights` holds, 8 at most. The light's fields are read at
-		each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among them.
+		Each draw is lit by the lights reaching it most, as many as its shader's `lights` contains, 8 at most. The light's fields are
+		read at each draw, so the light moves or changes by setting them, the Lighting extra's `intensity`, `range` and spot cone among
+		them.
 		`UnloadLight` removes the light from the scene.
 
 		@param type  `LIGHT_DIRECTIONAL`, `LIGHT_POINT`, or the Lighting extra's `LIGHT_SPOT`.
 		@param position  Where it is.
 		@param target  Where it points, for a directional or spot light.
 		@param color  Its color.
-		@param shader  The shader it is made with, as rlights accepts one.
+		@param shader  The shader it is created with, as rlights accepts one.
 		@return  The light. */
 	public static inline function CreateLight(type:Int, position:Vector3, target:Vector3, color:Color, shader:Shader):Light
 		return RLights.CreateLight(type, position, target, color, shader);
 
-	/** Kept as `UpdateLightValues` in raylib's lighting examples' `rlights.h`, for an application written for it. A light's fields are read at each draw, so the draws
-		after a change show it with or without this call.
+	/** Retained as `UpdateLightValues` in raylib's lighting examples' `rlights.h`, for an application written for it. A light's fields
+		are read at each draw, so the draws after a change display it with or without this call.
 
 		@param shader  The shader.
 		@param light  The light. */
@@ -132,10 +133,10 @@ class Lighting {
 	// ---- lighting: the lit and PBR shaders and a light's shadows (raylib/RLighting.hx) ----
 
 	/** Returns raylib's examples' lighting shader (`lighting.vs` and `lighting.fs`), built in. It shines every material alike, one
-		Phong highlight whatever the material says. See `LoadPbrShader` for drawing a glTF's materials as authored.
+		Phong highlight whatever the material specifies. See `LoadPbrShader` for drawing a glTF's materials as authored.
 
 		Set up as raylib's lighting example does: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame;
-		`GetShaderLocation(shader, "ambient")` finds the ambient color. The scene's lights light it (see the class).
+		`GetShaderLocation(shader, "ambient")` locates the ambient color. The scene's lights light it (see the class).
 
 		```haxe
 		var shader = LoadLightingShader();
@@ -151,14 +152,14 @@ class Lighting {
 	/** Returns helix-raylib's PBR shader, built in: a glTF's materials drawn as authored, metallic-roughness under the scene's lights,
 		where `LoadLightingShader` shines every material alike.
 
-		Set up as that one: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame; `GetShaderLocation(shader,
-		"ambient")` finds the ambient color. A light's color is what a white surface facing it shows at intensity 1. Light brighter than
-		white rolls off toward white instead of clipping, and colors in the usual range come out as authored. A material marked `unlit`
-		(glTF's `KHR_materials_unlit`) draws its base color and no light.
+		Set up as that one: `locs[SHADER_LOC_VECTOR_VIEW]` is `viewPos`, set to the camera's position each frame;
+		`GetShaderLocation(shader, "ambient")` locates the ambient color. A light's color is what a white surface facing it displays at
+		intensity 1. Light brighter than white rolls off toward white instead of clipping, and colors in the usual range are rendered as
+		authored. A material marked `unlit` (glTF's `KHR_materials_unlit`) draws its base color without light.
 
 		Each draw reads the material's maps `MATERIAL_MAP_ALBEDO`, `MATERIAL_MAP_METALNESS`, `MATERIAL_MAP_ROUGHNESS`,
 		`MATERIAL_MAP_NORMAL`, `MATERIAL_MAP_OCCLUSION` and `MATERIAL_MAP_EMISSION`. Their samplers are `albedoMap`, `metalnessMap`,
-		`roughnessMap`, `normalMap`, `occlusionMap` and `emissiveMap`, found at `locs[SHADER_LOC_MAP_ALBEDO]` and the five after it. A
+		`roughnessMap`, `normalMap`, `occlusionMap` and `emissiveMap`, located at `locs[SHADER_LOC_MAP_ALBEDO]` and the five after it. A
 		missing map reads white, and a missing normal map reads a flat normal.
 
 		Each draw also reads the material's values. `maps[MATERIAL_MAP_ALBEDO].color` times the tint is `colDiffuse`.
@@ -166,7 +167,7 @@ class Lighting {
 		emission and alpha cutoff are the Materials extra's. Colors are read as linear, as a glTF's factors are. An image's texels are
 		decoded from sRGB. A material from `LoadMaterialDefault` is a smooth non-metal, both values 0, until set.
 
-		A mesh without tangents under a normal map gets them with its first draw (`GenMeshTangents`).
+		A mesh without tangents under a normal map receives them with its first draw (`GenMeshTangents`).
 
 		```haxe
 		var pbr = LoadPbrShader();
@@ -183,23 +184,23 @@ class Lighting {
 	public static inline function LoadPbrShader():Shader
 		return RLighting.LoadPbrShader();
 
-	/** Removes a light from the scene. It lights nothing after, and its shadows are freed.
+	/** Removes a light from the scene. It doesn't light anything after, and its shadows are freed.
 
 		@param light  The light, from `CreateLight`. */
 	public static inline function UnloadLight(light:Light):Void
 		RLighting.UnloadLight(light);
 
-	/** Turns a light's shadows on. A light casts none until then. The light's `shadows` say how its shadows are made.
+	/** Enables a light's shadows. A light doesn't cast any until then. The light's `shadows` specify how its shadows are produced.
 
-		4 lights cast shadows at most. Enabling a fifth's is refused, with a warning, and the fifth casts none. `DisableLightShadows` and
-		`UnloadLight` free a light's place for another.
+		4 lights cast shadows at most. Enabling a fifth's is refused, with a warning, and the fifth doesn't cast any.
+		`DisableLightShadows` and `UnloadLight` free a light's place for another.
 
 		@param light  The light, from `CreateLight`.
 		@return  False when 4 other lights already cast shadows. */
 	public static inline function EnableLightShadows(light:Light):Bool
 		return RLighting.EnableLightShadows(light);
 
-	/** Turns a light's shadows off, freeing its place among the 4 lights that may cast them. Its `shadows` are kept.
+	/** Disables a light's shadows, freeing its place among the 4 lights that may cast them. Its `shadows` are retained.
 
 		@param light  The light, from `CreateLight`. */
 	public static inline function DisableLightShadows(light:Light):Void
@@ -212,15 +213,15 @@ class Lighting {
 	public static inline function IsLightCastingShadows(light:Light):Bool
 		return RLighting.IsLightCastingShadows(light);
 
-	/** Starts the frame's shadow pass, until `EndShadowMode`: what is drawn casts shadows, from every light that casts them, and is
-		drawn nowhere else. Call it before `BeginDrawing`, or after it and before `BeginMode3D`, not within a 3D or texture mode.
+	/** Starts the frame's shadow pass, until `EndShadowMode`: what is drawn casts shadows, from every light that casts them, and
+		isn't drawn anywhere else. Call it before `BeginDrawing`, or after it and before `BeginMode3D`, not within a 3D or texture mode.
 
-		Draw the casters as the frame draws them, models and meshes posed and placed the same. Each draw runs its own shader's vertex
+		Draw the casters as the frame draws them, models and meshes posed and placed the same. Each draw executes its own shader's vertex
 		stage, so a caster swaying, skinned or instanced there casts its shadow as it is drawn, and writes depth alone. A material with
-		an alpha cutoff (the Materials extra) casts nothing where its albedo's alpha is below the cutoff. Each light's maps receive what was
-		drawn once, less the draws whose bounds fall outside a map's view.
+		an alpha cutoff (the Materials extra) doesn't cast anything where its albedo's alpha is below the cutoff. Each light's maps
+		receive what was drawn once, less the draws whose bounds fall outside a map's view.
 
-		- **What a shadow keeps:** the vertex stage, with the same uniforms as the draw (bone matrices, a sway's time), and the
+		- **What a shadow retains:** the vertex stage, with the same uniforms as the draw (bone matrices, a sway's time), and the
 		  material's alpha cutoff. A fragment stage's own `discard` (a dissolve) isn't in the shadow.
 		- **Cut out:** only where the vertex stage passes on `fragTexCoord`, which the cutoff samples the albedo at. A vertex stage
 		  without it casts its whole shape.

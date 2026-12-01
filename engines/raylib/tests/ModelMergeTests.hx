@@ -6,11 +6,11 @@ import helix.raylib.extras.Models.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 
-/** Checks `LoadModelFromModels` on graphics that count what is live: meshes whose materials differ only in diffuse color
-	merged into one with the colors in the vertices, other materials kept apart, the provided models unchanged, normals added to a mesh
-	without, a merge without a skeleton baking the transforms and having no bones, and one with a skeleton using its bones, renumbering
-	each model's by name, following the nearest ancestor, rebinding a model bound elsewhere, placing a model without bones, and being
-	posed by an animation of the skeleton; and the three refusals. */
+/** Checks `LoadModelFromModels` on graphics that count what is live: meshes whose materials differ only in diffuse color merged into one
+	with the colors in the vertices, other materials retained apart, the provided models unchanged, normals added to a mesh without, a
+	merge without a skeleton baking the transforms and without bones, and one with a skeleton using its bones, renumbering each model's
+	by name, following the nearest ancestor, rebinding a model bound elsewhere, placing a model without bones, and being posed by an
+	animation of the skeleton; and the three refusals. */
 @:access(helix.raylib.Mesh)
 @:access(helix.raylib.Model)
 @:access(helix.raylib.internal.Runtime)
@@ -67,7 +67,7 @@ class ModelMergeTests {
 		check(mesh.gpu.buffers != null, "the merged mesh is uploaded");
 		check(a.meshes[0].colors == null && a.materials[0].maps[MATERIAL_MAP_ALBEDO].color.r == 255 && a.meshes[0].vertexCount == 24,
 			"the provided model is unchanged");
-		check(merged.boneCount == 0 && merged.bones == null && mesh.boneIds == null, "without a skeleton, no bones");
+		check(merged.boneCount == 0 && merged.bones == null && mesh.boneIds == null, "without a skeleton, without bones");
 
 		// Materials differing in more: separate meshes.
 		var valued = part(red);
@@ -78,12 +78,12 @@ class ModelMergeTests {
 		SetMaterialEmissive(glowing.materials[0], new Color(255, 0, 0, 255), 2);
 		var apart = LoadModelFromModels([part(gray), valued, unlit, glowing, part(red)]);
 		check(apart.meshCount == 4 && apart.materialCount == 4 && apart.meshMaterial[2] == 2 && apart.meshMaterial[3] == 3,
-			"a map's value, unlit and emission keep meshes apart");
+			"a map's value, unlit and emission retain meshes apart");
 		check(apart.meshes[0].vertexCount == 48
 			&& apart.materials[1].maps[MATERIAL_MAP_METALNESS].value == .5
 			&& IsMaterialUnlit(apart.materials[2])
 			&& GetMaterialEmissive(apart.materials[3]).x == 2,
-			"the kept materials as they were");
+			"the retained materials as they were");
 
 		// A mesh without normals, merged with a mesh with them: raylib's default.
 		var plain = part(red);
@@ -102,7 +102,7 @@ class ModelMergeTests {
 		check(near(baked.meshes[0].vertices[0], box[0] + 10) && near(baked.meshes[0].vertices[24 * 3 + 1], box[1] + 20),
 			"each model's transform in its vertices");
 		check(baked.transform.m12 == 0 && baked.transform.m13 == 0, "the identity transform");
-		check(baked.meshes[0].boneIds == null, "a model with bones merged at its bind pose, its bones gone");
+		check(baked.meshes[0].boneIds == null, "a model with bones merged at its bind pose, its bones removed");
 
 		// With a skeleton: its bones, in its order, each model's renumbered by name.
 		var skeleton = part(red, ["root", "hand"], [-1, 0]);
@@ -112,12 +112,12 @@ class ModelMergeTests {
 		var onto = LoadModelFromModels([skeleton, reversed, tipped, stranger], skeleton);
 		var joined = onto.meshes[0];
 		check(onto.boneCount == 2 && onto.bones[1].name == "hand" && onto.bones != skeleton.bones && onto.bindPose.length == 2, "the skeleton's bones");
-		check(joined.boneIds[0] == 0 && joined.boneWeights[0] == 1, "the skeleton's own vertices keep their bone");
+		check(joined.boneIds[0] == 0 && joined.boneWeights[0] == 1, "the skeleton's own vertices retain their bone");
 		check(joined.boneIds[24 * 4] == 1 && joined.boneWeights[24 * 4] == 1, "a bone matched by name in another order is renumbered");
 		check(joined.boneIds[48 * 4] == 1 && joined.boneWeights[48 * 4] == 1, "a bone the skeleton lacks follows its nearest ancestor there");
-		check(joined.boneWeights[72 * 4] == 0, "a bone with no such ancestor: the vertex has weight 0");
+		check(joined.boneWeights[72 * 4] == 0, "a bone without such an ancestor: the vertex has weight 0");
 
-		// Posed by an animation of the skeleton, and the vertices of no bone left at rest.
+		// Posed by an animation of the skeleton, and the vertices without a bone left at rest.
 		var anim = new ModelAnimation();
 		anim.boneCount = 2;
 		anim.bones = [new BoneInfo("root", -1), new BoneInfo("hand", 0)];
@@ -132,7 +132,7 @@ class ModelMergeTests {
 		boundElsewhere.bindPose[1] = atRest(0, 3, 0);
 		var rebound = LoadModelFromModels([boundElsewhere], skeleton).meshes[0];
 		check(near(rebound.vertices[1], box[1] - 3) && near(rebound.vertices[0], box[0]), "rebound to the skeleton's bind pose");
-		check(near(rebound.normals[1], GenMeshCube(1, 1, 1).normals[1]), "a move without a turn leaves the normals");
+		check(near(rebound.normals[1], GenMeshCube(1, 1, 1).normals[1]), "a move without a turn: the normals remain unchanged");
 		var split = part(gray, ["root", "hand"], [-1, 0], 1);
 		split.bindPose[1] = atRest(0, 4, 0);
 		split.meshes[0].boneIds[1] = 0;
@@ -140,7 +140,7 @@ class ModelMergeTests {
 		split.meshes[0].boneWeights[1] = .5;
 		check(near(LoadModelFromModels([split], skeleton).meshes[0].vertices[1], box[1] - 2), "several bones: the moves blended by the weights");
 
-		// A model without bones under a skeleton stays where its transform put it; the new model has the skeleton's transform.
+		// A model without bones under a skeleton stays where its transform placed it; the new model has the skeleton's transform.
 		var placedSkeleton = part(red, ["root"], [-1]);
 		placedSkeleton.transform = MatrixTranslate(0, 0, 5);
 		var prop = part(gray);
@@ -149,8 +149,8 @@ class ModelMergeTests {
 		check(placed.transform.m14 == 5
 			&& near(placed.meshes[0].vertices[0], box[0] + 1)
 			&& near(placed.meshes[0].vertices[2], box[2] - 5),
-			"placed where its transform put it");
-		check(placed.boneCount == 1 && placed.meshes[0].boneWeights == null, "a model without bones follows none");
+			"placed where its transform positioned it");
+		check(placed.boneCount == 1 && placed.meshes[0].boneWeights == null, "a model without bones doesn't follow a bone");
 
 		// Refusals.
 		var askew = part(gray, ["root"], [-1]);

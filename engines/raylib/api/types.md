@@ -6,9 +6,9 @@
 
 *class* in [`engines/raylib/src/helix/raylib/AudioStream.hx`](../src/helix/raylib/AudioStream.hx), `import helix.raylib.AudioStream;`
 
-Represents raylib's `AudioStream`: samples an application makes as it goes, played as `UpdateAudioStream` receives them.
+Represents raylib's `AudioStream`: samples an application generates progressively, played as `UpdateAudioStream` receives them.
 
-It has two buffers of `SetAudioStreamBufferSizeDefault` frames each, 1470 until set. Each update fills one while the other plays.
+It has two buffers of `SetAudioStreamBufferSizeDefault` frames each, 1470 until set. Each update populates one while the other plays.
 
 ```haxe
 var sampleRate(default, null):Int
@@ -58,9 +58,9 @@ var count:Int
 var events:Array<AutomationEvent>
 ```
 
-- `new`: Creates an empty list of no capacity.
-- `capacity`: Gets or sets the most events the list holds: 16384 (raylib's MAX_AUTOMATION_EVENTS) for a list `LoadAutomationEventList` or `LoadAutomationEventListAsync` made.
-- `count`: Gets or sets how many events the list holds.
+- `new`: Creates an empty list with a capacity of 0.
+- `capacity`: Gets or sets the most events the list contains: 16384 (raylib's MAX_AUTOMATION_EVENTS) for a list `LoadAutomationEventList` or `LoadAutomationEventListAsync` created.
+- `count`: Gets or sets how many events the list contains.
 - `events`: Gets or sets the events, `count` of them.
 
 ## BoneInfo
@@ -71,7 +71,7 @@ Represents raylib's `BoneInfo`: one bone of a skeleton, its name and its parent.
 
 _Note that a `BoneInfo` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `BoneInfo`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?name:String, ?parent:Int}
@@ -86,7 +86,7 @@ function copy(?out:BoneInfo):BoneInfo
 - `name`: Gets or sets the name, its node's.
 - `parent`: Gets or sets the parent, by its index in the same bones, or -1 for a root.
 - `copy`: Returns a separate copy.
-  - `out`: Optional. The BoneInfo to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The BoneInfo to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## BoundingBox
@@ -97,7 +97,7 @@ Represents raylib's `BoundingBox`: an axis-aligned box by its corners.
 
 _Note that a `BoundingBox` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `BoundingBox`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?min:Vector3, ?max:Vector3}
@@ -112,7 +112,7 @@ function copy(?out:BoundingBox):BoundingBox
 - `min`: Gets or sets the lowest corner.
 - `max`: Gets or sets the highest corner.
 - `copy`: Returns a separate copy. Its corners are copied too.
-  - `out`: Optional. The BoundingBox to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The BoundingBox to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Camera
@@ -127,11 +127,11 @@ An alias of [`Camera3D`](types.md#camera3d).
 
 *class* in [`engines/raylib/src/helix/raylib/Camera2D.hx`](../src/helix/raylib/Camera2D.hx), `import helix.raylib.Camera2D;`
 
-Represents raylib's `Camera2D`: its target, where the target shows on the screen, its rotation and its zoom.
+Represents raylib's `Camera2D`: its target, where the target appears on the screen, its rotation and its zoom.
 
 _Note that a `Camera2D` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Camera2D`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?offset:Vector2, ?target:Vector2, ?rotation:Float, ?zoom:Float}
@@ -145,12 +145,12 @@ var zoom:Float
 function copy(?out:Camera2D):Camera2D
 ```
 
-- `offset`: Gets or sets where the target shows, in the screen's pixels.
-- `target`: Gets or sets the camera's target, the point in the world shown at `offset`.
+- `offset`: Gets or sets where the target appears, in the screen's pixels.
+- `target`: Gets or sets the camera's target, the point in the world displayed at `offset`.
 - `rotation`: Gets or sets the rotation, in degrees.
-- `zoom`: Gets or sets the zoom, 1 for none.
+- `zoom`: Gets or sets the zoom; at 1 the view isn't scaled.
 - `copy`: Returns a separate copy. Its offset and target are copied too.
-  - `out`: Optional. The Camera2D to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Camera2D to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Camera3D
@@ -161,7 +161,7 @@ Represents raylib's `Camera3D`, also its `Camera`: the camera's position, its ta
 
 _Note that a `Camera3D` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Camera3D`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?position:Vector3, ?target:Vector3, ?up:Vector3, ?fovy:Float, ?projection:Int}
@@ -182,7 +182,7 @@ function copy(?out:Camera3D):Camera3D
 - `fovy`: Gets or sets the field of view, top to bottom, in degrees, or the height seen in orthographic.
 - `projection`: Gets or sets the projection: `CAMERA_PERSPECTIVE` or `CAMERA_ORTHOGRAPHIC`.
 - `copy`: Returns a separate copy. Its position, target and up are copied too.
-  - `out`: Optional. The Camera3D to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Camera3D to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Color
@@ -191,7 +191,7 @@ function copy(?out:Camera3D):Camera3D
 
 Represents raylib's `Color`: red, green, blue and alpha, each 0 to 255.
 
-A value, as in the C implementation of raylib: assigning a `Color` copies it, so changing the copy leaves the original as it was. `c.a = 128` changes the variable or field `c` names.
+A value, as in the C implementation of raylib: assigning a `Color` copies it, so the original remains unchanged when the copy is changed. `c.a = 128` changes the variable or field `c` names.
 
 ```haxe
 function new(?r:Int = 0, ?g:Int = 0, ?b:Int = 0, ?a:Int = 255)
@@ -248,11 +248,11 @@ var recs:Array<Rectangle>
 var glyphs:Array<GlyphInfo>
 ```
 
-- `new`: Creates a font, its fields zero or empty. See `LoadFontExAsync` and the other loads for loading a font, and `Raylib.GetFontDefault` for getting raylib's default font.
-- `baseSize`: Gets or sets the size the font was made at, its glyphs' height in pixels.
+- `new`: Creates a font, its fields zero or empty. See `LoadFontExAsync` and the other loads for loading a font, and `Raylib.GetFontDefault` for obtaining raylib's default font.
+- `baseSize`: Gets or sets the size the font was generated at, its glyphs' height in pixels.
 - `glyphCount`: Gets or sets how many glyphs it has.
 - `glyphPadding`: Gets or sets the padding around each glyph on its texture, in pixels.
-- `texture`: Gets or sets the texture holding the glyphs.
+- `texture`: Gets or sets the texture containing the glyphs.
 - `recs`: Gets or sets each glyph's rectangle on the texture.
 - `glyphs`: Gets or sets each glyph's character, offsets, advance and image.
 
@@ -260,7 +260,7 @@ var glyphs:Array<GlyphInfo>
 
 *class* in [`engines/raylib/src/helix/raylib/GlyphInfo.hx`](../src/helix/raylib/GlyphInfo.hx), `import helix.raylib.GlyphInfo;`
 
-Represents one character of a `Font`: its code point, where it sits against the pen, how far the pen moves after it, and its image. `Font.glyphs` holds a font's, and `GetGlyphInfo` returns one.
+Represents one character of a `Font`: its code point, where it is positioned against the pen, how far the pen moves after it, and its image. `Font.glyphs` contains a font's, and `GetGlyphInfo` returns one.
 
 ```haxe
 function new()
@@ -282,7 +282,7 @@ var image:Image
 
 *class* in [`engines/raylib/src/helix/raylib/GuiStyleProp.hx`](../src/helix/raylib/GuiStyleProp.hx), `import helix.raylib.GuiStyleProp;`
 
-Represents one property of raygui's style, as raygui's `GuiStyleProp` holds it for a style written as code: the control, the property and its value, as `GuiSetStyle` accepts them.
+Represents one property of raygui's style, as raygui's `GuiStyleProp` stores it for a style written as code: the control, the property and its value, as `GuiSetStyle` accepts them.
 
 ```haxe
 function new(?controlId:Int = 0, ?propertyId:Int = 0, ?propertyValue:Int = 0)
@@ -309,7 +309,7 @@ The bytes are laid out as raylib's: rows top first, each pixel `GetPixelDataSize
 
 16-bit values (the packed formats, the half floats) and 32-bit floats are little-endian.
 
-An image with mipmaps holds its smaller levels after it, each half the size of the last.
+An image with mipmaps stores its smaller levels after it, each half the size of the last.
 
 The `Image*` functions change an image in place, as raylib's do through its pointer, replacing its fields.
 
@@ -322,13 +322,13 @@ var mipmaps:Int
 var format:Int
 ```
 
-- `new`: Creates an image's record, its fields zero and its data null unless provided, as raylib's `Image image = { 0 }` is. See the `GenImage*` functions for making an image, and `LoadImageAsync` for loading one.
+- `new`: Creates an image's record, its fields zero and its data null unless provided, as raylib's `Image image = { 0 }` is. See the `GenImage*` functions for creating an image, and `LoadImageAsync` for loading one.
   - `data`: Optional. The pixels.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
   - `mipmaps`: The number of mipmap levels.
   - `format`: The pixel format (`PIXELFORMAT_*`).
-- `data`: Gets or sets the pixels, or null for none.
+- `data`: Gets or sets the pixels, or null when there aren't any.
 - `width`: Gets or sets the width, in pixels.
 - `height`: Gets or sets the height, in pixels.
 - `mipmaps`: Gets or sets the number of mipmap levels, 1 for the image alone.
@@ -340,9 +340,9 @@ var format:Int
 
 Represents raylib's `Material`: a shader and its maps (`MATERIAL_MAP_*`).
 
-A draw shows the diffuse map's texture and color.
+A draw displays the diffuse map's texture and color.
 
-The application holds a reference until `UnloadMaterial`, and each model using it holds one too. Freed when the last held reference is released, which releases its maps' textures and its shader.
+The application retains a reference until `UnloadMaterial`, and each model using it retains one too. Freed when the last reference is released, which releases its maps' textures and its shader.
 
 ```haxe
 function new(shader:Shader, maps:Array<MaterialMap>, ?params:Array<Float>)
@@ -351,14 +351,14 @@ var maps:Array<MaterialMap>
 var params:Array<Float>
 ```
 
-- `new`: Creates a material. See `Raylib.LoadMaterialDefault` for making raylib's default material, and `LoadModelAsync` for loading a model's materials.
+- `new`: Creates a material. See `Raylib.LoadMaterialDefault` for creating raylib's default material, and `LoadModelAsync` for loading a model's materials.
   - `shader`: The shader.
   - `maps`: The maps.
   - `params`: The values.
 - `shader`: Gets or sets the material's shader.
-  Assigning keeps a copy of the record, counted as one of the shader's holders, and lets go of the shader it replaces.
+  Assigning retains a copy of the record, counted as one of the shader's holders, and releases the shader it replaces.
 
-  A freed material lets go of its shader. The default shader is never freed.
+  A freed material releases its shader. The default shader is never freed.
 - `maps`: Gets the maps, `MAX_MATERIAL_MAPS` of them, by `MATERIAL_MAP_*`.
 - `params`: Gets four values for a shader's own use.
 
@@ -368,9 +368,9 @@ var params:Array<Float>
 
 Represents raylib's `MaterialMap`: one of a material's maps (`MATERIAL_MAP_*`), a texture with a color and a value.
 
-Holds a reference to its texture, so a texture the application unloads lives until the map's reference is released.
+Retains a reference to its texture, so a texture the application unloads lives until the map's reference is released.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?texture:Texture2D, ?color:Color, ?value:Float}
@@ -382,8 +382,8 @@ var color:Color
 var value:Float
 ```
 
-- `texture`: Gets or sets the texture, id 0 for none, which draws as white.
-  Assigning keeps a copy of the record, counted as one of the texture's holders, and releases the texture it replaces.
+- `texture`: Gets or sets the texture, id 0 when there isn't one, which draws as white.
+  Assigning retains a copy of the record, counted as one of the texture's holders, and releases the texture it replaces.
 
   A freed material releases its maps' textures.
 - `color`: Gets or sets the color.
@@ -459,7 +459,7 @@ function copy(?out:Matrix):Matrix
 - `fromObject`: Creates a matrix from an object in braces, where a matrix is expected: `var m:Matrix = {m0: 1, m5: 1, m10: 1, m15: 1};`. A number left out is 0.
   - `matrix`: The numbers, each named as a `Matrix`'s.
 - `copy`: Returns a separate copy.
-  - `out`: Optional. The Matrix to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Matrix to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Mesh
@@ -470,7 +470,7 @@ Represents raylib's `Mesh`: vertices, and its triangles' indices when it has the
 
 `Raylib.UploadMesh` sends a mesh to the GPU. `LoadModelAsync` and the `GenMesh*` functions upload theirs themselves.
 
-The application holds a reference until `UnloadMesh`, and each model using it holds one too. Its GPU buffers are freed when the last held reference is released.
+The application retains a reference until `UnloadMesh`, and each model using it retains one too. Its GPU buffers are freed when the last reference is released.
 
 ```haxe
 function new()
@@ -495,13 +495,13 @@ var boneCount:Int
 - `vertexCount`: Gets or sets the number of vertices.
 - `triangleCount`: Gets or sets the number of triangles.
 - `vertices`: Gets or sets the positions, x, y and z a vertex.
-- `texcoords`: Gets or sets the texture coordinates, u and v a vertex, or null for none.
-- `texcoords2`: Gets or sets the second texture coordinates, u and v a vertex, or null for none.
-- `normals`: Gets or sets the normals, x, y and z a vertex, or null for none.
-- `tangents`: Gets or sets the tangents, x, y, z and w a vertex, or null for none.
+- `texcoords`: Gets or sets the texture coordinates, u and v a vertex, or null when the mesh doesn't have them.
+- `texcoords2`: Gets or sets the second texture coordinates, u and v a vertex, or null when the mesh doesn't have them.
+- `normals`: Gets or sets the normals, x, y and z a vertex, or null when the mesh doesn't have them.
+- `tangents`: Gets or sets the tangents, x, y, z and w a vertex, or null when the mesh doesn't have them.
   w is 1 or -1, the way the bitangent turns.
 
-  `GenMeshTangents` makes them.
+  `GenMeshTangents` generates them.
 - `colors`: Gets or sets the colors, r, g, b and a a vertex, 0 to 255, or null for white.
 - `indices`: Gets or sets the indices, three a triangle, or null for vertices read three at a time.
 - `animVertices`: Gets or sets the vertices' positions after `UpdateModelAnimation` last moved them, x, y and z a vertex, or null until it has.
@@ -512,16 +512,16 @@ var boneCount:Int
   Each is moved by its bones' matrices inverted and transposed, and not normalized, as raylib's are.
 
   Worked out on the CPU when first read, as `animVertices` are.
-- `boneIds`: Gets or sets the bones each vertex follows, four a vertex, as indices into its model's `bones` (0 to 255), or null for none.
+- `boneIds`: Gets or sets the bones each vertex follows, four a vertex, as indices into its model's `bones` (0 to 255), or null when the mesh doesn't have them.
   A shader reads them as floats, in the attribute `vertexBoneIds` (raylib 5.5's name) or `vertexBoneIndices` (6.2's).
-- `boneWeights`: Gets or sets how much each of a vertex's four bones moves it, or null for none.
+- `boneWeights`: Gets or sets how much each of a vertex's four bones moves it, or null when the mesh doesn't have them.
   A shader reads them in the attribute `vertexBoneWeights`.
 - `boneMatrices`: Gets or sets the bones' matrices, by bone, each moving a vertex from where the skin was bound to where the bone is now, or null for a mesh without bones.
   `UpdateModelAnimationBones` sets them. Shared by a model's meshes.
 
   A draw passes them to a shader declaring `uniform mat4 boneMatrices[N]`.
 
-  A shader including `<helix/raylib/shaders/skinning.glsl>` reads the pose the model received at its last `UpdateModelAnimation` or `UpdateModelAnimationBones`, not this array. Assigning one model's array to another model's meshes poses nothing, so each model needs its own call.
+  A shader including `<helix/raylib/shaders/skinning.glsl>` reads the pose the model received at its last `UpdateModelAnimation` or `UpdateModelAnimationBones`, not this array. Assigning one model's array to another model's meshes doesn't pose anything, so each model requires its own call.
 - `boneCount`: Gets or sets the number of bones, the model's.
 
 ## Model
@@ -530,7 +530,7 @@ var boneCount:Int
 
 Represents raylib's `Model`: meshes, materials, each mesh's material, and a transform.
 
-Holds a reference to each of its meshes and materials, released by `UnloadModel` or by replacing them.
+Retains a reference to each of its meshes and materials, released by `UnloadModel` or by replacing them.
 
 ```haxe
 function new(meshes:Array<Mesh>, materials:Array<Material>, meshMaterial:Array<Int>)
@@ -545,23 +545,23 @@ var bones:Null<Array<BoneInfo>>
 var bindPose:Null<Array<Transform>>
 ```
 
-- `new`: Creates a model holding the meshes and materials. See `LoadModelAsync` for loading a model, and `Raylib.LoadModelFromMesh` for making one of a mesh.
+- `new`: Creates a model containing the meshes and materials. See `LoadModelAsync` for loading a model, and `Raylib.LoadModelFromMesh` for creating one of a mesh.
   - `meshes`: The meshes.
   - `materials`: The materials.
   - `meshMaterial`: Each mesh's material.
 - `transform`: Gets or sets the transform applied before `DrawModel`'s position, rotation and scale.
 - `meshCount`: Gets the number of meshes, set when `meshes` is.
 - `materialCount`: Gets the number of materials, set when `materials` is.
-- `meshes`: Gets or sets the meshes, each held by the model.
+- `meshes`: Gets or sets the meshes, each retained by the model.
   Setting copies the array, retains its meshes, releases the ones it replaces and sets `meshCount`.
-- `materials`: Gets or sets the materials, each held by the model.
+- `materials`: Gets or sets the materials, each retained by the model.
   Setting copies the array, retains its materials, releases the ones it replaces and sets `materialCount`.
 - `meshMaterial`: Gets the material of each mesh, by its index in `materials`.
 - `boneCount`: Gets or sets the number of bones, the joints of the file's first skin, or 0 for a model without one.
 - `bones`: Gets or sets the bones, or null without a skin.
   The file's first skin's joints, in its order, each parent the nearest joint above it.
 - `bindPose`: Gets or sets each bone's transform in the model as the skin was bound to it, or null without a skin.
-  Each is its inverse bind matrix inverted, or its node's at rest for a file that has none.
+  Each is its inverse bind matrix inverted, or its node's at rest for a file that doesn't have one.
 
 ## ModelAnimation
 
@@ -569,7 +569,7 @@ var bindPose:Null<Array<Transform>>
 
 Represents raylib's `ModelAnimation`: a skeleton's poses, frame by frame.
 
-`LoadModelAnimationsAsync` makes them at 60 frames a second.
+`LoadModelAnimationsAsync` creates them at 60 frames a second.
 
 `Raylib.UpdateModelAnimation` poses a model by one.
 
@@ -582,7 +582,7 @@ var framePoses:Null<Array<Array<Transform>>>
 var name:String
 ```
 
-- `new`: Creates an animation of no frames.
+- `new`: Creates an animation without frames.
 - `boneCount`: Gets or sets the number of bones. A model the animation moves has the same number (`Raylib.IsModelAnimationValid`).
 - `frameCount`: Gets or sets the number of frames.
 - `bones`: Gets or sets the bones, as the model's are.
@@ -609,7 +609,7 @@ An array assigned to `Model.meshes` is copied, so changing the array afterwards 
 
 *class* in [`engines/raylib/src/helix/raylib/Music.hx`](../src/helix/raylib/Music.hx), `import helix.raylib.Music;`
 
-Represents raylib's `Music`: a sound played as it is read, never held whole, through helix-services' `Audio.stream`.
+Represents raylib's `Music`: a sound played as it is read, never stored whole, through helix-services' `Audio.stream`.
 
 ```haxe
 var looping:Bool
@@ -627,7 +627,7 @@ Represents raylib's `NPatchInfo`: how `DrawTextureNPatch` cuts a texture into a 
 
 _Note that a `NPatchInfo` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `NPatchInfo`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?source:Rectangle, ?left:Int, ?top:Int, ?right:Int, ?bottom:Int, ?layout:Int}
@@ -650,7 +650,7 @@ function copy(?out:NPatchInfo):NPatchInfo
 - `bottom`: Gets or sets the bottom border's height, in texels.
 - `layout`: Gets or sets the layout (`NPATCH_*`): nine patches, or three across or down.
 - `copy`: Returns a separate copy. Its source rectangle is copied too.
-  - `out`: Optional. The NPatchInfo to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The NPatchInfo to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Quaternion
@@ -673,7 +673,7 @@ Represents raylib's `Ray`: an origin and a direction.
 
 _Note that a `Ray` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Ray`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?position:Vector3, ?direction:Vector3}
@@ -688,7 +688,7 @@ function copy(?out:Ray):Ray
 - `position`: Gets or sets the origin.
 - `direction`: Gets or sets the direction, of length 1.
 - `copy`: Returns a separate copy. Its position and direction are copied too.
-  - `out`: Optional. The Ray to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Ray to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## RayCollision
@@ -699,7 +699,7 @@ Represents raylib's `RayCollision`: whether and where a ray hit.
 
 _Note that a `RayCollision` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `RayCollision`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?hit:Bool, ?distance:Float, ?point:Vector3, ?normal:Vector3}
@@ -718,7 +718,7 @@ function copy(?out:RayCollision):RayCollision
 - `point`: Gets or sets the point hit.
 - `normal`: Gets or sets the surface's normal there.
 - `copy`: Returns a separate copy. Its point and normal are copied too.
-  - `out`: Optional. The RayCollision to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The RayCollision to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Raygui
@@ -744,7 +744,7 @@ Its members are on their own page: [raygui.md](raygui.md).
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message stating what to use instead.
 
 `GuiLoadIcons`.
 
@@ -768,7 +768,7 @@ Its members are on their own pages:
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message stating what to use instead.
 
 `GetWindowHandle`, `GetMonitorPhysicalWidth`, `GetMonitorPhysicalHeight`, `MemAlloc`, `MemRealloc`, `MemFree`, `emscripten_set_main_loop`, `emscripten_set_main_loop_arg`, `emscripten_cancel_main_loop`, `emscripten_run_script`, `emscripten_run_script_int`, `emscripten_run_script_string`, `emscripten_get_now`, `emscripten_sleep`, `LoadShader`, `LoadShaderFromMemory`, `LoadImageFromMemory`, `LoadImageAnimFromMemory`, `LoadFontFromMemory`, `LoadFontData`, `TextCopy`, `TextAppend`, `LoadWaveFromMemory`, `AttachAudioStreamProcessor`, `DetachAudioStreamProcessor`, `AttachAudioMixedProcessor`, `DetachAudioMixedProcessor`.
 
@@ -796,7 +796,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.Raymath.*;
 ```
 
-Each function returning a vector, a quaternion, a matrix or an array has an optional out as its last argument. With one, the result is written into it and it is returned, so a call each frame allocates nothing. The out may be any argument of its type.
+Each function returning a vector, a quaternion, a matrix or an array has an optional out as its last argument. With one, the result is written into it and it is returned, so a call each frame doesn't allocate anything. The out may be any argument of its type.
 
 Its members are on their own page: [raymath.md](raymath.md).
 
@@ -808,7 +808,7 @@ Represents raylib's `Rectangle`: its top-left corner and its size.
 
 _Note that a `Rectangle` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Rectangle`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?x:Float, ?y:Float, ?width:Float, ?height:Float}
@@ -827,7 +827,7 @@ function copy(?out:Rectangle):Rectangle
 - `width`: Gets or sets the width.
 - `height`: Gets or sets the height.
 - `copy`: Returns a separate copy.
-  - `out`: Optional. The Rectangle to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Rectangle to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## RenderTexture
@@ -836,9 +836,9 @@ function copy(?out:Rectangle):Rectangle
 
 Represents raylib's `RenderTexture`, also its `RenderTexture2D`: a texture drawn into between `BeginTextureMode` and `EndTextureMode`.
 
-The texture is upside down, as in raylib. Drawing it with a negative source height shows it the right way up.
+The texture is upside down, as in raylib. Drawing it with a negative source height displays it the right way up.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?id:Int, ?texture:Texture2D, ?depth:Texture2D}
@@ -850,8 +850,8 @@ var texture:Texture2D
 var depth:Texture2D
 ```
 
-- `id`: Gets the render target's handle, 0 for none.
-- `texture`: Gets the color the render texture holds.
+- `id`: Gets the render target's handle, 0 when there isn't one.
+- `texture`: Gets the color the render texture contains.
 - `depth`: Gets the depth the render texture is drawn with, which can't be sampled, so its id is 0.
 
 ## RenderTexture2D
@@ -877,7 +877,7 @@ Its members are on their own page: [rlgl.md](rlgl.md).
 
 ### Unsupported in helix-raylib
 
-Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message saying what to use instead.
+Each of these is raylib's name (or emscripten's, which raylib's web applications call), and a call to it is unsupported, its message stating what to use instead.
 
 `rlEnableVertexArray`, `rlDisableVertexArray`, `rlEnableVertexBuffer`, `rlDisableVertexBuffer`, `rlEnableVertexBufferElement`, `rlDisableVertexBufferElement`, `rlEnableVertexAttribute`, `rlDisableVertexAttribute`, `rlEnableStatePointer`, `rlDisableStatePointer`, `rlActiveTextureSlot`, `rlEnableTexture`, `rlDisableTexture`, `rlEnableTextureCubemap`, `rlDisableTextureCubemap`, `rlTextureParameters`, `rlCubemapParameters`, `rlEnableShader`, `rlDisableShader`, `rlEnableFramebuffer`, `rlDisableFramebuffer`, `rlGetActiveFramebuffer`, `rlActiveDrawBuffers`, `rlBlitFramebuffer`, `rlBindFramebuffer`, `rlCheckErrors`, `rlglInit`, `rlglClose`, `rlLoadExtensions`, `rlGetVersion`, `rlGetTextureIdDefault`, `rlGetShaderIdDefault`, `rlGetShaderLocsDefault`, `rlLoadRenderBatch`, `rlUnloadRenderBatch`, `rlDrawRenderBatch`, `rlSetRenderBatchActive`, `rlLoadVertexArray`, `rlLoadVertexBuffer`, `rlLoadVertexBufferElement`, `rlUpdateVertexBuffer`, `rlUpdateVertexBufferElements`, `rlUnloadVertexArray`, `rlUnloadVertexBuffer`, `rlSetVertexAttribute`, `rlSetVertexAttributeDivisor`, `rlSetVertexAttributeDefault`, `rlDrawVertexArray`, `rlDrawVertexArrayElements`, `rlDrawVertexArrayInstanced`, `rlDrawVertexArrayElementsInstanced`, `rlLoadTexture`, `rlLoadTextureDepth`, `rlLoadTextureCubemap`, `rlUpdateTexture`, `rlGetGlTextureFormats`, `rlUnloadTexture`, `rlGenTextureMipmaps`, `rlReadTexturePixels`, `rlReadScreenPixels`, `rlLoadFramebuffer`, `rlFramebufferAttach`, `rlFramebufferComplete`, `rlUnloadFramebuffer`, `rlLoadShaderCode`, `rlCompileShader`, `rlLoadShaderProgram`, `rlUnloadShaderProgram`, `rlGetLocationUniform`, `rlGetLocationAttrib`, `rlSetUniform`, `rlSetUniformMatrix`, `rlSetUniformMatrices`, `rlSetUniformSampler`, `rlSetShader`, `rlLoadComputeShaderProgram`, `rlComputeShaderDispatch`, `rlLoadShaderBuffer`, `rlUnloadShaderBuffer`, `rlUpdateShaderBuffer`, `rlBindShaderBuffer`, `rlReadShaderBuffer`, `rlCopyShaderBuffer`, `rlGetShaderBufferSize`, `rlBindImageTexture`, `rlLoadDrawCube`, `rlLoadDrawQuad`.
 
@@ -887,22 +887,22 @@ Each of these is raylib's name (or emscripten's, which raylib's web applications
 
 Represents raylib's `Shader`: a program and the locations of what it declares.
 
-Made by `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, or by helix-raylib's own, such as `LoadPbrShader` (`helix.raylib.extras.Lighting`).
+Created by `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, or by helix-raylib's own, such as `LoadPbrShader` (`helix.raylib.extras.Lighting`).
 
 ```haxe
 var id(default, null):Int
 var locs(default, null):Array<Int>
 ```
 
-- `id`: Gets the program's handle, 0 for none.
+- `id`: Gets the program's handle, 0 when there isn't one.
 - `locs`: Gets the locations of the values raylib sets itself, by `SHADER_LOC_*`, -1 for each the shader doesn't declare.
-  An application may set them, as raylib's applications do. Values are found by name here, so setting them changes nothing.
+  An application may set them, as raylib's applications do. Values are located by name here, so setting them doesn't change anything.
 
 ## Sound
 
 *class* in [`engines/raylib/src/helix/raylib/Sound.hx`](../src/helix/raylib/Sound.hx), `import helix.raylib.Sound;`
 
-Represents raylib's `Sound`: a sound held whole, played by `Raylib.PlaySound`, over helix-services' `Audio`.
+Represents raylib's `Sound`: a sound stored whole, played by `Raylib.PlaySound`, over helix-services' `Audio`.
 
 ```haxe
 var frameCount(default, null):Int
@@ -924,7 +924,7 @@ An alias of [`Texture2D`](types.md#texture2d).
 
 Represents raylib's `Texture2D`: an image on the GPU.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?id:Int, ?width:Int, ?height:Int, ?mipmaps:Int, ?format:Int}
@@ -938,11 +938,11 @@ var mipmaps:Int
 var format:Int
 ```
 
-- `id`: Gets the texture's handle, 0 for none.
+- `id`: Gets the texture's handle, 0 when there isn't one.
 - `width`: Gets the width, in pixels.
 - `height`: Gets the height, in pixels.
-- `mipmaps`: Gets the number of mipmap levels, 1 for none.
-- `format`: Gets the pixel format: the image's for a texture made of one (`LoadTextureFromImage`), or `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` for the rest.
+- `mipmaps`: Gets the number of mipmap levels, 1 when the texture doesn't have mipmaps.
+- `format`: Gets the pixel format: the image's for a texture created from one (`LoadTextureFromImage`), or `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` for the rest.
   A glTF model's roughness and metalness maps are `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`.
 
   The pixels are RGBA on the GPU whatever the format.
@@ -953,7 +953,7 @@ var format:Int
 
 Represents raylib's `TextureCubemap`, the same type as `Texture`: a cubemap's record.
 
-Made by `Raylib.LoadTextureCubemap`.
+Created by `Raylib.LoadTextureCubemap`.
 
 An alias of [`Texture`](types.md#texture).
 
@@ -961,11 +961,11 @@ An alias of [`Texture`](types.md#texture).
 
 *class* in [`engines/raylib/src/helix/raylib/Transform.hx`](../src/helix/raylib/Transform.hx), `import helix.raylib.Transform;`
 
-Represents raylib's `Transform`: a translation, a rotation and a scale, as a bone's pose holds them.
+Represents raylib's `Transform`: a translation, a rotation and a scale, as a bone's pose stores them.
 
 _Note that a `Transform` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Transform`._
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?translation:Vector3, ?rotation:Quaternion, ?scale:Vector3}
@@ -982,7 +982,7 @@ function copy(?out:Transform):Transform
 - `rotation`: Gets or sets the rotation, a quaternion.
 - `scale`: Gets or sets the scale on each axis.
 - `copy`: Returns a separate copy. Its vectors are copied too.
-  - `out`: Optional. The Transform to copy into, so nothing is made; a new one when omitted.
+  - `out`: Optional. The Transform to copy into instead of creating one; a new one when omitted.
   - returns: The copy: out, when provided.
 
 ## Vector2
@@ -1021,9 +1021,9 @@ An alias of [`Vector4`](../../../libs/math/api/types.md#vector4).
 
 Represents raylib's `VrDeviceInfo`: a head-mounted display's parameters.
 
-`LoadVrStereoConfig` makes a stereo config from them.
+`LoadVrStereoConfig` creates a stereo config from them.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?hResolution:Int, ?vResolution:Int, ?hScreenSize:Float, ?vScreenSize:Float, ?eyeToScreenDistance:Float, ?lensSeparationDistance:Float, ?interpupillaryDistance:Float, ?lensDistortionValues:Array<Float>, ?chromaAbCorrection:Array<Float>}
@@ -1059,7 +1059,7 @@ Represents raylib's `VrStereoConfig`: each eye's projection and view offset for 
 
 `LoadVrStereoConfig` computes them from a `VrDeviceInfo`.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?projection:Array<Matrix>, ?viewOffset:Array<Matrix>, ?leftLensCenter:Array<Float>, ?rightLensCenter:Array<Float>, ?leftScreenCenter:Array<Float>, ?rightScreenCenter:Array<Float>, ?scale:Array<Float>, ?scaleIn:Array<Float>}
@@ -1116,4 +1116,4 @@ var data:Null<haxe.io.Bytes>
 - `sampleRate`: Gets or sets the frames a second.
 - `sampleSize`: Gets or sets the bits in a sample: 8, 16 or 32.
 - `channels`: Gets or sets the number of channels: 1 is mono, 2 stereo.
-- `data`: Gets or sets the samples, or null for none.
+- `data`: Gets or sets the samples, or null when there aren't any.

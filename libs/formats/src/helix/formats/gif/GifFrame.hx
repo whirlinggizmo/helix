@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 /** Represents one frame of a GIF file as the file writes it: its rectangle of the screen, its color indices and color table, and its
 	graphic control block's transparency, disposal and delay.
 
-	`GifFile.computeFrames` draws the frames onto the screen in turn, as a viewer shows them. */
+	`GifFile.computeFrames` draws the frames onto the screen in turn, as a viewer displays them. */
 class GifFrame {
 	/** Gets the rectangle's left edge, in pixels from the screen's left. */
 	public final x:Int;
@@ -19,7 +19,7 @@ class GifFrame {
 	/** Gets the rectangle's height, in pixels. */
 	public final height:Int;
 
-	/** Gets a value indicating whether the file stores the rows interlaced. `indices` holds them in order either way. */
+	/** Gets a value indicating whether the file stores the rows interlaced. `indices` contains them in order either way. */
 	public final interlaced:Bool;
 
 	/** Gets the color table the frame's pixels are drawn from: its own, or else the file's global one. Each color is `0xFFRRGGBB`. */
@@ -35,7 +35,8 @@ class GifFrame {
 	/** Gets what becomes of the rectangle before the next frame is drawn. */
 	public final disposal:GifDisposal;
 
-	/** Gets how long the frame shows before the next, in seconds: the file's hundredths of a second. 0 when the file has none. */
+	/** Gets how long the frame is displayed before the next, in seconds: the file's hundredths of a second. 0 when the file doesn't have
+		one. */
 	public final delay:Float;
 
 	@:allow(helix.formats.gif)

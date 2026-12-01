@@ -13,9 +13,9 @@ import helix.services.time.Time;
 
 /** Checks the Particles extra on graphics that count what is live: an emitter's defaults; births by its rate over time, bursts and the
 	most alive; a prewarm; a clear restarting from the seed, and a seed producing the same particles; a birth field changing only
-	the particles born after it, and a field over a life changing those alive; each field held to its range where read; the size and
+	the particles born after it, and a field over a life changing those alive; each field clamped to its range where read; the size and
 	color curves and the palette; the flipbook; a 2D emitter joining the batch of a `DrawTexture` of its texture; one instanced draw
-	a 3D emitter; and an unload freeing what the GPU holds. Run by helix.py test on Node and in hxcpp. */
+	a 3D emitter; and an unload freeing what the GPU stores. Executed by helix.py test on Node and in hxcpp. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Program)
@@ -114,9 +114,9 @@ class ParticlesTests {
 
 		// The defaults: a small fountain of soft white dots that fade.
 		var e = LoadEmitter3D(64);
-		check(e.particleCount == 0 && e.rate == 10 && e.minLife == 1 && e.maxLife == 1, "a new emitter: none alive, 10 a second, a second each");
+		check(e.particleCount == 0 && e.rate == 10 && e.minLife == 1 && e.maxLife == 1, "a new emitter: zero alive, 10 a second, a second each");
 		check(!e.spawnShell && e.speed == 1 && e.spread == 30 && e.speedVariance == 0 && e.inheritVelocity == 0 && e.drag == 0, "a new emitter's birth fields");
-		check(e.wanderDistance == 0 && e.wanderRate == 1 && e.sizeVariance == 0 && e.pulseRate == 0 && e.pulseDepth == 1, "no wander, no pulse");
+		check(e.wanderDistance == 0 && e.wanderRate == 1 && e.sizeVariance == 0 && e.pulseRate == 0 && e.pulseDepth == 1, "without wander or pulse");
 		check(e.sizeKeys.length == 2 && e.sizeKeys[0].at == 0 && e.sizeKeys[0].size == 0.25 && e.sizeKeys[1].at == 1 && e.sizeKeys[1].size == 0.25,
 			"a 3D emitter's sizes: 0.25 at both ends");
 		check(e.colorKeys.length == 2
@@ -125,9 +125,9 @@ class ParticlesTests {
 			&& e.colorKeys[1].at == 1
 			&& bits(e.colorKeys[1].color) == bits(new Color(255, 255, 255, 0)),
 			"white, fading out");
-		check(e.palette.length == 0 && e.texture == null && e.source == null, "no palette, the dot");
-		check(e.frameColumns == 1 && e.frameRows == 1 && e.frameCount == 0 && e.framesPerSecond == 0, "no flipbook");
-		check(e.minSpin == 0 && e.maxSpin == 0 && e.stretch == 0 && e.blendMode == BLEND_ALPHA && !e.lit, "no spin, alpha");
+		check(e.palette.length == 0 && e.texture == null && e.source == null, "without a palette, the dot");
+		check(e.frameColumns == 1 && e.frameRows == 1 && e.frameCount == 0 && e.framesPerSecond == 0, "without a flipbook");
+		check(e.minSpin == 0 && e.maxSpin == 0 && e.stretch == 0 && e.blendMode == BLEND_ALPHA && !e.lit, "without spin, alpha");
 		check(!e.localSpace, "particles left where they were born as the emitter moves");
 		// Each load's seed drawn from raylib's random numbers: emitters differ, and SetRandomSeed repeats them.
 		SetRandomSeed(41);
@@ -156,11 +156,11 @@ class ParticlesTests {
 		check(e.particleCount == 4, 'half a second at 8 a second: ${e.particleCount}');
 		run(e, 1.5, 0.0625);
 		check(e.particleCount == 8, 'the steady state: ${e.particleCount}');
-		// An emitter not updated holds still; a time of 0, less, or NaN is no time.
+		// An emitter not updated remains still; a time of 0, less, or NaN is treated as zero.
 		UpdateEmitter3D(e, 0);
 		UpdateEmitter3D(e, -1);
 		UpdateEmitter3D(e, Math.NaN);
-		check(e.particleCount == 8 && e.clock == 2, 'no time passes: ${e.clock}');
+		check(e.particleCount == 8 && e.clock == 2, 'time doesn\'t pass: ${e.clock}');
 		// Along the way it moved: births spread evenly from where it was to where it is.
 		var moving = LoadEmitter3D(16);
 		moving.speed = 0;
@@ -178,21 +178,21 @@ class ParticlesTests {
 		check(burst.particleCount == 3, "a burst of 3");
 		EmitParticles3D(burst, 0);
 		EmitParticles3D(burst, -2);
-		check(burst.particleCount == 3, "a burst of none");
+		check(burst.particleCount == 3, "a burst of zero");
 		burst.position.x = 1;
 		EmitParticles3D(burst, 20);
 		check(burst.particleCount == 8 && alive(burst)[0][Emitters.X] == 1, "8 at most, the newest");
 		run(burst, 0.5);
-		check(burst.particleCount == 8, "the rate at 0 births none, and those alive live on");
+		check(burst.particleCount == 8, "the rate at 0 doesn't birth any, and those alive live on");
 		run(burst, 0.6);
 		check(burst.particleCount == 0, "a second on, all dead");
 
-		// A prewarm: already going, as if updated for its longest life.
+		// A prewarm: already emitting, as if updated for its longest life.
 		var warm = LoadEmitter3D(64);
 		PrewarmEmitter3D(warm, 5);
 		check(warm.particleCount >= 9 && warm.particleCount <= 10, 'prewarmed: ${warm.particleCount}');
 		PrewarmEmitter3D(warm, -1);
-		check(warm.particleCount >= 9, "a prewarm of no time");
+		check(warm.particleCount >= 9, "a prewarm of zero time");
 
 		// The same seed and fields produce the same particles; a clear starts again from the seed.
 		var a = LoadEmitter3D(64), b = LoadEmitter3D(64);
@@ -254,17 +254,17 @@ class ParticlesTests {
 		UpdateEmitter2D(later, 0.1);
 		near(alive(later)[3][Emitters.VX], 100 / 1.1, "drag slows those alive");
 
-		// Each field held to its range where read.
+		// Each field clamped to its range where read.
 		var held = LoadEmitter2D(0);
 		check(held.capacity == 1, "1 at most alive, at least");
 		held.rate = -5;
 		run2D(held, 1);
-		check(held.particleCount == 0, "a rate under 0 births none");
+		check(held.particleCount == 0, "a rate under 0 doesn't birth any");
 		var flood = LoadEmitter2D(16);
 		flood.rate = Math.POSITIVE_INFINITY;
 		UpdateEmitter2D(flood, 0.1);
 		check(flood.particleCount == 16
-			&& alive(flood)[15][Emitters.BORN] == flood.clock, "a rate past counting fills every slot, the newest last");
+			&& alive(flood)[15][Emitters.BORN] == flood.clock, "a rate past counting populates every slot, the newest last");
 		var range = LoadEmitter2D(256);
 		range.rate = 0;
 		range.minLife = 2;
@@ -279,11 +279,11 @@ class ParticlesTests {
 		for (p in alive(range)) {
 			check(p[Emitters.LIFE] == 2, "a longest life under the shortest is the shortest");
 			var speed = Math.sqrt(p[Emitters.VX] * p[Emitters.VX] + p[Emitters.VY] * p[Emitters.VY]);
-			check(speed <= 20 + 1e-9, 'a speed variance held to 1: $speed');
-			check(p[Emitters.SCALE] == 1, "a size variance held to 0");
+			check(speed <= 20 + 1e-9, 'a speed variance clamped to 1: $speed');
+			check(p[Emitters.SCALE] == 1, "a size variance clamped to 0");
 		}
 		var down = [for (p in alive(range)) if (p[Emitters.VY] > 0) p].length;
-		check(down > 50, 'a spread held to 180 throws them every way: $down down');
+		check(down > 50, 'a spread clamped to 180 throws them every way: $down down');
 		var inherit = LoadEmitter2D(8);
 		inherit.rate = 0;
 		inherit.speed = 0;
@@ -292,14 +292,14 @@ class ParticlesTests {
 		inherit.position.x = 10;
 		UpdateEmitter2D(inherit, 0.5);
 		EmitParticles2D(inherit, 1);
-		near(alive(inherit)[0][Emitters.VX], 20, "an inherited share held to 1");
+		near(alive(inherit)[0][Emitters.VX], 20, "an inherited share clamped to 1");
 		var noDrag = LoadEmitter2D(4);
 		noDrag.rate = 0;
 		noDrag.spread = 0;
 		noDrag.drag = -3;
 		EmitParticles2D(noDrag, 1);
 		UpdateEmitter2D(noDrag, 0.5);
-		near(alive(noDrag)[0][Emitters.VY], -60, "a drag under 0 is none");
+		near(alive(noDrag)[0][Emitters.VY], -60, "a drag under 0 is treated as zero");
 
 		// The size and color keys: the ends among them, the first's value before it and the last's after; past 8 keys ignored.
 		var curves = LoadEmitter2D(4);
@@ -329,19 +329,19 @@ class ParticlesTests {
 		Emitters.readCurves(curves, true);
 		check(Emitters.sizeAt(0) == 7 && Emitters.sizeAt(0.4) == 7 && Emitters.sizeAt(1) == 7, "one size key, one size");
 		check(Emitters.colorAt(0) == bits(ORANGE) && Emitters.colorAt(1) == bits(ORANGE), "one color key, one color");
-		// No keys: the default's.
+		// Without keys: the default's.
 		curves.sizeKeys = [];
 		curves.colorKeys = [];
 		Emitters.readCurves(curves, true);
-		check(Emitters.sizeAt(0) == 16 && Emitters.sizeAt(1) == 16, "no size keys, a 2D emitter's 16");
+		check(Emitters.sizeAt(0) == 16 && Emitters.sizeAt(1) == 16, "without size keys, a 2D emitter's 16");
 		check(Emitters.colorAt(0) == bits(new Color(255, 255, 255, 255)) && Emitters.colorAt(1) == bits(new Color(255, 255, 255, 0)),
-			"no color keys, white fading out");
+			"without color keys, white fading out");
 		Emitters.readCurves(LoadEmitter3D(1), false);
 		check(Emitters.sizeAt(0.5) == 0.25, "a 3D emitter's default, 0.25");
 		var empty3 = LoadEmitter3D(1);
 		empty3.sizeKeys = [];
 		Emitters.readCurves(empty3, false);
-		check(Emitters.sizeAt(0.5) == 0.25, "no size keys in 3D, 0.25");
+		check(Emitters.sizeAt(0.5) == 0.25, "without size keys in 3D, 0.25");
 		// Keys out of order: read sorted, those of one time in the list's order.
 		curves.sizeKeys = [{at: 1, size: 10}, {at: 0.5, size: 20}, {at: 0, size: 2}];
 		curves.colorKeys = [{at: 1, color: BLUE}, {at: 0, color: RED}];
@@ -357,7 +357,7 @@ class ParticlesTests {
 		check(Emitters.sizeCount == 8 && Emitters.sizeAt(1) == 7, "8 size keys at most, the first 8");
 		curves.sizeKeys = [{at: 2, size: 5}, {at: -1, size: 1}];
 		Emitters.readCurves(curves, true);
-		check(Emitters.sizeTimes[0] == 0 && Emitters.sizeTimes[1] == 1, "a key's time held to 0 to 1");
+		check(Emitters.sizeTimes[0] == 0 && Emitters.sizeTimes[1] == 1, "a key's time clamped to 0 to 1");
 		// Spawn shapes: inside a box and an ellipsoid of the half sizes, or on the surface with spawnShell; a half size of 0 flattens them.
 		function shaped(shape:EmitterShape3D, hx:Float, hy:Float, hz:Float, shell:Bool):Array<Array<Float>> {
 			var s = LoadEmitter3D(400);
@@ -431,7 +431,7 @@ class ParticlesTests {
 					|| Math.abs(p[Emitters.Y]) > 1 + tolerance
 					|| Math.abs(p[Emitters.Z]) > 0.5 + tolerance) p
 		].length == 0, "on the box's faces");
-		// By area: the 4 x 2 faces (z) hold about 8 / 14 of them.
+		// By area: the 4 x 2 faces (z) contain about 8 / 14 of them.
 		var zFaces = [for (p in surface) if (Math.abs(Math.abs(p[Emitters.Z]) - 0.5) <= tolerance) p].length;
 		check(zFaces > 180 && zFaces < 280, 'the faces by their area: $zFaces of 400 on the largest');
 		var outline = shaped(Box, 2, 0, 1, true);
@@ -472,7 +472,7 @@ class ParticlesTests {
 		].length;
 		check(longSides > 240 && longSides < 360, 'the outline by length: $longSides of 400 on the long sides');
 
-		// The direction: its length ignored; of no length, up.
+		// The direction: its length ignored; of zero length, up.
 		var aimed = LoadEmitter3D(4);
 		aimed.rate = 0;
 		aimed.spread = 0;
@@ -483,7 +483,7 @@ class ParticlesTests {
 		EmitParticles3D(aimed, 1);
 		var thrown = alive(aimed);
 		near(thrown[0][Emitters.VZ], 3, "the direction's length ignored: speed 3 along it");
-		check(thrown[1][Emitters.VY] == 3 && thrown[1][Emitters.VX] == 0, "a direction of no length is up");
+		check(thrown[1][Emitters.VY] == 3 && thrown[1][Emitters.VX] == 0, "a direction of zero length is up");
 		var aimed2 = LoadEmitter2D(4);
 		aimed2.rate = 0;
 		aimed2.spread = 0;
@@ -494,7 +494,8 @@ class ParticlesTests {
 		EmitParticles2D(aimed2, 1);
 		check(alive(aimed2)[1][Emitters.VY] == 0, "a speed under 0 is 0");
 
-		// The orbit: a 3D particle keeps where the emitter was at its birth, its orbit and the axis, the direction, for the GPU to turn.
+		// The orbit: a 3D particle retains where the emitter was at its birth, its orbit and the axis, the direction, for the GPU to
+		// turn.
 		var whirl = LoadEmitter3D(8);
 		whirl.rate = 0;
 		whirl.speed = 0;
@@ -507,7 +508,7 @@ class ParticlesTests {
 		whirl.maxOrbit = 30;
 		EmitParticles3D(whirl, 1);
 		var w = alive(whirl)[0];
-		check(w[Emitters.CX] == 5 && w[Emitters.CY] == 0 && w[Emitters.CZ] == 0 && Math.abs(w[Emitters.X] - 5) == 2, "where the emitter was, kept");
+		check(w[Emitters.CX] == 5 && w[Emitters.CY] == 0 && w[Emitters.CZ] == 0 && Math.abs(w[Emitters.X] - 5) == 2, "where the emitter was, retained");
 		near(w[Emitters.ORBIT], Math.PI / 2, "a fastest orbit under the slowest is the slowest, in radians a second");
 		check(w[Emitters.AX] == 0 && w[Emitters.AY] == 0 && w[Emitters.AZ] == 1, "the axis, the direction");
 		// A 2D particle: a quarter turn a second, clockwise on screen, about where the emitter was at its birth.
@@ -547,7 +548,7 @@ class ParticlesTests {
 		near((thrown[0] + thrown[4]) / 2, 100, "thrown 60 across and a quarter turn on: over the emitter", 1e-4);
 		near((thrown[1] + thrown[5]) / 2, 160, "and 60 down", 1e-4);
 		next();
-		// Local space: every particle alive moves with the emitter, and none is thrown along by its motion.
+		// Local space: every particle alive moves with the emitter, and the emitter's motion doesn't throw any along.
 		var aura = LoadEmitter2D(8);
 		aura.rate = 0;
 		aura.speed = 0;
@@ -562,7 +563,7 @@ class ParticlesTests {
 		check(alive(aura)[0][Emitters.VX] == 0 && alive(aura)[0][Emitters.VY] == 0, "in local space, not thrown along by the emitter's motion");
 		DrawEmitter2D(aura);
 		var carried = records()[0];
-		near((carried[0] + carried[4]) / 2, 300, "in local space, carried across with the emitter", 1e-4);
+		near((carried[0] + carried[4]) / 2, 300, "in local space, moved across with the emitter", 1e-4);
 		near((carried[1] + carried[5]) / 2, 140, "and down", 1e-4);
 		next();
 		aura.localSpace = false;
@@ -590,11 +591,11 @@ class ParticlesTests {
 		near(low, 1, "at its high point, all of it");
 		near(Emitters.pulseAt(pulsing, 0.25, 0.5), 0.5, "a beat later, the same");
 		pulsing.pulseDepth = 3;
-		near(Emitters.pulseAt(pulsing, 0.25, 0), 0, "a depth held to 1");
+		near(Emitters.pulseAt(pulsing, 0.25, 0), 0, "a depth clamped to 1");
 		pulsing.pulseRate = 0;
-		near(Emitters.pulseAt(pulsing, 0.25, 0), 1, "no beat at a rate of 0");
+		near(Emitters.pulseAt(pulsing, 0.25, 0), 1, "without a beat at a rate of 0");
 
-		// The palette: one color picked at birth, 8 at most.
+		// The palette: one color selected at birth, 8 at most.
 		var tinted = LoadEmitter2D(64);
 		tinted.rate = 0;
 		tinted.palette = [RED, GREEN];
@@ -753,7 +754,7 @@ class ParticlesTests {
 		quads.frameColumns = 0;
 		next();
 		DrawEmitter2D(quads);
-		near(records()[0][10], 1, "no columns are one");
+		near(records()[0][10], 1, "zero columns are treated as one");
 		// Over the life: the end color reaches those alive, and stretch draws a streak along the motion.
 		quads.colorKeys = [{at: 0, color: WHITE}, {at: 1, color: new Color(255, 0, 0, 255)}];
 		next();
@@ -837,7 +838,7 @@ class ParticlesTests {
 		check(bytes.getFloat(right.offset) == 1 && bytes.getFloat(up.offset + 4) == -1, "facing the screen, upright");
 		near(bytes.getFloat(right.offset + 12), 0, "the oldest particle's slot");
 		near(bytes.getFloat(up.offset + 12), 32, "the slots");
-		// A lit emitter: through the lit program, lit by the scene's lights once a light is made.
+		// A lit emitter: through the lit program, lit by the scene's lights once a light is created.
 		cloud.lit = true;
 		DrawEmitter3D(cloud);
 		var lit = EmitterDrawsAccess.lit();
@@ -846,8 +847,8 @@ class ParticlesTests {
 			at = lit.shader.findUniformPlace(enabled);
 		function lightOn():Int
 			return frame.pass.draws[frame.pass.draws.length - 1].uniforms[at.blockSlot].getInt32(at.offset);
-		check(lightOn() == 0, "no light made, none on");
-		// With no light, the particle's color times the ambient, a dim grey by default; another ambient reaches the next draw.
+		check(lightOn() == 0, "without a light created, zero on");
+		// Without a light, the particle's color times the ambient, a dim grey by default; another ambient reaches the next draw.
 		var ambient = lit.shader.findUniform("ambient"),
 			ambientAt = lit.shader.findUniformPlace(ambient);
 		function drawnAmbient(component:Int):Float
@@ -863,7 +864,7 @@ class ParticlesTests {
 		cloud.ambient = new Color(26, 26, 26, 255);
 		helix.raylib.extras.Lighting.CreateLight(helix.raylib.extras.Lighting.LIGHT_POINT, new Vector3(0, 1, 0), new Vector3(0, 0, 0), WHITE, null);
 		DrawEmitter3D(cloud);
-		check(lightOn() == 1, "a light made lights it");
+		check(lightOn() == 1, "a light created lights it");
 		cloud.lit = false;
 		next();
 		// In stereo, as DrawCube: once an eye; once with stereo off.
@@ -883,7 +884,7 @@ class ParticlesTests {
 			buffers = Lambda.count(graphics.buffers);
 		DrawEmitter3D(cloud);
 		UnloadEmitter3D(cloud);
-		check(cloud.particleCount == 0, "unloaded, none alive");
+		check(cloud.particleCount == 0, "unloaded, zero alive");
 		next();
 		check(Lambda.count(graphics.dataTextures) == textures - 1
 			&& Lambda.count(graphics.buffers) == buffers - 1
@@ -891,7 +892,7 @@ class ParticlesTests {
 			"its records and numbers freed");
 		var drawn = frame.pass.draws.length;
 		DrawEmitter3D(cloud);
-		check(frame.pass.draws.length == drawn, "an unloaded emitter draws nothing");
+		check(frame.pass.draws.length == drawn, "an unloaded emitter doesn't draw anything");
 		UnloadEmitter2D(quads);
 		check(quads.particleCount == 0, "a 2D emitter unloaded");
 
@@ -904,7 +905,7 @@ class ParticlesTests {
 	}
 }
 
-// The particle programs and the unlit one's uniforms, as EmitterDraws keeps them.
+// The particle programs and the unlit one's uniforms, as EmitterDraws stores them.
 
 @:access(helix.raylib.internal.EmitterDraws)
 private class EmitterDrawsAccess {

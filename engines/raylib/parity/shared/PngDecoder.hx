@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
 
-// PNG files decoded to RGBA in Haxe, the same on every target, for a harness that reads an image's pixels (Node has no canvas to
+// PNG files decoded to RGBA in Haxe, the same on every target, for a harness that reads an image's pixels (Node doesn't have a canvas to
 // decode with): 8-bit grayscale, gray and alpha, RGB and RGBA, not interlaced, every filter. Each answer at the next poll.
 class PngDecoder implements helix.platform.IImageDecoder {
 	final waiting:Array<Void->Void> = [];
@@ -36,7 +36,7 @@ class PngDecoder implements helix.platform.IImageDecoder {
 					case 4: 2;
 					case 2: 3;
 					case 6: 4;
-					case _: throw "no palettes";
+					case _: throw "palettes aren't supported";
 				}
 			} else if (kind == "IDAT")
 				idat.addBytes(png, body, length);

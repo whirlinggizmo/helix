@@ -4,8 +4,8 @@ import helix.geometry.Plane;
 import helix.geometry.Sphere;
 import helix.math.Vector3;
 
-/** Checks Plane with the library alone, against answers worked by hand: made through a point and through three points, a direction of
-	no length and points in a line; distances in front and behind; the nearest point; a segment crossing, touching, apart and lying in
+/** Checks Plane with the library alone, against results worked by hand: created through a point and through three points, a direction of
+	length 0 and points in a line; distances in front and behind; the nearest point; a segment crossing, touching, apart and lying in
 	the plane; three planes' point; spheres and boxes touching and apart; and a plane moved by matrices that turn, scale each axis by
 	its own amount, shear, mirror and flatten. */
 class PlaneTests {
@@ -26,7 +26,7 @@ class PlaneTests {
 	static function is(plane:Plane, x:Float, y:Float, z:Float, distance:Float, tolerance = 1e-12):Bool
 		return at(plane.normal, x, y, z, tolerance) && near(plane.distance, distance, tolerance);
 
-	// Whether a plane moved by a matrix keeps every point on the side the point was on, and the plane's points on the plane.
+	// Whether a plane moved by a matrix retains every point on the side the point was on, and the plane's points on the plane.
 	static function keepsSides(plane:Plane, matrix:Matrix4):Bool {
 		var moved = plane.transform(matrix);
 		if (!near(moved.normal.length, 1))
@@ -51,10 +51,10 @@ class PlaneTests {
 
 	static function main():Void {
 		var ground = new Plane();
-		check(is(ground, 0, 1, 0, 0), "made: the ground, facing up");
+		check(is(ground, 0, 1, 0, 0), "created: the ground, facing up");
 		var wall = new Plane(1, 0, 0, -3);
 		check(is(wall, 1, 0, 0, -3) && wall.getDistanceTo(5, 9, 9) == 2 && wall.getDistanceTo(0, 0, 0) == -3,
-			"made facing +x at x 3: distances in front and behind");
+			"created facing +x at x 3: distances in front and behind");
 		check(ground.set(0, 0, 1, 4) == ground && is(ground, 0, 0, 1, 4), "set");
 		var copy = new Plane().copyFrom(wall);
 		check(is(copy, 1, 0, 0, -3) && copy.normal != wall.normal, "copied, with a normal of its own");
@@ -63,7 +63,7 @@ class PlaneTests {
 		var floor = Plane.fromPointNormal(0, 2, 0, 0, 1, 0);
 		check(is(floor, 0, 1, 0, -2) && floor.getDistanceTo(7, 5, -1) == 3 && floor.getDistanceTo(0, 0, 0) == -2, "through a point: above and below");
 		check(is(Plane.fromPointNormal(0, 2, 0, 0, 5, 0), 0, 1, 0, -2), "a direction of any length");
-		check(is(Plane.fromPointNormal(1, 1, 1, 3, 0, 4), .6, 0, .8, -1.4), "a tilted direction, made of length 1");
+		check(is(Plane.fromPointNormal(1, 1, 1, 3, 0, 4), .6, 0, .8, -1.4), "a tilted direction, normalized");
 		check(is(Plane.fromPointNormal(4, 2, 9, 0, 0, 0), 0, 1, 0, -2), "a direction of length 0: facing up, through the point");
 		var into = new Plane();
 		check(Plane.fromPointNormal(0, 0, 5, 0, 0, -1, into) == into && is(into, 0, 0, -1, 5), "into the plane provided");
@@ -88,7 +88,7 @@ class PlaneTests {
 		check(floor.intersectSegment(0, 3, 0, 5, 8, 0, point) == null
 			&& floor.intersectSegment(0, 1, 0, 5, -8, 0, point) == null
 			&& at(point, 9, 9, 9),
-			"both ends on one side: none, the vector unchanged");
+			"both ends on one side: null, the vector unchanged");
 		check(floor.intersectSegment(0, 0, 0, 0, 4, 0, point) == point && at(point, 0, 2, 0), "a crossing into the vector provided");
 
 		// Three planes.
@@ -101,8 +101,8 @@ class PlaneTests {
 		check(at(Plane.intersectPlanes(leaning, other, atX), 1, 2, 3), "three leaning planes through one point");
 		point.set(9, 9, 9);
 		check(Plane.intersectPlanes(atX, Plane.fromPointNormal(5, 0, 0, 1, 0, 0), atZ, point) == null && at(point, 9, 9, 9),
-			"two of them parallel: none, the vector unchanged");
-		check(Plane.intersectPlanes(atX, atY, Plane.fromPointNormal(0, 0, 0, 1, 1, 0)) == null, "all three along one line: none");
+			"two of them parallel: null, the vector unchanged");
+		check(Plane.intersectPlanes(atX, atY, Plane.fromPointNormal(0, 0, 0, 1, 1, 0)) == null, "all three along one line: null");
 		check(Plane.intersectPlanes(atX, atY, atZ, point) == point && at(point, 1, 2, 3), "the point into the vector provided");
 
 		// Spheres and boxes.
@@ -148,7 +148,7 @@ class PlaneTests {
 			for (m in 0...matrices.length)
 				check(keepsSides(planes[p], matrices[m]), 'plane $p moved by matrix $m: each point on the side the point was, the normal of length 1');
 		check(is(new Plane().transform(Matrix4.fromScale(1, 0, 1)), 0, 1, 0, 0), "flattened along its normal: the same plane");
-		check(is(floor.transform(Matrix4.fromScale(0, 0, 1)), 0, 1, 0, 0), "flattened to a line: its normal kept, through the moved point");
+		check(is(floor.transform(Matrix4.fromScale(0, 0, 1)), 0, 1, 0, 0), "flattened to a line: its normal retained, through the moved point");
 		var moving = new Plane().copyFrom(floor);
 		check(moving.transform(Matrix4.fromTranslation(0, 1, 0), moving) == moving && is(moving, 0, 1, 0, -3) && is(floor, 0, 1, 0, -2),
 			"moved into the plane itself");

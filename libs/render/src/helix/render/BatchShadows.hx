@@ -14,11 +14,11 @@ import helix.services.shaders.ShaderUniform;
 
 /** `Batch3D`'s shadow work: at each `begin`, the casting lights chosen (the first 4 in `lights` that cast), their maps fitted (a
 	directional light's cascades to the views, snapped to its texels, or to its box; a spot's cone; a point's six faces), written into the
-	`Lighting` block, and a shadow pass made for each map, into a shadow map of the frame's; at each mesh drawn casting, its depth drawn
-	into the passes whose volume holds it, as its color draw places it.
+	`Lighting` block, and a shadow pass created for each map, into a shadow map of the frame's; at each mesh drawn casting, its depth
+	drawn into the passes whose volume contains it, as its color draw places it.
 
-	It is linked only by a light casting (`install`, which `Light3D.castsShadow` calls), so an application casting no shadow carries none
-	of it. */
+	It is linked only by a light casting (`install`, which `Light3D.castsShadow` calls), so an application that doesn't cast a shadow
+	doesn't include any of it. */
 @:noCompletion
 @:allow(helix.render)
 @:access(helix.render.Batch3D)
@@ -40,10 +40,10 @@ class BatchShadows {
 	// A spot's or a point's near plane, a share of its far plane's distance, as lighting.glsl's HELIX_SHADOW_NEAR.
 	static inline final NEAR = 1 / 512;
 
-	/** Makes the batches cast shadows from their next `begin`. */
+	/** Sets the batches to cast shadows from their next `begin`. */
 	static function install():Void {
 		#if helix_render_no_shadows
-		throw "helix-render: built without shadows (-D helix_render_no_shadows), so no light can cast; build without the define";
+		throw "helix-render: built without shadows (-D helix_render_no_shadows), so a light can't cast; build without the define";
 		#end
 		if (BatchLighting.makeShadows == null)
 			BatchLighting.makeShadows = attach;
@@ -60,7 +60,7 @@ class BatchShadows {
 	final lighting:BatchLighting;
 	final batch:Batch3D;
 	final renderer:Renderer;
-	// The casters' shaders: depth alone, and one cutting by alphaCutoff, made at the first cut-out caster.
+	// The casters' shaders: depth alone, and one cutting by alphaCutoff, created at the first cut-out caster.
 	final depthShader:Shader;
 	var cutShader:Null<Shader> = null;
 	final shadowMatrices:ShaderUniform;
@@ -114,7 +114,7 @@ class BatchShadows {
 	}
 
 	/** Chooses the casting lights as `begin` reads them, writes each one's index into the lights read, fits their maps to the views, writes
-		them into the block, shares this begin's shadow map with the views and makes a pass for each map. */
+		them into the block, shares this begin's shadow map with the views and creates a pass for each map. */
 	function begin(views:Array<View3D>):Void {
 		mapCount = 0;
 		passes.resize(0);
@@ -181,7 +181,7 @@ class BatchShadows {
 		shared.texture = handle;
 		for (i in 0...views.length)
 			batch.viewPool[i].scene.shareTexture("shadowTexture", shared);
-		// The passes come before the frame's other passes, after those made before them.
+		// The passes precede the frame's other passes, after those created before them.
 		var list = renderer.passes;
 		var at = 0;
 		while (at < list.length && list[at].begin != null)
@@ -227,7 +227,7 @@ class BatchShadows {
 	}
 
 	// A directional light's cascades over the views out to its distance, split by its cascadeSplit, each a square around the slice's
-	// sphere snapped to the map's texels, reaching back toward the light; their ends written to shadowCascadeSplits where asked.
+	// sphere snapped to the map's texels, reaching back toward the light; their ends written to shadowCascadeSplits where requested.
 	function fitCascades(views:Array<View3D>, shadow:LightShadow3D, writeEnds:Bool):Void {
 		var count = shadow.cascadeCount;
 		// The first view's near and far depths, and where each cascade ends.
@@ -309,7 +309,7 @@ class BatchShadows {
 		corners[25] = depth(4);
 	}
 
-	/** This begin's shadow map, of a size and a number of layers: the frame's next, made again where it is too small. */
+	/** This begin's shadow map, of a size and a number of layers: the frame's next, created again where it is too small. */
 	function mapFor(size:Int, layerCount:Int):Int {
 		if (mapsFrame != renderer.frameNumber) {
 			mapsFrame = renderer.frameNumber;
@@ -381,7 +381,7 @@ class BatchShadows {
 		fill.planes(batch.clipPlanes);
 		fill.matrix(fill.normalMatrix, Batch3D.identity);
 		if (boneTexture != 0 && uploaded.indexOf(boneTexture) < 0) {
-			// The palette is uploaded before the color pass that first reads it; the shadow passes come before it.
+			// The palette is uploaded before the color pass that first reads it; the shadow passes precede it.
 			uploaded.push(boneTexture);
 			for (chunk in batch.paletteChunks)
 				if (chunk.handle == boneTexture) {
@@ -401,7 +401,7 @@ class BatchShadows {
 		pass.addDraw(draw);
 	}
 
-	/** Draws a mesh's depth into each map whose volume holds it, placed, skinned and cut as its color draw is. */
+	/** Draws a mesh's depth into each map whose volume contains it, placed, skinned and cut as its color draw is. */
 	function castMesh(mesh:GpuMesh3D, material:Material3D, transform:Matrix4, state:Null<MeshState3D>, bounds:Aabb3D, skinning:Null<Array<Matrix4>>,
 			boneTexture:Int, boneOffset:Int):Void {
 		if (!casts(material))
@@ -441,7 +441,7 @@ class BatchShadows {
 		}
 	}
 
-	/** Draws a mesh's instanced copies' depth into every map, those copies a map's volume holds. */
+	/** Draws a mesh's instanced copies' depth into every map, those copies a map's volume contains. */
 	function castInstanced(mesh:GpuMesh3D, material:Material3D, transforms:Array<Matrix4>, parent:Null<Matrix4>, firstIndex:Int, copyCount:Int):Void {
 		if (!casts(material))
 			return;

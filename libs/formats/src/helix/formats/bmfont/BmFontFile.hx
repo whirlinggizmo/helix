@@ -5,7 +5,7 @@ package helix.formats.bmfont;
 
 	`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's
 	directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value
-	quoted when it holds spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats
+	quoted when it contains spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats
 	are not read.
 
 	```haxe
@@ -13,10 +13,10 @@ package helix.formats.bmfont;
 	for (page in font.pages) load(page.path);
 	``` */
 class BmFontFile {
-	/** Gets the font's face name, `info`'s `face`: empty when the file has none. */
+	/** Gets the font's face name, `info`'s `face`: empty when the file doesn't have one. */
 	public final face:String;
 
-	/** Gets the size the font was made at, `info`'s `size`, in pixels: negative when it is the glyphs' cell height rather than the
+	/** Gets the size the font was created at, `info`'s `size`, in pixels: negative when it is the glyphs' cell height rather than the
 		em's. */
 	public final size:Int;
 
@@ -38,7 +38,7 @@ class BmFontFile {
 	/** Gets the font's glyphs, in the file's order. */
 	public final chars:Array<BmFontChar>;
 
-	/** Gets the font's kerning pairs, in the file's order: empty when it has none. */
+	/** Gets the font's kerning pairs, in the file's order: empty when it doesn't have any. */
 	public final kernings:Array<BmFontKerning>;
 
 	/** Reads a BMFont text file.
@@ -46,8 +46,8 @@ class BmFontFile {
 		@param text  The file's text.
 		@param path  The file's path, against whose directory its pages' paths are resolved.
 		@return  The font.
-		@throws String  It is not BMFont's text format (it has no `common` line, or is BMFont's XML or binary format), or a number in it
-			isn't one. */
+		@throws String  It is not BMFont's text format (it doesn't have a `common` line, or is BMFont's XML or binary format), or a
+			number in it isn't one. */
 	public static function read(text:String, path:String):BmFontFile {
 		if (StringTools.startsWith(text, "BMF"))
 			throw "A binary BMFont file: only the text format is read";
@@ -100,7 +100,7 @@ class BmFontFile {
 			}
 		}
 		if (!common)
-			throw "Not a BMFont text file: it has no common line";
+			throw "Not a BMFont text file: it doesn't have a common line";
 		this.face = face;
 		this.size = size;
 		this.lineHeight = lineHeight;

@@ -6,7 +6,7 @@ import helix.raylib.Raygui.*;
 import helix.raylib.extras.Screen.*;
 
 /** Box2D: a pyramid of boxes, stepped by helix-box2d and drawn with raylib's shapes. Pressing on a box drags it, pressing on empty space
-	throws a ball down from there, and Reset (or R) builds the pyramid again. A body Box2D has put to sleep is drawn dimmer: the pyramid starts
+	throws a ball down from there, and Reset (or R) constructs the pyramid again. A body Box2D has put to sleep is drawn dimmer: the pyramid starts
 	asleep, and wakes where it is hit. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page)
 	quits it after that frame. */
 class Main {
@@ -116,7 +116,7 @@ class Main {
 		CloseWindow();
 	}
 
-	/** Builds the world again: the ground and the pyramid, its boxes asleep until something hits them. */
+	/** Creates the world again: the ground and the pyramid, its boxes asleep until something hits them. */
 	static function build():Void {
 		if (boxes.length > 0 || balls.length > 0)
 			b2DestroyWorld(world);

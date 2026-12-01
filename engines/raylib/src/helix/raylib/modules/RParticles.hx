@@ -8,8 +8,8 @@ import helix.raylib.internal.EmitterDraws;
 import helix.raylib.internal.Emitters;
 #end
 
-/** Holds helix-raylib's particle emitters, in 3D and in 2D. Each is written here, and `helix.raylib.extras.Particles` forwards to each
-	(`tools/gen_raylib.py`). */
+/** Contains helix-raylib's particle emitters, in 3D and in 2D. Each is written here, and `helix.raylib.extras.Particles` forwards to
+	each (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.extras.Emitter)
@@ -18,7 +18,7 @@ class RParticles {
 	/** Returns a 3D emitter of at most `maxParticles` alive at once, at the origin, every field at its default. A particle born past the
 		most alive replaces the oldest one.
 
-		A `maxParticles` over 524288 is held to 524288.
+		A `maxParticles` over 524288 is clamped to 524288.
 
 		@param maxParticles  The most alive at once, 1 or more.
 		@return  The emitter, the application's until `UnloadEmitter3D`. */
@@ -37,7 +37,7 @@ class RParticles {
 	}
 
 	/** Advances a 3D emitter by the frame's time. The particles its rate owes are born along the way from where it was to its `position`,
-		so a fast emitter leaves an even trail. Call it once a frame, before `DrawEmitter3D`. An emitter not updated holds still.
+		so a fast emitter produces an even trail. Call it once a frame, before `DrawEmitter3D`. An emitter not updated remains still.
 
 		@param emitter  The emitter.
 		@param deltaTime  The seconds since its last update, as `GetFrameTime` returns them. */
@@ -63,7 +63,7 @@ class RParticles {
 		Emitters.emit(emitter, count, p.x, p.y, p.z, false);
 	}
 
-	/** Runs a 3D emitter ahead in time without drawing, so a fire is already going when first seen.
+	/** Runs a 3D emitter ahead in time without drawing, so a fire is already burning when first displayed.
 
 		@param emitter  The emitter.
 		@param seconds  How far ahead. */
@@ -99,7 +99,7 @@ class RParticles {
 	}
 
 	/** Advances a 2D emitter by the frame's time, moving each particle. The particles its rate owes are born along the way from where it
-		was to its `position`. Call it once a frame, before `DrawEmitter2D`. An emitter not updated holds still.
+		was to its `position`. Call it once a frame, before `DrawEmitter2D`. An emitter not updated remains still.
 
 		@param emitter  The emitter.
 		@param deltaTime  The seconds since its last update, as `GetFrameTime` returns them. */

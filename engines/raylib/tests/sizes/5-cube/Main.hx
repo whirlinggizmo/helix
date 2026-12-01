@@ -6,7 +6,7 @@ import helix.raylib.Vector2;
 import helix.raylib.Vector3;
 
 /** An application written in raylib on helix-raylib, as a game in raylib would be. Its image is docs/trials/templates/assets/player.png;
-	its cube is made in memory, no file. */
+	its cube is created in memory, without a file. */
 @:adds("helix.geometry.Camera3D", "helix.math.Quaternion", "helix.math.Transform3D", "helix.math.Trig", "helix.raylib.internal.MeshGpu",
 	"helix.raylib.internal.Models", "helix.raylib.modules.RModels")
 class Main {

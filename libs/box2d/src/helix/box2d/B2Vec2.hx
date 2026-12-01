@@ -8,7 +8,7 @@ import helix.math.Vector2;
 	Box2D reads each component as a 32-bit float, so a value set here is rounded to the nearest 32-bit float as Box2D reads it.
 
 	_Note that a `B2Vec2` is assigned by reference, where C copies a `b2Vec2`. A function returning one accepts an optional `out` that
-	receives the result, and makes a new `B2Vec2` when `out` is omitted._ */
+	receives the result, and creates a new `B2Vec2` when `out` is omitted._ */
 @:forward
 abstract B2Vec2(Vector2) from Vector2 to Vector2 {
 	/** Creates a vector, as C's initializer `{ x, y }`.

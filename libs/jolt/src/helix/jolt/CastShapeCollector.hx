@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents what collects a shape cast's hits, passed to `NarrowPhaseQuery.CastShape`. Made as one of the collectors below it, and reused from one
+/** Represents what collects a shape cast's hits, passed to `NarrowPhaseQuery.CastShape`. Created as one of the collectors below it, and reused from one
 	query to the next. */
 class CastShapeCollector {
 	function new() {}

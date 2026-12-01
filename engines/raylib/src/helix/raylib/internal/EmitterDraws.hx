@@ -11,17 +11,17 @@ import helix.services.shaders.ShaderUniform;
 	and its orbit, the axis it orbits), written when particles are born, and
 	one instanced draw of a quad an emitter (`Frame.quads`) through the particle shader, which works each particle out from its age.
 
-	The unlit and lit programs are made by the first draw of each. Linked by `DrawEmitter3D` alone. */
+	The unlit and lit programs are created by the first draw of each. Linked by `DrawEmitter3D` alone. */
 @:noCompletion
 @:access(helix.raylib.extras.Emitter)
 @:access(helix.raylib.extras.Emitter3D)
 class EmitterDraws {
-	/** The particles a row of the records' texture holds, and its width in texels. */
+	/** The particles a row of the records' texture contains, and its width in texels. */
 	static inline final ROW = 256;
 
 	static inline final WIDTH = ROW * 6;
 
-	/** How far a 3D emitter's clock runs from the time its records count from before they count from a later one, in seconds, so a
+	/** How far a 3D emitter's clock advances from the time its records count from before they count from a later one, in seconds, so a
 		record's 32-bit birth time stays fine. */
 	static inline final REBASE = 1024.;
 
@@ -50,15 +50,15 @@ class EmitterDraws {
 		"particleEmitter"
 	];
 
-	// What a draw reads and writes, kept so a draw allocates nothing.
+	// What a draw reads and writes, retained so a draw doesn't allocate anything.
 	static final identity = new Matrix4();
 	static final white:Array<Float> = [1, 1, 1, 1];
 	static final textures:Array<Int> = [];
 	static final part:Array<Float> = [0, 0, 0, 0];
 	static final bounds = Bytes.alloc(24);
 
-	/** Draws a 3D emitter's particles through the current matrices and state, facing the camera, depth tested as the state says and
-		written by none, in its blend mode.
+	/** Draws a 3D emitter's particles through the current matrices and state, facing the camera, depth tested as the state specifies and
+		not written by any, in its blend mode.
 
 		@param e  The emitter. */
 	public static function draw(e:Emitter3D):Void {
@@ -127,7 +127,7 @@ class EmitterDraws {
 			@:privateAccess helix.raylib.modules.RCore.BeginBlendMode(mode);
 	}
 
-	/** Frees a 3D emitter's records and numbers on the GPU, once the frame's draws asked for are drawn.
+	/** Frees a 3D emitter's records and numbers on the GPU, once the frame's draws requested are drawn.
 
 		@param e  The emitter. */
 	public static function release(e:Emitter3D):Void {
@@ -155,7 +155,7 @@ class EmitterDraws {
 		];
 	}
 
-	// The emitter's records on the GPU, made for the graphics drawing it, and the births since they were last written written there.
+	// The emitter's records on the GPU, created for the graphics drawing it, and the births since they were last written written there.
 	static function upload(e:Emitter3D, graphics:helix.platform.IGraphics):Void {
 		var n = e.capacity;
 		if (e.gpu != graphics) {
@@ -215,7 +215,7 @@ class EmitterDraws {
 	// The draw's uniforms: the camera's axes, the emitter's clock and its fields over a particle's life.
 	static function writeUniforms(e:Emitter3D, p:Program, f:Array<ShaderUniform>, frame:Frame, texture:helix.raylib.Texture2D):Void {
 		var values = p.values, n = e.capacity;
-		// The camera's right and up in the world: the view's first two rows, up turned over where the projection turns y over (the
+		// The camera's right and up in the world: the view's first two rows, up inverted where the projection inverts y (the
 		// screen's, a pixel a unit).
 		var v = frame.view, flip = frame.projection.m5 < 0 ? -1. : 1.;
 		var rx = v.m0, ry = v.m4, rz = v.m8, ux = v.m1 * flip, uy = v.m5 * flip, uz = v.m9 * flip;
@@ -248,7 +248,7 @@ class EmitterDraws {
 	}
 
 	// Lights a lit emitter's draw by the scene's lights reaching its particles most (`Frame.lighting`): their bounds the births', grown by
-	// the farthest a particle goes in its life.
+	// the farthest a particle moves in its life.
 	static function light(e:Emitter3D, p:Program):Void {
 		var s = e.slots, n = e.capacity;
 		var lowX = Math.POSITIVE_INFINITY, lowY = lowX, lowZ = lowX, highX = Math.NEGATIVE_INFINITY, highY = highX, highZ = highX;

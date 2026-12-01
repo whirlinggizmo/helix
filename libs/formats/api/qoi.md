@@ -31,16 +31,16 @@ final pixels:haxe.io.Bytes
   - returns: The image, with the channels the file has.
   - throws `String`: It isn't a QOI file: it is too short, its magic or header is wrong, or its size is over 400 million pixels.
 
-  A file whose data ends early leaves its last pixels the color it ended on, as qoi.h does.
+  A file whose data ends early sets its last pixels to the color it ended on, as qoi.h does.
 - `write`: Writes pixels as a QOI file.
   - `width`: The image's width, in pixels.
   - `height`: The image's height, in pixels.
   - `channelCount`: The channels a pixel has: 3 (RGB) or 4 (RGBA), a byte each.
   - `pixels`: The pixels, rows top first, each `width * channelCount` bytes.
   - returns: The QOI file.
-  - throws `String`: The width or height is under 1, the size is over 400 million pixels, the channels are neither 3 nor 4, or there are fewer pixels than the size needs.
+  - throws `String`: The width or height is under 1, the size is over 400 million pixels, the channels are not 3 or 4, or there are fewer pixels than the size requires.
 
-  The file says its color channels are sRGB with a linear alpha, as raylib's `ExportImage` writes it. Bytes past the image's are ignored.
+  The file states its color channels are sRGB with a linear alpha, as raylib's `ExportImage` writes it. Bytes past the image's are ignored.
 - `width`: Gets the image's width, in pixels.
 - `height`: Gets the image's height, in pixels.
 - `channelCount`: Gets the number of channels a pixel has: 3 (RGB) or 4 (RGBA).

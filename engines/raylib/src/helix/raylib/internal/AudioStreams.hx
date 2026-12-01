@@ -2,15 +2,15 @@ package helix.raylib.internal;
 
 import helix.platform.IPollable;
 
-/** Holds the audio streams that have a callback (`SetAudioStreamCallback`), and tops each up once a frame, in helix-raylib's poll: raylib
-	calls a stream's callback on its audio thread as the mixer needs frames, which a page can't run Haxe on, so here the callback is
-	called on the main thread until the stream holds two buffers ahead of what is heard. */
+/** Stores the audio streams that have a callback (`SetAudioStreamCallback`), and tops each up once a frame, in helix-raylib's poll:
+	raylib calls a stream's callback on its audio thread as the mixer requires frames, which a page can't execute Haxe on, so here the
+	callback is called on the main thread until the stream contains two buffers ahead of what is heard. */
 @:noCompletion
 class AudioStreams implements IPollable {
 	/** The streams with a callback, in the order they received one. */
 	public final streams:Array<helix.raylib.AudioStream> = [];
 
-	/** Creates it, holding none. */
+	/** Creates it, empty. */
 	public function new() {}
 
 	/** Tops up every stream that is playing and not paused. */

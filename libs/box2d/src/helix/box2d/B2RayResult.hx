@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The result of `b2World_CastRayClosest`. Box2D fills it. If the ray starts overlapping a shape, the fraction and normal are zero and the point is an arbitrary point in the overlap. */
+/** The result of `b2World_CastRayClosest`. Box2D populates it. If the ray starts overlapping a shape, the fraction and normal are zero and the point is an arbitrary point in the overlap. */
 class B2RayResult {
 	/** The shape hit. */
 	public var shapeId:B2ShapeId;

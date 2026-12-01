@@ -2,7 +2,7 @@ package helix.raylib;
 
 /** Represents raylib's `ModelAnimation`: a skeleton's poses, frame by frame.
 
-	`LoadModelAnimationsAsync` makes them at 60 frames a second.
+	`LoadModelAnimationsAsync` creates them at 60 frames a second.
 
 	`Raylib.UpdateModelAnimation` poses a model by one. */
 class ModelAnimation {
@@ -27,6 +27,6 @@ class ModelAnimation {
 	@:allow(helix.raylib)
 	var localPoses:Null<Array<Array<Transform>>> = null;
 
-	/** Creates an animation of no frames. */
+	/** Creates an animation without frames. */
 	public function new() {}
 }

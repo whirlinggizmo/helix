@@ -28,7 +28,7 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false
 renderer.setPixelRatio(1);
 renderer.setSize(W, H, false);
 renderer.setClearColor(0xf5f5f5, 1); // RAYWHITE
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // no color conversion, as raylib draws
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // without a color conversion, as raylib draws
 const scene = new THREE.Scene();
 // Pixels, y down, as raylib's screen.
 const camera = new THREE.OrthographicCamera(0, W, 0, H, -1, 1);

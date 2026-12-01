@@ -4,9 +4,9 @@ import helix.math.Vector3;
 
 /** Represents an axis-aligned box in 3 dimensions: its least and greatest coordinate on each axis.
 
-	A new box is empty (its least coordinates past its greatest), so expanding it by a first point makes it that point. `set`,
+	A new box is empty (its least coordinates past its greatest), so expanding it by a first point sets it to that point. `set`,
 	`copyFrom`, `makeEmpty` and `expand` change this box and return it. `union` and `getClosestPoint` write their result into an optional
-	out, the last argument, and return it: a new value when omitted, this box left unchanged. `union`'s out may be this box or the
+	out, the last argument, and return it: a new value when omitted, this box remaining unchanged. `union`'s out may be this box or the
 	other. Its space is its maker's. */
 class Aabb3D {
 	/** Gets or sets the least x coordinate; infinity while empty. */
@@ -49,7 +49,7 @@ class Aabb3D {
 		return this;
 	}
 
-	/** Makes the box empty, holding nothing.
+	/** Sets the box to empty: it doesn't contain any point.
 
 		@return  This box. */
 	public function makeEmpty():Aabb3D {
@@ -76,7 +76,8 @@ class Aabb3D {
 		return this;
 	}
 
-	/** Gets a value indicating whether the box holds nothing: its least coordinate is past its greatest on an axis, as when made or made empty (`makeEmpty`). */
+	/** Gets a value indicating whether the box doesn't contain anything: its least coordinate is past its greatest on an axis, as when
+		created or emptied (`makeEmpty`). */
 	public var isEmpty(get, never):Bool;
 
 	function get_isEmpty():Bool
@@ -118,7 +119,7 @@ class Aabb3D {
 	function get_centerZ():Float
 		return isEmpty ? Math.NaN : (minZ + maxZ) / 2;
 
-	/** Grows the box to hold a point.
+	/** Grows the box to contain a point.
 
 		@param x  The point's x coordinate.
 		@param y  The point's y coordinate.
@@ -140,11 +141,11 @@ class Aabb3D {
 		return this;
 	}
 
-	/** Returns the smallest box holding this box and another.
+	/** Returns the smallest box containing this box and another.
 
-		An empty box adds nothing: the union with one is the other box.
+		An empty box doesn't add anything: the union with one is the other box.
 		@param other  The other box.
-		@param out  Optional. The box to fill; a new one when omitted. It may be this box or the other.
+		@param out  Optional. The box to populate; a new one when omitted. It may be this box or the other.
 		@return  The union. */
 	public function union(other:Aabb3D, ?out:Aabb3D):Aabb3D {
 		if (out == null)
@@ -195,7 +196,7 @@ class Aabb3D {
 		@param x  The point's x coordinate.
 		@param y  The point's y coordinate.
 		@param z  The point's z coordinate.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The nearest point: the point itself when in the box, and NaN on each axis for an empty box. */
 	public function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		if (isEmpty) {

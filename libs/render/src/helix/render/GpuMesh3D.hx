@@ -5,10 +5,10 @@ import helix.geometry.Mesh3D;
 import helix.geometry.Aabb3D;
 import helix.math.Matrix4;
 
-/** Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as wanted (`Batch3D.drawMesh`).
+/** Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3D.drawMesh`).
 
-	`Renderer.createMesh` makes one from helix-geometry's `Mesh3D`, and `Renderer.createModel` one for each of a model's meshes. The
-	application frees it with `dispose`. It keeps its positions on the CPU, and a skinned mesh its joints and weights, for
+	`Renderer.createMesh` creates one from helix-geometry's `Mesh3D`, and `Renderer.createModel` one for each of a model's meshes. The
+	application frees it with `dispose`. It retains its positions on the CPU, and a skinned mesh its joints and weights, for
 	`computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3D` culls by. */
 class GpuMesh3D {
 	/** Gets the number of vertices. */
@@ -23,7 +23,7 @@ class GpuMesh3D {
 	/** Gets a value indicating whether it has joints and weights, so it is drawn skinned when a skin's matrices are provided. */
 	public var hasJoints(default, null):Bool;
 
-	/** Gets the number of its morph targets: 0 for none. */
+	/** Gets the number of its morph targets: 0 when it doesn't have any. */
 	public var morphTargetCount(default, null):Int;
 
 	@:allow(helix.render)
@@ -31,8 +31,8 @@ class GpuMesh3D {
 
 	/** Replaces its vertices and indices with a mesh's, for the draws after it.
 
-		Draws already recorded this frame draw what it held before. A mesh made `updatedOften` (`Renderer.createMesh`) is replaced in place; another
-		is uploaded again.
+		Draws already recorded this frame draw what it contained before. A mesh created `updatedOften` (`Renderer.createMesh`) is
+		replaced in place; another is uploaded again.
 		@param mesh  The mesh. It may have other arrays and another vertex count than before.
 		@throws String  A mesh without positions, or a disposed one. */
 	public function update(mesh:Mesh3D):Void {
@@ -50,11 +50,12 @@ class GpuMesh3D {
 
 	/** Returns the box around the mesh as drawn: its vertices posed by a skin's matrices when provided, on the CPU, then placed by a transform.
 
-		It is exact where the box culling uses may be larger, so it suits framing a camera and picking. It goes through every vertex, so it
+		It is exact where the box culling uses may be larger, so it suits framing a camera and picking. It processes every vertex, so it
 		is for now and then, not every mesh every frame.
 		@param transform  The mesh's place in the world.
 		@param skinning  Optional. Its skin's matrices, as `Batch3D.drawMesh` accepts them; the mesh as uploaded when omitted.
-		@param morphWeights  Optional. Its morph targets' weights, as `Batch3D.drawMesh` accepts them; none when omitted.
+		@param morphWeights  Optional. Its morph targets' weights, as `Batch3D.drawMesh` accepts them; the mesh isn't morphed when
+			omitted.
 		@param out  Optional. Set to the box; a new one when omitted.
 		@return  The box, in world units.
 		@throws String  A disposed mesh. */
@@ -92,7 +93,7 @@ class GpuMesh3D {
 		return out;
 	}
 
-	/** Frees its buffers on the GPU, after the frame being recorded when it holds a draw of it. A second call does nothing. */
+	/** Frees its buffers on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything. */
 	public function dispose():Void {
 		if (disposed)
 			return;
@@ -109,8 +110,8 @@ class GpuMesh3D {
 		}
 	}
 
-	// The renderer, its buffers, its records' layout, and what it keeps on the CPU: positions, joints and weights, indices, each joint's
-	// box of the vertices it moves.
+	// The renderer, its buffers, its records' layout, and what it retains on the CPU: positions, joints and weights, indices, each
+	// joint's box of the vertices it moves.
 	@:allow(helix.render)
 	var renderer:Null<Renderer> = null;
 
@@ -167,7 +168,8 @@ class GpuMesh3D {
 	static final SIZES = [12, 12, 8, 8, 16, 4, 8, 4];
 	static final FORMATS:Array<helix.platform.VertexFormat> = [Float3, Float3, Float2, Float2, Float4, UByte4Norm, Half4, UByte4Norm];
 
-	// The layout of records holding the attributes a set of bits names, and the instance buffer beside it; the same object for the same set.
+	// The layout of records containing the attributes a set of bits names, and the instance buffer beside it; the same object for the
+	// same set.
 	static function layoutOf(bits:Int):helix.services.shaders.ShaderVertexLayout {
 		var found = layouts.get(bits);
 		if (found != null)
@@ -228,7 +230,7 @@ class GpuMesh3D {
 		return sign | (e + 15) << 10 | mantissa;
 	}
 
-	// Uploads a mesh: one buffer of records, its indices, and what is kept on the CPU.
+	// Uploads a mesh: one buffer of records, its indices, and what is retained on the CPU.
 
 	@:allow(helix.render)
 	function upload(mesh:Mesh3D):Void {
@@ -237,7 +239,7 @@ class GpuMesh3D {
 			throw "helix-render: a mesh without positions, x, y and z each";
 		inline function check(length:Int, per:Int, name:String)
 			if (length >= 0 && length != count * per)
-				throw 'helix-render: a mesh of $count vertices with $length $name. A mesh needs $per $name a vertex';
+				throw 'helix-render: a mesh of $count vertices with $length $name. A mesh requires $per $name a vertex';
 		check(mesh.normals == null ? -1 : mesh.normals.length, 3, "normals");
 		check(mesh.texCoords == null ? -1 : mesh.texCoords.length, 2, "texture coordinates");
 		check(mesh.tangents == null ? -1 : mesh.tangents.length, 4, "tangents");
@@ -331,7 +333,7 @@ class GpuMesh3D {
 					}
 	}
 
-	// The indices of each triangle's edges, made the first time the mesh is drawn as its edges.
+	// The indices of each triangle's edges, generated the first time the mesh is drawn as its edges.
 
 	@:allow(helix.render)
 	function edges():Int {

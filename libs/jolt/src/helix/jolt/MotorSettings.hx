@@ -17,7 +17,7 @@ class MotorSettings {
 	/** Gets or sets the most torque the motor turns with, in newton meters. Defaults to the largest float. */
 	public var mMaxTorqueLimit:Float = 3.4028234663852886e38;
 
-	/** Creates a motor with no limit. */
+	/** Creates a motor without a limit. */
 	public function new() {
 		mSpringSettings = new SpringSettings();
 		mSpringSettings.mFrequency = 2;

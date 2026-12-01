@@ -46,7 +46,7 @@ private:
 	void record(int32_t type, const JPH::Body &inBody1, const JPH::Body &inBody2, const JPH::ContactManifold &inManifold);
 };
 
-// A constraint a world holds, with whether the system has it added.
+// A constraint a world stores, with whether the system has it added.
 struct ConstraintEntry {
 	JPH::Ref<JPH::TwoBodyConstraint> ref;
 	bool added;
@@ -68,8 +68,8 @@ struct World {
 	~World() { delete object_vs_broad_phase; }
 };
 
-// A shape the tables hold. A shape is freed once the table holds it alone and something else (a body, another shape, the application)
-// has held it since it was made.
+// A shape the tables store. A shape is freed once the table alone references it and something else (a body, another shape, the
+// application) has referenced it since it was created.
 struct ShapeEntry {
 	JPH::Ref<JPH::Shape> ref;
 	bool collectable;

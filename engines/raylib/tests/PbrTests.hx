@@ -105,7 +105,7 @@ class PbrTests {
 		}
 		check(pbr.locs[SHADER_LOC_VECTOR_VIEW] >= 0, "the view vector's location");
 		check(Std.isOfType(p, helix.raylib.internal.LitProgram) && Std.isOfType(p.twin, helix.raylib.internal.LitProgram),
-			"loading it makes its program and its skinned twin, each computing a normal-mapped mesh's tangents");
+			"loading it creates its program and its skinned twin, each computing a normal-mapped mesh's tangents");
 
 		// A material's values and maps in a draw: the values written, a map with a texture bound, one without reading white.
 		var cube = LoadModelFromMesh(GenMeshCube(1, 1, 1));
@@ -124,17 +124,17 @@ class PbrTests {
 			&& drawnFloat(p, "emissiveColor", 1) == 0
 			&& Math.abs(drawnFloat(p, "emissiveColor", 2) - 0.2) < 1e-6,
 			"the material's emission written, linear");
-		check(drawnFloat(p, "alphaCutoff") == 0 && drawnFloat(p, "modelEmissiveColor") == 0, "no cutoff, and no model emission");
+		check(drawnFloat(p, "alphaCutoff") == 0 && drawnFloat(p, "modelEmissiveColor") == 0, "without a cutoff or a model emission");
 		check(drawnTexture(p, "albedoMap") == Textures.handle(albedo.id), "the albedo map bound at its sampler");
 		check(drawnTexture(p, "roughnessMap") == Runtime.frame.white, "a map without a texture reads white");
 		var flat = drawnTexture(p, "normalMap");
 		check(flat != 0 && flat != Runtime.frame.white && graphics.textures.exists(flat), "a missing normal map reads the flat normal texel");
-		check(cube.meshes[0].tangents == null, "a mesh without a normal map keeps no tangents");
+		check(cube.meshes[0].tangents == null, "a mesh without a normal map doesn't retain tangents");
 		material.maps[MATERIAL_MAP_NORMAL].texture = normal;
 		DrawModel(cube, new Vector3(0, 0, 0), 1, WHITE);
 		check(drawnTexture(p, "normalMap") == Textures.handle(normal.id), "a normal map bound at its sampler");
 		check(cube.meshes[0].tangents != null && cube.meshes[0].tangents.length == cube.meshes[0].vertexCount * 4,
-			"a mesh without tangents gets them for its normal map");
+			"a mesh without tangents receives them for its normal map");
 
 		// A material marked unlit: drawn through the same program, its unlitValue 1, and 0 again once it isn't.
 		SetMaterialUnlit(material, true);
@@ -152,7 +152,7 @@ class PbrTests {
 		UpdateModelAnimation(dancer, raise(), 0);
 		DrawModel(dancer, new Vector3(0, 0, 0), 1, WHITE);
 		var twin = p.twin;
-		check(twin != null, "a posed draw through the PBR shader makes its skinned twin");
+		check(twin != null, "a posed draw through the PBR shader creates its skinned twin");
 		check(drawnFloat(twin, "roughnessValue") == 0.5, "the twin's draw writes the material's values");
 		check(drawnTexture(twin, "albedoMap") == Textures.handle(albedo.id), "the twin binds the albedo map at its sampler");
 		check(drawnTexture(twin, "metalnessMap") == Runtime.frame.white, "the twin's map without a texture reads white");
@@ -165,14 +165,14 @@ class PbrTests {
 		check(drawnFloat(twin, "unlitValue") == 1 && [for (_ => id in twin.pipelines) id].indexOf(lastDraw().pipeline) >= 0,
 			"an unlit posed draw writes unlitValue 1, through the skinned twin");
 
-		// A texture set on the shader by SetShaderValueTexture is kept by its id and bound by its handle (RestoreTests: after a restore,
-		// the handle it was sent again with).
+		// A texture set on the shader by SetShaderValueTexture is retained by its id and bound by its handle (RestoreTests: after a
+		// restore, the handle it was sent again with).
 		var emissiveLoc = GetShaderLocation(pbr, "emissiveMap");
 		SetShaderValueTexture(pbr, emissiveLoc, normal);
 		material.maps[MATERIAL_MAP_NORMAL].texture = new Texture2D();
 		DrawModel(cube, new Vector3(0, 0, 0), 1, WHITE);
 		check(drawnTexture(p, "emissiveMap") == Textures.handle(normal.id) && p.textures[p.slotOf("emissiveMap")] == normal.id,
-			"a texture set on the shader, kept by its id and bound by its handle");
+			"a texture set on the shader, retained by its id and bound by its handle");
 
 		// Each light starts at intensity 1; a light's range and intensity are written into the draw's lights.
 		var at = p.locate("lights[7].intensity");

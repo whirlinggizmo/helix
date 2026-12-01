@@ -5,14 +5,14 @@ import helix.formats.obj.MtlMaterial;
 import helix.formats.obj.ObjFile;
 import helix.raylib.*;
 
-/** Makes raylib's models of OBJ files and its materials of MTL files, as raylib 6.2's `LoadOBJ` and `ProcessMaterialsOBJ` make them
+/** Creates raylib's models of OBJ files and its materials of MTL files, as raylib 6.2's `LoadOBJ` and `ProcessMaterialsOBJ` create them
 	from what tinyobj_loader_c reads, from helix-formats' `ObjFile` and `MtlFile`. */
 @:noCompletion
 class ObjModels {
 	/** Returns the library raylib reads for an OBJ file: tinyobj_loader_c reads only the last `mtllib` line's.
 
 		@param obj  The file.
-		@return  The library's path, or null when it names none. */
+		@return  The library's path, or null when it doesn't name one. */
 	public static function libraryPath(obj:ObjFile):Null<String> {
 		var paths = obj.materialLibraryPaths;
 		return paths.length > 0 ? paths[paths.length - 1] : null;
@@ -21,7 +21,7 @@ class ObjModels {
 	/** Returns the textures a library's materials name that raylib loads: each material's diffuse, specular, bump (`bumpTexture`) and
 		displacement textures, each file once.
 
-		@param library  The library, or null for none.
+		@param library  The library, or null when there isn't one.
 		@return  Their paths. */
 	public static function texturePaths(library:Null<MtlFile>):Array<String> {
 		var paths = [];
@@ -41,24 +41,24 @@ class ObjModels {
 	/** Returns a material's bump texture as tinyobj_loader_c reads it: the last `bump` or `map_bump` line's, `map_Bump` not among them.
 
 		@param m  The material.
-		@return  The path, or null for none. */
+		@return  The path, or null when there isn't one. */
 	public static function bumpTexture(m:MtlMaterial):Null<String>
 		return m.findTexturePath(["bump", "map_bump"]);
 
-	/** Returns an OBJ file's model as raylib 6.2's `LoadOBJ` makes it, its materials none (`materials` makes them for each load).
+	/** Returns an OBJ file's model as raylib 6.2's `LoadOBJ` creates it, without its materials (`materials` creates them for each load).
 
-		Its faces are tinyobj_loader_c's: each polygon a fan from its first corner, a triangle a face, one of 1 or 2 corners none. A new
-		mesh starts at a face where the next of the file's groups (tinyobj's shapes: one at each `o` or `g` line with faces after it)
+		Its faces are tinyobj_loader_c's: each polygon a fan from its first corner, a triangle a face, one of 1 or 2 corners omitted. A
+		new mesh starts at a face where the next of the file's groups (tinyobj's shapes: one at each `o` or `g` line with faces after it)
 		starts, counting the groups' starts in the file's `f` lines where the faces walked are triangles, as raylib counts them, so a
 		polygon, or a face of 1 or 2 corners, before a group moves the mesh's start; and at a face whose material differs from the face
-		before's, unless that face had none, so faces before any `usemtl` join the next material's mesh. Each mesh's vertices are its
-		corners, three a triangle, unindexed: its positions, (0, 0, 0) for a corner naming one the file doesn't have; its normals,
-		(0, 1, 0) for a corner without one or naming one the file doesn't have; its texture coordinates, v turned (1 - v), (0, 0) for a
-		corner without them or naming ones the file doesn't have; its colors white. A mesh's material is its last
-		face's, when that material is in the library, else 0. A file without faces has one mesh, empty.
+		before's, unless that face didn't have one, so faces before any `usemtl` join the next material's mesh. Each mesh's vertices are
+		its corners, three a triangle, unindexed: its positions, (0, 0, 0) for a corner naming one the file doesn't have; its normals,
+		(0, 1, 0) for a corner without one or naming one the file doesn't have; its texture coordinates, v converted to (1 - v), (0, 0)
+		for a corner without them or naming ones the file doesn't have; its colors white. A mesh's material is its last face's, when that
+		material is in the library, else 0. A file without faces has one mesh, empty.
 
 		@param obj  The file.
-		@param library  The library raylib reads (`libraryPath`), or null when it names none or it couldn't be read.
+		@param library  The library raylib reads (`libraryPath`), or null when it doesn't name one or it couldn't be read.
 		@return  The model, its meshes' GPU buffers shared by its loads (holders 0). */
 	public static function template(obj:ObjFile, library:Null<MtlFile>):Model {
 		// tinyobj's material ids: a name's index in the library, the last of a name when several share it; -1 for one it lacks.
@@ -107,8 +107,9 @@ class ObjModels {
 		return new Model(meshes, [], meshMaterial);
 	}
 
-	// A mesh of corners, as raylib 6.2 fills one: positions ((0, 0, 0) for one the file lacks), normals ((0, 1, 0) without one or for
-	// one it lacks), texture coordinates (v turned, (0, 0) without them or for ones it lacks) and white colors, as floats and bytes; its GPU buffers to be shared by the file's loads.
+	// A mesh of corners, as raylib 6.2 populates one: positions ((0, 0, 0) for one the file lacks), normals ((0, 1, 0) without one or
+	// for one it lacks), texture coordinates (v inverted, (0, 0) without them or for ones it lacks) and white colors, as floats and
+	// bytes; its GPU buffers to be shared by the file's loads.
 	static function mesh(obj:ObjFile, corners:Array<Int>):Mesh {
 		var f32 = Pixels.f32;
 		var vertices = [], normals = [], texcoords = [], colors = [];
@@ -150,13 +151,14 @@ class ObjModels {
 		return mesh;
 	}
 
-	/** Returns a library's materials as raylib's `ProcessMaterialsOBJ` makes them, each held once: raylib's default material, then the
-		diffuse texture (`map_Kd`), or with none the diffuse color (`Kd`, alpha 255); the specular texture (`map_Ks`) and color (`Ks`);
-		the normal map the bump texture (`bumpTexture`), its color white and its value the specular exponent (`Ns`); the emission
+	/** Returns a library's materials as raylib's `ProcessMaterialsOBJ` creates them, each retained once: raylib's default material, then
+		the diffuse texture (`map_Kd`), or without one the diffuse color (`Kd`, alpha 255); the specular texture (`map_Ks`) and color
+		(`Ks`); the normal map the bump texture (`bumpTexture`), its color white and its value the specular exponent (`Ns`); the emission
 		color (`Ke`); the height map the displacement texture (`disp`); each value 0 but the normal map's. What the file doesn't set is
-		tinyobj_loader_c's default: each color black, the specular exponent 1. A color's bytes are raylib's
-		(unsigned char)(f*255). A texture is its file's, decoded already (`Runtime.picture`) and sent to the GPU as a texture loaded by
-		name is (`Textures.fromDecoded`), shared with every load of the file; one that couldn't be read is none (id 0). With no materials, a model has the default material alone (`LoadOBJ`).
+		tinyobj_loader_c's default: each color black, the specular exponent 1. A color's bytes are raylib's (unsigned char)(f*255). A
+		texture is its file's, decoded already (`Runtime.picture`) and sent to the GPU as a texture loaded by name is
+		(`Textures.fromDecoded`), shared with every load of the file; one that couldn't be read is missing (id 0). Without materials, a
+		model has the default material alone (`LoadOBJ`).
 
 		@param library  The library.
 		@param shader  The default shader.
@@ -166,7 +168,7 @@ class ObjModels {
 
 	static function material(m:MtlMaterial, shader:Shader):Material {
 		var material = Models.defaultMaterial(shader), maps = material.maps;
-		// tinyobj_loader_c's colors: black where the file has none.
+		// tinyobj_loader_c's colors: black where the file doesn't have one.
 		function color(c:Null<haxe.ds.ReadOnlyArray<Float>>):Color
 			return c == null ? new Color(0, 0, 0, 255) : new Color(Models.byte(c[0]), Models.byte(c[1]), Models.byte(c[2]), 255);
 		function texture(map:MaterialMap, path:String):Void {
@@ -182,7 +184,7 @@ class ObjModels {
 					width = picture.width;
 					height = picture.height;
 				} else {
-					// A file whose pixels an application already asked for is in memory as pixels.
+					// A file whose pixels an application already requested is in memory as pixels.
 					var image = Runtime.image(path);
 					if (image == null) {
 						Runtime.log(4, 'IMAGE: Failed to load image data');
@@ -213,7 +215,7 @@ class ObjModels {
 		if (bump != null)
 			texture(normal, bump);
 		normal.color = new Color(255, 255, 255, 255);
-		// tinyobj_loader_c's specular exponent: 1 where the file has none.
+		// tinyobj_loader_c's specular exponent: 1 where the file doesn't have one.
 		normal.value = Pixels.f32(m.shininess != null ? m.shininess : 1);
 		maps[Raylib.MATERIAL_MAP_EMISSION].color = color(m.emission);
 		if (m.displacementTexturePath != null)

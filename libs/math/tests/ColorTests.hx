@@ -17,7 +17,7 @@ class ColorTests {
 	static function main():Void {
 		// Colors: 0xAARRGGBB, channels in and out, alpha replaced, and the CSS order both ways.
 		var orange = Color.fromChannels(255, 128, 0);
-		check(orange == 0xffff8000, "fromChannels: opaque unless told, alpha in the top byte");
+		check(orange == 0xffff8000, "fromChannels: opaque unless specified, alpha in the top byte");
 		check(Color.getRed(orange) == 255
 			&& Color.getGreen(orange) == 128
 			&& Color.getBlue(orange) == 0
@@ -50,18 +50,19 @@ class ColorTests {
 			"lerp: halfway, the end, clamped");
 		check(Color.blend(0xff0000ff, 0xffff0000) == 0xffff0000 && Color.blend(0xff0000ff, 0x00ff0000) == 0xff0000ff,
 			"blend: opaque over covers, clear over doesn't");
-		check(Color.blend(0xff0000ff, 0x80ff0000) == 0xff80007f && Color.blend(0, 0) == 0, "blend: half over, and nothing over nothing");
+		check(Color.blend(0xff0000ff, 0x80ff0000) == 0xff80007f
+			&& Color.blend(0, 0) == 0, "blend: half over, and transparent over transparent");
 		check(Color.tint(0xff808080, 0xffffffff) == 0xff808080
-			&& Color.tint(0xffff8040, 0x80ff0000) == 0x80ff0000, "tint: white keeps, a tint multiplies");
+			&& Color.tint(0xffff8040, 0x80ff0000) == 0x80ff0000, "tint: white preserves, a tint multiplies");
 		check(Color.brighten(0x80808080, 1) == 0x80ffffff
 			&& Color.brighten(0x80808080, -1) == 0x80000000
 			&& Color.brighten(0xff808080, .5) == 0xffc0c0c0
 			&& Color.brighten(0xff808080, 0) == 0xff808080,
-			"brighten: white, black, halfway, alpha kept");
+			"brighten: white, black, halfway, alpha preserved");
 		check(Color.contrast(0xff40c080, 0) == 0xff40c080
 			&& Color.contrast(0xff40c080, 1) == 0xff00ffff
 			&& Color.contrast(0x80ff0000, -1) == 0x80808080,
-			"contrast: unchanged, the most, none");
+			"contrast: unchanged, the most, the least");
 
 		// Hue, saturation and lightness, pinned to Python's colorsys.
 		check(Color.fromHsl(0, 1, .5) == 0xffff0000 && Color.fromHsl(120, 1, .5) == 0xff00ff00 && Color.fromHsl(240, 1, .5) == 0xff0000ff,
@@ -90,7 +91,7 @@ class ColorTests {
 			"getHslSaturation: 0 for a gray, black and white");
 		for (color in [0xff1f5c7a, 0xffcd98c4, 0xff408000, 0xff123456])
 			check(Color.fromHsl(Color.getHue(color), Color.getHslSaturation(color), Color.getLightness(color)) == color,
-				"a color's hue, saturation and lightness make the color again");
+				"a color's hue, saturation and lightness produce the color again");
 
 		// Linear light: sRGB's curve both ways, pinned to the curve worked in Python.
 		check(Math.abs(Color.srgbToLinear(.5) - 0.21404114048223255) < 1e-15
@@ -113,8 +114,8 @@ class ColorTests {
 			"toLinear: red, green and blue as linear light, the alpha as stored");
 		var into = new helix.math.Vector4(9, 9, 9, 9);
 		check(Color.toLinear(0x40ff8000, into) == into && into.equals(linear), "toLinear, into the vector provided");
-		check(Color.fromLinear(.5, .2, .01) == 0xffbc7c19, "fromLinear: pinned, opaque unless told");
-		check(Color.fromLinear(linear.x, linear.y, linear.z, linear.w) == 0x40ff8000, "fromLinear makes toLinear's color again");
+		check(Color.fromLinear(.5, .2, .01) == 0xffbc7c19, "fromLinear: pinned, opaque unless specified");
+		check(Color.fromLinear(linear.x, linear.y, linear.z, linear.w) == 0x40ff8000, "fromLinear produces toLinear's color again");
 		check(Color.fromLinear(2, -1, 1, 3) == 0xffff00ff
 			&& Color.fromLinear(0, 0, 0, -1) == 0x00000000, "fromLinear: each number clamped");
 		var report = haxe.Json.stringify({passed: true, checks: checks});

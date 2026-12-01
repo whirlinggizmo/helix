@@ -9,9 +9,9 @@ typedef ShaderAttribute = {
 		as an attribute of its own. */
 	final slot:Int;
 
-	/** Its type, which says how many floats a record holds for it (`Vec3` three). */
+	/** Its type, which specifies how many floats a record contains for it (`Vec3` three). */
 	final type:ShaderValueType;
 
-	/** Whether the vertex stage's code reads it, as the compiler finds; one unread is still reflected and fed. */
+	/** Whether the vertex stage's code reads it, as the compiler determines; one unread is still reflected and fed. */
 	final active:Bool;
 }

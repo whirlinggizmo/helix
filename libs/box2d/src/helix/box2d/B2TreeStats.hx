@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Performance results of a dynamic tree query. Box2D fills it. */
+/** Performance results of a dynamic tree query. Box2D populates it. */
 class B2TreeStats {
 	/** Number of internal nodes visited during the query. */
 	public var nodeVisits:Int;

@@ -1,7 +1,7 @@
 """text_62: raylib 6.2's text and codepoint functions, those helix-raylib takes from 6.2 (its fixes), against helix-raylib's. One list for
-both sides (shared/gen.py's syntax): rep(n, piece) makes long text, NULL is null, font the default font, and split, codepoints and
+both sides (shared/gen.py's syntax): rep(n, piece) generates long text, NULL is null, font the default font, and split, codepoints and
 codepoint print what their functions give, all in ref.c.in and TextBits.hx.in. Each fix has a case built
-from the input that showed its bug in raylib 5.5."""
+from the input that revealed its bug in raylib 5.5."""
 
 
 def strings(*items):
@@ -10,7 +10,7 @@ def strings(*items):
 
 
 def with_list(template, listed):
-    """A case whose statements hold a list written apart in C and Haxe, at @L@."""
+    """A case whose statements contain a list written apart in C and Haxe, at @L@."""
     return {'c': template.replace('@L@', listed['c']), 'hx': template.replace('@L@', listed['hx'])}
 
 
@@ -79,7 +79,7 @@ CASES = [
     'str("camelend", TextToCamel("a_b_"));',
     'str("camelempty", TextToCamel(""));',
     'str("camelnull", TextToCamel(NULL));',
-    # TextToSnake: a space is an underscore, never two together, and capitals in a run are one word (5.5 kept spaces and put an
+    # TextToSnake: a space is an underscore, never two together, and capitals in a run are one word (5.5 retained spaces and inserted an
     # underscore before every capital).
     'str("snake", TextToSnake("helloWorld"));',
     'str("snakepascal", TextToSnake("HelloWorld"));',
@@ -110,7 +110,7 @@ CASES = [
     'num("floatend", TextToFloat("7."));',
     'num("floatlong", TextToFloat("123456.789"));',
     'num("floatnull", TextToFloat(NULL));',
-    # The codepoint functions: null text gives '?' and a size of 1, a count of 0, no codepoints (5.5 crashed); the codepoint before
+    # The codepoint functions: null text gives '?' and a size of 1, a count of 0, zero codepoints (5.5 crashed); the codepoint before
     # starts at a size of 1.
     'codepoint("first", "hé", 0);',
     'codepoint("firsttwo", "éh", 0);',

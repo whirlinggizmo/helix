@@ -4,8 +4,8 @@ package helix.math.macros;
 import haxe.macro.Compiler;
 #end
 
-/** Registers helix-math's defines, so `haxe --help-user-defines` and an editor's hxml completion show them, and the API reference lists
-	them. Run by the library's `extraParams.hxml`. */
+/** Registers helix-math's defines, so `haxe --help-user-defines` and an editor's hxml completion display them, and the API reference
+	lists them. Executed by the library's `extraParams.hxml`. */
 @:noCompletion
 class Defines {
 	#if macro
@@ -13,7 +13,7 @@ class Defines {
 	public static final ALL:Array<haxe.macro.Compiler.DefineDescription> = [
 		{
 			define: "helix-math-standard-trig",
-			doc: "Makes Trig's functions the standard library's (Math.sin and the others), and with them the cosines and sines helix-math's rotations use. Faster in a browser. A result's last bit may then differ between targets, so a simulation no longer plays alike on each. Off by default."
+			doc: "Sets Trig's functions to the standard library's (Math.sin and the others), and with them the cosines and sines helix-math's rotations use. Faster in a browser. A result's last bit may then differ between targets, so a simulation stops playing alike on every target. Off by default."
 		}
 	];
 

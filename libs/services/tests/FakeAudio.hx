@@ -3,7 +3,7 @@ import helix.platform.IAudio;
 import helix.platform.IAudioDecoder;
 import helix.platform.StreamSource;
 
-/** A voice as FakeAudio keeps it. */
+/** A voice as FakeAudio stores it. */
 typedef FakeVoice = {
 	sound:Int,
 	loop:Bool,
@@ -15,9 +15,9 @@ typedef FakeVoice = {
 	position:Float
 }
 
-/** Stands in for the platform's sound output and decoder in the services' tests: clips, streams, queues and voices kept for the test to
-	read, streams opened and files decoded at the next `poll`, and voices the test ends and moves. A file decodes to itself, mono, unless
-	it starts "stereo". */
+/** Stands in for the platform's sound output and decoder in the services' tests: clips, streams, queues and voices stored for the test
+	to read, streams opened and files decoded at the next `poll`, and voices the test ends and moves. A file decodes to itself, mono,
+	unless it starts "stereo". */
 class FakeAudio implements IAudio implements IAudioDecoder {
 	/** Gets the voices, by id. */
 	public final voices = new Map<Int, FakeVoice>();
@@ -28,13 +28,13 @@ class FakeAudio implements IAudio implements IAudioDecoder {
 	/** Gets the sources streams were opened from, by stream. */
 	public final sources = new Map<Int, StreamSource>();
 
-	/** Gets the frames each queue holds, by queue: what was queued, less what the test has marked as heard. */
+	/** Gets the frames each queue contains, by queue: what was queued, less what the test has marked as heard. */
 	public final queued = new Map<Int, Int>();
 
-	/** Gets or sets what `getStreamDuration` answers for every stream. Defaults to 0, unknown. */
+	/** Gets or sets what `getStreamDuration` returns for every stream. Defaults to 0, unknown. */
 	public var streamDuration = 0.;
 
-	/** Gets or sets what `getStreamChannelCount` answers for every stream. Defaults to 2. */
+	/** Gets or sets what `getStreamChannelCount` returns for every stream. Defaults to 2. */
 	public var streamChannels = 2;
 
 	final queueChannels = new Map<Int, Int>();
@@ -43,7 +43,7 @@ class FakeAudio implements IAudio implements IAudioDecoder {
 	final waiting:Array<Void->Void> = [];
 	var next = 1;
 
-	/** Creates one with nothing in it. */
+	/** Creates an empty one. */
 	public function new() {}
 
 	/** Gets true. */
@@ -126,7 +126,7 @@ class FakeAudio implements IAudio implements IAudioDecoder {
 		queued.remove(queue);
 	}
 
-	/** Ends the queue's earlier voice, keeping its samples. */
+	/** Ends the queue's earlier voice, retaining its samples. */
 	public function playQueue(queue:Int, volume:Float):Int {
 		if (queueVoices.exists(queue) && voices.exists(queueVoices.get(queue)))
 			voices.get(queueVoices.get(queue)).playing = false;
@@ -141,7 +141,7 @@ class FakeAudio implements IAudio implements IAudioDecoder {
 	public function playStream(stream:Int, loop:Bool, volume:Float):Int
 		return start(stream, loop, volume);
 
-	/** Stops a voice; a queue's drops what it held. */
+	/** Stops a voice; a queue's voice discards the samples the queue contains. */
 	public function stop(voice:Int):Void {
 		if (!voices.exists(voice))
 			return;

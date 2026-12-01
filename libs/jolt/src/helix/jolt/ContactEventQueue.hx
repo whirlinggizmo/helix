@@ -5,7 +5,7 @@ import helix.jolt.internal.Io;
 import helix.jolt.Jolt.*;
 
 /** Represents a listener recording the contacts of a step, read after the step: an extra of helix-jolt's, in place of Jolt's
-	`ContactListener` calls made during it.
+	`ContactListener` calls performed during it.
 
 	```haxe
 	var contacts = new ContactEventQueue(1024);
@@ -20,8 +20,8 @@ import helix.jolt.Jolt.*;
 	}
 	```
 
-	`JoltInterface.Step` empties the queue before the step, and the step fills it, in the order the contacts were found, which is the
-	same natively and in a page. The events cross from the module in one copy after the step. */
+	`JoltInterface.Step` empties the queue before the step, and the step populates it, in the order the contacts were detected, which is
+	the same natively and in a page. The events cross from the module in one copy after the step. */
 class ContactEventQueue extends ContactListener {
 	/** Creates an empty queue.
 
@@ -45,7 +45,7 @@ class ContactEventQueue extends ContactListener {
 	/** Returns an event of the last step.
 
 		@param inIndex  The event's index, 0 to `GetNumEvents() - 1`.
-		@param out  Optional. The event to fill; a new one when omitted.
+		@param out  Optional. The event to populate; a new one when omitted.
 		@return  The event. */
 	public function GetEvent(inIndex:Int, ?out:ContactEvent):ContactEvent {
 		var event = out == null ? new ContactEvent() : out;

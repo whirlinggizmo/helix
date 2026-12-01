@@ -40,7 +40,7 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Creates the output, opening the default playback device; with none, clips are still made, nothing plays and `available` is false.
+- `new`: Creates the output, opening the default playback device; without one, clips are still created, audio doesn't play and `available` is false.
 
 ## WebAudioAdapter
 
@@ -48,7 +48,7 @@ function dispose():Void
 
 Provides `IAudio` in a browser page, over Web Audio.
 
-Clips are AudioBuffers and streams media elements routed through the audio graph, each voice a source through a gain and a stereo panner, its volume and pan changes approached by setTargetAtTime and its pitch the source's playback rate. A queue's blocks are AudioBuffers scheduled back to back on the context's clock, the browser resampling them; a pitch change reschedules the blocks not yet started. The page's first key, click or tap unlocks audio, as browsers let it start only in a user gesture; the page losing focus or being hidden suspends it. A voice asked for before then waits, its volume, pitch, pan and pause kept: a clip's or a queue's starts at the first poll once audio runs, and a stream's in the gesture itself, as a phone starts a media element only in one. A stream's voice the browser refuses to play there or later waits again, for the next gesture. A stream keeps its media elements, each played once, muted, in the first gesture after it opens, so a phone plays it later without one.
+Clips are AudioBuffers and streams media elements routed through the audio graph, each voice a source through a gain and a stereo panner, its volume and pan changes approached by setTargetAtTime and its pitch the source's playback rate. A queue's blocks are AudioBuffers scheduled back to back on the context's clock, the browser resampling them; a pitch change reschedules the blocks not yet started. The page's first key, click or tap unlocks audio, as browsers allow it to start only in a user gesture; the page losing focus or being hidden suspends it. A voice requested before then waits, its volume, pitch, pan and pause retained: a clip's or a queue's starts at the first poll once audio runs, and a stream's in the gesture itself, as a phone starts a media element only in one. A stream's voice the browser refuses to play there or later waits again, for the next gesture. A stream retains its media elements, each played once, muted, in the first gesture after it opens, so a phone plays it later without one.
 
 ```haxe
 function new()
@@ -80,14 +80,14 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Creates the output, listening for the page's gestures (as they reach the window, before the page's own handlers) and its visibility; no AudioContext exists until a gesture unlocks audio.
-- `poll`: Starts the voices that waited, in the order asked, once audio runs (but for a stream's the browser refused, which wait for a gesture), and lets go of queue blocks played; media elements and the audio graph run on their own.
+- `new`: Creates the output, listening for the page's gestures (as they reach the window, before the page's own handlers) and its visibility; an AudioContext doesn't exist until a gesture unlocks audio.
+- `poll`: Starts the voices that waited, in the order requested, once audio runs (but for a stream's the browser refused, which wait for a gesture), and releases queue blocks played; media elements and the audio graph run on their own.
 
 ## Sdl3MixerAudioDecoderAdapter
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/audiodecoder/sdl3mixer/Sdl3MixerAudioDecoderAdapter.hx`](../src/helix/platform/adapters/audiodecoder/sdl3mixer/Sdl3MixerAudioDecoderAdapter.hx), `import helix.platform.adapters.audiodecoder.sdl3mixer.Sdl3MixerAudioDecoderAdapter;`, implements `IAudioDecoder`
 
-Provides `IAudioDecoder` natively over SDL3_mixer's decoder: WAV, Ogg Vorbis, MP3 and FLAC, at the rate asked, resampled by it, in the file's channels (more than 2 mixed down to stereo by SDL), each decode on a worker thread.
+Provides `IAudioDecoder` natively over SDL3_mixer's decoder: WAV, Ogg Vorbis, MP3 and FLAC, at the rate requested, resampled by it, in the file's channels (more than 2 mixed down to stereo by SDL), each decode on a worker thread.
 
 ```haxe
 function new()
@@ -97,13 +97,13 @@ function dispose():Void
 ```
 
 - `new`: Creates the decoder.
-- `dispose`: Closes the decoder: a decode still running on its worker finishes, and its answer is dropped.
+- `dispose`: Closes the decoder: a decode still running on its worker finishes, and its result is discarded.
 
 ## WebAudioDecoderAdapter
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/audiodecoder/webaudio/WebAudioDecoderAdapter.hx`](../src/helix/platform/adapters/audiodecoder/webaudio/WebAudioDecoderAdapter.hx), `import helix.platform.adapters.audiodecoder.webaudio.WebAudioDecoderAdapter;`, implements `IAudioDecoder`
 
-Provides `IAudioDecoder` in a browser page: decodeAudioData on an OfflineAudioContext made at the rate asked, which needs no user gesture and resamples to its rate, in the file's channels; a file of more than 2 is rendered through a stereo OfflineAudioContext, which mixes it down by Web Audio's speaker rules. A rate a context can't accept fails the decode.
+Provides `IAudioDecoder` in a browser page: decodeAudioData on an OfflineAudioContext created at the rate requested, which doesn't require a user gesture and resamples to its rate, in the file's channels; a file of more than 2 is rendered through a stereo OfflineAudioContext, which mixes it down by Web Audio's speaker rules. A rate a context can't accept fails the decode.
 
 ```haxe
 function new()
@@ -112,7 +112,7 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Creates the decoder; the page's decoding contexts are made at the first decode at each rate.
+- `new`: Creates the decoder; the page's decoding contexts are created at the first decode at each rate.
 
 ## DomClipboardAdapter
 
@@ -120,7 +120,7 @@ function dispose():Void
 
 Provides `IClipboard` in a browser page, over the Clipboard API (`navigator.clipboard`): text, and an image as `image/png`.
 
-The browser may ask the player before a read, and lets the page write only while it has the keyboard, soon after a press. A page served without HTTPS (other than from localhost) has no clipboard, so every call fails, at the next `DomEventsAdapter` poll. Chromium re-encodes an image it puts on the clipboard, so one read back is the same picture in another PNG.
+The browser may request the player's permission before a read, and allows the page to write only while it has the keyboard, soon after a press. A page served without HTTPS (other than from localhost) doesn't have a clipboard, so every call fails, at the next `DomEventsAdapter` poll. Chromium re-encodes an image it places on the clipboard, so one read back is the same picture in another PNG.
 
 ```haxe
 function new()
@@ -137,7 +137,7 @@ function dispose():Void
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/clipboard/sdl3/Sdl3ClipboardAdapter.hx`](../src/helix/platform/adapters/clipboard/sdl3/Sdl3ClipboardAdapter.hx), `import helix.platform.adapters.clipboard.sdl3.Sdl3ClipboardAdapter;`, implements `IClipboard`
 
-Provides `IClipboard` on SDL3, natively: the system's clipboard, its text and an image as `image/png`. SDL reads and writes during the call, and the answer comes at the next `Sdl3EventsAdapter` poll. It is made after the window, as SDL's clipboard needs its video.
+Provides `IClipboard` on SDL3, natively: the system's clipboard, its text and an image as `image/png`. SDL reads and writes during the call, and the result arrives at the next `Sdl3EventsAdapter` poll. It is created after the window, as SDL's clipboard requires its video.
 
 ```haxe
 function new()
@@ -156,7 +156,7 @@ function dispose():Void
 
 Provides `IEvents` in a browser page.
 
-It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on the canvas, and for the player's first press anywhere in the page, until it comes. Each listener only records; `poll` hands over what was recorded since the last one, after which the window's requests answer, and the mouse's and the clipboard's whose answer was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`, `DomTiltAdapter`) add their events to the same records.
+It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on the canvas, and for the player's first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the last one, after which the window's requests complete, and the mouse's and the clipboard's whose result was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`, `DomTiltAdapter`) add their events to the same records.
 
 ```haxe
 function new(options:DomEventsAdapterOptions)
@@ -169,7 +169,7 @@ function dispose():Void
 
 - `new`: Starts listening to the page and the canvas the application draws in.
   - `options`: The canvas's id.
-  - throws `String`: No canvas has that id.
+  - throws `String`: The page doesn't have a canvas with that id.
 
 ## DomEventsAdapterOptions
 
@@ -177,7 +177,7 @@ function dispose():Void
 
 Represents what `DomEventsAdapter` listens to.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {canvasId:String}
@@ -193,9 +193,9 @@ final canvasId:String
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/events/sdl3/Sdl3EventsAdapter.hx`](../src/helix/platform/adapters/events/sdl3/Sdl3EventsAdapter.hx), `import helix.platform.adapters.events.sdl3.Sdl3EventsAdapter;`, implements `IEvents`
 
-Provides `IEvents` on SDL3, natively: its one queue drained at each poll, after which the window's requests, the mouse's lock and the clipboard's answer.
+Provides `IEvents` on SDL3, natively: its one queue drained at each poll, after which the window's requests, the mouse's lock and the clipboard's requests complete.
 
-The window must be open (`Sdl3WindowAdapter`) before the first poll. SDL's events for a device are turned off until its adapter is constructed over this one (`Sdl3KeyboardAdapter`, `Sdl3MouseAdapter`, `Sdl3TouchAdapter`, `Sdl3GamepadsAdapter`), except a key, a mouse button and a finger lifting, which stay on until the first press has come.
+The window must be open (`Sdl3WindowAdapter`) before the first poll. SDL's events for a device are disabled until its adapter is constructed over this one (`Sdl3KeyboardAdapter`, `Sdl3MouseAdapter`, `Sdl3TouchAdapter`, `Sdl3GamepadsAdapter`), except a key, a mouse button and a finger lifting, which stay enabled until the first press has arrived.
 
 ```haxe
 function new()
@@ -206,7 +206,7 @@ function wait(timeout:Float):Void
 function dispose():Void
 ```
 
-- `new`: Sets up SDL's events, with no device's wanted yet.
+- `new`: Sets up SDL's events, with each device's events not yet requested.
 
 ## DownloadExportAdapter
 
@@ -243,7 +243,7 @@ function export(name:String, mimeType:String, bytes:haxe.io.Bytes, exported:(whe
 
 Represents where `FileSystemExportAdapter` writes.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {directory:String}
@@ -259,9 +259,9 @@ final directory:String
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/filesystem/browser/BrowserFileSystemAdapter.hx`](../src/helix/platform/adapters/filesystem/browser/BrowserFileSystemAdapter.hx), `import helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapter;`, implements `IFileSystem`
 
-Provides `IFileSystem` in a page: Files in an IndexedDB database, each a Blob keyed by its path that keeps when it was written, and a located file a Blob's URL, released by revoking it.
+Provides `IFileSystem` in a page: Files in an IndexedDB database, each a Blob keyed by its path that stores when it was written, and a located file a Blob's URL, released by revoking it.
 
-A directory is the paths that start with its name and a `/`. Operations asked before the database opens wait for it.
+A directory is the paths that start with its name and a `/`. Operations requested before the database opens wait for it.
 
 ```haxe
 function new(options:BrowserFileSystemAdapterOptions)
@@ -278,17 +278,17 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Opens an IndexedDB database, creating it if needed; operations fail if it can't open.
+- `new`: Opens an IndexedDB database, creating it if required; operations fail if it can't open.
   - `options`: The database's name.
-- `poll`: Does nothing: IndexedDB's callbacks already run on the main thread.
+- `poll`: Doesn't do anything: IndexedDB's callbacks already execute on the main thread.
 
 ## BrowserFileSystemAdapterOptions
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/filesystem/browser/BrowserFileSystemAdapterOptions.hx`](../src/helix/platform/adapters/filesystem/browser/BrowserFileSystemAdapterOptions.hx), `import helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapterOptions;`
 
-Represents the database `BrowserFileSystemAdapter` holds.
+Represents the database `BrowserFileSystemAdapter` opens.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {name:String}
@@ -306,7 +306,7 @@ final name:String
 
 Provides `IFileSystem` natively: files under a directory on disk, each operation on a worker thread.
 
-A write is whole or not at all (`AtomicFile`), so a reader never sees half a file. A located file is its path, with nothing to release. A file's information is its stat: its size, and its modification time to the second or finer, as the OS keeps it.
+A write is whole or not at all (`AtomicFile`), so a reader never observes half a file. A located file is its path, and doesn't require a release. A file's information is its stat: its size, and its modification time to the second or finer, as the OS stores it.
 
 ```haxe
 function new(options:NativeFileSystemAdapterOptions)
@@ -323,17 +323,17 @@ function poll():Void
 function dispose():Void
 ```
 
-- `new`: Creates a file system over a directory, made when first written.
+- `new`: Creates a file system over a directory, created when first written.
   - `options`: The directory, and whether it is read-only.
-- `dispose`: Does nothing to close: a worker still running finishes on its own, and its answer is dropped.
+- `dispose`: Doesn't do anything to close: a worker still running finishes on its own, and its result is discarded.
 
 ## NativeFileSystemAdapterOptions
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/filesystem/native/NativeFileSystemAdapterOptions.hx`](../src/helix/platform/adapters/filesystem/native/NativeFileSystemAdapterOptions.hx), `import helix.platform.adapters.filesystem.native.NativeFileSystemAdapterOptions;`
 
-Represents the directory `NativeFileSystemAdapter` holds and how.
+Represents the directory `NativeFileSystemAdapter` stores files in, and how.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {directory:String, ?readOnly:Bool}
@@ -344,7 +344,7 @@ final directory:String
 final readOnly:Bool = false
 ```
 
-- `directory`: Gets the directory, made when first written.
+- `directory`: Gets the directory, created when first written.
 - `readOnly`: Gets a value indicating whether writing, removing and clearing are refused, as for the files an application ships with; false by default.
 
 ## CanvasFontRasterizerAdapter
@@ -353,7 +353,7 @@ final readOnly:Bool = false
 
 Provides `IFontRasterizer` in a page: the font loaded as a `FontFace` and its glyphs drawn with `fillText` on an `OffscreenCanvas`.
 
-What stb_truetype reads from the font's tables is read here the same way (helix-formats' `TrueTypeTables`): the metrics, which glyphs it has, the advances, and a TrueType glyph's box, so glyphs are placed and sized as natively. The pixels are the browser's: coverage may differ by a level or so at a glyph's edges, and an OpenType glyph with CFF outlines is boxed by what the canvas measures. Signed distances come from the glyph drawn 8 times larger, by a distance transform, within about a sixteenth of a pixel of stb_truetype's.
+What stb_truetype reads from the font's tables is read here the same way (helix-formats' `TrueTypeTables`): the metrics, which glyphs it has, the advances, and a TrueType glyph's box, so glyphs are placed and sized as natively. The pixels are the browser's: coverage may differ by a level or so at a glyph's edges, and an OpenType glyph with CFF outlines is boxed by what the canvas measures. Signed distances are computed from the glyph drawn 8 times larger, by a distance transform, within about a sixteenth of a pixel of stb_truetype's.
 
 ```haxe
 function new()
@@ -368,7 +368,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the rasterizer.
-- `poll`: Does nothing: the page's promises already resolve on the main thread.
+- `poll`: Doesn't do anything: the page's promises already resolve on the main thread.
 - `dispose`: Closes the rasterizer and every font it opened.
 
 ## StbFontRasterizerAdapter
@@ -390,7 +390,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the rasterizer.
-- `dispose`: Closes the rasterizer and every font it opened: a rasterize still running on its worker finishes, and its answer is dropped.
+- `dispose`: Closes the rasterizer and every font it opened: a rasterize still running on its worker finishes, and its result is discarded.
 
 ## DomGamepadsAdapter
 
@@ -398,7 +398,7 @@ function dispose():Void
 
 Provides `IGamepads` in a browser page, read at each `IEvents.poll` in the W3C standard layout.
 
-A page sees a gamepad only after a button press on it. The Gamepad API has no button events, so a change between two polls is one.
+A page detects a gamepad only after a button press on it. The Gamepad API doesn't have button events, so a change between two polls is one.
 
 ```haxe
 function new(options:DomGamepadsAdapterOptions)
@@ -420,7 +420,7 @@ function dispose():Void
 
 Represents what `DomGamepadsAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:DomEventsAdapter}
@@ -460,7 +460,7 @@ function dispose():Void
 
 Represents what `Sdl3GamepadsAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:Sdl3EventsAdapter}
@@ -478,7 +478,7 @@ final events:Sdl3EventsAdapter
 
 Provides `IGraphics` on SDL_GPU, natively: Vulkan, Direct3D 12 or Metal.
 
-SDL picks the graphics API for the system; the environment variable SDL_GPU_DRIVER chooses another. Programs come from a `ShaderSource`'s SDL_GPU stages (`ShaderSource.sdlGpu`).
+SDL selects the graphics API for the system; the environment variable SDL_GPU_DRIVER chooses another. Programs originate from a `ShaderSource`'s SDL_GPU stages (`ShaderSource.sdlGpu`).
 
 ```haxe
 function new()
@@ -495,7 +495,7 @@ function dispose():Void
 
 Provides `IGraphics` on sokol_gfx, natively, drawing with GL 4.1 in the window's context.
 
-Programs come from a `ShaderSource`'s GLSL 410, each uniform block a uniform of its struct type there, whose members the adapter sets by their types from the reflection (sokol_gfx's own uniform layout can't hold a struct's padding).
+Programs originate from a `ShaderSource`'s GLSL 410, each uniform block a uniform of its struct type there, whose members the adapter sets by their types from the reflection (sokol_gfx's own uniform layout can't contain a struct's padding).
 
 ```haxe
 function new()
@@ -511,9 +511,9 @@ function dispose():Void
 
 Provides `IGraphics` on a canvas's WebGL2 context.
 
-It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is handled as `IGraphics` says: every call does nothing until the browser restores the context, when the adapter remakes programs, stream buffers, data textures, render targets and shadow maps under their handles from what it was told, and drops textures and static buffers.
+It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs, stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards textures and static buffers.
 
-A draw sets only the GL state that differs from the last draw's. A layout over static buffers is kept as a vertex array object, bound again when the same mesh is drawn, and each draw's uniform blocks go into buffers of their own, used in turn over three frames, so no write waits on a draw still reading.
+A draw sets only the GL state that differs from the last draw's. A layout over static buffers is stored as a vertex array object, bound again when the same mesh is drawn, and each draw's uniform blocks are written to buffers of their own, used in turn over three frames, so a write never waits on a draw still reading.
 
 ```haxe
 function new(options:WebGl2GraphicsAdapterOptions)
@@ -559,19 +559,19 @@ function dispose():Void
 ```
 
 - `new`: Creates the adapter on a canvas's WebGL2 context.
-  - `options`: The canvas's id, its samples, whether its drawing buffer is kept and whether it is transparent.
-  - throws `String`: No canvas has that id.
-  - throws `GraphicsUnavailableException`: The browser has no WebGL2.
+  - `options`: The canvas's id, its samples, whether its drawing buffer is preserved and whether it is transparent.
+  - throws `String`: The page doesn't have a canvas with that id.
+  - throws `GraphicsUnavailableException`: The browser doesn't have WebGL2.
 
-  The context has a depth buffer and no stencil, and alpha only when transparent, its colors not premultiplied. When antialiased, the browser chooses the number of samples, nearly always 4.
+  The context has a depth buffer without a stencil, and alpha only when transparent, its colors not premultiplied. When antialiased, the browser chooses the number of samples, nearly always 4.
 
 ## WebGl2GraphicsAdapterOptions
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/graphics/webgl2/WebGl2GraphicsAdapterOptions.hx`](../src/helix/platform/adapters/graphics/webgl2/WebGl2GraphicsAdapterOptions.hx), `import helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapterOptions;`
 
-Represents how `WebGl2GraphicsAdapter` makes its context.
+Represents how `WebGl2GraphicsAdapter` creates its context.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {canvasId:String, ?msaaSampleCount:Int, ?preserveDrawingBuffer:Bool, ?transparent:Bool}
@@ -585,9 +585,9 @@ final transparent:Bool = false
 ```
 
 - `canvasId`: Gets the id of the canvas whose WebGL2 context is drawn with.
-- `msaaSampleCount`: Gets the number of multisampling samples a pixel asks for; 1 for none, the default. Over 1 makes the context antialiased, and the browser chooses the number, nearly always 4.
-- `preserveDrawingBuffer`: Gets a value indicating whether the drawing buffer is kept after a frame is shown, so it can be read back later; false by default.
-- `transparent`: Gets whether the canvas is see-through where drawing leaves alpha below 1, the page under it showing; false by default, the canvas opaque. Its colors aren't premultiplied by their alpha.
+- `msaaSampleCount`: Gets the number of multisampling samples a pixel requests; 1, the default, without multisampling. A count over 1 creates an antialiased context, and the browser chooses the number, nearly always 4.
+- `preserveDrawingBuffer`: Gets a value indicating whether the drawing buffer is preserved after a frame is presented, so it can be read back later; false by default.
+- `transparent`: Gets whether the canvas is see-through where alpha remains below 1 after drawing, displaying the page under it; false by default, the canvas opaque. Its colors aren't premultiplied by their alpha.
 
 ## FetchApiHttpAdapter
 
@@ -595,13 +595,13 @@ final transparent:Bool = false
 
 Provides `IHttp` in a page over `fetch`: the body read as it arrives, aborted through an `AbortController`.
 
-Conditional headers (`If-None-Match`, `If-Modified-Since`) to another origin would need a CORS preflight the server may refuse, so there they are left out and the browser revalidates its own copy instead (cache `no-cache`), answering 200.
+Conditional headers (`If-None-Match`, `If-Modified-Since`) to another origin would require a CORS preflight the server may refuse, so there they are omitted and the browser revalidates its own copy instead (cache `no-cache`), returning 200.
 
-A body cut short of its `Content-Length` fails. Browsers fail most of those themselves, but not all: Chromium treats a connection closed partway through the head as a whole head and an empty body, and Firefox a compressed body cut short as a whole one. So a body that ends is checked against its `Content-Length`: by the bytes the browser's Resource Timing entry for the request says arrived, where the entry can be read (from the page's origin, or a server that sends `Timing-Allow-Origin`); or else by the bytes read, where the response is from the page's origin and isn't compressed. Where neither can be read, a response from another origin without `Timing-Allow-Origin`, `done` is called unchecked. A 204 or 304 answer has no body to check. A status below 100, which Chromium makes of a status line cut short, fails without `head`.
+A body cut short of its `Content-Length` fails. Browsers fail most of those themselves, but not all: Chromium treats a connection closed partway through the head as a whole head and an empty body, and Firefox a compressed body cut short as a whole one. So a body that ends is checked against its `Content-Length`: by the bytes the browser's Resource Timing entry for the request reports as arrived, where the entry can be read (from the page's origin, or a server that sends `Timing-Allow-Origin`); or else by the bytes read, where the response is from the page's origin and isn't compressed. Where both checks are unavailable, a response from another origin without `Timing-Allow-Origin`, `done` is called unchecked. A 204 or 304 response doesn't have a body to check. A status below 100, which Chromium produces from a status line cut short, fails without `head`.
 
-A browser opens at most six connections to a server over HTTP/1.1 and queues the requests past them, so a request behind six others of this adapter's to the same origin isn't timed until one of them ends; requests the page makes otherwise aren't counted.
+A browser opens at most six connections to a server over HTTP/1.1 and queues the requests past them, so a request behind six others of this adapter's to the same origin isn't timed until one of them ends; the page's other requests aren't counted.
 
-The page's Resource Timing buffer is raised whenever it fills, so each request's entry is kept, until `dispose`.
+The page's Resource Timing buffer is raised whenever it becomes full, so each request's entry is retained, until `dispose`.
 
 ```haxe
 function new()
@@ -611,7 +611,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the adapter.
-- `poll`: Does nothing: the page's callbacks already run on the main thread.
+- `poll`: Doesn't do anything: the page's callbacks already execute on the main thread.
 
 ## HaxeHttpAdapter
 
@@ -619,7 +619,7 @@ function dispose():Void
 
 Provides `IHttp` natively over `sys.Http`, on a worker thread for each transfer.
 
-It fetches http and https URLs only, failing others; `noCache` has no cache to bypass; an abort stops a transfer at its next part of the body, not while it connects. The idle timeout holds for each wait on the connection: its connect, each read and each write. Looking up the server's name isn't timed; the system's resolver times out on its own.
+It fetches http and https URLs only, failing others; `noCache` doesn't have a cache to bypass; an abort stops a transfer at its next part of the body, not while it connects. The idle timeout applies to each wait on the connection: its connect, each read and each write. Looking up the server's name isn't timed; the system's resolver times out on its own.
 
 ```haxe
 function new()
@@ -634,9 +634,9 @@ function dispose():Void
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/imagedecoder/canvas/CanvasImageDecoderAdapter.hx`](../src/helix/platform/adapters/imagedecoder/canvas/CanvasImageDecoderAdapter.hx), `import helix.platform.adapters.imagedecoder.canvas.CanvasImageDecoderAdapter;`, implements `IImageDecoder`
 
-Provides `IImageDecoder` in a page over its own decoder (`createImageBitmap`, with no color conversion or premultiplying).
+Provides `IImageDecoder` in a page over its own decoder (`createImageBitmap`, without color conversion or premultiplying).
 
-`decodeForGpu` returns the bitmap itself, which the graphics adapter uploads as it is. `decode` reads it back through an `OffscreenCanvas`, which stores pixels premultiplied, so a partly transparent pixel may come back a level or two from the file's value.
+`decodeForGpu` returns the bitmap itself, which the graphics adapter uploads as it is. `decode` reads it back through an `OffscreenCanvas`, which stores pixels premultiplied, so a partly transparent pixel may be read back a level or two off the file's value.
 
 ```haxe
 function new()
@@ -647,7 +647,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the decoder.
-- `poll`: Does nothing: the page's promises already resolve on the main thread.
+- `poll`: Doesn't do anything: the page's promises already resolve on the main thread.
 
 ## StbImageDecoderAdapter
 
@@ -664,7 +664,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the decoder.
-- `dispose`: Closes the decoder: a decode still running on its worker finishes, and its answer is dropped.
+- `dispose`: Closes the decoder: a decode still running on its worker finishes, and its result is discarded.
 
 ## DomKeyboardAdapter
 
@@ -672,7 +672,7 @@ function dispose():Void
 
 Provides `IKeyboard` in a browser page: keys and typed text from the window.
 
-A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page gets no keyup for a key let go while it hasn't the keyboard. The page keeps its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the application gets the rest.
+A key still down when the page loses the keyboard arrives as a `KeyUp` just before `FocusLost`, as a page doesn't receive a keyup for a key released while it hasn't the keyboard. The page retains its own shortcuts (with Ctrl, Meta or Alt) and the function keys; the application receives the rest.
 
 ```haxe
 function new(options:DomKeyboardAdapterOptions)
@@ -682,7 +682,7 @@ function dispose():Void
 
 - `new`: Starts listening to the keyboard.
   - `options`: The events adapter its events are delivered by.
-- `textInput`: Gets or sets whether typed text arrives. A computer's keys type while it is on; a phone shows no keyboard, which needs a focused input element.
+- `textInput`: Gets or sets whether typed text arrives. A computer's keys type while it is on; a phone doesn't display a keyboard, which requires a focused input element.
 
 ## DomKeyboardAdapterOptions
 
@@ -690,7 +690,7 @@ function dispose():Void
 
 Represents what `DomKeyboardAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:DomEventsAdapter}
@@ -708,7 +708,7 @@ final events:DomEventsAdapter
 
 Provides `IKeyboard` on SDL3, natively: keys by their physical position, and typed text through SDL's text input.
 
-SDL lets go of each key still down as the window loses the keyboard, so its `KeyUp` arrives.
+SDL releases each key still down as the window loses the keyboard, so its `KeyUp` arrives.
 
 ```haxe
 function new(options:Sdl3KeyboardAdapterOptions)
@@ -716,9 +716,9 @@ var textInput(get, set):Bool
 function dispose():Void
 ```
 
-- `new`: Turns SDL's keyboard events on.
+- `new`: Enables SDL's keyboard events.
   - `options`: The events adapter its events are delivered by.
-- `textInput`: Gets or sets whether typed text arrives. While it is on, SDL's text input is started on the window: a phone shows its keyboard, and Windows with a gamepad plugged in may show its touch keyboard.
+- `textInput`: Gets or sets whether typed text arrives. While it is on, SDL's text input is started on the window: a phone displays its keyboard, and Windows with a gamepad plugged in may display its touch keyboard.
 
 ## Sdl3KeyboardAdapterOptions
 
@@ -726,7 +726,7 @@ function dispose():Void
 
 Represents what `Sdl3KeyboardAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:Sdl3EventsAdapter}
@@ -744,7 +744,7 @@ final events:Sdl3EventsAdapter
 
 Provides `IMouse` in a browser page: the mouse's and a pen's buttons, moves and wheel over the canvas, in its framebuffer pixels.
 
-The canvas keeps a pressed mouse until it is let go, so a drag out of it still arrives. Its context menu is kept from showing. The cursor is the canvas's CSS cursor, and the lock is the browser's pointer lock on the canvas.
+The canvas retains a pressed mouse until it is released, so a drag out of it still arrives. Its context menu is prevented from displaying. The cursor is the canvas's CSS cursor, and the lock is the browser's pointer lock on the canvas.
 
 ```haxe
 function new(options:DomMouseAdapterOptions)
@@ -766,7 +766,7 @@ function dispose():Void
 
 Represents what `DomMouseAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:DomEventsAdapter}
@@ -782,7 +782,7 @@ final events:DomEventsAdapter
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/mouse/sdl3/Sdl3MouseAdapter.hx`](../src/helix/platform/adapters/mouse/sdl3/Sdl3MouseAdapter.hx), `import helix.platform.adapters.mouse.sdl3.Sdl3MouseAdapter;`, implements `IMouse`
 
-Provides `IMouse` on SDL3, natively: the mouse's and a pen's buttons, moves and wheel over the window, in framebuffer pixels. SDL's mouse made of a touch is passed over. The cursor is SDL's system cursor of each shape, and the lock is SDL's relative mouse mode, answered at the next `Sdl3EventsAdapter` poll.
+Provides `IMouse` on SDL3, natively: the mouse's and a pen's buttons, moves and wheel over the window, in framebuffer pixels. SDL's mouse generated from a touch is passed over. The cursor is SDL's system cursor of each shape, and the lock is SDL's relative mouse mode, resolved at the next `Sdl3EventsAdapter` poll.
 
 ```haxe
 function new(options:Sdl3MouseAdapterOptions)
@@ -795,7 +795,7 @@ function setPosition(x:Float, y:Float):Bool
 function dispose():Void
 ```
 
-- `new`: Turns SDL's mouse events on.
+- `new`: Enables SDL's mouse events.
   - `options`: The events adapter its events are delivered by.
 
 ## Sdl3MouseAdapterOptions
@@ -804,7 +804,7 @@ function dispose():Void
 
 Represents what `Sdl3MouseAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:Sdl3EventsAdapter}
@@ -822,7 +822,7 @@ final events:Sdl3EventsAdapter
 
 Provides `ISystem` in a browser page: the device as the browser describes it, and options from the URL's query.
 
-The system comes from the user agent (an iPad's from its touch points), a fine pointer from the any-pointer media query.
+The system originates from the user agent (an iPad's from its touch points), a fine pointer from the any-pointer media query.
 
 ```haxe
 function new()
@@ -844,9 +844,9 @@ function getCacheDirectory():String
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/system/sdl3/Sdl3SystemAdapter.hx`](../src/helix/platform/adapters/system/sdl3/Sdl3SystemAdapter.hx), `import helix.platform.adapters.system.sdl3.Sdl3SystemAdapter;`, implements `ISystem`
 
-Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the application's directory as SDL finds it, and the OS's directories by each OS's rules.
+Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the application's directory as SDL locates it, and the OS's directories by each OS's rules.
 
-A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its making the directory, and the same OS conventions for the cache, which SDL has no call for. Each comes from its environment variable when that's set, and from the OS when it isn't (the user database's home directory, Windows' shell folders); an empty one counts as unset. A variable set to a path that isn't absolute throws, naming it, where the XDG specification would ignore it: someone set it, and quietly writing elsewhere would hide the mistake.
+A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its creating the directory, and the same OS conventions for the cache, which SDL doesn't have a call for. Each originates from its environment variable when that's set, and from the OS when it isn't (the user database's home directory, Windows' shell folders); an empty one counts as unset. A variable set to a path that isn't absolute throws, naming it, where the XDG specification would ignore it: someone set it, and quietly writing elsewhere would hide the mistake.
 
 ```haxe
 function new()
@@ -868,7 +868,7 @@ function getCacheDirectory():String
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/tilt/dom/DomTiltAdapter.hx`](../src/helix/platform/adapters/tilt/dom/DomTiltAdapter.hx), `import helix.platform.adapters.tilt.dom.DomTiltAdapter;`, implements `ITilt`
 
-Provides `ITilt` in a browser page: the device's orientation (deviceorientation), asked for at the next tap where the browser wants permission (iOS, and Chrome on Android).
+Provides `ITilt` in a browser page: the device's orientation (deviceorientation), requested at the next tap where the browser requires permission (iOS, and Chrome on Android).
 
 ```haxe
 function new(options:DomTiltAdapterOptions)
@@ -879,9 +879,9 @@ function dispose():Void
 
 - `new`: Creates the tilt, off until `requestAccess`.
   - `options`: The events adapter its events are delivered by.
-- `requestAccess`: Asks for the device's orientation.
-  Where the browser asks for permission (iOS, and Chrome on Android), permission is asked at the next tap, which shows the browser's prompt. A page that isn't secure gets no readings (NeedsHttps). Once the browser needs no permission, or has granted it, the status is Starting until the first reading. A second and a half without a reading, counted from when the page has its focus, is reported unavailable without calling `failed`, and the adapter goes on listening, as a phone's sensor may start late.
-- `releaseAccess`: Stops the readings and any ask still waiting for a tap.
+- `requestAccess`: Requests the device's orientation.
+  Where the browser requests permission (iOS, and Chrome on Android), permission is requested at the next tap, which displays the browser's prompt. A page that isn't secure doesn't receive any readings (NeedsHttps). Once the browser doesn't require permission, or has granted it, the status is Starting until the first reading. A second and a half without a reading, counted from when the page has its focus, is reported unavailable without calling `failed`, and the adapter continues listening, as a phone's sensor may start late.
+- `releaseAccess`: Stops the readings and any request still waiting for a tap.
 
 ## DomTiltAdapterOptions
 
@@ -889,7 +889,7 @@ function dispose():Void
 
 Represents what `DomTiltAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:DomEventsAdapter}
@@ -905,7 +905,7 @@ final events:DomEventsAdapter
 
 *class*, native (cpp) in [`libs/platform/src/helix/platform/adapters/tilt/sdl3/Sdl3TiltAdapter.hx`](../src/helix/platform/adapters/tilt/sdl3/Sdl3TiltAdapter.hx), `import helix.platform.adapters.tilt.sdl3.Sdl3TiltAdapter;`, implements `ITilt`
 
-Provides `ITilt` on SDL3, natively. No motion sensor is read yet, so the tilt is unavailable on every target.
+Provides `ITilt` on SDL3, natively. Motion sensors aren't read yet, so the tilt is unavailable on every target.
 
 ```haxe
 function new(options:Sdl3TiltAdapterOptions)
@@ -916,9 +916,9 @@ function dispose():Void
 
 - `new`: Creates the tilt.
   - `options`: The events adapter its events are delivered by.
-- `requestAccess`: Returns false, calling neither callback, and reports `Unavailable` at the next poll: no motion sensor is read.
-- `releaseAccess`: Does nothing: nothing is read.
-- `dispose`: Does nothing: nothing is read.
+- `requestAccess`: Returns false, without calling either callback, and reports `Unavailable` at the next poll: motion sensors aren't read.
+- `releaseAccess`: Doesn't do anything: sensors aren't read.
+- `dispose`: Doesn't do anything: sensors aren't read.
 
 ## Sdl3TiltAdapterOptions
 
@@ -926,7 +926,7 @@ function dispose():Void
 
 Represents what `Sdl3TiltAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:Sdl3EventsAdapter}
@@ -944,7 +944,7 @@ final events:Sdl3EventsAdapter
 
 Provides `ITouch` in a browser page: fingers on the canvas, in its framebuffer pixels.
 
-The canvas keeps a finger until it lifts, so one sliding off it still arrives. While it exists the canvas's `touch-action` is `none`, so the browser doesn't use a moving finger to scroll or zoom the page, which would cancel it; one the browser uses anyway arrives as its `TouchUp`. A landing finger receives the smallest id no finger down has, as natively.
+The canvas retains a finger until it lifts, so one sliding off it still arrives. While it exists the canvas's `touch-action` is `none`, so the browser doesn't use a moving finger to scroll or zoom the page, which would cancel it; one the browser uses anyway arrives as its `TouchUp`. A landing finger receives the smallest id not used by any finger down, as natively.
 
 ```haxe
 function new(options:DomTouchAdapterOptions)
@@ -961,7 +961,7 @@ function dispose():Void
 
 Represents what `DomTouchAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:DomEventsAdapter}
@@ -985,7 +985,7 @@ var available(get, never):Bool
 function dispose():Void
 ```
 
-- `new`: Turns SDL's finger events on.
+- `new`: Enables SDL's finger events.
   - `options`: The events adapter its events are delivered by.
 
 ## Sdl3TouchAdapterOptions
@@ -994,7 +994,7 @@ function dispose():Void
 
 Represents what `Sdl3TouchAdapter` is built over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {events:Sdl3EventsAdapter}
@@ -1012,7 +1012,7 @@ final events:Sdl3EventsAdapter
 
 Provides `IWindow` in a browser page: the page is the window.
 
-Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until `highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it sees one screen. Those requests fail at the next `DomEventsAdapter` poll, saying so, and what a page can do answers there too; fullscreen and the orientation answer as the browser does. A dropped file is the File the canvas's drop delivered, read later.
+Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until `highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it detects one screen. Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later.
 
 ```haxe
 function new(options:DomWindowAdapterOptions)
@@ -1066,15 +1066,15 @@ var onClose(default, set):Null<() -> Void>
 
 - `new`: Creates the page's window over the canvas the application draws in, sizing its drawing buffer to the canvas's box at the ratio chosen.
   - `options`: The canvas's id, and whether it draws at the device's pixel ratio.
-  - throws `String`: No canvas has that id.
+  - throws `String`: The page doesn't have a canvas with that id.
 
 ## DomWindowAdapterOptions
 
 *class*, for the browser (js) in [`libs/platform/src/helix/platform/adapters/window/dom/DomWindowAdapterOptions.hx`](../src/helix/platform/adapters/window/dom/DomWindowAdapterOptions.hx), `import helix.platform.adapters.window.dom.DomWindowAdapterOptions;`
 
-Represents what `DomWindowAdapter` is made over.
+Represents what `DomWindowAdapter` is constructed over.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {canvasId:String, ?highDpi:Bool}
@@ -1085,7 +1085,7 @@ final canvasId:String
 final highDpi:Bool = false
 ```
 
-- `canvasId`: Gets the id of the canvas the application draws in: what goes fullscreen or hides, and the drawing surface.
+- `canvasId`: Gets the id of the canvas the application draws in: what enters fullscreen or hides, and the drawing surface.
 - `highDpi`: Gets whether the drawing buffer is the canvas's size times the device's pixel ratio, sharp on a dense screen at the ratio squared in pixels filled, or the canvas's logical size, one framebuffer pixel a CSS pixel, which the browser scales to the screen. False until set.
 
 ## Sdl3WindowAdapter
@@ -1094,7 +1094,7 @@ final highDpi:Bool = false
 
 Provides `IWindow` on an SDL3 window, natively.
 
-The window opens with the adapter, before the graphics adapter that draws in it. A request answers at a later `Sdl3EventsAdapter` poll, as SDL reports the window's matching event, or fails after a second with none: SDL reports nothing when the window manager ignores a request. Moves are refused where the compositor places windows (Wayland, XWayland); orientation is a page's alone. A dropped file is read from its path at the next poll.
+The window opens with the adapter, before the graphics adapter that draws in it. A request completes at a later `Sdl3EventsAdapter` poll, as SDL reports the window's matching event, or fails after a second without one: SDL doesn't report anything when the window manager ignores a request. Moves are refused where the compositor places windows (Wayland, XWayland); orientation is a page's alone. A dropped file is read from its path at the next poll.
 
 ```haxe
 function new(options:Sdl3WindowAdapterOptions)
@@ -1156,7 +1156,7 @@ var onClose(default, set):Null<() -> Void>
 
 Represents how `Sdl3WindowAdapter` opens its window.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {graphics:Sdl3WindowGraphics, ?msaaSampleCount:Int, ?vsync:Bool, ?transparent:Bool}
@@ -1170,9 +1170,9 @@ final transparent:Bool = false
 ```
 
 - `graphics`: Gets the graphics adapter that draws in the window.
-- `msaaSampleCount`: Gets the number of multisampling samples a pixel asks for; 1 for none, the default. The GPU may use fewer.
-- `vsync`: Gets whether presenting waits for the display's refresh, which paces the owner's loop: true, the default. False shows each frame as soon as it is drawn, which may tear.
-- `transparent`: Gets whether the window is see-through where drawing leaves alpha below 1, the desktop under it showing where the window system allows it; false by default, the window opaque.
+- `msaaSampleCount`: Gets the number of multisampling samples a pixel requests; 1 disables multisampling, the default. The GPU may use fewer.
+- `vsync`: Gets whether presenting waits for the display's refresh, which paces the owner's loop: true, the default. False presents each frame as soon as it is drawn, which may tear.
+- `transparent`: Gets whether the window is see-through where the drawn alpha is below 1, the desktop under it visible where the window system allows it; false by default, the window opaque.
 
 ## Sdl3WindowGraphics
 
@@ -1181,4 +1181,4 @@ final transparent:Bool = false
 Specifies the graphics adapter an SDL3 window is opened for.
 
 - `Gl`: A GL 4.1 context, for `SokolGraphicsAdapter`.
-- `Gpu`: No GL context, for `Sdl3GpuGraphicsAdapter`.
+- `Gpu`: Without a GL context, for `Sdl3GpuGraphicsAdapter`.

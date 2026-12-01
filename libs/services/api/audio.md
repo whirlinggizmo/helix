@@ -21,17 +21,17 @@ function remove():Void
 ```
 
 - `group`: Gets the group it reads.
-- `frameCount`: Gets how many of the latest frames it keeps.
-- `framesPassed`: Gets how many frames it has read since it was added, so a reader can tell which of the latest are new since its last read.
+- `frameCount`: Gets how many of the latest frames it retains.
+- `framesPassed`: Gets how many frames it has read since it was added, so a reader can determine which of the latest are new since its last read.
 - `getSamples`: Copies the latest frames heard.
   - `into`: Receives the frames as 32-bit floats, -1 to 1, stereo interleaved, left first, the oldest first. Its length sets how many, up to `frameCount`.
-  - returns: The frames copied, fewer than asked until enough have played.
+  - returns: The frames copied, fewer than requested until enough have played.
 - `getSpectrum`: Measures the latest frames heard by frequency, as Web Audio's `AnalyserNode` does.
   - `into`: Receives the bands as 32-bit floats in decibels, from 0 Hz up to half the output's rate, evenly spaced. Its length sets how many, up to half of `frameCount`.
   - returns: The bands written.
 - `getLevel`: Returns how loud the latest frames were, for a level meter.
   - returns: Their root mean square across both channels, 0 (silent) to 1.
-- `remove`: Removes it from its group. Its members change nothing after.
+- `remove`: Removes it from its group. Its members don't change anything after.
 
 ## Audio
 
@@ -39,9 +39,9 @@ function remove():Void
 
 Provides sounds by path, played as voices in groups whose volumes and fades apply to every voice in them.
 
-A sound is loaded in one of two ways. `load` decodes it whole, for short sounds played often. `stream` plays it as it is read, for music and other long sounds. `createSound` makes one from samples, and `createSampleQueue` a queue that plays samples as they are added. Every group is under `master`.
+A sound is loaded in one of two ways. `load` decodes it whole, for short sounds played often. `stream` plays it as it is read, for music and other long sounds. `createSound` creates one from samples, and `createSampleQueue` a queue that plays samples as they are added. Every group is under `master`.
 
-The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade runs on real time from when it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap (`IAudio.running`), so a fade started before then may already have ended.
+The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade proceeds in real time from when it starts, whether or not anything is heard yet. In a page, sound starts with the player's first key, click or tap (`IAudio.running`), so a fade started before then may already have ended.
 
 ```haxe
 var effects = audio.createGroup();
@@ -69,7 +69,7 @@ function dispose():Void
 - `new`: Creates the audio over the platform's output, with `master` as its only group.
   - `output`: The platform's sound output.
   - `decoder`: The platform's decoder, for sounds loaded whole.
-  - `assets`: The assets that sounds are found in by path.
+  - `assets`: The assets that sounds are located in by path.
   - `system`: The platform's system, whose monotonic time (`getTime`) times the fades.
 - `master`: Gets the group that every other group is under. Its volume and `muted` apply to every voice.
 - `createGroup`: Creates a group, such as music or effects, with its own volume.
@@ -79,27 +79,27 @@ function dispose():Void
   - `path`: The file's path in `Assets`. The file is WAV, Ogg Vorbis, MP3 or FLAC.
   - `loaded`: Receives the sound.
   - `failed`: Optional. Receives why the sound can't be loaded or decoded. When omitted, the failure is logged with the path.
-  - returns: The abort: nothing is called after it.
+  - returns: The abort: the call's callbacks aren't called after it.
 
-  The file is read through `Assets.load`, decoded, and held as samples.
-- `stream`: Opens a sound to be played as it is read, never held whole.
+  The file is read through `Assets.load`, decoded, and stored as samples.
+- `stream`: Opens a sound to be played as it is read, never stored whole.
   - `path`: The file's path in `Assets`.
   - `opened`: Receives the sound, once enough of it has arrived to start.
-  - `failed`: Optional. Receives why the sound can't be found or opened. When omitted, the failure is logged with the path.
-  - returns: The abort: nothing is called after it.
+  - `failed`: Optional. Receives why the sound can't be located or opened. When omitted, the failure is logged with the path.
+  - returns: The abort: the call's callbacks aren't called after it.
 
-  The file is found through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept copy, or played as it downloads while the copy is kept.
-- `createSound`: Makes a sound from samples, held whole as a loaded sound is.
+  The file is located through `Assets.locate`. A file system's file is read where it is. A server's file is read from its kept copy, or played as it downloads while the copy is stored.
+- `createSound`: Creates a sound from samples, stored whole as a loaded sound is.
   - `samples`: 32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo: the platform's clip format (`IAudio.createClip`).
   - `channelCount`: The channels, 1 (mono) or 2 (stereo).
   - returns: The sound, its path "".
-  - throws `String`: When channelCount isn't 1 or 2, or the samples hold no whole frame.
+  - throws `String`: When channelCount isn't 1 or 2, or the samples don't contain a whole frame.
 
   The samples are copied. A partial frame at the end is ignored.
 - `createSampleQueue`: Creates a queue, which plays samples as they are added to it, at its own rate.
   - `channelCount`: The channels, 1 (mono) or 2 (stereo).
   - `sampleRate`: The samples' rate in frames a second, 8000 to 96000; the platform resamples them.
-  - returns: The queue, holding nothing.
+  - returns: The queue, empty.
   - throws `String`: When channelCount or sampleRate is out of range.
 - `play`: Starts a sound playing.
   - `sound`: The sound, from `load` or `stream`.
@@ -108,10 +108,10 @@ function dispose():Void
   - `volume`: Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
   - returns: The voice, which changes or stops the sound.
   - throws `String`: When the sound is null or unloaded.
-- `unload`: Unloads a sound. Its voices stop, and the memory or file that holds it is released.
+- `unload`: Unloads a sound. Its voices stop, and the memory or file that contains it is released.
   - `sound`: The sound.
 
-  Does nothing for a sound already unloaded.
+  Ignored for a sound already unloaded.
 - `poll`: Steps the fades to the current time and releases the voices that ended.
   Call it once a frame.
 - `dispose`: Stops every voice, unloads every sound and disposes every queue.
@@ -123,9 +123,9 @@ function dispose():Void
 
 Provides effects on what groups play, such as a low pass on the music while the game is paused, and reads what a group plays, for a level meter or a visualizer.
 
-A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through music's effects and then master's. Each group's effects run in the order they were added. An application constructs it only when it uses effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups' effects.
+A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through music's effects and then master's. Each group's effects are applied in the order they were added. An application constructs it only when it uses effects, so one that doesn't use effects doesn't include any of it. Voices already playing when it is constructed are moved into their groups' effects.
 
-The application calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
+The application calls `poll` once a frame, which steps the fades and delivers what the analysers stored.
 
 ```haxe
 var effects = new AudioEffects(audio, new WebAudioEffectsAdapter(output));
@@ -144,7 +144,7 @@ function dispose():Void
 ```
 
 - `new`: Creates the effects over the platform's, for an audio's groups.
-  - `audio`: The audio whose groups get effects.
+  - `audio`: The audio whose groups receive effects.
   - `effects`: The platform's effects, over the same output as `audio`.
 - `add`: Adds an effect at the end of a group's effects.
   - `group`: The group.
@@ -153,10 +153,10 @@ function dispose():Void
   - throws `String`: When a setting is outside its range.
 - `addAnalyser`: Adds an analyser at the end of a group's effects, which reads what the group plays there.
   - `group`: The group.
-  - `frameCount`: How many of the latest frames it keeps, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
+  - `frameCount`: How many of the latest frames it retains, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
   - returns: The analyser.
   - throws `String`: When the frame count isn't a power of two from 32 to 32768.
-- `poll`: Steps the effects' fades and delivers what the analysers kept. The application calls it once a frame.
+- `poll`: Steps the effects' fades and delivers what the analysers stored. The application calls it once a frame.
 - `dispose`: Removes every effect and analyser. Every voice is heard without effects again.
 
 ## Effect
@@ -174,15 +174,15 @@ function remove():Void
 ```
 
 - `group`: Gets the group whose voices it changes.
-- `settings`: Gets or sets the effect's settings, of the same kind as when it was added. A change is ramped over a few milliseconds, so one made each frame doesn't click. Setting it ends a fade.
+- `settings`: Gets or sets the effect's settings, of the same kind as when it was added. A change is ramped over a few milliseconds, so one applied each frame doesn't click. Setting it ends a fade.
   - throws `String`: When set to another kind, or a setting outside its range.
-- `bypassed`: Gets or sets a value indicating whether it is off, letting what plays through unchanged while keeping its place and settings. Defaults to false.
+- `bypassed`: Gets or sets a value indicating whether it is off, passing what plays through unchanged while retaining its place and settings. Defaults to false.
 - `fadeTo`: Moves its settings to others over some real time. Frequencies move evenly in octaves, and every other setting in a straight line.
   - `settings`: The settings to end at, of the same kind.
   - `seconds`: The fade's length, in real seconds. 0 or less sets them at once.
   - `done`: Optional. Called once they are reached, unless another fade or set settings end the fade first.
   - throws `String`: For another kind, or a setting outside its range.
-- `remove`: Removes it from its group. Its members change nothing after.
+- `remove`: Removes it from its group. Its members don't change anything after.
 
 ## Group
 
@@ -211,9 +211,9 @@ function fadeTo(volume:Float, seconds:Float, ?done:() -> Void):Void
 
 *class* in [`libs/services/src/helix/services/audio/SampleQueue.hx`](../src/helix/services/audio/SampleQueue.hx), `import helix.services.audio.SampleQueue;`
 
-Represents samples played as they are added (`Audio.createSampleQueue`), for sound an application makes as it goes.
+Represents samples played as they are added (`Audio.createSampleQueue`), for sound an application generates as it proceeds.
 
-Samples added ahead of what is heard play back to back without a gap. A queue that runs out keeps playing, silent, and goes on when more are added. It has one voice at a time, which plays in a group like any other: its group's volume, mute and fades apply.
+Samples added ahead of what is heard play back to back without a gap. A queue that runs out continues playing, silent, and resumes when more are added. It has one voice at a time, which plays in a group like any other: its group's volume, mute and fades apply.
 
 ```haxe
 var queue = audio.createSampleQueue(1, 22050);
@@ -235,22 +235,22 @@ function dispose():Void
   - `samples`: 32-bit float PCM at the queue's rate, -1 to 1, interleaved when stereo.
   - throws `String`: When the queue is disposed.
 
-  They are copied. Samples added while the queue has no voice wait for `play`. A partial frame at the end is ignored.
-- `queuedFrameCount`: Gets how many frames the queue holds that haven't been heard yet; 0 once it is disposed.
-- `play`: Starts the queue playing what it holds and what is added to it.
+  They are copied. Samples added while the queue doesn't have a voice wait for `play`. A partial frame at the end is ignored.
+- `queuedFrameCount`: Gets how many frames the queue contains that haven't been heard yet; 0 once it is disposed.
+- `play`: Starts the queue playing what it contains and what is added to it.
   - `group`: Optional. The group it plays in. Defaults to `Audio.master`.
   - `volume`: Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
   - returns: The voice.
   - throws `String`: When the queue is disposed.
 
-  Playing it again stops its earlier voice and keeps its samples. Its voice ends only when stopped, which drops the samples not yet heard. It can't be moved (`Voice.setPosition`).
-- `dispose`: Stops its voice and lets go of the queue and its samples. Does nothing once disposed.
+  Playing it again stops its earlier voice and retains its samples. Its voice ends only when stopped, which discards the samples not yet heard. It can't be moved (`Voice.setPosition`).
+- `dispose`: Stops its voice and releases the queue and its samples. Ignored once disposed.
 
 ## Sound
 
 *class* in [`libs/services/src/helix/services/audio/Sound.hx`](../src/helix/services/audio/Sound.hx), `import helix.services.audio.Sound;`
 
-Represents a sound ready to play: decoded whole (`Audio.load`), made from samples (`Audio.createSound`), or opened to be read as it plays (`Audio.stream`).
+Represents a sound ready to play: decoded whole (`Audio.load`), created from samples (`Audio.createSound`), or opened to be read as it plays (`Audio.stream`).
 
 ```haxe
 var path(default, null):String
@@ -259,11 +259,11 @@ var channelCount(default, null):Int
 var duration(get, never):Float
 ```
 
-- `path`: Gets the path it was loaded from, or "" for a sound made from samples (`Audio.createSound`).
-- `streamed`: Gets a value indicating whether the sound is read as it plays (`Audio.stream`) rather than held whole.
-- `channelCount`: Gets the number of channels it plays, 1 (mono) or 2 (stereo); 0 for a streamed sound whose channels the platform can't tell (`IAudio.getStreamChannelCount`).
+- `path`: Gets the path it was loaded from, or "" for a sound created from samples (`Audio.createSound`).
+- `streamed`: Gets a value indicating whether the sound is read as it plays (`Audio.stream`) rather than stored whole.
+- `channelCount`: Gets the number of channels it plays, 1 (mono) or 2 (stereo); 0 for a streamed sound whose channels the platform can't determine (`IAudio.getStreamChannelCount`).
 - `duration`: Gets the sound's length in seconds, or 0 while it isn't known.
-  A sound held whole knows its length at once. A streamed sound's is the platform's (`IAudio.getStreamDuration`), which may come later. A streamed sound downloading from a server knows its length once the file's start and its last 64 KiB have arrived, which `Assets` fetches first.
+  A sound stored whole has its length at once. A streamed sound's is the platform's (`IAudio.getStreamDuration`), which may arrive later. A streamed sound downloading from a server determines its length once the file's start and its last 64 KiB have arrived, which `Assets` fetches first.
 
 ## Voice
 
@@ -271,7 +271,7 @@ var duration(get, never):Float
 
 Represents a sound or a queue playing (`Audio.play`, `SampleQueue.play`), until it ends or is stopped.
 
-Once it has ended, its members change nothing and `playing` is false.
+Once it has ended, its members don't change anything and `playing` is false.
 
 ```haxe
 var sound(default, null):Null<Sound>
@@ -293,18 +293,18 @@ function stop():Void
 - `volume`: Gets or sets the voice's own volume, 0 to 1, before its groups' volumes apply. Setting it ends a fade.
 - `pitch`: Gets or sets the playback rate, which changes pitch and length together. Clamped to 0.25 to 4. Defaults to 1, as recorded.
 - `pan`: Gets or sets where the voice is heard, from -1 for left to 1 for right. Clamped to -1 to 1. Defaults to 0, the middle.
-- `paused`: Gets or sets a value indicating whether the voice is paused, holding its place. Defaults to false.
+- `paused`: Gets or sets a value indicating whether the voice is paused, retaining its place. Defaults to false.
 - `position`: Gets how far the voice has played, in seconds from the start of its sound.
-  A looping voice goes back to 0 at each loop. A queue's voice counts what it has played since it started. It is 0 once the voice has ended.
+  A looping voice returns to 0 at each loop. A queue's voice counts what it has played since it started. It is 0 once the voice has ended.
 - `setPosition`: Moves the voice to a position in its sound, playing or paused.
   - `seconds`: The position in seconds from the start, 0 or more.
-  - returns: False, changing nothing, when the voice has ended, is a queue's, or can't be moved there.
+  - returns: False, without changing anything, when the voice has ended, is a queue's, or can't be moved there.
 
-  A position past the end is clamped to the end, where a voice that doesn't loop ends. A queue's voice can't be moved, nor, in a page, a stream from a server that doesn't accept range requests.
+  A position past the end is clamped to the end, where a voice that doesn't loop ends. A queue's voice can't be moved, and in a page, a stream from a server that doesn't accept range requests can't be moved either.
 - `fadeTo`: Fades the voice's own volume to another over some real time, on a curve the ear hears as even (in decibels).
   - `volume`: The volume to end at, 0 to 1.
   - `seconds`: The fade's length, in real seconds. 0 or less sets the volume at once.
-  - `done`: Optional. Called once the volume is reached, unless another fade, a set volume or the voice's end comes first.
+  - `done`: Optional. Called once the volume is reached, unless another fade, a set volume or the voice's end occurs first.
 
-  Does nothing once the voice has ended.
-- `stop`: Stops the voice for good. Does nothing once it has ended.
+  Ignored once the voice has ended.
+- `stop`: Stops the voice for good. Ignored once the voice has ended.

@@ -39,7 +39,7 @@ import helix.raylib.modules.RAudioAsync.*;
 class RTextAsync {
 	#if !macro
 	// LoadFontAsync's call where its file's name isn't known as the application builds (Raylib.LoadFontAsync): a GIF image's glyphs or the
-	// other readers, picked by its extension as it runs, so the GIF reader is in the application.
+	// other readers, selected by its extension as it executes, so the GIF reader is in the application.
 	static function loadFont(fileName:String, loaded:Font->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifFont(fileName, loaded, failed);
@@ -85,9 +85,9 @@ class RTextAsync {
 		}, failed);
 	}
 
-	/** Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for making a font from bytes already loaded.
+	/** Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for creating a font from bytes already loaded.
 
-		The font holds only the characters the file has. `glyphCount` may be fewer than asked for, and a character it lacks draws as its '?'.
+		The font contains only the characters the file has. `glyphCount` may be fewer than requested, and a character it lacks draws as its '?'.
 
 		Each Unicode space the file has (U+0020, U+00A0, U+2000 to U+200A, U+3000 and the others) is a blank glyph as wide as its advance.
 
@@ -110,10 +110,10 @@ class RTextAsync {
 		});
 	}
 
-	/** Asynchronously makes a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name.
+	/** Asynchronously creates a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name.
 		The glyphs are rasterized off the main thread.
 
-		The font holds only the characters the file has, as `LoadFontExAsync`'s does. With none of them, it is the default font.
+		The font contains only the characters the file has, as `LoadFontExAsync`'s does. Without any of them, it is the default font.
 
 		An asynchronously loaded font is invalid until `loaded` is called.
 
@@ -124,7 +124,7 @@ class RTextAsync {
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95.
 		@param loaded  Receives the font once its glyphs are ready.
-		@param failed  Optional. Receives why it couldn't be made; when omitted, it is logged. */
+		@param failed  Optional. Receives why it couldn't be created; when omitted, it is logged. */
 	static function LoadFontFromMemoryAsync(fileType:String, fileData:haxe.io.Bytes, dataSize:Int, fontSize:Int, codepoints:Array<Int>, codepointCount:Int,
 			loaded:Font->Void, ?failed:String->Void):Void {
 		var type = fileType.toLowerCase();
@@ -148,14 +148,14 @@ class RTextAsync {
 
 		Each glyph's image is 8-bit grayscale, for `GenImageFontAtlas`.
 
-		Under `FONT_SDF` the images hold signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
+		Under `FONT_SDF` the images contain signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
 
 		@param fileData  The font file's bytes.
 		@param dataSize  How many of them.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
 		@param codepoints  The characters, or null for those from the space on.
 		@param codepointCount  How many characters; 0 for 95.
-		@param type  `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs with no gray, `FONT_SDF` for signed distances. Any
+		@param type  `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs without gray, `FONT_SDF` for signed distances. Any
 			other is treated as `FONT_DEFAULT`.
 		@param loaded  Receives the glyphs once they are ready.
 		@param failed  Optional. Receives why the font couldn't be read; when omitted, it is logged. */
@@ -165,7 +165,8 @@ class RTextAsync {
 		var wanted = codepoints == null ? [for (i in 0...count) 32 + i] : codepoints.slice(0, count);
 		var data = dataSize < fileData.length ? fileData.sub(0, dataSize) : fileData;
 		var fonts = Runtime.fonts();
-		// raylib's type is a value the application passes as it runs, so each kind's rasterizing is in the application that calls it.
+		// raylib's type is a value the application passes as it executes, so each kind's rasterizing is in the application that calls
+		// it.
 		var rasterize = type == FONT_SDF ? fonts.rasterizeDistanceField : type == FONT_BITMAP ? fonts.rasterizeBitmap : fonts.rasterize;
 		rasterize(data, fontSize, wanted, (glyphs, ascent, _, _) -> loaded(RText.fontData(glyphs, ascent, fontSize, type)),
 			message -> refuse("LoadFontDataAsync", message, failed));
@@ -174,16 +175,16 @@ class RTextAsync {
 	/** Asynchronously writes a font as a C header, the text raylib 5.5's `ExportFontAsCode` writes.
 		The file is written through `SaveFileTextAsync`, replacing raylib's `ExportFontAsCode`.
 
-		The header holds the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the font. The
-		file's name, in Pascal case, names them.
+		The header contains the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the
+		font. The file's name, in Pascal case, names them.
 
 		The pixels are in the texture's format (gray and alpha for the default font and a TrueType font's), compressed as `CompressData`
 		compresses them, 20 bytes a line.
 
-		The pixels are those the font's texture was made from, or the texture's own while it hasn't been drawn.
+		The pixels are those the font's texture was created from, or the texture's own while it hasn't been drawn.
 
-		A texture made otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture it
-		can't read back.
+		A texture created otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture
+		it can't read back.
 
 		@param font  The font.
 		@param fileName  The file.

@@ -2,7 +2,7 @@ package helix.jolt;
 
 /** Specifies what a constraint's motor drives toward. */
 enum abstract EMotorState(Int) {
-	/** Nothing: the motor is off. */
+	/** The motor is off. */
 	var EMotorState_Off = 0;
 
 	/** A target velocity. */

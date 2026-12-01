@@ -65,7 +65,7 @@ enum abstract ShaderValueType(String) to String {
 	/** Gets the number of columns: a matrix's 2 to 4, and 1 for anything else. As a vertex attribute, a matrix uses a slot a column. */
 	public var columnCount(get, never):StdTypes.Int;
 
-	/** Gets a value indicating whether it holds integers, unsigned integers or bools rather than floats. */
+	/** Gets a value indicating whether it contains integers, unsigned integers or bools rather than floats. */
 	public var integer(get, never):StdTypes.Bool;
 
 	function get_componentCount():StdTypes.Int {
@@ -73,7 +73,7 @@ enum abstract ShaderValueType(String) to String {
 		return last >= "2".code && last <= "4".code ? last - "0".code : 1;
 	}
 
-	// Read by their first letter, as no two kinds share one: these are read as values are written and drawn.
+	// Read by their first letter, as two kinds never share one: these are read as values are written and drawn.
 	function get_columnCount():StdTypes.Int
 		return this.charCodeAt(0) == "m".code ? this.charCodeAt(3) - "0".code : 1;
 

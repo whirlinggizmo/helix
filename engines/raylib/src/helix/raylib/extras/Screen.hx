@@ -22,10 +22,11 @@ import helix.raylib.modules.RScreen;
 	```
 
 	With a fit set, `GetScreenWidth` and `GetScreenHeight` return the design's size, and everything drawn between `BeginDrawing` and
-	`EndDrawing` is drawn in the design's pixels. The design is centred in the window under every fit. A fit showing more than the
-	design (`SCREEN_FIT_KEEP_WIDTH`, `SCREEN_FIT_KEEP_HEIGHT`, `SCREEN_FIT_EXPAND`) shows more around the design, at negative coordinates
-	and past the design's size. A fit showing less (`SCREEN_FIT_COVER`) crops the design's edges. `GetScreenVisibleArea` returns what is
-	shown, and a HUD anchored to the window's edges lays out in it. Bars where nothing is shown are black, or the color `SetScreenFitBarColor` sets.
+	`EndDrawing` is drawn in the design's pixels. The design is centred in the window under every fit. A fit displaying more than
+	the design (`SCREEN_FIT_KEEP_WIDTH`, `SCREEN_FIT_KEEP_HEIGHT`, `SCREEN_FIT_EXPAND`) displays more around the design, at negative
+	coordinates and past the design's size. A fit displaying less (`SCREEN_FIT_COVER`) crops the design's edges. `GetScreenVisibleArea`
+	returns what is displayed, and a HUD anchored to the window's edges lays out in it. Bars where the window doesn't display anything are
+	black, or the color `SetScreenFitBarColor` sets.
 
 	The safe area (`GetWindowSafeArea`, the Device extra) is in the design's pixels too, inside the visible area. The mouse and touch
 	positions (`GetMousePosition`, `GetTouchPosition`) and raygui's controls read in the design's pixels, outside the
@@ -35,13 +36,13 @@ import helix.raylib.modules.RScreen;
 	- **When:** a fit is set or cleared at any time after `InitWindow`. `GetScreenWidth` and the pointer read in it at once, and drawing
 	  from the next `BeginDrawing`. Each frame it is fitted to the window as it is then.
 	- **Orientation:** a device turned is a window resized, and the fit follows it. A game with a layout for each orientation sets a
-	  design for each when `IsWindowResized` is true, and one with a single layout holds the orientation with the Device extra.
+	  design for each when `IsWindowResized` is true, and one with a single layout maintains the orientation with the Device extra.
 	- **3D:** `BeginMode3D` projects at the visible area's shape, and `GetScreenToWorldRay` and `GetWorldToScreen` read in the design's
-	  pixels. A visible area taller or shorter than the design shows a camera's framing changed unless the application sets
+	  pixels. A visible area taller or shorter than the design displays a camera's framing changed unless the application sets
 	  `camera.fovy = GetScreenFitFovy(fovy)`.
-	- **Text:** under `SCREEN_STRETCH_CANVAS`, the default font's and a TrueType or OpenType font's glyphs are made at the size they are
-	  shown, so text is sharp at any scale. They are kept on one texture, 512 x 512 at first and at most 2048 x 2048. A font made from
-	  an image or glyphs an application made is drawn from its own texture, scaled.
+	- **Text:** under `SCREEN_STRETCH_CANVAS`, the default font's and a TrueType or OpenType font's glyphs are generated at the size they
+	  are displayed, so text is sharp at any scale. They are stored on one texture, 512 x 512 at first and at most 2048 x 2048. A font
+	  created from an image or glyphs an application created is drawn from its own texture, scaled.
 	- **High DPI:** the design is fitted to the framebuffer, in its pixels (`GetRenderWidth`), which a high-DPI window has more of than
 	  its logical size (`GetWindowScaleDPI`). The pointer is mapped through that scale, so the design pixel under it is the one read.
 	- **Render textures:** between `BeginTextureMode` and `EndTextureMode`, drawing is in the render texture's own pixels, as in raylib,
@@ -51,32 +52,32 @@ class Screen {
 		Godot's `canvas_items`. */
 	public static inline final SCREEN_STRETCH_CANVAS:Int = 0;
 
-	/** Draws the frame at the design's size, then shows that picture scaled: every pixel a block, a sprite turned or placed between
-		pixels kept on the design's grid, as pixel art wants. Godot's `viewport`. */
+	/** Draws the frame at the design's size, then displays that picture scaled: every pixel a block, a sprite turned or placed between
+		pixels constrained to the design's grid, as pixel art requires. Godot's `viewport`. */
 	public static inline final SCREEN_STRETCH_VIEWPORT:Int = 1;
 
-	/** No fit: the screen is the window, in its own pixels. Returned by `GetScreenFit` alone. Godot's `disabled`. */
+	/** Without a fit: the screen is the window, in its own pixels. Returned by `GetScreenFit` alone. Godot's `disabled`. */
 	public static inline final SCREEN_FIT_NONE:Int = 0;
 
-	/** Keeps the design's shape, as large as it fits whole, with bars above and below or beside it. Godot's `keep`. */
+	/** Preserves the design's shape, as large as it fits whole, with bars above and below or beside it. Godot's `keep`. */
 	public static inline final SCREEN_FIT_KEEP:Int = 1;
 
-	/** Keeps the design's width: a window taller than the design shows more above and below, a wider one has bars beside it. Godot's
-		`keep_width`. */
+	/** Preserves the design's width: a window taller than the design displays more above and below, a wider one has bars beside it.
+		Godot's `keep_width`. */
 	public static inline final SCREEN_FIT_KEEP_WIDTH:Int = 2;
 
-	/** Keeps the design's height: a window wider than the design shows more beside it, a taller one has bars above and below. Godot's
-		`keep_height`. */
+	/** Preserves the design's height: a window wider than the design displays more beside it, a taller one has bars above and below.
+		Godot's `keep_height`. */
 	public static inline final SCREEN_FIT_KEEP_HEIGHT:Int = 3;
 
-	/** Shows the design whole with no bars, and more around it on the window's longer side. Godot's `expand`. */
+	/** Displays the design whole without bars, and more around it on the window's longer side. Godot's `expand`. */
 	public static inline final SCREEN_FIT_EXPAND:Int = 4;
 
-	/** Keeps the design's shape, as small as covers the window, with no bars: the design's edges on the window's longer side are cut off.
-		Phaser's envelop and CSS's cover. */
+	/** Preserves the design's shape, as small as covers the window, without bars: the design's edges on the window's longer side are cut
+		off. Phaser's envelop and CSS's cover. */
 	public static inline final SCREEN_FIT_COVER:Int = 5;
 
-	/** Fills the window, the design stretched to its shape. Godot's `ignore`. */
+	/** Covers the window, the design stretched to its shape. Godot's `ignore`. */
 	public static inline final SCREEN_FIT_STRETCH:Int = 6;
 
 	// ---- generated by tools/gen_raylib.py: begin ----
@@ -86,17 +87,18 @@ class Screen {
 	// ---- screen: a design size fitted to the window (raylib/RScreen.hx) ----
 
 	/** Sets the screen's design size and how it fits the window, until `ClearScreenFit`. A size under 1, or a stretch or fit that isn't
-		one of the constants, `SCREEN_FIT_NONE` included, is refused with a warning, changing nothing.
+		one of the constants, `SCREEN_FIT_NONE` included, is refused with a warning, without changing anything.
 
 		@param designWidth  The design's width, in its pixels.
 		@param designHeight  The design's height, in its pixels.
 		@param stretch  How it is drawn (`SCREEN_STRETCH_*`).
 		@param fit  How it fits (`SCREEN_FIT_*`).
-		@param integerScale  Whether the design is shown at a whole multiple of its size: the largest at which it fits, or under
-			`SCREEN_FIT_COVER` the smallest at which it covers. Under `SCREEN_STRETCH_VIEWPORT` every design pixel is then a square block,
-			all alike. A window smaller than the design shows it smaller, not at a whole multiple. Under `SCREEN_STRETCH_CANVAS` the coordinates are scaled by a whole number, and drawing is still at
-			the window's resolution. A fit showing more than the design shows more by whole design pixels, and what is left is bars.
-			`SCREEN_FIT_STRETCH` ignores it. Godot's `integer` scale mode. */
+		@param integerScale  Whether the design is displayed at a whole multiple of its size: the largest at which it fits, or under
+			`SCREEN_FIT_COVER` the smallest at which it covers. Under `SCREEN_STRETCH_VIEWPORT` every design pixel is then a square
+			block, all alike. A window smaller than the design displays it smaller, not at a whole multiple. Under
+			`SCREEN_STRETCH_CANVAS` the coordinates are scaled by a whole number, and drawing is still at the window's resolution. A fit
+			displaying more than the design displays more by whole design pixels, and what is left is bars. `SCREEN_FIT_STRETCH` ignores
+			it. Godot's `integer` scale mode. */
 	public static inline function SetScreenFit(designWidth:Int, designHeight:Int, stretch:Int, fit:Int, integerScale:Bool):Void
 		RScreen.SetScreenFit(designWidth, designHeight, stretch, fit, integerScale);
 
@@ -104,9 +106,9 @@ class Screen {
 	public static inline function ClearScreenFit():Void
 		RScreen.ClearScreenFit();
 
-	/** Sets the color of the bars where the window shows nothing of the screen, under every fit from the next frame. Black until set.
-		Its alpha shows what is behind the window only in a transparent window (`FLAG_WINDOW_TRANSPARENT`): `BLANK` there shows the page
-		or the desktop through the bars. Elsewhere the bars are opaque.
+	/** Sets the color of the bars where the window doesn't display any of the screen, under every fit from the next frame. Black until
+		set. Its alpha reveals what is behind the window only in a transparent window (`FLAG_WINDOW_TRANSPARENT`): `BLANK` there reveals
+		the page or the desktop through the bars. Elsewhere the bars are opaque.
 
 		@param color  The color. */
 	public static inline function SetScreenFitBarColor(color:Color):Void
@@ -130,41 +132,41 @@ class Screen {
 	public static inline function GetScreenStretch():Int
 		return RScreen.GetScreenStretch();
 
-	/** Returns whether the design is shown at a whole multiple of its size (`SetScreenFit`'s `integerScale`): false without a fit.
+	/** Returns whether the design is displayed at a whole multiple of its size (`SetScreenFit`'s `integerScale`): false without a fit.
 
 		@return  True at a whole multiple. */
 	public static inline function IsScreenFitIntegerScale():Bool
 		return RScreen.IsScreenFitIntegerScale();
 
-	/** Returns how many framebuffer pixels show one design pixel, across and down: alike but under `SCREEN_FIT_STRETCH`, and a whole
+	/** Returns how many framebuffer pixels display one design pixel, across and down: alike but under `SCREEN_FIT_STRETCH`, and a whole
 		number under integer scale. Without a fit, the window's DPI scale.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The scale. */
 	public static inline function GetScreenFitScale(?out:Vector2):Vector2
 		return RScreen.GetScreenFitScale(out);
 
-	/** Returns what the window shows, in the design's pixels: the design itself under `SCREEN_FIT_KEEP` and `SCREEN_FIT_STRETCH`, more
-		around it under `SCREEN_FIT_KEEP_WIDTH`, `SCREEN_FIT_KEEP_HEIGHT` and `SCREEN_FIT_EXPAND` (its `x` or `y` negative), less under
-		`SCREEN_FIT_COVER`. A HUD anchored to the window's edges lays out in it. Without a fit, the whole screen.
+	/** Returns what the window displays, in the design's pixels: the design itself under `SCREEN_FIT_KEEP` and `SCREEN_FIT_STRETCH`,
+		more around it under `SCREEN_FIT_KEEP_WIDTH`, `SCREEN_FIT_KEEP_HEIGHT` and `SCREEN_FIT_EXPAND` (its `x` or `y` negative), less
+		under `SCREEN_FIT_COVER`. A HUD anchored to the window's edges lays out in it. Without a fit, the whole screen.
 
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The visible area. */
 	public static inline function GetScreenVisibleArea(?out:Rectangle):Rectangle
 		return RScreen.GetScreenVisibleArea(out);
 
-	/** Returns where the visible area is shown in the window, in framebuffer pixels as `GetRenderWidth` measures them: the window less
-		its bars. Without a fit, the whole window.
+	/** Returns where the visible area is displayed in the window, in framebuffer pixels as `GetRenderWidth` measures them: the window
+		less its bars. Without a fit, the whole window.
 
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The rectangle. */
 	public static inline function GetScreenFitRectangle(?out:Rectangle):Rectangle
 		return RScreen.GetScreenFitRectangle(out);
 
-	/** Returns the vertical field of view that keeps a 3D view framed under the fit: from the `fovy` a camera was framed with at the
-		design's shape, the `fovy` showing the same at the visible area's shape now. It is wider where the visible area is taller than the
-		design, under `SCREEN_FIT_KEEP_WIDTH` and `SCREEN_FIT_EXPAND`, narrower where `SCREEN_FIT_COVER` cuts the design's top and bottom
-		off, and `fovy` itself otherwise and without a fit.
+	/** Returns the vertical field of view that retains a 3D view's framing under the fit: from the `fovy` a camera was framed with at
+		the design's shape, the `fovy` displaying the same at the visible area's shape now. It is wider where the visible area is taller
+		than the design, under `SCREEN_FIT_KEEP_WIDTH` and `SCREEN_FIT_EXPAND`, narrower where `SCREEN_FIT_COVER` cuts the design's top
+		and bottom off, and `fovy` itself otherwise and without a fit.
 
 		```haxe
 		camera.fovy = GetScreenFitFovy(36);

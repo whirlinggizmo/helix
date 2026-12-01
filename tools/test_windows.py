@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Build and check this checkout on a Windows machine over ssh, as it is, committed or not, and leave nothing behind there.
+"""Build and check this checkout on a Windows machine over ssh, as it is, committed or not, without leaving anything behind there.
 
     python3 tools/test_windows.py HOST [--then "TOOL ARGS"]... [--env NAME=VALUE]... [--headed] [--keep]
 
 Packs the working tree (tracked files and new ones git doesn't ignore) with the node tools (build/tools/node_modules, plain JavaScript).
 It copies the archive with scp into a scratch directory in the remote user's profile and runs each --then there as `python TOOL ARGS` in
-the copied tree (default: helix.py test --native, which builds the platform's examples' and tests' native targets where the tools let
+the copied tree (default: helix.py test --native, which builds the platform's examples' and tests' native targets where the tools allow
 it). The scratch directory and the archive are deleted afterwards, also when a step fails, unless --keep.
 
---env sets a variable for every step (SDL_GPU_DRIVER=vulkan, say).
+--env sets a variable for every step (SDL_GPU_DRIVER=vulkan, for example).
 
---headed runs the steps in the session logged in at the machine's screen, not the ssh session, which has no display: windows open there,
+--headed runs the steps in the session logged in at the machine's screen, not the ssh session, which doesn't have a display: windows open there,
 on its GPU, for steps given --headed themselves. A scheduled task that runs only interactively starts them, and its output is printed when they end. Someone must be logged in.
 
 HOST is an ssh destination whose shell is cmd.exe, with Python 3.12 or later first on its PATH, Haxe 4.3.7 and Visual Studio's C++ tools
-(hxcpp finds them itself). The pinned hxcpp is installed into the copy's build/haxelib, as on Linux. Exits 0 when every step passed.
+(hxcpp locates them itself). The pinned hxcpp is installed into the copy's build/haxelib, as on Linux. Exits 0 when every step passed.
 Standard library only."""
 import argparse
 import os
@@ -31,14 +31,14 @@ DEFAULT = ['helix.py test --native']
 
 
 def working_tree():
-    """Every file to send: tracked, new ones not ignored, and what GENERATED names (nothing today: the fixtures are tracked)."""
+    """Every file to send: tracked, new ones not ignored, and what GENERATED names (empty today: the fixtures are tracked)."""
     listed = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z'], cwd=ROOT, check=True,
                             stdout=subprocess.PIPE).stdout.decode()
     names = [name for name in listed.split('\0') if name and (ROOT / name).is_file()]
     for generated in GENERATED:
         path = ROOT / generated
         if not path.exists():
-            raise SystemExit(f'test_windows: {generated} is missing; make it here first')
+            raise SystemExit(f'test_windows: {generated} is missing; generate it here first')
         names += [p.relative_to(ROOT).as_posix() for p in ([path] if path.is_file() else path.rglob('*')) if p.is_file()]
     for pattern in OPTIONAL:
         for directory in ROOT.glob(pattern):
@@ -48,7 +48,8 @@ def working_tree():
 
 
 def desktop(steps, env):
-    """The .bat the desktop's scheduled task runs: env set, each step, its output in log.txt, and a done.txt saying whether all passed."""
+    """The .bat the desktop's scheduled task runs: env set, each step, its output in log.txt, and a done.txt stating whether all
+    passed."""
     lines = ['@echo off', 'cd /d "%~dp0"', 'set FAILED=0'] + [f'set "{pair}"' for pair in env]
     for step in steps:
         lines += [f'echo test_windows: python {step} >> log.txt', f'python {step} >> log.txt 2>&1', 'if errorlevel 1 set FAILED=1']
@@ -99,7 +100,7 @@ def main():
     parser.add_argument('--then', action='append', metavar='TOOL', help='a tool and its arguments, run there as python TOOL; repeatable')
     parser.add_argument('--env', action='append', default=[], metavar='NAME=VALUE', help='a variable set for every step; repeatable')
     parser.add_argument('--headed', action='store_true', help="run the steps in the session logged in at the machine's screen, where windows can open")
-    parser.add_argument('--keep', action='store_true', help='leave the scratch directory there, to look into it')
+    parser.add_argument('--keep', action='store_true', help='retain the scratch directory there, to look into it')
     args = parser.parse_args()
     steps = args.then or DEFAULT
     tag = f'helix-remote-{os.getpid()}'

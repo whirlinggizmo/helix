@@ -1,12 +1,12 @@
 package helix.render;
 
-/** What both batches draw in a plane: textures, sprites, shapes and text, made into textured, colored vertices on the CPU, as `Batch2D`
-	draws them and `Batch3D` draws them in a plane. The batch supplies where the vertices go (`vertex`), which texture they read (`use`),
-	and what is in view (`visible`), and may accept a quad of one color whole (`plainQuad`). */
+/** What both batches draw in a plane: textures, sprites, shapes and text, converted to textured, colored vertices on the CPU, as
+	`Batch2D` draws them and `Batch3D` draws them in a plane. The batch supplies where the vertices go (`vertex`), which texture they
+	read (`use`), and what is in view (`visible`), and may accept a quad of one color whole (`plainQuad`). */
 @:noCompletion
 @:allow(helix.render)
 class PlaneDrawing2D {
-	/** Makes the following vertices read a texture (null for the white one), a font's kind's way. */
+	/** Sets the following vertices to read a texture (null for the white one), a font's kind's way. */
 	var use:(texture:Null<Texture2D>, fontKind:Int) -> Void;
 
 	/** Adds a vertex, in the plane's units. */
@@ -15,17 +15,17 @@ class PlaneDrawing2D {
 	/** Whether a box of the plane may be seen, or a draw of it is skipped. */
 	var visible:(minX:Float, minY:Float, maxX:Float, maxY:Float) -> Bool;
 
-	/** Draws a quad of one color whole and returns true, or returns false to have it culled and made of vertices: its texture (null for
-		the white one) read a font's kind's way, its four corners in the plane's units in order round it, its texture's rectangle (u0, v0
-		at the first corner, u1, v1 at the third), its color, and whether to cull it, false when its draw was culled whole. Null makes
-		every quad of vertices. */
+	/** Draws a quad of one color whole and returns true, or returns false to have it culled and converted to vertices: its texture
+		(null for the white one) read a font's kind's way, its four corners in the plane's units in order round it, its texture's
+		rectangle (u0, v0 at the first corner, u1, v1 at the third), its color, and whether to cull it, false when its draw was culled
+		whole. Null converts every quad to vertices. */
 	var plainQuad:Null<(texture:Null<Texture2D>, fontKind:Int, x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, x3:Float, y3:Float, u0:Float,
 			v0:Float, u1:Float, v1:Float, color:Int, cull:Bool) -> Bool> = null;
 
 	/** The region shapes read the center of, or null for the white texture. */
 	var shapeRegion:Null<TextureRegion2D> = null;
 
-	// The shapes' tessellator, made at the first shape, so an application drawing only sprites and text links none of it.
+	// The shapes' tessellator, created at the first shape, so an application drawing only sprites and text doesn't link any of it.
 	var tessellator:Null<Tessellator2D> = null;
 	var shapeU = .5;
 	var shapeV = .5;
@@ -57,7 +57,7 @@ class PlaneDrawing2D {
 		vertex(x2, y2, shapeU, shapeV, shapeColor);
 	}
 
-	// Makes the following shapes read the shapes' region's center, in a color.
+	// Sets the following shapes to read the shapes' region's center, in a color.
 	function shape(color:Int):Void {
 		var r = shapeRegion;
 		shapeTexture = r == null ? null : r.texture;
@@ -98,7 +98,7 @@ class PlaneDrawing2D {
 		return a > b ? a : b;
 
 	// A rectangle of a texture turned about a point of it and moved: from (left, top) to (right, bottom) around the origin, then turned
-	// and placed at x, y; the batch's quad when it accepts one, else culled and made of vertices.
+	// and placed at x, y; the batch's quad when it accepts one, else culled and converted to vertices.
 	function placedQuad(texture:Texture2D, left:Float, top:Float, right:Float, bottom:Float, x:Float, y:Float, rotation:Float, u0:Float, v0:Float, u1:Float,
 			v1:Float, tint:Int):Void {
 		var cos = 1., sin = 0.;

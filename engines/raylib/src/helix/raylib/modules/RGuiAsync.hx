@@ -28,17 +28,19 @@ class RGuiAsync {
 		- the `f <size> <charmap> <font>` line, which loads the font at its size with the charmap file's characters. Both files are
 		  beside the style file.
 
-		A font that can't be loaded, or an `f` line naming none, leaves raylib's default font at size 10. A file that can't be read leaves the default style, loaded first.
+		A font that can't be loaded, or an `f` line that doesn't name one, results in raylib's default font at size 10. A file that can't
+		be read results in the default style, loaded first.
 
 		A text file's last line is read only when a line break ends it, as in raygui.
 
-		A binary file sets its properties, and its font when it holds one.
+		A binary file sets its properties, and its font when it contains one.
 
 		@param fileName  The style file.
 		@param done  Optional. Called once the style is loaded, at a later poll.
 		@param failed  Optional. Receives why it couldn't be read; when omitted, it is logged. */
 	static function GuiLoadStyleAsync(fileName:String, ?done:Void->Void, ?failed:String->Void):Void {
-		// The default style first, as raygui's GuiLoadStyle loads it before reading the file, so a file that can't be read leaves it.
+		// The default style first, as raygui's GuiLoadStyle loads it before reading the file, so the default style remains for a file
+		// that can't be read.
 		if (!guiStyleLoaded)
 			GuiLoadStyleDefault();
 		RFilesAsync.LoadFileDataAsync(fileName, data -> {
@@ -49,8 +51,8 @@ class RGuiAsync {
 				return;
 			}
 			var text = data.toString(), lines = text.split("\n");
-			// raygui reads a line, then stops at the file's end before reading the line it last read, so a last line with no break after
-			// it is never read.
+			// raygui reads a line, then stops at the file's end before reading the line it last read, so a last line without a break
+			// after it is never read.
 			lines.pop();
 			var directory = GetDirectoryPath(fileName);
 			function from(i:Int):Void {
@@ -79,7 +81,7 @@ class RGuiAsync {
 
 		The file's icons replace raygui's from the first, as raygui reads them.
 
-		A file that isn't an icon file changes nothing.
+		A file that isn't an icon file doesn't change anything.
 
 		@param fileName  The icon file.
 		@param loadIconsName  Whether the icons' names are read.

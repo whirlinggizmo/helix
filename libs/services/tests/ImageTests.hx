@@ -8,7 +8,7 @@ import helix.services.images.Image;
 /** Checks Image's operations: the pixels of a few cases of each pinned by their CRC-32, each the value raylib's own function
 	produces for the same input (compiled from its C, R8G8B8A8: 5.5's, and 6.2's for the lines and the filled circle); and the
 	behaviour around them: the byte order, clipping, the filters of this library's own (`Bilinear`, `Bicubic`, the mipmaps), scaled
-	drawing, and where it differs from raylib by design (alpha kept by `grayscale` and `convolve`, `dither` left 8-bit, `crop`
+	drawing, and where it differs from raylib by design (alpha preserved by `grayscale` and `convolve`, `dither` remaining 8-bit, `crop`
 	outside, `resizeCanvas` at the same size). */
 @:access(helix.services.fonts)
 class ImageTests {
@@ -23,11 +23,11 @@ class ImageTests {
 	static var state = 0;
 
 	// Pixels from xorshift32, every byte (alpha too) its own: the comparison's inputs.
-	// Degrees as raylib's ImageRotate turns them to radians, in float32.
+	// Degrees as raylib's ImageRotate converts them to radians, in float32.
 	static function angle(degrees:Float):Float
 		return f32(f32(f32(degrees) * f32(Math.PI)) / 180);
 
-	// Degrees as raylib's GenImageGradientLinear turns them, (90 - direction) already applied, to radians.
+	// Degrees as raylib's GenImageGradientLinear converts them, (90 - direction) already applied, to radians.
 	static function direction(degrees:Float):Float
 		return f32(f32(f32(degrees) / 180) * f32(3.14159));
 
@@ -69,7 +69,7 @@ class ImageTests {
 		check(image.width == width && image.height == height && Crc32.make(image.pixels) == crc,
 			'$name: ${image.width}x${image.height} ${StringTools.hex(Crc32.make(image.pixels), 8)}');
 
-	// A font of 9 glyphs cut from a noise atlas, in whole pixels, as the comparison made raylib's.
+	// A font of 9 glyphs cut from a noise atlas, in whole pixels, as the comparison created raylib's.
 	static function font():Font2D {
 		var chars = "?ABCabc! ";
 		var atlas = Image.filled(64, 16, 0xffffffff),
@@ -90,7 +90,7 @@ class ImageTests {
 	static function main():Void {
 		var A = 0xff2080e0, B = 0x40f0a010;
 
-		// Made.
+		// Generated.
 		pin("gradientLinear", Image.gradientLinear(64, 48, direction(30), A, B), 64, 48, 0x09fa35d5);
 		pin("gradientRadial", Image.gradientRadial(33, 33, 0.3, A, B), 33, 33, 0x637859bf);
 		pin("gradientSquare", Image.gradientSquare(7, 13, 0.5, A, B), 7, 13, 0x69b2658a);
@@ -110,7 +110,7 @@ class ImageTests {
 		check(ramp.getPixel(3, 0) & 255 < 16 && ramp.getPixel(0, 15) & 255 > 239, "90 degrees runs top to bottom");
 		check(Crc32.make(Image.whiteNoise(9, 9, 0.5, new Random(3)).pixels) == Crc32.make(Image.whiteNoise(9, 9, 0.5, new Random(3)).pixels),
 			"the same seed produces the same noise");
-		check(Image.whiteNoise(4, 4, 0, new Random(3)).getPalette(10).join(",") == "" + 0xff000000, "no chance of white is all black");
+		check(Image.whiteNoise(4, 4, 0, new Random(3)).getPalette(10).join(",") == "" + 0xff000000, "a zero chance of white is all black");
 		check(Image.checked(4, 4, 2, 2, A, B).getPixel(2, 0) == B
 			&& Image.checked(4, 4, 0, 0, A, B).getPixel(1, 0) == B, "squares, a size of 0 read as 1");
 
@@ -131,9 +131,9 @@ class ImageTests {
 					framed.pixels.set((y * 40 + x) * 4 + 3, 0);
 		pin("cropAlpha", framed.cropAlpha(0.5), 31, 25, 0x279d691b);
 		check(border(framed, 0.5) == "4,3,31,25", "getAlphaBorder");
-		check(border(Image.filled(5, 5, 0), 0) == "empty", "no border in a clear image");
+		check(border(Image.filled(5, 5, 0), 0) == "empty", "a clear image doesn't have a border");
 		check(noise(8, 8).crop(9, 0, 4, 4).width == 0
-			&& noise(8, 8).crop(2, 2, -1, 3).height == 0, "a rectangle outside crops to nothing");
+			&& noise(8, 8).crop(2, 2, -1, 3).height == 0, "a rectangle outside crops to an empty image");
 		var shifted = Image.filled(4, 4, A).resizeCanvas(4, 4, 1, 2, B);
 		check(shifted.getPixel(0, 0) == B && shifted.getPixel(1, 2) == A && shifted.getPixel(3, 3) == A, "the same size, moved");
 		var mixed = new Image("", 2, 1, Bytes.ofHex("ff000080ffffffff"));
@@ -145,7 +145,7 @@ class ImageTests {
 			"one color stays one color");
 		var edge = new Image("", 4, 1, Bytes.ofHex("000000ff000000ffffffffffffffffff")).resize(8, 1, Bicubic);
 		check(edge.getPixel(0, 0) & 255 == 0 && edge.getPixel(7, 0) & 255 == 255 && edge.getPixel(4, 0) & 255 > edge.getPixel(3, 0) & 255,
-			"Bicubic keeps the ends and rises between");
+			"Bicubic preserves the ends and rises between");
 		check(noise(8, 8).resize(0, 4, Bilinear).width == 0, "a size of 0 is empty");
 		var mips = noise(8, 3).getMipmaps();
 		check(mips.map(m -> m.width + "x" + m.height).join(" ") == "4x1 2x1 1x1", "mipmaps halve to 1 by 1");
@@ -177,20 +177,21 @@ class ImageTests {
 		pin("dither 565", changed(noise(7, 13), i -> i.dither(5, 6, 5, 0)), 7, 13, 0xe750c8b4);
 		pin("dither 4444", changed(noise(7, 13), i -> i.dither(4, 4, 4, 4)), 7, 13, 0x7dd785e9);
 		var gray = changed(noise(3, 3), i -> i.grayscale());
-		check(gray.pixels.get(4) == gray.pixels.get(5) && gray.pixels.get(7) == noise(3, 3).pixels.get(7), "grayscale keeps alpha");
+		check(gray.pixels.get(4) == gray.pixels.get(5) && gray.pixels.get(7) == noise(3, 3).pixels.get(7), "grayscale preserves alpha");
 		var sharp = changed(noise(5, 5), i -> i.convolve([0, -1, 0, -1, 5, -1, 0, -1, 0]));
 		check(sharp.pixels.get(3) == noise(5, 5).pixels.get(3)
-			&& sharp.pixels.get(99) == noise(5, 5).pixels.get(99), "convolve keeps alpha");
-		check(Crc32.make(changed(noise(5, 5), i -> i.convolve([1, 2])).pixels) == Crc32.make(noise(5, 5).pixels), "a kernel not square does nothing");
-		check(Crc32.make(changed(noise(5, 5), i -> i.dither(8, 8, 8, 8)).pixels) == Crc32.make(noise(5, 5).pixels), "8 bits keeps the levels");
+			&& sharp.pixels.get(99) == noise(5, 5).pixels.get(99), "convolve preserves alpha");
+		check(Crc32.make(changed(noise(5, 5), i -> i.convolve([1, 2])).pixels) == Crc32.make(noise(5, 5).pixels),
+			"a kernel that isn't square doesn't change the image");
+		check(Crc32.make(changed(noise(5, 5), i -> i.dither(8, 8, 8, 8)).pixels) == Crc32.make(noise(5, 5).pixels), "8 bits preserves the levels");
 		var levels = changed(noise(16, 16), i -> i.dither(1, 1, 1, 0)).getPalette(100);
 		check(levels.length <= 8
 			&& levels.filter(c -> c >>> 24 != 255
 				|| [for (k in 0...3) (c >> k * 8) & 255].filter(v -> v != 0 && v != 255).length > 0).length == 0,
-			"1 bit a channel leaves 0 or 255, opaque without alpha bits");
-		check(Crc32.make(changed(noise(5, 5), i -> i.blur(0)).pixels) == Crc32.make(noise(5, 5).pixels), "a blur of 0 does nothing");
+			"1 bit a channel produces 0 or 255, opaque without alpha bits");
+		check(Crc32.make(changed(noise(5, 5), i -> i.blur(0)).pixels) == Crc32.make(noise(5, 5).pixels), "a blur of 0 doesn't change the image");
 		check(changed(Image.filled(1, 1, 0xff050505), i -> i.brighten(-40)).getPixel(0, 0) == 0xff010101, "below 0 is 1, as raylib's");
-		check(changed(Image.filled(2, 2, A), i -> i.maskAlpha(Image.filled(3, 2, 0))).getPixel(1, 1) == A, "a mask of another size does nothing");
+		check(changed(Image.filled(2, 2, A), i -> i.maskAlpha(Image.filled(3, 2, 0))).getPixel(1, 1) == A, "a mask of another size doesn't change the image");
 
 		// Read.
 		check(StringTools.hex(noise(64, 48).getPixel(10, 20), 8) == "735C5DDE", "getPixel");
@@ -218,7 +219,7 @@ class ImageTests {
 		// Drawn into.
 		pin("drawLine", changed(noise(64, 48), i -> i.drawLine(5, 40, 60, 2, A)), 64, 48, 0x01e7706b);
 		pin("drawLine clipped", changed(noise(64, 48), i -> i.drawLine(-20, -5, 80, 60, A)), 64, 48, 0x5fdd68b0);
-		// One pixel: its end is drawn, where 5.5 drew nothing.
+		// One pixel: its end is drawn, where 5.5 didn't draw anything.
 		pin("drawLine point", changed(noise(64, 48), i -> i.drawLine(7, 9, 7, 9, A)), 64, 48, 0x0e979fd6);
 		pin("drawThickLine", changed(noise(64, 48), i -> i.drawThickLine(5.3, 40.6, 60.5, 2.2, 6, A)), 64, 48, 0xeb7522ca);
 		// 4 thick is 4 lines, where 5.5 drew 3 across and 1 down.

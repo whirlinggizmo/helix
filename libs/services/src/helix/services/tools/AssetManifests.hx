@@ -13,12 +13,12 @@ import sys.io.File;
 
 /** Provides a build-time macro that writes the manifests `Assets` reads.
 
-	Each directory of a tree gets a manifest listing the hash of each file in it and of each subdirectory's own manifest. An unchanged
-	directory is then known from its parent's manifest alone.
+	Each directory of a tree receives a manifest listing the hash of each file in it and of each subdirectory's own manifest. An
+	unchanged directory is then recognized from its parent's manifest alone.
 
-	Call `write` once in the application, over the directory its files ship in and its server serves. It runs while the application
+	Call `write` once in the application, over the directory its files ship in and its server serves. It executes while the application
 	builds. A manifest is rewritten only when what it lists changed. A file is hashed again only when its size or modification time
-	changed since the last run. Those are kept in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden
+	changed since the last run. Those are stored in a hidden file beside the directory, such as `.assets.manifests` for `assets`. Hidden
 	files, and names `IFileSystem` refuses, are skipped.
 
 	```haxe
@@ -29,7 +29,7 @@ class AssetManifests {
 
 		The build fails when the path isn't a directory.
 
-		@param directory  The tree's root, relative to where the build runs.
+		@param directory  The tree's root, relative to where the build executes.
 		@param name  Optional. Each manifest's file name, which matches `ManifestCacheOptions.manifestName`. Defaults to "manifest.json". */
 	public static macro function write(directory:String, name:String = "manifest.json"):Expr {
 		try
@@ -42,11 +42,11 @@ class AssetManifests {
 	#if sys
 	static final NAME = ~/^[A-Za-z0-9_.-]+$/;
 
-	/** Writes the manifests of a tree, as `write` does, for a build tool or a test that runs on Haxe's interpreter.
+	/** Writes the manifests of a tree, as `write` does, for a build tool or a test that executes on Haxe's interpreter.
 
 		@param directory  The tree's root.
 		@param name  Each manifest's file name.
-		@return  The number of manifests written, or 0 when nothing changed.
+		@return  The number of manifests written, or 0 when the tree didn't change.
 		@throws String  When the path isn't a directory. */
 	@:noCompletion
 	public static function writeTree(directory:String, name:String):Int {

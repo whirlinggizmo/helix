@@ -4,7 +4,7 @@ import js.Browser;
 import js.html.CanvasElement;
 
 /** Provides what a page's adapters share: whether the page has the keyboard and the files last dropped on the canvas, which the events
-	adapter sees and the window adapter answers, and the canvas's drawing size, which follows the viewport and the pixel ratio. */
+	adapter detects and the window adapter returns, and the canvas's drawing size, which follows the viewport and the pixel ratio. */
 @:noCompletion
 class DomPage {
 	/** Gets or sets whether the page has the keyboard and is in front; the events adapter sets it from the page's listeners. */
@@ -13,19 +13,19 @@ class DomPage {
 	/** Gets or sets the files the last `FilesDropped` counted; the events adapter sets it at the poll delivering it. */
 	public static var dropped:Array<js.html.File> = [];
 
-	/** Finds the canvas the application draws in.
+	/** Locates the canvas the application draws in.
 
 		@param id  The canvas element's id.
 		@return  The canvas.
-		@throws String  No canvas has that id. */
+		@throws String  The page doesn't have a canvas with that id. */
 	public static function canvas(id:String):CanvasElement {
 		var element = Browser.document.getElementById(id);
 		if (!Std.isOfType(element, CanvasElement))
-			throw 'no canvas has the id "$id"';
+			throw 'the page doesn\'t have a canvas with the id "$id"';
 		return cast element;
 	}
 
-	// The framebuffer pixels a CSS pixel of each canvas gets, as its window chose: 1 until a window says.
+	// The framebuffer pixels a CSS pixel of each canvas receives, as its window chose: 1 until a window specifies one.
 	static final ratios = new haxe.ds.ObjectMap<CanvasElement, Float>();
 
 	/** Sizes the canvas's drawing buffer to the canvas's own box on the page, in framebuffer pixels: its CSS size (the viewport's where the
@@ -33,7 +33,8 @@ class DomPage {
 		(a game in a page of other things, a 800 x 450 canvas on a phone's screen) is drawn at its own size, not the screen's.
 
 		@param canvas  The canvas the application draws in.
-		@param ratio  Optional. The framebuffer pixels a CSS pixel gets, kept for the fits to come (a resize); omitted, the one kept, or 1. */
+		@param ratio  Optional. The framebuffer pixels a CSS pixel receives, retained for the fits to come (a resize); omitted, the one
+			retained, or 1. */
 	public static function fit(canvas:CanvasElement, ?ratio:Float):Void {
 		if (ratio != null)
 			ratios.set(canvas, ratio);
@@ -42,7 +43,7 @@ class DomPage {
 		canvas.height = Std.int(Math.max(1, logicalHeight(canvas) * r));
 	}
 
-	/** Returns the framebuffer pixels a CSS pixel of the canvas gets: what its window chose, or 1.
+	/** Returns the framebuffer pixels a CSS pixel of the canvas receives: what its window chose, or 1.
 
 		@param canvas  The canvas.
 		@return  The ratio. */

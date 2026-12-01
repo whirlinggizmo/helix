@@ -7,8 +7,8 @@ import helix.raylib.internal.Models;
 import helix.raylib.internal.Runtime;
 #end
 
-/** Holds helix-raylib's blend of two animations bone by bone, which raylib 6.0's `UpdateModelAnimationEx` makes over the whole body. Each
-	is written here, and `helix.raylib.extras.Models` forwards to each (`tools/gen_raylib.py`). */
+/** Contains helix-raylib's blend of two animations bone by bone, which raylib 6.0's `UpdateModelAnimationEx` performs over the whole
+	body. Each is written here, and `helix.raylib.extras.Models` forwards to each (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RModelsMasked {
@@ -18,8 +18,8 @@ class RModelsMasked {
 		(`GetModelBoneMask`), poses the upper body by the attack and the legs by the run.
 
 		By default (`BLEND_ROTATION_LOCAL`), the masked bones turn with the mask root's parent as the first animation poses it. With
-		`BLEND_ROTATION_MODEL`, the masked bones keep the second animation's facing, and the mask root twists from its parent as much as
-		the two animations' facings differ.
+		`BLEND_ROTATION_MODEL`, the masked bones retain the second animation's facing, and the mask root twists from its parent as much
+		as the two animations' facings differ.
 
 		Wraps a frame to its animation's frames before using its fraction, as `UpdateModelAnimationEx` does.
 
@@ -47,12 +47,12 @@ class RModelsMasked {
 	}
 
 	/** Returns a mask of a named bone and every bone below it, each weighted 1, and the others 0, by index in the model's bones, as
-		`UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model has no bone of the name. A mask of another shape (two
-		branches, weights between 0 and 1) is an array the application fills itself.
+		`UpdateModelAnimationMasked` accepts it. Every bone is 0 when the model doesn't have a bone of the name. A mask of another shape
+		(two branches, weights between 0 and 1) is an array the application populates itself.
 
 		@param model  The model.
 		@param maskRootBoneName  The mask's root: it and every bone below it are weighted 1.
-		@param out  The array to fill, its length made the model's count of bones, or null for a new one.
+		@param out  The array to populate, its length set to the model's count of bones, or null for a new one.
 		@return  out, or the new array: a weight a bone. */
 	static function GetModelBoneMask(model:Model, maskRootBoneName:String, ?out:Array<Float>):Array<Float> {
 		var count = model.bones == null ? 0 : model.boneCount;
@@ -65,7 +65,7 @@ class RModelsMasked {
 				root = i;
 				break;
 			}
-		// Parents come before their children, as the model's bones are put in place.
+		// Parents precede their children, as the model's bones are placed.
 		for (i in 0...count) {
 			var parent = model.bones[i].parent;
 			out[i] = i == root || (root >= 0 && parent >= 0 && parent < i && out[parent] == 1) ? 1 : 0;

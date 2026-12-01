@@ -8,7 +8,7 @@ import helix.raylib.extras.Lighting.*;
 
 /** Jolt Physics: a stack of cubes on a floor, stepped by helix-jolt and drawn with raylib's models, a sphere dropped onto it each second
 	until there are 30. Dragging turns the camera about the stack, a tap or click fires a sphere from the camera at the point under it,
-	and Reset (or R) builds the stack again. A body Jolt has put to sleep is drawn darker: the stack starts asleep, and wakes where it is
+	and Reset (or R) constructs the stack again. A body Jolt has put to sleep is drawn darker: the stack starts asleep, and wakes where it is
 	hit. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final NON_MOVING = 0;
@@ -159,7 +159,7 @@ class Main {
 		CloseWindow();
 	}
 
-	/** Builds the world again: the floor and the stack, its cubes asleep until something hits them. */
+	/** Creates the world again: the floor and the stack, its cubes asleep until something hits them. */
 	static function build():Void {
 		if (jolt != null)
 			Jolt.destroy(jolt);

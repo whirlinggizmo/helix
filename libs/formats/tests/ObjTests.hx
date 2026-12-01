@@ -4,12 +4,13 @@ import helix.formats.obj.MtlMaterial;
 import helix.formats.obj.ObjFile;
 
 /** Checks ObjFile and MtlFile with the library alone, on files written here: positions, texture coordinates and normals and their
-	1-based, negative and forward numbers, those naming what the file lacks counted, w dropped, six-value positions' colors (all or none),
-	faces of 1 or 2 corners kept without triangles, groups (o resetting g, one at each o or g line with faces after it, a name used
-	twice two groups, empty ones left out), usemtl across groups, triangle fans, parts by group and by material (repeats joined, faces
-	without triangles left out, faces before usemtl, their order), materials found and stood in for, libraries combined, every MTL
-	statement read (Tr against d, texture options read past, the PBR extension, null for what a file doesn't set), the computed values
-	and their defaults, texture paths by statement, paths resolved and normalized, UTF-8 and Latin-1 text (é in names and paths), and refusals naming their line. */
+	1-based, negative and forward numbers, those naming what the file lacks counted, w discarded, six-value positions' colors (only when
+	every position has them), faces of 1 or 2 corners retained without triangles, groups (o resetting g, one at each o or g line with
+	faces after it, a name used twice two groups, empty ones omitted), usemtl across groups, triangle fans, parts by group and by
+	material (repeats joined, faces without triangles omitted, faces before usemtl, their order), materials located and stood in for,
+	libraries combined, every MTL statement read (Tr against d, texture options read past, the PBR extension, null for what a file
+	doesn't set), the computed values and their defaults, texture paths by statement, paths resolved and normalized, UTF-8 and Latin-1
+	text (é in names and paths), and refusals naming their line. */
 class ObjTests {
 	static var checks = 0;
 
@@ -71,12 +72,12 @@ class ObjTests {
 	static function vertices():Void {
 		var m = obj("# a comment\nv 1 2 3\nv 4 5 6 0.5\n  v\t-7 8e1 .25  # trailing\nvt 0.5 0.25\nvt 1\nvt 0.1 0.2 0.3\nvn 0 0 2\n");
 		check(m.positionCount == 3
-			&& same(m.positions, [1.0, 2, 3, 4, 5, 6, -7, 80, 0.25]), "positions, w dropped, leading spaces and tabs");
-		check(m.colors == null, "no colors without six values");
+			&& same(m.positions, [1.0, 2, 3, 4, 5, 6, -7, 80, 0.25]), "positions, w discarded, leading spaces and tabs");
+		check(m.colors == null, "colors are null without six values");
 		check(m.texCoordCount == 3
-			&& same(m.texCoords, [0.5, 0.25, 1, 0, 0.1, 0.2]), "texture coordinates: v defaults to 0, w dropped, v not flipped");
+			&& same(m.texCoords, [0.5, 0.25, 1, 0, 0.1, 0.2]), "texture coordinates: v defaults to 0, w discarded, v not flipped");
 		check(m.normalCount == 1 && same(m.normals, [0.0, 0, 2]), "normals not normalized");
-		check(m.faceCount == 0 && m.cornerCount == 0 && m.groups.length == 0, "no faces");
+		check(m.faceCount == 0 && m.cornerCount == 0 && m.groups.length == 0, "a file without faces");
 		var c = obj("v 0 0 0 1 0.5 0\nv 1 0 0 0 1 0.25\n");
 		check(same(c.colors, [1.0, 0.5, 0, 0, 1, 0.25]), "six values set colors");
 		check(obj("v 0 0 0 1 0.5 0\nv 1 0 0\n").colors == null, "colors only when every position has them");
@@ -86,33 +87,34 @@ class ObjTests {
 		check(other.positionCount == 2 && other.faceCount == 0, "points, lines and the rest read past");
 	}
 
-	// Faces: their corners, numbers made 0-based, fans.
+	// Faces: their corners, numbers converted to 0-based, fans.
 	static function faces():Void {
 		var text = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nvn 0 0 1\nvn 0 0 -1\n"
 			+ "f 1/1/1 2/2/1 3/3/2\n" // all three
 			+ "f -4//-2 -3//-1 -2//-2 -1//-1\n" // relative, normals alone, a quad
 			+ "f 1/3 2/2 4/1\n" // texture coordinates alone
-			+ "f 1 2\n" // fewer than 3: kept, no triangles
+			+ "f 1 2\n" // fewer than 3: retained, without triangles
 			+ "f 2 3 4\n"; // positions alone
 		var m = obj(text);
-		check(m.faceCount == 5 && same(m.faceVertexCounts, [3, 4, 3, 2, 3]), "a face of 2 corners kept");
+		check(m.faceCount == 5 && same(m.faceVertexCounts, [3, 4, 3, 2, 3]), "a face of 2 corners retained");
 		check(same(m.faceFirstCornerIndices, [0, 3, 7, 10, 12]) && m.cornerCount == 15, "each face's first corner");
-		check(same(m.cornerPositionIndices, [0, 1, 2, 0, 1, 2, 3, 0, 1, 3, 0, 1, 1, 2, 3]), "positions: 1-based and negative numbers made 0-based");
-		check(same(m.cornerTexCoordIndices, [0, 1, 2, -1, -1, -1, -1, 2, 1, 0, -1, -1, -1, -1, -1]), "texture coordinates, -1 for none");
-		check(same(m.cornerNormalIndices, [0, 0, 1, 0, 1, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "normals, -1 for none");
+		check(same(m.cornerPositionIndices, [0, 1, 2, 0, 1, 2, 3, 0, 1, 3, 0, 1, 1, 2, 3]), "positions: 1-based and negative numbers converted to 0-based");
+		check(same(m.cornerTexCoordIndices, [0, 1, 2, -1, -1, -1, -1, 2, 1, 0, -1, -1, -1, -1, -1]), "texture coordinates, -1 when a corner doesn't name one");
+		check(same(m.cornerNormalIndices, [0, 0, 1, 0, 1, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1]), "normals, -1 when a corner doesn't name one");
 		check(m.missingIndexCount == 0, "every corner names what the file has");
 		check(same(m.computeTriangles(0, m.faceCount), [0, 1, 2, 3, 4, 5, 3, 5, 6, 7, 8, 9, 12, 13, 14]),
-			"triangles: a fan from each face's first corner, none for 2 corners");
-		check(m.computeTriangles(3, 1).length == 0 && obj("v 0 0 0\nf 1\n").faceVertexCounts[0] == 1, "a face of 1 corner, no triangles");
+			"triangles: a fan from each face's first corner, and a face of 2 corners doesn't produce any");
+		check(m.computeTriangles(3, 1).length == 0
+			&& obj("v 0 0 0\nf 1\n").faceVertexCounts[0] == 1, "a face of 1 corner doesn't produce any triangles");
 		check(same(m.computeTriangles(1, 1), [3, 4, 5, 3, 5, 6]) && m.computeTriangles(2, 0).length == 0, "triangles of some faces");
 		var pentagon = obj("v 0 0 0\nv 1 0 0\nv 2 1 0\nv 1 2 0\nv 0 1 0\nf 1 2 3 4 5\n");
 		check(same(pentagon.computeTriangles(0, 1), [0, 1, 2, 0, 2, 3, 0, 3, 4]), "a pentagon's fan: n - 2 triangles");
 		// A negative number counts back from the lines read so far.
 		var relative = obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\nv 5 5 5\nf -1 -2 -3\n");
 		check(same(relative.cornerPositionIndices, [0, 1, 2, 3, 2, 1]), "negative numbers count back from the lines so far");
-		// A positive number names its line in the whole file; one past the last, or reaching before the first, is kept as the count.
+		// A positive number names its line in the whole file; one past the last, or reaching before the first, is stored as the count.
 		var forward = obj("vt 0 0\nf 4/1 5/2 6//3\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nv 2 2 2\nf -6 -1 9\n");
-		check(same(forward.cornerPositionIndices, [3, 4, 5, 5, 4, 5]), "forward numbers read, missing positions kept as positionCount");
+		check(same(forward.cornerPositionIndices, [3, 4, 5, 5, 4, 5]), "forward numbers read, missing positions stored as positionCount");
 		check(same(forward.cornerTexCoordIndices, [0, 1, -1, -1, -1, -1])
 			&& forward.texCoordCount == 1, "a missing texture coordinate as texCoordCount");
 		check(same(forward.cornerNormalIndices, [-1, -1, 0, -1, -1, -1]) && forward.normalCount == 0, "a missing normal as normalCount");
@@ -130,21 +132,21 @@ class ObjTests {
 			+ "g a\n"
 			+ tri // a g repeated with faces between: a group of its own
 			+ "g b\ng a\n"
-			+ tri // a b with no faces makes no group
+			+ tri // a b without faces doesn't start a group
 			+ "g b\n"
 			+ tri // b
 			+ "g a\n"
 			+ tri // a again: a run of its own
-			+ "g empty\n" // a group with no faces, then an object
+			+ "g empty\n" // a group without faces, then an object
 			+ "o ship\n"
 			+ tri // o resets the group
 			+ "g hull part\n"
-			+ tri // a line naming several groups keeps them as written
+			+ tri // a line naming several groups retains them as written
 			+ "o ship\n"
 			+ tri // the same object again, its group reset
 			+ "f 1 2\n" // a face of 2 corners counted in its group
 			+ "g line\nf 1 2\n" // and a group of such faces alone
-			+ "g last\n" // no faces after it: no group
+			+ "g last\n" // without faces after it, it doesn't start a group
 		);
 		var g = [
 			for (x in m.groups)
@@ -162,7 +164,7 @@ class ObjTests {
 			"ship||9|2",
 			"ship|line|11|1"
 		]), "groups: o resets g, one at each o or g line with faces after it: " + g);
-		// usemtl doesn't start a group, and holds across o and g lines.
+		// usemtl doesn't start a group, and applies across o and g lines.
 		var u = obj("v 0 0 0\nv 1 0 0\nv 0 1 0\n"
 			+ tri
 			+ "usemtl red\n"
@@ -175,18 +177,18 @@ class ObjTests {
 			+ tri
 			+ "usemtl red\n"
 			+ tri);
-		check(same([for (x in u.groups) x.faceCount], [2, 2, 2]), "usemtl starts no group");
+		check(same([for (x in u.groups) x.faceCount], [2, 2, 2]), "usemtl doesn't start a group");
 		check(same(u.faceMaterialIndices, [-1, 0, 0, 1, 1, 0]) && same(u.materialNames, ["red", "blue"]),
-			"usemtl holds across o and g; names once each, in their first use's order");
+			"usemtl applies across o and g; names once each, in their first use's order");
 	}
 
 	// Parts: by object, group and material, and by material alone.
 	static function parts():Void {
 		var tri = "f 1 2 3\n", quad = "f 1 2 3 4\n";
 		var m = obj("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
-			+ tri // no group, no material
+			+ tri // without a group or a material
 			+ "usemtl red\n"
-			+ tri // no group, red
+			+ tri // without a group, red
 			+ "g a\n"
 			+ quad // a, red
 			+ "usemtl blue\n"
@@ -212,13 +214,13 @@ class ObjTests {
 		];
 		check(same(q, ["||-1||1", "||0|red|5", "||1|blue|2"]), "parts by material alone: " + q);
 		check(same(byMaterial[1].cornerIndices, [3, 4, 5, 6, 7, 8, 6, 8, 9, 13, 14, 15, 16, 17, 18]), "by material: every red triangle");
-		check(obj("v 0 0 0\n").computeParts(true).length == 0, "no parts without faces");
+		check(obj("v 0 0 0\n").computeParts(true).length == 0, "a file without faces doesn't produce any parts");
 		var lines = obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2\nusemtl red\nf 1 2 3\n");
 		check(lines.groups.length == 1 && lines.computeParts(true).length == 1 && lines.computeParts(true)[0].materialName == "red",
-			"a face without triangles in no part");
+			"a face without triangles isn't in any part");
 	}
 
-	// MTL statements, and materials found for an OBJ's names.
+	// MTL statements, and materials located for an OBJ's names.
 	static function materials():Void {
 		var lib = mtl("# a library\nKd 0 0 0\n" // before any newmtl: ignored
 			+ "newmtl full\nKa 0.1 0.2 0.3\nKd 0.4 0.5 0.6\nKs 0.7 0.8 0.9\nKe 1 0.5 0\nTf 0.2 0.3 0.4\nNs 250\nNi 1.45\nd 0.75\nTr 0.9\nillum 2\n"
@@ -246,7 +248,7 @@ class ObjTests {
 			&& full.computeOpacity() == 0.75
 			&& full.computeIllumination() == 2,
 			"the computed numbers, the file's");
-		check(full.roughness == null && full.metalness == null, "no PBR values in a classic material");
+		check(full.roughness == null && full.metalness == null, "a classic material doesn't have PBR values");
 		check(full.ambientTexturePath == "models/amb.png"
 			&& full.diffuseTexturePath == "models/diffuse map.png"
 			&& full.specularTexturePath == "models/spec.png"
@@ -259,7 +261,7 @@ class ObjTests {
 		check(full.findTexturePath(["map_Bump"]) == "models/bumpy.png"
 			&& full.findTexturePath(["bump", "map_bump"]) == null
 			&& full.findTexturePath(["map_Kd", "map_Ks"]) == "models/spec.png",
-			"findTexturePath: the last of the statements asked for");
+			"findTexturePath: the last of the statements requested");
 		check(full.normalTexturePath == null
 			&& full.computeNormalTexturePath() == "models/bumpy.png", "the bump texture as the normal map");
 		check(near(full.computeRoughness(), 1 - Math.sqrt(0.25)) && full.computeMetalness() == 0, "roughness from Ns, metalness 0");
@@ -303,17 +305,17 @@ class ObjTests {
 		var halo = lib.findMaterial("halo");
 		check(halo.opacity == 0.5 && halo.ambient == null && same(halo.computeAmbient(), [0.0, 0, 0]) && halo.computeRoughness() == 0,
 			"d -halo read past, a spectral color skipped, Ns 1000: roughness 0");
-		check(lib.findMaterial("Full") == null && lib.findMaterial("nothing") == null, "names: case counts, none for an unknown");
+		check(lib.findMaterial("Full") == null && lib.findMaterial("nothing") == null, "names: case counts, null for an unknown");
 		check(mtl("newmtl a\nNs 4000\n").materials[0].computeRoughness() == 0
 			&& mtl("newmtl a\nPr 2\nPm -1\n").materials[0].computeRoughness() == 1
 			&& mtl("newmtl a\nPm -1\n").materials[0].computeMetalness() == 0,
-			"roughness and metalness held to 0 to 1");
+			"roughness and metalness clamped to 0 to 1");
 		var bumps = mtl("newmtl a\nbump a.png\nmap_Bump b.png\nmap_bump c.png\nnewmtl b\nmap_bump c.png\nbump a.png\nmap_Bump b.png\n");
 		var a = bumps.materials[0], b = bumps.materials[1];
 		check(a.bumpTexturePath == "models/c.png" && b.bumpTexturePath == "models/b.png", "the bump texture: the last of its three statements");
 		check(a.findTexturePath(["bump", "map_bump"]) == "models/c.png" && b.findTexturePath(["bump", "map_bump"]) == "models/a.png",
-			"findTexturePath: the last line of those asked for, in the file's order");
-		// DEFAULT, and stand-ins for names no library defines.
+			"findTexturePath: the last line of those requested, in the file's order");
+		// DEFAULT, and stand-ins for names that aren't defined by any library.
 		var d = MtlMaterial.DEFAULT;
 		check(d != null
 			&& d.name == ""
@@ -323,7 +325,7 @@ class ObjTests {
 			&& same(d.computeDiffuse(), [1.0, 1, 1])
 			&& d.computeOpacity() == 1
 			&& d.diffuseTexturePath == null,
-			"DEFAULT: nothing set, computed white and opaque, no textures, not defined");
+			"DEFAULT: doesn't set any value or texture, computed white and opaque, not defined");
 		var model = obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl pbr\nf 1 2 3\nusemtl missing\nf 1 2 3\nusemtl full\nf 1 2 3\n");
 		var found = model.computeMaterials(lib);
 		check(found.length == 3 && found[0] == pbr && found[2] == full, "computeMaterials: the library's, in materialNames' order");
@@ -331,7 +333,7 @@ class ObjTests {
 			&& !found[1].defined
 			&& found[1].diffuse == null
 			&& same(found[1].computeDiffuse(), [1.0, 1, 1]),
-			"a stand-in, named, not defined, setting nothing");
+			"a stand-in, named, not defined, doesn't set any value");
 	}
 
 	// Libraries combined, as an OBJ naming several uses them.
@@ -339,9 +341,9 @@ class ObjTests {
 		var a = mtl("newmtl wood\nKd 1 0 0\nnewmtl stone\nKd 0 1 0\n", "a.mtl");
 		var b = mtl("newmtl stone\nKd 0 0 1\nnewmtl metal\nKd 1 1 0\n", "b.mtl");
 		var both = MtlFile.combine([a, b]);
-		check(same([for (m in both.materials) m.name], ["wood", "stone", "metal"]), "combine: in turn, a name seen before left out");
+		check(same([for (m in both.materials) m.name], ["wood", "stone", "metal"]), "combine: in turn, a name encountered before omitted");
 		check(same(both.findMaterial("stone").diffuse, [0.0, 1, 0]), "combine: the first library's wins");
-		check(MtlFile.combine([]).materials.length == 0, "combine: none returns an empty library");
+		check(MtlFile.combine([]).materials.length == 0, "combine: an empty array returns an empty library");
 		var m = obj("mtllib a.mtl b.mtl\nmtllib ../shared/c.mtl\nv 0 0 0\n", "models/cars/m.obj");
 		check(same(m.materialLibraryPaths, ["models/cars/a.mtl", "models/cars/b.mtl", "models/shared/c.mtl"]),
 			"mtllib: several on a line, paths resolved and normalized");
@@ -351,12 +353,12 @@ class ObjTests {
 	static function paths():Void {
 		function path(name:String, file:String):String
 			return mtl('newmtl a\nmap_Kd $name\n', file).materials[0].diffuseTexturePath;
-		check(path("tex.png", "m.mtl") == "tex.png", "a file with no directory");
+		check(path("tex.png", "m.mtl") == "tex.png", "a file without a directory");
 		check(path("./img/../tex.png", "a/b/m.mtl") == "a/b/tex.png", "./ and .. removed");
-		check(path("..\\..\\..\\tex.png", "a/b/m.mtl") == "../tex.png", "a backslash as a /, a .. above the root kept at its start");
-		check(path("../../x/tex.png", "../m.mtl") == "../../../x/tex.png", "..s kept at the start");
+		check(path("..\\..\\..\\tex.png", "a/b/m.mtl") == "../tex.png", "a backslash as a /, a .. above the root retained at its start");
+		check(path("../../x/tex.png", "../m.mtl") == "../../../x/tex.png", "..s retained at the start");
 		check(path("/abs/tex.png", "a/m.mtl") == "/abs/tex.png"
-			&& path("C:\\tex\\a.png", "a/m.mtl") == "C:\\tex\\a.png", "an absolute path kept as it is");
+			&& path("C:\\tex\\a.png", "a/m.mtl") == "C:\\tex\\a.png", "an absolute path remains unchanged");
 		check(path("img//tex.png", "a//b/m.mtl") == "a/b/img/tex.png", "empty parts removed");
 	}
 
@@ -404,13 +406,13 @@ class ObjTests {
 		check(names("v 0 0 0\nv 0 x 0\n", 2), "a value that isn't a number");
 		check(names("v 0 0 0\nv 1.5.2 0 0\n", 2), "a malformed number");
 		check(names("vn 0 0\n", 1), "a normal of 2 values");
-		check(names("vt\n", 1), "a texture coordinate of no values");
+		check(names("vt\n", 1), "a texture coordinate without values");
 		check(names("v 0 0 0\nf 0 1 1\n", 2), "a corner numbered 0");
 		check(names("v 0 0 0\nvt 0 0\nf 1/0 1/1 1/1\n", 3), "a texture coordinate numbered 0");
 		check(names("v 0 0 0\nf 1/x 1 1\n", 2), "a corner number that isn't a number");
 		check(names("v 0 0 0\nf 1/1/1/1 1 1\n", 2), "a corner of four numbers");
 		check(names("v 0 0 0\n\nusemtl\n", 3), "usemtl without a name");
-		check(names("f\n", 1), "a face of no corners");
+		check(names("f\n", 1), "a face without corners");
 		function mtlNames(text:String, line:Int):Bool {
 			var error = thrown(() -> mtl(text));
 			return error != null && error.indexOf('Line $line') >= 0;
@@ -418,7 +420,7 @@ class ObjTests {
 		check(mtlNames("newmtl a\nKd 1 1\n", 2), "a color of 2 values");
 		check(mtlNames("newmtl a\nNs\n", 2), "Ns without a value");
 		check(mtlNames("newmtl a\nillum 2.5\n", 2), "illum not a whole number");
-		check(mtlNames("newmtl a\nmap_Kd -s 1 1 1\n", 2), "a texture line naming no texture");
+		check(mtlNames("newmtl a\nmap_Kd -s 1 1 1\n", 2), "a texture line that doesn't name a texture");
 		check(mtlNames("newmtl\n", 1), "newmtl without a name");
 	}
 }

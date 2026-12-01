@@ -6,7 +6,7 @@
 
 *class* in [`libs/math/src/helix/math/Color.hx`](../src/helix/math/Color.hx), `import helix.math.Color;`
 
-Provides functions for colors held as 0xAARRGGBB integers, with alpha in the top byte: their channels, hue, saturation, value and lightness, their channels as linear light, blending one over another, and mixing, tinting, brightening and contrasting them.
+Provides functions for colors stored as 0xAARRGGBB integers, with alpha in the top byte: their channels, hue, saturation, value and lightness, their channels as linear light, blending one over another, and mixing, tinting, brightening and contrasting them.
 
 Each channel is 0 to 255. Text writes a color in CSS order, as #RRGGBB or #RRGGBBAA. `fromRgba` and `toRgba` convert between that order and this one.
 
@@ -109,7 +109,7 @@ static function contrast(color:Int, factor:Float):Int
   - returns: The channel as stored, 0 to 1.
 - `toLinear`: Returns a color as linear light, for a shader that lights in linear light.
   - `color`: The color, as 0xAARRGGBB, sRGB.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The red, green and blue as linear light and the alpha, each 0 to 1.
 - `fromLinear`: Returns the color of linear light.
   - `red`: The red, linear, 0 to 1, clamped.
@@ -125,19 +125,19 @@ static function contrast(color:Int, factor:Float):Int
 - `blend`: Returns one color laid over another by its alpha, as a translucent paint covers what is under it ("source over").
   - `under`: The color beneath, as 0xAARRGGBB.
   - `over`: The color laid over it.
-  - returns: What is seen, its channels rounded: the color beneath where the one over is clear, the one over where it is opaque.
-- `tint`: Returns a color multiplied by another, channel by channel, alpha included: white leaves it as it is, black makes it black.
+  - returns: What is observed, its channels rounded: the color beneath where the one over is clear, the one over where it is opaque.
+- `tint`: Returns a color multiplied by another, channel by channel, alpha included: white returns the color unchanged, and black returns black.
   - `color`: The color, as 0xAARRGGBB.
   - `tint`: The color it is multiplied by.
   - returns: The tinted color, its channels rounded.
-- `brighten`: Returns a color brightened toward white or darkened toward black, its alpha kept.
+- `brighten`: Returns a color brightened toward white or darkened toward black, its alpha preserved.
   - `color`: The color, as 0xAARRGGBB.
   - `factor`: How far: 1 white, -1 black, 0 unchanged; clamped to -1 to 1.
   - returns: The color, its channels rounded.
-- `contrast`: Returns a color with its contrast changed: its channels pushed away from mid-gray, or pulled toward it, its alpha kept.
+- `contrast`: Returns a color with its contrast changed: its channels pushed away from mid-gray, or pulled toward it, its alpha preserved.
   - `color`: The color, as 0xAARRGGBB.
-  - `factor`: How far: 1 the most contrast (each channel to 0 or 255), -1 none (mid-gray), 0 unchanged; clamped to -1 to 1.
-  - returns: The color, its channels rounded and kept to 0 to 255.
+  - `factor`: How far: 1 the most contrast (each channel to 0 or 255), -1 the least (mid-gray), 0 unchanged; clamped to -1 to 1.
+  - returns: The color, its channels rounded and clamped to 0 to 255.
 
 ## Curve
 
@@ -145,7 +145,7 @@ static function contrast(color:Int, factor:Float):Int
 
 Represents a curve through or near points in 2 or 3 dimensions: a camera rail, a patrol path, a projectile's arc.
 
-A curve is made by `through`, `bezier` or `polyline`, and its points are fixed once made. It is asked where it is and which way it heads at a parameter t, from 0 at its start to 1 at its end, and how long it is. Equal steps of t are not equal distances along it: `getParameterAtDistance` finds the t at a distance, for moving along it at a steady speed. Points are passed flat, x, y or x, y, z each.
+A curve is created by `through`, `bezier` or `polyline`, and its points are fixed once created. It is queried for where it is and which way it heads at a parameter t, from 0 at its start to 1 at its end, and how long it is. Equal steps of t are not equal distances along it: `getParameterAtDistance` determines the t at a distance, for moving along it at a steady speed. Points are passed flat, x, y or x, y, z each.
 
 ```haxe
 var rail = Curve.through([0, 0, 100, 50, 200, 0]);
@@ -174,11 +174,11 @@ function getParameterAtDistance(distance:Float):Float
 - `through`: Returns a curve that passes smoothly through every point in order.
   - `points`: The points, flat: x, y or x, y, z each.
   - `dimensionCount`: Optional. 2 or 3; defaults to 2.
-  - `closed`: Optional. Whether it comes back to the first point; defaults to false.
+  - `closed`: Optional. Whether it returns to the first point; defaults to false.
   - returns: The curve.
   - throws `String`: Fewer than 2 points, or a count of numbers that dimensions doesn't divide.
 
-  It is a centripetal Catmull-Rom spline, which makes no loops or kinks between unevenly spaced points.
+  It is a centripetal Catmull-Rom spline, which doesn't produce loops or kinks between unevenly spaced points.
 - `bezier`: Returns a curve of joined cubic Bézier pieces.
   - `points`: The first point, then three for each piece: two control points and the piece's end. Flat: x, y or x, y, z each.
   - `dimensionCount`: Optional. 2 or 3; defaults to 2.
@@ -187,14 +187,14 @@ function getParameterAtDistance(distance:Float):Float
 - `polyline`: Returns a curve straight from point to point.
   - `points`: The points, flat: x, y or x, y, z each.
   - `dimensionCount`: Optional. 2 or 3; defaults to 2.
-  - `closed`: Optional. Whether it comes back to the first point; defaults to false.
+  - `closed`: Optional. Whether it returns to the first point; defaults to false.
   - returns: The curve.
   - throws `String`: Fewer than 2 points, or a count of numbers that dimensions doesn't divide.
 - `kind`: Gets how the curve passes its points.
 - `dimensionCount`: Gets the number of dimensions: 2 or 3.
-- `closed`: Gets a value indicating whether the curve comes back to its start.
-- `pointCount`: Gets the number of points the curve was made with.
-- `getPoint`: Returns one coordinate of one of the points the curve was made with.
+- `closed`: Gets a value indicating whether the curve returns to its start.
+- `pointCount`: Gets the number of points the curve was created with.
+- `getPoint`: Returns one coordinate of one of the points the curve was created with.
   - `pointIndex`: The point's index.
   - `axis`: The axis: 0 for x, 1 for y, 2 for z.
   - returns: The coordinate, or 0 for an index or axis out of range.
@@ -211,11 +211,11 @@ function getParameterAtDistance(distance:Float):Float
   - returns: The z coordinate, or 0 in 2 dimensions.
 - `computePosition`: Returns the position at a parameter, every coordinate at once.
   - `t`: The parameter: 0 at the start, 1 at the end.
-  - `out`: Optional. The array to fill with x and y, and z in 3 dimensions; a new one when omitted.
+  - `out`: Optional. The array to populate with x and y, and z in 3 dimensions; a new one when omitted.
   - returns: The position.
 - `computeTangent`: Returns the direction the curve heads at a parameter.
   - `t`: The parameter: 0 at the start, 1 at the end.
-  - `out`: Optional. The array to fill with the direction as a unit vector, x and y, and z in 3 dimensions; zeros where the curve doesn't move. A new one when omitted.
+  - `out`: Optional. The array to populate with the direction as a unit vector, x and y, and z in 3 dimensions; zeros where the curve doesn't move. A new one when omitted.
   - returns: The direction.
 - `length`: Gets the curve's length, measured along it in 16 straight pieces between each two points.
 - `getParameterAtDistance`: Returns the parameter at a distance along the curve from its start.
@@ -238,7 +238,7 @@ Specifies how a `Curve` passes its points.
 
 *class* in [`libs/math/src/helix/math/DistanceField2D.hx`](../src/helix/math/DistanceField2D.hx), `import helix.math.DistanceField2D;`
 
-Provides the distance transform of a grid: for each cell, the squared distance to the nearest cell that is 0, by Felzenszwalb and Huttenlocher's method, in time proportional to the cells. Two transforms, one from inside a shape and one from outside it, make a signed distance field.
+Provides the distance transform of a grid: for each cell, the squared distance to the nearest cell that is 0, by Felzenszwalb and Huttenlocher's method, in time proportional to the cells. Two transforms, one from inside a shape and one from outside it, produce a signed distance field.
 
 ```haxe
 static function transform(grid:Array<Float>, width:Int, height:Int):Void
@@ -255,7 +255,7 @@ static function transform(grid:Array<Float>, width:Int, height:Int):Void
 
 *abstract* in [`libs/math/src/helix/math/Ease.hx`](../src/helix/math/Ease.hx), `import helix.math.Ease;`
 
-Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one (`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` makes one of an application's own function.
+Represents an easing curve: the shape a tween moves by, or any move from 0 to 1. `Interpolate`'s thirty curves are each one (`Ease.outCubic` is `Interpolate.easeOutCubic`), `Ease.linear` is a straight line, and `Ease.of` creates one of an application's own function.
 
 ```haxe
 var ease = Ease.outBack;
@@ -321,9 +321,9 @@ function at(t:Float):Float
 - `inCirc`: Gets the curve slow at the start, a quarter circle: `Interpolate.easeInCirc`.
 - `outCirc`: Gets the curve slow at the end, a quarter circle: `Interpolate.easeOutCirc`.
 - `inOutCirc`: Gets the curve slow at both ends, a quarter circle: `Interpolate.easeInOutCirc`.
-- `inBack`: Gets the curve slow at the start, pulling back a tenth before it goes: `Interpolate.easeInBack`.
-- `outBack`: Gets the curve slow at the end, pulling back a tenth before it goes: `Interpolate.easeOutBack`.
-- `inOutBack`: Gets the curve slow at both ends, pulling back a tenth before it goes: `Interpolate.easeInOutBack`.
+- `inBack`: Gets the curve slow at the start, pulling back a tenth before it proceeds: `Interpolate.easeInBack`.
+- `outBack`: Gets the curve slow at the end, pulling back a tenth before it proceeds: `Interpolate.easeOutBack`.
+- `inOutBack`: Gets the curve slow at both ends, pulling back a tenth before it proceeds: `Interpolate.easeInOutBack`.
 - `inElastic`: Gets the curve slow at the start, springing past its end and back: `Interpolate.easeInElastic`.
 - `outElastic`: Gets the curve slow at the end, springing past its end and back: `Interpolate.easeOutElastic`.
 - `inOutElastic`: Gets the curve slow at both ends, springing past its end and back: `Interpolate.easeInOutElastic`.
@@ -334,7 +334,7 @@ function at(t:Float):Float
   - `curve`: The function: it accepts a fraction from 0 to 1 and returns the eased fraction, 0 at 0 and 1 at 1.
   - returns: The curve.
 
-  On hxcpp each `at` of the returned curve allocates, as hxcpp boxes a number passed to a function value. The curves named here allocate nothing.
+  On hxcpp each `at` of the returned curve allocates, as hxcpp boxes a number passed to a function value. The curves named here don't allocate.
 - `at`: Returns a fraction eased along this curve.
   - `t`: The fraction, 0 to 1.
   - returns: The eased fraction, 0 at 0 and 1 at 1.
@@ -343,7 +343,7 @@ function at(t:Float):Float
 
 *abstract* in [`libs/math/src/helix/math/EulerOrder.hx`](../src/helix/math/EulerOrder.hx), `import helix.math.EulerOrder;`
 
-Specifies the order three turns around x, y and z are made in. Each order is named as raylib, three.js and glm name it: by the product of the three rotation matrices, so the last letter's turn is made first. Every turn is around the world's axes.
+Specifies the order three turns around x, y and z are applied in. Each order is named as raylib, three.js and glm name it: by the product of the three rotation matrices, so the last letter's turn is applied first. Every turn is around the world's axes.
 
 - `EulerOrder.ZYX`: Around x first, then y, then z.
 - `EulerOrder.XYZ`: Around z first, then y, then x.
@@ -416,7 +416,7 @@ static function easeInOutBounce(t:Float):Float
   - `t`: The fraction.
   - returns: a + (b - a) * t.
 
-  A fraction outside 0 to 1 goes past the ends.
+  A fraction outside 0 to 1 extends past the ends.
 - `inverseLerp`: Returns how far a value lies from one number to another, as a fraction.
   - `a`: The value at 0.
   - `b`: The value at 1.
@@ -446,14 +446,14 @@ static function easeInOutBounce(t:Float):Float
   - `step`: The most it moves.
   - returns: The moved value.
 
-  It reaches the target exactly. A step of 0 or less leaves the value unchanged.
+  It reaches the target exactly. With a step of 0 or less, the value remains unchanged.
 - `rotateToward`: Returns an angle turned toward a target by at most a step, the short way round.
   - `angle`: The angle, in radians.
   - `target`: The angle to turn toward, in radians.
   - `step`: The most the angle turns, in radians.
   - returns: The turned angle, in radians, not wrapped.
 
-  The angle reaches the target's direction and stops there. A step of 0 or less leaves the angle unchanged.
+  The angle reaches the target's direction and stops there. With a step of 0 or less, the angle remains unchanged.
 - `damp`: Returns a value eased toward a target over a time step, the same at any frame rate.
   - `value`: The value.
   - `target`: The target.
@@ -461,16 +461,16 @@ static function easeInOutBounce(t:Float):Float
   - `dt`: The time step, in seconds.
   - returns: The eased value.
 
-  Each step closes 1 - e^(-rate * dt) of the gap, so the value approaches the target without reaching it exactly. A rate or time step of 0 or less leaves the value unchanged.
+  Each step closes 1 - e^(-rate * dt) of the gap, so the value approaches the target without reaching it exactly. With a rate or time step of 0 or less, the value remains unchanged.
 - `dampAngle`: Returns an angle eased toward a target angle over a time step, the short way round, as `damp` does.
   - `value`: The angle, in radians.
   - `target`: The target angle, in radians.
   - `rate`: How fast it closes the gap, per second.
   - `dt`: The time step, in seconds.
   - returns: The eased angle, in radians, not wrapped.
-- `hermite`: Returns the value on a curve from one value to another, the curve leaving and arriving at two slopes (a cubic Hermite curve), on one axis.
+- `hermite`: Returns the value on a curve from one value to another, the curve departing and arriving at two slopes (a cubic Hermite curve), on one axis.
   - `from`: The value at 0.
-  - `fromTangent`: The slope leaving `from`.
+  - `fromTangent`: The slope departing `from`.
   - `to`: The value at 1.
   - `toTangent`: The slope arriving at `to`.
   - `t`: How far along, 0 to 1.
@@ -483,7 +483,7 @@ static function easeInOutBounce(t:Float):Float
   - `t`: How far along, 0 at the start to 1 at the end.
   - returns: The point.
 
-  Each axis of a 2D or 3D point is asked for in turn.
+  Each axis of a 2D or 3D point is requested in turn.
 - `bSpline`: Returns a point on a piece of a uniform cubic B-spline, which passes near the middle two of four points, on one axis.
   - `p0`: The first point.
   - `p1`: The second, near the piece's start.
@@ -567,13 +567,13 @@ static function easeInOutBounce(t:Float):Float
 - `easeInOutCirc`: Returns a fraction eased slow at both ends: a quarter circle.
   - `t`: The fraction, 0 to 1.
   - returns: The eased fraction, 0 at 0 and 1 at 1.
-- `easeInBack`: Returns a fraction eased slow at the start: pulling back a tenth before it goes.
+- `easeInBack`: Returns a fraction eased slow at the start: pulling back a tenth before it proceeds.
   - `t`: The fraction, 0 to 1.
   - returns: The eased fraction, 0 at 0 and 1 at 1.
-- `easeOutBack`: Returns a fraction eased slow at the end: pulling back a tenth before it goes.
+- `easeOutBack`: Returns a fraction eased slow at the end: pulling back a tenth before it proceeds.
   - `t`: The fraction, 0 to 1.
   - returns: The eased fraction, 0 at 0 and 1 at 1.
-- `easeInOutBack`: Returns a fraction eased slow at both ends: pulling back a tenth before it goes.
+- `easeInOutBack`: Returns a fraction eased slow at both ends: pulling back a tenth before it proceeds.
   - `t`: The fraction, 0 to 1.
   - returns: The eased fraction, 0 at 0 and 1 at 1.
 - `easeInElastic`: Returns a fraction eased slow at the start: springing past its end and back.
@@ -656,26 +656,26 @@ static function toDegrees(radians:Float):Float
   - `max`: The range's end.
   - returns: The number, from min up to max, max excluded.
 
-  Bounds provided in the wrong order are swapped. A range of no size returns `min`.
+  Bounds provided in the wrong order are swapped. A range without size returns `min`.
 - `wrap`: Returns a value wrapped around into a range, as an angle wraps around a turn.
   - `value`: The value.
   - `min`: The range's start.
   - `max`: The range's end.
   - returns: The value, from min up to max.
 
-  Bounds provided in the wrong order are swapped. A range of no size returns `min`.
+  Bounds provided in the wrong order are swapped. A range without size returns `min`.
 - `wrapAngle`: Returns an angle wrapped to -π up to π.
   - `angle`: The angle, in radians.
   - returns: The same direction, from -π, included, to π, excluded.
 - `snap`: Returns a whole number moved to the nearest multiple of a step, as a place snaps to a grid of tiles.
   - `value`: The number.
-  - `step`: The step. 0 or less leaves the number as it is.
+  - `step`: The step. With 0 or less, the number remains as it is.
   - returns: The snapped number.
 
   A number halfway between two multiples moves to the greater.
 - `snap`: Returns a value moved to the nearest multiple of a step, as a slider snaps to its marks.
   - `value`: The value.
-  - `step`: The step. 0 or less leaves the value as it is.
+  - `step`: The step. With 0 or less, the value remains as it is.
   - returns: The snapped value.
 
   A value halfway between two multiples moves to the greater.
@@ -721,7 +721,7 @@ static function toDegrees(radians:Float):Float
 
 Represents a 2D affine matrix: moving, turning, scaling and shearing points in 2 dimensions.
 
-It is the 3 x 3 matrix whose last row is 0, 0, 1, kept as its six other numbers as a canvas's `setTransform` and Flash's `Matrix` keep them: a point (x, y) goes to (a x + c y + tx, b x + d y + ty). Its operations follow helix-math's out rule: each writes into an optional out, last, and returns it; omitted, it makes a new matrix; provided the matrix itself, it works in place. Rotations use `Trig`, so a matrix comes out the same on every target. Angles are radians, a positive one turning from +x toward +y, clockwise on screen where y grows downward.
+It is the 3 x 3 matrix whose last row is 0, 0, 1, stored as its six other numbers as a canvas's `setTransform` and Flash's `Matrix` store them: a point (x, y) maps to (a x + c y + tx, b x + d y + ty). Its operations follow helix-math's out rule: each writes into an optional out, last, and returns it; omitted, it creates a new matrix; provided the matrix itself, it works in place. Rotations use `Trig`, so a matrix is computed identically on every target. Angles are radians, a positive one turning from +x toward +y, clockwise on screen where y grows downward.
 
 ```haxe
 var model = Matrix3.fromScale(2, 2);
@@ -794,7 +794,7 @@ function toMatrix4(?out:Matrix4):Matrix4
 - `copyFrom`: Sets this matrix to another's numbers.
   - `other`: The matrix to copy.
   - returns: This matrix.
-- `makeIdentity`: Makes this the identity.
+- `makeIdentity`: Sets this to the identity.
   - returns: This matrix.
 - `append`: Returns this matrix followed by another.
   - `other`: The matrix applied after this one.
@@ -820,7 +820,7 @@ function toMatrix4(?out:Matrix4):Matrix4
   - returns: The matrix.
 - `invert`: Returns the matrix that undoes this one.
   - `out`: Optional. The matrix to write into, which may be this one; a new one when omitted.
-  - returns: The inverse, or null when there is none (a matrix that flattens points onto a line), the out unchanged.
+  - returns: The inverse, or null when there isn't one (a matrix that flattens points onto a line), the out unchanged.
 - `transformPoint`: Returns a point moved by this matrix.
   - `x`: The point's x.
   - `y`: The point's y.
@@ -841,7 +841,7 @@ function toMatrix4(?out:Matrix4):Matrix4
 
 Represents a 4 x 4 matrix transforming points in 3 dimensions: moving, turning, scaling and projecting them.
 
-It acts on column vectors, and its 16 numbers are `m0` to `m15` by columns, as GPUs read them: row r of column c is number c * 4 + r, and the translation is `m12`, `m13` and `m14`. `toArray` returns the 16 numbers a shader reads. A static `fromX` makes a matrix of one kind, and `compose` one transform followed by another. Each of those, and each operation on a matrix (`append`, `invert`, `transpose`, `transformPoint`), writes its result into an optional out, the last argument, and returns it. Without one it makes a new result and leaves this matrix unchanged; with this matrix as the out, it works in place (`m.transpose(m)`). The out may be this matrix or any other argument, and none of them allocates when provided one, so a caller can reuse one matrix every frame and chain calls through what each returns. `makeIdentity` and `copyFrom` change this matrix and return it. Rotations use `Trig`, so a matrix comes out the same on every target. The formulas are raymath's (raylib 5.5, zlib, `vendor/raylib/LICENSE`).
+It acts on column vectors, and its 16 numbers are `m0` to `m15` by columns, as GPUs read them: row r of column c is number c * 4 + r, and the translation is `m12`, `m13` and `m14`. `toArray` returns the 16 numbers a shader reads. A static `fromX` creates a matrix of one kind, and `compose` one transform followed by another. Each of those, and each operation on a matrix (`append`, `invert`, `transpose`, `transformPoint`), writes its result into an optional out, the last argument, and returns it. Without one it creates a new result and this matrix remains unchanged; with this matrix as the out, it works in place (`m.transpose(m)`). The out may be this matrix or any other argument, and these calls don't allocate when provided one, so a caller can reuse one matrix every frame and chain calls through what each returns. `makeIdentity` and `copyFrom` change this matrix and return it. Rotations use `Trig`, so a matrix is computed identically on every target. The formulas are raymath's (raylib 5.5, zlib, `vendor/raylib/LICENSE`).
 
 ```haxe
 var model = Matrix4.fromScale(2, 2, 2);
@@ -905,40 +905,40 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
 - `fromArray`: Returns the matrix of 16 numbers of an array, by columns.
   - `values`: The array.
   - `offset`: Optional. Where in the array the first of the 16 numbers is; defaults to 0.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromTranslation`: Returns a translation.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromScale`: Returns a scale.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromRotation`: Returns a rotation about an axis, which needn't be of length 1.
   - `axisX`: The axis's x.
   - `axisY`: Its y.
   - `axisZ`: Its z.
   - `radians`: The angle, counterclockwise looking down the axis toward its origin.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromQuaternion`: Returns the rotation a quaternion (x, y, z, w) describes.
   - `x`: The quaternion's x.
   - `y`: Its y.
   - `z`: Its z.
   - `w`: Its w.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromEuler`: Returns the rotation of three turns around x, y and z, each around the world's axes. `Quaternion.fromEuler` returns the same rotation as a quaternion.
   - `pitch`: The turn around x, in radians.
   - `yaw`: The turn around y, in radians.
   - `roll`: The turn around z, in radians.
-  - `order`: Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `order`: Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromLookAt`: Returns a view from an eye looking at a target.
   - `eyeX`: Where it looks from.
@@ -950,14 +950,14 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
   - `upX`: Up.
   - `upY`: Up.
   - `upZ`: Up.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromPerspective`: Returns a perspective projection into GL's clip space (depth -1 to 1), which every helix-platform adapter uses.
   - `fovY`: The field of view, top to bottom, in radians.
   - `aspect`: Width over height.
   - `near`: The near plane's distance.
   - `far`: The far plane's distance.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromOrthographic`: Returns an orthographic projection into GL's clip space (depth -1 to 1), which every helix-platform adapter uses.
   - `left`: The left edge.
@@ -966,7 +966,7 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
   - `top`: The top edge.
   - `near`: The near plane's distance.
   - `far`: The far plane's distance.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `fromFrustum`: Returns a perspective projection into GL's clip space (depth -1 to 1) by its near plane's edges, which may be off center.
   - `left`: The near plane's left edge.
@@ -975,12 +975,12 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
   - `top`: Its top edge.
   - `near`: The near plane's distance.
   - `far`: The far plane's distance.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `compose`: Returns one transform followed by another.
   - `first`: The transform applied first.
   - `second`: The transform applied after it.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be first or second.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be first or second.
   - returns: The matrix.
 - `m0`: Gets or sets the number in row 0 of column 0.
 - `m1`: Gets or sets the number in row 1 of column 0.
@@ -998,86 +998,86 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
 - `m13`: Gets or sets the number in row 1 of column 3: the translation's y.
 - `m14`: Gets or sets the number in row 2 of column 3: the translation's z.
 - `m15`: Gets or sets the number in row 3 of column 3.
-- `determinant`: Gets this matrix's determinant: 0 when the matrix has no inverse.
+- `determinant`: Gets this matrix's determinant: 0 when the matrix doesn't have an inverse.
 - `trace`: Gets this matrix's trace: the sum of the four numbers on its diagonal.
-- `makeIdentity`: Makes this matrix the identity.
+- `makeIdentity`: Sets this matrix to the identity.
   - returns: This matrix.
 - `copyFrom`: Sets this to another matrix's values.
   - `other`: The matrix to copy.
   - returns: This matrix.
 - `append`: Returns this transform followed by another.
   - `other`: The transform applied after this one.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
   - returns: The matrix.
 - `prepend`: Returns another transform followed by this one.
   - `other`: The transform applied before this one.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
   - returns: The matrix.
 - `appendTranslation`: Returns this transform followed by a translation.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix.
   - returns: The matrix.
 - `appendScale`: Returns this transform followed by a scale.
   - `x`: Along x.
   - `y`: Along y.
   - `z`: Along z.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix.
   - returns: The matrix.
 - `appendRotation`: Returns this transform followed by a rotation about an axis.
   - `axisX`: The axis's x.
   - `axisY`: Its y.
   - `axisZ`: Its z.
   - `radians`: The angle, counterclockwise looking down the axis toward its origin.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix.
   - returns: The matrix.
 - `invert`: Returns the inverse of this matrix: the transform that undoes it.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix.
-  - returns: The inverse, or null, leaving out unchanged and making nothing, when this matrix has no inverse.
-- `transpose`: Returns this matrix transposed: its rows made columns.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix.
+  - returns: The inverse, or null when this matrix doesn't have an inverse, out then remaining unchanged and a matrix not created.
+- `transpose`: Returns this matrix transposed: its rows as columns.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix.
   - returns: The transpose.
 - `add`: Returns this matrix plus another, number by number.
   - `other`: The matrix to add.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
   - returns: The sum.
 - `subtract`: Returns this matrix less another, number by number.
   - `other`: The matrix to subtract.
-  - `out`: Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+  - `out`: Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
   - returns: The difference.
-- `transformPoint`: Computes where a point goes, translation included.
+- `transformPoint`: Computes where a point is mapped, translation included.
   - `x`: The point's x.
   - `y`: Its y.
   - `z`: Its z.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
-- `transformDirection`: Computes where a direction goes, translation left out.
+- `transformDirection`: Computes where a direction is mapped, translation omitted.
   - `x`: The direction's x.
   - `y`: Its y.
   - `z`: Its z.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The direction.
-- `projectPoint`: Computes where a point goes through a projection: transformed, then divided by the w the matrix produces for the point.
+- `projectPoint`: Computes where a point is mapped through a projection: transformed, then divided by the w the matrix produces for the point.
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: The point's z.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
 - `toArray`: Returns the matrix's 16 numbers as an array, by columns, as a shader reads them.
-  - `out`: Optional. The array to fill; a new one when omitted.
-  - `offset`: Optional. Where in the array the first of the 16 numbers goes; defaults to 0.
+  - `out`: Optional. The array to populate; a new one when omitted.
+  - `offset`: Optional. Where in the array the first of the 16 numbers is placed; defaults to 0.
   - returns: The array.
 - `getTranslation`: Returns the matrix's translation.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The translation.
-- `getRotation`: Returns the matrix's rotation, its scale and translation left out.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+- `getRotation`: Returns the matrix's rotation, its scale and translation omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
-  A matrix that mirrors is treated as mirrored along x, so the way it faces and its up are kept. See `decompose` for a matrix that shears.
+  A matrix that mirrors is treated as mirrored along x, so the way it faces and its up are preserved. See `decompose` for a matrix that shears.
 - `getScale`: Returns the matrix's scale: the lengths of its x, y and z axes.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The scale along x, y and z.
 
   A matrix that mirrors produces an x scale less than 0. See `decompose` for a matrix that shears.
@@ -1086,7 +1086,7 @@ function decompose(translation:Vector3, rotation:Quaternion, scale:Vector3):Void
   - `rotation`: Filled with the rotation.
   - `scale`: Filled with the scale along x, y and z.
 
-  A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are kept.
+  A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are preserved.
 
 ## Noise
 
@@ -1114,15 +1114,15 @@ static function fractal(x:Float, y:Float, ?z:Float = 0., ?octaves:Int = 6, ?lacu
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: Optional. The point's z; defaults to 0, a 2D slice.
-  - `seed`: Optional. Picks one noise of 256; defaults to 0.
+  - `seed`: Optional. Selects one noise of 256; defaults to 0.
   - returns: The noise, about -1 to 1.
 
   The noise is 0 at a point with whole-number coordinates. The noise repeats every 256 along each axis.
-- `simplex`: Returns simplex noise at a point. Simplex noise shows less of the grid's directions than `perlin` does.
+- `simplex`: Returns simplex noise at a point. Simplex noise displays less of the grid's directions than `perlin` does.
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: Optional. The point's z; defaults to 0, a 2D slice.
-  - `seed`: Optional. Picks one noise of 256; defaults to 0.
+  - `seed`: Optional. Selects one noise of 256; defaults to 0.
   - returns: The noise, about -1 to 1.
 
   The noise repeats every 768 along each axis.
@@ -1130,7 +1130,7 @@ static function fractal(x:Float, y:Float, ?z:Float = 0., ?octaves:Int = 6, ?lacu
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: Optional. The point's z; defaults to 0, a 2D slice.
-  - `seed`: Optional. Picks one scatter of 256; defaults to 0.
+  - `seed`: Optional. Selects one scatter of 256; defaults to 0.
   - returns: The distance, 0 at a scattered point.
 
   The scatter repeats every 256 along each axis.
@@ -1141,7 +1141,7 @@ static function fractal(x:Float, y:Float, ?z:Float = 0., ?octaves:Int = 6, ?lacu
   - `octaves`: Optional. How many layers are summed; defaults to 6.
   - `lacunarity`: Optional. How much finer each octave is than the last; defaults to 2.
   - `gain`: Optional. How much fainter each octave is than the last; defaults to 0.5.
-  - `seed`: Optional. Picks one noise of 256; defaults to 0.
+  - `seed`: Optional. Selects one noise of 256; defaults to 0.
   - returns: The sum: mostly within -1 to 1 at the default gain, and at most the octaves' sizes added up, 1.97 at the defaults.
 
 ## Quaternion
@@ -1150,7 +1150,7 @@ static function fractal(x:Float, y:Float, ?z:Float = 0., ?octaves:Int = 6, ?lacu
 
 Represents a rotation in 3 dimensions, as a unit quaternion.
 
-Two rotations blend along the shortest arc (`slerp`), which matrices can't do, so an animation's rotations are kept as these and turned into a matrix to draw. A static `fromX` makes a rotation, and `slerp`, `nlerp` and `compose` make one from others. Each of those, and each operation on a rotation (`append`, `invert`, `normalize`, `transformPoint`, `toMatrix`), writes its result into an optional out, the last argument, and returns it. Without one it makes a new result and leaves this rotation unchanged; provided this rotation, it works in place (`q.normalize(q)`). The out may be this rotation or any other argument, and calls chain through what each returns. `set`, `copyFrom` and `makeIdentity` change this rotation and return it. It uses `Trig`, so a rotation comes out the same on every target. Space is right-handed with +y up, as every 3D type here.
+Two rotations blend along the shortest arc (`slerp`), which matrices can't do, so an animation's rotations are stored as these and converted to a matrix to draw. A static `fromX` creates a rotation, and `slerp`, `nlerp` and `compose` create one from others. Each of those, and each operation on a rotation (`append`, `invert`, `normalize`, `transformPoint`, `toMatrix`), writes its result into an optional out, the last argument, and returns it. Without one it creates a new result and this rotation remains unchanged; provided this rotation, it works in place (`q.normalize(q)`). The out may be this rotation or any other argument, and calls chain through what each returns. `set`, `copyFrom` and `makeIdentity` change this rotation and return it. It uses `Trig`, so a rotation is computed identically on every target. Space is right-handed with +y up, as every 3D type here.
 
 ```haxe
 var turn = Quaternion.fromAxisAngle(0, 1, 0, Math.PI / 2);
@@ -1158,7 +1158,7 @@ var halfway = Quaternion.slerp(from, turn, .5);
 var facing = turn.transformPoint(0, 0, -1);
 ```
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?x:Float, ?y:Float, ?z:Float, ?w:Float}
@@ -1203,71 +1203,71 @@ function toMatrix(?out:Matrix4):Matrix4
   - `axisY`: The axis's y.
   - `axisZ`: The axis's z.
   - `radians`: The angle, counterclockwise looking down the axis toward the origin.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
-  An axis of length 0 makes the identity.
+  An axis of length 0 produces the identity.
 - `fromEuler`: Returns the rotation of three turns around x, y and z, each around the world's axes.
   - `pitch`: The turn around x, in radians.
   - `yaw`: The turn around y, in radians.
   - `roll`: The turn around z, in radians.
-  - `order`: Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `order`: Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
-- `fromLookRotation`: Returns the rotation that turns -z to face a direction, +y kept as near to up as it can be.
+- `fromLookRotation`: Returns the rotation that turns -z to face a direction, +y maintained as near to up as it can be.
   - `forwardX`: The direction to face's x; it needn't be of length 1.
   - `forwardY`: The direction's y.
   - `forwardZ`: The direction's z.
   - `upX`: Optional. Up's x; defaults to 0.
   - `upY`: Optional. Up's y; defaults to 1.
   - `upZ`: Optional. Up's z; defaults to 0.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
-  A direction of length 0 makes the identity; an up along the direction is replaced by another axis.
+  A direction of length 0 produces the identity; an up along the direction is replaced by another axis.
 - `fromBetween`: Returns the shortest turn from one direction to another.
   - `from`: The first direction; it needn't be of length 1.
   - `to`: The second direction.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
   Opposite directions produce half a turn around an axis square to them. A direction of length 0 produces the identity.
 - `fromRotationMatrix`: Returns the rotation of a matrix that is a rotation alone.
   - `matrix`: The rotation matrix: its three axes of length 1 and square to one another.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
-  A matrix with a scale or a shear makes a quaternion that isn't a rotation. See `Matrix4.getRotation` for a matrix with a scale.
+  A matrix with a scale or a shear produces a quaternion that isn't a rotation. See `Matrix4.getRotation` for a matrix with a scale.
 - `slerp`: Returns the rotation part way from one rotation to another along the shortest arc, at an even speed (slerp).
   - `from`: The rotation at 0.
   - `to`: The rotation at 1.
-  - `amount`: How far, 0 to 1; outside it the turn goes on past either end.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be from or to.
+  - `amount`: How far, 0 to 1; outside it the turn proceeds past either end.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be from or to.
   - returns: The rotation.
 - `nlerp`: Returns the rotation part way from one rotation to another along the shortest arc, faster than `slerp` but at an uneven speed (nlerp).
   - `from`: The rotation at 0.
   - `to`: The rotation at 1.
   - `amount`: How far, 0 to 1.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be from or to.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be from or to.
   - returns: The rotation.
-- `hermite`: Returns the rotation on a curve from one rotation to another, the curve leaving and arriving along two tangents (a cubic Hermite curve, as glTF's CUBICSPLINE animation uses).
+- `hermite`: Returns the rotation on a curve from one rotation to another, the curve departing and arriving along two tangents (a cubic Hermite curve, as glTF's CUBICSPLINE animation uses).
   - `from`: The rotation at 0.
-  - `fromTangent`: The tangent leaving `from`, four numbers held in a quaternion.
+  - `fromTangent`: The tangent departing `from`, four numbers stored in a quaternion.
   - `to`: The rotation at 1.
-  - `toTangent`: The tangent arriving at `to`, four numbers held in a quaternion.
+  - `toTangent`: The tangent arriving at `to`, four numbers stored in a quaternion.
   - `amount`: How far along, 0 to 1.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be any of the four.
   - returns: The rotation, of length 1.
 - `compose`: Returns one rotation followed by another.
   - `first`: The rotation applied first.
   - `second`: The rotation applied after it.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be first or second.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be first or second.
   - returns: The rotation.
 - `x`: Gets or sets the quaternion's x, the axis's x scaled by the sine of half the angle.
 - `y`: Gets or sets the quaternion's y.
 - `z`: Gets or sets the quaternion's z.
 - `w`: Gets or sets the quaternion's w, the cosine of half the angle.
-- `set`: Sets the quaternion's four numbers, as they are; `normalize` makes them a rotation if they aren't one.
+- `set`: Sets the quaternion's four numbers, as they are; `normalize` converts them to a rotation if they aren't one.
   - `x`: The x.
   - `y`: The y.
   - `z`: The z.
@@ -1277,23 +1277,23 @@ function toMatrix(?out:Matrix4):Matrix4
   - `other`: The rotation to copy.
   - returns: This rotation.
 - `copy`: Returns a separate rotation with this one's quaternion.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The copy.
-- `makeIdentity`: Makes this the rotation that turns nothing.
+- `makeIdentity`: Sets this to the rotation that doesn't turn anything.
   - returns: This rotation.
 - `append`: Returns this rotation followed by another.
   - `other`: The rotation applied after this one.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be this rotation or the other.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be this rotation or the other.
   - returns: The rotation.
 - `prepend`: Returns another rotation followed by this one.
   - `other`: The rotation applied before this one.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be this rotation or the other.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be this rotation or the other.
   - returns: The rotation.
 - `invert`: Returns the rotation that undoes this one.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be this rotation.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be this rotation.
   - returns: The inverse.
 - `normalize`: Returns the quaternion scaled to length 1, so it is a rotation again after numbers set by hand or many compositions.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be this rotation.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be this rotation.
   - returns: The rotation.
 
   A quaternion of length 0 produces the identity.
@@ -1301,18 +1301,18 @@ function toMatrix(?out:Matrix4):Matrix4
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: The point's z.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The turned point.
-- `toEuler`: Returns the turns around x, y and z that `fromEuler` would make this rotation from, in an order.
-  - `order`: Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
+- `toEuler`: Returns the turns around x, y and z that `fromEuler` would create this rotation from, in an order.
+  - `order`: Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
   - `out`: Optional. The vector to write into: pitch in x, yaw in y, roll in z, in radians; a new one when omitted.
   - returns: The angles.
 
-  The turn made second is from -pi / 2 to pi / 2, and the other two are from -pi to pi. Where the second turn is a quarter turn either way, the first and the last turn around the same axis: the last is 0 and the first carries the whole turn.
+  The turn applied second is from -pi / 2 to pi / 2, and the other two are from -pi to pi. Where the second turn is a quarter turn either way, the first and the last turn around the same axis: the last is 0 and the first contains the whole turn.
 - `angle`: Gets the angle this rotation turns by, around whatever axis, in radians, 0 to pi.
 - `getAxis`: Returns the axis this rotation turns around. `angle` is the angle of the turn around the axis.
-  - `out`: Optional. The vector to fill; a new one when omitted.
-  - returns: The axis, of length 1; the x axis for a rotation that turns nothing.
+  - `out`: Optional. The vector to populate; a new one when omitted.
+  - returns: The axis, of length 1; the x axis for a rotation that doesn't turn anything.
 - `length`: Gets this quaternion's length, 1 for a rotation.
 - `equals`: Returns whether this rotation and another turn the same way, within a tolerance on each of the quaternion's four numbers.
   - `other`: The other rotation.
@@ -1329,10 +1329,10 @@ function toMatrix(?out:Matrix4):Matrix4
 - `rotateToward`: Returns this rotation turned toward a target by at most a step, the short way round.
   - `target`: The rotation to turn toward.
   - `step`: The most to turn by, in radians.
-  - `out`: Optional. The rotation to fill; a new one when omitted. It may be this rotation or the target.
+  - `out`: Optional. The rotation to populate; a new one when omitted. It may be this rotation or the target.
   - returns: The turned rotation.
 
-  The rotation reaches the target exactly. A step of 0 or less leaves the rotation as it is.
+  The rotation reaches the target exactly. With a step of 0 or less, the rotation remains as it is.
 
   ```haxe
   turret.rotation.rotateToward(aim, turnSpeed * dt, turret.rotation);
@@ -1347,7 +1347,7 @@ function toMatrix(?out:Matrix4):Matrix4
 
 Represents a seeded random number generator that produces the same sequence on every target.
 
-It is xoshiro128**, its state made from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such as a recorded run or a lockstep game, draws from one. An application keeps one generator per stream (play, and a title screen's decoration), so that drawing from one doesn't change another's sequence.
+It is xoshiro128**, its state produced from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such as a recorded run or a lockstep game, draws from one. An application maintains one generator per stream (play, and a title screen's decoration), so that drawing from one doesn't change another's sequence.
 
 ```haxe
 var random = new Random(42);
@@ -1355,7 +1355,7 @@ var angle = random.nextRange(0, 2 * Math.PI);
 var card = random.pick(deck);
 ```
 
-The points, directions, rotations and bell-shaped numbers it makes agree on every target too, made with `Trig` and arithmetic alone.
+The points, directions, rotations and bell-shaped numbers it produces agree on every target too, computed with `Trig` and arithmetic alone.
 
 Natively the generated C++ is compiled with `-fwrapv` and `-ffp-contract=off` on GCC and clang. Haxe's Int wraps on overflow, and C++'s int doesn't, so without `-fwrapv` a compiler may change the sequence. Without `-ffp-contract=off` fused multiply-adds may change a number's rounding.
 
@@ -1390,7 +1390,7 @@ function nextRotation(?out:Quaternion):Quaternion
 
   Reading it and setting it back later continues the sequence from that point, so one generator can serve two streams in turn. The words are copied both ways.
 - `nextBits`: Returns the next 32 bits.
-  - returns: Any whole number a 32-bit Int holds, read as unsigned where a range is made from it.
+  - returns: Any whole number a 32-bit Int contains, read as unsigned where a range is computed from it.
 - `next`: Returns the next whole number.
   - returns: A number from 0 to 2147483647: the next 32 bits' top 31.
 - `nextInt`: Returns the next whole number below a maximum.
@@ -1413,12 +1413,12 @@ function nextRotation(?out:Quaternion):Quaternion
   - returns: True with that chance.
 - `pick`: Returns one of the items, each equally likely.
   - `items`: The items.
-  - returns: An item, or null if there are none.
+  - returns: An item, or null if there aren't any.
 - `pickWeighted`: Returns the index of one of the weights, each as likely as its weight.
   - `weights`: The weights.
-  - returns: The index, or -1 if no weight is over 0.
+  - returns: The index, or -1 if there isn't any weight over 0.
 
-  A weight of 0 or less is never picked.
+  A weight of 0 or less is never selected.
 - `shuffle`: Shuffles items in place, every order equally likely.
   - `items`: The items.
   - returns: The same array, shuffled.
@@ -1428,34 +1428,34 @@ function nextRotation(?out:Quaternion):Quaternion
   - returns: The number.
 - `nextInCircle`: Returns a point inside a circle around the origin, every place as likely as another.
   - `radius`: Optional. The circle's radius; defaults to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
 - `nextOnCircle`: Returns a point on a circle around the origin: a direction in 2D at radius 1.
   - `radius`: Optional. The circle's radius; defaults to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
 - `nextInSphere`: Returns a point inside a sphere around the origin, every place as likely as another.
   - `radius`: Optional. The sphere's radius; defaults to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
 - `nextOnSphere`: Returns a point on a sphere around the origin: a direction in 3D at radius 1.
   - `radius`: Optional. The sphere's radius; defaults to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point.
 - `nextInCone`: Returns a direction within an angle of another, every direction in that cone as likely as another.
   - `direction`: The cone's middle; it needn't be of length 1.
   - `radians`: The most the direction strays from the middle, clamped to 0 to pi.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be the middle.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be the middle.
   - returns: The direction, of length 1; of length 0 when the middle is.
 - `nextRotation`: Returns a rotation, every rotation as likely as another.
-  - `out`: Optional. The rotation to fill; a new one when omitted.
+  - `out`: Optional. The rotation to populate; a new one when omitted.
   - returns: The rotation.
 
 ## RectanglePacker
 
 *class* in [`libs/math/src/helix/math/RectanglePacker.hx`](../src/helix/math/RectanglePacker.hx), `import helix.math.RectanglePacker;`
 
-Provides packing rectangles into an area, as stb_rect_pack 1.01 does (public domain, Sean Barrett), which raylib packs its font atlases with: a skyline, each rectangle placed as low as it goes and then as far left, the tallest first.
+Provides packing rectangles into an area, as stb_rect_pack 1.01 does (public domain, Sean Barrett), which raylib packs its font atlases with: a skyline, each rectangle placed as low as it fits and then as far left, the tallest first.
 
 ```haxe
 static function pack(width:Int, height:Int, sizes:Array<Int>):Array<Int>
@@ -1465,13 +1465,13 @@ static function pack(width:Int, height:Int, sizes:Array<Int>):Array<Int>
   - `width`: The area's width.
   - `height`: The area's height.
   - `sizes`: Each rectangle's width and height, flat: width, height, width, height.
-  - returns: Each rectangle's place, flat, in the same order: x, y, and 1 when it was placed or 0 when it didn't fit. A rectangle with no width or height is placed at 0, 0.
+  - returns: Each rectangle's place, flat, in the same order: x, y, and 1 when it was placed or 0 when it didn't fit. A rectangle without width or height is placed at 0, 0.
 
 ## Spring
 
 *class* in [`libs/math/src/helix/math/Spring.hx`](../src/helix/math/Spring.hx), `import helix.math.Spring;`
 
-Represents a value that follows a target as a damped spring does: the value speeds up, slows as it nears the target, and stops at the target without going past (Unity's SmoothDamp).
+Represents a value that follows a target as a damped spring does: the value speeds up, slows as it nears the target, and stops at the target without moving past (Unity's SmoothDamp).
 
 ```haxe
 var zoom = new Spring(1);
@@ -1492,11 +1492,11 @@ function update(target:Float, time:Float, dt:Float):Float
 - `velocity`: Gets or sets how fast the value is changing, per second.
 - `update`: Moves the value toward a target over a time step, the same at any frame rate.
   - `target`: The target.
-  - `time`: About how long the value needs to reach the target, in seconds: the value closes 3/5 of the gap in that time from rest, and 9/10 in twice that time. 0 or less puts the value at the target.
+  - `time`: About how long the value requires to reach the target, in seconds: the value closes 3/5 of the gap in that time from rest, and 9/10 in twice that time. 0 or less places the value at the target.
   - `dt`: The time step, in seconds.
   - returns: The value.
 
-  A time step of 0 or less leaves the value and the velocity unchanged. A value that would pass the target stops at the target.
+  With a time step of 0 or less, the value and the velocity remain unchanged. A value that would pass the target stops at the target.
 
 ## Transform2D
 
@@ -1504,7 +1504,7 @@ function update(target:Float, time:Float, dt:Float):Float
 
 Represents where an object is in 2 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
-It faces along its own +x, so a rotation of 0 faces +x and a positive one turns toward +y, clockwise on screen where y grows downward. Moving and turning are along and around its own axes unless a method says otherwise, so a sprite, a turret or a 2D camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix3.compose`). It uses `Trig`, so a transform comes out the same on every target.
+It faces along its own +x, so a rotation of 0 faces +x and a positive one turns toward +y, clockwise on screen where y grows downward. Moving and turning are along and around its own axes unless a method states otherwise, so a sprite, a turret or a 2D camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix3.compose`). It uses `Trig`, so a transform is computed identically on every target.
 
 ```haxe
 var ship = new Transform2D();
@@ -1548,7 +1548,7 @@ function toMatrix(?out:Matrix3):Matrix3
 - `copyFrom`: Sets this transform to another's position, rotation and scale.
   - `other`: The transform to copy.
   - returns: This transform.
-- `makeIdentity`: Puts it back at the origin, facing +x, at scale 1.
+- `makeIdentity`: Resets it to the origin, facing +x, at scale 1.
   - returns: This transform.
 - `computeForward`: Returns the direction it faces, of length 1.
   - `out`: Optional. The vector to write into; a new one when omitted.
@@ -1566,7 +1566,7 @@ function toMatrix(?out:Matrix3):Matrix3
   - `x`: The point's x.
   - `y`: The point's y.
   - `distance`: How far nearer, in its parent's units; less than 0 moves it away.
-  - `nearest`: Optional. The least distance it keeps from the point; defaults to 0.001.
+  - `nearest`: Optional. The least distance it maintains from the point; defaults to 0.001.
   - returns: This transform.
 
   It stops short of the point rather than passing through it.
@@ -1578,20 +1578,20 @@ function toMatrix(?out:Matrix3):Matrix3
   - `y`: The point's y.
   - returns: This transform.
 
-  A point at its position leaves it as it is.
+  With a point at its position, the transform remains as it is.
 - `rotateToward`: Turns it toward facing a point by at most a step, the short way round, as a turret follows what it aims at.
   - `x`: The point's x.
   - `y`: The point's y.
   - `step`: The most to turn by, in radians.
   - returns: This transform.
 
-  It faces the point exactly once within a step of facing the point. A point at its position, or a step of 0 or less, leaves it as it is.
+  It faces the point exactly once within a step of facing the point. With a point at its position, or a step of 0 or less, the transform remains as it is.
 - `orbit`: Swings it around a point: its position and its rotation both, so whatever faced the point still does.
   - `x`: The point's x.
   - `y`: The point's y.
   - `radians`: The swing; more than 0 swings it from +x toward +y.
   - returns: This transform.
-- `transformPoint`: Returns a point in its own space put into its parent's: scaled, rotated, then moved.
+- `transformPoint`: Returns a point in its own space converted to its parent's: scaled, rotated, then moved.
   - `x`: The point's x, in its own units.
   - `y`: The point's y.
   - `out`: Optional. The vector to write into; a new one when omitted.
@@ -1606,7 +1606,7 @@ function toMatrix(?out:Matrix3):Matrix3
 
 Represents where an object is in 3 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
-Its own axes are its rotation's: -z is forward, +x right and +y up, as a camera looks down -z. Moving and turning are along and around those axes unless a method says otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix4.compose`). It uses `Trig`, so a transform comes out the same on every target.
+Its own axes are its rotation's: -z is forward, +x right and +y up, as a camera looks down -z. Moving and turning are along and around those axes unless a method states otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix4.compose`). It uses `Trig`, so a transform is computed identically on every target.
 
 ```haxe
 var ship = new Transform3D();
@@ -1645,17 +1645,17 @@ function toMatrix(?out:Matrix4):Matrix4
 - `new`: Creates a transform at the origin, facing -z, at scale 1.
 - `fromMatrix`: Returns the transform of a matrix: its position, rotation and scale.
   - `matrix`: The matrix.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 
-  A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are kept.
+  A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are preserved.
 - `position`: Gets the position, in its parent's units; the origin until changed.
 - `rotation`: Gets the rotation; the identity until changed.
 - `scale`: Gets the scale along its own axes; 1 on each until changed.
 - `copyFrom`: Sets this transform to another's position, rotation and scale.
   - `other`: The transform to copy.
   - returns: This transform.
-- `makeIdentity`: Puts it back at the origin, facing -z, at scale 1.
+- `makeIdentity`: Resets it to the origin, facing -z, at scale 1.
   - returns: This transform.
 - `computeForward`: Returns the direction it faces, its -z, of length 1.
   - `out`: Optional. The vector to write into; a new one when omitted.
@@ -1682,7 +1682,7 @@ function toMatrix(?out:Matrix4):Matrix4
   - `y`: The point's y.
   - `z`: The point's z.
   - `distance`: How far nearer, in its parent's units; less than 0 moves it away.
-  - `nearest`: Optional. The least distance it keeps from the point; defaults to 0.001.
+  - `nearest`: Optional. The least distance it maintains from the point; defaults to 0.001.
   - returns: This transform.
 
   It stops short of the point rather than passing through it.
@@ -1700,34 +1700,34 @@ function toMatrix(?out:Matrix4):Matrix4
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: The point's z.
-  - `upX`: Optional. Which way up it is kept, x; defaults to 0.
+  - `upX`: Optional. Which way up it is maintained, x; defaults to 0.
   - `upY`: Optional. Up's y; defaults to 1.
   - `upZ`: Optional. Up's z; defaults to 0.
   - returns: This transform.
 
-  A point at its position leaves it as it is.
+  With a point at its position, the transform remains as it is.
 - `rotateToward`: Turns it toward facing a point by at most a step, the short way round, as a turret follows what it aims at.
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: The point's z.
   - `step`: The most to turn by, in radians.
-  - `upX`: Optional. Which way up it is kept once it faces the point, x; defaults to 0.
+  - `upX`: Optional. Which way up it is maintained once it faces the point, x; defaults to 0.
   - `upY`: Optional. Up's y; defaults to 1.
   - `upZ`: Optional. Up's z; defaults to 0.
   - returns: This transform.
 
-  It faces the point exactly once within a step of facing the point. A point at its position, or a step of 0 or less, leaves it as it is.
+  It faces the point exactly once within a step of facing the point. With a point at its position, or a step of 0 or less, the transform remains as it is.
 - `orbit`: Swings it around a point: its position and its rotation both, so whatever faced the point still does, as an orbiting camera moves.
   - `x`: The point's x.
   - `y`: The point's y.
   - `z`: The point's z.
-  - `yaw`: The swing left or right, in radians; more than 0 turns it to the left, as `yaw` does, which carries it to its right around the point: counterclockwise seen from above.
+  - `yaw`: The swing left or right, in radians; more than 0 turns it to the left, as `yaw` does, which moves it to its right around the point: counterclockwise viewed from above.
   - `pitch`: The swing up or down, in radians; more than 0 swings it upward.
   - `lock`: Optional. True to stop 0.001 radians short of straight above or below the point, along the world's +y or -y, so it never turns over; defaults to false.
   - returns: This transform.
 
   The yaw is around the world's up; the pitch around its own right.
-- `transformPoint`: Returns a point in its own space put into its parent's: scaled, rotated, then moved.
+- `transformPoint`: Returns a point in its own space converted to its parent's: scaled, rotated, then moved.
   - `x`: The point's x, in its own units.
   - `y`: The point's y.
   - `z`: The point's z.
@@ -1743,7 +1743,7 @@ function toMatrix(?out:Matrix4):Matrix4
 
 Provides trigonometry that returns the same bits on every target.
 
-A simulation that must play alike on every target (a recorded run's replay, a lockstep game, physics) uses these in place of `Math`'s, whose last bit differs between targets for some angles. Drawing doesn't need them. Results are within a few ulp of `Math`'s. Angles are in radians, of any size: an angle that keeps growing stays as accurate however large it gets. An infinite or NaN angle returns NaN, as do `asin` and `acos` outside -1 to 1.
+A simulation that must play alike on every target (a recorded run's replay, a lockstep game, physics) uses these in place of `Math`'s, whose last bit differs between targets for some angles. Drawing doesn't require them. Results are within a few ulp of `Math`'s. Angles are in radians, of any size: an angle that continues growing remains as accurate however large it grows. An infinite or NaN angle returns NaN, as do `asin` and `acos` outside -1 to 1.
 
 With `-D helix-math-standard-trig` each function is the standard library's (`Math.sin` and the others), which is faster in a browser. A result's last bit may then differ between targets.
 
@@ -1770,7 +1770,7 @@ static function acos(x:Float):Float
   - returns: The tangent.
 - `cosSin`: Returns the cosine and the sine of an angle together, each as `cos` and `sin` return it, for less than the two calls cost.
   - `x`: The angle, in radians.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The cosine in x and the sine in y: the point at the angle on a circle of radius 1.
 - `atan2`: Returns the angle of a point from the +x axis, as `Math.atan2` does.
   - `y`: The point's y coordinate.
@@ -1789,9 +1789,9 @@ static function acos(x:Float):Float
 
 Represents a vector in 2 dimensions: a position or a direction, as its user means it.
 
-Each operation writes its result into an optional out, the last argument, and returns it. Without one it makes a new vector and leaves this one unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number made from vectors (`dot`, `cross`, `distance`) is a method, a number of one (`length`, `angle`) a property.
+Each operation writes its result into an optional out, the last argument, and returns it. Without one it creates a new vector, and this one remains unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number computed from vectors (`dot`, `cross`, `distance`) is a method, a number of one (`length`, `angle`) a property.
 
-It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, and `Trig` for angles, so a vector comes out the same everywhere. Angles are radians, turning from +x toward +y. Its space is its user's.
+It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, and `Trig` for angles, so a vector is computed identically everywhere. Angles are radians, turning from +x toward +y. Its space is its user's.
 
 ```haxe
 var velocity = Vector2.fromAngle(heading, speed);
@@ -1799,7 +1799,7 @@ position.addScaled(velocity, dt, position);
 var toward = target.subtract(position).normalize();
 ```
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?x:Float, ?y:Float}
@@ -1845,23 +1845,23 @@ function equals(other:Vector2, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
 - `fromAngle`: Returns the vector of an angle and a length.
   - `radians`: The angle from +x toward +y.
   - `length`: Optional. The length; defaults to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `lerp`: Returns the vector a fraction of the way from one vector to another.
   - `from`: The vector at 0.
   - `to`: The vector at 1.
   - `amount`: The fraction.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be from or to.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be from or to.
   - returns: The vector.
 
-  A fraction outside 0 to 1 goes past the ends.
-- `hermite`: Returns the point on a curve from one point to another, the curve leaving and arriving along two tangents (a cubic Hermite curve).
+  A fraction outside 0 to 1 extends past the ends.
+- `hermite`: Returns the point on a curve from one point to another, the curve departing and arriving along two tangents (a cubic Hermite curve).
   - `from`: The point at 0.
-  - `fromTangent`: The curve's direction and speed leaving `from`.
+  - `fromTangent`: The curve's direction and speed departing `from`.
   - `to`: The point at 1.
   - `toTangent`: The curve's direction and speed arriving at `to`.
   - `amount`: How far along, 0 to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
 - `x`: Gets or sets the x coordinate.
 - `y`: Gets or sets the y coordinate.
@@ -1873,91 +1873,91 @@ function equals(other:Vector2, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
   - `other`: The vector to copy.
   - returns: This vector.
 - `copy`: Returns a separate vector with this one's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The copy.
 - `add`: Returns this vector plus another.
   - `other`: The vector to add.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `subtract`: Returns this vector minus another.
   - `other`: The vector to subtract.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The difference.
 - `scale`: Returns this vector with both coordinates multiplied by a number.
   - `factor`: The number.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The scaled vector.
 - `addScaled`: Returns this vector plus another times a number, as a position moves by a velocity over a time step.
   - `other`: The vector to add.
   - `factor`: The number it is multiplied by first.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `negate`: Returns this vector turned the other way: both coordinates negated.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The negated vector.
 - `inverse`: Returns 1 divided by each of this vector's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The inverted vector. A coordinate of 0 becomes an infinite one.
-- `normalize`: Returns this vector scaled to length 1, its direction kept.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+- `normalize`: Returns this vector scaled to length 1, its direction preserved.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The vector of length 1, or of length 0.
 
   A vector of length 0 stays 0.
 - `rotate`: Returns this vector turned around the origin.
   - `radians`: The angle; more than 0 turns from +x toward +y.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The turned vector.
 - `multiply`: Returns this vector times another, coordinate by coordinate.
   - `other`: The vector to multiply by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The product.
 - `divide`: Returns this vector divided by another, coordinate by coordinate.
   - `other`: The vector to divide by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The quotient.
 - `min`: Returns the lesser of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The least coordinates.
 - `max`: Returns the greater of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The greatest coordinates.
-- `clamp`: Returns this vector with each coordinate kept between two other vectors' coordinates.
+- `clamp`: Returns this vector with each coordinate clamped between two other vectors' coordinates.
   - `min`: The least coordinates.
   - `max`: The greatest coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or either bound.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or either bound.
   - returns: The clamped vector.
 
   A coordinate's two bounds in the wrong order are swapped.
-- `clampLength`: Returns this vector with its length kept between two lengths, its direction unchanged.
+- `clampLength`: Returns this vector with its length clamped between two lengths, its direction unchanged.
   - `min`: The least length.
   - `max`: The greatest length.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The clamped vector.
 
   A vector of length 0 stays 0. Bounds in the wrong order are swapped.
 - `moveToward`: Returns this point moved toward a target by at most a step.
   - `target`: The point to move toward.
   - `step`: The most distance to move.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the target.
   - returns: The moved point.
 
-  The point reaches the target exactly. A step of 0 or less leaves the point where it is.
+  The point reaches the target exactly. With a step of 0 or less, the point remains where it is.
 - `reflect`: Returns this direction bounced off a surface.
   - `normal`: The surface's normal, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
   - returns: The reflected direction.
 - `refract`: Returns this direction bent as light bends entering a surface.
   - `normal`: The surface's normal, of length 1.
-  - `ratio`: The refractive index of what the direction leaves, over the index of what the direction enters.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+  - `ratio`: The refractive index of what the direction exits, over the index of what the direction enters.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
   - returns: The bent direction, or all 0 when the surface reflects the direction wholly.
 - `angleTo`: Returns the angle from this vector to another, in radians.
   - `other`: The other vector.
   - returns: The angle, -pi to pi: more than 0 when the other is turned from this one toward +y.
 - `length`: Gets the length.
-- `lengthSquared`: Gets the length squared, which is quicker to find than the length and orders vectors alike.
+- `lengthSquared`: Gets the length squared, which is quicker to compute than the length and orders vectors alike.
 - `angle`: Gets the angle from +x toward +y, in radians, -pi to pi; 0 for a vector of length 0.
 - `dot`: Returns the dot product with another vector: the product of their lengths and the cosine of the angle between them.
   - `other`: The other vector.
@@ -1968,7 +1968,7 @@ function equals(other:Vector2, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
 - `distance`: Returns the distance to another vector, each treated as a position.
   - `other`: The other vector.
   - returns: The distance.
-- `distanceSquared`: Returns the distance to another vector squared, which is quicker to find than the distance and orders distances alike.
+- `distanceSquared`: Returns the distance to another vector squared, which is quicker to compute than the distance and orders distances alike.
   - `other`: The other vector.
   - returns: The distance squared.
 - `equals`: Returns whether another vector is the same, within a tolerance on each coordinate.
@@ -1982,9 +1982,9 @@ function equals(other:Vector2, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
 
 Represents a vector in 3 dimensions: a position or a direction, as its user means it.
 
-Each operation writes its result into an optional out, the last argument, and returns it. Without one it makes a new vector and leaves this one unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number made from vectors (`dot`, `distance`) is a method, a number of one (`length`) a property. `Matrix4` keeps positions and directions apart by its methods: `transformPoint` moves a position, `transformDirection` only turns and scales a direction.
+Each operation writes its result into an optional out, the last argument, and returns it. Without one it creates a new vector, and this one remains unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number computed from vectors (`dot`, `distance`) is a method, a number of one (`length`) a property. `Matrix4` distinguishes positions and directions by its methods: `transformPoint` moves a position, `transformDirection` only turns and scales a direction.
 
-It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, so a vector comes out the same everywhere. Space is right-handed with +y up, as every 3D type here.
+It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, so a vector is computed identically everywhere. Space is right-handed with +y up, as every 3D type here.
 
 ```haxe
 position.addScaled(velocity, dt, position);
@@ -1992,7 +1992,7 @@ var toward = target.subtract(position).normalize();
 var right = forward.cross(up);
 ```
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?x:Float, ?y:Float, ?z:Float}
@@ -2043,27 +2043,27 @@ function equals(other:Vector3, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
   - `from`: The vector at 0.
   - `to`: The vector at 1.
   - `amount`: The fraction.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be from or to.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be from or to.
   - returns: The vector.
 
-  A fraction outside 0 to 1 goes past the ends.
-- `hermite`: Returns the point on a curve from one point to another, the curve leaving and arriving along two tangents (a cubic Hermite curve).
+  A fraction outside 0 to 1 extends past the ends.
+- `hermite`: Returns the point on a curve from one point to another, the curve departing and arriving along two tangents (a cubic Hermite curve).
   - `from`: The point at 0.
-  - `fromTangent`: The curve's direction and speed leaving `from`.
+  - `fromTangent`: The curve's direction and speed departing `from`.
   - `to`: The point at 1.
   - `toTangent`: The curve's direction and speed arriving at `to`.
   - `amount`: How far along, 0 to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
-- `orthoNormalize`: Makes two vectors of length 1 and square to each other, in place.
-  - `first`: The vector whose direction is kept.
+- `orthoNormalize`: Orthonormalizes two vectors, in place.
+  - `first`: The vector whose direction is preserved.
   - `second`: The vector turned to be square to `first`, in the plane the two vectors span.
 - `barycentric`: Returns a point's weights among a triangle's three corners (barycentric coordinates).
   - `point`: The point, in the triangle's plane.
   - `a`: The first corner.
   - `b`: The second corner.
   - `c`: The third corner.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The weights of `a`, `b` and `c`, which add to 1.
 - `x`: Gets or sets the x coordinate.
 - `y`: Gets or sets the y coordinate.
@@ -2077,114 +2077,114 @@ function equals(other:Vector3, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
   - `other`: The vector to copy.
   - returns: This vector.
 - `copy`: Returns a separate vector with this one's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The copy.
 - `add`: Returns this vector plus another.
   - `other`: The vector to add.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `subtract`: Returns this vector minus another.
   - `other`: The vector to subtract.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The difference.
 - `scale`: Returns this vector with every coordinate multiplied by a number.
   - `factor`: The number.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The scaled vector.
 - `addScaled`: Returns this vector plus another times a number, as a position moves by a velocity over a time step.
   - `other`: The vector to add.
   - `factor`: The number it is multiplied by first.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `negate`: Returns this vector turned the other way: every coordinate negated.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The negated vector.
 - `inverse`: Returns 1 divided by each of this vector's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The inverted vector. A coordinate of 0 becomes an infinite one.
-- `normalize`: Returns this vector scaled to length 1, its direction kept.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+- `normalize`: Returns this vector scaled to length 1, its direction preserved.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The vector of length 1, or of length 0.
 
   A vector of length 0 stays 0.
 - `cross`: Returns the cross product with another vector: at right angles to both, as long as the area they span, by the right-hand rule (x cross y is z).
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The cross product; of length 0 when they are parallel.
 - `multiply`: Returns this vector times another, coordinate by coordinate.
   - `other`: The vector to multiply by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The product.
 - `divide`: Returns this vector divided by another, coordinate by coordinate.
   - `other`: The vector to divide by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The quotient.
 - `min`: Returns the lesser of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The least coordinates.
 - `max`: Returns the greater of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The greatest coordinates.
-- `clamp`: Returns this vector with each coordinate kept between two other vectors' coordinates.
+- `clamp`: Returns this vector with each coordinate clamped between two other vectors' coordinates.
   - `min`: The least coordinates.
   - `max`: The greatest coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or either bound.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or either bound.
   - returns: The clamped vector.
 
   A coordinate's two bounds in the wrong order are swapped.
-- `clampLength`: Returns this vector with its length kept between two lengths, its direction unchanged.
+- `clampLength`: Returns this vector with its length clamped between two lengths, its direction unchanged.
   - `min`: The least length.
   - `max`: The greatest length.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The clamped vector.
 
   A vector of length 0 stays 0. Bounds in the wrong order are swapped.
 - `moveToward`: Returns this point moved toward a target by at most a step.
   - `target`: The point to move toward.
   - `step`: The most distance to move.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the target.
   - returns: The moved point.
 
-  The point reaches the target exactly. A step of 0 or less leaves the point where it is.
+  The point reaches the target exactly. With a step of 0 or less, the point remains where it is.
 - `reflect`: Returns this direction bounced off a surface.
   - `normal`: The surface's normal, of length 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
   - returns: The reflected direction.
 - `refract`: Returns this direction bent as light bends entering a surface.
   - `normal`: The surface's normal, of length 1.
-  - `ratio`: The refractive index of what the direction leaves, over the index of what the direction enters.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+  - `ratio`: The refractive index of what the direction exits, over the index of what the direction enters.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
   - returns: The bent direction, or all 0 when the surface reflects the direction wholly.
 - `angleTo`: Returns the angle between this vector and another, in radians.
   - `other`: The other vector.
   - returns: The angle, 0 to pi.
 - `project`: Returns the part of this vector that lies along another.
   - `onto`: The vector to project onto, of any length but 0.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The projection.
 - `reject`: Returns the part of this vector that is square to another: this vector less its projection.
   - `from`: The vector to be square to, of any length but 0.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The rejection.
 - `perpendicular`: Returns a vector square to this one: this vector crossed with the axis this vector lies least along.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The perpendicular vector, of length 0 when this vector is.
 - `rotate`: Returns this point turned around an axis through the origin.
-  - `axis`: The axis, of any length. An axis of length 0 leaves the point where it is.
+  - `axis`: The axis, of any length. With an axis of length 0, the point remains where it is.
   - `radians`: The angle, by the right-hand rule around the axis.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the axis.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the axis.
   - returns: The turned point.
 - `length`: Gets the length.
-- `lengthSquared`: Gets the length squared, which is quicker to find than the length and orders vectors alike.
+- `lengthSquared`: Gets the length squared, which is quicker to compute than the length and orders vectors alike.
 - `dot`: Returns the dot product with another vector: the product of their lengths and the cosine of the angle between them.
   - `other`: The other vector.
   - returns: The dot product; 0 when they are at right angles.
 - `distance`: Returns the distance to another vector, each treated as a position.
   - `other`: The other vector.
   - returns: The distance.
-- `distanceSquared`: Returns the distance to another vector squared, which is quicker to find than the distance and orders distances alike.
+- `distanceSquared`: Returns the distance to another vector squared, which is quicker to compute than the distance and orders distances alike.
   - `other`: The other vector.
   - returns: The distance squared.
 - `equals`: Returns whether another vector is the same, within a tolerance on each coordinate.
@@ -2198,16 +2198,16 @@ function equals(other:Vector3, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
 
 Represents a vector of 4 numbers: a point before its perspective divide, a tangent with its handedness, a plane, or any four a shader reads, as its user means it.
 
-Each operation writes its result into an optional out, the last argument, and returns it. Without one it makes a new vector and leaves this one unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number made from vectors (`dot`, `distance`) is a method, a number of one (`length`) a property. See `Quaternion` for a rotation, which has four numbers too and its own operations.
+Each operation writes its result into an optional out, the last argument, and returns it. Without one it creates a new vector, and this one remains unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number computed from vectors (`dot`, `distance`) is a method, a number of one (`length`) a property. See `Quaternion` for a rotation, which has four numbers too and its own operations.
 
-It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, so a vector comes out the same everywhere.
+It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, so a vector is computed identically everywhere.
 
 ```haxe
 var clip = new Vector4(x, y, z, 1);
 var plane = new Vector4(0, 1, 0, -height).normalize();
 ```
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?x:Float, ?y:Float, ?z:Float, ?w:Float}
@@ -2249,17 +2249,17 @@ function equals(other:Vector4, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
   - `from`: The vector at 0.
   - `to`: The vector at 1.
   - `amount`: The fraction.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be from or to.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be from or to.
   - returns: The vector.
 
-  A fraction outside 0 to 1 goes past the ends.
-- `hermite`: Returns the point on a curve from one point to another, the curve leaving and arriving along two tangents (a cubic Hermite curve).
+  A fraction outside 0 to 1 extends past the ends.
+- `hermite`: Returns the point on a curve from one point to another, the curve departing and arriving along two tangents (a cubic Hermite curve).
   - `from`: The point at 0.
-  - `fromTangent`: The curve's direction and speed leaving `from`.
+  - `fromTangent`: The curve's direction and speed departing `from`.
   - `to`: The point at 1.
   - `toTangent`: The curve's direction and speed arriving at `to`.
   - `amount`: How far along, 0 to 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be any of the four.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be any of the four.
   - returns: The point.
 - `x`: Gets or sets the x coordinate.
 - `y`: Gets or sets the y coordinate.
@@ -2275,82 +2275,82 @@ function equals(other:Vector4, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
   - `other`: The vector to copy.
   - returns: This vector.
 - `copy`: Returns a separate vector with this one's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The copy.
 - `add`: Returns this vector plus another.
   - `other`: The vector to add.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `subtract`: Returns this vector minus another.
   - `other`: The vector to subtract.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The difference.
 - `scale`: Returns this vector with every coordinate multiplied by a number.
   - `factor`: The number.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The scaled vector.
 - `addScaled`: Returns this vector plus another times a number.
   - `other`: The vector to add.
   - `factor`: The number it is multiplied by first.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The sum.
 - `negate`: Returns this vector with every coordinate negated.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The negated vector.
 - `inverse`: Returns 1 divided by each of this vector's coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The inverted vector. A coordinate of 0 becomes an infinite one.
-- `normalize`: Returns this vector scaled to length 1, the proportions of its coordinates kept.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+- `normalize`: Returns this vector scaled to length 1, the proportions of its coordinates preserved.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The vector of length 1, or of length 0.
 
   A vector of length 0 stays 0.
 - `multiply`: Returns this vector times another, coordinate by coordinate.
   - `other`: The vector to multiply by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The product.
 - `divide`: Returns this vector divided by another, coordinate by coordinate.
   - `other`: The vector to divide by.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The quotient.
 - `min`: Returns the lesser of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The least coordinates.
 - `max`: Returns the greater of this vector's and another's coordinates, each coordinate on its own.
   - `other`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
   - returns: The greatest coordinates.
-- `clamp`: Returns this vector with each coordinate kept between two other vectors' coordinates.
+- `clamp`: Returns this vector with each coordinate clamped between two other vectors' coordinates.
   - `min`: The least coordinates.
   - `max`: The greatest coordinates.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or either bound.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or either bound.
   - returns: The clamped vector.
 
   A coordinate's two bounds in the wrong order are swapped.
-- `clampLength`: Returns this vector with its length kept between two lengths, its direction unchanged.
+- `clampLength`: Returns this vector with its length clamped between two lengths, its direction unchanged.
   - `min`: The least length.
   - `max`: The greatest length.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The clamped vector.
 
   A vector of length 0 stays 0. Bounds in the wrong order are swapped.
 - `moveToward`: Returns this point moved toward a target by at most a step.
   - `target`: The point to move toward.
   - `step`: The most distance to move.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector or the target.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector or the target.
   - returns: The moved point.
 
-  The point reaches the target exactly. A step of 0 or less leaves the point where it is.
+  The point reaches the target exactly. With a step of 0 or less, the point remains where it is.
 - `length`: Gets the length.
-- `lengthSquared`: Gets the length squared, which is quicker to find than the length and orders vectors alike.
+- `lengthSquared`: Gets the length squared, which is quicker to compute than the length and orders vectors alike.
 - `dot`: Returns the dot product with another vector: each coordinate times the other's, summed.
   - `other`: The other vector.
   - returns: The dot product.
 - `distance`: Returns the distance to another vector.
   - `other`: The other vector.
   - returns: The distance.
-- `distanceSquared`: Returns the distance to another vector squared, which is quicker to find than the distance and orders distances alike.
+- `distanceSquared`: Returns the distance to another vector squared, which is quicker to compute than the distance and orders distances alike.
   - `other`: The other vector.
   - returns: The distance squared.
 - `equals`: Returns whether another vector is the same, within a tolerance on each coordinate.

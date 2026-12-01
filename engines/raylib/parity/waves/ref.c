@@ -43,7 +43,7 @@ int main(void) {
     print("qoa_run_time", chosen);
     UnloadWave(chosen);
     UnloadFileData(data);
-    // Music: FLAC isn't opened, by its file or its bytes (the format is checked before the device, so none is opened here).
+    // Music: FLAC isn't opened, by its file or its bytes (the format is checked before the device, so a device isn't opened here).
     printf("music_flac valid %d\n", IsMusicValid(LoadMusicStream("tone48.flac")) ? 1 : 0);
     data = LoadFileData("tone48.flac", &size);
     printf("music_flac_memory valid %d\n", IsMusicValid(LoadMusicStreamFromMemory(".flac", data, size)) ? 1 : 0);

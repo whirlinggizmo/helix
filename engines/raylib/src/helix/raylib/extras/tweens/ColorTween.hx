@@ -19,7 +19,7 @@ abstract ColorTween(helix.tweens.ColorTween) to helix.tweens.ColorTween to helix
 	/** Gets or sets the color at the end: the first leg's end, where `append` added more legs. */
 	public var to(get, set):Color;
 
-	/** Gets the color now, its channels rounded and kept to 0 to 255 where the easing curve overshoots. */
+	/** Gets the color now, its channels rounded and clamped to 0 to 255 where the easing curve overshoots. */
 	public var value(get, never):Color;
 
 	/** Creates a tween of a color, at its start.

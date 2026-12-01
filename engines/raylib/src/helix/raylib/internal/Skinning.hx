@@ -8,16 +8,16 @@ import helix.raylib.modules.RMath.*;
 
 /** Skins what `UpdateModelAnimation` and `UpdateModelAnimationEx` pose, linked only by an application calling one of them.
 
-	A call stores the pose, not the vertices: each skinned mesh keeps the model's bone matrices as they are then (`MeshPose`), and is
+	A call stores the pose, not the vertices: each skinned mesh retains the model's bone matrices as they are then (`MeshPose`), and is
 	drawn by them:
 
 	- through a shader including `<helix/raylib/shaders/skinning.glsl>` (raylib's default shader is drawn through its skinned twin,
 	  `Defaults.skinnedShader`, written every uniform the default is), on the GPU: the draw's bones are written into the frame's bone palette, a data texture of four texels a
 	  bone, 64 bones a row, uploaded once before the frame's passes, and the draw receives its first bone (`boneOffset`), so one model
-	  drawn in many poses in one frame draws each as it was asked for;
+	  drawn in many poses in one frame draws each as it was requested;
 	- through a shader reading the bone ids itself (raylib's `skinning.vs`), as it is: drawn with `boneMatrices`;
 	- through any other shader, on the CPU, as raylib 6.2's `UpdateModelAnimationVertexBuffers`: every vertex moved, and the mesh's
-	  positions and normals made into new buffers once a pose (`posedBuffers`).
+	  positions and normals converted into new buffers once a pose (`posedBuffers`).
 
 	`Mesh.animVertices` and `animNormals` are worked out on the CPU when first read after a pose (`poseVertices`), for a mesh whose
 	material's shader doesn't read the bone ids, as raylib's CPU skinning moves only those. */
@@ -33,7 +33,7 @@ class Skinning {
 	// The calls that have posed, each mesh posed by one marked with its number (MeshPose.stamp).
 	static var stamp = 0;
 
-	// The twin's locations, by SHADER_LOC_*: none set, so its maps bind as the default shader's (texture0 to texture2).
+	// The twin's locations, by SHADER_LOC_*: all unset, so its maps bind as the default shader's (texture0 to texture2).
 	static var twinLocs:Array<Int>;
 
 	// The palette: its chunks, each a data texture with the bytes it is written from; the bones written this frame and the last; whether
@@ -55,10 +55,10 @@ class Skinning {
 
 		@param model  The model, its bone matrices just computed.
 		@param bonesOnly  Whether only the meshes whose shader reads the bones itself receive the pose (`UpdateModelAnimationBones`,
-			as raylib 6.2's moves no vertex): the rest keep the pose they had, or their bind pose. */
+			as raylib 6.2's doesn't move any vertex): the rest retain the pose they had, or their bind pose. */
 	public static function pose(model:Model, bonesOnly = false):Void {
 		if (installed != Runtime.frame) {
-			// A window made again (CloseWindow, InitWindow) has a frame and a GPU of its own.
+			// A window created again (CloseWindow, InitWindow) has a frame and a GPU of its own.
 			installed = Runtime.frame;
 			twinLocs = [for (_ in 0...32) -1];
 			chunks = [];
@@ -75,7 +75,7 @@ class Skinning {
 			var mesh = model.meshes[m];
 			if (mesh.boneWeights == null || mesh.boneIds == null)
 				continue;
-			// raylib's CPU skinning leaves a mesh whose shader reads the bone ids: its animVertices stay as they were.
+			// raylib's CPU skinning omits a mesh whose shader reads the bone ids: its animVertices stay as they were.
 			var material = model.materials[model.meshMaterial[m]];
 			var cpu = !(material != null
 				&& material.shader != null
@@ -132,9 +132,10 @@ class Skinning {
 		}
 	}
 
-	// Draws a posed mesh: through a shader skinning from the palette (the default shader's skinned twin, or an application's own including
-	// skinning.glsl), or through its own shader from buffers posed on the CPU. False for a draw left as it is: a shader reading the bone
-	// ids itself (raylib's skinning.vs), or a mesh whose vertices no bone moves (raylib's CPU skinning leaves its buffers).
+	// Draws a posed mesh: through a shader skinning from the palette (the default shader's skinned twin, or an application's own
+	// including skinning.glsl), or through its own shader from buffers posed on the CPU. False for a draw that remains unchanged: a
+	// shader reading the bone ids itself (raylib's skinning.vs), or a mesh whose vertices aren't moved by any bone (its buffers remain
+	// unchanged in raylib's CPU skinning).
 	static function draw(mesh:Mesh, shader:Shader, material:Material, transform:Matrix4, diffuse:Array<Float>, instances:Int, instanceCount:Int):Bool {
 		var pose = mesh.pose;
 		if (!weighted(mesh, pose))
@@ -161,7 +162,8 @@ class Skinning {
 		}
 		if (p.paletteSlot >= 0) {
 			var palette = write(pose);
-			// The draw's first bone plus one: 0, as every other draw through the program reads it, means no bones (the bind pose).
+			// The draw's first bone plus one: 0, as every other draw through the program reads it, means the draw doesn't use bones (the
+			// bind pose).
 			if (p.boneOffset != null)
 				p.values.writeInt(p.boneOffset, writtenOffset + 1);
 			var textures = p.mapTextures(mesh, locs, material);
@@ -212,8 +214,8 @@ class Skinning {
 			lastBones = bones;
 			bones = 0;
 			writtenStamp = -1;
-			// One chunk of the rows the last frame needed, made again when it is four times too big; a frame needing more than it
-			// holds makes others, each twice the one before.
+			// One chunk of the rows the last frame required, created again when it is four times too big; a frame requiring more than it
+			// contains creates others, each twice the one before.
 			var wanted = MathTools.max(1, Math.ceil(lastBones / 64));
 			if (chunks.length > 1 || chunks.length == 1 && (chunks[0].rows < wanted || chunks[0].rows > 16 && chunks[0].rows > wanted * 4))
 				for (c in chunks.splice(0, chunks.length)) {
@@ -254,7 +256,7 @@ class Skinning {
 	}
 
 	// Uploads the palette's chunks written this frame so far, before passes drawn part way through it (FrameReads.submit): the palette
-	// grows on from there, as draws not drawn yet may read what it holds.
+	// grows on from there, as draws not drawn yet may read what it contains.
 	static function writeChunks():Void {
 		if (drawn)
 			return;
@@ -263,13 +265,13 @@ class Skinning {
 				Runtime.graphics.updateTexture(c.handle, 0, 0, 256, c.rows, c.bytes);
 	}
 
-	// The CPU path's buffers: a mesh's posed positions and normals, made once a frame while its pose holds and again when it changes, so
-	// draws asked for before keep theirs; each freed once its frame is drawn.
+	// The CPU path's buffers: a mesh's posed positions and normals, created once a frame while its pose is unchanged and again when it
+	// changes, so draws requested before retain theirs; each freed once its frame is drawn.
 	static function posedBuffers(mesh:Mesh, pose:MeshPose):Void {
 		if (pose.buffersFrame == frames)
 			return;
 		pose.buffersFrame = frames;
-		// A mesh whose shader read the bone ids when it was posed has no CPU pose yet: it is worked out now.
+		// A mesh whose shader read the bone ids when it was posed doesn't have a CPU pose yet: it is worked out now.
 		pose.changed = true;
 		var positions = mesh.animVertices,
 			normals = mesh.normals != null ? mesh.animNormals : null;
@@ -278,7 +280,7 @@ class Skinning {
 			pose.normalBuffer = replace(mesh, normals);
 	}
 
-	// A buffer made of three numbers a vertex, as 32-bit floats, for this frame's draws: freed once it is drawn.
+	// A buffer composed of three numbers a vertex, as 32-bit floats, for this frame's draws: freed once it is drawn.
 	static function replace(mesh:Mesh, values:Array<Float>):Int {
 		var n = mesh.vertexCount * 3;
 		var bytes = Bytes.alloc(n * 4);
@@ -330,7 +332,7 @@ class Skinning {
 				var boneWeight = mesh.boneWeights[boneCounter];
 				var boneIndex = mesh.boneIds[boneCounter];
 				boneCounter++;
-				// Nothing to add for a bone of no weight.
+				// A bone of zero weight doesn't add anything.
 				if (boneWeight == 0)
 					continue;
 				var at = boneIndex * 16;
@@ -368,7 +370,7 @@ private class Chunk {
 	/** The bones written to it this frame. */
 	public var used = 0;
 
-	/** Makes a palette texture of rows. */
+	/** Creates a palette texture of rows. */
 	public function new(handle:Int, rows:Int) {
 		this.handle = handle;
 		this.rows = rows;

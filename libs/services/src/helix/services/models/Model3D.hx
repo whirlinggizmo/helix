@@ -7,9 +7,9 @@ import helix.geometry.Skeleton3D;
 import helix.geometry.Skin3D;
 import helix.math.Matrix4;
 
-/** Represents a model as `Models` reads it: its meshes, with their nodes' transforms put into them, its materials, and its images
-	decoded for the GPU (`ModelImage3D`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are made glTF
-	materials (`materials`), and it has no skeleton, skins or animations. */
+/** Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images
+	decoded for the GPU (`ModelImage3D`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to
+	glTF materials (`materials`), and it doesn't have a skeleton, skins or animations. */
 class Model3D {
 	/** Gets the file it was read from, as the assets name it. */
 	public final path:String;
@@ -20,16 +20,16 @@ class Model3D {
 		texture coordinates' v running down the image as glTF's do. */
 	public final meshes:Array<Mesh3D>;
 
-	/** Gets the index of each mesh's material in `materials`, beside it in `meshes`; -1 for none (an OBJ file's faces before any
-		`usemtl`). */
+	/** Gets the index of each mesh's material in `materials`, beside it in `meshes`; -1 for a mesh without one (an OBJ file's faces
+		before any `usemtl`). */
 	public final meshMaterialIndices:Array<Int>;
 
 	/** Gets the index of each mesh's skin in `skins`, beside it in `meshes`; -1 for a mesh without one. */
 	public final meshSkinIndices:Array<Int>;
 
 	/** Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a
-		skinned one hasn't, and doesn't need it: its skin's matrices put it in the model. It is kept for an engine that places skinned
-		meshes by their nodes anyway, as raylib does. An OBJ file's are identities. */
+		skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places
+		skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities. */
 	public final meshTransforms:Array<Matrix4>;
 
 	/** Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a
@@ -40,16 +40,17 @@ class Model3D {
 	public final skins:Array<Skin3D>;
 
 	/** Gets the animations of the skeleton's bones, each the file's animation's channels that move them (translation, rotation, scale);
-		a channel moving another node, or morph weights, is left out. Empty without a skeleton. */
+		a channel moving another node, or morph weights, is omitted. Empty without a skeleton. */
 	public final animations:Array<Animation3D>;
 
 	/** Gets the materials, as the file has them; a material names its images by their index in `images`.
 
-		An OBJ file's are its `usemtl` names' materials, in `ObjFile.materialNames`' order, each made a glTF material: its name; its
-		diffuse color and opacity (`MtlMaterial.computeDiffuse` and `computeOpacity`) the base color factor, its diffuse texture the base
-		color image; its metalness and roughness `computeMetalness` and `computeRoughness`, with no metallic-roughness image; its normal
-		map `computeNormalTexturePath`'s; its emissive color (`computeEmission`) the emissive factor, white when it names an emissive
-		texture with that color black, and that texture the emissive image; no occlusion image. A name no library defines is a material of every default. */
+		An OBJ file's are its `usemtl` names' materials, in `ObjFile.materialNames`' order, each converted to a glTF material: its name;
+		its diffuse color and opacity (`MtlMaterial.computeDiffuse` and `computeOpacity`) the base color factor, its diffuse texture the
+		base color image; its metalness and roughness `computeMetalness` and `computeRoughness`, without a metallic-roughness image; its
+		normal map `computeNormalTexturePath`'s; its emissive color (`computeEmission`) the emissive factor, white when it names an
+		emissive texture with that color black, and that texture the emissive image. It doesn't have an occlusion image. A name that isn't
+		defined by any library is a material of every default. */
 	public final materials:Array<GltfMaterial>;
 
 	/** Gets the images, each decoded for the GPU with its file's bytes, by their index in the file; null for one that couldn't be read or
@@ -75,7 +76,7 @@ class Model3D {
 	/** Returns the index of the first animation of a name.
 
 		@param name  The name.
-		@return  Its index in `animations`, or -1 for none. */
+		@return  Its index in `animations`, or -1 when there isn't one. */
 	public function findAnimation(name:String):Int {
 		for (i => animation in animations)
 			if (animation.name == name)
@@ -83,8 +84,8 @@ class Model3D {
 		return -1;
 	}
 
-	/** Frees each image's decoded image still held (`ModelImage3D.dispose`): those nothing uploaded. The meshes, materials and each
-		image's `encoded` stay. */
+	/** Frees each image's decoded image still retained (`ModelImage3D.dispose`): those that weren't uploaded. The meshes, materials and
+		each image's `encoded` stay. */
 	public function dispose():Void {
 		for (image in images)
 			if (image != null)

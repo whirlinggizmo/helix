@@ -5,7 +5,7 @@ import helix.platform.adapters.system.dom.DomSystemAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.services.time.Time;
 
-/** An application on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-services and the libraries it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform.adapters.system.dom", "helix.services.time")
 class Main {
 	static var window:DomWindowAdapter;

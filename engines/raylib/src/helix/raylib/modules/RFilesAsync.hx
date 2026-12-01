@@ -129,13 +129,13 @@ class RFilesAsync {
 	// A file read from the data directory alone, or why it couldn't be: not saved, or the directory's failure.
 	static function readSaved(fileName:String, read:haxe.io.Bytes->Void, failed:String->Void):Void {
 		Runtime.loading();
-		Runtime.saved.read(fileName, read, () -> failed('$fileName: no file was saved with that name'), failed);
+		Runtime.saved.read(fileName, read, () -> failed('$fileName: a file with that name wasn\'t saved'), failed);
 	}
 
 	/** Asynchronously writes a file's bytes, replacing raylib's `SaveFileData`. See `SaveFileTextAsync` for writing text.
 
 		They are written through the application's `SetSaveFileDataCallback` when it has one. Otherwise they are written to the data
-		directory, as `SaveFileTextAsync`'s are, and kept across runs.
+		directory, as `SaveFileTextAsync`'s are, and retained across runs.
 
 		`LoadFileDataAsync` reads them back.
 
@@ -150,9 +150,10 @@ class RFilesAsync {
 
 	/** Asynchronously writes a text file, replacing raylib's `SaveFileText`. See `SaveFileDataAsync` for writing bytes.
 
-		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and answered by what that returned.
+		Written through the application's `SetSaveFileTextCallback` when it has one, during the call, and its result reported from what
+		that returned.
 
-		Otherwise it is written to the data directory, kept across runs, and answered once the write has finished.
+		Otherwise it is written to the data directory, retained across runs, and its result reported once the write has finished.
 
 		`LoadFileTextAsync` reads it back.
 
@@ -164,14 +165,14 @@ class RFilesAsync {
 		RCore.writeText(fileName, text, answered(done), error -> refuse("SaveFileTextAsync", error, failed));
 	}
 
-	/** Asynchronously answers whether a file exists, replacing raylib's `FileExists`. See `DirectoryExistsAsync`
+	/** Asynchronously reports whether a file exists, replacing raylib's `FileExists`. See `DirectoryExistsAsync`
 		for a directory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		A file exists when it is in the data directory, where `SaveFileText` and `SaveFileData` write, or one of the application's.
 
-		Finding a file reads it, so a load of it after answers at once.
+		Locating a file reads it, so a load of it after completes at once.
 
 		Why a file doesn't exist is logged at `LOG_INFO`.
 
@@ -185,10 +186,10 @@ class RFilesAsync {
 			Runtime.fetch(fileName, error -> answer(error == null), true);
 	}
 
-	/** Asynchronously answers whether a saved file exists: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
+	/** Asynchronously reports whether a saved file exists: one in the data directory, where `SaveFileText` and `SaveFileData` write. See
 		`FileExistsAsync` for any other file.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		@param fileName  The file.
 		@param answer  Receives true when it was saved. */
@@ -196,17 +197,17 @@ class RFilesAsync {
 		readSaved(fileName, _ -> answer(true), _ -> answer(false));
 	}
 
-	/** Asynchronously answers whether a directory exists, replacing raylib's `DirectoryExists`. See
+	/** Asynchronously reports whether a directory exists, replacing raylib's `DirectoryExists`. See
 		`FileExistsAsync` for a file.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		A directory exists when a file is in it: in the data directory, where `SaveFileText` and `SaveFileData` write, among the dropped
 		files, or natively among the application's files. The root ("", "." or "./") always exists.
 
 		`helix-raylib-dropped` and the directories under it contain the dropped files.
 
-		In a page the application's files are on its server, which lists no directory.
+		In a page the application's files are on its server, which doesn't list any directory.
 
 		@param dirPath  The directory.
 		@param answer  Receives true when it exists. */
@@ -215,10 +216,10 @@ class RFilesAsync {
 		listOf(dirPath, names -> answer(names != null && (root || names.length > 0)));
 	}
 
-	/** Asynchronously answers whether a path is a file, not a directory, replacing raylib's `IsPathFile`. See
+	/** Asynchronously reports whether a path is a file, not a directory, replacing raylib's `IsPathFile`. See
 		`DirectoryExistsAsync` for a directory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		These are files:
 		- a file in the data directory, where `SaveFileText` and `SaveFileData` write
@@ -226,7 +227,7 @@ class RFilesAsync {
 		- a file the application has
 
 		@param path  The path.
-		@param answer  Receives true for a file; false for a directory or nothing there. */
+		@param answer  Receives true for a file; false for a directory or a missing path. */
 	static function IsPathFileAsync(path:String, answer:Bool->Void):Void {
 		var file = keyOf(path);
 		if (Runtime.file(file) != null || Runtime.images.exists(file) || Runtime.pictures.exists(file)) {
@@ -244,9 +245,9 @@ class RFilesAsync {
 		});
 	}
 
-	/** Asynchronously answers a file's size, replacing raylib's `GetFileLength`.
+	/** Asynchronously reports a file's size, replacing raylib's `GetFileLength`.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The size is:
 		- for a file the callback `SetLoadFileDataCallback` set returns, its bytes' size
@@ -255,7 +256,7 @@ class RFilesAsync {
 		- for a file of the application's, its size
 
 		@param fileName  The file.
-		@param answer  Receives its size in bytes; 0 when there is no file, as raylib's. */
+		@param answer  Receives its size in bytes; 0 when the file doesn't exist, as raylib's. */
 	static function GetFileLengthAsync(fileName:String, answer:Int->Void):Void {
 		var path = keyOf(fileName);
 		var given = CallbackFiles.load == null ? null : CallbackFiles.load(path);
@@ -278,18 +279,19 @@ class RFilesAsync {
 		});
 	}
 
-	/** Asynchronously answers when a file was last written, replacing raylib's `GetFileModTime`.
+	/** Asynchronously reports when a file was last written, replacing raylib's `GetFileModTime`.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The time is:
 		- for a file in the data directory, where `SaveFileText` and `SaveFileData` write, when it was written
 		- for a file of the application's, its time on disk
-		- for a dropped file, the time kept for it
-		- 0 for a file whose time isn't kept, such as one the application's load callback returns or one on a page's server
+		- for a dropped file, the time stored for it
+		- 0 for a file whose time isn't stored, such as one the application's load callback returns or one on a page's server
 
 		@param fileName  The file.
-		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
+		@param answer  Receives the time, in whole seconds since the Unix epoch; 0 when the file doesn't exist or doesn't have a time, as
+			raylib's. */
 	static function GetFileModTimeAsync(fileName:String, answer:Int->Void):Void {
 		infoOf(keyOf(fileName), (size, modified) -> answer(size == null ? 0 : Std.int(Math.ffloor(modified))));
 	}
@@ -297,7 +299,7 @@ class RFilesAsync {
 	/** Asynchronously lists a directory's files and subdirectories, replacing raylib's `LoadDirectoryFiles`. See
 		`LoadDirectoryFilesExAsync` for a filter by extension and the subdirectories' files.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		Each path is the directory's followed by `/` and the name (`dirPath` "levels" produces "levels/1.json"). A subdirectory's has no
 		slash at its end.
@@ -305,8 +307,8 @@ class RFilesAsync {
 		The paths are sorted by name.
 
 		The files listed are those in the data directory, where `SaveFileText` and `SaveFileData` write, the dropped files, and natively
-		the application's files, as raylib lists them. In a page the application's files are on its server, which lists no directory, and the
-		log says so.
+		the application's files, as raylib lists them. In a page the application's files are on its server, which doesn't list any
+		directory, and the log states so.
 
 		@param dirPath  The directory.
 		@param loaded  Receives the list, its `capacity` its `count`; empty, with a warning, when the directory can't be listed, as
@@ -329,20 +331,20 @@ class RFilesAsync {
 	/** Asynchronously lists a directory's files with some extensions, and with `scanSubdirs` its subdirectories' too,
 		replacing raylib's `LoadDirectoryFilesEx`. See `LoadDirectoryFilesAsync` for listing one directory's every file and subdirectory.
 
-		The answer comes at a later frame, never during the call.
+		The answer arrives at a later frame, never during the call.
 
 		The paths are `LoadDirectoryFilesAsync`'s, a subdirectory's files right after it.
 
-		A filter is `IsFileExtension`'s list. "DIR" in it keeps the subdirectories.
+		A filter is `IsFileExtension`'s list. "DIR" in it includes the subdirectories.
 
-		A null filter keeps every file, and without `scanSubdirs` every subdirectory too.
+		A null filter includes every file, and without `scanSubdirs` every subdirectory too.
 
 		At most 8192 paths are listed (raylib's `MAX_FILEPATH_CAPACITY`), with a warning when there are more.
 
 		@param basePath  The directory.
-		@param filter  The extensions kept, such as ".png;.jpg;DIR", or null for every file.
+		@param filter  The extensions included, such as ".png;.jpg;DIR", or null for every file.
 		@param scanSubdirs  Whether the subdirectories' files are listed too.
-		@param loaded  Receives the list, its `capacity` 8192; a directory that can't be listed adds nothing, with a warning. */
+		@param loaded  Receives the list, its `capacity` 8192; a directory that can't be listed doesn't add anything, with a warning. */
 	static function LoadDirectoryFilesExAsync(basePath:String, filter:String, scanSubdirs:Bool, loaded:FilePathList->Void):Void {
 		var list = new FilePathList();
 		list.capacity = 8192;
@@ -413,8 +415,8 @@ class RFilesAsync {
 	}
 
 	// A file's size and when it was last written, by its key: of the data directory's, then of the dropped files, else natively of the
-	// first directory host with it. A null size when there is none, at a later poll; a page's own files are on its servers, whose times
-	// aren't known.
+	// first directory host with it. A null size when there isn't one, at a later poll; a page's own files are on its servers, whose
+	// times aren't known.
 	static function infoOf(path:String, answer:(size:Null<Int>, modified:Float) -> Void):Void {
 		Runtime.loading();
 		if (!helix.platform.FilePath.isValid(path)) {
@@ -466,7 +468,7 @@ class RFilesAsync {
 		- a line starting `c`, the count
 		- a line starting `e`, an event: its frame, type and four parameters
 
-		Other lines are skipped. So is a last line with no newline at its end, as raylib's reading skips it. A line is read 255 characters at most, as raylib's `fgets` reads it.
+		Other lines are skipped. So is a last line without a newline at its end, as raylib's reading skips it. A line is read 255 characters at most, as raylib's `fgets` reads it.
 
 		A count that isn't the number of events read warns, and the count becomes the events read.
 

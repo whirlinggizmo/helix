@@ -3,16 +3,17 @@ package helix.services.assets;
 import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 
-/** Uses a copy without asking while the server's Cache-Control says it is fresh, and asks the server about any other copy.
+/** Uses a copy without querying the server while the server's Cache-Control states it is fresh, and queries the server about any other
+	copy.
 
-	A copy is known by the server's ETag and Last-Modified. An unchanged file keeps its copy, a changed one replaces it, and a file the
-	server says is gone (4xx) removes it. When the server doesn't answer, the copy is used. Nothing is hashed. */
+	A copy is identified by the server's ETag and Last-Modified. An unchanged file retains its copy, a changed one replaces it, and a file
+	the server reports as missing (4xx) removes it. When the server doesn't respond, the copy is used. Files aren't hashed. */
 class RevalidateCache extends AssetCache {
 	final copies:KeptCopies;
 
-	/** Creates the cache over a file system used for nothing else, which `Assets.clearCache` empties.
+	/** Creates the cache over a file system used for this cache alone, which `Assets.clearCache` empties.
 
-		@param fileSystem  Where copies are kept: natively a `NativeFileSystemAdapter` over `ISystem.getCacheDirectory()`, in a page a
+		@param fileSystem  Where copies are stored: natively a `NativeFileSystemAdapter` over `ISystem.getCacheDirectory()`, in a page a
 			`BrowserFileSystemAdapter` named by it. */
 	public function new(fileSystem:IFileSystem) {
 		super();

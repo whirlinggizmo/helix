@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** One contact point of a local manifold, in the frame of shape A. Box2D fills it. */
+/** One contact point of a local manifold, in the frame of shape A. Box2D populates it. */
 class B2LocalManifoldPoint {
 	/** The contact point in frame A. */
 	public var point:B2Vec2;

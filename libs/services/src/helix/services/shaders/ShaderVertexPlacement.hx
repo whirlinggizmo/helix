@@ -15,14 +15,15 @@ typedef ShaderVertexPlacement = {
 	/** Its byte offset in a record. */
 	final offset:Int;
 
-	/** How a record holds it (`VertexFormat`): floats, half floats, or normalized integers read as floats. A format of fewer components
+	/** How a record stores it (`VertexFormat`): floats, half floats, or normalized integers read as floats. A format of fewer components
 		than the attribute has reads the rest as 0, 0, 1 as (0, 0, 0, 1) has them (a `Float3` position fed into a `vec4` input reads w 1,
 		as GL feeds it); one of more reads the first ones (a `Byte4Norm` normal into a `vec3`). A matrix uses it for each column, each
 		column its `bytes` after the last. Optional; the attribute's own floats when omitted (`Float3` for a `vec3`, a `Float4` a column
 		for a `mat4`). */
 	@:optional final format:VertexFormat;
 
-	/** Whether a shader may leave it unread, as an unlit shader leaves a mesh's normals, unread meaning not declared or declared and
-		not read alike; its bytes are then skipped. Optional; false by default, and an undeclared placement not marked so is refused. */
+	/** Whether it may remain unread by a shader, as a mesh's normals remain unread by an unlit shader, unread meaning not declared or
+		declared and not read alike; its bytes are then skipped. Optional; false by default, and an undeclared placement not marked so is
+		refused. */
 	@:optional final optional:Bool;
 }

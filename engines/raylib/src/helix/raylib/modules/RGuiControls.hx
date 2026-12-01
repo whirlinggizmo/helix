@@ -29,7 +29,7 @@ class RGuiControls {
 	// ---- Container controls ----
 
 	/** Draws a window, a title bar with a close button over a panel, and returns 1 when the close button is clicked. See `GuiPanel`
-		for drawing a panel with no close button.
+		for drawing a panel without a close button.
 
 		@param bounds  The window, its title bar 24 pixels high; it is at least 48.
 		@param title  The title, or null.
@@ -94,10 +94,10 @@ class RGuiControls {
 		return 0;
 	}
 
-	/** Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for showing content larger than the panel.
+	/** Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for displaying content larger than the panel.
 
 		@param bounds  The panel; with a header it is at least 48 pixels high.
-		@param text  The header's text, or null for none.
+		@param text  The header's text, or null for a panel without a header.
 		@return  0. */
 	static function GuiPanel(bounds:Rectangle, text:String):Int {
 		var state = guiState;
@@ -119,9 +119,9 @@ class RGuiControls {
 
 		Each tab is a toggle 160 pixels wide with a close button.
 
-		A click on a tab makes it the active tab.
+		A click on a tab sets it as the active tab.
 
-		Scrolls the bar so the active tab shows.
+		Scrolls the bar so the active tab is visible.
 
 		@param bounds  The bar; its height is the tabs'.
 		@param text  The tabs' names.
@@ -174,15 +174,15 @@ class RGuiControls {
 	}
 
 	/** Draws a scroll panel, a view of content larger than the panel, with scroll bars where the content is wider or taller. See
-		`GuiPanel` for drawing a panel with no scrolling.
+		`GuiPanel` for drawing a panel without scrolling.
 
-		The bars and the mouse wheel scroll the content, across while Shift or Control is held.
+		The bars and the mouse wheel scroll the content, across while Shift or Control is down.
 
 		@param bounds  The panel; with a header it is at least 48 pixels high.
-		@param text  The header's text, or null for none.
+		@param text  The header's text, or null for a panel without a header.
 		@param content  The content's size (its x and y aren't read).
 		@param scroll  The content's offset, changed as it scrolls (0 to minus how much is hidden), or null.
-		@param view  Receives the area the content shows in, inside the bars, or null.
+		@param view  Receives the area the content is displayed in, inside the bars, or null.
 		@return  0. */
 	static function GuiScrollPanel(bounds:Rectangle, text:String, content:Rectangle, scroll:Vector2, view:Rectangle):Int {
 		var state = guiState;
@@ -310,7 +310,7 @@ class RGuiControls {
 
 	/** Draws a button and returns 1 when the left button is released over it.
 
-		Drawn focused while the mouse is over the button, and pressed while the left button is held there.
+		Drawn focused while the mouse is over the button, and pressed while the left button is down there.
 
 		@param bounds  The button.
 		@param text  Its text, or null.
@@ -528,7 +528,7 @@ class RGuiControls {
 		return result;
 	}
 
-	/** Draws a combo box, its active item and a button showing which of how many. See `GuiDropdownBox` for listing the items to
+	/** Draws a combo box, its active item and a button displaying which of how many. See `GuiDropdownBox` for listing the items to
 		choose from.
 
 		A press on the item or the button moves to the next item, and from the last back to the first.
@@ -668,7 +668,7 @@ class RGuiControls {
 
 		The application turns edit mode on and off with the result.
 
-		In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while held:
+		In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while down:
 
 		- Home and End
 		- the arrows
@@ -677,7 +677,7 @@ class RGuiControls {
 
 		@param bounds  The box.
 		@param text  The text, in `text[0]`, edited in place.
-		@param textSize  The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer holds them.
+		@param textSize  The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer contains them.
 		@param editMode  Whether it is being edited.
 		@return  1 when its edit mode should flip: while editing, Enter (a single-line box) or a click outside it; otherwise a click on it. Else 0. */
 	static function GuiTextBox(bounds:Rectangle, text:Array<String>, textSize:Int, editMode:Bool):Int {
@@ -979,10 +979,10 @@ class RGuiControls {
 		return result;
 	}
 
-	/** Draws a value box for a number with a fraction, showing and editing the number's text and reading the value from it. See
+	/** Draws a value box for a number with a fraction, displaying and editing the number's text and reading the value from it. See
 		`GuiValueBox` for editing a whole number.
 
-		The application keeps the text.
+		The application stores the text.
 
 		In edit mode, the box accepts digits, '.', and a sign first.
 
@@ -1036,7 +1036,7 @@ class RGuiControls {
 	/** Draws a slider, a handle along a bar dragged with the left button, and returns 1 when the value changes. See `GuiSliderBar`
 		for drawing a bar filled to the value.
 
-		The drag goes on outside the bar until the left button is released.
+		The drag continues outside the bar until the left button is released.
 
 		@param bounds  The slider.
 		@param textLeft  The text left of it, or null.
@@ -1150,7 +1150,7 @@ class RGuiControls {
 		@param bounds  The grid.
 		@param text  Not drawn.
 		@param spacing  The space between the strong lines, in pixels.
-		@param subdivs  How many cells between strong lines; 0 draws no lines.
+		@param subdivs  How many cells between strong lines; 0 doesn't draw any lines.
 		@param mouseCell  Receives the cell under the mouse, counted in spacings from the grid's corner, or -1, -1 when it isn't over it;
 			or null.
 		@return  0. */
@@ -1194,8 +1194,8 @@ class RGuiControls {
 
 		@param bounds  The list.
 		@param text  The items, split at ';'.
-		@param scrollIndex  The first item shown, in `scrollIndex[0]`, or null.
-		@param active  The item chosen, in `active[0]`, -1 for none, or null.
+		@param scrollIndex  The first item displayed, in `scrollIndex[0]`, or null.
+		@param active  The item chosen, in `active[0]`, -1 when there isn't one, or null.
 		@return  0. */
 	static function GuiListView(bounds:Rectangle, text:String, scrollIndex:Array<Int>, active:Array<Int>):Int {
 		var items = text == null ? null : textSplit(text, ";".code, null);
@@ -1212,9 +1212,9 @@ class RGuiControls {
 		@param bounds  The list.
 		@param text  The items.
 		@param count  How many items.
-		@param scrollIndex  The first item shown, in `scrollIndex[0]`, or null.
-		@param active  The item chosen, in `active[0]`, -1 for none, or null.
-		@param focus  Receives the item under the mouse, in `focus[0]`, -1 for none, or null.
+		@param scrollIndex  The first item displayed, in `scrollIndex[0]`, or null.
+		@param active  The item chosen, in `active[0]`, -1 when there isn't one, or null.
+		@param focus  Receives the item under the mouse, in `focus[0]`, -1 when there isn't one, or null.
 		@return  0. */
 	static function GuiListViewEx(bounds:Rectangle, text:Array<String>, count:Int, scrollIndex:Array<Int>, active:Array<Int>, focus:Array<Int>):Int {
 		var state = guiState;
@@ -1352,7 +1352,7 @@ class RGuiControls {
 
 		A click on the text box starts editing the text.
 
-		With `secretViewActive`, a toggle beside the text box shows the text or hides it behind stars.
+		With `secretViewActive`, a toggle beside the text box displays the text or hides it behind stars.
 
 		One text input box may be open at a time.
 
@@ -1362,7 +1362,7 @@ class RGuiControls {
 		@param buttons  The buttons' texts, split at ';' ("Ok;Cancel").
 		@param text  The text, in `text[0]`, edited in place.
 		@param textMaxSize  The most bytes the text may use, as `GuiTextBox`'s textSize.
-		@param secretViewActive  Whether the text shows, in `secretViewActive[0]`, or null for a box that always shows it.
+		@param secretViewActive  Whether the text is displayed, in `secretViewActive[0]`, or null for a box that always displays it.
 		@return  The button clicked, from 1, 0 for the close button, else -1. */
 	static function GuiTextInputBox(bounds:Rectangle, title:String, message:String, buttons:String, text:Array<String>, textMaxSize:Int,
 			secretViewActive:Array<Bool>):Int {
@@ -1427,13 +1427,13 @@ class RGuiControls {
 	}
 
 	/** Draws a color picker, a saturation and value panel with a hue bar beside it, both dragged with the left button. See
-		`GuiColorPickerHSV` for keeping the hue steady.
+		`GuiColorPickerHSV` for preserving a steady hue.
 
 		Converts the color through HSV each call, so its hue may shift where red, green and blue are close.
 
 		@param bounds  The panel; the hue bar is beside it.
 		@param text  Not drawn.
-		@param color  The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is kept.
+		@param color  The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is preserved.
 		@return  0. */
 	static function GuiColorPicker(bounds:Rectangle, text:String, color:Null<Array<Color>>):Int {
 		if (color == null)
@@ -1456,8 +1456,8 @@ class RGuiControls {
 
 		@param bounds  The panel.
 		@param text  Not drawn.
-		@param color  The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha is
-			kept.
+		@param color  The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha
+			is preserved.
 		@return  0. */
 	static function GuiColorPanel(bounds:Rectangle, text:String, color:Array<Color>):Int {
 		var hsv = rgbToHsv(f32(color[0].r / 255), f32(color[0].g / 255), f32(color[0].b / 255));
@@ -1592,7 +1592,7 @@ class RGuiControls {
 	/** Draws a color picker for an HSV color, a saturation and value panel with a hue bar beside it. See `GuiColorPicker` for editing
 		a `Color`.
 
-		Keeps the color as HSV, so its hue never shifts.
+		Stores the color as HSV, so its hue never shifts.
 
 		@param bounds  The panel; the hue bar is beside it.
 		@param text  Not drawn.
@@ -1705,12 +1705,12 @@ class RGuiControls {
 		return GetColor(GuiGetStyle(control, property));
 	}
 
-	// A value held to 0 to 1, as the alpha bar holds it.
+	// A value clamped to 0 to 1, as the alpha bar clamps it.
 	static inline function clamp01(v:Float):Float {
 		return v <= 0 ? 0 : v >= 1 ? 1 : v;
 	}
 
-	// A drag starting on a control, which keeps the input until the left button is released.
+	// A drag starting on a control, which retains the input until the left button is released.
 	static function startDrag(bounds:Rectangle):Void {
 		guiControlExclusiveMode = true;
 		guiControlExclusiveRec = new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height);
@@ -1834,7 +1834,7 @@ class RGuiControls {
 	}
 
 	// A scroll bar, as raygui's GuiScrollBar: its slider dragged, or moved to a click on the bar, by its arrows, or by the mouse wheel.
-	// Returns the value, held to the range.
+	// Returns the value, clamped to the range.
 	static function scrollBar(bounds:Rectangle, value:Int, minValue:Int, maxValue:Int):Int {
 		var state = guiState;
 		var isVertical = !(bounds.width > bounds.height);

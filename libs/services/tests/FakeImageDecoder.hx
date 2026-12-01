@@ -8,7 +8,7 @@ class FakeImageDecoder implements IImageDecoder {
 	/** Creates the decoder. */
 	public function new() {}
 
-	/** Answers at the next poll. */
+	/** Calls back at the next poll. */
 	public function decode(encoded:Bytes, decoded:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void {
 		var size = ~/^(\d+)x(\d+)$/;
 		var text = encoded.toString();
@@ -32,6 +32,6 @@ class FakeImageDecoder implements IImageDecoder {
 			f();
 	}
 
-	/** Does nothing. */
+	/** Doesn't do anything. */
 	public function dispose():Void {}
 }

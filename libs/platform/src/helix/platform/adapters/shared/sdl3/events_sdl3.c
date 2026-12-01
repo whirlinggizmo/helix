@@ -4,10 +4,10 @@
 #include <string.h>
 
 /* SDL3's events, drained from SDL's one queue at each poll into records the Haxe adapters read (events_sdl3.h's kinds): the window's
-   focus, visibility, size, close and dropped files, and the player's first press, always; keys by physical position as Key numbers them, the mouse and
-   fingers in framebuffer pixels, and gamepads connecting, only while their device is wanted. A device not wanted has its events turned off
-   in SDL, and the gamepads' subsystem starts only when they are wanted. Gamepads' buttons and axes are read as state, in the W3C standard
-   layout. */
+   focus, visibility, size, close and dropped files, and the player's first press, always; keys by physical position as Key numbers them,
+   the mouse and fingers in framebuffer pixels, and gamepads connecting, only while their device is requested. A device not requested has
+   its events disabled in SDL, and the gamepads' subsystem starts only when they are requested. Gamepads' buttons and axes are read as
+   state, in the W3C standard layout. */
 
 /* Key's number for each SDL scancode (a key's physical position on a US layout, as Key's are), 0 for one Key doesn't name. Right-hand
    modifiers (344-347) are reported as the left-hand ones. SDL's non-US backslash, the key beside left shift, is World1, as on X11. */
@@ -40,15 +40,15 @@ static const short keys[SDL_SCANCODE_COUNT]={
 typedef struct {int kind,code,value;float x,y;} record;
 static record records[1024],current;
 static int count,read_at,text_started,text_wanted;
-/* The devices wanted (events_sdl3.h), whether the first press has come, and the devices whose events SDL was last told to deliver (-1:
-   never told). */
+/* The devices requested (events_sdl3.h), whether the first press has arrived, and the devices whose events SDL was last instructed to
+   deliver (-1: never instructed). */
 static int wanted,unlocked,applied=-1;
 
-/* Where the mouse last was, in framebuffer pixels; while locked, where its moves have taken it. */
+/* Where the mouse last was, in framebuffer pixels; while locked, the position its moves have reached. */
 static float mouse_x,mouse_y;
 static int locked_mouse(void){SDL_Window *w=(SDL_Window*)helix_sdl3_window();return w&&SDL_GetWindowRelativeMouseMode(w);}
 
-/* The cursor's shapes, made by SDL as first shown: CursorShape's order. */
+/* The cursor's shapes, created by SDL as first displayed: CursorShape's order. */
 static SDL_Cursor *cursors[12];
 static const SDL_SystemCursor shapes[12]={SDL_SYSTEM_CURSOR_DEFAULT,SDL_SYSTEM_CURSOR_TEXT,SDL_SYSTEM_CURSOR_CROSSHAIR,SDL_SYSTEM_CURSOR_POINTER,
  SDL_SYSTEM_CURSOR_EW_RESIZE,SDL_SYSTEM_CURSOR_NS_RESIZE,SDL_SYSTEM_CURSOR_NWSE_RESIZE,SDL_SYSTEM_CURSOR_NESW_RESIZE,SDL_SYSTEM_CURSOR_MOVE,
@@ -73,10 +73,10 @@ void helix_mouse_dispose(void){
  for(int i=0;i<12;i++)if(cursors[i]){SDL_DestroyCursor(cursors[i]);cursors[i]=NULL;}
 }
 
-/* A full frame drops its newest events: a frame that long is already lost. */
+/* A full frame discards its newest events: a frame that long is already lost. */
 static void add(int kind,int code,int value,float x,float y){if(count<1024)records[count++]=(record){kind,code,value,x,y};}
 
-/* The files dropped this poll, in one record, made at the first drop's end (-1 before it): the drops before are cleared for it, and a
+/* The files dropped this poll, in one record, created at the first drop's end (-1 before it): the drops before are cleared for it, and a
    later drop in the same poll adds to it. Files SDL gave before a drop's end wait in drop_pending. */
 static int drop_record=-1,drop_pending;
 static void drop_file(const char *path){
@@ -106,11 +106,11 @@ static int finger(SDL_FingerID id,int down){
  return -1;
 }
 
-/* Gamepads in four slots, each kept while connected; whether each one's triggers are down as buttons (past half way). */
+/* Gamepads in four slots, each retained while connected; whether each one's triggers are down as buttons (past half way). */
 static SDL_Gamepad *gamepads[4];
 static int triggers[4][2];
 static int pad_button(SDL_GamepadButton button);
-/* The slot of the gamepad SDL knows by id, or -1. */
+/* The slot of the gamepad SDL identifies by id, or -1. */
 static int gamepad_slot(SDL_JoystickID id){
  for(int i=0;i<4;i++)if(gamepads[i]&&SDL_GetGamepadID(gamepads[i])==id)return i;
  return -1;
@@ -123,8 +123,8 @@ static void gamepad_removed(SDL_JoystickID id){
  for(int i=0;i<4;i++)if(gamepads[i]&&SDL_GetGamepadID(gamepads[i])==id){SDL_CloseGamepad(gamepads[i]);gamepads[i]=NULL;add(HELIX_EVENTS_GAMEPAD_DISCONNECTED,i,0,0,0);}
 }
 
-/* Typed text comes only while the window's text input is started (SDL3's design: on a phone that shows the keyboard, and Windows with a
-   gamepad plugged in pops its touch keyboard for a started one). */
+/* Typed text arrives only while the window's text input is started (SDL3's design: on a phone that displays the keyboard, and Windows
+   with a gamepad plugged in pops its touch keyboard for a started one). */
 static void apply_text(void){
  SDL_Window *w=(SDL_Window*)helix_sdl3_window();
  if(!w||text_wanted==text_started)return;
@@ -132,10 +132,10 @@ static void apply_text(void){
  else{SDL_StopTextInput(w);text_started=0;}
 }
 
-/* The first press, a key or a mouse button going down or a finger lifting, comes before that press's own record, once. */
+/* The first press, a key or a mouse button pressed or a finger lifting, arrives before that press's own record, once. */
 static void press(void){if(!unlocked){unlocked=1;add(HELIX_EVENTS_UNLOCKED,0,0,0,0);}}
 
-/* Turns SDL's events on for the devices wanted, and keeps the first press's on until it has come. */
+/* Enables SDL's events for the devices requested, and those of the first press until it has arrived. */
 static void apply_events(void){
  const int state=wanted|(unlocked?0:16);
  if(state==applied)return;
@@ -171,14 +171,15 @@ static void translate(SDL_Event *e){
    if(key)add(e->type==SDL_EVENT_KEY_DOWN?HELIX_EVENTS_KEY_DOWN:HELIX_EVENTS_KEY_UP,key,e->key.repeat,0,0);
    break;}
   case SDL_EVENT_TEXT_INPUT:if(wanted&HELIX_EVENTS_KEYBOARD)text(e->text.text);break;
-  /* Touch makes its own events (the hint at setup keeps SDL from making mouse events of it); a pen's mouse events are kept. */
+  /* Touch generates its own events (the hint at setup prevents SDL from generating mouse events from it); a pen's mouse events are
+     retained. */
   case SDL_EVENT_MOUSE_BUTTON_DOWN:case SDL_EVENT_MOUSE_BUTTON_UP:{
    if(e->button.which==SDL_TOUCH_MOUSEID)break;
    if(e->type==SDL_EVENT_MOUSE_BUTTON_DOWN)press();
    if(!(wanted&HELIX_EVENTS_MOUSE))break;
    int b=e->button.button==SDL_BUTTON_LEFT?0:e->button.button==SDL_BUTTON_RIGHT?1:e->button.button==SDL_BUTTON_MIDDLE?2:-1;
    float d=density(e->button.windowID);
-   /* A locked mouse's button is where its moves have taken it, the cursor being held still. */
+   /* A locked mouse's button is at the position its moves have reached, the cursor remaining fixed. */
    if(!locked_mouse()){mouse_x=e->button.x*d;mouse_y=e->button.y*d;}
    if(b>=0)add(e->type==SDL_EVENT_MOUSE_BUTTON_DOWN?HELIX_EVENTS_MOUSE_DOWN:HELIX_EVENTS_MOUSE_UP,b,0,mouse_x,mouse_y);
    break;}
@@ -211,7 +212,7 @@ static void translate(SDL_Event *e){
   case SDL_EVENT_WINDOW_RESTORED:case SDL_EVENT_WINDOW_SHOWN:add(HELIX_EVENTS_SHOWN,0,0,0,0);break;
   case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:add(HELIX_EVENTS_RESIZED,e->window.data1,e->window.data2,0,0);break;
   case SDL_EVENT_QUIT:case SDL_EVENT_WINDOW_CLOSE_REQUESTED:add(HELIX_EVENTS_CLOSE_REQUESTED,0,0,0,0);break;
-  /* A drop's files come one event each, then its end; a dropped directory comes as a path too, and isn't kept as a file. */
+  /* A drop's files arrive one event each, then its end; a dropped directory arrives as a path too, and isn't retained as a file. */
   case SDL_EVENT_DROP_FILE:if(e->drop.data&&!is_directory(e->drop.data))drop_file(e->drop.data);break;
   case SDL_EVENT_DROP_COMPLETE:drop_complete();break;
   case SDL_EVENT_GAMEPAD_ADDED:gamepad_added(e->gdevice.which);break;
@@ -261,7 +262,7 @@ void helix_events_poll(void){
  apply_events();
  SDL_Event e;
  while(SDL_PollEvent(&e))translate(&e);
- /* A drop whose end hasn't come by the end of the poll (one pushed without it) counts as ended. */
+ /* A drop whose end hasn't arrived by the end of the poll (one pushed without it) counts as ended. */
  drop_complete();
  apply_events();
 }

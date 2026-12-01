@@ -20,7 +20,7 @@ class MaterialBits {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	// A texture as ref.c prints it, its pixels read back (LoadImageFromTextureAsync returns them RGBA).
@@ -63,7 +63,7 @@ class MaterialBits {
 		line('model ${model.meshCount} ${model.materialCount}');
 		for (i in 0...model.meshCount)
 			line('meshmaterial $i ${model.meshMaterial[i]}');
-		// "factors", with no metallic-roughness image: the file's factors, where raylib's are 0 (DECISIONS 71, the manifest's bar).
+		// "factors", without a metallic-roughness image: the file's factors, where raylib's are 0 (DECISIONS 71, the manifest's bar).
 		var factors = model.materials[2].maps;
 		if (Math.abs(factors[MATERIAL_MAP_ROUGHNESS].value - 0.15) > 1e-6 || Math.abs(factors[MATERIAL_MAP_METALNESS].value - 0.45) > 1e-6)
 			throw 'factors: roughness ${factors[MATERIAL_MAP_ROUGHNESS].value} and metalness ${factors[MATERIAL_MAP_METALNESS].value}, not the file\'s 0.15 and 0.45';

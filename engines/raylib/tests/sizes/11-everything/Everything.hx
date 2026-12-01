@@ -4,19 +4,19 @@ import haxe.macro.Expr;
 import haxe.macro.Type;
 #end
 
-/** Writes, as the application builds, a call to every function of `helix.raylib.Raylib`, `Raymath`, `Rlgl`, `Raygui` and `helix.raylib.extras` an application can call, read from
-	the compiler's types of them, so the size ladder's last rung links all of helix-raylib. Each argument is `Everything.value` and each result
-	goes to `Everything.result`, both of no type, so nothing a call is provided or returns is known as the application builds and nothing
-	is folded away. The functions that refuse to compile (a section's `@:unsupported` or `@:unimplemented`) are left out; the macro
-	functions that wait (`LoadSound`) are called as the others are; those that choose a reader by a constant file name (DECISIONS 29) are
-	called by hand in `Main`, once for each reader, and named in `BY_HAND`, so any other macro function added to helix-raylib and not
-	called fails the build here. A build step (`BUILD_STEPS`) is left out.
-	It runs as a `--macro`, not in an application. */
+/** Writes, as the application builds, a call to every function of `helix.raylib.Raylib`, `Raymath`, `Rlgl`, `Raygui` and
+	`helix.raylib.extras` an application can call, read from the compiler's types of them, so the size ladder's last rung links all of
+	helix-raylib. Each argument is `Everything.value` and each result is stored in `Everything.result`, both without a type, so what a
+	call is provided or returns isn't known as the application builds and isn't folded away. The functions that refuse to compile (a
+	section's `@:unsupported` or `@:unimplemented`) are omitted; the macro functions that wait (`LoadSound`) are called as the others
+	are; those that choose a reader by a constant file name (DECISIONS 29) are called by hand in `Main`, once for each reader, and named
+	in `BY_HAND`, so any other macro function added to helix-raylib and not called fails the build here. A build step (`BUILD_STEPS`) is
+	omitted. It executes as a `--macro`, not in an application. */
 class Everything {
 	/** What every generated call is provided: unknown as the application builds. */
 	public static var value:Dynamic = null;
 
-	/** Where every generated call's result goes, so none is dropped as unused. */
+	/** Where every generated call's result is stored, so the results aren't discarded as unused. */
 	public static var result:Dynamic = null;
 
 	#if macro
@@ -39,7 +39,7 @@ class Everything {
 		"helix.raylib.extras.Textures"
 	];
 
-	/** raylib's modules in helix-raylib, whose functions carry the refusals' metadata. */
+	/** raylib's modules in helix-raylib, whose functions include the refusals' metadata. */
 	static final SECTIONS = [
 		"RAudio",
 		"RAudioAsync",
@@ -75,10 +75,10 @@ class Everything {
 		"RWindowAsync"
 	];
 
-	/** The section metadata that makes a function refuse to compile. */
+	/** The section metadata that causes a function to refuse to compile. */
 	static final REFUSALS = [":unsupported", ":unimplemented"];
 
-	/** The macro functions a build runs as a `--macro`, which an application doesn't call. */
+	/** The macro functions a build executes as a `--macro`, which an application doesn't call. */
 	static final BUILD_STEPS = ["CompileShaderFile"];
 
 	/** The macro functions Main calls by hand, with a constant name of each extension their readers are chosen by. */
@@ -144,7 +144,7 @@ class Everything {
 	}
 
 	#if macro
-	// A call to a facade's function with every argument Everything.value (a rest argument provided none), its result kept.
+	// A call to a facade's function with every argument Everything.value (a rest argument provided without values), its result stored.
 	static function call(facade:String, f:ClassField):Expr {
 		var path = facade.split(".").concat([f.name]);
 		return switch Context.follow(f.type) {

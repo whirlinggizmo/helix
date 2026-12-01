@@ -5,18 +5,18 @@ import helix.raylib.AutomationEventList;
 import helix.raylib.modules.RCore;
 import helix.raylib.modules.RWindowAsync;
 
-/** Holds raylib's automation events: the input as raylib keeps it, which the input functions read once automation is used, the list
+/** Stores raylib's automation events: the input as raylib stores it, which the input functions read once automation is used, the list
 	recorded into, and the recording and playing of events, as raylib's rcore does them.
 
-	raylib keeps each key's, button's and finger's state from the last event that changed it, and an event played changes it as a real
-	one does. So once automation is used, the input functions read the state here: brought up to date after each poll from the devices
+	raylib retains each key's, button's and finger's state from the last event that changed it, and an event played changes it as a real
+	one does. So once automation is used, the input functions read the state here: updated after each poll from the devices
 	where they changed (the mouse wheel and the gamepads every poll, as raylib reads them), and changed by `play`. */
 @:noCompletion
 class Automation implements PlayedInput {
 	/** The automation in use, or null before a list is set or an event played. */
 	public static var active:Null<Automation> = null;
 
-	/** Gets the automation, made at its first use with the devices it reads, and the input as they have it now.
+	/** Returns the automation, created at its first use with the devices it reads, and the input as they have it now.
 
 		@return  The automation. */
 	public static function use():Automation {
@@ -56,7 +56,7 @@ class Automation implements PlayedInput {
 		"ACTION_SETTARGETFPS"
 	];
 
-	/** raylib's MAX_AUTOMATION_EVENTS: the most a list holds. */
+	/** raylib's MAX_AUTOMATION_EVENTS: the most a list contains. */
 	public static inline final CAPACITY = 16384;
 
 	static inline final KEYS = 512;
@@ -136,7 +136,7 @@ class Automation implements PlayedInput {
 	var seenGesture = 0;
 
 	function new() {
-		// Before InitWindow there are no devices: the state is all up until the first poll.
+		// Before InitWindow there aren't any devices: the state is all up until the first poll.
 		if (Runtime.events == null)
 			return;
 		Runtime.mouse();
@@ -173,10 +173,10 @@ class Automation implements PlayedInput {
 		return recording = value;
 	}
 
-	// Whether the recording runs as each frame ends.
+	// Whether the recording executes as each frame ends.
 	var recorded = false;
 
-	// After each poll: the last frame's state kept as the previous, and each state read from the devices where they changed it.
+	// After each poll: the last frame's state retained as the previous, and each state read from the devices where they changed it.
 	function mirror():Void {
 		for (k in 0...KEYS) {
 			previousKeys[k] = keys[k];
@@ -232,7 +232,7 @@ class Automation implements PlayedInput {
 		}
 	}
 
-	// The gamepads as the devices have them now, read every poll as raylib reads them; a gamepad not connected keeps its buttons.
+	// The gamepads as the devices have them now, read every poll as raylib reads them; a gamepad not connected retains its buttons.
 	function readGamepads():Void {
 		for (gamepad in 0...GAMEPADS) {
 			gamepads[gamepad] = RCore.realGamepadReady(gamepad);
@@ -329,8 +329,8 @@ class Automation implements PlayedInput {
 		return l.count != l.capacity;
 	}
 
-	/** Plays an event, as raylib's `PlayAutomationEvent`: the input it holds becomes the input now, a window event or an action is done.
-		Nothing is played while recording.
+	/** Plays an event, as raylib's `PlayAutomationEvent`: the input it contains becomes the input now, a window event or an action is
+		performed. Events aren't played while recording.
 
 		@param event  The event. */
 	public function play(event:AutomationEvent):Void {

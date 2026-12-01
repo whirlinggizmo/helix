@@ -1,7 +1,7 @@
 package helix.raylib.internal;
 
-/** Holds the input automation plays into, as the input functions read it once automation is used (`Automation`). The input functions read
-	it through this, so an application that never uses automation doesn't carry it. */
+/** Stores the input automation plays into, as the input functions read it once automation is used (`Automation`). The input functions
+	read it through this, so an application that never uses automation doesn't include it. */
 @:noCompletion
 interface PlayedInput {
 	/** Each key down, by its number on the platform (`KEY_*`, a right-hand modifier as the left-hand one). */

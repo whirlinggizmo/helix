@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import helix.formats.png.PngFile;
 
 /** Checks PngFile with the library alone: its files byte for byte as raylib 5.5's stb_image_write writes them (each file's length and
-	CRC-32, produced by stb_image_write compiled with gcc, on the same made-up images), for 1 to 4 channels, a single pixel, odd sizes,
+	CRC-32, produced by stb_image_write compiled with gcc, on the same synthetic images), for 1 to 4 channels, a single pixel, odd sizes,
 	and noise stored rather than compressed; each file read back here (its chunks' CRCs, its zlib stream's Adler-32 through
 	`haxe.zip.InflateImpl`, its filters undone) to the pixels written; and what throws. */
 class PngTests {
@@ -24,7 +24,7 @@ class PngTests {
 		return state >>> 24;
 	}
 
-	// A made-up image's bytes, as the C side made them: 0 flat, 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise,
+	// A synthetic image's bytes, as the C side generated them: 0 flat, 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise,
 	// 4 a gradient with a little noise, 5 flat squares with specks and a mostly opaque alpha.
 	static function pixels(pattern:Int, width:Int, height:Int, channels:Int):Bytes {
 		var bytes = Bytes.alloc(width * height * channels);
@@ -107,7 +107,7 @@ class PngTests {
 		return out;
 	}
 
-	// The PNG of a made-up image is stb_image_write's, by its length and CRC-32, and reads back to its pixels.
+	// The PNG of a synthetic image is stb_image_write's, by its length and CRC-32, and reads back to its pixels.
 	static function same(pattern:Int, width:Int, height:Int, channels:Int, length:Int, crc32:Int):Void {
 		var what = '$width x $height, $channels channels, pattern $pattern';
 		var image = pixels(pattern, width, height, channels);
@@ -132,7 +132,7 @@ class PngTests {
 		same(4, 33, 65, 1, 1645, 0xd3d33065);
 		same(4, 33, 65, 3, 4466, 0x0d35f944);
 		same(5, 64, 64, 4, 6564, 0x27f3f934);
-		same(2, 64, 64, 4, 16516, 0x409009ac); // noise: stored, compressing made it larger
+		same(2, 64, 64, 4, 16516, 0x409009ac); // noise: stored, as compression produced a larger result
 		var image = pixels(1, 4, 4, 4);
 		for (bad in [[0, 4, 4], [4, 0, 4], [4, 4, 0], [4, 4, 5], [5, 4, 4]])
 			check(try {

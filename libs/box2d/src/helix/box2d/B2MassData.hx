@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** This holds the mass data computed for a shape. */
+/** This contains the mass data computed for a shape. */
 class B2MassData {
 	/** The mass of the shape, usually in kilograms. */
 	public var mass:Float;

@@ -46,7 +46,7 @@ class Geometry2D {
 		@param by  Its y.
 		@param cx  The third corner's x.
 		@param cy  Its y.
-		@return  True when it is inside; false for a triangle with no area. */
+		@return  True when it is inside; false for a triangle without area. */
 	public static function isPointInTriangle(x:Float, y:Float, ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float):Bool {
 		var d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
 		var alpha = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d;

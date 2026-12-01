@@ -25,7 +25,7 @@ static const char *CUBE_FS =
     "    finalColor = texture(cubeMap, fragPosition)*colDiffuse;\n"
     "}\n";
 
-// Face i painted at (x, y): its color, and a white bar along its top from its left, so a face turned or mirrored shows.
+// Face i painted at (x, y): its color, and a white bar along its top from its left, so a face turned or mirrored is visible.
 static void Paint(Image *image, int x, int y, int size, int i) {
     Color colors[6] = { RED, LIME, BLUE, GOLD, PURPLE, ORANGE };
     ImageDrawRectangle(image, x, y, size, size, colors[i]);
@@ -67,7 +67,7 @@ int main(void) {
     };
     TextureCubemap skyCube = LoadTextureCubemap(sky, CUBEMAP_LAYOUT_AUTO_DETECT);
     TextureCubemap none = LoadTextureCubemap(square, CUBEMAP_LAYOUT_AUTO_DETECT);
-    // The skybox, as raylib's example makes it.
+    // The skybox, as raylib's example creates it.
     Model skybox = LoadModelFromMesh(GenMeshCube(1, 1, 1));
     skybox.materials[0].shader = LoadShader("web/skybox.vs", "web/skybox.fs");
     SetShaderValue(skybox.materials[0].shader, GetShaderLocation(skybox.materials[0].shader, "environmentMap"), (int[1]){ MATERIAL_MAP_CUBEMAP }, SHADER_UNIFORM_INT);

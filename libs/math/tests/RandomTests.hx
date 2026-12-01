@@ -1,7 +1,7 @@
 import helix.math.Random;
 
 /** Seeded random numbers (helix.math.Random): the sequence pinned to values raylib 5.5's rprand returns in C (xoshiro128**, seeded by
-	SplitMix64), so every target's bits match them; seeds, states, ranges, picks, weights and shuffles;
+	SplitMix64), so every target's bits match them; seeds, states, ranges, selections, weights and shuffles;
 	bell-shaped numbers, points in and on a circle and a sphere, directions in a cone and rotations, each spread evenly and the same bits
 	on every target. */
 class RandomTests {
@@ -43,7 +43,7 @@ class RandomTests {
 		var kept = a.state;
 		var ahead = [for (_ in 0...5) a.next()];
 		b.state = kept;
-		check([for (_ in 0...5) b.next()].join(",") == ahead.join(","), "Setting a state goes on from where it was read");
+		check([for (_ in 0...5) b.next()].join(",") == ahead.join(","), "Setting a state proceeds from where it was read");
 		var refused = 0;
 		for (bad in [[0, 0, 0, 0], [1, 2, 3]])
 			try
@@ -81,17 +81,17 @@ class RandomTests {
 		check(heads > 400 && heads < 600, "nextBool is a fair coin");
 		check(!r.nextBool(0) && r.nextBool(1), "nextBool with 0 is never, with 1 always");
 
-		// Picks, weights, shuffles.
-		check(r.pick([]) == null && r.pick([4]) == 4, "pick returns null for nothing and the one item for one");
+		// Selections, weights, shuffles.
+		check(r.pick([]) == null && r.pick([4]) == 4, "pick returns null for an empty list and the one item for one");
 		var counts = [0, 0, 0];
 		for (_ in 0...3000)
 			counts[r.pickWeighted([1, 0, 3])]++;
-		check(counts[1] == 0 && counts[2] > counts[0] * 2, "pickWeighted never picks a weight of 0 and favours the heavier");
-		check(r.pickWeighted([]) == -1 && r.pickWeighted([0, -1]) == -1, "pickWeighted is -1 for no weight over 0");
+		check(counts[1] == 0 && counts[2] > counts[0] * 2, "pickWeighted never selects a weight of 0 and favours the heavier");
+		check(r.pickWeighted([]) == -1 && r.pickWeighted([0, -1]) == -1, "pickWeighted is -1 without a weight over 0");
 		var items = [0, 1, 2, 3, 4, 5, 6];
 		var shuffled = r.shuffle(items.copy());
 		shuffled.sort((x, y) -> x - y);
-		check(shuffled.join(",") == items.join(","), "shuffle keeps every item once");
+		check(shuffled.join(",") == items.join(","), "shuffle retains every item once");
 		var same = new Random(3), again = new Random(3);
 		check(same.shuffle([1, 2, 3, 4, 5]).join(",") == again.shuffle([1, 2, 3, 4, 5]).join(","), "shuffle is the seed's");
 
@@ -141,7 +141,7 @@ class RandomTests {
 		}
 		check(inside && Math.abs(inner / 8000 - .25) < .02 && Math.abs(sum / 8000) < .06, "nextInCircle: within the radius, even by area");
 		check(onEdge, "nextOnCircle: at the radius");
-		check(r.nextInCircle().length <= 1 && Math.abs(r.nextOnCircle().length - 1) < 1e-12, "a circle of radius 1 unless told");
+		check(r.nextInCircle().length <= 1 && Math.abs(r.nextOnCircle().length - 1) < 1e-12, "a circle of radius 1 unless specified");
 
 		// Points in and on a sphere.
 		var p3 = new helix.math.Vector3(), upper = 0;
@@ -164,7 +164,7 @@ class RandomTests {
 		}
 		check(inside && Math.abs(inner / 8000 - .125) < .015, "nextInSphere: within the radius, even by volume");
 		check(onEdge && Math.abs(upper / 8000 - .25) < .02 && Math.abs(sum / 8000) < .1, "nextOnSphere: at the radius, even over the surface");
-		check(r.nextInSphere().length <= 1 && Math.abs(r.nextOnSphere().length - 1) < 1e-12, "a sphere of radius 1 unless told");
+		check(r.nextInSphere().length <= 1 && Math.abs(r.nextOnSphere().length - 1) < 1e-12, "a sphere of radius 1 unless specified");
 
 		// Directions in a cone.
 		var middle = new helix.math.Vector3(2, -3, 6),
@@ -216,7 +216,7 @@ class RandomTests {
 			&& Math.abs(squares / 8000 - .25) < .01
 			&& Math.abs(sum / 8000) < .06, "nextRotation: a rotation, each as likely");
 
-		// With and without a vector to fill: the same numbers. Every target's bits match the interpreter's.
+		// With and without a vector to populate: the same numbers. Every target's bits match the interpreter's.
 		var one = new Random(77), other = new Random(77);
 		check(one.nextInCircle(2).equals(other.nextInCircle(2, p2))
 			&& one.nextOnCircle(2).equals(other.nextOnCircle(2, p2))
@@ -224,7 +224,7 @@ class RandomTests {
 			&& one.nextOnSphere(2).equals(other.nextOnSphere(2, p3))
 			&& one.nextInCone(unit, 1).equals(other.nextInCone(unit, 1, p3))
 			&& one.nextRotation().equals(other.nextRotation(q)),
-			"each returns the same with a vector to fill as without");
+			"each returns the same with a vector to populate as without");
 		check(other.nextInCircle(1, p2) == p2 && other.nextInSphere(1, p3) == p3 && other.nextRotation(q) == q, "each returns the one provided");
 		var bits = haxe.io.Bytes.alloc(8 * 16 * 200);
 		var at = 0;

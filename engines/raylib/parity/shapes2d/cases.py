@@ -1,6 +1,6 @@
 """shapes2d: raylib 5.5's 2D shapes, read back from rlgl's batch, against helix-raylib's frame; spline points and the 2D collisions after.
 The functions whose oracle is raylib 5.5 (docs/DECISIONS.md 24); those helix-raylib takes from 6.2 are in shapes2d_62. One list for both
-sides (shared/gen.py's syntax): c, c2, c3 and c4 are colors, tex a 32 x 16 white texture and cam a Camera2D, all made in ref.c.in and
+sides (shared/gen.py's syntax): c, c2, c3 and c4 are colors, tex a 32 x 16 white texture and cam a Camera2D, all created in ref.c.in and
 ShapeBits.hx.in."""
 
 CASES = [
@@ -32,7 +32,7 @@ CASES = [
     ('gradientex', 'DrawRectangleGradientEx(R(630, 70, 40, 40), c, c2, c3, c4);'),
     ('roundedlinesex', 'DrawRectangleRoundedLinesEx(R(190, 130, 80, 50), 0.5, 4, 4, c);'),
     ('roundedlinesex0', 'DrawRectangleRoundedLinesEx(R(190, 130, 80, 50), 0, 4, 4, c);'),
-    # Square and 0 thick: four bars of no width.
+    # Square and 0 thick: four bars of zero width.
     ('roundedlinesex0zero', 'DrawRectangleRoundedLinesEx(R(190, 130, 80, 50), 0, 4, 0, c);'),
     ('roundedlinesex1', 'DrawRectangleRoundedLinesEx(R(190, 130, 50, 80), 1, 0, 2.5, c);'),
     ('roundedlinesexthin', 'DrawRectangleRoundedLinesEx(R(190, 130, 80, 50), 0.3, 5, 0.5, c);'),

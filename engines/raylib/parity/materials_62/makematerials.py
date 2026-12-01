@@ -1,7 +1,8 @@
-"""Writes the model the materials_62 and materials suites read as web/materials.gltf, to the path its command line names (test_raylib_parity runs it):
-a triangle on each of four materials, its images PNGs held as data: URIs. "full" has every texture glTF's metallic-roughness flow names
-and its factors, its metallic-roughness image RGB, green and blue different at each pixel; "factors" has factors and no textures;
-"bare" has a normal and an emissive texture but no pbrMetallicRoughness block; "split" has a metallic-roughness texture alone."""
+"""Writes the model the materials_62 and materials suites read as web/materials.gltf, to the path its command line names
+(test_raylib_parity runs it): a triangle on each of four materials, its images PNGs stored as data: URIs. "full" has every texture glTF's
+metallic-roughness flow names and its factors, its metallic-roughness image RGB, green and blue different at each pixel; "factors" has
+factors and doesn't have any textures; "bare" has a normal and an emissive texture but doesn't have a pbrMetallicRoughness block; "split"
+has a metallic-roughness texture alone."""
 import base64, json, struct, sys, zlib
 
 

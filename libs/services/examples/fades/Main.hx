@@ -15,10 +15,10 @@ import helix.platform.IPollable;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
 
-/** Shows Audio's fades: a group fading its voices in, then `master` fading everything out.
+/** Demonstrates Audio's fades: a group fading its voices in, then `master` fading everything out.
 
 	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
-	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	application manages them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -70,7 +70,8 @@ class Main {
 		#end
 	}
 
-	/** Makes the audio over the platform's output and decoder, finding sounds through the assets, and fades a looping tone in, then out. */
+	/** Creates the audio over the platform's output and decoder, locating sounds through the assets, and fades a looping tone in, then
+		out. */
 	static function setup():Void {
 		#if js
 		output = new helix.platform.adapters.audio.webaudio.WebAudioAdapter();
@@ -85,7 +86,7 @@ class Main {
 		#else
 		output = new helix.platform.adapters.audio.sdl3mixer.Sdl3MixerAudioAdapter();
 		decoder = new helix.platform.adapters.audiodecoder.sdl3mixer.Sdl3MixerAudioDecoderAdapter();
-		// The example keeps one copy of its files for both builds, beside its page: a directory up from the application, then
+		// The example stores one copy of its files for both builds, beside its page: a directory up from the application, then
 		// web/assets.
 		var files = haxe.io.Path.join([system.getApplicationDirectory(), "../web/assets"]);
 		shipped = new helix.platform.adapters.filesystem.native.NativeFileSystemAdapter({directory: files, readOnly: true});
@@ -111,7 +112,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
+	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -127,7 +128,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		audio.dispose();
 		decoder.dispose();

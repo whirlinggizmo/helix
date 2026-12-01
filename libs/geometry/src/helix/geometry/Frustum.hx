@@ -2,11 +2,11 @@ package helix.geometry;
 
 import helix.math.Matrix4;
 
-/** Represents what a view sees: six planes bounding a volume, from any view-projection matrix.
+/** Represents the volume in a view: six planes bounding a volume, from any view-projection matrix.
 
-	It answers whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a
+	It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a
 	light's that casts shadows, or a box dragged out to pick with. Each test errs toward "in view": something near a corner outside it may
-	be counted in, but nothing in it is counted out.
+	be counted in, but a thing in it is never counted out.
 
 	```haxe
 	camera.computeFrustum(aspect, frustum);
@@ -19,16 +19,16 @@ class Frustum {
 		when a x + b y + c z + d is 0 or more. Each plane's (a, b, c) is of length 1, so that sum is the distance from it. */
 	public final planes:Array<Float> = [for (_ in 0...24) 0.];
 
-	/** Creates a frustum that holds everything until it is set from a matrix (`fromMatrix`). */
+	/** Creates a frustum that contains everything until it is set from a matrix (`fromMatrix`). */
 	public function new() {
 		for (plane in 0...6)
 			planes[plane * 4 + 3] = 1;
 	}
 
-	/** Returns the volume a view-projection matrix shows: what lands inside GL's clip space, -1 to 1 on each axis.
+	/** Returns the volume a view-projection matrix displays: what lands inside GL's clip space, -1 to 1 on each axis.
 
 		@param viewProjection  The view matrix composed with the projection (`Matrix4.compose(view, projection)`).
-		@param out  Optional. The frustum to fill; a new one when omitted.
+		@param out  Optional. The frustum to populate; a new one when omitted.
 		@return  The frustum. */
 	public static function fromMatrix(viewProjection:Matrix4, ?out:Frustum):Frustum {
 		var m = viewProjection.toArray(numbers);
@@ -102,18 +102,18 @@ class Frustum {
 	/** Returns one of the six planes, facing into the frustum.
 
 		@param index  Which plane: 0 the left, 1 the right, 2 the bottom, 3 the top, 4 the near and 5 the far.
-		@param out  Optional. The plane to fill; a new one when omitted.
+		@param out  Optional. The plane to populate; a new one when omitted.
 		@return  The plane, a point inside the frustum in front of it. */
 	public function getPlane(index:Int, ?out:Plane):Plane {
 		if (index < 0 || index > 5)
-			throw 'A frustum has 6 planes, 0 to 5: there is no plane $index';
+			throw 'A frustum has 6 planes, 0 to 5: there is not a plane $index';
 		if (out == null)
 			out = new Plane();
 		var i = index * 4;
 		return out.set(planes[i], planes[i + 1], planes[i + 2], planes[i + 3]);
 	}
 
-	// Whether a point is no further outside any plane than a distance.
+	// Whether a point is at most a distance outside every plane.
 	function reaches(x:Float, y:Float, z:Float, distance:Float):Bool {
 		var p = planes, x = real(x), y = real(y), z = real(z);
 		for (plane in 0...6) {
@@ -124,7 +124,8 @@ class Frustum {
 		return true;
 	}
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	// A matrix's 16 numbers, which fromMatrix reads the matrix's rows from.
 	static final numbers:Array<Float> = [for (_ in 0...16) 0.];
 

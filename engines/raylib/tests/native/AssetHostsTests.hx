@@ -11,15 +11,16 @@ import sys.thread.Mutex;
 import sys.thread.Thread;
 
 /** Checks the asset hosts natively, over directories of the test's own and a server of its own on this machine: the default host read;
-	a directory before another overriding its files, and the later one read for a file the first has none of; a file's length from the
-	first directory with it; an ensure and a save in flight as the hosts are set, each answered; a URL's files fetched and stored under
+	a directory before another overriding its files, and the later one read for a file the first doesn't have; a file's length from the
+	first directory with it; an ensure and a save in flight as the hosts are set, each completed; a URL's files fetched and stored under
 	`assets` in the cache directory; a directory after a URL as its shipped files, an unchanged file read in place and only a changed
 	one downloaded; a directory before the URL overriding it, and a cached file used without a download; a URL alone, its file fetched;
 	the cache listed by directory with each file's host, the server's manifests among them, whatever the hosts in use; the cache
 	emptied, the ensured assets still ensured, a saved file and the cache directory's other files untouched, and a deleted file fetched
 	again.
 
-	Built without `-D helix-raylib-portable-sys`, as the test writes its files with Haxe's own calls. Run from the repository's root. */
+	Built without `-D helix-raylib-portable-sys`, as the test writes its files with Haxe's own calls. Executed from the repository's
+	root. */
 @:access(helix.raylib.internal.Runtime)
 class AssetHostsTests {
 	static var checks = 0;
@@ -35,7 +36,7 @@ class AssetHostsTests {
 		var until = Sys.time() + 10;
 		while (!done()) {
 			if (Sys.time() > until)
-				throw 'no answer in ten seconds: $what';
+				throw 'not completed in ten seconds: $what';
 			Runtime.pollAnswers();
 			Sys.sleep(.001);
 		}
@@ -92,7 +93,8 @@ class AssetHostsTests {
 		check(ensure(["a.txt", "only.txt"]) == "default a|only in the default", "the default host's files read");
 		check(GetApplicationDirectory() == Path.join([root, "web"]) + "/", 'the application directory, the first host\'s: ${GetApplicationDirectory()}');
 
-		// A directory before another overrides its files, as a mod does. An ensure in flight is answered by the hosts it was made over.
+		// A directory before another overrides its files, as a mod does. An ensure in flight is completed by the hosts it was issued
+		// over.
 		ReleaseAsset("a.txt");
 		var inFlight = false;
 		EnsureAssetAsync("a.txt", () -> inFlight = true, error -> throw error);
@@ -101,14 +103,15 @@ class AssetHostsTests {
 		wait(() -> inFlight, "an ensure in flight as the hosts are set");
 		check(Runtime.files.get("a.txt").toString() == "default a", "an ensure in flight as the hosts are set: read from the hosts before");
 		ReleaseAsset("a.txt");
-		check(ensure(["a.txt", "only.txt"]) == "modded a, longer|only in the default", "the first directory's file, and the second's where the first has none");
+		check(ensure(["a.txt", "only.txt"]) == "modded a, longer|only in the default",
+			"the first directory's file, and the second's where the first doesn't have one");
 		var lengths:Array<Int> = [];
 		GetFileLengthAsync("a.txt", length -> lengths.push(length));
 		GetFileLengthAsync("only.txt", length -> lengths.push(length));
 		GetFileLengthAsync("nowhere.txt", length -> lengths.push(length));
 		wait(() -> lengths.length == 3, "the files' lengths");
 		lengths.sort(Reflect.compare);
-		check(lengths.join(",") == "0,16,19", 'a file\'s length from the first directory with it, 0 for a file in none: $lengths');
+		check(lengths.join(",") == "0,16,19", 'a file\'s length from the first directory with it, 0 for a file not in any: $lengths');
 		check(cached("") == "", "directories alone: the cache empty");
 
 		// A directory after a URL is the URL's shipped files: an unchanged file read in place, a changed or new one downloaded. A save in
@@ -139,7 +142,7 @@ class AssetHostsTests {
 
 		// The cache is every URL host's, whatever the hosts in use.
 		SetAssetHosts(["../web"]);
-		check(cached("levels/") == listing && cached("nowhere") == "", 'the cache listed with no URL host in use: ${cached("levels/")}');
+		check(cached("levels/") == listing && cached("nowhere") == "", 'the cache listed without a URL host in use: ${cached("levels/")}');
 
 		// A URL alone: its file fetched and stored.
 		SetAssetHosts([server.url]);
@@ -190,7 +193,7 @@ private class HostsSystem extends FakeSystem {
 		return Path.join([root, "cache"]);
 }
 
-// Serves a directory over HTTP on this machine, at a port the OS picks, on a thread of its own, and records the paths it served.
+// Serves a directory over HTTP on this machine, at a port the OS selects, on a thread of its own, and records the paths it served.
 private class Server {
 	public final url:String;
 

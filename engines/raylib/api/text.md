@@ -70,7 +70,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 
   A size under 10 is measured at 10.
 - `DrawTextEx`: Draws text in a font. See `DrawTextPro` for drawing text turned about a point.
-  - `font`: The font; one with no texture draws as the default font. Null is refused, with the reason logged.
+  - `font`: The font; one without a texture draws as the default font. Null is refused, with the reason logged.
   - `text`: The text; "\n" starts a line.
   - `position`: The top-left corner.
   - `fontSize`: The height of a line, in pixels; the font is scaled from its size to it.
@@ -81,7 +81,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 - `DrawTextPro`: Draws text in a font, turned about a point.
   - `font`: The font. Null is refused, with the reason logged.
   - `text`: The text.
-  - `position`: Where the point goes.
+  - `position`: Where the point is placed.
   - `origin`: The point turned about, from the text's top-left corner.
   - `rotation`: The turn, in degrees, clockwise on the screen.
   - `fontSize`: The height of a line, in pixels.
@@ -110,34 +110,34 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `text`: The text.
   - `fontSize`: The height of a line, in pixels.
   - `spacing`: The space between letters, in pixels.
-  - `out`: Optional. The vector to fill; a new one when omitted.
-  - returns: The size, in pixels; 0 by 0 for no text, a font with no texture or a null font.
+  - `out`: Optional. The vector to populate; a new one when omitted.
+  - returns: The size, in pixels; 0 by 0 for null or empty text, a font without a texture or a null font.
 - `GetGlyphIndex`: Returns the index of a character's glyph in a font.
   - `font`: The font.
   - `codepoint`: The character.
   - returns: The index; 0 for a font that isn't valid (`IsFontValid`).
 
   A character the font lacks produces the index of the font's "?", or 0 when the font lacks that too.
-- `GetGlyphInfo`: Returns a character's glyph in a font, as `GetGlyphIndex` finds it.
+- `GetGlyphInfo`: Returns a character's glyph in a font, as `GetGlyphIndex` locates it.
   - `font`: The font.
   - `codepoint`: The character.
   - returns: The glyph; an empty one, every field 0, for a font that isn't valid (`IsFontValid`).
-- `GetGlyphAtlasRec`: Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` finds it.
+- `GetGlyphAtlasRec`: Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` locates it.
   - `font`: The font.
   - `codepoint`: The character.
-  - `out`: Optional. The rectangle to fill; a new one when omitted.
+  - `out`: Optional. The rectangle to populate; a new one when omitted.
   - returns: The rectangle, in texels; 0 by 0 at 0, 0 for a font that isn't valid (`IsFontValid`).
-- `GetFontDefault`: Returns raylib's default font, made at the first call.
+- `GetFontDefault`: Returns raylib's default font, created at the first call.
   - returns: The font.
 
-  Holds 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
+  Contains 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
 
   Each glyph's image is its part of the font's image, white in `PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA`, so `ImageText` draws with the font.
 
-  The font's texture goes to the GPU when first drawn.
+  The font's texture is uploaded to the GPU when first drawn.
 - `IsFontValid`: Returns whether a font has a size, glyphs, and their places on its texture.
   - `font`: The font.
-  - returns: True when it does; false for null.
+  - returns: True when it has them; false for null.
 - `UnloadFont`: Frees a font's texture and its glyphs' images.
   - `font`: The font.
 
@@ -147,7 +147,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `glyphCount`: How many of them.
 - `GenImageFontAtlas`: Packs glyphs' images into one image for a font's texture, as raylib does, and returns the image.
   - `glyphs`: The glyphs, their images 8-bit grayscale.
-  - `glyphRecs`: Receives each glyph's place, replacing what it held.
+  - `glyphRecs`: Receives each glyph's place, replacing what it contained.
   - `glyphCount`: How many glyphs; 0 for 95.
   - `fontSize`: The font's size, a row's height.
   - `padding`: The empty texels around each glyph.
@@ -160,7 +160,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 
   The image's size is estimated from the glyphs' widths, a power of two wide.
 
-  Packing rows in order (`packMethod` 0) doubles the image's height each time the rows run out, so every glyph has its place.
+  Packing rows in order (`packMethod` 0) doubles the image's height each time the rows are exhausted, so every glyph has its place.
 
   The skyline packer (`packMethod` 1) skips a glyph that doesn't fit, logs a warning, and places the glyph at 2147483648 across and down.
 - `LoadFontFromImage`: Returns a font read from an image of glyphs in rows on a key color, as raylib reads it.
@@ -175,7 +175,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 
   The key becomes clear on the font's texture.
 
-  An image with no such border produces the default font.
+  An image without such a border produces the default font.
 
   A glyph's height stops at the image's bottom and its width at the image's right edge.
 
@@ -184,15 +184,15 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `fileName`: The file.
   - returns: The font, the application's until `UnloadFont`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
-- `LoadFontEx`: Loads a TrueType or OpenType font at a size, with the characters asked for.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
+- `LoadFontEx`: Loads a TrueType or OpenType font at a size, with the characters requested.
   - `fileName`: The file.
   - `fontSize`: The glyphs' size: the height of a line, in pixels.
   - `codepoints`: The characters, or null for those from the space on.
   - `codepointCount`: How many characters; 0 for 95, the printable ASCII when `codepoints` is null.
   - returns: The font, the application's until `UnloadFont`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default font, as raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
 - `DrawFPS`: Draws the frames a second as "60 FPS", 20 pixels high in the default font.
   - `posX`: The left edge.
   - `posY`: The top edge.
@@ -235,11 +235,11 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 - `TextReplace`: Returns text with every piece of it that matches replaced, from the start, each match after the one before.
   - `text`: The text.
   - `replace`: The text replaced.
-  - `by`: The text put in its place.
+  - `by`: The text inserted in its place.
   - returns: The new text; null when any is null or `replace` is empty.
-- `TextInsert`: Returns text with other text put in at a place in UTF-8 bytes.
+- `TextInsert`: Returns text with other text inserted at a place in UTF-8 bytes.
   - `text`: The text.
-  - `insert`: The text put in.
+  - `insert`: The text inserted.
   - `position`: Where, in bytes from the start, clamped to the end.
   - returns: The new text; empty when either is null, the position is below 0, or the result is too long.
 
@@ -249,93 +249,93 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
 - `TextJoin`: Returns texts joined into one, a delimiter between each two.
   - `textList`: The texts; a null one is empty.
   - `count`: How many of them.
-  - `delimiter`: The text between them; null for none.
+  - `delimiter`: The text between them; null when there isn't one.
   - returns: The joined text.
 
   The result is at most 1023 UTF-8 bytes.
 
-  A text that would bring the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
-- `TextSplit`: Returns the pieces of text between a delimiter: one more than the delimiters the text holds, an empty one between two together.
+  A text that would increase the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
+- `TextSplit`: Returns the pieces of text between a delimiter: one more than the delimiters the text contains, an empty one between two together.
   - `text`: The text.
   - `delimiter`: The byte between pieces, such as `",".code`.
   - `count`: Receives how many pieces there are, at its index 0; 0 for null text.
-  - returns: The pieces; none for null text.
+  - returns: The pieces; empty for null text.
 
   The delimiter is one byte, its low 8 bits.
 
   Only the text's first 1023 UTF-8 bytes are read.
 
-  There are at most 128 pieces, the last of them empty when the text holds more.
+  There are at most 128 pieces, the last of them empty when the text contains more.
 
   A character a piece cuts through becomes a "?" for each of its bytes.
 - `TextFindIndex`: Returns where text is first found in other text, in UTF-8 bytes from the start, as `TextSubtext` accepts it.
   - `text`: The text searched.
   - `find`: The text found; empty text is found at 0.
   - returns: The position, in bytes; -1 when it isn't there or either is null.
-- `TextToUpper`: Returns text with its letters a to z made capitals.
+- `TextToUpper`: Returns text with its letters a to z converted to capitals.
   - `text`: The text.
   - returns: The new text; empty for null text.
 
   Other letters, as "é", are unchanged.
-- `TextToLower`: Returns text with its capitals A to Z made lower case.
+- `TextToLower`: Returns text with its capitals A to Z converted to lower case.
   - `text`: The text.
   - returns: The new text; empty for null text.
 
   Other letters, as "É", are unchanged.
-- `TextToPascal`: Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for making camel case.
+- `TextToPascal`: Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for creating camel case.
   - `text`: The text.
   - returns: The new text; empty for null text.
 
-  Drops each run of underscores, and makes the first letter and the one after each run capitals if they are a to z.
+  Removes each run of underscores, and converts the first letter and the one after each run to capitals if they are a to z.
 
   The result is at most 1023 UTF-8 bytes.
 - `TextToSnake`: Returns Pascal- or camel-case text, or words, in snake case: "helloWorld" and "Hello World" are "hello_world".
   - `text`: The text.
   - returns: The new text; empty for null text.
 
-  Makes each capital A to Z lower case, with an underscore before it when it follows a letter a to z, or follows a capital and has a letter a to z after it. "HTTPServer" is "http_server".
+  Converts each capital A to Z to lower case, with an underscore before it when it follows a letter a to z, or follows a capital and has a letter a to z after it. "HTTPServer" is "http_server".
 
-  Makes each space an underscore.
+  Converts each space to an underscore.
 
-  Adds no underscore at the start, nor where the text so far ends in one.
+  Doesn't add an underscore at the start, or where the text so far ends in one.
 
   The result is at most 1023 UTF-8 bytes.
-- `TextToCamel`: Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for making Pascal case.
+- `TextToCamel`: Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for creating Pascal case.
   - `text`: The text.
   - returns: The new text; empty for null text.
 
-  Drops each run of underscores, and makes the letter after each run a capital if it is a to z.
+  Removes each run of underscores, and converts the letter after each run to a capital if it is a to z.
 
-  Makes the first letter lower case if it is A to Z.
+  Converts the first letter to lower case if it is A to Z.
 
   The result is at most 1023 UTF-8 bytes.
 - `TextToInteger`: Returns the whole number text starts with: an optional "+" or "-", then the digits up to the first character that isn't one.
   - `text`: The text.
-  - returns: The number; 0 when it starts with none, or for null text.
+  - returns: The number; 0 when it doesn't start with one, or for null text.
 
-  Skips nothing, not even spaces.
+  Doesn't skip anything, not even spaces.
 
   A number past 32 bits wraps.
 - `TextToFloat`: Returns the number text starts with: an optional "+" or "-", digits, then a "." and more digits.
   - `text`: The text.
-  - returns: The number; 0 when it starts with none, or for null text.
+  - returns: The number; 0 when it doesn't start with one, or for null text.
 
-  Reads no exponent, as in "1e3", and skips nothing.
+  Doesn't read an exponent, as in "1e3", and doesn't skip anything.
 
-  Worked out in 32-bit floats, digit by digit, as raylib works it: "0.1" is 0.100000001490116.
+  Computed in 32-bit floats, digit by digit, as raylib computes it: "0.1" is 0.100000001490116.
 - `LoadUTF8`: Returns the text of characters.
   - `codepoints`: The characters' codes.
   - `length`: How many of them.
-  - returns: The text; a code past 0x10FFFF adds nothing.
-- `UnloadUTF8`: Does nothing, since the garbage collector frees text from `LoadUTF8`.
+  - returns: The text; a code past 0x10FFFF doesn't add anything.
+- `UnloadUTF8`: Doesn't do anything, since the garbage collector frees text from `LoadUTF8`.
   - `text`: The text.
 - `LoadCodepoints`: Returns the codes of text's characters.
   - `text`: The text.
   - `count`: Receives how many there are, at its index 0; 0 for null text.
   - returns: The codes; null for null text.
-- `UnloadCodepoints`: Does nothing, since the garbage collector frees codes from `LoadCodepoints`.
+- `UnloadCodepoints`: Doesn't do anything, since the garbage collector frees codes from `LoadCodepoints`.
   - `codepoints`: The codes.
-- `GetCodepointCount`: Returns how many characters text holds: "héllo→" holds 6, in 9 bytes.
+- `GetCodepointCount`: Returns how many characters text contains: "héllo→" contains 6, in 9 bytes.
   - `text`: The text.
   - returns: The count; 0 for null text.
 - `GetCodepoint`: Returns the code of text's first character, checking its UTF-8 bytes as RFC 3629 has them. See `GetCodepointNext` for reading the character without the check.
@@ -360,7 +360,7 @@ static macro function LoadFontAsync(fileName:String, loaded:Font -> Void, ?faile
   - `font`: The font.
   - `fileName`: The file.
   - returns: Whether it was written. Why it wasn't is logged.
-- `LoadFontAsync`: Loads a font file, answering when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as the application builds as `LoadImageAsync`'s is.
+- `LoadFontAsync`: Loads a font file, reporting when its glyphs are ready: helix-raylib's own, in place of raylib's `LoadFont`. A TrueType or OpenType file produces its printable ASCII at 32 pixels; a BMFont (.fnt, the text format) its characters and pages, the pages stacked onto one texture, as raylib's; an image (PNG, JPEG, BMP, TGA, QOI, or a GIF file's first frame) its glyphs on a `MAGENTA` key from the space on, as `LoadFontFromImage` reads them; each drawn with `TEXTURE_FILTER_POINT`. The GIF reader is chosen as the application builds as `LoadImageAsync`'s is.
   - `fileName`: The file, as the application names it.
   - `loaded`: Receives the font.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
@@ -375,7 +375,7 @@ static function LoadFontDataAsync(fileData:haxe.io.Bytes, dataSize:Int, fontSize
 static function ExportFontAsCodeAsync(font:Font, fileName:String, ?done:() -> Void, ?failed:String -> Void):Void
 ```
 
-- `LoadFontExAsync`: Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for making a font from bytes already loaded.
+- `LoadFontExAsync`: Asynchronously loads a TrueType or OpenType font file at a size, replacing raylib's `LoadFontEx`. See `LoadFontFromMemoryAsync` for creating a font from bytes already loaded.
   - `fileName`: The file, as the application names it.
   - `fontSize`: The glyphs' size: the height of a line, in pixels.
   - `codepoints`: The characters, or null for those from the space on.
@@ -383,12 +383,12 @@ static function ExportFontAsCodeAsync(font:Font, fileName:String, ?done:() -> Vo
   - `loaded`: Receives the font once its glyphs are ready.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
-  The font holds only the characters the file has. `glyphCount` may be fewer than asked for, and a character it lacks draws as its '?'.
+  The font contains only the characters the file has. `glyphCount` may be fewer than requested, and a character it lacks draws as its '?'.
 
   Each Unicode space the file has (U+0020, U+00A0, U+2000 to U+200A, U+3000 and the others) is a blank glyph as wide as its advance.
 
   An asynchronously loaded font is invalid until `loaded` is called.
-- `LoadFontFromMemoryAsync`: Asynchronously makes a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name. The glyphs are rasterized off the main thread.
+- `LoadFontFromMemoryAsync`: Asynchronously creates a font from a TrueType or OpenType file's bytes, replacing raylib's `LoadFontFromMemory`. See `LoadFontExAsync` for loading a file by its name. The glyphs are rasterized off the main thread.
   - `fileType`: The file's extension, ".ttf" or ".otf". Any other is refused.
   - `fileData`: The file's bytes.
   - `dataSize`: How many of them.
@@ -396,9 +396,9 @@ static function ExportFontAsCodeAsync(font:Font, fileName:String, ?done:() -> Vo
   - `codepoints`: The characters, or null for those from the space on.
   - `codepointCount`: How many characters; 0 for 95.
   - `loaded`: Receives the font once its glyphs are ready.
-  - `failed`: Optional. Receives why it couldn't be made; when omitted, it is logged.
+  - `failed`: Optional. Receives why it couldn't be created; when omitted, it is logged.
 
-  The font holds only the characters the file has, as `LoadFontExAsync`'s does. With none of them, it is the default font.
+  The font contains only the characters the file has, as `LoadFontExAsync`'s does. Without any of them, it is the default font.
 
   An asynchronously loaded font is invalid until `loaded` is called.
 - `LoadFontDataAsync`: Asynchronously rasterizes a TrueType or OpenType font's glyphs, each with its own image. See `LoadFontFromMemoryAsync` for a font ready to draw, replacing raylib's `LoadFontData`.
@@ -407,23 +407,23 @@ static function ExportFontAsCodeAsync(font:Font, fileName:String, ?done:() -> Vo
   - `fontSize`: The glyphs' size: the height of a line, in pixels.
   - `codepoints`: The characters, or null for those from the space on.
   - `codepointCount`: How many characters; 0 for 95.
-  - `type`: `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs with no gray, `FONT_SDF` for signed distances. Any other is treated as `FONT_DEFAULT`.
+  - `type`: `FONT_DEFAULT` for antialiased glyphs, `FONT_BITMAP` for glyphs without gray, `FONT_SDF` for signed distances. Any other is treated as `FONT_DEFAULT`.
   - `loaded`: Receives the glyphs once they are ready.
   - `failed`: Optional. Receives why the font couldn't be read; when omitted, it is logged.
 
   Each glyph's image is 8-bit grayscale, for `GenImageFontAtlas`.
 
-  Under `FONT_SDF` the images hold signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
+  Under `FONT_SDF` the images contain signed distances, with 4 texels of padding, 128 on the outline and 64 for each texel.
 - `ExportFontAsCodeAsync`: Asynchronously writes a font as a C header, the text raylib 5.5's `ExportFontAsCode` writes. The file is written through `SaveFileTextAsync`, replacing raylib's `ExportFontAsCode`.
   - `font`: The font.
   - `fileName`: The file.
   - `done`: Optional. Called once the file is written, or once it is refused, at a later poll.
   - `failed`: Optional. Receives why it wasn't; when omitted, it is logged.
 
-  The header holds the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the font. The file's name, in Pascal case, names them.
+  The header contains the texture's pixels, each glyph's rectangle, character, offsets and advance, and a function loading the font. The file's name, in Pascal case, names them.
 
   The pixels are in the texture's format (gray and alpha for the default font and a TrueType font's), compressed as `CompressData` compresses them, 20 bytes a line.
 
-  The pixels are those the font's texture was made from, or the texture's own while it hasn't been drawn.
+  The pixels are those the font's texture was created from, or the texture's own while it hasn't been drawn.
 
-  A texture made otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture it can't read back.
+  A texture created otherwise and already on the GPU (a render texture's) is written as an empty image, as raylib writes a texture it can't read back.

@@ -7,12 +7,12 @@ import helix.platform.ITouch;
 import helix.platform.IWindow;
 import helix.services.input.Touch;
 
-/** Shows Touch: every finger, by its id, as it lands, moves and lifts.
+/** Demonstrates Touch: every finger, by its id, as it lands, moves and lifts.
 
-	Each finger landing and lifting is printed with where, and how many are down. The screen is dark grey with none down, and brighter
-	for each finger, as many as the screen accepts. The window, its events and the loop are the platform's, written out by hand, as an application
-	does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
-	`?quit_after_frame=60` in a page) quits it after that frame. */
+	Each finger landing and lifting is printed with where, and how many are down. The screen is dark grey while there aren't any fingers
+	down, and brighter for each finger, as many as the screen accepts. The window, its events and the loop are the platform's, written
+	out by hand, as an application manages them until the layer above the services does. The `quit_after_frame` option
+	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
 
@@ -57,14 +57,14 @@ class Main {
 		#end
 	}
 
-	/** Makes the touch over the events and the platform's touch. */
+	/** Creates the touch over the events and the platform's touch. */
 	static function setup():Void {
 		touch = new Touch(events, touchAdapter);
 		polled.push(touch);
-		trace("put fingers on the screen");
+		trace("place fingers on the screen");
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
+	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -87,7 +87,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.dispose();
 		touchAdapter.dispose();

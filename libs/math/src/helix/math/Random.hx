@@ -2,9 +2,9 @@ package helix.math;
 
 /** Represents a seeded random number generator that produces the same sequence on every target.
 
-	It is xoshiro128**, its state made from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is
+	It is xoshiro128**, its state produced from the seed by SplitMix64, as raylib's rprand is, so a seed produces raylib's numbers. It is
 	written in 32-bit integer arithmetic, so the interpreter, JS and hxcpp agree bit for bit. A simulation that must replay alike, such
-	as a recorded run or a lockstep game, draws from one. An application keeps one generator per stream (play, and a title screen's
+	as a recorded run or a lockstep game, draws from one. An application maintains one generator per stream (play, and a title screen's
 	decoration), so that drawing from one doesn't change another's sequence.
 	```haxe
 	var random = new Random(42);
@@ -12,7 +12,8 @@ package helix.math;
 	var card = random.pick(deck);
 	```
 
-	The points, directions, rotations and bell-shaped numbers it makes agree on every target too, made with `Trig` and arithmetic alone.
+	The points, directions, rotations and bell-shaped numbers it produces agree on every target too, computed with `Trig` and arithmetic
+	alone.
 
 	Natively the generated C++ is compiled with `-fwrapv` and `-ffp-contract=off` on GCC and clang. Haxe's Int wraps on overflow, and
 	C++'s int doesn't, so without `-fwrapv` a compiler may change the sequence. Without `-ffp-contract=off` fused multiply-adds may
@@ -68,7 +69,7 @@ class Random {
 
 	/** Returns the next 32 bits.
 
-		@return  Any whole number a 32-bit Int holds, read as unsigned where a range is made from it. */
+		@return  Any whole number a 32-bit Int contains, read as unsigned where a range is computed from it. */
 	public function nextBits():Int {
 		var s = words;
 		var result = rotate(s[1] * 5 | 0, 7) * 9 | 0;
@@ -131,15 +132,15 @@ class Random {
 	/** Returns one of the items, each equally likely.
 
 		@param items  The items.
-		@return  An item, or null if there are none. */
+		@return  An item, or null if there aren't any. */
 	public function pick<T>(items:Array<T>):Null<T>
 		return items.length == 0 ? null : items[nextInt(items.length)];
 
 	/** Returns the index of one of the weights, each as likely as its weight.
 
-		A weight of 0 or less is never picked.
+		A weight of 0 or less is never selected.
 		@param weights  The weights.
-		@return  The index, or -1 if no weight is over 0. */
+		@return  The index, or -1 if there isn't any weight over 0. */
 	public function pickWeighted(weights:Array<Float>):Int {
 		var total = 0.;
 		for (w in weights)
@@ -188,7 +189,7 @@ class Random {
 	/** Returns a point inside a circle around the origin, every place as likely as another.
 
 		@param radius  Optional. The circle's radius; defaults to 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function nextInCircle(radius = 1., ?out:Vector2):Vector2 {
 		var distance = radius * Math.sqrt(nextFloat());
@@ -200,7 +201,7 @@ class Random {
 	/** Returns a point on a circle around the origin: a direction in 2D at radius 1.
 
 		@param radius  Optional. The circle's radius; defaults to 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function nextOnCircle(radius = 1., ?out:Vector2):Vector2 {
 		var around = Trig.turn(TAU * nextFloat());
@@ -211,7 +212,7 @@ class Random {
 	/** Returns a point inside a sphere around the origin, every place as likely as another.
 
 		@param radius  Optional. The sphere's radius; defaults to 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function nextInSphere(radius = 1., ?out:Vector3):Vector3 {
 		// The greatest of three numbers is spread as a cube root is, which a point's distance from the middle must be.
@@ -228,7 +229,7 @@ class Random {
 	/** Returns a point on a sphere around the origin: a direction in 3D at radius 1.
 
 		@param radius  Optional. The sphere's radius; defaults to 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function nextOnSphere(radius = 1., ?out:Vector3):Vector3 {
 		// A height evenly between the poles, and a place around the ring at that height.
@@ -243,7 +244,7 @@ class Random {
 
 		@param direction  The cone's middle; it needn't be of length 1.
 		@param radians  The most the direction strays from the middle, clamped to 0 to pi.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be the middle.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be the middle.
 		@return  The direction, of length 1; of length 0 when the middle is. */
 	public function nextInCone(direction:Vector3, radians:Float, ?out:Vector3):Vector3 {
 		var dx = direction.x, dy = direction.y, dz = direction.z;
@@ -291,7 +292,7 @@ class Random {
 
 	/** Returns a rotation, every rotation as likely as another.
 
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public function nextRotation(?out:Quaternion):Quaternion {
 		// Shoemake's: two points on two circles, whose squared radii add to 1.
@@ -309,7 +310,7 @@ class Random {
 	// A whole turn, in radians.
 	static inline var TAU = 6.283185307179586;
 
-	// The natural logarithm of a number above 0 and no more than 1, the same bits on every target, where Math.log's last bit differs:
+	// The natural logarithm of a number above 0 and at most 1, the same bits on every target, where Math.log's last bit differs:
 	// fdlibm's (e_log.c). The number is 2^k times 1 + f, 1 + f from the square root of 1/2 up to the square root of 2.
 	static function log(x:Float):Float {
 		var k = 0.;
@@ -368,7 +369,8 @@ class Random {
 
 	// The 64-bit product of two unsigned 32-bit numbers, exact in 16-bit parts, into productHigh and productLow.
 	static function multiply32(a:Int, b:Int):Void {
-		// Each part is made a float by a multiplication by 1.0: Haxe's interpreter multiplies two Ints as Ints, overflowing, even typed Float.
+		// Each part is converted to a float by a multiplication by 1.0: Haxe's interpreter multiplies two Ints as Ints, overflowing,
+		// even typed Float.
 		var a0 = (a & 0xffff) * 1.0,
 			a1 = (a >>> 16) * 1.0,
 			b0 = (b & 0xffff) * 1.0,

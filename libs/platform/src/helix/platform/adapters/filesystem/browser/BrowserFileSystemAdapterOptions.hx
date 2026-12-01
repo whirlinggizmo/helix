@@ -1,6 +1,6 @@
 package helix.platform.adapters.filesystem.browser;
 
-/** Represents the database `BrowserFileSystemAdapter` holds. */
+/** Represents the database `BrowserFileSystemAdapter` opens. */
 @:structInit
 class BrowserFileSystemAdapterOptions {
 	/** Gets the IndexedDB database's name. */

@@ -8,7 +8,8 @@ import sys.thread.Thread;
 
 /** Serves a directory over HTTP on this machine, on a thread of its own, as a CDN would serve it: the example's stand-in for a real server.
 
-	It answers GET with the file at the path, or 404, and keeps the paths it served. It listens on 127.0.0.1 at a port the OS picks. */
+	It responds to GET with the file at the path, or 404, and records the paths it served. It listens on 127.0.0.1 at a port the OS
+	selects. */
 class LocalServer {
 	/** Gets the URL it serves at, ending in `/`. */
 	public final url:String;
@@ -16,7 +17,7 @@ class LocalServer {
 	/** Gets or sets the directory served, so the same URL can serve an updated tree. */
 	public var directory(get, set):String;
 
-	/** Gets or sets whether each connection is lost: a request is read, and the connection closed with no answer. */
+	/** Gets or sets whether each connection is lost: a request is read, and the connection closed without a response. */
 	public var losing(get, set):Bool;
 
 	/** Gets the paths it served a file for, in order. */

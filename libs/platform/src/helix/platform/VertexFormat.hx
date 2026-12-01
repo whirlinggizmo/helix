@@ -49,7 +49,7 @@ enum abstract VertexFormat(Int) to Int {
 	/** Gets the bytes one value occupies in a record: 4, 8, 12 or 16. */
 	public var bytes(get, never):Int;
 
-	/** Gets the number of components one value holds, 1 to 4. */
+	/** Gets the number of components one value contains, 1 to 4. */
 	public var componentCount(get, never):Int;
 
 	function get_bytes():Int

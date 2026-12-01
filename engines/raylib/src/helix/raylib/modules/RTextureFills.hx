@@ -11,7 +11,7 @@ import helix.raylib.internal.Runtime;
 @:allow(helix.raylib)
 class RTextureFills {
 	#if !macro
-	/** Draws part of a texture as a fill: drawn at dest's size and shown up to the amount, in the direction. A radial fill turns
+	/** Draws part of a texture as a fill: drawn at dest's size and displayed up to the amount, in the direction. A radial fill turns
 		about dest's middle, starts straight up and sweeps the whole circle. See `DrawTextureFillEx` for a radial fill's origin, start and
 		sweep.
 
@@ -26,7 +26,8 @@ class RTextureFills {
 	}
 
 	/** Draws part of a texture as a fill, as `DrawTextureFill` does, a radial fill turning about an origin, starting at an angle and
-		sweeping part of the circle: a gauge's half circle about its hub, say. A fill across or down ignores the origin and the angles.
+		sweeping part of the circle: a gauge's half circle about its hub, for example. A fill across or down ignores the origin and the
+		angles.
 
 		@param texture  The texture.
 		@param source  The part of the texture, in pixels.
@@ -80,7 +81,7 @@ class RTextureFills {
 	static inline final CLOCKWISE = 4;
 	static inline final COUNTER_CLOCKWISE = 5;
 
-	// The polygon a radial fill clips dest to (clipped), its x and y in dest's pixels from its top-left, kept from draw to draw.
+	// The polygon a radial fill clips dest to (clipped), its x and y in dest's pixels from its top-left, retained from draw to draw.
 	static var polygon:Null<Array<Float>>;
 	static var clipped:Null<Array<Float>>;
 
@@ -187,7 +188,7 @@ class RTextureFills {
 	}
 
 	// A convex polygon cut to the half plane on one side of the line through (ox, oy) along (dx, dy): clockwise of it on the screen for a
-	// side of 1, counterclockwise for -1. Swaps the two kept arrays.
+	// side of 1, counterclockwise for -1. Swaps the two retained arrays.
 	static function clip(points:Array<Float>, ox:Float, oy:Float, dx:Float, dy:Float, side:Float):Array<Float> {
 		var out = points == polygon ? clipped : polygon;
 		out.resize(0);

@@ -16,7 +16,7 @@ import helix.jolt.internal.Io;
 class JoltInterface {
 	/** Creates a world.
 
-		@param inSettings  The limits and the layers. Read once. The layer objects are kept. */
+		@param inSettings  The limits and the layers. Read once. The layer objects are retained. */
 	public function new(inSettings:JoltSettings) {
 		Jolt.ensureLoaded();
 		var objectPairs = inSettings.mObjectLayerPairFilter,
@@ -36,7 +36,7 @@ class JoltInterface {
 	/** Advances the world.
 
 		Contact events recorded by a `ContactEventQueue` set on the system are cleared, then refilled during the step.
-		@param inDeltaTime  The seconds to advance. A fixed step (1 / 60) keeps the world deterministic.
+		@param inDeltaTime  The seconds to advance. A fixed step (1 / 60) maintains the world's determinism.
 		@param inCollisionSteps  The collision steps the time is split into; 1 at 60 steps a second, more for a longer step. */
 	public function Step(inDeltaTime:Float, inCollisionSteps:Int):Void {
 		Constraint.writeMotors(world);

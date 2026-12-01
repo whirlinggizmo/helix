@@ -8,9 +8,9 @@ import helix.services.input.Touch;
 import helix.services.screen.Screen;
 
 /** Checks helix-raylib's Async requests, raylib's window and cursor requests, and writes over fakes (services' `FakeWindow`, `FakeEvents`, `FakeDevices` and
-	`FakeFileSystem`, and a clipboard here): each answers once, at a later poll and never during its call, `done` once the platform
-	reflects it and `failed` with the reason where it refuses; a request the platform can't ask is refused with why; a write is done
-	once the saves are written, or the application's save callback has said it wrote, and fails when they can't be. */
+	`FakeFileSystem`, and a clipboard here): each reports once, at a later poll and never during its call, `done` once the platform
+	reflects it and `failed` with the reason where it refuses; a request the platform can't issue is refused with why; a write is done
+	once the saves are written, or the application's save callback has reported it wrote, and fails when they can't be. */
 @:access(helix.raylib.internal.Runtime)
 class AsyncTests {
 	static var checks = 0;
@@ -25,7 +25,7 @@ class AsyncTests {
 	static var devices:FakeDevices;
 	static var clipboard:FakeClipboard;
 
-	// A frame's polls, as Runtime's: the services, the work left for later, then the events, which the window's answers come after.
+	// A frame's polls, as Runtime's: the services, the work left for later, then the events, which the window's results arrive after.
 	static function frame():Void {
 		Runtime.pollAll();
 		var now = Runtime.waiting;
@@ -44,10 +44,10 @@ class AsyncTests {
 				return;
 			frame();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
-	// Calls a request, checking it answers once, after its call: "done", or "failed: " and the reason.
+	// Calls a request, checking it reports once, after its call: "done", or "failed: " and the reason.
 	static function answer(request:(done:Void->Void, failed:String->Void)->Void):String {
 		var answers:Array<String> = [], calling = true;
 		request(() -> answers.push(calling ? "during the call" : "done"), error -> answers.push(calling ? "during the call" : 'failed: $error'));
@@ -55,7 +55,7 @@ class AsyncTests {
 		pump(() -> answers.length > 0);
 		for (_ in 0...3)
 			frame();
-		check(answers.length == 1, 'answered once: $answers');
+		check(answers.length == 1, 'reported once: $answers');
 		return answers[0];
 	}
 
@@ -77,7 +77,7 @@ class AsyncTests {
 		// The window's requests.
 		check(answer((d, f) -> SetWindowSizeAsync(640, 360, d, f)) == "done"
 			&& GetScreenWidth() == 640, "SetWindowSizeAsync: done once resized");
-		check(answer((d, f) -> SetWindowSizeAsync(0, 360, d, f)) == "failed: 0 x 360 is under 1 pixel", "a size the window can't ask for is refused");
+		check(answer((d, f) -> SetWindowSizeAsync(0, 360, d, f)) == "failed: 0 x 360 is under 1 pixel", "a size the window can't request is refused");
 		window.refusing.push("size");
 		check(answer((d, f) -> SetWindowSizeAsync(800, 600, d, f)) == "failed: size refused" && GetScreenWidth() == 640,
 			"the platform's refusal, with its reason");
@@ -87,7 +87,7 @@ class AsyncTests {
 		check(answer((d, f) -> MinimizeWindowAsync(d, f)) == "done" && IsWindowMinimized(), "MinimizeWindowAsync");
 		check(answer((d, f) -> RestoreWindowAsync(d, f)) == "done" && !IsWindowMinimized(), "RestoreWindowAsync from minimized");
 		check(answer((d, f) -> SetWindowMonitorAsync(1, d, f)) == "done" && GetCurrentMonitor() == 1, "SetWindowMonitorAsync");
-		check(answer((d, f) -> SetWindowMonitorAsync(5, d, f)) == "failed: there is no monitor 5", "a monitor that isn't there");
+		check(answer((d, f) -> SetWindowMonitorAsync(5, d, f)) == "failed: there isn't a monitor 5", "a monitor that isn't there");
 		check(answer((d, f) -> SetWindowOpacityAsync(.5, d, f)) == "done" && window.opacity == .5, "SetWindowOpacityAsync");
 		check(answer((d, f) -> SetWindowMinSizeAsync(100, 80, d, f)) == "done"
 			&& answer((d, f) -> SetWindowMaxSizeAsync(1000, 800, d, f)) == "done"
@@ -101,7 +101,7 @@ class AsyncTests {
 			&& IsWindowState(FLAG_FULLSCREEN_MODE)
 			&& !IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE),
 			"ToggleFullscreenAsync");
-		// Borderless is told apart from fullscreen, as raylib's: from fullscreen it switches, and again goes back to the window.
+		// Borderless is distinguished from fullscreen, as raylib's: from fullscreen it switches, and again reverts to the window.
 		check(answer((d, f) -> ToggleBorderlessWindowedAsync(d, f)) == "done"
 			&& !IsWindowFullscreen()
 			&& IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)
@@ -176,17 +176,17 @@ class AsyncTests {
 			frame();
 		check(!IsCursorHidden() && !devices.locked, "EnableCursor");
 
-		// The cursor's lock and the clipboard, which the fakes answer at the next poll, as the platform's do.
+		// The cursor's lock and the clipboard, which the fakes respond to at the next poll, as the platform's do.
 		check(answer((d, f) -> DisableCursorAsync(d, f)) == "done"
 			&& devices.locked
 			&& IsCursorHidden(), "DisableCursorAsync: done after the call");
 		check(answer((d, f) -> EnableCursorAsync(d, f)) == "done" && !devices.locked && !IsCursorHidden(), "EnableCursorAsync");
 		check(answer((d, f) -> SetClipboardTextAsync("copied", d, f)) == "done" && clipboard.text == "copied", "SetClipboardTextAsync");
 		clipboard.refusing = true;
-		check(answer((d, f) -> SetClipboardTextAsync("again", d, f)) == "failed: no keyboard", "SetClipboardTextAsync refused");
+		check(answer((d, f) -> SetClipboardTextAsync("again", d, f)) == "failed: a keyboard isn't connected", "SetClipboardTextAsync refused");
 		check(answer((d, f) -> GetClipboardTextAsync(text -> text == "copied" ? d() : f(text), f)) == "done", "GetClipboardTextAsync");
 
-		// The writes, kept in the saves.
+		// The writes, stored in the saves.
 		check(answer((d, f) -> SaveFileTextAsync("notes.txt", "hello", d, f)) == "done"
 			&& files.writes == 1, "SaveFileTextAsync: done once written");
 		var read:Null<String> = null;
@@ -199,7 +199,7 @@ class AsyncTests {
 		pump(() -> bytes != null);
 		check(bytes.toString() == "abc", "and read back");
 
-		// The saved files alone, read with no request for the application's files: those are counted as they are read.
+		// The saved files alone, read without a request for the application's files: those are counted as they are read.
 		var shipped = new CountingFileSystem();
 		shipped.files.set("levels/1.txt", Bytes.ofString("level one"));
 		Runtime.polled.push(shipped);
@@ -218,11 +218,11 @@ class AsyncTests {
 		check(savedData("bytes.bin") == "done" && bytes.toString() == "abc", "LoadSavedFileDataAsync reads what SaveFileDataAsync wrote");
 		check(savedText("bytes.bin") == "done" && read == "abc" && savedData("notes.txt") == "done" && bytes.toString() == "hello",
 			"each reads what the other kind of save wrote, as one file");
-		check(savedText("best.txt") == "failed: best.txt: no file was saved with that name"
-			&& savedData("best.bin") == "failed: best.bin: no file was saved with that name"
+		check(savedText("best.txt") == "failed: best.txt: a file with that name wasn't saved"
+			&& savedData("best.bin") == "failed: best.bin: a file with that name wasn't saved"
 			&& shipped.reads == 0,
-			"a file never saved fails, with no read of the application's files");
-		check(savedText("levels/1.txt") == "failed: levels/1.txt: no file was saved with that name" && shipped.reads == 0,
+			"a file never saved fails, without a read of the application's files");
+		check(savedText("levels/1.txt") == "failed: levels/1.txt: a file with that name wasn't saved" && shipped.reads == 0,
 			"one of the application's files isn't a saved file");
 		read = null;
 		LoadFileTextAsync("levels/1.txt", text -> read = text, e -> throw e);
@@ -233,9 +233,9 @@ class AsyncTests {
 		var readsBefore = shipped.reads;
 		check(saved("notes.txt") == "done" && saved("bytes.bin") == "done", "SavedFileExistsAsync: true for a saved file");
 		check(saved("best.txt") == "failed: no" && saved("levels/2.txt") == "failed: no" && shipped.reads == readsBefore,
-			"SavedFileExistsAsync: false for a file never saved, or one of the application's, with no read of the application's files");
+			"SavedFileExistsAsync: false for a file never saved, or one of the application's, without a read of the application's files");
 
-		// FileExistsAsync's log: the ask at LOG_DEBUG, a false answer's reason at LOG_INFO, and no load's line.
+		// FileExistsAsync's log: the request at LOG_DEBUG, a false result's reason at LOG_INFO, and without a load's line.
 		shipped.files.set("levels/3.txt", Bytes.ofString("level three"));
 		var lines:Array<String> = [];
 		SetTraceLogLevel(LOG_DEBUG);
@@ -243,11 +243,11 @@ class AsyncTests {
 		function exists(fileName:String):String
 			return answer((d, f) -> FileExistsAsync(fileName, yes -> yes ? d() : f("no")));
 		check(exists("levels/3.txt") == "done" && lines.join(",") == '$LOG_DEBUG FILEIO: [levels/3.txt] Checking whether the file exists',
-			'FileExistsAsync: true for one of the application\'s files, the ask alone logged: $lines');
+			'FileExistsAsync: true for one of the application\'s files, the request alone logged: $lines');
 		lines.resize(0);
 		check(exists("gone.txt") == "failed: no"
 			&& lines.join(",") == '$LOG_DEBUG FILEIO: [gone.txt] Checking whether the file exists,$LOG_INFO FILEIO: [gone.txt] File not found in any of the asset sources',
-			'FileExistsAsync: false for a file no source has, the reason logged as information: $lines');
+			'FileExistsAsync: false for a file that isn\'t in any source, the reason logged as information: $lines');
 		SetTraceLogCallback(null);
 		SetTraceLogLevel(LOG_NONE);
 
@@ -265,7 +265,7 @@ class AsyncTests {
 		check(list("") == "bytes.bin,levels,notes.txt,saves", 'the root lists what was written there and the application\'s files: ${list("")}');
 		check(list("saves") == "saves/a.txt,saves/b.dat,saves/deep", 'a directory: ${list("saves")}');
 		check(list("levels") == "levels/1.txt,levels/3.txt", 'a directory of the application\'s files: ${list("levels")}');
-		check(list("nowhere") == "", "a directory not found anywhere lists nothing");
+		check(list("nowhere") == "", "a directory not found anywhere doesn't list anything");
 		var filtered:Null<FilePathList> = null;
 		LoadDirectoryFilesExAsync("saves", ".txt", true, l -> filtered = l);
 		pump(() -> filtered != null);
@@ -286,7 +286,7 @@ class AsyncTests {
 			"an absolute path outside the roots: refused, named as the application named it");
 		check(answer((d, f) -> LoadFileDataAsync("saves/../saves/a.txt", bytes -> bytes.toString() == "a" ? d() : f(bytes.toString()), f)) == "done",
 			"a saved file read through . and ..");
-		check(answer((d, f) -> SaveFileDataAsync("none.bin", Bytes.ofString("abc"), 9, d, f)) == "failed: none.bin: there are no 9 bytes to write",
+		check(answer((d, f) -> SaveFileDataAsync("none.bin", Bytes.ofString("abc"), 9, d, f)) == "failed: none.bin: there aren't 9 bytes to write",
 			"more bytes than there are");
 		files.failWrites = true;
 		check(StringTools.startsWith(answer((d, f) -> SaveFileTextAsync("notes.txt", "lost", d, f)), "failed: notes.txt: "), "a write that fails");
@@ -299,7 +299,7 @@ class AsyncTests {
 		check(answer((d, f) -> ExportMeshAsync(GenMeshCube(1, 1, 1), "cube.ply", d, f)) == "failed: cube.ply: only .obj files are written",
 			"ExportMeshAsync of another kind");
 
-		// Through the application's callback, which writes during the call and answers by what it returned.
+		// Through the application's callback, which writes during the call and reports the result by what it returned.
 		var written = "";
 		SetSaveFileTextCallback((fileName, text) -> {
 			written = fileName;
@@ -320,7 +320,7 @@ class AsyncTests {
 		check(answer((d, f) -> ExportWaveAsync(wave, "wave.wav", d, f)) == "done", "ExportWaveAsync");
 		check(answer((d, f) -> ExportWaveAsync(wave, "wave.qoa", d, f)) == "failed: wave.qoa: Failed to export wave data", "a wave of another kind");
 
-		// The first finger is where the mouse is while no finger is down, as raylib's.
+		// The first finger is where the mouse is while every finger is up, as raylib's.
 		Runtime.touchService = new Touch(Runtime.events, devices);
 		(cast Runtime.events : FakeEvents).next.push(MouseMove(30, 40));
 		Runtime.events.poll();
@@ -337,21 +337,21 @@ class AsyncTests {
 	}
 }
 
-/** A clipboard answering at the next `answer`, as an `IEvents.poll` would: its text kept, or refused while `refusing`. */
+/** A clipboard responding at the next `answer`, as an `IEvents.poll` would: its text stored, or refused while `refusing`. */
 class FakeClipboard implements IClipboard {
-	/** Gets the text last put on it. */
+	/** Gets the text last placed on it. */
 	public var text(default, null) = "";
 
 	/** Gets or sets whether writes are refused. */
 	public var refusing = false;
 
-	// The answers due at the next answer().
+	// The responses due at the next answer().
 	var due:Array<Void->Void> = [];
 
 	/** Creates an empty one. */
 	public function new() {}
 
-	/** Answers the calls made since the last one, as an `IEvents.poll` would. */
+	/** Responds to the calls issued since the last one, as an `IEvents.poll` would. */
 	public function answer():Void {
 		var now = due;
 		due = [];
@@ -367,7 +367,7 @@ class FakeClipboard implements IClipboard {
 
 	public function setText(text:String, ?done:Void->Void, ?failed:String->Void):Void {
 		if (refusing) {
-			due.push(() -> if (failed != null) failed("no keyboard"));
+			due.push(() -> if (failed != null) failed("a keyboard isn't connected"));
 			return;
 		}
 		this.text = text;
@@ -375,12 +375,12 @@ class FakeClipboard implements IClipboard {
 	}
 
 	public function requestImage(read:Bytes->Void, ?failed:String->Void):Bool {
-		due.push(() -> if (failed != null) failed("no image"));
+		due.push(() -> if (failed != null) failed("the clipboard doesn't contain an image"));
 		return true;
 	}
 
 	public function setImage(png:Bytes, ?done:Void->Void, ?failed:String->Void):Void {
-		due.push(() -> if (failed != null) failed("no images"));
+		due.push(() -> if (failed != null) failed("the clipboard doesn't accept images"));
 	}
 
 	public function dispose():Void {}
@@ -388,7 +388,7 @@ class FakeClipboard implements IClipboard {
 
 /** Counts the reads of a file system in memory. */
 class CountingFileSystem extends FakeFileSystem {
-	/** Gets how many files were asked for. */
+	/** Gets how many files were requested. */
 	public var reads(default, null) = 0;
 
 	override public function read(path:String, maxBytes:Int, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void->Void {

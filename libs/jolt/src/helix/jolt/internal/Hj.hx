@@ -1,7 +1,7 @@
 package helix.jolt.internal;
 
 /** Provides helix-jolt's C ABI (hj.h): natively compiled with the application by hxcpp, in a page the calls of the loaded jolt.wasm,
-	which `Jolt.loadAsync` puts in the global `helixJolt`. The shared areas' addresses are `Io`'s. */
+	which `Jolt.loadAsync` stores in the global `helixJolt`. The shared areas' addresses are `Io`'s. */
 #if cpp
 @:include("hj.h")
 @:buildXml("<set name='HELIX_JOLT' value='${haxelib:helix-jolt}' unless='HELIX_JOLT'/>

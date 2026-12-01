@@ -1,7 +1,7 @@
 package helix.math;
 
 /** Provides the distance transform of a grid: for each cell, the squared distance to the nearest cell that is 0, by Felzenszwalb and
-	Huttenlocher's method, in time proportional to the cells. Two transforms, one from inside a shape and one from outside it, make a
+	Huttenlocher's method, in time proportional to the cells. Two transforms, one from inside a shape and one from outside it, produce a
 	signed distance field. */
 class DistanceField2D {
 	/** Transforms a grid in place: each cell becomes its squared distance, in cells, to the nearest cell that was 0.

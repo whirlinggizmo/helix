@@ -1,7 +1,7 @@
 import helix.services.input.Gesture;
 import helix.services.input.Gestures;
 
-/** Checks Gestures over fake events, window and clock: a click as a tap for a frame, then a hold, then none; a second quick click as a
+/** Checks Gestures over fake events, window and clock: a click as a tap for a frame, then a hold, then `None`; a second quick click as a
 	double tap; a slow drag; a fast swipe up; two fingers pinching out; positions as fractions of the window; and the enabled flags hiding
 	what isn't enabled. */
 class GesturesTests {
@@ -26,13 +26,13 @@ class GesturesTests {
 		}
 
 		frame(.016);
-		check(gestures.current == None, "nothing yet");
+		check(gestures.current == None, "before a click: None");
 		frame(.016, [MouseDown(Left, 400, 300)]);
 		check(gestures.isDetected(Tap), "a click: a tap");
 		frame(.016);
 		check(gestures.isDetected(Hold) && gestures.holdDuration >= 0, "the next frame: a hold");
 		frame(.1, [MouseUp(Left, 400, 300)]);
-		check(gestures.current == None, "let go: none");
+		check(gestures.current == None, "released: None");
 		frame(.05, [MouseDown(Left, 401, 300)]);
 		check(gestures.isDetected(DoubleTap), "a second click soon after and near: a double tap");
 		frame(.016, [MouseUp(Left, 401, 300)]);
@@ -42,9 +42,9 @@ class GesturesTests {
 		frame(.4, [MouseMove(240, 300)]);
 		frame(.016, [MouseMove(400, 300)]);
 		check(gestures.isDetected(Drag) && Math.abs(gestures.dragX - 200 / 800) < 1e-9 && gestures.dragY == 0,
-			"held a moment, then moved: a drag, in fractions of the window");
+			"down a moment, then moved: a drag, in fractions of the window");
 		frame(.016, [MouseUp(Left, 400, 300)]);
-		check(gestures.current == None, "a drag let go: none, not a swipe");
+		check(gestures.current == None, "a drag released: None, not a swipe");
 		frame(1);
 
 		frame(.016, [MouseDown(Left, 400, 500)]);

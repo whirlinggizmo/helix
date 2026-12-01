@@ -1,6 +1,6 @@
 package helix.math;
 
-/** Provides functions for colors held as 0xAARRGGBB integers, with alpha in the top byte: their channels, hue, saturation, value and
+/** Provides functions for colors stored as 0xAARRGGBB integers, with alpha in the top byte: their channels, hue, saturation, value and
 	lightness, their channels as linear light, blending one over another, and mixing, tinting, brightening and contrasting them.
 
 	Each channel is 0 to 255. Text writes a color in CSS order, as #RRGGBB or #RRGGBBAA. `fromRgba` and `toRgba` convert between that
@@ -186,7 +186,7 @@ class Color {
 	/** Returns a color as linear light, for a shader that lights in linear light.
 
 		@param color  The color, as 0xAARRGGBB, sRGB.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The red, green and blue as linear light and the alpha, each 0 to 1. */
 	public static function toLinear(color:Int, ?out:Vector4):Vector4 {
 		var red = srgbToLinear(getRed(color) / 255),
@@ -226,7 +226,8 @@ class Color {
 
 		@param under  The color beneath, as 0xAARRGGBB.
 		@param over  The color laid over it.
-		@return  What is seen, its channels rounded: the color beneath where the one over is clear, the one over where it is opaque. */
+		@return  What is observed, its channels rounded: the color beneath where the one over is clear, the one over where it is
+			opaque. */
 	public static function blend(under:Int, over:Int):Int {
 		var a = getAlpha(over) / 255,
 			b = getAlpha(under) / 255,
@@ -239,7 +240,8 @@ class Color {
 			Math.round(alpha * 255));
 	}
 
-	/** Returns a color multiplied by another, channel by channel, alpha included: white leaves it as it is, black makes it black.
+	/** Returns a color multiplied by another, channel by channel, alpha included: white returns the color unchanged, and black returns
+		black.
 
 		@param color  The color, as 0xAARRGGBB.
 		@param tint  The color it is multiplied by.
@@ -251,7 +253,7 @@ class Color {
 			times(getAlpha(color), getAlpha(tint)));
 	}
 
-	/** Returns a color brightened toward white or darkened toward black, its alpha kept.
+	/** Returns a color brightened toward white or darkened toward black, its alpha preserved.
 
 		@param color  The color, as 0xAARRGGBB.
 		@param factor  How far: 1 white, -1 black, 0 unchanged; clamped to -1 to 1.
@@ -263,11 +265,11 @@ class Color {
 		return fromChannels(step(getRed(color)), step(getGreen(color)), step(getBlue(color)), getAlpha(color));
 	}
 
-	/** Returns a color with its contrast changed: its channels pushed away from mid-gray, or pulled toward it, its alpha kept.
+	/** Returns a color with its contrast changed: its channels pushed away from mid-gray, or pulled toward it, its alpha preserved.
 
 		@param color  The color, as 0xAARRGGBB.
-		@param factor  How far: 1 the most contrast (each channel to 0 or 255), -1 none (mid-gray), 0 unchanged; clamped to -1 to 1.
-		@return  The color, its channels rounded and kept to 0 to 255. */
+		@param factor  How far: 1 the most contrast (each channel to 0 or 255), -1 the least (mid-gray), 0 unchanged; clamped to -1 to 1.
+		@return  The color, its channels rounded and clamped to 0 to 255. */
 	public static function contrast(color:Int, factor:Float):Int {
 		factor = factor < -1 ? -1 : factor > 1 ? 1 : factor;
 		// The usual curve: a channel's distance from the middle scaled by (1 + factor) / (1 - factor), infinite at 1.

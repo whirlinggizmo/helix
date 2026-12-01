@@ -6,7 +6,7 @@ import helix.geometry.Aabb2D;
 	zone are both sticks' defaults. A field set in a stick's own options replaces it for that stick. Positions and sizes are framebuffer pixels. */
 @:structInit
 class VirtualGamepadOptions {
-	/** Gets where each stick's base goes. Defaults to `Floating`. */
+	/** Gets where each stick's base is placed. Defaults to `Floating`. */
 	@:optional public final basePlacement:Null<VirtualStickBase>;
 
 	/** Gets how far each stick's knob moves before the stick reads, as a share of the radius. Defaults to 0.12. */
@@ -21,6 +21,6 @@ class VirtualGamepadOptions {
 	/** Gets the right stick. */
 	@:optional public final right:Null<VirtualStickOptions>;
 
-	/** Gets the buttons. Defaults to no buttons. */
+	/** Gets the buttons. Defaults to an empty array. */
 	@:optional public final buttons:Null<Array<VirtualButtonOptions>>;
 }

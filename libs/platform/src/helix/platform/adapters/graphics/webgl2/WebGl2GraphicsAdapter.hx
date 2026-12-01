@@ -21,7 +21,7 @@ import helix.platform.adapters.shared.PipelineLayout;
 import helix.platform.adapters.shared.dom.DomPage;
 import js.html.webgl.WebGL2RenderingContext;
 
-/** Represents a render target: the framebuffer of its texture and its depth buffer (null without), its size and whether it holds half
+/** Represents a render target: the framebuffer of its texture and its depth buffer (null without), its size and whether it stores half
 	floats; when multisampled, the framebuffer drawn into and its color; with `RenderTargetDepth.Texture`, its depth texture's handle in
 	place of the buffer. */
 private typedef Target = {
@@ -35,7 +35,7 @@ private typedef Target = {
 	color:Dynamic,
 	width:Int,
 	height:Int,
-	// What made it: its depth, and the samples asked for, so a restore makes it again.
+	// What created it: its depth, and the samples requested, so a restore creates it again.
 	depthKind:RenderTargetDepth,
 	asked:Int,
 	// The samples it has.
@@ -44,8 +44,8 @@ private typedef Target = {
 	bottom:Bool
 }
 
-/** A program's uniform block: its binding point, which is its index in a draw's uniforms, its size, and whether the linked program kept
-	it. */
+/** A program's uniform block: its binding point, which is its index in a draw's uniforms, its size, and whether the linked program
+	retained it. */
 private typedef ProgramBlock = {
 	final point:Int;
 	final size:Int;
@@ -53,8 +53,8 @@ private typedef ProgramBlock = {
 }
 
 /** A program: the linked program, its uniform blocks' points and sizes by slot, where the fragment rows' uniform is (its block's point
-	and its offset there, -1 for none), its textures' sampler locations by slot, and the source it was built from, built again at a
-	restore. */
+	and its offset there, -1 for a program without one), its textures' sampler locations by slot, and the source it was built from, built
+	again at a restore. */
 private typedef Program = {
 	program:Dynamic,
 	blocks:Array<ProgramBlock>,
@@ -71,13 +71,13 @@ private typedef Program = {
 /** Provides `IGraphics` on a canvas's WebGL2 context.
 
 	It builds programs from a `ShaderSource`'s GLSL ES 300 and pipelines from a `PipelineDesc`. A lost context (`Event.GraphicsLost`) is
-	handled as `IGraphics` says: every call does nothing until the browser restores the context, when the adapter remakes programs, stream
-	buffers, data textures, render targets and shadow maps under their handles from what it was told, and drops textures and static
-	buffers.
+	handled as `IGraphics` specifies: every call is ignored until the browser restores the context, when the adapter recreates programs,
+	stream buffers, data textures, render targets and shadow maps under their handles from the descriptions it received, and discards
+	textures and static buffers.
 
-	A draw sets only the GL state that differs from the last draw's. A layout over static buffers is kept as a vertex array object, bound
-	again when the same mesh is drawn, and each draw's uniform blocks go into buffers of their own, used in turn over three frames, so no
-	write waits on a draw still reading. */
+	A draw sets only the GL state that differs from the last draw's. A layout over static buffers is stored as a vertex array object,
+	bound again when the same mesh is drawn, and each draw's uniform blocks are written to buffers of their own, used in turn over three
+	frames, so a write never waits on a draw still reading. */
 class WebGl2GraphicsAdapter implements IGraphics {
 	var gl:WebGL2RenderingContext;
 
@@ -86,13 +86,13 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	// The stream buffers written this frame, so the frame's end can empty the ones appended to.
 	var written:Array<Int> = [];
 	var textures:Map<Int, Dynamic> = [];
-	// One sampler object for each Sampling value used, made when first used.
+	// One sampler object for each Sampling value used, created when first used.
 	var samplers:Array<Dynamic> = [];
-	// Whether each TextureFormat is sampled, and drawn into, once asked.
+	// Whether each TextureFormat is sampled, and drawn into, once queried.
 	var formats:Array<Null<Bool>> = [];
 	var renderable:Array<Null<Bool>> = [];
 	// Programs, by handle: the linked program, its uniform blocks' locations and sizes by slot, its textures' sampler locations by slot.
-	// The placeholders for unbound slots, by kind (placeholder): 0 until made.
+	// The placeholders for unbound slots, by kind (placeholder): 0 until created.
 	var placeholders = [0, 0, 0];
 
 	static inline final TEXTURE_PLACEHOLDER = 0;
@@ -148,32 +148,33 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var shadowMaps:Map<Int, {framebuffers:Array<Dynamic>, size:Int}> = [];
 	// The sampler shadow maps are read through: comparing, linear, clamped.
 	var comparison:Dynamic = null;
-	// A block's bytes with its flip uniform and the fragment rows' uniform written, the caller's left as they are; grown as needed.
+	// A block's bytes with its flip uniform and the fragment rows' uniform written, the caller's unchanged; grown as required.
 	var flippedBlock = new js.lib.Uint8Array(256);
-	// The uniform buffers of each binding point (a vertex block's slot, a fragment block's 4 + its slot): poolDepth of them used in turn, a
-	// draw each, so a draw's blocks never go into a buffer a draw still in flight reads, which the GL driver would wait for (ANGLE on GL
-	// passes the write through; the robots page needed twice as long over GL as over Vulkan from that alone). Each point's buffers
-	// are its largest block's size, remade when a larger one comes. The depth holds three frames of the most draws a frame has made, grown
-	// at a frame's start, and the buffers are made as their turn first comes.
+	// The uniform buffers of each binding point (a vertex block's slot, a fragment block's 4 + its slot): poolDepth of them used in
+	// turn, a draw each, so a draw's blocks are never written to a buffer a draw still in flight reads, which the GL driver would wait
+	// for (ANGLE on GL passes the write through; the robots page required twice as long over GL as over Vulkan from that alone). Each
+	// point's buffers are its largest block's size, recreated when a larger one arrives. The depth contains three frames of the most
+	// draws a frame has issued, grown at a frame's start, and the buffers are created as their turn first arrives.
 	var blockBuffers:Array<Array<Dynamic>> = [];
 	var blockBufferSizes:Array<Int> = [];
 	var poolDepth = 256;
 	var drawTurn = 0;
 	var frameDraws = 0;
-	// The texture the open target or shadow pass draws into, and the target's depth texture, 0 for none: a draw may sample neither.
+	// The texture the open target or shadow pass draws into, and the target's depth texture, 0 when there isn't one: a draw must not
+	// sample either.
 	var passTexture = 0;
 	var passDepth = 0;
 	// Render targets' depth textures (RenderTargetDepth.Texture), by handle: their target's handle.
 	var depthTargets:Map<Int, Int> = [];
-	// The framebuffer a texture is read back through, made the first time.
+	// The framebuffer a texture is read back through, created the first time.
 	var reading:Dynamic = null;
-	// Attribute slots enabled by the last draw: each draw enables its own and turns the rest off.
+	// Attribute slots enabled by the last draw: each draw enables its own and disables the rest.
 	var enabled:Array<Bool> = [];
-	// The GL state the last draw left, so a draw asking for the same skips the call: the program in use, the unit active, each unit's texture
-	// (by handle, 0 for not known) and sampler, each binding point's uniform buffer, the index buffer bound, the pipeline whose fixed state
-	// (depth, cull, winding, color mask, blend) is set and whether it was set flipped, and the vertex layout fed (the pipeline, its buffers,
-	// their offsets and the first instance). Forgotten where something else changes the state: a pass opened, a texture made or updated on
-	// the unit active, a program, texture or buffer disposed, the context restored.
+	// The GL state after the last draw, so a draw requesting the same skips the call: the program in use, the unit active, each unit's
+	// texture (by handle, 0 for not known) and sampler, each binding point's uniform buffer, the index buffer bound, the pipeline whose
+	// fixed state (depth, cull, winding, color mask, blend) is set and whether it was set flipped, and the vertex layout fed (the
+	// pipeline, its buffers, their offsets and the first instance). Forgotten where something else changes the state: a pass opened, a
+	// texture created or updated on the unit active, a program, texture or buffer disposed, the context restored.
 	var boundProgram:Dynamic = null;
 	var activeUnit = 0;
 	var unitTextures:Array<Int> = [];
@@ -185,7 +186,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var layoutBuffers:Array<Int> = [];
 	var layoutOffsets:Null<Array<Int>> = null;
 	var layoutFirstInstance = 0;
-	// The pipeline whose attribute constants (what no buffer feeds) are set: context state, not a vertex array's.
+	// The pipeline whose attribute constants (the values for slots not fed by any buffer) are set: context state, not a vertex
+	// array's.
 	var constantsPipeline:Null<PipelineDesc> = null;
 	// A vertex array for each layout over static buffers alone, keyed by the pipeline, buffers, offsets and first instance, so a mesh drawn
 	// again binds one object in place of every attribute's pointer. The default vertex array feeds layouts over stream buffers, whose
@@ -196,15 +198,16 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var currentVao:Dynamic = null;
 	var defaultIndex:Dynamic = null;
 
-	// Vertex arrays kept before they are all let go, so a run of layouts never seen again doesn't hold them forever.
+	// Vertex arrays retained before they are all released, so a run of layouts never seen again doesn't retain them forever.
 	static inline final MOST_VAOS = 1024;
 
 	/** Creates the adapter on a canvas's WebGL2 context.
 
-		The context has a depth buffer and no stencil, and alpha only when transparent, its colors not premultiplied. When antialiased, the browser chooses the number of samples, nearly always 4.
-		@param options  The canvas's id, its samples, whether its drawing buffer is kept and whether it is transparent.
-		@throws String  No canvas has that id.
-		@throws GraphicsUnavailableException  The browser has no WebGL2. */
+		The context has a depth buffer without a stencil, and alpha only when transparent, its colors not premultiplied. When
+		antialiased, the browser chooses the number of samples, nearly always 4.
+		@param options  The canvas's id, its samples, whether its drawing buffer is preserved and whether it is transparent.
+		@throws String  The page doesn't have a canvas with that id.
+		@throws GraphicsUnavailableException  The browser doesn't have WebGL2. */
 	public function new(options:WebGl2GraphicsAdapterOptions) {
 		gl = cast DomPage.canvas(options.canvasId).getContext("webgl2", {
 			alpha: options.transparent,
@@ -217,7 +220,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (gl == null)
 			throw new helix.platform.GraphicsUnavailableException("WebGL2 is required");
 		this.msaaSampleCount = Std.int(Math.max(1, gl.getParameter(WebGL2RenderingContext.SAMPLES)));
-		// Cancelled, so the browser restores the context (the events adapter cancels it too, and tells the application).
+		// Cancelled, so the browser restores the context (the events adapter cancels it too, and notifies the application).
 		canvas = DomPage.canvas(options.canvasId);
 		cancelLoss = e -> e.preventDefault();
 		restored = _ -> restore();
@@ -230,11 +233,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	var cancelLoss:js.html.Event->Void;
 	var restored:js.html.Event->Void;
 
-	// Whether the context is lost: its calls do nothing and answer nothing, so nothing is checked or cached while it is.
+	// Whether the context is lost: its calls don't perform or return anything, so the adapter doesn't check or cache anything while it
+	// is.
 	inline function gone():Bool
 		return gl.isContextLost();
 
-	// Nothing of the GL state is known: the next draw sets all of it.
+	// The GL state isn't known: the next draw sets all of it.
 	function forgetState():Void {
 		boundProgram = null;
 		unitTextures = [];
@@ -247,7 +251,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		defaultIndex = null;
 	}
 
-	// Lets every vertex array go (deleted, or gone with the context).
+	// Releases every vertex array (deleted, or lost with the context).
 	function dropVaos(delete:Bool):Void {
 		if (delete)
 			for (made in vaos)
@@ -267,14 +271,15 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		boundIndex = defaultIndex;
 	}
 
-	// Binds a texture to make or change it, on the unit active, whose binding is then not known.
+	// Binds a texture to create or change it, on the unit active, whose binding is then not known.
 	inline function bindToChange(target:Int, tex:Dynamic):Void {
 		gl.bindTexture(target, tex);
 		unitTextures[activeUnit] = 0;
 	}
 
-	// The context restored: nothing of the old one's objects remains. What was described is made again under its handle (programs, stream
-	// buffers, data textures, render targets, shadow maps); textures and static buffers, whose contents were uploaded once, are dropped.
+	// The context restored: the old one's objects don't exist any longer. What was described is created again under its handle
+	// (programs, stream buffers, data textures, render targets, shadow maps); textures and static buffers, whose contents were uploaded
+	// once, are discarded.
 	function restore():Void {
 		msaaSampleCount = Std.int(Math.max(1, gl.getParameter(WebGL2RenderingContext.SAMPLES)));
 		formats = [];
@@ -343,7 +348,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		var vendor:String = gl.getParameter(WebGL2RenderingContext.VENDOR),
 			renderer:String = gl.getParameter(WebGL2RenderingContext.RENDERER);
 		// Chrome and Safari mask the names ("WebKit", "WebKit WebGL") and report them through the extension; Firefox reports its own and
-		// warns when the extension is asked for.
+		// warns when the extension is requested.
 		if (StringTools.startsWith(renderer, "WebKit")) {
 			var names = gl.getExtension("WEBGL_debug_renderer_info");
 			if (names != null) {
@@ -394,7 +399,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			return createTexture(image.width, image.height, [image.pixels()]);
 		var tex = gl.createTexture();
 		bindToChange(WebGL2RenderingContext.TEXTURE_2D, tex);
-		// The file's texels as they are: the bitmap was decoded without premultiplying or color conversion, and the upload does neither.
+		// The file's texels as they are: the bitmap was decoded without premultiplying or color conversion, and the upload doesn't
+		// perform either.
 		gl.pixelStorei(WebGL2RenderingContext.UNPACK_FLIP_Y_WEBGL, 0);
 		gl.pixelStorei(WebGL2RenderingContext.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
 		gl.pixelStorei(WebGL2RenderingContext.UNPACK_COLORSPACE_CONVERSION_WEBGL, WebGL2RenderingContext.NONE);
@@ -519,7 +525,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function canSample(format:TextureFormat):Bool {
 		var known = formats[format];
 		if (known == null) {
-			// Asking for an extension also turns it on. A lost context answers nothing: yes for now, and asked again once it is back.
+			// Requesting an extension also enables it. A lost context doesn't return anything: yes for now, and queried again once it is
+			// restored.
 			known = gone() ? true : switch format {
 				// WebGL2 filters half floats without an extension.
 				case Rgba8 | Rgba16f: true;
@@ -679,7 +686,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		var p = gl.createProgram();
 		gl.attachShader(p, v);
 		gl.attachShader(p, f);
-		// A matrix is bound at its first column's slot, its other columns following it; they have no name of their own.
+		// A matrix is bound at its first column's slot, its other columns following it; they don't have a name of their own.
 		for (i in 0...source.attributes.length)
 			if (source.attributes[i] != "")
 				gl.bindAttribLocation(p, i, source.attributes[i]);
@@ -704,7 +711,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				gl.uniformBlockBinding(p, index, point);
 			blocks.push({point: point, size: b.size, bound: index != WebGL2RenderingContext.INVALID_INDEX});
 		}
-		// Made current to set its sampler units, which the next draw must know.
+		// Made current to set its sampler units, which the next draw must be aware of.
 		gl.useProgram(p);
 		boundProgram = p;
 		for (t in source.textures) {
@@ -748,7 +755,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			throw "Invalid pipeline shader";
 		if (desc.primitive == Points && !shaders[desc.shader].points)
 			throw "Invalid pipeline: Points over a program compiled without ShaderCompileOptions.points";
-		// The rules every adapter applies, though WebGL2 may allow more, so a pipeline made here is made natively too.
+		// The rules every adapter applies, though WebGL2 may allow more, so a pipeline created here is created natively too.
 		PipelineLayout.check(desc, shaders[desc.shader].attributeTypes);
 		if (!validBlend(desc.blend) || desc.colorWrite != null && ((desc.colorWrite : Int) < 0 || (desc.colorWrite : Int) > 15))
 			throw "Invalid pipeline blend or color write";
@@ -772,7 +779,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function canRender(format:TextureFormat):Bool {
 		var known = renderable[format];
 		if (known == null) {
-			// Asking for the extension also turns it on: half floats then draw, blend and (WebGL2's own) filter.
+			// Requesting the extension also enables it: half floats then draw, blend and (WebGL2's own) filter.
 			known = switch format {
 				case Rgba8: true;
 				case Rgba16f: gone() || gl.getExtension("EXT_color_buffer_float") != null;
@@ -786,7 +793,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	public var textureBytes(get, never):Float;
 
-	// Counted from what each texture alive was made as.
+	// Counted from what each texture alive was created as.
 	function get_textureBytes():Float {
 		var total = 0.;
 		for (p in plainTextures) {
@@ -854,14 +861,14 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function getRenderTargetDepth(target:Int):Int {
 		var t = targets[target];
 		if (t == null || t.depthHandle == 0)
-			throw "Invalid render target depth: not a render target made with RenderTargetDepth.Texture";
+			throw "Invalid render target depth: not a render target created with RenderTargetDepth.Texture";
 		return t.depthHandle;
 	}
 
-	// A render target width x height, of half floats or bytes, with its depth, of the samples asked (0: the screen's): a depth texture
-	// (DEPTH_COMPONENT24, as the renderbuffer is) for one sampled.
+	// A render target width x height, of half floats or bytes, with its depth, of the samples requested (0: the screen's): a depth
+	// texture (DEPTH_COMPONENT24, as the renderbuffer is) for one sampled.
 	function target(width:Int, height:Int, half:Bool, depth:RenderTargetDepth, msaaSampleCount:Int):{texture:Dynamic, target:Target} {
-		// Half floats draw only once their extension is asked for, which a restored context hasn't been yet.
+		// Half floats draw only once their extension is requested, which a restored context hasn't been yet.
 		if (half)
 			canRender(Rgba16f);
 		var internal = half ? WebGL2RenderingContext.RGBA16F : WebGL2RenderingContext.RGBA8;
@@ -870,8 +877,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		gl.texImage2D(WebGL2RenderingContext.TEXTURE_2D, 0, internal, width, height, 0, WebGL2RenderingContext.RGBA,
 			half ? WebGL2RenderingContext.HALF_FLOAT : WebGL2RenderingContext.UNSIGNED_BYTE, null);
 		gl.texParameteri(WebGL2RenderingContext.TEXTURE_2D, WebGL2RenderingContext.TEXTURE_MAX_LEVEL, 0);
-		// The count asked (0: the screen's), rounded down to 1, 2, 4 or 8 and to one the format accepts (the list's, most first); with or
-		// without depth.
+		// The count requested (0: the screen's), rounded down to 1, 2, 4 or 8 and to one the format accepts (the list's, most first);
+		// with or without depth.
 		var asked = Std.int(Math.min(msaaSampleCount == 0 ? this.msaaSampleCount : msaaSampleCount, 8)), count = 1;
 		var taken:js.lib.Int32Array = gl.getInternalformatParameter(WebGL2RenderingContext.RENDERBUFFER, internal, WebGL2RenderingContext.SAMPLES);
 		if (taken != null)
@@ -964,7 +971,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	// A shadow map of layerCount layers, size x size, a framebuffer a layer.
 	function shadowMap(size:Int, layerCount:Int):{texture:Dynamic, map:{framebuffers:Array<Dynamic>, size:Int}} {
-		// Made inside a pass too (a draw's placeholder), so the pass's framebuffer is bound again after.
+		// Created inside a pass too (a draw's placeholder), so the pass's framebuffer is bound again after.
 		var bound = gone() ? null : gl.getParameter(WebGL2RenderingContext.FRAMEBUFFER_BINDING);
 		var tex = gl.createTexture();
 		bindToChange(WebGL2RenderingContext.TEXTURE_2D_ARRAY, tex);
@@ -974,7 +981,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			var framebuffer = gl.createFramebuffer();
 			gl.bindFramebuffer(WebGL2RenderingContext.FRAMEBUFFER, framebuffer);
 			gl.framebufferTextureLayer(WebGL2RenderingContext.FRAMEBUFFER, WebGL2RenderingContext.DEPTH_ATTACHMENT, tex, 0, layer);
-			// Depth only: nothing to draw colors into.
+			// Depth only: colors aren't drawn.
 			gl.drawBuffers([WebGL2RenderingContext.NONE]);
 			gl.readBuffer(WebGL2RenderingContext.NONE);
 			framebuffers.push(framebuffer);
@@ -1011,7 +1018,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (active || m == null || layerIndex < 0 || layerIndex >= m.framebuffers.length)
 			throw "Invalid shadow pass";
 		gl.bindFramebuffer(WebGL2RenderingContext.FRAMEBUFFER, m.framebuffers[layerIndex]);
-		// Not flipped: a shadow map's rows run bottom first, as its lookups expect.
+		// Not flipped: a shadow map's rows are stored bottom first, as its lookups expect.
 		inTarget = true;
 		flipped = false;
 		passTexture = map;
@@ -1025,8 +1032,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	public function resumeTargetPass(target:Int):Void
 		beginTarget(target, false, 0, 0, 0, 0);
 
-	// A pass into a target, cleared or keeping what it holds (cleared to transparent black the first time): its multisampled framebuffer
-	// when it has one, which keeps its samples from pass to pass, resolved into the texture at each pass's end.
+	// A pass into a target, cleared or retaining what it contains (cleared to transparent black the first time): its multisampled
+	// framebuffer when it has one, which retains its samples from pass to pass, resolved into the texture at each pass's end.
 	function beginTarget(target:Int, clear:Bool, red:Float, green:Float, blue:Float, alpha:Float):Void {
 		GraphicsHandle.expect(target, GraphicsHandle.TEXTURE, "Invalid target pass");
 		var t = targets[target];
@@ -1044,7 +1051,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	public function endTargetPass():Void {
 		if (!inTarget)
-			throw "No target pass";
+			throw "A target pass isn't open";
 		// Multisampled: its samples resolved into the texture (a blit, which the scissor would cut).
 		var t = drawing;
 		if (t != null && t.drawn != null) {
@@ -1096,20 +1103,20 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (!active || w < 0 || h < 0)
 			throw "Invalid scissor";
 		gl.enable(WebGL2RenderingContext.SCISSOR_TEST);
-		// From the bottom left, as asked; a flipped pass's rows are upside down.
+		// From the bottom left, as requested; a flipped pass's rows are upside down.
 		gl.scissor(x, flipped ? passHeight - y - h : y, w, h);
 	}
 
 	public function resetScissor():Void {
 		if (!active)
-			throw "No pass";
+			throw "A pass isn't open";
 		gl.disable(WebGL2RenderingContext.SCISSOR_TEST);
 	}
 
 	public function applyViewport(x:Int, y:Int, w:Int, h:Int):Void {
 		if (!active || w <= 0 || h <= 0)
 			throw "Invalid viewport";
-		// From the bottom left, as asked; a flipped pass's rows are upside down.
+		// From the bottom left, as requested; a flipped pass's rows are upside down.
 		gl.viewport(x, flipped ? passHeight - y - h : y, w, h);
 	}
 
@@ -1236,7 +1243,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return true;
 	}
 
-	// The vertex array for a layout over static buffers, bound: made and fed the first time, found among the pipeline's after.
+	// The vertex array for a layout over static buffers, bound: created and fed the first time, located among the pipeline's after.
 	function vao(pipeline:Int, p:PipelineDesc, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, firstInstanceIndex:Int):Vao {
 		var made = vaos.get(pipeline);
 		if (made == null)
@@ -1272,7 +1279,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return kept;
 	}
 
-	// Whether two lists of ints hold the same, both null counting as the same.
+	// Whether two lists of ints contain the same, both null counting as the same.
 	static function same(a:Null<Array<Int>>, b:Null<Array<Int>>):Bool {
 		if (a == null || b == null)
 			return a == b;
@@ -1284,7 +1291,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return true;
 	}
 
-	// Lets go of the vertex arrays over a buffer, or of a pipeline (0 for any).
+	// Releases the vertex arrays over a buffer, or of a pipeline (0 for any).
 	function dropVaosOver(buffer:Int, pipeline:Int):Void {
 		for (owner => made in vaos) {
 			var keep = [];
@@ -1306,7 +1313,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		}
 	}
 
-	// Whether the vertex layout fed to the last draw is the one this draw asks: the same pipeline, buffers, offsets and first instance.
+	// Whether the vertex layout fed to the last draw is the one this draw requests: the same pipeline, buffers, offsets and first
+	// instance.
 	function sameLayout(p:PipelineDesc, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, firstInstanceIndex:Int):Bool {
 		if (layoutPipeline != p || layoutFirstInstance != firstInstanceIndex || layoutBuffers.length != buffers.length)
 			return false;
@@ -1347,7 +1355,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			if (layout.attributes.length == 0)
 				continue;
 			gl.bindBuffer(WebGL2RenderingContext.ARRAY_BUFFER, this.buffers[buffers[i]].buffer);
-			// No base instance in WebGL2: an instanced buffer's attributes start at the draw's first record instead.
+			// WebGL2 doesn't have a base instance: an instanced buffer's attributes start at the draw's first record instead.
 			var base = (bufferOffsets != null && i < bufferOffsets.length ? bufferOffsets[i] : 0)
 				+ (layout.instanced ? firstInstanceIndex * layout.stride : 0);
 			for (a in layout.attributes) {
@@ -1361,7 +1369,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		return used;
 	}
 
-	// Sets what no buffer of the pipeline feeds: the pipeline's constant, or (0, 0, 0, 1).
+	// Sets what isn't fed by any of the pipeline's buffers: the pipeline's constant, or (0, 0, 0, 1).
 	function constants(p:PipelineDesc, shader:Program):Void {
 		var fed = [];
 		for (layout in p.buffers)
@@ -1408,8 +1416,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		stateFlipped = flipped;
 	}
 
-	// What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, made when
-	// first needed.
+	// What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, created
+	// when first required.
 	function placeholder(kind:Int):Int {
 		if (placeholders[kind] == 0)
 			placeholders[kind] = kind == CUBE_PLACEHOLDER ? createCubeTexture(1, [Bytes.alloc(24)],
@@ -1418,12 +1426,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	}
 
 	// Binds textures by the program's slots, each sampled by its kind: a shadow map through the comparison sampler, a slot the program never
-	// filters (it only fetches texels) and a data texture nearest, any other as its sampling says.
+	// filters (it only fetches texels) and a data texture nearest, any other as its sampling specifies.
 	function bindTextures(shader:Program, textures:Array<Int>, samplings:Array<Sampling>):Void
 		for (slot in 0...shader.textures.length) {
 			if (shader.textures[slot] == null)
 				continue;
-			// A slot the draw leaves unbound reads a placeholder of its kind.
+			// A slot unbound by the draw reads a placeholder of its kind.
 			var handle = slot < textures.length && textures[slot] != 0 ? textures[slot] : placeholder(shader.kinds[slot]),
 				t = this.textures[handle];
 			if (t == null)
@@ -1432,7 +1440,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				throw "Invalid draw texture: it is the pass's own target, which a draw into it can't sample";
 			var shadow = shadowMaps.exists(handle),
 				cube = !shadow && cubes.exists(handle);
-			// A target's depth texture is read nearest, its wraps kept (Sampling's bits 1-4): WebGL2 filters no depth texture.
+			// A target's depth texture is read nearest, its wraps retained (Sampling's bits 1-4): WebGL2 doesn't filter a depth texture.
 			var s = shadow ? comparisonSampler() : cube ? sampler(slot < samplings.length ? samplings[slot] : Sampling.LINEAR) : sampler(dataTextures.exists(handle)
 				|| shader.unfiltered[slot]
 				|| slot >= samplings.length ? Sampling.NEAREST : depthTargets.exists(handle) ? cast((samplings[slot] : Int) & 30) : samplings[slot]);
@@ -1455,11 +1463,12 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			}
 		}
 
-	// Uploads the program's uniform blocks from uniforms by stage and slot, each its declared size, into their binding points' buffers; the
-	// pipeline's flip uniform written into a copy as its flip says, and the fragment rows' uniform: GL counts gl_FragCoord.y from the
-	// framebuffer's first row, the image's top in a flipped pass.
+	// Uploads the program's uniform blocks from uniforms by stage and slot, each its declared size, into their binding points' buffers;
+	// the pipeline's flip uniform written into a copy as its flip specifies, and the fragment rows' uniform: GL counts gl_FragCoord.y
+	// from the framebuffer's first row, the image's top in a flipped pass.
 	function bindBlocks(shader:Program, uniforms:Array<Null<Bytes>>, p:PipelineDesc):Void {
-		// The turn goes round the pool; the pool can only have grown since the last draw, which keeps every turn's buffer its own.
+		// The turn moves round the pool; the pool can only have grown since the last draw, which maintains every turn's buffer as its
+		// own.
 		drawTurn = drawTurn + 1 < poolDepth ? drawTurn + 1 : 0;
 		frameDraws++;
 		for (block in shader.blocks) {
@@ -1468,7 +1477,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				throw "Invalid draw uniforms: a block's bytes missing or short";
 			if (!block.bound)
 				continue;
-			// The block's own bytes, read up to its size: nothing made a draw.
+			// The block's own bytes, read up to its size: a draw doesn't allocate anything.
 			var bytes:js.lib.Uint8Array = @:privateAccess data.b;
 			var flipSlot = p.flipBlockSlot == null ? 0 : p.flipBlockSlot,
 				flipOffset = p.flipOffset == null ? 0 : p.flipOffset;
@@ -1498,7 +1507,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			}
 			var pool = blockBuffers[block.point];
 			if (pool == null || blockBufferSizes[block.point] < block.size) {
-				// A larger block than the point's buffers hold: they go, and are made again at its size as their turns come.
+				// A larger block than the point's buffers contain: they are deleted, and created again at its size as their turns
+				// arrive.
 				if (pool != null)
 					for (made in pool)
 						if (made != null)
@@ -1521,7 +1531,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 
 	public function endFrame():Void {
 		if (!active || inTarget)
-			throw "No screen pass";
+			throw "A screen pass isn't open";
 		active = false;
 		frameEnded = true;
 		for (h in written) {
@@ -1551,13 +1561,13 @@ class WebGl2GraphicsAdapter implements IGraphics {
 		if (handle != 0 && (t == null || t.half) && (p == null || p.format != Rgba8))
 			throw "Invalid texture to read";
 		if (handle == 0 && !frameEnded) {
-			failed("No frame has ended");
+			failed("The frame hasn't ended");
 			return;
 		}
 		var width = handle == 0 ? frameWidth : t != null ? t.width : p.width,
 			height = handle == 0 ? frameHeight : t != null ? t.height : p.height;
 		if (p != null) {
-			// A texture's top level, through a framebuffer of its own, made the first time.
+			// A texture's top level, through a framebuffer of its own, created the first time.
 			if (reading == null)
 				reading = gl.createFramebuffer();
 			gl.bindFramebuffer(WebGL2RenderingContext.FRAMEBUFFER, reading);
@@ -1574,7 +1584,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			read(raw, width, height);
 			return;
 		}
-		// The screen's rows come bottom first (GL's origin).
+		// The screen's rows arrive bottom first (GL's origin).
 		var rgba = Bytes.alloc(raw.length), row = width * 4;
 		for (y in 0...height)
 			rgba.blit(y * row, raw, (height - 1 - y) * row, row);
@@ -1588,7 +1598,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 			throw "Invalid buffer";
 		gl.deleteBuffer(b.buffer);
 		buffers.remove(handle);
-		// Deleted, it is unbound wherever it was bound; the layout fed may have read it, and a vertex array over it goes.
+		// Deleted, it is unbound wherever it was bound; the layout fed may have read it, and a vertex array over it is deleted.
 		dropVaosOver(handle, 0);
 		if (boundIndex == b.buffer)
 			boundIndex = null;
@@ -1627,7 +1637,7 @@ class WebGl2GraphicsAdapter implements IGraphics {
 				gl.deleteRenderbuffer(target.color);
 			}
 			targets.remove(handle);
-			// Its depth texture goes with it.
+			// Its depth texture is disposed with it.
 			if (target.depthHandle != 0) {
 				depthTargets.remove(target.depthHandle);
 				disposeTexture(target.depthHandle);
@@ -1668,7 +1678,8 @@ class WebGl2GraphicsAdapter implements IGraphics {
 	}
 }
 
-/** A vertex array kept for a layout: its object, the element buffer bound in it, and the layout's buffers, offsets and first instance. */
+/** A vertex array retained for a layout: its object, the element buffer bound in it, and the layout's buffers, offsets and first
+	instance. */
 private typedef Vao = {
 	vao:Dynamic,
 	index:Dynamic,

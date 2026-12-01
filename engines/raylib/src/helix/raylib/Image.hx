@@ -6,11 +6,11 @@ package helix.raylib;
 
 	16-bit values (the packed formats, the half floats) and 32-bit floats are little-endian.
 
-	An image with mipmaps holds its smaller levels after it, each half the size of the last.
+	An image with mipmaps stores its smaller levels after it, each half the size of the last.
 
 	The `Image*` functions change an image in place, as raylib's do through its pointer, replacing its fields. */
 class Image {
-	/** Gets or sets the pixels, or null for none. */
+	/** Gets or sets the pixels, or null when there aren't any. */
 	public var data:Null<haxe.io.Bytes>;
 
 	/** Gets or sets the width, in pixels. */
@@ -26,7 +26,7 @@ class Image {
 	public var format:Int;
 
 	/** Creates an image's record, its fields zero and its data null unless provided, as raylib's `Image image = { 0 }` is. See the
-		`GenImage*` functions for making an image, and `LoadImageAsync` for loading one.
+		`GenImage*` functions for creating an image, and `LoadImageAsync` for loading one.
 
 		@param data  Optional. The pixels.
 		@param width  The width, in pixels.

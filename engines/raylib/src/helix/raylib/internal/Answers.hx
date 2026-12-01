@@ -4,8 +4,8 @@ package helix.raylib.internal;
 import helix.raylib.Raylib.LOG_INFO;
 import helix.raylib.modules.RCore;
 
-/** Answers helix-raylib's async calls: a refusal to the application's `failed` or logged, a request asked of the platform, and an
-	export's file written. The async sections share it. */
+/** Reports the outcome of helix-raylib's async calls: a refusal to the application's `failed` or logged, a request submitted to the
+	platform, and an export's file written. The async sections share it. */
 @:noCompletion
 class Answers {
 	/** Writes an export's text as `SaveFileTextAsync` writes it, logging raylib's line once it is written, as raylib's export does.
@@ -13,7 +13,7 @@ class Answers {
 		@param name  The call, named in a refusal.
 		@param fileName  The file.
 		@param text  Its text.
-		@param success  What raylib logs once it is written, or null for nothing.
+		@param success  What raylib logs once it is written, or null when there isn't a line to log.
 		@param done  Called once it is written, or null.
 		@param failed  Receives why it wasn't, or null to log it. */
 	public static function exportText(name:String, fileName:String, text:String, success:Null<String>, done:Null<Void->Void>, failed:Null<String->Void>):Void {
@@ -25,13 +25,13 @@ class Answers {
 		}, error -> refuse(name, error, failed));
 	}
 
-	/** Writes an export's file as `SaveFileDataAsync` writes it, as `exportText` does. A file that couldn't be made is refused.
+	/** Writes an export's file as `SaveFileDataAsync` writes it, as `exportText` does. A file that couldn't be created is refused.
 
 		@param name  The call, named in a refusal.
 		@param fileName  The file.
-		@param file  Its bytes, or null when they couldn't be made.
+		@param file  Its bytes, or null when they couldn't be produced.
 		@param success  What raylib logs once it is written.
-		@param failure  What the refusal says when there are no bytes.
+		@param failure  What the refusal states when the bytes are null.
 		@param done  Called once it is written, or null.
 		@param failed  Receives why it wasn't, or null to log it. */
 	public static function exportData(name:String, fileName:String, file:Null<haxe.io.Bytes>, success:String, failure:String, done:Null<Void->Void>,
@@ -47,11 +47,13 @@ class Answers {
 		}, error -> refuse(name, error, failed));
 	}
 
-	/** Asks the platform, answering as it does, at a later poll. A request it can't ask is refused at a later poll, saying why not.
+	/** Submits a request to the platform, reporting its result as the platform does, at a later poll. A request that can't be submitted
+		is refused at a later poll, stating why.
 
 		@param name  The call, named in a refusal.
-		@param asking  Asks the platform, receiving what to call once granted or refused; returns false when it can't be asked.
-		@param why  Why it can't be asked.
+		@param asking  Submits the request to the platform, receiving what to call once granted or refused; returns false when it can't
+			be submitted.
+		@param why  Why it can't be submitted.
 		@param done  Called once it is granted, or null.
 		@param failed  Receives why it was refused, or null to log it. */
 	public static function ask(name:String, asking:(granted:Void->Void, refused:String->Void)->Bool, why:String, done:Null<Void->Void>,
@@ -63,7 +65,7 @@ class Answers {
 	/** Returns a call's `done`, which may be omitted, as a function to call.
 
 		@param done  The application's `done`, or null.
-		@return  A function calling it, or doing nothing. */
+		@return  A function calling it, or an empty function. */
 	public static function answered(done:Null<Void->Void>):Void->Void {
 		return () -> if (done != null) done();
 	}
@@ -82,7 +84,7 @@ class Answers {
 		};
 	}
 
-	/** Returns the `failed` of a call that waits and has no value: why it failed is logged, and the call ends.
+	/** Returns the `failed` of a call that waits and doesn't have a value: why it failed is logged, and the call ends.
 
 		@param name  The call, named when it is logged.
 		@param answer  Ends the call.
@@ -94,7 +96,7 @@ class Answers {
 		};
 	}
 
-	/** Answers a load, a request or a write that failed: to the application's `failed`, or logged. Every error names the file, as the
+	/** Reports a load, a request or a write that failed: to the application's `failed`, or logged. Every error names the file, as the
 		services' do.
 
 		@param name  The call, named when it is logged.

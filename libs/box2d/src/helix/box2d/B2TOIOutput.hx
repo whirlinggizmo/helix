@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The output of a time of impact computation. Box2D fills it. */
+/** The output of a time of impact computation. Box2D populates it. */
 class B2TOIOutput {
 	/** The type of result. */
 	public var state:B2TOIState;

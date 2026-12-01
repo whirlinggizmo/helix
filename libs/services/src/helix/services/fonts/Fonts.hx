@@ -15,13 +15,13 @@ import helix.services.images.Images;
 
 /** Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed
 	distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `Font2D` with its glyphs on one atlas. A
-	TrueType font's glyphs also come from its bytes, each on its own, for an application that places them itself (`rasterize`,
-	`rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application carries only the rasterizing it asks for.
-	A font's kerning pairs come with it: a TrueType font's between the characters asked for, a BMFont's from its .fnt. An application or
-	an engine layer holding glyph images of its own makes a font of them with `packFont`.
+	TrueType font's glyphs are also rasterized from its bytes, each on its own, for an application that places them itself (`rasterize`,
+	`rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application includes only the rasterizing it
+	requests. A font's kerning pairs are included with it: a TrueType font's between the characters requested, a BMFont's from its .fnt.
+	An application or an engine layer that has glyph images of its own creates a font of them with `packFont`.
 
-	A TrueType font's glyphs are rasterized by the platform (`IFontRasterizer`) and packed onto an atlas as `FontsOptions` says. Its
-	answers come as the assets, images and rasterizer it uses are polled.
+	A TrueType font's glyphs are rasterized by the platform (`IFontRasterizer`) and packed onto an atlas as `FontsOptions` specifies. Its
+	results arrive as the assets, images and rasterizer it uses are polled.
 
 	```haxe
 	var fonts = new Fonts(rasterizer, assets, images);
@@ -33,12 +33,12 @@ class Fonts {
 	final images:Images;
 	final options:FontsOptions;
 
-	/** Creates the fonts over the platform's rasterizer, the assets fonts are found in, and the images a BMFont's are decoded by.
+	/** Creates the fonts over the platform's rasterizer, the assets fonts are located in, and the images a BMFont's are decoded by.
 
 		@param rasterizer  The platform's font rasterizer.
 		@param assets  The assets the files are read through.
 		@param images  The images a BMFont's pages are decoded by.
-		@param options  Optional. How the atlas is made. Defaults to a texel of padding, packed as a skyline. */
+		@param options  Optional. How the atlas is created. Defaults to a texel of padding, packed as a skyline. */
 	public function new(rasterizer:IFontRasterizer, assets:Assets, images:Images, ?options:FontsOptions) {
 		this.rasterizer = rasterizer;
 		this.assets = assets;
@@ -51,22 +51,22 @@ class Fonts {
 		One of `loaded` or `failed` is called once, at a later poll, never during this call.
 		@param path  The file, as the assets name it.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted; one the font lacks has no glyph.
+		@param codepoints  The characters requested; one the font lacks doesn't have a glyph.
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function load(path:String, size:Float, codepoints:Array<Int>, loaded:Font2D->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterize, Coverage, path, size, codepoints, loaded, failed);
 
-	/** Loads a TrueType or OpenType font as `load` does, its glyphs' coverage made hard-edged (`FontKind.Bitmap`), for pixel fonts drawn
-		at their own size.
+	/** Loads a TrueType or OpenType font as `load` does, its glyphs' coverage produced hard-edged (`FontKind.Bitmap`), for pixel fonts
+		drawn at their own size.
 
 		@param path  The file, as the assets name it.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted; one the font lacks has no glyph.
+		@param codepoints  The characters requested; one the font lacks doesn't have a glyph.
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function loadBitmap(path:String, size:Float, codepoints:Array<Int>, loaded:Font2D->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterizeBitmap, Bitmap, path, size, codepoints, loaded, failed);
 
@@ -75,24 +75,24 @@ class Fonts {
 
 		@param path  The file, as the assets name it.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted; one the font lacks has no glyph.
+		@param codepoints  The characters requested; one the font lacks doesn't have a glyph.
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function loadDistanceField(path:String, size:Float, codepoints:Array<Int>, loaded:Font2D->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterizeDistanceField, Distance, path, size, codepoints, loaded, failed);
 
 	/** Rasterizes a TrueType or OpenType font's glyphs from the file's bytes as antialiased coverage, each on its own, for an application that
-		places them itself: on an atlas of its own, or one image each. `load` makes a font of them on one atlas.
+		places them itself: on an atlas of its own, or one image each. `load` creates a font of them on one atlas.
 
 		One of `rasterized` or `failed` is called once, at a later poll, never during this call.
 		@param encoded  The font file's bytes, TTF or OTF.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@param rasterized  Receives a glyph for each codepoint, in their order (one the font lacks isn't `found`, and is empty), and the
 			font's ascent, descent (below the baseline, negative) and line gap, in pixels.
 		@param failed  Optional. Receives why the font can't be read. When omitted, the failure is logged.
-		@return  A function that aborts it; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts it; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function rasterize(encoded:Bytes, size:Float, codepoints:Array<Int>,
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String->Void):Void->Void {
 		var aborted = false;
@@ -101,14 +101,14 @@ class Fonts {
 		return () -> aborted = true;
 	}
 
-	/** Rasterizes glyphs as `rasterize` does, their coverage made hard-edged: each texel covered or not.
+	/** Rasterizes glyphs as `rasterize` does, their coverage produced hard-edged: each texel covered or not.
 
 		@param encoded  The font file's bytes, TTF or OTF.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@param rasterized  Receives a glyph for each codepoint, in their order, and the font's ascent, descent and line gap.
 		@param failed  Optional. Receives why the font can't be read. When omitted, the failure is logged.
-		@return  A function that aborts it; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts it; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function rasterizeBitmap(encoded:Bytes, size:Float, codepoints:Array<Int>,
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String->Void):Void->Void {
 		return rasterize(encoded, size, codepoints, (glyphs, ascent, descent, lineGap) -> {
@@ -124,10 +124,10 @@ class Fonts {
 
 		@param encoded  The font file's bytes, TTF or OTF.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@param rasterized  Receives a glyph for each codepoint, in their order, and the font's ascent, descent and line gap.
 		@param failed  Optional. Receives why the font can't be read. When omitted, the failure is logged.
-		@return  A function that aborts it; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts it; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function rasterizeDistanceField(encoded:Bytes, size:Float, codepoints:Array<Int>,
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String->Void):Void->Void {
 		var aborted = false;
@@ -138,13 +138,13 @@ class Fonts {
 
 	/** Opens a TrueType or OpenType font from the file's bytes, so its glyphs are rasterized during a call (`rasterizeOpened`,
 		`rasterizeBitmapOpened`, `rasterizeDistanceFieldOpened`) at any size: for a font an application readies ahead, then rasterizes at
-		once as it's asked for.
+		once as it's requested.
 
 		One of `opened` or `failed` is called once, at a later poll, never during this call.
 		@param encoded  The font file's bytes, TTF or OTF.
 		@param opened  Receives the opened font, until `closeFont`.
 		@param failed  Optional. Receives why the font can't be read. When omitted, the failure is logged.
-		@return  A function that aborts it; neither callback is called after it, and once one was, it does nothing. A font opened after
+		@return  A function that aborts it; the callbacks aren't called after it, and once one was, it doesn't do anything. A font opened after
 			it is closed. */
 	public function openFont(encoded:Bytes, opened:(font:Int) -> Void, ?failed:String->Void):Void->Void {
 		var aborted = false;
@@ -156,17 +156,17 @@ class Fonts {
 
 		@param font  The font, from `openFont`.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@return  A glyph for each codepoint, in their order (one the font lacks isn't `found`, and is empty), and the font's ascent,
 			descent and line gap, in pixels. */
 	public function rasterizeOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont
 		return rasterizer.rasterizeOpened(font, size, codepoints);
 
-	/** Returns an opened font's glyphs as `rasterizeOpened` does, their coverage made hard-edged: each texel covered or not.
+	/** Returns an opened font's glyphs as `rasterizeOpened` does, their coverage produced hard-edged: each texel covered or not.
 
 		@param font  The font, from `openFont`.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@return  A glyph for each codepoint, in their order, and the font's ascent, descent and line gap. */
 	public function rasterizeBitmapOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont {
 		var raster = rasterizer.rasterizeOpened(font, size, codepoints);
@@ -181,7 +181,7 @@ class Fonts {
 
 		@param font  The font, from `openFont`.
 		@param size  The pixel height: the font's ascent to its descent.
-		@param codepoints  The characters wanted.
+		@param codepoints  The characters requested.
 		@return  A glyph for each codepoint, in their order, and the font's ascent, descent and line gap. */
 	public function rasterizeDistanceFieldOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont
 		return rasterizer.rasterizeDistanceFieldOpened(font, size, codepoints);
@@ -213,14 +213,14 @@ class Fonts {
 		};
 	}
 
-	/** Loads a BMFont: its .fnt (the text format) and its pages, stacked top to bottom onto one atlas. A page with no transparency whose
+	/** Loads a BMFont: its .fnt (the text format) and its pages, stacked top to bottom onto one atlas. A page without transparency whose
 		texels are gray is coverage, so it becomes white with the gray as alpha, as raylib uses it.
 
 		One of `loaded` or `failed` is called once, at a later poll, never during this call.
 		@param path  The .fnt file, as the assets name it.
 		@param loaded  Receives the font: its size the .fnt's line height, its ascent its base.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
-		@return  A function that aborts the load; neither callback is called after it, and once one was, it does nothing. */
+		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
 	public function loadBmFont(path:String, loaded:Font2D->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
 		var report = (message:String) -> {
@@ -258,18 +258,18 @@ class Fonts {
 		};
 	}
 
-	/** Returns a font made of glyph images, packed onto one atlas as `FontsOptions` says, as `load` packs a TrueType font's: the smallest
-		power-of-two square they fit, white, each glyph's image as alpha. For an application or an engine layer holding a font's glyphs
-		of its own (raylib's default font, the glyphs `rasterize` returns).
+	/** Returns a font created from glyph images, packed onto one atlas as `FontsOptions` specifies, as `load` packs a TrueType font's:
+		the smallest power-of-two square they fit, white, each glyph's image as alpha. For an application or an engine layer that has a
+		font's glyphs of its own (raylib's default font, the glyphs `rasterize` returns).
 
-		@param name  The atlas's name, its image's `path`; "" for none.
-		@param kind  What the glyphs hold.
+		@param name  The atlas's name, its image's `path`; "" when the atlas doesn't have a name.
+		@param kind  What the glyphs contain.
 		@param size  The pixel height of a line from its ascent to its descent.
 		@param ascent  How far the tallest glyphs rise above the baseline, in pixels.
 		@param descent  How far the lowest fall below it, in pixels, negative.
 		@param lineGap  The space between one line's descent and the next line's ascent, in pixels.
 		@param glyphs  Each glyph's image, `width * height` bytes, its place from the pen and its advance.
-		@param kernings  Optional. The kerning pairs; none when omitted.
+		@param kernings  Optional. The kerning pairs; the font doesn't have any when omitted.
 		@return  The font, its glyphs in the order provided. */
 	public function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, glyphs:Array<RasterGlyph>,
 			?kernings:Array<Kerning2D>):Font2D {
@@ -303,8 +303,8 @@ class Fonts {
 		return new Font2D(kind, size, ascent, descent, lineGap, new Image(name, width, width, pixels), made, kernings);
 	}
 
-	// A TrueType font's kerning pairs between the glyphs provided, in pixels at a size, as stb_truetype reads them: none for a font it
-	// can't read or without kerning.
+	// A TrueType font's kerning pairs between the glyphs provided, in pixels at a size, as stb_truetype reads them: an empty
+	// list for a font it can't read or without kerning.
 	static function kerningsOf(encoded:Bytes, size:Float, glyphs:Array<RasterGlyph>):Array<Kerning2D> {
 		var tables = try new TrueTypeTables(encoded) catch (_:Dynamic) null;
 		if (tables == null || !tables.hasKerning)

@@ -10,18 +10,18 @@ import helix.services.assets.FileSystemSource;
 import helix.services.assets.ManifestCache;
 import helix.services.assets.ServerSource;
 
-/** Shows shipped files patched from a server: a server source with a `ManifestCache`, provided the shipped files, listed before them, so a
-	shipped file the server's manifests list at the same hash is read in place and only what changed is downloaded. The manifests are
-	written as it builds (its hxml's `AssetManifests.write`). It loads two files, each time as a new run would: with nothing kept (the
-	cache cleared first), with the same manifests, and natively after the server is updated, with each connection lost before an answer
-	(the copies kept answer), and after the server's manifest drops b.txt: its copy is deleted as that manifest arrives, so with the
-	connection lost again the shipped b.txt answers.
+/** Demonstrates shipped files patched from a server: a server source with a `ManifestCache`, provided the shipped files, listed before
+	them, so a shipped file the server's manifests list at the same hash is read in place and only what changed is downloaded. The
+	manifests are written as it builds (its hxml's `AssetManifests.write`). It loads two files, each time as a new run would: with the
+	cache cleared first, with the same manifests, and natively after the server is updated, with each connection lost before a response
+	(the stored copies are read), and after the server's manifest removes b.txt: its copy is deleted as that manifest arrives, so with
+	the connection lost again the shipped b.txt is read.
 
-	Natively the server is `LocalServer`, which the application starts on this machine and uses as it would a CDN; in a page there are no
-	shipped files, the server that serves the page serves `cdn/` too, and it can't be updated while the page runs.
+	Natively the server is `LocalServer`, which the application starts on this machine and uses as it would a CDN; in a page there aren't
+	any shipped files, the server that serves the page serves `cdn/` too, and it can't be updated while the page runs.
 
 	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
-	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	application manages them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -71,13 +71,13 @@ class Main {
 		#end
 	}
 
-	/** Makes the platform's HTTP client and file systems, and loads the files a run at a time. */
+	/** Creates the platform's HTTP client and file systems, and loads the files a run at a time. */
 	static function setup():Void {
 		#if js
 		httpClient = new helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter();
 		downloads = new helix.platform.adapters.filesystem.browser.BrowserFileSystemAdapter({name: system.getCacheDirectory()});
 		#else
-		// The example keeps its files beside its page, a directory up from the application.
+		// The example stores its files beside its page, a directory up from the application.
 		var example = haxe.io.Path.join([system.getApplicationDirectory(), ".."]);
 		cdn = new LocalServer(haxe.io.Path.join([example, "web/cdn"]));
 		httpClient = new helix.platform.adapters.http.haxehttp.HaxeHttpAdapter();
@@ -91,7 +91,7 @@ class Main {
 		first.clearCache(() -> {
 			first.dispose();
 			var both = ["a.txt", "b.txt"];
-			load("nothing kept", both, () -> load("same manifests", both, () -> {
+			load("cache cleared", both, () -> load("same manifests", both, () -> {
 				#if js
 				color = DONE;
 				#else
@@ -101,10 +101,11 @@ class Main {
 					load("connection lost", both, () -> {
 						cdn.losing = false;
 						cdn.directory = haxe.io.Path.join([system.getApplicationDirectory(), "../web/cdn-dropped"]);
-						// a.txt alone, so b.txt's copy goes only because the new manifest dropped it: with no connection, the shipped one answers.
-						load("a name dropped", ["a.txt"], () -> {
+						// a.txt alone, so b.txt's copy is deleted only because the new manifest removed it: without a connection, the
+						// shipped one is read.
+						load("a name removed", ["a.txt"], () -> {
 							cdn.losing = true;
-							load("dropped, connection lost", ["b.txt"], () -> color = DONE);
+							load("removed, connection lost", ["b.txt"], () -> color = DONE);
 						});
 					});
 				});
@@ -113,8 +114,8 @@ class Main {
 		});
 	}
 
-	/** Makes the assets as a run would: the server first, its copies checked by its manifests, and natively the shipped files after it,
-		which the cache is provided too, so a shipped file the manifests list at the same hash is read in place. */
+	/** Creates the assets as a run would: the server first, its copies checked by its manifests, and natively the shipped files after
+		it, which the cache is provided too, so a shipped file the manifests list at the same hash is read in place. */
 	static function makeAssets():Assets {
 		#if js
 		return new Assets([
@@ -128,7 +129,7 @@ class Main {
 		#end
 	}
 
-	/** Loads files with new assets, one after another, says what each held and what was downloaded, then goes on. */
+	/** Loads files with new assets, one after another, reports what each contained and what was downloaded, then proceeds. */
 	static function load(run:String, names:Array<String>, next:Void->Void):Void {
 		var assets = Main.assets = makeAssets();
 		#if !js
@@ -154,7 +155,7 @@ class Main {
 		from(0);
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
+	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -172,7 +173,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		downloads.dispose();
 		httpClient.dispose();

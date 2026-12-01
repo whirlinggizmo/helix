@@ -30,9 +30,9 @@ class RShapes {
 
 	/** Sets the texture, and the rectangle of it, that the filled shapes sample.
 
-		Pointing it at a white pixel in a font's texture lets shapes and text share one draw.
+		Pointing it at a white pixel in a font's texture allows shapes and text to share one draw.
 
-		A texture with no id, or an empty rectangle, restores the default white pixel.
+		A texture without an id, or an empty rectangle, restores the default white pixel.
 
 		@param texture  The texture.
 		@param source  The part of it, in pixels. */
@@ -61,7 +61,7 @@ class RShapes {
 
 	/** Returns the rectangle of the shapes texture that the filled shapes sample.
 
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The rectangle, in pixels. */
 	static function GetShapesTextureRectangle(?out:Rectangle):Rectangle {
 		return texShapesRec.copy(out);
@@ -129,7 +129,7 @@ class RShapes {
 
 		@param startPos  The start.
 		@param endPos  The end.
-		@param thick  The thickness, in pixels; 0 or less draws nothing.
+		@param thick  The thickness, in pixels; 0 or less doesn't draw anything.
 		@param color  The color. */
 	static function DrawLineEx(startPos:Vector2, endPos:Vector2, thick:Float, color:Color):Void {
 		var dx = endPos.x - startPos.x, dy = endPos.y - startPos.y;
@@ -192,7 +192,7 @@ class RShapes {
 
 		@param centerX  The center's x.
 		@param centerY  The center's y.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param color  The color. */
 	static function DrawCircle(centerX:Int, centerY:Int, radius:Float, color:Color):Void {
 		DrawCircleV(new Vector2(centerX, centerY), radius, color);
@@ -201,7 +201,7 @@ class RShapes {
 	/** Draws a filled circle.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param color  The color. */
 	static function DrawCircleV(center:Vector2, radius:Float, color:Color):Void {
 		DrawCircleSector(center, radius, 0, 360, 36, color);
@@ -210,10 +210,10 @@ class RShapes {
 	/** Draws a filled slice of a circle, clockwise from one angle to another.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawCircleSector(center:Vector2, radius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void {
 		if (startAngle == endAngle || radius <= 0)
@@ -254,13 +254,13 @@ class RShapes {
 
 	/** Draws a slice of a circle's outline, one pixel wide, with lines from the center to its ends.
 
-		A whole turn draws no lines from the center.
+		A whole turn doesn't draw any lines from the center.
 
 		@param center  The center.
-		@param radius  The radius; 0 or less draws nothing.
+		@param radius  The radius; 0 or less doesn't draw anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawCircleSectorLines(center:Vector2, radius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void {
 		if (startAngle == endAngle || radius <= 0)
@@ -392,10 +392,11 @@ class RShapes {
 
 		@param center  The center.
 		@param innerRadius  The radius of its hole; 0 or less draws a slice of a circle.
-		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw
+			anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawRing(center:Vector2, innerRadius:Float, outerRadius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void {
 		if (startAngle == endAngle)
@@ -438,14 +439,15 @@ class RShapes {
 
 	/** Draws a ring's outline, or a slice of one, one pixel wide, with lines across its ends.
 
-		A whole turn draws no lines across the ends.
+		A whole turn doesn't draw any lines across the ends.
 
 		@param center  The center.
 		@param innerRadius  The radius of its hole; 0 or less draws a slice of a circle.
-		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less draws nothing.
+		@param outerRadius  The radius of its edge; the larger of the two is used as the edge, and an edge of 0 or less doesn't draw
+			anything.
 		@param startAngle  The angle it starts at, in degrees from the right.
-		@param endAngle  The angle it ends at; the same as the start draws nothing, and more than a turn past it draws one turn.
-		@param segments  How many straight edges make its curve; fewer than one for each 90 degrees picks enough for a smooth curve.
+		@param endAngle  The angle it ends at; the same as the start doesn't draw anything, and more than a turn past it draws one turn.
+		@param segments  How many straight edges form its curve; fewer than one for each 90 degrees selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawRingLines(center:Vector2, innerRadius:Float, outerRadius:Float, startAngle:Float, endAngle:Float, segments:Int, color:Color):Void {
 		if (startAngle == endAngle)
@@ -649,7 +651,7 @@ class RShapes {
 
 		@param rec  The rectangle.
 		@param lineThick  The lines' thickness; more than half the rectangle's width or height is half its shorter side, and 0 or less
-			draws the outline that thick outside the rectangle (bars of no width, for 0).
+			draws the outline that thick outside the rectangle (bars of zero width, for 0).
 		@param color  The color. */
 	static function DrawRectangleLinesEx(rec:Rectangle, lineThick:Float, color:Color):Void {
 		if (lineThick > rec.width / 2 || lineThick > rec.height / 2) {
@@ -678,7 +680,7 @@ class RShapes {
 
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawRectangleRounded(rec:Rectangle, roundness:Float, segments:Int, color:Color):Void {
 		if (roundness <= 0) {
@@ -765,7 +767,7 @@ class RShapes {
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 or less for square (`DrawRectangleLines`, the rectangle cut to whole pixels), 1 for
 			a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 1 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 1 selects enough for a smooth curve.
 		@param color  The color. */
 	static function DrawRectangleRoundedLines(rec:Rectangle, roundness:Float, segments:Int, color:Color):Void {
 		if (roundness <= 0) {
@@ -820,7 +822,7 @@ class RShapes {
 
 		@param rec  The rectangle.
 		@param roundness  How round its corners are: 0 for square, 1 for a radius of half its shorter side.
-		@param segments  How many straight edges make each corner's curve; fewer than 4 picks enough for a smooth curve.
+		@param segments  How many straight edges form each corner's curve; fewer than 4 selects enough for a smooth curve.
 		@param lineThick  The lines' thickness; 1 or less draws them one pixel wide.
 		@param color  The color. */
 	static function DrawRectangleRoundedLinesEx(rec:Rectangle, roundness:Float, segments:Int, lineThick:Float, color:Color):Void {
@@ -910,9 +912,9 @@ class RShapes {
 
 	/** Draws a filled triangle.
 
-		The points must go counterclockwise on the screen, as raylib's must.
+		The points must proceed counterclockwise on the screen, as raylib's must.
 
-		While back faces are culled (`rlEnableBackfaceCulling`, the default), points that go clockwise face away and draw nothing.
+		While back faces are culled (`rlEnableBackfaceCulling`, the default), points that proceed clockwise face away and aren't drawn.
 
 		@param v1  The first point.
 		@param v2  The second point.
@@ -951,7 +953,7 @@ class RShapes {
 
 	/** Draws filled triangles that all share the first point, each from it to the next two points.
 
-		The points after the first must go counterclockwise on the screen, as `DrawTriangle`'s must.
+		The points after the first must proceed counterclockwise on the screen, as `DrawTriangle`'s must.
 
 		@param points  The points, the shared one first.
 		@param pointCount  How many of them to draw, 3 or more.
@@ -1096,7 +1098,7 @@ class RShapes {
 	static function DrawSplineLinear(points:Array<Vector2>, pointCount:Int, thick:Float, color:Color):Void {
 		if (pointCount < 2)
 			return;
-		// A piece of no length keeps the scale of the piece before it, as raylib's does.
+		// A piece of zero length retains the scale of the piece before it, as raylib's does.
 		var scale = 0.;
 		for (i in 0...pointCount - 1) {
 			var dx = points[i + 1].x - points[i].x,
@@ -1257,7 +1259,7 @@ class RShapes {
 
 		@param p1  The start.
 		@param p2  The end.
-		@param thick  The thickness, in pixels; 0 or less draws nothing.
+		@param thick  The thickness, in pixels; 0 or less doesn't draw anything.
 		@param color  The color. */
 	static function DrawSplineSegmentLinear(p1:Vector2, p2:Vector2, thick:Float, color:Color):Void {
 		var dx = p2.x - p1.x, dy = p2.y - p1.y;
@@ -1346,7 +1348,7 @@ class RShapes {
 		@param startPos  The start.
 		@param endPos  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be startPos or endPos.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be startPos or endPos.
 		@return  The point. */
 	static function GetSplinePointLinear(startPos:Vector2, endPos:Vector2, t:Float, ?out:Vector2):Vector2 {
 		var x = startPos.x * (1 - t) + endPos.x * t,
@@ -1361,7 +1363,7 @@ class RShapes {
 		@param p3  The third.
 		@param p4  The fourth.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	static function GetSplinePointBasis(p1:Vector2, p2:Vector2, p3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2 {
 		var x = Interpolate.bSpline(p1.x, p2.x, p3.x, p4.x, t),
@@ -1376,7 +1378,7 @@ class RShapes {
 		@param p3  The end.
 		@param p4  The fourth point, which steers it.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	static function GetSplinePointCatmullRom(p1:Vector2, p2:Vector2, p3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2 {
 		var x = Interpolate.catmullRom(p1.x, p2.x, p3.x, p4.x, t),
@@ -1390,7 +1392,7 @@ class RShapes {
 		@param c2  The control point.
 		@param p3  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the three.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the three.
 		@return  The point. */
 	static function GetSplinePointBezierQuad(p1:Vector2, c2:Vector2, p3:Vector2, t:Float, ?out:Vector2):Vector2 {
 		var x = Interpolate.quadraticBezier(p1.x, c2.x, p3.x, t),
@@ -1405,7 +1407,7 @@ class RShapes {
 		@param c3  The end's control point.
 		@param p4  The end.
 		@param t  How far along, 0 at the start to 1 at the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	static function GetSplinePointBezierCubic(p1:Vector2, c2:Vector2, c3:Vector2, p4:Vector2, t:Float, ?out:Vector2):Vector2 {
 		var x = Interpolate.cubicBezier(p1.x, c2.x, c3.x, p4.x, t),
@@ -1415,7 +1417,7 @@ class RShapes {
 
 	// ---- Collisions ----
 
-	/** Returns whether two rectangles overlap. See `GetCollisionRec` for finding where they overlap.
+	/** Returns whether two rectangles overlap. See `GetCollisionRec` for determining where they overlap.
 
 		@param rec1  One rectangle.
 		@param rec2  The other.
@@ -1537,7 +1539,7 @@ class RShapes {
 		@param endPos1  Its end.
 		@param startPos2  The other's start.
 		@param endPos2  Its end.
-		@param collisionPoint  Set to where they cross, when they do; null leaves it out.
+		@param collisionPoint  Set to where they cross, when they cross; null omits it.
 		@return  True when they cross. */
 	static function CheckCollisionLines(startPos1:Vector2, endPos1:Vector2, startPos2:Vector2, endPos2:Vector2, collisionPoint:Vector2):Bool {
 		return Geometry2D.intersectSegments(startPos1.x, startPos1.y, endPos1.x, endPos1.y, startPos2.x, startPos2.y, endPos2.x, endPos2.y, collisionPoint);
@@ -1547,7 +1549,7 @@ class RShapes {
 
 		@param rec1  One rectangle.
 		@param rec2  The other.
-		@param out  Optional. The rectangle to fill; a new one when omitted. It may be rec1 or rec2.
+		@param out  Optional. The rectangle to populate; a new one when omitted. It may be rec1 or rec2.
 		@return  The overlap, or an empty rectangle at 0, 0 when they don't. */
 	static function GetCollisionRec(rec1:Rectangle, rec2:Rectangle, ?out:Rectangle):Rectangle {
 		var right1 = rec1.x + rec1.width, bottom1 = rec1.y + rec1.height;
@@ -1556,7 +1558,7 @@ class RShapes {
 			top = rec1.y > rec2.y ? rec1.y : rec2.y;
 		var right = right1 < right2 ? right1 : right2,
 			bottom = bottom1 < bottom2 ? bottom1 : bottom2;
-		// raylib's: rectangles that only touch don't overlap, and neither does a rectangle of negative size.
+		// raylib's: rectangles that only touch don't overlap, and a rectangle of negative size doesn't overlap either.
 		if (!(left < right && top < bottom))
 			left = top = right = bottom = 0;
 		if (out == null)
@@ -1570,7 +1572,8 @@ class RShapes {
 
 	// ---- What the shapes share ----
 	// The texture the filled shapes draw with and the part of it, as raylib's texShapes and texShapesRec: null for the frame's white
-	// pixel, raylib's default texture, which `GetShapesTexture` returns when asked. The part's corners are kept as texture coordinates.
+	// pixel, raylib's default texture, which `GetShapesTexture` returns when requested. The part's corners are stored as texture
+	// coordinates.
 	static var texShapes:Null<Texture2D> = null;
 	static var texShapesRec = new Rectangle(0, 0, 1, 1);
 	static var shapeU0 = 0.;
@@ -1597,13 +1600,13 @@ class RShapes {
 		return cy + Math.sin(DEG2RAD * angle) * radius;
 	}
 
-	// The widest angle between an arc's segments that keeps it within SMOOTH_CIRCLE_ERROR_RATE of the circle.
+	// The widest angle between an arc's segments that maintains it within SMOOTH_CIRCLE_ERROR_RATE of the circle.
 	static function smoothAngle(radius:Float):Float {
 		return Math.acos(2 * Math.pow(1 - SMOOTH_CIRCLE_ERROR_RATE / radius, 2) - 1);
 	}
 
-	// How many segments raylib draws an arc with: those asked for, unless that is fewer than one for each 90 degrees, when it picks enough
-	// to keep within its error rate, rounded up.
+	// How many segments raylib draws an arc with: those requested, unless that is fewer than one for each 90 degrees, when it selects
+	// enough to remain within its error rate, rounded up.
 	static function arcSegments(radius:Float, startAngle:Float, endAngle:Float, segments:Int):Int {
 		var minSegments = Std.int(Math.fceil((endAngle - startAngle) / 90));
 		if (segments >= minSegments)
@@ -1633,7 +1636,7 @@ class RShapes {
 
 	// A curved spline segment of a thickness, as raylib draws each: a strip along the curve from a start, through the point at each
 	// twenty-fourth of the way. The Bezier curves start at the first division, from their start; the B-spline and Catmull-Rom at the
-	// start of the curve itself, whose first step, of no length, raylib's next step writes over.
+	// start of the curve itself, whose first step, of zero length, raylib's next step writes over.
 	static function curve(startX:Float, startY:Float, first:Int, atX:Float->Float, atY:Float->Float, thick:Float, color:Color):Void {
 		var points = [for (i in 0...2 * SPLINE_SEGMENT_DIVISIONS + 2) new Vector2()];
 		var currentX = startX, currentY = startY;

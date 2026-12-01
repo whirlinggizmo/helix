@@ -18,7 +18,7 @@ class BroadPhaseLayerInterfaceTable extends BroadPhaseLayerInterface {
 		map = [for (_ in 0...inNumObjectLayers) 0];
 	}
 
-	/** Puts an object layer in a broad phase layer.
+	/** Places an object layer in a broad phase layer.
 
 		@param inObjectLayer  The object layer.
 		@param inBroadPhaseLayer  The broad phase layer. */

@@ -8,7 +8,7 @@
 
 Provides actions, which are names the game reads, such as "jump" or "left", each bound to keys, mouse buttons, gamepads and tilt.
 
-Any of an action's bindings works it. Actions reads the devices it was created over, so it is current once they are polled. It has no `poll` of its own. A binding to a device it wasn't provided, or a name with no bindings, reads as not held, with a value of 0.
+Any of an action's bindings works it. Actions reads the devices it was created over, so it is current once they are polled. It doesn't have a `poll` of its own. A binding to a device it wasn't provided, or a name without bindings, reads as not down, with a value of 0.
 
 ```haxe
 var keyboard = new Keyboard(events, keyboardAdapter), gamepads = new Gamepads(events, gamepadsAdapter);
@@ -40,7 +40,7 @@ function getAxis(negative:String, positive:String):Float
 function computeVector(left:String, right:String, up:String, down:String, ?out:Vector2):Vector2
 ```
 
-- `new`: Creates actions with nothing bound, over the devices the game made.
+- `new`: Creates actions without bindings, over the devices the game created.
   - `devices`: The devices its bindings are read from: any of `Keyboard`, `Mouse`, `Gamepads` and `Tilt`.
 - `bind`: Binds a name to keys, buttons or sticks, in addition to its existing bindings.
   - `name`: The action's name.
@@ -50,43 +50,43 @@ function computeVector(left:String, right:String, up:String, down:String, ?out:V
   An existing array is passed as `...bindings`.
 - `unbind`: Removes bindings from a name.
   - `name`: The action's name.
-  - `bindings`: One or more bindings that no longer work the action.
-  - returns: False when the name was bound to none of them. Any it was bound to are removed either way.
+  - `bindings`: One or more bindings that don't work the action any longer.
+  - returns: False when the name wasn't bound to any of them. Any it was bound to are removed either way.
 
   `unbind(name, ...getBindings(name))` removes every binding of one name.
 - `unbindAll`: Removes every binding from every name, as before anything was bound.
 - `getBindings`: Returns a name's bindings.
   - `name`: The action's name.
-  - returns: A copy of its bindings, in the order they were bound, or an empty array for a name with no bindings.
-- `isDown`: Returns whether an action is held, which is when any of its bindings is held.
+  - returns: A copy of its bindings, in the order they were bound, or an empty array for a name without bindings.
+- `isDown`: Returns whether an action is down, which is when any of its bindings is down.
   - `name`: The action's name.
-  - returns: True while any of its bindings is held.
-- `isPressed`: Returns whether an action began this frame, which is when one of its bindings went down while none was held before.
+  - returns: True while any of its bindings is down.
+- `isPressed`: Returns whether an action began this frame, which is when one of its bindings was pressed while all of them were up before.
   - `name`: The action's name.
   - returns: True for that frame alone, once per press.
-- `isReleased`: Returns whether an action ended this frame, which is when its last held binding went up.
+- `isReleased`: Returns whether an action ended this frame, which is when the last of its bindings that was down was released.
   - `name`: The action's name.
   - returns: True for that frame alone.
 - `getValue`: Returns how far an action is worked.
   - `name`: The action's name.
   - returns: The largest value among its bindings, 0 to 1.
 
-  A held key or button is 1. A stick or trigger is its distance past the dead zone.
-- `getAxis`: Returns one axis made of two actions, such as "left" and "right".
+  A key or button that is down is 1. A stick or trigger is its distance past the dead zone.
+- `getAxis`: Returns one axis formed from two actions, such as "left" and "right".
   - `negative`: The action toward -1.
   - `positive`: The action toward 1.
   - returns: The positive action's value less the negative's, -1 to 1.
 
-  Two axes read this way make a diagonal longer than either axis. For movement in two directions, use `computeVector`.
-- `computeVector`: Returns a direction made of four actions, with its length clamped to at most 1.
+  Two axes read this way produce a diagonal longer than either axis. For movement in two directions, use `computeVector`.
+- `computeVector`: Returns a direction formed from four actions, with its length clamped to at most 1.
   - `left`: The action toward -x.
   - `right`: The action toward +x.
   - `up`: The action toward -y.
   - `down`: The action toward +y.
-  - `out`: Optional. The vector to fill. A new vector is created when omitted.
+  - `out`: Optional. The vector to populate. A new vector is created when omitted.
   - returns: The direction. Its x is `getAxis(left, right)` and its y is `getAxis(up, down)`, scaled down when longer than 1.
 
-  A diagonal is no faster than a straight line, and a stick pushed partway stays partway.
+  A diagonal isn't faster than a straight line, and a stick pushed partway stays partway.
 
 ## AxisDirection
 
@@ -114,9 +114,9 @@ Specifies what an action is bound to (`Actions.bind`).
 
 *class* in [`libs/services/src/helix/services/input/Gamepads.hx`](../src/helix/services/input/Gamepads.hx), `import helix.services.input.Gamepads;`, implements `IActionDevice`, `IPollable`
 
-Provides the gamepads as state, in slots 0 to 3: which buttons are held or went down or up this frame, and where each stick and trigger is, past a dead zone.
+Provides the gamepads as state, in slots 0 to 3: which buttons are down, or were pressed or released this frame, and where each stick and trigger is, past a dead zone.
 
-The application constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so they hold still for the frame. A button's state is read each poll too: a button a `VirtualGamepad` holds goes down and up as a physical one does. A gamepad that disconnects lets go of its buttons.
+The application constructs one over its `IEvents` and its `IGamepads`, and calls `poll` once a frame, as `Keyboard` is. A gamepad's axes are read once a poll, so they remain unchanged for the frame. A button's state is read each poll too: a button a `VirtualGamepad` presses is pressed and released as a physical one is. A gamepad that disconnects releases its buttons.
 
 ```haxe
 var gamepads = new Gamepads(events, gamepadsAdapter);
@@ -138,9 +138,9 @@ function getAxis(slot:Int, axis:GamepadAxis):Float
 var deadZone(default, set):Float
 ```
 
-- `new`: Creates the gamepads over the platform's events and gamepads, with nothing held.
+- `new`: Creates the gamepads over the platform's events and gamepads, with every button up.
   - `events`: The platform's events, whose last `poll` this one reads.
-  - `gamepads`: The platform's gamepads, whose buttons those events carry and whose sticks and triggers are read.
+  - `gamepads`: The platform's gamepads, whose buttons those events report and whose sticks and triggers are read.
 - `poll`: Reads the events the last `IEvents.poll` delivered, and every gamepad's axes and buttons. Call it once a frame.
 - `isConnected`: Returns whether a gamepad is in a slot.
   - `slot`: The slot, 0 to 3.
@@ -148,15 +148,15 @@ var deadZone(default, set):Float
 - `getName`: Returns a gamepad's name, as its maker names it.
   - `slot`: The slot, 0 to 3.
   - returns: The name, or "" for an empty slot.
-- `isButtonDown`: Returns whether a button is held.
+- `isButtonDown`: Returns whether a button is down.
   - `slot`: The gamepad's slot, 0 to 3.
   - `button`: The button.
-  - returns: True from the frame it went down until the frame it went up. False for an empty slot.
-- `isButtonPressed`: Returns whether a button went down this frame.
+  - returns: True from the frame it was pressed until the frame it was released. False for an empty slot.
+- `isButtonPressed`: Returns whether a button was pressed this frame.
   - `slot`: The gamepad's slot, 0 to 3.
   - `button`: The button.
   - returns: True for that frame alone.
-- `isButtonReleased`: Returns whether a button went up this frame.
+- `isButtonReleased`: Returns whether a button was released this frame.
   - `slot`: The gamepad's slot, 0 to 3.
   - `button`: The button.
   - returns: True for that frame alone.
@@ -167,19 +167,19 @@ var deadZone(default, set):Float
 
   A stick's dead zone is a circle, so a diagonal push isn't cut off where one axis alone would be.
 - `deadZone`: Gets or sets how far a stick or trigger moves before it counts, 0 to 1. Clamped to that range. Defaults to 0.2.
-  The default is large enough that a worn stick resting off center stays inside it. A dead zone past 0.95 acts as 0.95, so the stick keeps some travel.
+  The default is large enough that a worn stick resting off center stays inside it. A dead zone past 0.95 acts as 0.95, so the stick retains some travel.
 
 ## Gesture
 
 *abstract* in [`libs/services/src/helix/services/input/Gesture.hx`](../src/helix/services/input/Gesture.hx), `import helix.services.input.Gesture;`
 
-Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to say which gestures are detected (`Gestures.enabled`).
+Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to specify which gestures are detected (`Gestures.enabled`).
 
-- `Gesture.None`: No gesture.
-- `Gesture.Tap`: A finger, or a mouse button, went down. It lasts a frame, then is a hold.
+- `Gesture.None`: The absence of a gesture.
+- `Gesture.Tap`: A finger, or a mouse button, was pressed. It lasts a frame, then is a hold.
 - `Gesture.DoubleTap`: A second tap soon after the first and near it. It lasts a frame, then is a hold.
-- `Gesture.Hold`: A finger or button kept down.
-- `Gesture.Drag`: A finger or button held a moment and then moved.
+- `Gesture.Hold`: A finger or button that remains down.
+- `Gesture.Drag`: A finger or button pressed for a moment and then moved.
 - `Gesture.SwipeRight`: A quick move to the right as the finger lifted. It lasts a frame.
 - `Gesture.SwipeLeft`: A quick move to the left as the finger lifted. It lasts a frame.
 - `Gesture.SwipeUp`: A quick move up as the finger lifted. It lasts a frame.
@@ -192,7 +192,7 @@ Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to sa
 
 *class* in [`libs/services/src/helix/services/input/Gestures.hx`](../src/helix/services/input/Gestures.hx), `import helix.services.input.Gestures;`, implements `IPollable`
 
-Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they came. Every mouse button counts as one finger. Positions and distances are fractions of the window, 0 to 1 across it.
+Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they arrived. Every mouse button counts as one finger. Positions and distances are fractions of the window, 0 to 1 across it.
 
 The application constructs one over its `IEvents`, `IWindow` and `ISystem`, and calls `poll` once a frame. The mouse's and touch's events arrive only while their adapters exist, so the application constructs those too.
 
@@ -218,7 +218,7 @@ var pinchAngle(default, null):Float
 function poll():Void
 ```
 
-- `new`: Creates the gestures, none detected yet.
+- `new`: Creates the gestures, before any is detected.
   - `events`: The platform's events, whose last `poll` this one reads.
   - `window`: The window, whose framebuffer's size positions are fractions of.
   - `system`: The system, whose clock times holds, double taps and swipes.
@@ -248,9 +248,9 @@ A game passes its devices to `Actions` and never calls these itself.
 
 *class* in [`libs/services/src/helix/services/input/Keyboard.hx`](../src/helix/services/input/Keyboard.hx), `import helix.services.input.Keyboard;`, implements `IActionDevice`, `IPollable`
 
-Provides the keyboard as state: what is held, what went down or up this frame, which keys the OS repeated, and the text typed.
+Provides the keyboard as state: what is down, what was pressed or released this frame, which keys the OS repeated, and the text typed.
 
-The application constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then holds until the next poll. `poll` reads the events the last `IEvents.poll` delivered, so the two may be polled in either order. When the keyboard is polled first, it is a frame behind. "Pressed" is true for the frame a key went down, once per press however long it is held.
+The application constructs one over its `IEvents` and its `IKeyboard`, and calls `poll` once a frame. The state then remains unchanged until the next poll. `poll` reads the events the last `IEvents.poll` delivered, so the two may be polled in either order. When the keyboard is polled first, it is a frame behind. "Pressed" is true for the frame a key is pressed, once per press however long it remains down.
 
 ```haxe
 var keyboard = new Keyboard(events, keyboardAdapter);
@@ -271,23 +271,23 @@ function isKeyReleased(key:Key):Bool
 function isKeyRepeated(key:Key):Bool
 ```
 
-- `new`: Creates the keyboard over the platform's events and keyboard, with nothing held.
+- `new`: Creates the keyboard over the platform's events and keyboard, with every key up.
   - `events`: The platform's events, whose last `poll` this one reads.
-  - `keyboard`: The platform's keyboard, whose keys those events carry.
-- `pressedKeys`: Gets the keys that went down this frame, in the order they did; a key the OS repeats isn't among them again. The array is reused by the next poll.
+  - `keyboard`: The platform's keyboard, whose keys those events report.
+- `pressedKeys`: Gets the keys that were pressed this frame, in the order they were pressed; a key the OS repeats isn't among them again. The array is reused by the next poll.
 - `text`: Gets the text typed this frame, in the order it was, while `textInput` is on; "" otherwise.
-- `textInput`: Gets or sets whether typed text arrives in `text`. A phone shows its keyboard while it is on. Defaults to false.
-- `poll`: Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every held key is released.
-- `isKeyDown`: Returns whether a key is held.
+- `textInput`: Gets or sets whether typed text arrives in `text`. A phone displays its keyboard while it is on. Defaults to false.
+- `poll`: Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every key that is down is released.
+- `isKeyDown`: Returns whether a key is down.
   - `key`: The key.
-  - returns: True from the frame it went down until the frame it went up.
-- `isKeyPressed`: Returns whether a key went down this frame.
+  - returns: True from the frame it was pressed until the frame it was released.
+- `isKeyPressed`: Returns whether a key was pressed this frame.
   - `key`: The key.
-  - returns: True for that frame alone. A key the OS repeats while it is held isn't pressed again.
-- `isKeyReleased`: Returns whether a key went up this frame.
+  - returns: True for that frame alone. A key the OS repeats while it is down isn't pressed again.
+- `isKeyReleased`: Returns whether a key was released this frame.
   - `key`: The key.
   - returns: True for that frame alone.
-- `isKeyRepeated`: Returns whether the OS repeated a held key this frame, as it does after a moment, at its own rate.
+- `isKeyRepeated`: Returns whether the OS repeated a key that is down this frame, as it does after a moment, at its own rate.
   - `key`: The key.
   - returns: True for the frames it repeated.
 
@@ -295,9 +295,9 @@ function isKeyRepeated(key:Key):Bool
 
 *class* in [`libs/services/src/helix/services/input/Mouse.hx`](../src/helix/services/input/Mouse.hx), `import helix.services.input.Mouse;`, implements `IActionDevice`, `IPollable`
 
-Provides the mouse as state: where it is, its wheel, and which buttons are held or went down or up this frame.
+Provides the mouse as state: where it is, its wheel, and which buttons are down, or were pressed or released this frame.
 
-The application constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a button went down.
+The application constructs one over its `IEvents` and its `IMouse`, and calls `poll` once a frame, as `Keyboard` is. "Pressed" is true for the frame a button is pressed.
 
 ```haxe
 var mouse = new Mouse(events, mouseAdapter);
@@ -318,21 +318,21 @@ function isButtonPressed(button:MouseButton):Bool
 function isButtonReleased(button:MouseButton):Bool
 ```
 
-- `new`: Creates the mouse over the platform's events and mouse, with nothing held.
+- `new`: Creates the mouse over the platform's events and mouse, with every button up.
   - `events`: The platform's events, whose last `poll` this one reads.
-  - `mouse`: The platform's mouse, whose buttons and moves those events carry.
+  - `mouse`: The platform's mouse, whose buttons and moves those events report.
 - `x`: Gets the mouse's distance from the window's left edge, in framebuffer pixels, where it last was over the window.
 - `y`: Gets the mouse's distance from the window's top edge, in framebuffer pixels, where it last was over the window.
 - `wheelX`: Gets how far the wheel turned this frame, in notches, right positive.
 - `wheelY`: Gets how far the wheel turned this frame, in notches, away from the player positive.
-- `poll`: Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every held button is released.
-- `isButtonDown`: Returns whether a button is held.
+- `poll`: Reads the events the last `IEvents.poll` delivered. Call it once a frame. When the window loses focus, every button that is down is released.
+- `isButtonDown`: Returns whether a button is down.
   - `button`: The button.
-  - returns: True from the frame it went down until the frame it went up.
-- `isButtonPressed`: Returns whether a button went down this frame.
+  - returns: True from the frame it was pressed until the frame it was released.
+- `isButtonPressed`: Returns whether a button was pressed this frame.
   - `button`: The button.
   - returns: True for that frame alone.
-- `isButtonReleased`: Returns whether a button went up this frame.
+- `isButtonReleased`: Returns whether a button was released this frame.
   - `button`: The button.
   - returns: True for that frame alone.
 
@@ -342,7 +342,7 @@ function isButtonReleased(button:MouseButton):Bool
 
 Provides the device's tilt, from level and turned with the screen, for a game steered by tilting a phone or a tablet.
 
-The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may need permission, asked at the next tap, so a game asks before the tap that starts play. Level is measured once the device is held steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
+The application constructs one over its `IEvents` and its `ITilt`, calls `requestAccess`, and calls `poll` once a frame, as `Keyboard` is. A page may require permission, requested at the next tap, so a game requests access before the tap that starts play. Level is measured once the device remains steady, and the tilt reads 0 until then (`calibrating`). Natively it is unavailable.
 
 ```haxe
 var tilt = new Tilt(events, tiltAdapter);
@@ -367,19 +367,19 @@ function poll():Void
 
 - `new`: Creates the tilt over the platform's events and tilt, off until `requestAccess`.
   - `events`: The platform's events, whose last `poll` this one reads.
-  - `tilt`: The platform's tilt, whose readings those events carry.
-- `requestAccess`: Asks for the device's motion sensor, as `ITilt.requestAccess` does.
+  - `tilt`: The platform's tilt, whose readings those events report.
+- `requestAccess`: Requests the device's motion sensor, as `ITilt.requestAccess` does.
   - `done`: Optional. Called once readings arrive.
-  - `failed`: Optional. Receives why there will be none: permission was refused, the page isn't secure, or the browser reads no orientation.
-  - returns: False, calling neither, where the tilt can't be read at all, as natively.
+  - `failed`: Optional. Receives why readings won't arrive: permission was refused, the page isn't secure, or the browser doesn't read an orientation.
+  - returns: False, without calling either, where the tilt can't be read at all, as natively.
 
-  A page may need permission, which is asked at the next tap. `status` follows each change: WaitingForTap while a tap is awaited, Starting until the first reading, then On. A game shows "tap to allow tilt" while the tilt waits for a tap.
-- `releaseAccess`: Stops the readings, and reads 0 from then. A permission granted stays granted, so a later `requestAccess` usually starts without asking again.
+  A page may require permission, which is requested at the next tap. `status` follows each change: WaitingForTap while a tap is awaited, Starting until the first reading, then On. A game displays "tap to allow tilt" while the tilt waits for a tap.
+- `releaseAccess`: Stops the readings, and reads 0 from then. A permission granted stays granted, so a later `requestAccess` usually starts without requesting it again.
 - `status`: Gets the tilt's status: Off, WaitingForTap, Starting, On, Refused, Unavailable or NeedsHttps. Defaults to Off.
 - `calibrating`: Gets a value indicating whether level is being measured.
-  Level is measured once the device is held within 3 degrees for half a second: when the tilt starts, after the screen turns, and after `calibrate`. The tilt reads 0 meanwhile.
+  Level is measured once the device remains within 3 degrees for half a second: when the tilt starts, after the screen turns, and after `calibrate`. The tilt reads 0 meanwhile.
 - `ready`: Gets a value indicating whether the tilt steers: `status` is On and level is measured (`calibrating` is false).
-- `calibrate`: Measures level again from how the device is held next, as a game's "Level" button does.
+- `calibrate`: Measures level again from how the device is positioned next, as a game's "Level" button does.
 - `getAxis`: Returns how far the device is tilted from level along an axis, turned with the screen.
   - `axis`: The axis: X across the screen, right positive; Y up and down it, down positive.
   - returns: -1 to 1, where `range` degrees reads 1; 0 while level is being measured, or when the tilt isn't on.
@@ -401,7 +401,7 @@ Specifies an axis of the device's tilt, turned with the screen (`Tilt.getAxis`).
 
 Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
 
-The application constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is known by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus, every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
+The application constructs one over its `IEvents` and its `ITouch`, and calls `poll` once a frame, as `Keyboard` is. A finger is identified by its id from the frame it lands until the frame it lifts. Positions are in framebuffer pixels. When the window loses focus, every finger counts as lifted. With touch emulation (`emulated`), the left mouse button works as one more finger.
 
 ```haxe
 var touch = new Touch(events, touchAdapter);
@@ -426,13 +426,13 @@ function getX(id:Int):Float
 function getY(id:Int):Float
 ```
 
-- `new`: Creates the touch over the platform's events and touch, with no finger down.
+- `new`: Creates the touch over the platform's events and touch, without a finger down.
   - `events`: The platform's events, whose last `poll` this one reads.
-  - `touch`: The platform's touch, whose fingers those events carry.
+  - `touch`: The platform's touch, whose fingers those events report.
 - `EMULATED_FINGER`: The id of the finger the left mouse button works as, with touch emulation (`emulated`).
 - `available`: Gets a value indicating whether the device has touch.
 - `emulated`: Gets or sets a value indicating whether the left mouse button works as one finger, `EMULATED_FINGER`. Defaults to false.
-  A press of the left mouse button lands the finger at the pointer, the mouse moving moves the finger, and releasing the left mouse button lifts the finger. On a device with touch, a touch and the left mouse button both work as fingers. Turned off while the finger is down, the finger lifts at the next poll. `available` is unchanged.
+  A press of the left mouse button lands the finger at the pointer, the mouse moving moves the finger, and releasing the left mouse button lifts the finger. On a device with touch, a touch and the left mouse button both work as fingers. Disabled while the finger is down, the finger lifts at the next poll. `available` is unchanged.
 - `fingers`: Gets the fingers down, by id, in the order they landed. The array is reused by the next poll.
 - `pressed`: Gets the fingers that landed this frame, by id. The array is reused by the next poll.
 - `released`: Gets the fingers that lifted this frame, by id. The array is reused by the next poll.
@@ -487,7 +487,7 @@ var placed(default, null):Bool
 
 Represents how one button of a `VirtualGamepad` starts. Positions and sizes are framebuffer pixels.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {button:GamepadButton, ?position:Vector2, ?enabled:Bool, ?radius:Float}
@@ -513,9 +513,9 @@ Provides an on-screen gamepad worked by the fingers, read as a gamepad in a slot
 
 The application constructs one over its `Touch`, `IWindow` and `IGamepads`, and passes the virtual gamepad to `Gamepads` in place of the `IGamepads`. The application calls `poll` once a frame, after `Touch.poll` and before `Gamepads.poll`. The virtual gamepad's sticks read through `Gamepads.getAxis` and its buttons through `Gamepads.isButtonDown`, `isButtonPressed` and `isButtonReleased`, and both through `Actions`, as any gamepad's do.
 
-The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation (`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. Physical gamepads fill the slots from 0, whatever slot the virtual gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and `GamepadDisconnected` come from physical gamepads alone.
+The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation (`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. Physical gamepads occupy the slots from 0, whatever slot the virtual gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and `GamepadDisconnected` originate from physical gamepads alone.
 
-Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger holding a stick or a button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`, and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and has no hint.
+Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger pressing a stick or a button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`, and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and doesn't have a hint.
 
 ```haxe
 var virtualGamepad = new VirtualGamepad(touch, window, gamepadsAdapter, 0);
@@ -557,24 +557,24 @@ function dispose():Void
   - `window`: The window, whose pixel ratio sets a stick's default radius.
   - `gamepads`: The gamepads it stands in front of. They stay the application's to dispose.
   - `slot`: The slot it's plugged into, 0 to 3.
-  - `options`: Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when omitted.
-- `configure`: Applies options, as the constructor does. Each stick and the buttons keep the fingers they captured.
-  - `options`: Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when omitted.
-- `capturesFinger`: Returns whether a stick or the buttons captured a finger, including a finger that lifted this frame. An engine that turns fingers into a mouse leaves these out.
-  - `id`: The finger, as `Touch` knows it.
+  - `options`: Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and without buttons, when omitted.
+- `configure`: Applies options, as the constructor does. Each stick and the buttons retain the fingers they captured.
+  - `options`: Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and without buttons, when omitted.
+- `capturesFinger`: Returns whether a stick or the buttons captured a finger, including a finger that lifted this frame. An engine that converts fingers to a mouse omits these.
+  - `id`: The finger, as `Touch` identifies it.
   - returns: True for a captured finger.
-- `enabled`: Gets or sets whether it's enabled. Turned off, the virtual gamepad is unplugged, its sticks let go and its buttons are up. Defaults to true.
+- `enabled`: Gets or sets whether it's enabled. Disabled, the virtual gamepad is unplugged, its sticks are released and its buttons are up. Defaults to true.
 - `pluggedIn`: Gets a value indicating whether it's plugged in: enabled, touched or with a tilt stick reading the tilt, and its slot free of physical gamepads. While a physical gamepad is in its slot, the virtual gamepad's sticks ignore touches.
 - `physicalConnected`: Gets a value indicating whether a physical gamepad is in the virtual gamepad's slot.
 - `visible`: Gets a value indicating whether an engine draws the buttons and the `Fixed` sticks: enabled, its slot free of physical gamepads, and on a device with touch (`Touch.available`) or with touch emulation (`Touch.emulated`).
-- `hintVisible`: Gets a value indicating whether an engine draws a hint at the base of each unheld stick read by fingers: enabled, untouched, its slot free of physical gamepads, and on a device with touch (`Touch.available`) or with touch emulation (`Touch.emulated`). The first touch ends every stick's hint.
+- `hintVisible`: Gets a value indicating whether an engine draws a hint at the base of each stick read by fingers that isn't `held`: enabled, untouched, its slot free of physical gamepads, and on a device with touch (`Touch.available`) or with touch emulation (`Touch.emulated`). The first touch ends every stick's hint.
 - `left`: Gets the left stick, read as `LeftX` and `LeftY`.
 - `right`: Gets the right stick, read as `RightX` and `RightY`.
 - `tilt`: Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the application before the virtual gamepad. While the tilt is null, a tilt stick reads 0.
 - `buttons`: Gets the buttons, as the options set them.
-- `blockedBounds`: Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these bounds' fields. A finger holding a stick keeps the stick when the finger moves into a blocked bound.
+- `blockedBounds`: Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these bounds' fields. A finger pressing a stick retains the stick when the finger moves into a blocked bound.
 - `poll`: Reads the fingers `Touch` read this frame, and moves each stick and button. Call it once a frame, after `Touch.poll`.
-- `isConnected`: Returns whether a gamepad is in a slot. The virtual gamepad's slot is true while the virtual gamepad is plugged in or a physical gamepad is there. See `physicalConnected` for telling them apart.
+- `isConnected`: Returns whether a gamepad is in a slot. The virtual gamepad's slot is true while the virtual gamepad is plugged in or a physical gamepad is there. See `physicalConnected` for distinguishing them.
   - `slot`: The slot, 0 to 3.
   - returns: True when one is there.
 - `getName`: Returns the name of the gamepad in a slot. The virtual gamepad's name is "Virtual gamepad".
@@ -597,7 +597,7 @@ function dispose():Void
 - `addMappings`: Adds mappings for the physical gamepads, in SDL's controller database format.
   - `mappings`: The mappings.
   - returns: How many were added.
-- `dispose`: Lets go of its sticks and buttons. The gamepads it stands in front of stay the application's.
+- `dispose`: Releases its sticks and buttons. The gamepads it stands in front of stay the application's.
 
 ## VirtualGamepadOptions
 
@@ -605,7 +605,7 @@ function dispose():Void
 
 Represents how a `VirtualGamepad` starts. Every field has a default, so options set only what they change. Its placement and dead zone are both sticks' defaults. A field set in a stick's own options replaces it for that stick. Positions and sizes are framebuffer pixels.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?basePlacement:VirtualStickBase, ?deadZone:Float, ?blockedBounds:Array<Aabb2D>, ?left:VirtualStickOptions, ?right:VirtualStickOptions, ?buttons:Array<VirtualButtonOptions>}
@@ -620,12 +620,12 @@ final right:Null<VirtualStickOptions>
 final buttons:Null<Array<VirtualButtonOptions>>
 ```
 
-- `basePlacement`: Gets where each stick's base goes. Defaults to `Floating`.
+- `basePlacement`: Gets where each stick's base is placed. Defaults to `Floating`.
 - `deadZone`: Gets how far each stick's knob moves before the stick reads, as a share of the radius. Defaults to 0.12.
 - `blockedBounds`: Gets bounds where a landing finger stays free, even within a stick's touch zone.
 - `left`: Gets the left stick.
 - `right`: Gets the right stick.
-- `buttons`: Gets the buttons. Defaults to no buttons.
+- `buttons`: Gets the buttons. Defaults to an empty array.
 
 ## VirtualStick
 
@@ -637,7 +637,7 @@ A stick captures a finger landing in its touch zone, even while it has captured 
 
 The stick releases its finger when the window changes size, when the stick is disabled, and when a physical gamepad replaces the virtual gamepad. The next finger landing in its zone is captured again. Positions and sizes are framebuffer pixels.
 
-A stick with `tilt` reads the tilt in place of a finger, and captures none.
+A stick with `tilt` reads the tilt in place of a finger, and doesn't capture a finger.
 
 ```haxe
 var enabled(default, set):Bool
@@ -660,36 +660,36 @@ var knobY(default, null):Float
 - `enabled`: Gets or sets whether it's enabled. Disabled, the stick reads 0, ignores fingers and releases the finger it captured.
 - `touchZone`: Gets or sets where the stick captures a landing finger. The zone follows changes to these bounds' fields. Null for its default: the window's left or right half with both sticks enabled and read by fingers, and the whole window with one, following the window's size.
 - `tilt`: Gets or sets whether the stick reads the virtual gamepad's tilt (`VirtualGamepad.tilt`) in place of a finger: `Tilt.getAxis(X)` as x and `Tilt.getAxis(Y)` as y, past the stick's dead zone. A tilt stick ignores fingers. Defaults to false.
-- `basePlacement`: Gets or sets where the base goes.
+- `basePlacement`: Gets or sets where the base is placed.
 - `fixedBasePosition`: Gets or sets where the base stays with `Fixed` placement. The base follows changes to this vector's fields. Null for the touch zone's center.
 - `radius`: Gets or sets how far the knob travels for a full push, in framebuffer pixels.
 - `deadZone`: Gets or sets how far the knob moves before the stick reads, as a share of the radius, 0 to 1. A push past the dead zone reads from 0. Clamped to that range. `Gamepads.deadZone` applies after it.
 - `held`: Gets a value indicating whether it has captured a finger.
-- `finger`: Gets the id of the finger holding it, as `Touch` knows the finger. -1 while not held.
-- `x`: Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't held.
-- `y`: Gets where it's pushed up and down, -1 (up) to 1 (down), within a circle of radius 1. 0 while a stick read by fingers isn't held.
-- `baseX`: Gets the base's distance from the window's left edge. While not held, and for a tilt stick, the base is at the stick's home: the fixed base, or centered one and a half radii in from the touch zone's bottom outer corner.
+- `finger`: Gets the id of the finger pressing it, as `Touch` identifies the finger. -1 while not `held`.
+- `x`: Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't `held`.
+- `y`: Gets where it's pushed up and down, -1 (up) to 1 (down), within a circle of radius 1. 0 while a stick read by fingers isn't `held`.
+- `baseX`: Gets the base's distance from the window's left edge. While not `held`, and for a tilt stick, the base is at the stick's home: the fixed base, or centered one and a half radii in from the touch zone's bottom outer corner.
 - `baseY`: Gets the base's distance from the window's top edge.
-- `knobX`: Gets the knob's distance from the window's left edge. The knob is at the finger's position, held within the radius, and for a tilt stick at the base moved by `x` and `y` times the radius. While a stick read by fingers isn't held, the knob is at the base.
+- `knobX`: Gets the knob's distance from the window's left edge. The knob is at the finger's position, constrained within the radius, and for a tilt stick at the base moved by `x` and `y` times the radius. While a stick read by fingers isn't `held`, the knob is at the base.
 - `knobY`: Gets the knob's distance from the window's top edge.
 
 ## VirtualStickBase
 
 *abstract* in [`libs/services/src/helix/services/input/VirtualStickBase.hx`](../src/helix/services/input/VirtualStickBase.hx), `import helix.services.input.VirtualStickBase;`
 
-Specifies where a virtual stick's base goes.
+Specifies where a virtual stick's base is placed.
 
-- `VirtualStickBase.Floating`: Where the finger lands. It stays there while held.
+- `VirtualStickBase.Floating`: Where the finger lands. It stays there while the finger is down.
 - `VirtualStickBase.Following`: Where the finger lands. It's pulled along when the finger moves past the radius.
-- `VirtualStickBase.Fixed`: At the stick's fixed base position. A finger landing anywhere in the stick's touch zone pushes the stick from the base toward the finger. While no finger holds the stick, an engine draws the stick at the base, the knob at rest (`VirtualGamepad.visible`).
+- `VirtualStickBase.Fixed`: At the stick's fixed base position. A finger landing anywhere in the stick's touch zone pushes the stick from the base toward the finger. While the stick isn't pressed by any finger, an engine draws the stick at the base, the knob at rest (`VirtualGamepad.visible`).
 
 ## VirtualStickOptions
 
 *class* in [`libs/services/src/helix/services/input/VirtualStickOptions.hx`](../src/helix/services/input/VirtualStickOptions.hx), `import helix.services.input.VirtualStickOptions;`
 
-Represents how one stick of a `VirtualGamepad` starts. A field left out uses the gamepad's options, or their default.
+Represents how one stick of a `VirtualGamepad` starts. An omitted field uses the gamepad's options, or their default.
 
-Written as an object where one is expected; a field marked `?` may be left out, for its default:
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
 {?enabled:Bool, ?touchZone:Aabb2D, ?tilt:Bool, ?basePlacement:VirtualStickBase, ?fixedBasePosition:Vector2, ?radius:Float, ?deadZone:Float}
@@ -708,7 +708,7 @@ final deadZone:Null<Float>
 - `enabled`: Gets a value indicating whether the stick is enabled. Defaults to true.
 - `touchZone`: Gets where the stick captures a landing finger.
 - `tilt`: Gets a value indicating whether the stick reads the tilt in place of a finger (`VirtualStick.tilt`). Defaults to false.
-- `basePlacement`: Gets where the base goes.
+- `basePlacement`: Gets where the base is placed.
 - `fixedBasePosition`: Gets where the base stays with `Fixed` placement.
 - `radius`: Gets how far the knob travels for a full push. Defaults to 60 times the window's pixel ratio.
 - `deadZone`: Gets how far the knob moves before the stick reads, as a share of the radius.

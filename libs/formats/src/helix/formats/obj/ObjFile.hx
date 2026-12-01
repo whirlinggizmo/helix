@@ -4,34 +4,34 @@ import haxe.io.Bytes;
 
 /** Represents a Wavefront OBJ model read from an .obj file: its vertex data, its faces and their groups, as the file writes them.
 
-	The file's positions, texture coordinates and normals are numbered from 0 in the order of their lines (`v`, `vt`, `vn`); the
-	file's own numbers are turned into these: a positive one names that line of its kind in the whole file, before the face or after
-	it, and a negative one counts back from the lines before the face. A number naming a line the file doesn't have is kept as one past
-	the last (`positionCount` for a position), and `missingIndexCount` counts them, for the caller to refuse the file or make do. A
-	face is a polygon of corners, kept as the file writes it, and each corner names a position by its number, and may name a texture
+	The file's positions, texture coordinates and normals are numbered from 0 in the order of their lines (`v`, `vt`, `vn`); the file's
+	own numbers are converted to these: a positive one names that line of its kind in the whole file, before the face or after it, and a
+	negative one counts back from the lines before the face. A number naming a line the file doesn't have is stored as one past the last
+	(`positionCount` for a position), and `missingIndexCount` counts them, for the caller to refuse the file or proceed with it. A face
+	is a polygon of corners, stored as the file writes it, and each corner names a position by its number, and may name a texture
 	coordinate and a normal. `computeTriangles` splits the faces into triangles.
 
-	A face's material is named by the `usemtl` line before it, which holds across `o` and `g` lines until the next `usemtl`. The
-	materials themselves are in the .mtl files `materialLibraryPaths` names, read by `MtlFile`; `computeMaterials` finds each name's.
-	`computeParts` gathers the faces into parts, one for each object, group and material, split into triangles. Points, lines, curves
-	and surfaces are not read; a face of 1 or 2 corners (a point or a line written as a face) is kept as the file writes it, and makes
-	no triangles.
+	A face's material is named by the `usemtl` line before it, which applies across `o` and `g` lines until the next `usemtl`. The
+	materials themselves are in the .mtl files `materialLibraryPaths` names, read by `MtlFile`; `computeMaterials` locates each name's.
+	`computeParts` gathers the faces into parts, one for each object, group and material, split into triangles. Points, lines, curves and
+	surfaces are not read; a face of 1 or 2 corners (a point or a line written as a face) is stored as the file writes it, and doesn't
+	produce any triangles.
 
 	Values are as the file writes them: texture coordinates are not flipped (v is 0 at the image's bottom, as OBJ has it), normals are
-	not normalized, and a face's corners go counter-clockwise seen from its front, as OBJ has them. Paths are resolved against the
-	file's directory and normalized: `/` between parts, `.` and `..` removed; an absolute path is kept as it is, and a `..` above
-	the root is kept at its start. The arrays are the file's own, read-only.
+	not normalized, and a face's corners proceed counter-clockwise viewed from its front, as OBJ has them. Paths are resolved against the
+	file's directory and normalized: `/` between parts, `.` and `..` removed; an absolute path remains unchanged, and a `..` above
+	the root is retained at its start. The arrays are the file's own, read-only.
 
 	Its text is decoded as UTF-8 when the bytes are UTF-8, and otherwise as Latin-1, each byte the character of its value (U+0000 to
-	U+00FF), as older tools write files in their system's 8-bit encoding; a NUL byte is refused, as text has none. A name or path is
-	kept as its characters: a path reaches the file system as a String, which each target spells as its file names are (UTF-8 on Linux
-	and macOS and in URLs, UTF-16 on Windows), so a Latin-1 file's `é` names the file whose name is `é`.
+	U+00FF), as older tools write files in their system's 8-bit encoding; a NUL byte is refused, as text doesn't contain one. A name or
+	path is stored as its characters: a path reaches the file system as a String, which each target spells as its file names are (UTF-8
+	on Linux and macOS and in URLs, UTF-16 on Windows), so a Latin-1 file's `é` names the file whose name is `é`.
 
 	```haxe
 	var obj = ObjFile.read(bytes, "models/house.obj");
 	var libraries = [];
 	for (path in obj.materialLibraryPaths) {
-		var found = files.get(path); // a library that can't be found is the caller's to skip, as here, or refuse
+		var found = files.get(path); // a library that can't be located is the caller's to skip, as here, or refuse
 		if (found != null)
 			libraries.push(MtlFile.read(found, path));
 	}
@@ -48,19 +48,19 @@ class ObjFile {
 	public final positionCount:Int;
 
 	/** Gets the positions, three values for each (as every array here, the file's own: read it, don't change it): position i's x, y and z at `positions[3 * i]`, `[3 * i + 1]` and `[3 * i + 2]`. A
-		fourth value a `v` line may have, w, is dropped. */
+		fourth value a `v` line may have, w, is discarded. */
 	public final positions:haxe.ds.ReadOnlyArray<Float>;
 
 	/** Gets the positions' colors, three values for each, red, green and blue from 0 to 1: position i's at `colors[3 * i]` on, so a
 		corner's color is its position's. Null unless every `v` line has six values (a common extension): a file where only some do
-		has none. */
+		doesn't have any. */
 	public final colors:Null<haxe.ds.ReadOnlyArray<Float>>;
 
 	/** Gets how many texture coordinates the file has: one for each `vt` line. */
 	public final texCoordCount:Int;
 
 	/** Gets the texture coordinates, two values for each: coordinate i's u and v at `texCoords[2 * i]` and `[2 * i + 1]`. A third
-		value, w, is dropped. */
+		value, w, is discarded. */
 	public final texCoords:haxe.ds.ReadOnlyArray<Float>;
 
 	/** Gets how many normals the file has: one for each `vn` line. */
@@ -90,16 +90,16 @@ class ObjFile {
 		the corner names one the file doesn't have. */
 	public final cornerPositionIndices:haxe.ds.ReadOnlyArray<Int>;
 
-	/** Gets each corner's texture coordinate, by its number (0 to `texCoordCount` - 1); -1 when the corner names none, and
+	/** Gets each corner's texture coordinate, by its number (0 to `texCoordCount` - 1); -1 when the corner doesn't name one, and
 		`texCoordCount` when it names one the file doesn't have. */
 	public final cornerTexCoordIndices:haxe.ds.ReadOnlyArray<Int>;
 
-	/** Gets each corner's normal, by its number (0 to `normalCount` - 1); -1 when the corner names none, and `normalCount` when it
+	/** Gets each corner's normal, by its number (0 to `normalCount` - 1); -1 when the corner doesn't name one, and `normalCount` when it
 		names one the file doesn't have. */
 	public final cornerNormalIndices:haxe.ds.ReadOnlyArray<Int>;
 
-	/** Gets how many of the corners' numbers name a position, texture coordinate or normal the file doesn't have: a positive number
-		past the last line of its kind, or a negative one reaching back before the first. Each is kept as one past the last; 0 for a file
+	/** Gets how many of the corners' numbers name a position, texture coordinate or normal the file doesn't have: a positive number past
+		the last line of its kind, or a negative one reaching back before the first. Each is stored as one past the last; 0 for a file
 		whose corners all name what it has. */
 	public final missingIndexCount:Int;
 
@@ -108,18 +108,18 @@ class ObjFile {
 	public final materialNames:haxe.ds.ReadOnlyArray<String>;
 
 	/** Gets the paths of the .mtl files the `mtllib` lines name, in the file's order, ready to load: a line naming several files adds
-		a path for each, split at spaces, so a file name can't hold one. */
+		a path for each, split at spaces, so a file name can't contain one. */
 	public final materialLibraryPaths:haxe.ds.ReadOnlyArray<String>;
 
-	/** Gets the file's groups of faces, in the file's order: the faces before the first `o` or `g` line, and those after each such
-		line up to the next. Each line starts a group of its own, whatever it names, so a name used twice with faces after each
-		(`g a`, faces, `g a`, faces) is two groups, and so is a name coming back later (`g a`, `g b`, `g a` are three); `computeParts`
-		joins them. A line with no faces after it, before the next such line or the end, starts none: a group has at least 1 face. A
-		`usemtl` line doesn't start a group: a group's faces may have several materials. */
+	/** Gets the file's groups of faces, in the file's order: the faces before the first `o` or `g` line, and those after each such line
+		up to the next. Each line starts a group of its own, whatever it names, so a name used twice with faces after each (`g a`, faces,
+		`g a`, faces) is two groups, and so is a name recurring later (`g a`, `g b`, `g a` are three); `computeParts` joins them. A line
+		without faces after it, before the next such line or the end, doesn't start a group: a group has at least 1 face. A `usemtl` line
+		doesn't start a group: a group's faces may have several materials. */
 	public final groups:Array<ObjGroup>;
 
-	/** Returns some faces split into triangles, each polygon a fan from its first corner (corners 0, i and i + 1), as most readers
-		do: a face of n corners makes n - 2 triangles, in the faces' order, and one of 1 or 2 corners makes none.
+	/** Returns some faces split into triangles, each polygon a fan from its first corner (corners 0, i and i + 1), as most readers split
+		them: a face of n corners produces n - 2 triangles, in the faces' order, and one of 1 or 2 corners doesn't produce any.
 
 		@param firstFaceIndex  The first face.
 		@param faceCount  How many faces, from it.
@@ -138,7 +138,7 @@ class ObjFile {
 	}
 
 	/** Returns the material of each name in `materialNames`, from a library: the library's of that name, or, for a name it doesn't
-		define, a material of that name with every value its default (as `MtlMaterial.DEFAULT`'s). Whether a name was found is
+		define, a material of that name with every value its default (as `MtlMaterial.DEFAULT`'s). Whether a name was located is
 		`library.findMaterial(name) != null`.
 
 		@param library  The library: those `materialLibraryPaths` names, read and combined (`MtlFile.combine`).
@@ -154,14 +154,14 @@ class ObjFile {
 	}
 
 	/** Returns the faces gathered into parts, each split into triangles as `computeTriangles` splits them: one part for each object,
-		group and material, the faces of a name that comes back later in the file joined to its part. Parts come in the order their
-		first face does. A face making no triangles (1 or 2 corners) is left out, and so a part has at least one triangle.
+		group and material, the faces of a name that recurs later in the file joined to its part. Parts are ordered as their first faces
+		are. A face that doesn't produce any triangles (1 or 2 corners) is omitted, and so a part has at least one triangle.
 
-		Faces before any `usemtl` make a part of their own, its `materialIndex` -1 and its `materialName` "".
+		Faces before any `usemtl` form a part of their own, its `materialIndex` -1 and its `materialName` "".
 
 		@param byGroup  True for a part for each object, group and material; false for one for each material alone, the objects and
 			groups ignored (their names "" in the parts).
-		@return  The parts; none for a file without faces. */
+		@return  The parts; an empty array for a file without faces. */
 	public function computeParts(byGroup:Bool):Array<ObjPart> {
 		var parts:Array<{
 			objectName:String,
@@ -177,7 +177,7 @@ class ObjFile {
 				var objectName = byGroup ? group.objectName : "",
 					groupName = byGroup ? group.groupName : "",
 					materialIndex = faceMaterialIndices[f];
-				// Names can't hold a line break, so one keeps the three apart.
+				// Names can't contain a line break, so one separates the three.
 				var key = '$objectName\n$groupName\n$materialIndex';
 				var index = byKey.get(key);
 				if (index == null) {
@@ -206,7 +206,7 @@ class ObjFile {
 		@param bytes  The file's bytes: UTF-8 text, or Latin-1.
 		@param path  The file's path, whose directory `mtllib` paths are resolved against.
 		@return  The model.
-		@throws String  The file is refused, never read in part: its bytes hold a NUL byte, or a line can't be read (naming its
+		@throws String  The file is refused, never read in part: its bytes contain a NUL byte, or a line can't be read (naming its
 			number), a corner numbered 0 among them. A corner naming a position, texture coordinate or normal the file doesn't have is
 			read (`missingIndexCount`). Only a String is thrown. */
 	public static function read(bytes:Bytes, path:String):ObjFile {
@@ -224,7 +224,7 @@ class ObjFile {
 		var groups:Array<ObjGroup> = [];
 		var objectName = "", groupName = "", material = -1;
 		// The group the last face is in: its object, group and first face, -1 before the first face; and whether an o or g line has
-		// come since, so the next face starts a group.
+		// occurred since, so the next face starts a group.
 		var runObject = "", runGroup = "", runFirst = -1, split = false;
 		function close():Void {
 			if (runFirst >= 0)
@@ -273,7 +273,7 @@ class ObjFile {
 						normals.push(ObjText.number(words[i], line));
 				case "f":
 					if (values == 0)
-						throw 'Line $line: a face with no corners';
+						throw 'Line $line: a face doesn\'t have any corners';
 					var p = [], t = [], n = [];
 					for (i in 1...words.length) {
 						var parts = words[i].split("/");
@@ -309,7 +309,7 @@ class ObjFile {
 				case "usemtl":
 					var name = ObjText.rest(text, "usemtl");
 					if (name == "")
-						throw 'Line $line: usemtl names no material';
+						throw 'Line $line: usemtl doesn\'t name a material';
 					var found = materialOf.get(name);
 					if (found == null) {
 						found = materialNames.length;
@@ -327,7 +327,7 @@ class ObjFile {
 		var positionCount = Std.int(positions.length / 3),
 			texCoordCount = Std.int(texCoords.length / 2),
 			normalCount = Std.int(normals.length / 3);
-		// A number past the last line, or reaching before the first, kept as one past the last.
+		// A number past the last line, or reaching before the first, stored as one past the last.
 		var missing = 0;
 		function keep(indices:Array<Int>, count:Int):Void
 			for (k => i in indices)

@@ -2,8 +2,8 @@ import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.extras.Screen.*;
 
-/** Fits an 800 x 450 design to the window (`helix.raylib.extras.Screen`): the design white, what the window shows around it grey, a
-	red square at its centre, and the mouse followed in the design's pixels. F changes the fit, S the stretch, I the integer scale and B the bars' color: black, blue or clear, showing what is behind the window.
+/** Fits an 800 x 450 design to the window (`helix.raylib.extras.Screen`): the design white, what the window displays around it grey, a
+	red square at its centre, and the mouse followed in the design's pixels. F changes the fit, S the stretch, I the integer scale and B the bars' color: black, blue or clear, displaying what is behind the window.
 	The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static function main():Void {

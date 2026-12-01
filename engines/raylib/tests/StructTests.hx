@@ -2,10 +2,10 @@ import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.Raymath.*;
 
-/** Checks the structs' `copy`: a copy is separate from what it copies, a struct holding others copies them too, and a copy into an
-	out fills that one and makes none; `Color` as a value, copied when assigned, and written in braces; and the calls returning a vector,
-	rectangle, matrix, ray, box or collision: with an out, out is filled and returned, the same answer when out is an argument, and
-	without one a new value. */
+/** Checks the structs' `copy`: a copy is separate from what it copies, a struct containing others copies them too, and a copy into an
+	out populates that one and doesn't create another; `Color` as a value, copied when assigned, and written in braces; and the calls
+	returning a vector, rectangle, matrix, ray, box or collision: with an out, out is populated and returned, the same result when out is
+	an argument, and without one a new value. */
 class StructTests {
 	static var checks = 0;
 
@@ -26,7 +26,8 @@ class StructTests {
 		check(camera.position.y == 2 && copied.fovy == 60 && copied.up.y == 1, "a camera's vectors are copied too");
 
 		var out = new Camera3D(), target = out.target;
-		check(camera.copy(out) == out && out.target == target && out.position.z == 5 && out.fovy == 60, "a copy into out fills it and makes none");
+		check(camera.copy(out) == out && out.target == target && out.position.z == 5 && out.fovy == 60,
+			"a copy into out populates it and doesn't create another");
 
 		var m = new Matrix(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), n = m.copy();
 		check(n != m && n.m0 == 1 && n.m4 == 2 && n.m12 == 4 && n.m1 == 5 && n.m15 == 16, "a matrix's sixteen values, in raylib's order");
@@ -37,7 +38,7 @@ class StructTests {
 			m12: 7
 		};
 		check(zero.m0 == 0 && zero.m15 == 0, "a new matrix is all 0");
-		check(bracedMatrix.m0 == 1 && bracedMatrix.m12 == 7 && bracedMatrix.m4 == 0 && bracedMatrix.m15 == 0, "a matrix in braces: a number left out is 0");
+		check(bracedMatrix.m0 == 1 && bracedMatrix.m12 == 7 && bracedMatrix.m4 == 0 && bracedMatrix.m15 == 0, "a matrix in braces: a number omitted is 0");
 		var shared:helix.math.Matrix4 = m;
 		shared.m12 = 40;
 		check(m.m12 == 40 && n.m12 == 4 && m.copy(zero) == zero && zero.m12 == 40, "a matrix is helix-math's, the same one: m12 is its m12");
@@ -51,12 +52,12 @@ class StructTests {
 			b: 3,
 			a: 0
 		};
-		check(braced == red && clear.r == 1 && clear.g == 2 && clear.b == 3 && clear.a == 0, "a color in braces, its alpha 255 when left out");
+		check(braced == red && clear.r == 1 && clear.g == 2 && clear.b == 3 && clear.a == 0, "a color in braces, its alpha 255 when omitted");
 		var map = new MaterialMap(null, Raylib.RED);
 		map.color.a = 9;
 		check(Raylib.RED.a == 255 && map.color.a == 9 && map.color.r == 230, "a field's color changed in place, the constant untouched");
 		var unset = new MaterialMap().color;
-		check(unset.r == 0 && unset.a == 0, "a map's color left out is transparent black, as raylib's zeroed maps");
+		check(unset.r == 0 && unset.a == 0, "a map's color omitted is transparent black, as raylib's zeroed maps");
 
 		outs();
 		collisions();
@@ -74,11 +75,11 @@ class StructTests {
 		var a = new Rectangle(0, 0, 10, 10), b = new Rectangle(5, 5, 10, 10);
 		var made = GetCollisionRec(a, b), out = new Rectangle(9, 9, 9, 9);
 		check(GetCollisionRec(a, b, out) == out && made != out && isRectangle(out, 5, 5, 5, 5) && isRectangle(made, 5, 5, 5, 5),
-			"GetCollisionRec fills out and returns it, and makes a new rectangle without one");
+			"GetCollisionRec populates out and returns it, and creates a new rectangle without one");
 		var first = new Rectangle(0, 0, 10, 10);
 		check(GetCollisionRec(first, b, first) == first && isRectangle(first, 5, 5, 5, 5), "GetCollisionRec into rec1: the same overlap");
 		check(GetCollisionRec(a, new Rectangle(20, 20, 5, 5), out) == out
-			&& isRectangle(out, 0, 0, 0, 0), "GetCollisionRec: no overlap zeroes out");
+			&& isRectangle(out, 0, 0, 0, 0), "GetCollisionRec: without an overlap, zeroes out");
 		check(isRectangle(GetCollisionRec(a, new Rectangle(10, 0, 5, 5)), 0, 0, 0, 0), "GetCollisionRec: rectangles that only touch don't overlap");
 
 		var start = new Vector2(0, 0), end = new Vector2(10, 20);
@@ -100,7 +101,7 @@ class StructTests {
 
 		var hsv = new Vector3(7, 7, 7), red = ColorToHSV(RED);
 		check(ColorToHSV(new Color(128, 128, 128, 255), hsv) == hsv && hsv.x == 0 && hsv.y == 0 && hsv.z > .5 && hsv.z < .51,
-			"ColorToHSV into an out holding other numbers: a gray's hue and saturation 0");
+			"ColorToHSV into an out containing other numbers: a gray's hue and saturation 0");
 		check(ColorToHSV(RED, hsv) == hsv && hsv != red && hsv.x == red.x && hsv.y == red.y && hsv.z == red.z, "ColorToHSV: the same with an out");
 		var normalized = new Vector4();
 		check(ColorNormalize(new Color(255, 0, 51, 255), normalized) == normalized
@@ -108,7 +109,7 @@ class StructTests {
 			&& normalized.y == 0
 			&& normalized.z == .2
 			&& normalized.w == 1,
-			"ColorNormalize fills out");
+			"ColorNormalize populates out");
 
 		var camera = new Camera3D(new Vector3(0, 2, 5), new Vector3(0, 0, 0), new Vector3(0, 1, 0), 60, 0);
 		var view = GetCameraMatrix(camera), matrix = new Matrix();
@@ -118,7 +119,7 @@ class StructTests {
 			&& matrix.m6 == view.m6
 			&& matrix.m13 == view.m13
 			&& matrix.m14 == view.m14,
-			"GetCameraMatrix fills out");
+			"GetCameraMatrix populates out");
 		var picked = GetScreenToWorldRayEx(new Vector2(100, 50), camera, 400, 300),
 			ray = new Ray(),
 			origin = ray.position;
@@ -127,11 +128,11 @@ class StructTests {
 			&& ray.position == origin
 			&& isVector3(ray.position, picked.position)
 			&& isVector3(ray.direction, picked.direction),
-			"GetScreenToWorldRayEx fills out's vectors");
+			"GetScreenToWorldRayEx populates out's vectors");
 		var screen = GetWorldToScreenEx(new Vector3(1, 0, 0), camera, 400, 300),
 			placed = new Vector2();
 		check(GetWorldToScreenEx(new Vector3(1, 0, 0), camera, 400, 300, placed) == placed && placed.x == screen.x && placed.y == screen.y,
-			"GetWorldToScreenEx fills out");
+			"GetWorldToScreenEx populates out");
 
 		var camera2D = new Camera2D(new Vector2(200, 150), new Vector2(10, 20), 30, 2);
 		var world = GetScreenToWorld2D(new Vector2(50, 60), camera2D),
@@ -146,7 +147,7 @@ class StructTests {
 		var view2D = GetCameraMatrix2D(camera2D), matrix2D = new Matrix();
 		check(GetCameraMatrix2D(camera2D, matrix2D) == matrix2D
 			&& matrix2D.m0 == view2D.m0
-			&& matrix2D.m12 == view2D.m12, "GetCameraMatrix2D fills out");
+			&& matrix2D.m12 == view2D.m12, "GetCameraMatrix2D populates out");
 
 		var mesh = new Mesh();
 		mesh.vertices = [1, 2, 3, -1, 5, 0, 4, -2, 1];
@@ -161,9 +162,9 @@ class StructTests {
 			&& isVector3(box.min, new Vector3(-1, -2, 0))
 			&& isVector3(box.max, new Vector3(4, 5, 3))
 			&& isVector3(bounds.min, box.min),
-			"GetMeshBoundingBox fills out's corners");
+			"GetMeshBoundingBox populates out's corners");
 		check(GetMeshBoundingBox(new Mesh(), box) == box && isVector3(box.min, new Vector3()) && isVector3(box.max, new Vector3()),
-			"GetMeshBoundingBox: no positions zeroes out");
+			"GetMeshBoundingBox: without positions, zeroes out");
 		var model = new Model([mesh], [], [0]);
 		model.transform = MatrixTranslate(10, 0, 0);
 		var moved = GetModelBoundingBox(model);
@@ -171,10 +172,10 @@ class StructTests {
 			&& box.min == least
 			&& isVector3(box.min, new Vector3(9, -2, 0))
 			&& isVector3(box.max, moved.max),
-			"GetModelBoundingBox fills out, moved by the transform");
+			"GetModelBoundingBox populates out, moved by the transform");
 	}
 
-	// The ray collisions with an out: its point and normal filled in place, a hit and a miss.
+	// The ray collisions with an out: its point and normal populated in place, a hit and a miss.
 	static function collisions():Void {
 		var ray = new Ray(new Vector3(0, 0, -5), new Vector3(0, 0, 1));
 		var made = GetRayCollisionSphere(ray, new Vector3(), 1);
@@ -187,7 +188,7 @@ class StructTests {
 			&& point.z == -1
 			&& normal.z == -1
 			&& isCollision(out, made),
-			"GetRayCollisionSphere: a hit fills out's point and normal");
+			"GetRayCollisionSphere: a hit populates out's point and normal");
 		var away = new Ray(new Vector3(0, 0, -5), new Vector3(0, 0, -1));
 		check(GetRayCollisionSphere(away, new Vector3(), 1, out) == out && out.point == point && isCollision(out, new RayCollision()),
 			"GetRayCollisionSphere: a miss zeroes out");
@@ -257,7 +258,7 @@ class StructTests {
 		check(!CheckCollisionLines(new Vector2(0, 0), new Vector2(10, 0), new Vector2(0, 1), new Vector2(10, 1), crossing)
 			&& crossing.x == 7
 			&& crossing.y == 7,
-			"CheckCollisionLines leaves the point on a miss");
+			"CheckCollisionLines: the point remains unchanged on a miss");
 		check(CheckCollisionLines(new Vector2(0, 0), new Vector2(10, 10), new Vector2(0, 10), new Vector2(10, 0), null), "CheckCollisionLines without a point");
 		var square = [new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10)];
 		var triangle = [new Vector2(0, 0), new Vector2(10, 0), new Vector2(0, 10)];

@@ -1,7 +1,7 @@
-"""Writes the waves suite's sound files into the directory its command line names, from one tone (two sines and a little noise, made
+"""Writes the waves suite's sound files into the directory its command line names, from one tone (two sines and a little noise, generated
 the same each run): WAV at 22050 Hz in 8 bits mono and 24 bits stereo (Python's wave module), Ogg Vorbis at 48000 Hz mono and 44100 Hz
 stereo, MP3 at 32000 Hz with its LAME tag and without, and FLAC (ffmpeg), and QOA (raylib 5.5's qoa.h, compiled with cc). The files are
-kept in the repository beside this script, as the harness compiles them in; this is how they were made.
+stored in the repository beside this script, as the harness compiles them in; this is how they were created.
 
     python3 makewaves.py OUT_DIR RAYLIB_SRC"""
 import math

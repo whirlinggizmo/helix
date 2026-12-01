@@ -2,27 +2,27 @@ package helix.jolt;
 
 /** Specifies a constraint's kind. */
 enum abstract EConstraintSubType(Int) {
-	/** Made by `FixedConstraintSettings`. */
+	/** Created by `FixedConstraintSettings`. */
 	var EConstraintSubType_Fixed = 0;
 
-	/** Made by `PointConstraintSettings`. */
+	/** Created by `PointConstraintSettings`. */
 	var EConstraintSubType_Point = 1;
 
-	/** Made by `HingeConstraintSettings`. */
+	/** Created by `HingeConstraintSettings`. */
 	var EConstraintSubType_Hinge = 2;
 
-	/** Made by `SliderConstraintSettings`. */
+	/** Created by `SliderConstraintSettings`. */
 	var EConstraintSubType_Slider = 3;
 
-	/** Made by `DistanceConstraintSettings`. */
+	/** Created by `DistanceConstraintSettings`. */
 	var EConstraintSubType_Distance = 4;
 
-	/** Made by `ConeConstraintSettings`. */
+	/** Created by `ConeConstraintSettings`. */
 	var EConstraintSubType_Cone = 5;
 
 	/** A swing twist constraint, for a ragdoll's joints. */
 	var EConstraintSubType_SwingTwist = 6;
 
-	/** Made by `SixDOFConstraintSettings`. */
+	/** Created by `SixDOFConstraintSettings`. */
 	var EConstraintSubType_SixDOF = 7;
 }

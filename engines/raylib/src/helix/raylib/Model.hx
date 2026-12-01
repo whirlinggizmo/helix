@@ -2,7 +2,7 @@ package helix.raylib;
 
 /** Represents raylib's `Model`: meshes, materials, each mesh's material, and a transform.
 
-	Holds a reference to each of its meshes and materials, released by `UnloadModel` or by replacing them. */
+	Retains a reference to each of its meshes and materials, released by `UnloadModel` or by replacing them. */
 class Model {
 	/** Gets or sets the transform applied before `DrawModel`'s position, rotation and scale. */
 	public var transform:Matrix;
@@ -13,12 +13,12 @@ class Model {
 	/** Gets the number of materials, set when `materials` is. */
 	public var materialCount:Int;
 
-	/** Gets or sets the meshes, each held by the model.
+	/** Gets or sets the meshes, each retained by the model.
 
 		Setting copies the array, retains its meshes, releases the ones it replaces and sets `meshCount`. */
 	public var meshes(default, set):ModelMeshes;
 
-	/** Gets or sets the materials, each held by the model.
+	/** Gets or sets the materials, each retained by the model.
 
 		Setting copies the array, retains its materials, releases the ones it replaces and sets `materialCount`. */
 	public var materials(default, set):ModelMaterials;
@@ -36,7 +36,7 @@ class Model {
 
 	/** Gets or sets each bone's transform in the model as the skin was bound to it, or null without a skin.
 
-		Each is its inverse bind matrix inverted, or its node's at rest for a file that has none. */
+		Each is its inverse bind matrix inverted, or its node's at rest for a file that doesn't have one. */
 	public var bindPose:Null<Array<Transform>> = null;
 
 	// The pose UpdateModelAnimation last set, by bone (raylib 6.2's currentPose); null until a call sets it (Animations.setPose), so a
@@ -49,7 +49,7 @@ class Model {
 	@:allow(helix.raylib)
 	var boneMatrices:Null<Array<Matrix>> = null;
 
-	// Each bone's bind pose inverted, as the animations last needed it, and the bind pose's numbers it was made from (Animations).
+	// Each bone's bind pose inverted, as the animations last required it, and the bind pose's numbers it was computed from (Animations).
 	@:allow(helix.raylib)
 	var inverseBinds:Array<Null<helix.math.Matrix4>> = [];
 
@@ -65,8 +65,8 @@ class Model {
 	@:allow(helix.raylib)
 	var path = "";
 
-	/** Creates a model holding the meshes and materials. See `LoadModelAsync` for loading a model, and
-		`Raylib.LoadModelFromMesh` for making one of a mesh.
+	/** Creates a model containing the meshes and materials. See `LoadModelAsync` for loading a model, and
+		`Raylib.LoadModelFromMesh` for creating one of a mesh.
 
 		@param meshes  The meshes.
 		@param materials  The materials.

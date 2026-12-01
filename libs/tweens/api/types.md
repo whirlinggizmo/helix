@@ -8,7 +8,7 @@
 
 Represents a color fading from one color to another, each of its four channels on its own.
 
-The colors are integers of four bytes in any one order (0xAARRGGBB as helix-math's `Color` holds them, or another), the same order for all three.
+The colors are integers of four bytes in any one order (0xAARRGGBB as helix-math's `Color` stores them, or another), the same order for all three.
 
 ```haxe
 var flash = new ColorTween(0xffffffff, 0xffff0000, 0.2, Ease.outQuad);
@@ -33,7 +33,7 @@ function appendDelay(seconds:Float):ColorTween
   - `ease`: Optional. The easing curve; a straight line when omitted.
 - `from`: Gets or sets the color at the start.
 - `to`: Gets or sets the color at the end: the first leg's end, where `append` added more legs.
-- `value`: Gets the color now, its channels rounded and kept to 0 to 255 where the easing curve overshoots.
+- `value`: Gets the color now, its channels rounded and clamped to 0 to 255 where the easing curve overshoots.
 - `append`: Adds a leg: the color fades on from where the tween ended before to another color.
   - `to`: The color at the leg's end.
   - `duration`: The seconds the leg lasts, 0 or more.
@@ -153,16 +153,16 @@ function appendDelay(seconds:Float):QuaternionTween
 ```
 
 - `new`: Creates a tween of a rotation, at its start.
-  - `from`: The rotation at the start. The tween keeps a copy.
-  - `to`: The rotation at the end. The tween keeps a copy.
+  - `from`: The rotation at the start. The tween retains a copy.
+  - `to`: The rotation at the end. The tween retains a copy.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The rotation each `update` writes, which may be `from` or `to`; a new one when omitted.
 - `from`: Gets the rotation at the start, the tween's own. Setting its components moves the start.
 - `to`: Gets the rotation at the end, the tween's own: the first leg's end, where `append` added more legs. Setting its components moves the end, as for a target that moves.
-- `value`: Gets the rotation each `update` writes: the `out` the tween was made with, or the tween's own.
+- `value`: Gets the rotation each `update` writes: the `out` the tween was created with, or the tween's own.
 - `append`: Adds a leg: the rotation moves on from where the tween ended before to another rotation.
-  - `to`: The rotation at the leg's end. The tween keeps a copy.
+  - `to`: The rotation at the leg's end. The tween retains a copy.
   - `duration`: The seconds the leg lasts, 0 or more.
   - `ease`: Optional. The leg's easing curve; a straight line when omitted.
   - returns: This tween.
@@ -214,11 +214,11 @@ function cancel():Void
 
 - `duration`: Gets the seconds one play lasts: a kind's legs and waits together, or what a sequence's tweens add up to.
 - `delay`: Gets or sets the seconds the tween waits before its first play. Defaults to 0.
-- `repeatCount`: Gets or sets how many more times the tween plays after the first: 0 for none, -1 for ever. Defaults to 0.
+- `repeatCount`: Gets or sets how many more times the tween plays after the first: 0 when it doesn't repeat, -1 for ever. Defaults to 0.
 - `repeatDelay`: Gets or sets the seconds the tween waits before each repeat. Defaults to 0.
-- `yoyo`: Gets or sets whether each repeat plays back the way the play before it came, where otherwise each repeat jumps to the start. Defaults to false.
+- `yoyo`: Gets or sets whether each repeat plays back the way the play before it moved, where otherwise each repeat jumps to the start. Defaults to false.
 - `timeScale`: Gets or sets how fast the tween plays: 1 as timed, 2 twice as fast, 0.5 half as fast; 0 or more. Defaults to 1.
-- `paused`: Gets or sets whether `update` leaves the tween where it is. Defaults to false.
+- `paused`: Gets or sets whether `update` doesn't move the tween. Defaults to false.
 - `onStart`: Gets or sets the function called once, when the first play begins, after `delay`.
 - `onUpdate`: Gets or sets the function called after each `update` that moved the tween.
 - `onRepeat`: Gets or sets the function called as each repeat begins.
@@ -226,17 +226,17 @@ function cancel():Void
 - `time`: Gets the seconds played: 0 at the start, counting each repeat and the wait before each, and not `delay`.
 - `progress`: Gets how far through the current play the tween is, 0 to 1.
 - `reversed`: Gets a value indicating whether the tween plays backwards (`reverse`).
-- `done`: Gets a value indicating whether the tween has ended or was cancelled. `play`, `reverse`, `seek` and `restart` set a tween that is done going again.
+- `done`: Gets a value indicating whether the tween has ended or was cancelled. `play`, `reverse`, `seek` and `restart` start a done tween again.
 - `update`: Steps the tween by some seconds: through its delay, then its plays.
   - `dt`: The seconds to step by, multiplied by `timeScale`. Less than 0 counts as 0.
 
-  Each play ends exactly at its end. Seconds left over when a play ends go to the repeat after it. Does nothing when the tween is paused or done, or is placed in a sequence, which steps it.
-- `play`: Plays the tween forwards from where it is. A paused tween is no longer paused.
-- `reverse`: Plays the tween backwards from where it is, back through its repeats to its start. The delay isn't waited again. A paused tween is no longer paused.
-- `seek`: Jumps the tween to a time, forwards or backwards. No callback is made for what the jump passes.
-  - `seconds`: The time to jump to, as `time` counts it, kept between 0 and the tween's end.
-- `restart`: Puts the tween back at its start, playing forwards, its delay and its repeats to come again. A paused tween is no longer paused.
-- `finish`: Jumps the tween to the end of its last play and calls `onComplete`, and no other callback for what the jump passes. A tween that repeats for ever jumps to the end of its current play. Does nothing when the tween is done.
+  Each play ends exactly at its end. Seconds remaining when a play ends pass to the repeat after it. Doesn't do anything when the tween is paused or done, or is placed in a sequence, which steps it.
+- `play`: Plays the tween forwards from where it is. A paused tween isn't paused any longer.
+- `reverse`: Plays the tween backwards from where it is, back through its repeats to its start. The delay isn't waited again. A paused tween isn't paused any longer.
+- `seek`: Jumps the tween to a time, forwards or backwards. Callbacks aren't called for what the jump passes.
+  - `seconds`: The time to jump to, as `time` counts it, clamped between 0 and the tween's end.
+- `restart`: Moves the tween back to its start, playing forwards, its delay and its repeats to come again. A paused tween isn't paused any longer.
+- `finish`: Jumps the tween to the end of its last play and calls `onComplete`, but doesn't call the other callbacks for what the jump passes. A tween that repeats for ever jumps to the end of its current play. Doesn't do anything when the tween is done.
 - `cancel`: Stops the tween where it is. The tween is done, and `onComplete` isn't called.
 
 ## TweenSequence
@@ -270,7 +270,7 @@ function insertCall(seconds:Float, call:() -> Void):TweenSequence
   - returns: This sequence.
   - throws `String`: A tween already placed in a sequence.
 
-  The tween lasts the time its delay, its duration and its repeats add up to when it is placed, at its `timeScale` then. Nothing placed after a tween that repeats for ever is reached.
+  The tween lasts the time its delay, its duration and its repeats add up to when it is placed, at its `timeScale` then. A tween or call placed after a tween that repeats for ever is never reached.
 - `join`: Places a tween to start when the tween placed before it starts.
   - `tween`: The tween, or another sequence.
   - returns: This sequence.
@@ -295,7 +295,7 @@ function insertCall(seconds:Float, call:() -> Void):TweenSequence
 
 *class* in [`libs/tweens/src/helix/tweens/Tweens.hx`](../src/helix/tweens/Tweens.hx), `import helix.tweens.Tweens;`
 
-Provides a set of tweens stepped together. A tween leaves the set when it is done, so an application can add one and keep nothing.
+Provides a set of tweens stepped together. A tween is removed from the set when it is done, so an application can add one without retaining it.
 
 ```haxe
 var tweens = new Tweens();
@@ -314,12 +314,12 @@ function cancelAll():Void
 ```
 
 - `new`: Creates an empty set.
-- `tweenCount`: Gets how many tweens the set holds.
+- `tweenCount`: Gets how many tweens the set contains.
 - `add`: Adds a tween to the set. A tween added during `update` is first stepped by the next `update`.
   - `tween`: The tween, of any kind, or a sequence.
   - returns: The tween.
   - throws `String`: A tween placed in a sequence, which the sequence steps.
-- `update`: Steps each tween by some seconds, in the order added, and drops the ones that are done.
+- `update`: Steps each tween by some seconds, in the order added, and removes the ones that are done.
   - `dt`: The seconds to step by.
 - `cancelAll`: Cancels every tween in the set and empties the set.
 
@@ -350,7 +350,7 @@ function appendDelay(seconds:Float):Vector2CurveTween
 ```
 
 - `new`: Creates a tween along a curve, at the curve's start.
-  - `curve`: The curve, in 2 dimensions. The tween keeps the curve itself.
+  - `curve`: The curve, in 2 dimensions. The tween retains the curve itself.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The vector each `update` writes; a new one when omitted.
@@ -358,8 +358,8 @@ function appendDelay(seconds:Float):Vector2CurveTween
 - `curve`: Gets the curve the point moves along.
 - `from`: Gets or sets where along the curve the point starts, as a fraction of the curve's length: 0 for the curve's start, 1 for its end. Defaults to 0.
 - `to`: Gets or sets where along the curve the point ends, as a fraction of the curve's length: the first leg's end, where `append` added more legs. A fraction less than `from` moves the point back along the curve. Defaults to 1.
-- `value`: Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
-  A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is held at that end of an open curve and carries on round a closed one.
+- `value`: Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
+  A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is clamped at that end of an open curve and continues round a closed one.
 - `direction`: Gets the way the curve heads at `value`, of length 1, which each `update` writes. It is the curve's own heading, whichever way the point moves.
 - `append`: Adds a leg: the point moves on from where the tween ended before to another place along the curve.
   - `to`: Where along the curve the leg ends, as a fraction of the curve's length. A fraction less than the leg's start moves the point back along the curve.
@@ -403,16 +403,16 @@ function appendDelay(seconds:Float):Vector2Tween
 ```
 
 - `new`: Creates a tween of a vector, at its start.
-  - `from`: The vector at the start. The tween keeps a copy.
-  - `to`: The vector at the end. The tween keeps a copy.
+  - `from`: The vector at the start. The tween retains a copy.
+  - `to`: The vector at the end. The tween retains a copy.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The vector each `update` writes, which may be `from` or `to`; a new one when omitted.
 - `from`: Gets the vector at the start, the tween's own. Setting its components moves the start.
 - `to`: Gets the vector at the end, the tween's own: the first leg's end, where `append` added more legs. Setting its components moves the end, as for a target that moves.
-- `value`: Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
+- `value`: Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
 - `append`: Adds a leg: the vector moves on from where the tween ended before to another vector.
-  - `to`: The vector at the leg's end. The tween keeps a copy.
+  - `to`: The vector at the leg's end. The tween retains a copy.
   - `duration`: The seconds the leg lasts, 0 or more.
   - `ease`: Optional. The leg's easing curve; a straight line when omitted.
   - returns: This tween.
@@ -456,7 +456,7 @@ function appendDelay(seconds:Float):Vector3CurveTween
 ```
 
 - `new`: Creates a tween along a curve, at the curve's start.
-  - `curve`: The curve, in 3 dimensions. The tween keeps the curve itself.
+  - `curve`: The curve, in 3 dimensions. The tween retains the curve itself.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The vector each `update` writes; a new one when omitted.
@@ -464,8 +464,8 @@ function appendDelay(seconds:Float):Vector3CurveTween
 - `curve`: Gets the curve the point moves along.
 - `from`: Gets or sets where along the curve the point starts, as a fraction of the curve's length: 0 for the curve's start, 1 for its end. Defaults to 0.
 - `to`: Gets or sets where along the curve the point ends, as a fraction of the curve's length: the first leg's end, where `append` added more legs. A fraction less than `from` moves the point back along the curve. Defaults to 1.
-- `value`: Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
-  A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is held at that end of an open curve and carries on round a closed one.
+- `value`: Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
+  A place before the curve's start or past its end, by `from`, `to` or an easing curve that overshoots, is clamped at that end of an open curve and continues round a closed one.
 - `direction`: Gets the way the curve heads at `value`, of length 1, which each `update` writes. It is the curve's own heading, whichever way the point moves.
 - `append`: Adds a leg: the point moves on from where the tween ended before to another place along the curve.
   - `to`: Where along the curve the leg ends, as a fraction of the curve's length. A fraction less than the leg's start moves the point back along the curve.
@@ -509,16 +509,16 @@ function appendDelay(seconds:Float):Vector3Tween
 ```
 
 - `new`: Creates a tween of a vector, at its start.
-  - `from`: The vector at the start. The tween keeps a copy.
-  - `to`: The vector at the end. The tween keeps a copy.
+  - `from`: The vector at the start. The tween retains a copy.
+  - `to`: The vector at the end. The tween retains a copy.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The vector each `update` writes, which may be `from` or `to`; a new one when omitted.
 - `from`: Gets the vector at the start, the tween's own. Setting its components moves the start.
 - `to`: Gets the vector at the end, the tween's own: the first leg's end, where `append` added more legs. Setting its components moves the end, as for a target that moves.
-- `value`: Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
+- `value`: Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
 - `append`: Adds a leg: the vector moves on from where the tween ended before to another vector.
-  - `to`: The vector at the leg's end. The tween keeps a copy.
+  - `to`: The vector at the leg's end. The tween retains a copy.
   - `duration`: The seconds the leg lasts, 0 or more.
   - `ease`: Optional. The leg's easing curve; a straight line when omitted.
   - returns: This tween.
@@ -558,16 +558,16 @@ function appendDelay(seconds:Float):Vector4Tween
 ```
 
 - `new`: Creates a tween of a vector, at its start.
-  - `from`: The vector at the start. The tween keeps a copy.
-  - `to`: The vector at the end. The tween keeps a copy.
+  - `from`: The vector at the start. The tween retains a copy.
+  - `to`: The vector at the end. The tween retains a copy.
   - `duration`: The seconds one play lasts, 0 or more.
   - `ease`: Optional. The easing curve; a straight line when omitted.
   - `out`: Optional. The vector each `update` writes, which may be `from` or `to`; a new one when omitted.
 - `from`: Gets the vector at the start, the tween's own. Setting its components moves the start.
 - `to`: Gets the vector at the end, the tween's own: the first leg's end, where `append` added more legs. Setting its components moves the end, as for a target that moves.
-- `value`: Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own.
+- `value`: Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own.
 - `append`: Adds a leg: the vector moves on from where the tween ended before to another vector.
-  - `to`: The vector at the leg's end. The tween keeps a copy.
+  - `to`: The vector at the leg's end. The tween retains a copy.
   - `duration`: The seconds the leg lasts, 0 or more.
   - `ease`: Optional. The leg's easing curve; a straight line when omitted.
   - returns: This tween.

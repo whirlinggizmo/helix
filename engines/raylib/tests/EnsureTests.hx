@@ -11,9 +11,9 @@ import helix.platform.RasterGlyph;
 import helix.platform.StreamSource;
 import helix.services.time.Time;
 
-/** Checks the Assets extra: files ensured together, their fetches all asked for before any is answered, whether by one
+/** Checks the Assets extra: files ensured together, their fetches all requested before any is completed, whether by one
 	`EnsureAssetsAsync` or by `EnsureAssetAsync` calls in a row; the progress counted; a file that can't be ensured failing once while
-	the others stay ensured; a file already ensured answered after the call, not during it; `IsAssetEnsured`; a name read from the
+	the others stay ensured; a file already ensured completed after the call, not during it; `IsAssetEnsured`; a name read from the
 	host's root, `.` and `..` followed, and one climbing above it failing; an image ensured, loaded at once by `LoadImage`, `LoadTexture` and
 	`LoadImageRaw`, and one not ensured loaded during the call natively and failing in a page; a font ensured, opened, loaded by
 	`LoadFontEx` and `LoadFont` during the call, and closed as it's released; a compiled shader ensured (tests/shaders' glow, embedded
@@ -21,8 +21,8 @@ import helix.services.time.Time;
 	.shader file that isn't a compiled shader failing its ensure; an .mtl file ensured, each `LoadMaterials` of it materials of its own,
 	until it's released; and the asset hosts' order,
 	the option first, then `SetAssetHosts`, then the build's define, then the default, each list in its order, and the ensured assets
-	released as the hosts are set. On a source of the test's own that answers only once as many fetches as it waits for have been
-	asked. */
+	released as the hosts are set. On a source of the test's own that responds only once as many fetches as it waits for have been
+	requested. */
 @:access(helix.raylib.internal.Runtime)
 class EnsureTests {
 	static var checks = 0;
@@ -42,11 +42,11 @@ class EnsureTests {
 		Runtime.assets = new helix.raylib.internal.HostAssets([gate]);
 		Runtime.polled.push(Runtime.assets);
 
-		// Three files ensured together: answered only as the third is asked, which fetches one after another would never reach.
+		// Three files ensured together: completed only as the third is requested, which fetches one after another would never reach.
 		gate.waitFor = 3;
 		var ensured = false, counted:Array<String> = [];
 		EnsureAssetsAsync(["a.txt", "./b.txt", "c.txt", "a.txt"], () -> ensured = true, error -> throw error, (done, total) -> counted.push('$done/$total'));
-		check(gate.asked.length == 3, 'every fetch asked for in the call, a name provided twice once: ${gate.asked}');
+		check(gate.asked.length == 3, 'every fetch requested in the call, a name provided twice once: ${gate.asked}');
 		check(!ensured, "ensured later, not during the call");
 		poll();
 		check(ensured && counted.join(",") == "1/3,2/3,3/3", 'ensured, its progress counted: $ensured $counted');
@@ -61,10 +61,10 @@ class EnsureTests {
 		poll();
 		check(ones == 2, 'calls in a row fetched together: $ones');
 
-		// A file already ensured: answered after the call, with nothing fetched.
+		// A file already ensured: completed after the call, without a fetch.
 		var asked = gate.asked.length, again = false;
 		EnsureAssetAsync("a.txt", () -> again = true);
-		check(!again, "an ensured file answered after the call");
+		check(!again, "an ensured file completed after the call");
 		poll();
 		check(again && gate.asked.length == asked, "and not fetched again");
 
@@ -85,7 +85,7 @@ class EnsureTests {
 		check(escapes.length == 1 && escapes[0].indexOf("is outside every asset host (") >= 0 && !IsAssetEnsured("../b.txt"),
 			'a name climbing above the host fails, as outside every root: $escapes');
 
-		// An image ensured is decoded to its pixels, and raylib's loads of it answer at once.
+		// An image ensured is decoded to its pixels, and raylib's loads of it complete at once.
 		var graphics = new CountingGraphics();
 		Runtime.graphics = graphics;
 		Runtime.frame = new helix.raylib.internal.Frame(graphics);
@@ -115,7 +115,7 @@ class EnsureTests {
 		check(late.id != 0 && late.width == 2 && late.height == 3, 'natively, a texture not ensured is loaded during the call: ${late.id}');
 		#end
 
-		// A font ensured is opened, and raylib's loads of it rasterize it during the call, at the size each asks for.
+		// A font ensured is opened, and raylib's loads of it rasterize it during the call, at the size each requests.
 		var rasterizer = new OpenedRasterizer();
 		Runtime.fontRasterizer = rasterizer;
 		Runtime.polled.push(rasterizer);
@@ -133,7 +133,7 @@ class EnsureTests {
 		ReleaseAsset("title.ttf");
 		check(rasterizer.open.length == 0 && !IsAssetEnsured("title.ttf"), "a font released is closed");
 
-		// A compiled shader ensured is read, and its load makes the shader at once, each load a shader of its own.
+		// A compiled shader ensured is read, and its load creates the shader at once, each load a shader of its own.
 		gate.files.set("glow.shader", haxe.Resource.getString("glow.shader"));
 		gate.files.set("late.shader", haxe.Resource.getString("glow.shader"));
 		gate.files.set("notes.shader", "not a shader");
@@ -141,7 +141,7 @@ class EnsureTests {
 		EnsureAssetAsync("glow.shader", () -> shaderEnsured = true, error -> throw error);
 		EnsureAssetAsync("notes.shader", () -> throw "ensured", error -> notShader.push(error));
 		poll();
-		check(shaderEnsured && !Runtime.files.exists("glow.shader"), "a compiled shader ensured, read, its bytes let go");
+		check(shaderEnsured && !Runtime.files.exists("glow.shader"), "a compiled shader ensured, read, its bytes released");
 		check(notShader.length == 1
 			&& notShader[0].indexOf("notes.shader isn't a compiled shader") >= 0
 			&& !IsAssetEnsured("notes.shader"),
@@ -159,7 +159,7 @@ class EnsureTests {
 		ReleaseAsset("glow.shader");
 		check(!IsAssetEnsured("glow.shader") && !Runtime.compiledShaders.exists("glow.shader"), "a compiled shader released");
 
-		// An .mtl file ensured stays for every load, each making materials of its own.
+		// An .mtl file ensured remains for every load, each creating materials of its own.
 		gate.files.set("crate.mtl", "newmtl wood\nKd 1 0.5 0\n");
 		var library = false;
 		EnsureAssetAsync("crate.mtl", () -> library = true, error -> throw error);
@@ -174,7 +174,7 @@ class EnsureTests {
 		ReleaseAsset("crate.mtl");
 		check(!IsAssetEnsured("crate.mtl") && !Runtime.materialLibraries.exists("crate.mtl"), "an .mtl file released");
 
-		// A file released is no longer ensured, and a load of it is one of a file never ensured.
+		// A file released isn't ensured any longer, and a load of it is one of a file never ensured.
 		ReleaseAssets(["pixels.raw"]);
 		check(!IsAssetEnsured("pixels.raw"), "a released file isn't ensured");
 		#if js
@@ -191,7 +191,7 @@ class EnsureTests {
 		check(GetAssetHosts().join("|") == "mods/|https://built.example/", 'the build\'s define over the default, its list in order: ${GetAssetHosts()}');
 		var out = ["stale"];
 		check(GetAssetHosts(out) == out
-			&& out.join("|") == "mods/|https://built.example/", 'the hosts filled into an array provided: $out');
+			&& out.join("|") == "mods/|https://built.example/", 'the hosts written into an array provided: $out');
 		check(IsAssetEnsured("b.txt") && Runtime.files.exists("b.txt"), "a file ensured before the hosts are set");
 		var hosts = ["files/", "https://application.example/"],
 			before = Runtime.assets;
@@ -201,7 +201,7 @@ class EnsureTests {
 		check(GetAssetHosts().join("|") == "files/|https://application.example/",
 			'the application\'s over the build\'s, as they were when set: ${GetAssetHosts()}');
 		check(!IsAssetEnsured("b.txt") && !Runtime.files.exists("b.txt") && !IsAssetEnsured("a.txt"), "the ensured assets released as the hosts are set");
-		check(!Runtime.files.exists("loaded.txt"), "a file a load brought into memory released too");
+		check(!Runtime.files.exists("loaded.txt"), "a file a load read into memory released too");
 		check(Runtime.assets == before, "the assets the same, for the sounds and the fonts loading through them");
 		system.options.set("asset_hosts", "https://option.example/,extra/");
 		check(GetAssetHosts().join("|") == "https://option.example/|extra/", 'the option over the application\'s: ${GetAssetHosts()}');
@@ -222,8 +222,8 @@ class EnsureTests {
 	}
 }
 
-// A source answering its loads only once as many as it waits for have been asked, at a later poll as a real source does, from files of
-// its own; a name it hasn't is missing.
+// A source responding to its loads only once as many as it waits for have been requested, at a later poll as a real source does, from
+// files of its own; a name it hasn't is missing.
 
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.services.assets.AssetSource)
@@ -233,10 +233,10 @@ private class GatedSource extends AssetSource {
 
 	final pending:Array<Void->Void> = [];
 
-	/** The fetches it waits for before answering any. */
+	/** The fetches it waits for before responding to any. */
 	public var waitFor = 1;
 
-	/** Every path it was asked for, in order. */
+	/** Every path requested of it, in order. */
 	public final asked:Array<String> = [];
 
 	public function new(files:Map<String, String>) {

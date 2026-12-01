@@ -6,12 +6,12 @@ import helix.platform.ISystem;
 import helix.platform.IWindow;
 import helix.platform.tools.ShaderCompiler;
 
-/** Draws one triangle with helix-platform alone: a window, its events, the GPU and the loop, nothing above them.
+/** Draws one triangle with helix-platform alone: a window, its events, the GPU and the loop, without anything above them.
 
 	Each frame polls the events, starts the screen's pass, draws through one pipeline, ends the pass and presents. The shader is
 	`triangle.vert` and `triangle.frag`, compiled while the application builds. Natively it draws with GL, or with SDL_GPU when built
 	with `-D sdl_gpu` (`build-native-gpu.hxml`). The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60`
-	in a page) quits after that frame, for a check that runs it unattended. */
+	in a page) quits after that frame, for a check that executes it unattended. */
 class Main {
 	static var window:IWindow;
 	static var events:IEvents;
@@ -49,7 +49,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the program, the vertices and the pipeline. */
+	/** Creates the program, the vertices and the pipeline. */
 	static function setup():Void {
 		window.title = "helix-platform: a triangle";
 		var frames = system.getOption("quit_after_frame");
@@ -79,7 +79,7 @@ class Main {
 		});
 	}
 
-	/** Runs one frame; false once the application should stop. */
+	/** Executes one frame; false once the application should stop. */
 	static function tick():Bool {
 		if (hidden)
 			events.wait(.25);
@@ -103,7 +103,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.disposePipeline(pipeline);
 		graphics.disposeBuffer(buffer);

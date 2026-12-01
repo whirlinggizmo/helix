@@ -7,8 +7,8 @@ import helix.platform.Sampling;
 import helix.platform.TextureFormat;
 import helix.platform.Wrap;
 
-/** Checks helix-platform's own values, built with -lib helix-platform alone so nothing above it is visible: a sampling's parts, texture formats' level sizes, and the enum abstracts read as their names; and, where there is a
-	file system (the interpreter and hxcpp), `NativeFileSystemAdapter`'s file information and listing. Run by helix.py test on the
+/** Checks helix-platform's own values, built with -lib helix-platform alone so the libraries above it aren't visible: a sampling's parts, texture formats' level sizes, and the enum abstracts read as their names; and, where there is a
+	file system (the interpreter and hxcpp), `NativeFileSystemAdapter`'s file information and listing. Executed by helix.py test on the
 	interpreter and Node. */
 class PlatformTests {
 	static var checks = 0;
@@ -21,8 +21,8 @@ class PlatformTests {
 
 	#if sys
 	// Waits a millisecond between polls. The interpreter's Sys.sleep sleeps for less by the processor time its yield used. On Windows
-	// that time moves in steps of 15.6 ms, so beside busy worker threads the sleep can come out negative, and OCaml's Windows sleep
-	// never returns from a negative one (Haxe 4.3.7). The interpreter's own delay sleeps for the time asked.
+	// that time moves in steps of 15.6 ms, so beside busy worker threads the sleep can be negative, and OCaml's Windows sleep
+	// never returns from a negative one (Haxe 4.3.7). The interpreter's own delay sleeps for the time requested.
 	static inline function pause():Void {
 		#if eval
 		eval.vm.NativeThread.delay(.001);
@@ -31,7 +31,7 @@ class PlatformTests {
 		#end
 	}
 
-	// Waits for a file system's answer, polling it: the native adapter answers at a later poll, from its worker thread.
+	// Waits for a file system's answer, polling it: the native adapter responds at a later poll, from its worker thread.
 	static function await(files:helix.platform.IFileSystem, ask:(Dynamic->Void)->Void):Dynamic {
 		var answer:Dynamic = null, answered = false;
 		ask(value -> {
@@ -43,14 +43,14 @@ class PlatformTests {
 			files.poll();
 			pause();
 		}
-		check(answered, "the file system answered within 10 seconds");
+		check(answered, "the file system responded within 10 seconds");
 		return answer;
 	}
 
 	// A file's size and time, its directory's listing, and what is missing, on a directory of the tests' own.
 	static function fileSystem():Void {
 		var directory = "build/tests/platform-files";
-		// Removes a file, a link or a directory, never going through a link: a link left by a failed run is deleted as an entry.
+		// Removes a file, a link or a directory, never traversing a link: a link remaining from a failed run is deleted as an entry.
 		function remove(path:String):Void {
 			for (delete in [sys.FileSystem.deleteFile, sys.FileSystem.deleteDirectory])
 				try {
@@ -70,7 +70,7 @@ class PlatformTests {
 				done -> files.getInfo(path, (size, modified) -> done({size: size, modified: modified}), () -> done("missing"), why -> done('failed: $why')));
 		function list(path:String):Dynamic
 			return await(files, done -> files.list(path, names -> done(names.join(",")), () -> done("missing"), why -> done('failed: $why')));
-		check(list("") == "", "a root not yet written lists nothing");
+		check(list("") == "", "a root not yet written doesn't list anything");
 		var before = Date.now().getTime() / 1000;
 		for (path in ["a.txt", "sub/b.bin", "sub/deep/c.txt", "sub-x.txt"])
 			check(await(files, done -> files.write(path, haxe.io.Bytes.ofString('of $path'), () -> done(true), why -> done(why))) == true, 'write $path');
@@ -78,16 +78,16 @@ class PlatformTests {
 		check(a.size == 8, "a file's size: " + '${a.size}');
 		check(a.modified > before - 2
 			&& a.modified < Date.now().getTime() / 1000 + 2, "a file's time, seconds since the epoch: " + '${a.modified}');
-		check(info("sub") == "missing", "a directory has no file information");
-		check(info("nope.txt") == "missing", "a missing file has none");
+		check(info("sub") == "missing", "a directory doesn't have file information");
+		check(info("nope.txt") == "missing", "a missing file doesn't have any");
 		check(info("bad path") == 'failed: Invalid file path: "bad path" contains a character other than letters, digits, _, - and .',
-			"an invalid path fails, saying why");
+			"an invalid path fails, stating why");
 		check(list("") == "a.txt,sub-x.txt,sub/", 'the root: files, and directories ending in a slash, sorted: ${list("")}');
 		check(list("sub") == "b.bin,deep/" && list("sub/deep") == "c.txt", "a directory's own entries");
-		check(list("a.txt") == "missing" && list("nope") == "missing", "a file or nothing is no directory");
-		check(list("../x") == 'failed: Invalid file path: "../x" contains ".."', "an invalid directory fails, saying why");
+		check(list("a.txt") == "missing" && list("nope") == "missing", "a file or a missing path isn't a directory");
+		check(list("../x") == 'failed: Invalid file path: "../x" contains ".."', "an invalid directory fails, stating why");
 
-		// Writes at once into directories not yet made: each makes the directories above its file while the others make them too.
+		// Writes at once into directories not yet created: each creates the directories above its file while the others create them too.
 		var problems:Array<String> = [];
 		for (round in 0...25) {
 			var left = 8;
@@ -104,9 +104,9 @@ class PlatformTests {
 			if (left > 0)
 				problems.push('round $round: $left writes unanswered');
 		}
-		check(problems.length == 0, 'writes at once into directories not yet made: $problems');
+		check(problems.length == 0, 'writes at once into directories not yet created: $problems');
 
-		// Links under the root: a path through one reaches its target, and deleteFiles deletes the links and keeps their targets.
+		// Links under the root: a path through one reaches its target, and deleteFiles deletes the links and retains their targets.
 		var outside = "build/tests/platform-outside";
 		remove(outside);
 		sys.FileSystem.createDirectory('$outside/kept');
@@ -124,7 +124,7 @@ class PlatformTests {
 				to.split("/").join("\\"),
 				">nul"
 			].filter(a -> a != "")) : Sys.command("ln", ["-s", to, from]);
-			check(made == 0, 'a link made, $name to $target');
+			check(made == 0, 'a link created, $name to $target');
 		}
 		link("linked", '$outside/kept', true);
 		link("linked.txt", '$outside/b.txt', false);
@@ -136,7 +136,7 @@ class PlatformTests {
 		check(sys.FileSystem.exists('$outside/kept/a.txt')
 			&& sys.FileSystem.exists('$outside/kept/new.txt')
 			&& sys.io.File.getContent('$outside/b.txt') == "kept",
-			"the links' targets kept");
+			"the links' targets retained");
 		// The tools' removeDirectory removes a link under it the same way.
 		var tooled = "build/tests/platform-tools";
 		remove(tooled);
@@ -147,7 +147,7 @@ class PlatformTests {
 		check(!sys.FileSystem.exists(tooled)
 			&& sys.FileSystem.exists('$outside/kept/a.txt')
 			&& sys.io.File.getContent('$outside/b.txt') == "kept",
-			"Files.removeDirectory removes links and keeps their targets");
+			"Files.removeDirectory removes links and retains their targets");
 		remove(outside);
 		remove(directory);
 	}
@@ -158,9 +158,9 @@ class PlatformTests {
 		var name = helix.platform.FilePath.isDirectoryName;
 		check(name("Whirling Gizmo") && name("asteroids-2") && name("Ünïcode"), "directory names: spaces, digits and letters of any script");
 		check(!name("") && !name(".") && !name("..") && !name("a/b") && !name("a\\b") && !name("a:b") && !name("what?"),
-			"directory names: not empty, . or .., no separator or reserved character");
+			"directory names: not empty, . or .., and without a separator or reserved character");
 		check(!name("trailing ") && !name("trailing.") && !name([for (_ in 0...65) "x"].join("")),
-			"directory names: no space or . at the end, 64 characters at most");
+			"directory names: without a space or . at the end, 64 characters at most");
 
 		// The paths a file system accepts, and why one is refused.
 		var why = helix.platform.FilePath.whyInvalid;
@@ -169,20 +169,20 @@ class PlatformTests {
 			&& why("/a") == 'Invalid file path: "/a" is absolute'
 			&& why("a//b") == 'Invalid file path: "a//b" contains an empty name'
 			&& why("a/./b") == 'Invalid file path: "a/./b" contains "."',
-			"paths: empty, absolute, an empty name and . each say so");
+			"paths: empty, absolute, an empty name and . each reported");
 		check(why([for (_ in 0...257) "x"].join("")).indexOf("is longer than 256 characters") > 0, "paths: 256 characters at most");
 
-		// A page's finger ids: each landing finger receives the smallest id no finger down has.
+		// A page's finger ids: each landing finger receives the smallest id not in use by any finger down.
 		var ids = new helix.platform.adapters.shared.FingerIds();
 		check(ids.land(901) == 0 && ids.land(902) == 1, "two fingers land: ids 0 and 1");
 		check(ids.find(902) == 1 && ids.find(903) == -1, "a finger down found by its pointer, one not down -1");
-		check(ids.lift(901) == 0 && ids.land(903) == 0 && ids.land(904) == 2, "the first lifts: the next reuses 0, the one after gets 2");
-		check(ids.lift(905) == -1, "a pointer not down lifts nothing");
+		check(ids.lift(901) == 0 && ids.land(903) == 0 && ids.land(904) == 2, "the first lifts: the next reuses 0, the one after receives 2");
+		check(ids.lift(905) == -1, "a pointer not down doesn't lift anything");
 
-		// A sampling keeps its filter and wraps in a small value, and with* change one part.
+		// A sampling stores its filter and wraps in a small value, and with* change one part.
 		var sampling = new Sampling(Linear, Repeat, Mirror);
 		check(sampling.filter == Linear && sampling.wrapU == Repeat && sampling.wrapV == Mirror && (sampling : Int) < Sampling.COUNT,
-			"Sampling keeps its filter and wraps");
+			"Sampling stores its filter and wraps");
 		check(sampling.withFilter(Nearest).filter == Nearest
 			&& sampling.withFilter(Nearest).wrapU == Repeat, "withFilter changes the filter alone");
 		check(sampling.withWrap(Clamp, Clamp).wrapV == Clamp
@@ -206,7 +206,7 @@ class PlatformTests {
 						.wrapV == Repeat
 					&& mipped.withFilter(Linear)
 						.mipmapFilter == None,
-			"Mipmap filter and anisotropy kept, and changed alone");
+			"Mipmap filter and anisotropy stored, and changed alone");
 		var seen = new Map<Int, Bool>();
 		for (filter in [Filter.Nearest, Filter.Linear])
 			for (u in [Clamp, Repeat, Mirror])
@@ -229,7 +229,7 @@ class PlatformTests {
 			wrap = Wrap.Mirror;
 		check(Std.string(blend) == "SourceAlpha" && '$format' == "Etc2Rgba8" && "" + wrap == "Mirror" && (blend : Int) == 6,
 			"BlendFactor, TextureFormat, Wrap by name, still their numbers");
-		// A blend keeps its six fields, the alpha's defaulting to the color's.
+		// A blend stores its six fields, the alpha's defaulting to the color's.
 		var separate = new Blend(DestinationColor, OneMinusSourceAlpha, ReverseSubtract, Zero, SourceAlphaSaturated, Max),
 			same = new Blend(SourceColor, OneMinusDestinationAlpha, Subtract);
 		check(separate.colorSource == DestinationColor

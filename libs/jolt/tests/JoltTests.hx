@@ -3,11 +3,11 @@ import haxe.io.Float32Array;
 import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
-/** Checks helix-jolt on a page's module (Node) and natively: a world's layers and settings, every shape made directly and from
-	settings, bodies made, moved and read one by one and in bulk, a stack falling to rest, a sensor's contact events, each query with each
-	collector and filter, each constraint with its motor and limits, and destroying. Prints the checks and a digest of the scene's
-	final state, every body's position and rotation as 32-bit floats, which helix.py compares between the targets: the same steps make
-	the same bits. */
+/** Checks helix-jolt on a page's module (Node) and natively: a world's layers and settings, every shape created directly and from
+	settings, bodies created, moved and read one by one and in bulk, a stack falling to rest, a sensor's contact events, each query with
+	each collector and filter, each constraint with its motor and limits, and destroying. Prints the checks and a digest of the scene's
+	final state, every body's position and rotation as 32-bit floats, which helix.py compares between the targets: the same steps
+	produce the same bits. */
 class JoltTests {
 	static inline final NON_MOVING = 0;
 	static inline final MOVING = 1;
@@ -44,7 +44,7 @@ class JoltTests {
 		settings.mBroadPhaseLayerInterface = broadPhaseLayers;
 		settings.mObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterTable(broadPhaseLayers, 2, objectFilter, 3);
 		check(objectFilter.ShouldCollide(MOVING, NON_MOVING)
-			&& !objectFilter.ShouldCollide(GHOST, MOVING), "the layer table answers as set");
+			&& !objectFilter.ShouldCollide(GHOST, MOVING), "the layer table responds as set");
 		return new JoltInterface(settings);
 	}
 
@@ -67,7 +67,7 @@ class JoltTests {
 		var floor = bodies.CreateAndAddBody(new BodyCreationSettings(new BoxShape(new Vec3(20, 0.5, 20)), new RVec3(0, -0.5, 0), Quat.sIdentity(),
 			EMotionType_Static, NON_MOVING),
 			EActivation_DontActivate);
-		check(!floor.IsInvalid() && bodies.IsAdded(floor), "a static body is made and added");
+		check(!floor.IsInvalid() && bodies.IsAdded(floor), "a static body is created and added");
 		var box = new BoxShape(new Vec3(0.5, 0.5, 0.5));
 		var stack = [
 			for (i in 0...5)
@@ -77,11 +77,11 @@ class JoltTests {
 		var ballSettings = new BodyCreationSettings(new SphereShape(0.4), new RVec3(3, 6, 0), Quat.sIdentity(), EMotionType_Dynamic, MOVING);
 		ballSettings.mRestitution = 0.6;
 		var ball = bodies.CreateBody(ballSettings);
-		check(ball != null && !bodies.IsAdded(ball.GetID()), "CreateBody makes a body not yet added");
+		check(ball != null && !bodies.IsAdded(ball.GetID()), "CreateBody creates a body not yet added");
 		bodies.AddBody(ball.GetID(), EActivation_Activate);
 		check(bodies.GetRestitution(ball.GetID()) > 0.59 && ball.IsDynamic(), "the body reads its settings");
 		check(Std.isOfType(bodies.GetShape(stack[0]), BoxShape)
-			&& bodies.GetShape(stack[0]) == box, "a body returns the shape it was made from");
+			&& bodies.GetShape(stack[0]) == box, "a body returns the shape it was created from");
 		check(near((cast bodies.GetShape(stack[0]) : BoxShape).GetHalfExtent().x, 0.5), "a box returns its half extent");
 
 		// A sensor at the ball's landing place, recording contacts.
@@ -115,14 +115,14 @@ class JoltTests {
 			check(read == active.size(), "the active bodies are read in bulk");
 		}
 		check(entered, "the ball entering the sensor is reported, the sensor first");
-		check(contacts.GetNumDroppedEvents() == 0, "no event was dropped");
+		check(contacts.GetNumDroppedEvents() == 0, "events weren't dropped");
 		var top = bodies.GetPosition(stack[4]);
 		check(near(top.x, 0, 0.05) && near(top.y, 4.5, 0.1), 'the stack stands, its top at y ${top.y}');
 		check(near(bodies.GetPosition(platform).x, -2, 1e-3), "the kinematic platform arrives where it was moved");
 		var position = new RVec3(), rotation = new Quat(0, 0, 0, 1);
 		bodies.GetPositionAndRotation(stack[2], position, rotation);
 		var transform = bodies.GetWorldTransform(stack[2]);
-		check(near(transform.GetTranslation().y, position.y), "the world transform holds the position");
+		check(near(transform.GetTranslation().y, position.y), "the world transform contains the position");
 		var all = new BodyIDVector();
 		system.GetBodies(all);
 		var transforms:Array<Mat44> = [];
@@ -153,7 +153,7 @@ class JoltTests {
 		digests.push(digestOf(bodies, all));
 		bodies.RemoveBody(ball.GetID());
 		bodies.DestroyBody(ball.GetID());
-		check(system.GetBodyLockInterfaceNoLock().TryGetBody(ball.GetID()) == null, "a destroyed body is gone");
+		check(system.GetBodyLockInterfaceNoLock().TryGetBody(ball.GetID()) == null, "a destroyed body is absent");
 		Jolt.destroy(jolt);
 		var report = haxe.Json.stringify({passed: true, checks: checks, digest: digests.join(" ")});
 		#if js
@@ -163,7 +163,7 @@ class JoltTests {
 		#end
 	}
 
-	/** Every shape, made directly and from settings, and what it reads back. */
+	/** Every shape, created directly and from settings, and what it reads back. */
 	static function shapes():Void {
 		var sphere = new SphereShape(0.5);
 		check(near(sphere.GetRadius(), 0.5)
@@ -183,7 +183,7 @@ class JoltTests {
 		var box = new BoxShape(new Vec3(1, 1, 1));
 		check(near(box.GetDensity(), 1000) && near(box.GetMassProperties().mMass, 8000, 1), "a box of 2 meters weighs 8000 kg");
 		box.SetUserData(7);
-		check(box.GetUserData() == 7, "a shape keeps a number for the application");
+		check(box.GetUserData() == 7, "a shape stores a number for the application");
 
 		var tapered = new TaperedCapsuleShapeSettings(1, 0.3, 0.6).Create();
 		check(tapered.IsValid() && tapered.Get().GetSubType() == EShapeSubType_TaperedCapsule, "a tapered capsule");
@@ -208,7 +208,7 @@ class JoltTests {
 		];
 		var mesh = new MeshShapeSettings(vertices, triangles);
 		mesh.Sanitize();
-		check(mesh.mIndexedTriangles.length == 2, "Sanitize removes a triangle of no area");
+		check(mesh.mIndexedTriangles.length == 2, "Sanitize removes a triangle of zero area");
 		var meshShape = mesh.Create().Get();
 		check(meshShape.MustBeStatic() && meshShape.GetSubType() == EShapeSubType_Mesh, "a mesh");
 		var buffers = MeshShapeSettings.sFromBuffers(Float32Array.fromArray([0, 0, 0, 1, 0, 0, 0, 0, 1]));
@@ -225,7 +225,7 @@ class JoltTests {
 		check(moved.GetSubType() == EShapeSubType_RotatedTranslated && near(moved.GetCenterOfMass().y, 2), "a shape moved and turned");
 		var held = new SphereShape(1);
 		held.AddRef();
-		check(held.GetRefCount() == 1, "a shape held by the application counts it");
+		check(held.GetRefCount() == 1, "a shape referenced by the application counts it");
 		held.Release();
 	}
 
@@ -255,7 +255,7 @@ class JoltTests {
 		check(layered.mHit.mBodyID == floor, "an object layer filter tests the floor's layer alone");
 		var ghosts = new CastRayAnyHitCollisionCollector();
 		query.CastRay(ray, new RayCastSettings(), ghosts, null, new DefaultObjectLayerFilter(new ObjectLayerPairFilterTable(3), GHOST));
-		check(!ghosts.HadHit(), "a ghost's layer collides with nothing");
+		check(!ghosts.HadHit(), "a ghost's layer doesn't collide with anything");
 		var many = new IgnoreMultipleBodiesFilter();
 		for (id in stack)
 			many.IgnoreBody(id);
@@ -321,7 +321,7 @@ class JoltTests {
 		rope.mPoint2 = new RVec3(6, 10, 5);
 		var ropeConstraint = bodies.CreateConstraint(rope, JoltInterface.sGetFixedToWorldBody().GetID(), ropeEnd);
 		system.AddConstraint(ropeConstraint);
-		check(near(ropeConstraint.GetMaxDistance(), 2, 1e-3), "a distance of -1 is the distance when made");
+		check(near(ropeConstraint.GetMaxDistance(), 2, 1e-3), "a distance of -1 is the distance when created");
 
 		var shoulder = body(9);
 		var cone = new ConeConstraintSettings();
@@ -367,14 +367,14 @@ class JoltTests {
 			&& near(bodies.GetPosition(ball).y, 10, 0.01), "the welded and pointed bodies stay");
 		check(Math.abs(bodies.GetRotation(free).GetEulerAngles().y) <= 0.25, "the six axes' turn stays within its limit");
 		doorHinge.SetEnabled(false);
-		check(!doorHinge.GetEnabled(), "a constraint is turned off");
+		check(!doorHinge.GetEnabled(), "a constraint is disabled");
 		system.RemoveConstraint(doorHinge);
 		doorHinge.AddRef();
-		check(doorHinge.GetRefCount() == 1, "a removed constraint the application holds counts it");
+		check(doorHinge.GetRefCount() == 1, "a removed constraint the application references counts it");
 		doorHinge.Release();
 	}
 
-	/** A CRC-32 of every body's position and rotation, as the 32-bit floats Jolt holds. */
+	/** A CRC-32 of every body's position and rotation, as the 32-bit floats Jolt stores. */
 	static function digestOf(bodies:BodyInterface, all:BodyIDVector):String {
 		var values = new Float32Array(7 * all.size());
 		bodies.GetPositionsAndRotations(all, values);

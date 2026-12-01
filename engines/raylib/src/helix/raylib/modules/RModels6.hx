@@ -6,8 +6,8 @@ import helix.raylib.internal.Animations;
 import helix.raylib.internal.Models;
 #end
 
-/** Holds the rmodels calls raylib 6.0 adds, in its own name and signature. Each is written here, and `helix.raylib.Raylib6` forwards to
-	each (`tools/gen_raylib.py`). */
+/** Contains the rmodels calls raylib 6.0 adds, in its own name and signature. Each is written here, and `helix.raylib.Raylib6`
+	forwards to each (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RModels6 {
@@ -18,10 +18,10 @@ class RModels6 {
 
 		Moves the bones and the vertices on the GPU or the CPU as `UpdateModelAnimation` does.
 
-		Wraps a frame to its animation's frames before using its fraction, as raylib's does, so a frame past the last holds the frame it
-		wrapped to.
+		Wraps a frame to its animation's frames before using its fraction, as raylib's does, so a frame past the last remains at the
+		frame it wrapped to.
 
-		Does nothing for a blend outside 0 to 1.
+		Doesn't do anything for a blend outside 0 to 1.
 
 		@param model  The model.
 		@param animA  The first animation.

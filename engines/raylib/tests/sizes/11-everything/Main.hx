@@ -2,10 +2,10 @@
 import helix.raylib.Raylib.*;
 import helix.raylib.extras.Textures.*;
 
-/** helix-raylib's high-water mark: an application calling every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles (`Everything.calls`
-	writes them as the application builds), and each macro function that chooses a reader by a constant file name (DECISIONS 29) once for each
-	reader, so nothing of helix-raylib can be left out. A game approaches it from below. It is built and measured, never run: its calls are
-	provided nothing, and its files aren't there. */
+/** helix-raylib's high-water mark: an application calling every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and
+	`helix.raylib.extras` that compiles (`Everything.calls` writes them as the application builds), and each macro function that chooses
+	a reader by a constant file name (DECISIONS 29) once for each reader, so every part of helix-raylib is included. A game approaches it
+	from below. It is built and measured, never executed: its calls aren't provided anything, and its files aren't there. */
 @:adds("helix.math.Color", "helix.formats.deflate", "helix.formats.gif", "helix.formats.obj", "helix.formats.png", "helix.formats.qoa", "helix.formats.wav",
 	"helix.geometry.Geometry2D", "helix.geometry.Aabb2D", "helix.math.DistanceField2D", "helix.platform.adapters.clipboard.dom",
 	"helix.platform.adapters.export.download", "helix.math.Interpolate", "helix.math.Noise", "helix.raylib.internal.Automation",
@@ -60,7 +60,7 @@ class Main {
 			LoadWaveFromMemoryAsync(".ogg", Everything.value, 0, loaded -> Everything.result = loaded);
 			LoadWaveFromMemoryAsync(".mp3", Everything.value, 0, loaded -> Everything.result = loaded);
 			LoadWaveFromMemoryAsync(".qoa", Everything.value, 0, loaded -> Everything.result = loaded);
-			// An automation event list made in memory, as raylib's LoadAutomationEventList(NULL).
+			// An automation event list created in memory, as raylib's LoadAutomationEventList(NULL).
 			Everything.result = LoadAutomationEventList(null);
 			EndDrawing();
 		}

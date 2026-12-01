@@ -5,7 +5,7 @@ import helix.math.Quaternion;
 /** Represents Jolt's `Quat`: a rotation. Wraps helix-math's `Quaternion`, whose fields and methods it also has, and is passed as a
 	`Quaternion` without a copy.
 
-	_Note that a `Quat` is assigned by reference. An operation accepts an optional `out` that receives the result, and makes a new
+	_Note that a `Quat` is assigned by reference. An operation accepts an optional `out` that receives the result, and creates a new
 	`Quat` when `out` is omitted._ */
 @:forward
 abstract Quat(Quaternion) from Quaternion to Quaternion {
@@ -19,9 +19,9 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 		this = new Quaternion(inX, inY, inZ, inW);
 	}
 
-	/** Returns the rotation that turns nothing.
+	/** Returns the rotation that doesn't turn anything.
 
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static function sIdentity(?out:Quat):Quat {
 		return out == null ? new Quat(0, 0, 0, 1) : (out : Quaternion).set(0, 0, 0, 1);
@@ -31,7 +31,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 
 		@param inAxis  The axis, of length 1.
 		@param inAngle  The angle, in radians.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static function sRotation(inAxis:Vec3, inAngle:Float, ?out:Quat):Quat {
 		return Quaternion.fromAxisAngle(inAxis.x, inAxis.y, inAxis.z, inAngle, out);
@@ -41,7 +41,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 
 		@param inFrom  The first direction.
 		@param inTo  The second direction.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static function sFromTo(inFrom:Vec3, inTo:Vec3, ?out:Quat):Quat {
 		return Quaternion.fromBetween(inFrom, inTo, out);
@@ -50,7 +50,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 	/** Returns the rotation of angles about x, then y, then z.
 
 		@param inInput  The angles, in radians.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static function sEulerAngles(inInput:Vec3, ?out:Quat):Quat {
 		return Quaternion.fromEuler(inInput.x, inInput.y, inInput.z, helix.math.EulerOrder.ZYX, out);
@@ -94,9 +94,9 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 		this.set(inX, inY, inZ, inW);
 	}
 
-	/** Returns the angles about x, then y, then z, that make the rotation.
+	/** Returns the angles about x, then y, then z, that produce the rotation.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The angles, in radians. */
 	public function GetEulerAngles(?out:Vec3):Vec3 {
 		return this.toEuler(helix.math.EulerOrder.ZYX, out);
@@ -105,7 +105,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 	/** Returns another rotation followed by this one, as Jolt's `*` does.
 
 		@param inQ  The rotation applied first.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be either quaternion.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be either quaternion.
 		@return  The product. */
 	public function MulQuat(inQ:Quat, ?out:Quat):Quat {
 		return this.prepend(inQ, out);
@@ -114,7 +114,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 	/** Returns a vector turned by the rotation.
 
 		@param inV  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be inV.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be inV.
 		@return  The turned vector. */
 	public function MulVec3(inV:Vec3, ?out:Vec3):Vec3 {
 		return this.transformPoint(inV.x, inV.y, inV.z, out);
@@ -122,7 +122,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 
 	/** Returns the rotation scaled to a length of 1.
 
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be this quaternion.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be this quaternion.
 		@return  The quaternion. */
 	public function Normalized(?out:Quat):Quat {
 		return this.normalize(out);
@@ -130,7 +130,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 
 	/** Returns the opposite rotation.
 
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be this quaternion.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be this quaternion.
 		@return  The quaternion. */
 	public function Conjugated(?out:Quat):Quat {
 		return this.invert(out);
@@ -140,7 +140,7 @@ abstract Quat(Quaternion) from Quaternion to Quaternion {
 
 		@param inDestination  The rotation at 1.
 		@param inFraction  The fraction, 0 to 1.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be either quaternion.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be either quaternion.
 		@return  The rotation. */
 	public function SLERP(inDestination:Quat, inFraction:Float, ?out:Quat):Quat {
 		return Quaternion.slerp(this, inDestination, inFraction, out);

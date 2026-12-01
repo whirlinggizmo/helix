@@ -1,8 +1,8 @@
 package helix.box2d;
 
-/** Everything needed to create a world with `b2CreateWorld`. */
+/** Everything required to create a world with `b2CreateWorld`. */
 class B2WorldDef {
-	/** The gravity, in meters per second squared. Box2D has no up direction. Defaults to (0, -10). */
+	/** The gravity, in meters per second squared. Box2D doesn't have an up direction. Defaults to (0, -10). */
 	public var gravity:B2Vec2;
 
 	/** The approach speed, in meters per second, above which collisions bounce. Defaults to 1 meter per second. */
@@ -41,18 +41,18 @@ class B2WorldDef {
 	/** Whether continuous collision is used to stop fast bodies from tunneling. Defaults to true. */
 	public var enableContinuous:Bool;
 
-	/** The number of workers for multithreading. Natively, a count above 1 runs Box2D's own threads, and 0 or 1 runs one thread. The count is limited to Box2D's maximum number of workers. Defaults to 0.
+	/** The number of workers for multithreading. Natively, a count above 1 uses Box2D's own threads, and 0 or 1 uses one thread. The count is limited to Box2D's maximum number of workers. Defaults to 0.
 
-		_Note that in a page the module runs one worker, whatever the count._ */
+		_Note that in a page the module uses one worker, whatever the count._ */
 	public var workerCount:Int;
 
-	/** Any Haxe value the application keeps with the world, returned as set. Defaults to null. */
+	/** Any Haxe value the application stores with the world, returned as set. Defaults to null. */
 	public var userData:Dynamic;
 
-	/** Expected counts that let Box2D reserve memory when the world is created. Defaults to zero for all of them, reserving nothing. */
+	/** Expected counts that allow Box2D to reserve memory when the world is created. Defaults to zero for all of them, which doesn't reserve any memory. */
 	public var capacity:B2Capacity;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultWorldDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultWorldDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2WorldDef(this);
 		helix.box2d.internal.Calls.b2DefaultWorldDef(this);

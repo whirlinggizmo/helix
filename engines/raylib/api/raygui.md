@@ -854,9 +854,9 @@ static function GuiDrawIcon(iconId:Int, posX:Int, posY:Int, pixelSize:Int, color
 
 - `GuiEnable`: Enables the controls again after `GuiDisable`.
   A state other than disabled, set with `GuiSetState`, is unchanged.
-- `GuiDisable`: Disables the controls, so they draw disabled and accept no input. See `GuiLock` for stopping the controls' input while they keep their look.
+- `GuiDisable`: Disables the controls, so they draw disabled and don't accept any input. See `GuiLock` for stopping the controls' input while they retain their look.
   A state other than normal, set with `GuiSetState`, is unchanged.
-- `GuiLock`: Locks the controls until `GuiUnlock`, so they draw as they are and accept no input. See `GuiDisable` for drawing the controls disabled.
+- `GuiLock`: Locks the controls until `GuiUnlock`, so they draw as they are and don't accept any input. See `GuiDisable` for drawing the controls disabled.
 - `GuiUnlock`: Unlocks the controls after `GuiLock`.
 - `GuiIsLocked`: Returns whether the controls are locked.
   - returns: True between `GuiLock` and `GuiUnlock`.
@@ -873,9 +873,9 @@ static function GuiDrawIcon(iconId:Int, posX:Int, posY:Int, pixelSize:Int, color
 - `GuiSetFont`: Sets the font the controls draw their text in.
   - `font`: The font.
 
-  A font with no texture is ignored.
+  A font without a texture is ignored.
 
-  Loads the default style first when no style is loaded yet, so a control's first use of the style keeps this font.
+  Loads the default style first when a style isn't loaded yet, so a control's first use of the style retains this font.
 - `GuiGetFont`: Returns the font the controls draw their text in.
   - returns: The font.
 
@@ -889,25 +889,25 @@ static function GuiDrawIcon(iconId:Int, posX:Int, posY:Int, pixelSize:Int, color
 
   Setting a base property of `DEFAULT` (below 16) sets that property for every control.
 
-  Loads the default style first when no style is loaded yet.
+  Loads the default style first when a style isn't loaded yet.
 - `GuiGetStyle`: Returns one property of a control's style.
   - `control`: The control (`DEFAULT`, `LABEL`, `BUTTON` and the rest).
   - `property`: The property (`BORDER_COLOR_NORMAL`, `TEXT_SIZE`, `SLIDER_WIDTH` and the rest).
   - returns: Its value: a color as 0xRRGGBBAA, a size in pixels, or one of the property's values.
 
-  Loads the default style first when no style is loaded yet.
+  Loads the default style first when a style isn't loaded yet.
 - `GuiLoadStyle`: Loads a style file, as raygui's `GuiLoadStyle` does: a text `.rgs` file's properties and font, or a binary one's.
   - `fileName`: The style file.
 
-  Natively the file, and a font it names, are read during the call. In a page, a file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) is applied at once, a font it names once that font is made, within a frame or two; ensure that font too. A file not ensured logs why and leaves the style as it was. See `GuiLoadStyleAsync` for loading it asynchronously.
+  Natively the file, and a font it names, are read during the call. In a page, a file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) is applied at once, a font it names once that font is created, within a frame or two; ensure that font too. A file not ensured logs why, and the style remains unchanged. See `GuiLoadStyleAsync` for loading it asynchronously.
 - `GuiLoadStyleDefault`: Loads raygui's default style, its light theme, over every control's colors, borders, text and sizes.
   Sets the font back to raylib's default font and unloads the font set before.
 
   Sets raylib's shapes to draw from the default font's white glyph, so text and shapes share one texture.
 - `GuiEnableTooltip`: Turns tooltips on, so a control the mouse is over draws the text set with `GuiSetTooltip` below it.
 - `GuiDisableTooltip`: Turns tooltips off after `GuiEnableTooltip`.
-- `GuiSetTooltip`: Sets the tooltip the next controls show while tooltips are on, until the next call. See `GuiEnableTooltip` for turning tooltips on.
-  - `tooltip`: The text, or null for none.
+- `GuiSetTooltip`: Sets the tooltip the next controls display while tooltips are on, until the next call. See `GuiEnableTooltip` for enabling tooltips.
+  - `tooltip`: The text, or null for controls without a tooltip.
 - `GuiIconText`: Returns a control's text with an icon before it, as raygui writes one.
   - `iconId`: The icon (`ICON_*`).
   - `text`: The text, or null for the icon alone.
@@ -950,11 +950,11 @@ static function GuiLoadIconsAsync(fileName:String, loadIconsName:Bool, loaded:Ar
 
   A text file's first line starts with '#'. It reads: - each `p <control> <property> 0x<value>` line, which sets that property. - the `f <size> <charmap> <font>` line, which loads the font at its size with the charmap file's characters. Both files are beside the style file.
 
-  A font that can't be loaded, or an `f` line naming none, leaves raylib's default font at size 10. A file that can't be read leaves the default style, loaded first.
+  A font that can't be loaded, or an `f` line that doesn't name one, results in raylib's default font at size 10. A file that can't be read results in the default style, loaded first.
 
   A text file's last line is read only when a line break ends it, as in raygui.
 
-  A binary file sets its properties, and its font when it holds one.
+  A binary file sets its properties, and its font when it contains one.
 - `GuiLoadIconsAsync`: Asynchronously loads an icon file (.rgi) over raygui's icons, replacing raygui's `GuiLoadIcons`.
   - `fileName`: The icon file.
   - `loadIconsName`: Whether the icons' names are read.
@@ -963,7 +963,7 @@ static function GuiLoadIconsAsync(fileName:String, loadIconsName:Bool, loaded:Ar
 
   The file's icons replace raygui's from the first, as raygui reads them.
 
-  A file that isn't an icon file changes nothing.
+  A file that isn't an icon file doesn't change anything.
 
 ## raygui: its controls
 
@@ -1006,7 +1006,7 @@ static function GuiColorPickerHSV(bounds:Rectangle, text:String, colorHsv:Vector
 static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3):Int
 ```
 
-- `GuiWindowBox`: Draws a window, a title bar with a close button over a panel, and returns 1 when the close button is clicked. See `GuiPanel` for drawing a panel with no close button.
+- `GuiWindowBox`: Draws a window, a title bar with a close button over a panel, and returns 1 when the close button is clicked. See `GuiPanel` for drawing a panel without a close button.
   - `bounds`: The window, its title bar 24 pixels high; it is at least 48.
   - `title`: The title, or null.
   - returns: 1 when the close button is clicked, else 0.
@@ -1018,9 +1018,9 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `bounds`: The line's bounds.
   - `text`: The text, or null for a plain line.
   - returns: 0.
-- `GuiPanel`: Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for showing content larger than the panel.
+- `GuiPanel`: Draws a panel, with a header bar when the text is provided. See `GuiScrollPanel` for displaying content larger than the panel.
   - `bounds`: The panel; with a header it is at least 48 pixels high.
-  - `text`: The header's text, or null for none.
+  - `text`: The header's text, or null for a panel without a header.
   - returns: 0.
 - `GuiTabBar`: Draws a bar of tabs and returns the tab whose close button is clicked or that the middle button presses.
   - `bounds`: The bar; its height is the tabs'.
@@ -1031,18 +1031,18 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
 
   Each tab is a toggle 160 pixels wide with a close button.
 
-  A click on a tab makes it the active tab.
+  A click on a tab sets it as the active tab.
 
-  Scrolls the bar so the active tab shows.
-- `GuiScrollPanel`: Draws a scroll panel, a view of content larger than the panel, with scroll bars where the content is wider or taller. See `GuiPanel` for drawing a panel with no scrolling.
+  Scrolls the bar so the active tab is visible.
+- `GuiScrollPanel`: Draws a scroll panel, a view of content larger than the panel, with scroll bars where the content is wider or taller. See `GuiPanel` for drawing a panel without scrolling.
   - `bounds`: The panel; with a header it is at least 48 pixels high.
-  - `text`: The header's text, or null for none.
+  - `text`: The header's text, or null for a panel without a header.
   - `content`: The content's size (its x and y aren't read).
   - `scroll`: The content's offset, changed as it scrolls (0 to minus how much is hidden), or null.
-  - `view`: Receives the area the content shows in, inside the bars, or null.
+  - `view`: Receives the area the content is displayed in, inside the bars, or null.
   - returns: 0.
 
-  The bars and the mouse wheel scroll the content, across while Shift or Control is held.
+  The bars and the mouse wheel scroll the content, across while Shift or Control is down.
 - `GuiLabel`: Draws a label, text in its bounds aligned as the label style sets. See `GuiLabelButton` for drawing a label that accepts clicks.
   - `bounds`: The label.
   - `text`: The text, or null.
@@ -1052,7 +1052,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `text`: Its text, or null.
   - returns: 1 when the left button is released over it, else 0.
 
-  Drawn focused while the mouse is over the button, and pressed while the left button is held there.
+  Drawn focused while the mouse is over the button, and pressed while the left button is down there.
 - `GuiLabelButton`: Draws a label that works as a button, at least as wide as its text, and returns 1 when the left button is released over it. See `GuiButton` for drawing a button.
   - `bounds`: The label.
   - `text`: Its text, or null.
@@ -1087,7 +1087,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - returns: 1 when clicked, else 0.
 
   A click on the box or its text turns the check over.
-- `GuiComboBox`: Draws a combo box, its active item and a button showing which of how many. See `GuiDropdownBox` for listing the items to choose from.
+- `GuiComboBox`: Draws a combo box, its active item and a button displaying which of how many. See `GuiDropdownBox` for listing the items to choose from.
   - `bounds`: The box, its button included.
   - `text`: The items, split at ';'.
   - `active`: The active item, in `active[0]`, or null; clamped to the items.
@@ -1109,13 +1109,13 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
 - `GuiTextBox`: Draws a text box that accepts typed text in edit mode.
   - `bounds`: The box.
   - `text`: The text, in `text[0]`, edited in place.
-  - `textSize`: The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer holds them.
+  - `textSize`: The most bytes the text may use, its UTF-8 bytes and one more, as raygui's buffer contains them.
   - `editMode`: Whether it is being edited.
   - returns: 1 when its edit mode should flip: while editing, Enter (a single-line box) or a click outside it; otherwise a click on it. Else 0.
 
   The application turns edit mode on and off with the result.
 
-  In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while held:
+  In edit mode, a click places the cursor, and these keys move the cursor and delete, repeating while down:
 
   - Home and End
   - the arrows
@@ -1147,7 +1147,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   In edit mode, the box accepts typed digits and Backspace.
 
   Enter or a click outside ends editing and clamps the value to the range.
-- `GuiValueBoxFloat`: Draws a value box for a number with a fraction, showing and editing the number's text and reading the value from it. See `GuiValueBox` for editing a whole number.
+- `GuiValueBoxFloat`: Draws a value box for a number with a fraction, displaying and editing the number's text and reading the value from it. See `GuiValueBox` for editing a whole number.
   - `bounds`: The box.
   - `text`: Its label, beside it, or null.
   - `textValue`: The number's text, in `textValue[0]`, edited in place.
@@ -1155,7 +1155,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `editMode`: Whether it is being edited.
   - returns: 1 when it was clicked into edit mode, or Enter or a click outside ended editing, else 0.
 
-  The application keeps the text.
+  The application stores the text.
 
   In edit mode, the box accepts digits, '.', and a sign first.
 - `GuiSlider`: Draws a slider, a handle along a bar dragged with the left button, and returns 1 when the value changes. See `GuiSliderBar` for drawing a bar filled to the value.
@@ -1167,7 +1167,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `maxValue`: The value at the right end.
   - returns: 1 when the value changed, else 0.
 
-  The drag goes on outside the bar until the left button is released.
+  The drag continues outside the bar until the left button is released.
 - `GuiSliderBar`: Draws a slider bar, filled from the left to the value and dragged with the left button, and returns 1 when the value changes. See `GuiSlider` for drawing a handle along a bar.
   - `bounds`: The bar.
   - `textLeft`: The text left of it, or null.
@@ -1200,14 +1200,14 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `bounds`: The grid.
   - `text`: Not drawn.
   - `spacing`: The space between the strong lines, in pixels.
-  - `subdivs`: How many cells between strong lines; 0 draws no lines.
+  - `subdivs`: How many cells between strong lines; 0 doesn't draw any lines.
   - `mouseCell`: Receives the cell under the mouse, counted in spacings from the grid's corner, or -1, -1 when it isn't over it; or null.
   - returns: 0.
 - `GuiListView`: Draws a list view of the text's items ("One;Two;Three"), scrolled by a bar and the mouse wheel when they don't fit. See `GuiListViewEx` for listing an array of items and reading the one under the mouse.
   - `bounds`: The list.
   - `text`: The items, split at ';'.
-  - `scrollIndex`: The first item shown, in `scrollIndex[0]`, or null.
-  - `active`: The item chosen, in `active[0]`, -1 for none, or null.
+  - `scrollIndex`: The first item displayed, in `scrollIndex[0]`, or null.
+  - `active`: The item chosen, in `active[0]`, -1 when there isn't one, or null.
   - returns: 0.
 
   A click on an item chooses it, and a second click unchooses it.
@@ -1215,9 +1215,9 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `bounds`: The list.
   - `text`: The items.
   - `count`: How many items.
-  - `scrollIndex`: The first item shown, in `scrollIndex[0]`, or null.
-  - `active`: The item chosen, in `active[0]`, -1 for none, or null.
-  - `focus`: Receives the item under the mouse, in `focus[0]`, -1 for none, or null.
+  - `scrollIndex`: The first item displayed, in `scrollIndex[0]`, or null.
+  - `active`: The item chosen, in `active[0]`, -1 when there isn't one, or null.
+  - `focus`: Receives the item under the mouse, in `focus[0]`, -1 when there isn't one, or null.
   - returns: 0.
 
   Focuses the item under the mouse.
@@ -1236,25 +1236,25 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `buttons`: The buttons' texts, split at ';' ("Ok;Cancel").
   - `text`: The text, in `text[0]`, edited in place.
   - `textMaxSize`: The most bytes the text may use, as `GuiTextBox`'s textSize.
-  - `secretViewActive`: Whether the text shows, in `secretViewActive[0]`, or null for a box that always shows it.
+  - `secretViewActive`: Whether the text is displayed, in `secretViewActive[0]`, or null for a box that always displays it.
   - returns: The button clicked, from 1, 0 for the close button, else -1.
 
   A click on the text box starts editing the text.
 
-  With `secretViewActive`, a toggle beside the text box shows the text or hides it behind stars.
+  With `secretViewActive`, a toggle beside the text box displays the text or hides it behind stars.
 
   One text input box may be open at a time.
-- `GuiColorPicker`: Draws a color picker, a saturation and value panel with a hue bar beside it, both dragged with the left button. See `GuiColorPickerHSV` for keeping the hue steady.
+- `GuiColorPicker`: Draws a color picker, a saturation and value panel with a hue bar beside it, both dragged with the left button. See `GuiColorPickerHSV` for preserving a steady hue.
   - `bounds`: The panel; the hue bar is beside it.
   - `text`: Not drawn.
-  - `color`: The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is kept.
+  - `color`: The color in a one-element array, as raygui accepts a pointer, changed there; or null. Its alpha is preserved.
   - returns: 0.
 
   Converts the color through HSV each call, so its hue may shift where red, green and blue are close.
 - `GuiColorPanel`: Draws a color panel, saturation across and value down at the color's hue, dragged with the left button. See `GuiColorPanelHSV` for editing an HSV color.
   - `bounds`: The panel.
   - `text`: Not drawn.
-  - `color`: The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha is kept.
+  - `color`: The color in a one-element array, as raygui accepts a pointer, changed there when the panel changes it. Its alpha is preserved.
   - returns: 0.
 - `GuiColorBarAlpha`: Draws an alpha bar, clear to opaque across over a checked background, its selector dragged with the left button.
   - `bounds`: The bar.
@@ -1272,7 +1272,7 @@ static function GuiColorPanelHSV(bounds:Rectangle, text:String, colorHsv:Vector3
   - `colorHsv`: The color, hue in degrees (x), saturation (y) and value (z) 0 to 1, changed in place; or null.
   - returns: 0.
 
-  Keeps the color as HSV, so its hue never shifts.
+  Stores the color as HSV, so its hue never shifts.
 - `GuiColorPanelHSV`: Draws a color panel for an HSV color, saturation across and value down at its hue, dragged with the left button. See `GuiColorPanel` for editing a `Color`.
   - `bounds`: The panel.
   - `text`: Not drawn.

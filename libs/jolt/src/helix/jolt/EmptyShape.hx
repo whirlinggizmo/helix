@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents no shape: a body that collides with nothing, such as one a constraint holds others to. */
+/** Represents an empty shape: a body that doesn't collide with anything, such as one a constraint attaches others to. */
 class EmptyShape extends Shape {
 	/** Creates the shape.
 

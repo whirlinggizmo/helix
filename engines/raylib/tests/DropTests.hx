@@ -5,10 +5,10 @@ import helix.raylib.internal.Runtime;
 
 /** Checks helix-raylib's dropped files, which an application naming `IsFileDropped` or `LoadDroppedFiles` links (docs/DECISIONS.md 15):
 	the drop's reading is set as the application starts, so a drop before either is first called is read; a drop's files are listed under
-	helix-raylib's own paths, which the assets read; the next drop's replace them; `UnloadDroppedFiles` lets go of the list, the files staying;
-	a dropped file that isn't text read by `LoadFileTextAsync` as raylib's `LoadFileText` reads it. On
-	a window whose dropped files the test sets (services' `FakeWindow`), without events: a drop is delivered as `Runtime`'s poll delivers
-	one, and its files read at the window's next answer, as the platform reads them at the next poll. */
+	helix-raylib's own paths, which the assets read; the next drop's replace them; `UnloadDroppedFiles` releases the list, the files
+	staying; a dropped file that isn't text read by `LoadFileTextAsync` as raylib's `LoadFileText` reads it. On a window whose dropped
+	files the test sets (services' `FakeWindow`), without events: a drop is delivered as `Runtime`'s poll delivers one, and its files
+	read at the window's next response, as the platform reads them at the next poll. */
 @:access(helix.raylib.internal.Runtime)
 class DropTests {
 	static var checks = 0;
@@ -29,7 +29,7 @@ class DropTests {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function main():Void {
@@ -40,7 +40,7 @@ class DropTests {
 		Runtime.memory = new MemoryFiles();
 		Runtime.polled.push(Runtime.memory);
 		Runtime.assets = new helix.services.assets.Assets([new helix.services.assets.FileSystemSource(Runtime.memory)]);
-		check(!IsFileDropped() && LoadDroppedFiles().count == 0, "nothing dropped yet");
+		check(!IsFileDropped() && LoadDroppedFiles().count == 0, "before any drop");
 
 		window.dropped.push({name: "level 1.txt", bytes: Bytes.ofString("one")});
 		window.dropped.push({name: "art.png", bytes: Bytes.ofString("two")});
@@ -59,7 +59,7 @@ class DropTests {
 		check(read.toString() == "one", "a dropped file's path reads it");
 
 		UnloadDroppedFiles(first);
-		check(!IsFileDropped(), "UnloadDroppedFiles lets go of the list");
+		check(!IsFileDropped(), "UnloadDroppedFiles releases the list");
 		var again:Bytes = null;
 		Runtime.assets.read(first.paths[1], bytes -> again = bytes, e -> throw e);
 		pump(() -> again != null);
@@ -74,7 +74,7 @@ class DropTests {
 		var gone:Null<String> = null;
 		Runtime.assets.read(first.paths[1], _ -> throw "the last drop's file still read", e -> gone = e);
 		pump(() -> gone != null);
-		check(gone != null, "the last drop's files are let go");
+		check(gone != null, "the last drop's files are released");
 
 		// A dropped file that isn't text, read as text: as raylib's LoadFileText, up to its first NUL, never refused; what isn't UTF-8
 		// (which a browser's Bytes.toString throws a RangeError for) read as U+FFFD.

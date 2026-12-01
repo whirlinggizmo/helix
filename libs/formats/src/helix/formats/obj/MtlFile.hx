@@ -6,9 +6,9 @@ import haxe.io.Bytes;
 	name.
 
 	Its text is decoded as UTF-8 when the bytes are UTF-8, and otherwise as Latin-1, each byte the character of its value (U+0000 to
-	U+00FF), as older tools write files in their system's 8-bit encoding; a NUL byte is refused, as text has none. A name or path is
-	kept as its characters: a path reaches the file system as a String, which each target spells as its file names are (UTF-8 on Linux
-	and macOS and in URLs, UTF-16 on Windows), so a Latin-1 file's `é` names the file whose name is `é`.
+	U+00FF), as older tools write files in their system's 8-bit encoding; a NUL byte is refused, as text doesn't contain one. A name or
+	path is stored as its characters: a path reaches the file system as a String, which each target spells as its file names are (UTF-8
+	on Linux and macOS and in URLs, UTF-16 on Windows), so a Latin-1 file's `é` names the file whose name is `é`.
 
 	```haxe
 	var library = MtlFile.read(bytes, "models/house.mtl");
@@ -22,7 +22,7 @@ class MtlFile {
 	/** Returns the material of a name.
 
 		@param name  The name, as `newmtl` names it; case counts.
-		@return  The material, the first when several share the name, or null when there is none of that name. */
+		@return  The material, the first when several share the name, or null when there isn't one of that name. */
 	public function findMaterial(name:String):Null<MtlMaterial> {
 		for (m in materials)
 			if (m.name == name)
@@ -31,9 +31,9 @@ class MtlFile {
 	}
 
 	/** Returns several libraries as one, as an OBJ model that names them all uses them: their materials in turn, a name already
-		defined by an earlier library left out.
+		defined by an earlier library omitted.
 
-		@param libraries  The libraries, in the order the model names them; none returns a library with no materials.
+		@param libraries  The libraries, in the order the model names them; an empty array returns a library without materials.
 		@return  The library. */
 	public static function combine(libraries:Array<MtlFile>):MtlFile {
 		var all = [], names = new Map<String, Bool>();
@@ -51,7 +51,7 @@ class MtlFile {
 		@param bytes  The file's bytes: UTF-8 text, or Latin-1.
 		@param path  The file's path, whose directory texture paths are resolved against.
 		@return  The library.
-		@throws String  Its bytes hold a NUL byte, or a line can't be read, naming its number: read each library apart to skip one
+		@throws String  Its bytes contain a NUL byte, or a line can't be read, naming its number: read each library apart to skip one
 			that's broken. Only a String is thrown. */
 	public static function read(bytes:Bytes, path:String):MtlFile {
 		var lines = ObjText.lines(bytes);
@@ -79,7 +79,7 @@ class MtlFile {
 				flush();
 				name = ObjText.rest(text, "newmtl");
 				if (name == "")
-					throw 'Line $line: newmtl names no material';
+					throw 'Line $line: newmtl doesn\'t name a material';
 				colors = new Map();
 				numbers = new Map();
 				statements = [];
@@ -139,7 +139,7 @@ class MtlFile {
 			}
 		}
 		if (at >= words.length)
-			throw 'Line $line: $keyword names no texture';
+			throw 'Line $line: $keyword doesn\'t name a texture';
 		return words.slice(at).join(" ");
 	}
 

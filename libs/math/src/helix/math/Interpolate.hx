@@ -13,7 +13,7 @@ package helix.math;
 class Interpolate {
 	/** Returns the value a fraction of the way from one number to another.
 
-		A fraction outside 0 to 1 goes past the ends.
+		A fraction outside 0 to 1 extends past the ends.
 		@param a  The value at 0.
 		@param b  The value at 1.
 		@param t  The fraction.
@@ -70,7 +70,7 @@ class Interpolate {
 
 	/** Returns a value moved toward a target by at most a step.
 
-		It reaches the target exactly. A step of 0 or less leaves the value unchanged.
+		It reaches the target exactly. With a step of 0 or less, the value remains unchanged.
 		@param value  The value.
 		@param target  The target.
 		@param step  The most it moves.
@@ -84,7 +84,7 @@ class Interpolate {
 
 	/** Returns an angle turned toward a target by at most a step, the short way round.
 
-		The angle reaches the target's direction and stops there. A step of 0 or less leaves the angle unchanged.
+		The angle reaches the target's direction and stops there. With a step of 0 or less, the angle remains unchanged.
 		@param angle  The angle, in radians.
 		@param target  The angle to turn toward, in radians.
 		@param step  The most the angle turns, in radians.
@@ -98,8 +98,8 @@ class Interpolate {
 
 	/** Returns a value eased toward a target over a time step, the same at any frame rate.
 
-		Each step closes 1 - e^(-rate * dt) of the gap, so the value approaches the target without reaching it exactly. A rate or time
-		step of 0 or less leaves the value unchanged.
+		Each step closes 1 - e^(-rate * dt) of the gap, so the value approaches the target without reaching it exactly. With a rate or
+		time step of 0 or less, the value remains unchanged.
 		@param value  The value.
 		@param target  The target.
 		@param rate  How fast it closes the gap, per second.
@@ -118,11 +118,11 @@ class Interpolate {
 	public static function dampAngle(value:Float, target:Float, rate:Float, dt:Float):Float
 		return !(rate > 0) || !(dt > 0) ? value : value + MathTools.wrapAngle(target - value) * (1 - Math.exp(-rate * dt));
 
-	/** Returns the value on a curve from one value to another, the curve leaving and arriving at two slopes (a cubic Hermite curve), on
-		one axis.
+	/** Returns the value on a curve from one value to another, the curve departing and arriving at two slopes (a cubic Hermite curve),
+		on one axis.
 
 		@param from  The value at 0.
-		@param fromTangent  The slope leaving `from`.
+		@param fromTangent  The slope departing `from`.
 		@param to  The value at 1.
 		@param toTangent  The slope arriving at `to`.
 		@param t  How far along, 0 to 1.
@@ -134,7 +134,7 @@ class Interpolate {
 
 	/** Returns a point on a piece of a uniform Catmull-Rom spline, which passes through the middle two of four points, on one axis.
 
-		Each axis of a 2D or 3D point is asked for in turn.
+		Each axis of a 2D or 3D point is requested in turn.
 		@param p0  The first point, which steers the piece.
 		@param p1  The piece's start.
 		@param p2  Its end.
@@ -361,7 +361,7 @@ class Interpolate {
 		return t < .5 ? (1 - Math.sqrt(1 - 4 * t * t)) / 2 : (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1) / 2;
 	}
 
-	/** Returns a fraction eased slow at the start: pulling back a tenth before it goes.
+	/** Returns a fraction eased slow at the start: pulling back a tenth before it proceeds.
 
 		@param t  The fraction, 0 to 1.
 		@return  The eased fraction, 0 at 0 and 1 at 1. */
@@ -369,7 +369,7 @@ class Interpolate {
 		return BACK_C3 * t * t * t - BACK_C1 * t * t;
 	}
 
-	/** Returns a fraction eased slow at the end: pulling back a tenth before it goes.
+	/** Returns a fraction eased slow at the end: pulling back a tenth before it proceeds.
 
 		@param t  The fraction, 0 to 1.
 		@return  The eased fraction, 0 at 0 and 1 at 1. */
@@ -377,7 +377,7 @@ class Interpolate {
 		return 1 + BACK_C3 * Math.pow(t - 1, 3) + BACK_C1 * Math.pow(t - 1, 2);
 	}
 
-	/** Returns a fraction eased slow at both ends: pulling back a tenth before it goes.
+	/** Returns a fraction eased slow at both ends: pulling back a tenth before it proceeds.
 
 		@param t  The fraction, 0 to 1.
 		@return  The eased fraction, 0 at 0 and 1 at 1. */

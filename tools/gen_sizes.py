@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """Web sizes, measured (GOALS.md, 1): each library's and engine's ladder of applications (libs/<library>/tests/sizes/, engines/<engine>/tests/sizes/), each rung adding one thing to the one
 before and constructing only what it uses, so a rung's increment is what its feature costs; built for the browser as a release (-dce
-full, the analyzer's optimizations; a haxelib path holding this checkout's libraries), in docs/benchmarks.md's web sizes; and a check
+full, the analyzer's optimizations; a haxelib path containing this checkout's libraries), in docs/benchmarks.md's web sizes; and a check
 against the committed baseline, docs/sizes.json. A library adds its ladder to LADDERS as it moves.
 
     python3 tools/gen_sizes.py [--write] [--check]
 
 For each rung: its JavaScript raw, gzip -9 and brotli -q 11 (when the brotli tool is there), and the same of the WebAssembly module its
 library fetches beside it (WASM: helix-jolt's and helix-box2d's, one module for every rung); what the rung adds over the one before; and
-where its bytes come from, by package from the build's source map, with Haxe's own per-class metadata (class names, links, enum tables:
-the lines the source map gives no source) counted apart. The JavaScript is as the build writes it, unminified: what a game ships with Haxe
-alone (Terser, when a build runs it, takes some 15% of the gzipped size more).
+where its bytes originate from, by package from the build's source map, with Haxe's own per-class metadata (class names, links, enum
+tables: the lines the source map doesn't attribute to a source) counted apart. The JavaScript is as the build writes it, unminified:
+what a game ships with Haxe alone (Terser, when a build runs it, takes some 15% of the gzipped size more).
 
   --write  write docs/sizes.json (the baseline: every number, and the Haxe and commit measured) and docs/benchmarks.md's web sizes (the
            tables, between its <!-- gen_sizes --> markers)
-  --check  measure and compare with the baseline: a rung more than TOLERANCE larger (gzip) fails; one smaller says to --write a new
-           baseline. And check what each rung links (links(), docs/CONVENTIONS.md "An application links only what it names"): a
-           library class no rung up to it declares in its Main's @:adds, a declaration it doesn't link, run-time type inspection
-           linked, or a library's @:keep fails. helix.py test runs it.
+  --check  measure and compare with the baseline: a rung more than TOLERANCE larger (gzip) fails; one smaller requests a new baseline
+           with --write. And check what each rung links (links(), docs/CONVENTIONS.md "An application links only what it names"): a
+           library class that isn't declared in the @:adds of any rung's Main up to it, a declaration it doesn't link, run-time type
+           inspection linked, or a library's @:keep fails. helix.py test executes it.
 
 Standard library only."""
 import argparse
@@ -56,8 +56,9 @@ LIBRARY_PREFIX = 'helix.'
 # without naming it would pass (helix-math's and helix-geometry's, which every library above reaches into, helix-render's, and
 # helix-services' assets, whose sources and caches each application links only those of it constructs).
 BY_CLASS = ('helix.math', 'helix.geometry', 'helix.render', 'helix.services.assets')
-# Standard library classes a rung declares in @:adds as it does a library's, being large or slow enough that only what asks for them should
-# link them: SHA-256, which a ManifestCache hashes with natively alone (a page uses the browser's digest), so no page links it.
+# Standard library classes a rung declares in @:adds as it does a library's, being large or slow enough that only what requests them
+# should link them: SHA-256, which a ManifestCache hashes with natively alone (a page uses the browser's digest), so a page never links
+# it.
 WATCHED = ('haxe.crypto.Sha256',)
 BASELINE = ROOT / 'docs/sizes.json'
 PAGE = ROOT / 'docs/benchmarks.md'
@@ -74,7 +75,7 @@ def rungs(ladder):
 
 def build(ladder, rung, haxelib):
     """The rung built as a release for the browser; its JavaScript's path. Beside it, app.xml (the build's -xml: what dead-code
-    elimination kept) and kept.json (what the libraries mark @:keep, tools/haxe/Kept.hx), for the links' check."""
+    elimination retained) and kept.json (what the libraries mark @:keep, tools/haxe/Kept.hx), for the links' check."""
     out = OUT / ladder / rung.name / 'app.js'
     out.parent.mkdir(parents=True, exist_ok=True)
     kept = (out.parent / 'kept.json').as_posix()
@@ -139,8 +140,9 @@ def package(source):
 
 
 def breakdown(js, source_map):
-    """Bytes by package, from the source map; what it gives no source (Haxe's class and enum metadata) as 'haxe metadata'. What leads a
-    line before its first segment (indentation, `var`, a field's name) is counted with the first segment that has a source."""
+    """Bytes by package, from the source map; what it doesn't attribute to a source (Haxe's class and enum metadata) as 'haxe metadata'.
+    What leads a line before its first segment (indentation, `var`, a field's name) is counted with the first segment that has a
+    source."""
     text = js.decode('utf-8')
     lines = text.split('\n')
     sizes = collections.Counter()
@@ -184,11 +186,11 @@ def unit(path, module):
 def links(ladder):
     """The links' check on a ladder's rungs as built (docs/CONVENTIONS.md, "An application links only what it names"): each rung's Main
     declares, in @:adds, the library packages, modules or classes it adds to the rungs before, and the WATCHED standard library classes
-    (read from its build's -xml, as the compiler has the metadata); a rung linking a library or WATCHED class that no declaration up to
-    it names, a declaration naming nothing the
+    (read from its build's -xml, as the compiler has the metadata); a rung linking a library or WATCHED class that the declarations up to
+    it don't name, a declaration that doesn't name anything the
     rung links, a declaration naming a package of BY_CLASS whole, the standard library's run-time type inspection (Type, ValueType, haxe.rtti, js.Boot.getClass) linked, or a library's
-    @:keep (tools/haxe/Kept.hx) is a problem. Interfaces, externs and abstracts' implementations aren't counted: the compiler keeps
-    those of its own, and a class comes with the declared classes extending it. Returns the problems."""
+    @:keep (tools/haxe/Kept.hx) is a problem. Interfaces, externs and abstracts' implementations aren't counted: the compiler retains
+    those of its own, and a class is included with the declared classes extending it. Returns the problems."""
     problems, declared, reported = [], set(), set()
     for rung in rungs(ladder):
         name = f'{ladder} {rung.name}'
@@ -273,48 +275,48 @@ INTRODUCTIONS = {
                  'the one before: what a feature costs is its row\'s increment, gzip; brotli in brackets. The adapters\' bytes are counted '
                  'under their interface.'),
     'services': ('helix-services',
-                 'Applications on helix-services and what it sits on (`libs/services/tests/sizes/`), each adding one service, with the platform\'s '
-                 'adapters it needs, to the one before, from a window cleared each frame: what a service costs is its row\'s increment, gzip; '
+                 'Applications on helix-services and what it\'s built on (`libs/services/tests/sizes/`), each adding one service, with the platform\'s '
+                 'adapters it requires, to the one before, from a window cleared each frame: what a service costs is its row\'s increment, gzip; '
                  'brotli in brackets. Each service\'s bytes are counted under its package; the adapters\' under their interface.'),
     'render': ('helix-render',
-               'Applications on helix-render and what it sits on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the '
+               'Applications on helix-render and what it\'s built on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the '
                'renderer\'s frame clearing the screen: what a feature costs is its row\'s increment, gzip; brotli in brackets. Its first '
-               'draw brings the batches\' shader (GLSL ES carried in the application) and helix-services\' shaders; its text the assets, the '
+               'draw introduces the batches\' shader (GLSL ES contained in the application) and helix-services\' shaders; its text the assets, the '
                'images and the fonts it loads a TrueType font through; its 3D the 3D batch, a mesh and an unlit material; its light the '
                'lights and the lit materials\' one shader, every shading, counted under `BatchLighting`, which compiles it. helix-render\'s '
                'bytes are counted by source file, or by package for `effects`.'),
     'raylib': ('helix-raylib',
             'Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), each adding one feature to the one before, from a window '
             'cleared each frame: what a feature costs through raylib\'s API is its row\'s increment, gzip; brotli in brackets. Against '
-            'the services\' ladder this is what the familiar API costs (DECISIONS 15): helix-raylib\'s window brings its time, the screen '
-            '(with the saves it keeps its state in) and the keyboard, so its first rung holds them; the rest (the assets its files load '
-            'through, the image decoder, the dropped files) comes with the functions that need it (DECISIONS 30). Each rung\'s `@:adds` '
-            'names what it adds. Its 3D starts with a cube made in memory (GenMeshCube, '
+            'the services\' ladder this is what the familiar API costs (DECISIONS 15): helix-raylib\'s window introduces its time, the screen '
+            '(with the saves it stores its state in) and the keyboard, so its first rung contains them; the rest (the assets its files load '
+            'through, the image decoder, the dropped files) arrives with the functions that require it (DECISIONS 30). Each rung\'s `@:adds` '
+            'names what it adds. Its 3D starts with a cube created in memory (GenMeshCube, '
             'LoadModelFromMesh), drawn unlit with a camera: the 3D drawing alone, so the glTF rung after it is the reader\'s own cost. '
             'helix-raylib\'s bytes are counted by source file: raylib\'s modules (R*) and its internals, its facade and structs as raylib. '
             'The last two rungs are its high-water marks. The game is what a real game uses, one file format of each kind (a skinned, '
             'blended glTF model, PNG textures, a TTF font, WAV sounds and Ogg music, every input, a save, a shader and a render '
             'texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the application '
-            'builds (its `Everything.hx`), and every reader by a constant name of each extension, so nothing of helix-raylib is left out: '
+            'builds (its `Everything.hx`), and every reader by a constant name of each extension, so every part of helix-raylib is included: '
             'it is the comparison point for whole-library sizes, such as an Emscripten build of raylib exporting everything.'),
     'jolt': ('helix-jolt',
              'Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js\'s API to the one before, '
              'from a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `jolt.wasm` '
              'beside the JavaScript, the whole of Jolt and the same module for every rung, so a feature costs JavaScript alone; the last '
-             'column is a page\'s whole download. Its first rung brings what every step and `Jolt.destroy` reach: the constraints\' '
+             'column is a page\'s whole download. Its first rung includes what every step and `Jolt.destroy` reach: the constraints\' '
              'motors, written before each step, and the shapes and constraints forgotten with the world. helix-jolt\'s bytes are counted '
              'as its API and its internals.'),
     'box2d': ('helix-box2d',
               'Applications on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one feature of Box2D\'s API to the one before, from '
               'a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `box2d.wasm` beside '
               'the JavaScript, the whole of Box2D and the same module for every rung, so a feature costs JavaScript alone; the last column '
-              'is a page\'s whole download. Its first rung brings every callback\'s dispatch, as the module imports them all. helix-box2d\'s '
+              'is a page\'s whole download. Its first rung includes every callback\'s dispatch, as the module imports them all. helix-box2d\'s '
               'bytes are counted as its API and its internals.'),
 }
 
 
 def render(baseline):
-    """docs/benchmarks.md's web sizes from the baseline: what goes between its markers."""
+    """docs/benchmarks.md's web sizes from the baseline: what is placed between its markers."""
     out = [f'Measured from {baseline["commit"]} with Haxe {baseline["haxe"]}.']
     for ladder, rows in baseline['ladders'].items():
         title, introduction = INTRODUCTIONS[ladder]
@@ -334,7 +336,7 @@ def render(baseline):
             out.append(line)
             before = row
         out += ['', 'Each rung\'s JavaScript by package, raw KB, from its source map, a line\'s start (its indentation, a declaration\'s '
-                'name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe\'s per-class and per-enum '
+                'name) counted with the code it leads; "haxe metadata" is what the map doesn\'t attribute to a source: Haxe\'s per-class and per-enum '
                 'metadata (names, links, constructor tables), which grows with the classes a build links.', '']
         names = list(rows)
         packages = sorted({p for row in rows.values() for p in row['packages']},
@@ -347,11 +349,11 @@ def render(baseline):
 
 
 def write_page(baseline):
-    """docs/benchmarks.md with its web sizes remade from the baseline, the rest of it kept."""
+    """docs/benchmarks.md with its web sizes regenerated from the baseline, the rest of it unchanged."""
     text = PAGE.read_text(encoding='utf-8')
     start, end = MARKERS
     if start not in text or end not in text:
-        sys.exit(f'gen_sizes: {PAGE.relative_to(ROOT)} has no {start} ... {end} markers')
+        sys.exit(f'gen_sizes: {PAGE.relative_to(ROOT)} doesn\'t have the {start} ... {end} markers')
     head, rest = text.split(start, 1)
     PAGE.write_text(head + start + '\n' + render(baseline) + '\n' + end + rest.split(end, 1)[1], encoding='utf-8')
 
@@ -387,14 +389,14 @@ def main():
             was = baseline.get(ladder, {}).get(name)
             name = f'{ladder} {name}'
             if was is None:
-                print(f'gen_sizes: {name} has no baseline: --write one')
+                print(f'gen_sizes: {name} doesn\'t have a baseline: --write one')
                 failed = True
                 continue
             # A rung's growth counts its library's wasm too, which a page fetches with it.
             growth = row['gzip'] + row.get('wasm', {}).get('gzip', 0) - was['gzip'] - was.get('wasm', {}).get('gzip', 0)
             if growth > max(TOLERANCE[0] * (was['gzip'] + was.get('wasm', {}).get('gzip', 0)), TOLERANCE[1]):
                 print(f'gen_sizes: {name} grew {kb(growth)} KB gzipped ({kb(was["gzip"])} -> {kb(row["gzip"])}); '
-                      'docs/benchmarks.md says where its bytes are')
+                      'docs/benchmarks.md states where its bytes are')
                 failed = True
             elif growth < -TOLERANCE[1]:
                 print(f'gen_sizes: {name} shrank {kb(-growth)} KB gzipped: --write a new baseline')

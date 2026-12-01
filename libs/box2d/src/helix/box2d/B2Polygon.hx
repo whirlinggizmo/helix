@@ -5,7 +5,7 @@ class B2Polygon {
 	/** The vertices, from index 0 up to `count`. */
 	public var vertices:Array<B2Vec2>;
 
-	/** The outward unit normals of the sides, from index 0 up to `count`. Side `i` runs from vertex `i` to the next. */
+	/** The outward unit normals of the sides, from index 0 up to `count`. Side `i` extends from vertex `i` to the next. */
 	public var normals:Array<B2Vec2>;
 
 	/** The centroid of the polygon. */

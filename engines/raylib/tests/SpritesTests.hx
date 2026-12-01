@@ -7,7 +7,8 @@ import helix.raylib.internal.Runtime;
 import helix.services.time.Time;
 
 /** Checks `extras.Sprites`: `DrawTextureInstanced` writes, for each matrix, the sprite record `DrawTexturePro` writes for the same
-	placement, in the same order, and nothing for a texture that isn't one. Run by helix.py test on the interpreter and Node. */
+	placement, in the same order, and doesn't write anything for a texture that isn't one. Executed by helix.py test on the interpreter
+	and Node. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
 class SpritesTests {
@@ -73,11 +74,11 @@ class SpritesTests {
 		DrawTexturePro(texture, flipped, new Rectangle(3, 3, 8, 4), new Vector2(0, 0), 0, WHITE);
 		same(one, records(), "a negative width flips the part");
 
-		// No matrices draw nothing; a texture that isn't one draws nothing.
+		// An empty list of matrices doesn't draw anything; a texture that isn't one doesn't draw anything.
 		DrawTextureInstanced(texture, part, [], WHITE);
-		check(Runtime.frame.sprites == 0, "no copies, no records");
+		check(Runtime.frame.sprites == 0, "zero copies, zero records");
 		DrawTextureInstanced(new Texture2D(), part, [MatrixIdentity()], WHITE);
-		check(Runtime.frame.sprites == 0, "an empty texture draws nothing");
+		check(Runtime.frame.sprites == 0, "an empty texture doesn't draw anything");
 		UnloadTexture(texture);
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});

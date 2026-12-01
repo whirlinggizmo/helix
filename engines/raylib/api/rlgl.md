@@ -560,7 +560,7 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
 ```
 
 - `rlMatrixMode`: Chooses the matrix the next matrix calls change.
-  - `mode`: The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` changes nothing.
+  - `mode`: The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` doesn't change anything.
 
   `RL_MODELVIEW` is the view, or between `rlPushMatrix` and `rlPopMatrix` the transform the next vertices are moved by.
 
@@ -568,9 +568,9 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
 - `rlPushMatrix`: Saves the current matrix, to go back to with `rlPopMatrix`.
   In `RL_MODELVIEW`, the matrix calls until `rlPopMatrix` move the vertices drawn after them.
 
-  At most 32 are saved at once. A push past them saves nothing, changes nothing and logs an error.
-- `rlPopMatrix`: Goes back to the matrix last saved by `rlPushMatrix`.
-- `rlLoadIdentity`: Makes the current matrix the identity.
+  At most 32 are saved at once. A push past them doesn't save or change anything, and logs an error.
+- `rlPopMatrix`: Reverts to the matrix last saved by `rlPushMatrix`.
+- `rlLoadIdentity`: Sets the current matrix to the identity.
 - `rlTranslatef`: Moves by an offset before the current matrix.
   - `x`: The x offset.
   - `y`: The y offset.
@@ -601,28 +601,28 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   - `znear`: The near plane.
   - `zfar`: The far plane.
 - `rlGetMatrixModelview`: Returns the view, which is the screen's, `BeginMode2D`'s or `BeginMode3D`'s.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `rlGetMatrixProjection`: Returns the projection.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
-- `rlGetMatrixTransform`: Returns the transform `rlPushMatrix` started, or the identity when none is pushed.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+- `rlGetMatrixTransform`: Returns the transform `rlPushMatrix` started, or the identity when there isn't one.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 - `rlSetMatrixModelview`: Sets the view.
   - `view`: The matrix.
 - `rlSetMatrixProjection`: Sets the projection.
   - `proj`: The matrix.
-- `rlGetCullDistanceNear`: Returns the near distance cameras see from, 0.01 until `rlSetClipPlanes` sets it.
+- `rlGetCullDistanceNear`: Returns the near distance cameras view from, 0.01 until `rlSetClipPlanes` sets it.
   - returns: The distance.
-- `rlGetCullDistanceFar`: Returns the far distance cameras see to, 1000 until `rlSetClipPlanes` sets it.
+- `rlGetCullDistanceFar`: Returns the far distance cameras view to, 1000 until `rlSetClipPlanes` sets it.
   - returns: The distance.
 - `rlBegin`: Starts adding vertices until `rlEnd`, each 2 a line, 3 a triangle or 4 a quad.
   - `mode`: `RL_LINES`, `RL_TRIANGLES` or `RL_QUADS`.
 
   A mode other than the last one's starts a new draw call, which uses the texture `rlSetTexture` last set and sets the white texture for the next. A second change of mode without another `rlSetTexture` then draws untextured.
 
-  The same mode again keeps the draw call and its texture.
+  The same mode again retains the draw call and its texture.
 - `rlEnd`: Ends the vertices `rlBegin` started.
   A shape left short of its vertices isn't drawn.
 - `rlVertex2i`: Adds a vertex, with the color, texture coordinate and normal set last.
@@ -638,7 +638,7 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
 - `rlTexCoord2f`: Sets the next vertices' texture coordinate.
   - `x`: The u.
   - `y`: The v.
-- `rlNormal3f`: Sets the next vertices' normal, made length 1.
+- `rlNormal3f`: Sets the next vertices' normal, normalized.
   - `x`: The x.
   - `y`: The y.
   - `z`: The z.
@@ -659,11 +659,11 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   - `z`: The blue.
   - `w`: The alpha.
 - `rlSetTexture`: Sets the texture the next vertices draw with.
-  - `id`: The texture's id (`Texture2D.id`), or 0 to keep the texture the next vertices have.
+  - `id`: The texture's id (`Texture2D.id`), or 0 to retain the texture the next vertices have.
 
   The draw call the next change of mode (`rlBegin`) starts also draws with the texture.
 
-  0 keeps the texture the next vertices have, and the next change of mode starts with the white texture.
+  0 retains the texture the next vertices have, and the next change of mode starts with the white texture.
 - `rlSetBlendMode`: Sets how the next draws blend, as `BeginBlendMode` does.
   - `mode`: The mode (`RL_BLEND_*`, the same as `BLEND_*`).
 - `rlSetBlendFactors`: Sets the GL factors and equation `RL_BLEND_CUSTOM` blends by, red, green, blue and alpha alike, as `glBlendFunc` and `glBlendEquation` accept them. See `rlSetBlendFactorsSeparate` for blending color apart from alpha.
@@ -673,9 +673,9 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
 
   The factors apply at the next `rlSetBlendMode(RL_BLEND_CUSTOM)`, even in that mode already.
 
-  A value GL doesn't have leaves the factors, or the equation, unchanged.
+  For a value GL doesn't have, the factors, or the equation, remain unchanged.
 
-  raylib sets no blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
+  raylib doesn't set a blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
 - `rlSetBlendFactorsSeparate`: Sets the GL factors and equations `RL_BLEND_CUSTOM_SEPARATE` blends by, for red, green and blue apart from alpha, as `glBlendFuncSeparate` and `glBlendEquationSeparate` accept them. See `rlSetBlendFactors` for blending every channel alike.
   - `glSrcRGB`: The source color's factor.
   - `glDstRGB`: The destination color's factor.
@@ -702,14 +702,14 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   - `vCount`: The vertices.
   - returns: False.
 
-  The batch has no such limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
+  The batch doesn't have such a limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
 - `rlEnableColorBlend`: Blends the next draws by the blend mode.
   On when raylib starts.
 
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
 - `rlDisableColorBlend`: Stops blending the next draws, so they replace what is drawn there.
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
-- `rlEnableDepthTest`: Tests the next draws' depth, keeping only what is as near as or nearer than what is drawn there.
+- `rlEnableDepthTest`: Tests the next draws' depth, retaining only what is as near as or nearer than what is drawn there.
   `BeginMode3D` turns the test on.
 
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
@@ -717,7 +717,7 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   Off when raylib starts, and `EndMode3D` turns the test off.
 
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
-- `rlEnableDepthMask`: Lets the next draws that test depth write it.
+- `rlEnableDepthMask`: Allows the next draws that test depth to write it.
   On when raylib starts.
 
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
@@ -733,14 +733,14 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
 - `rlDisableBackfaceCulling`: Draws both sides of the next triangles.
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
-- `rlSetCullFace`: Chooses which side of triangles culling leaves out.
+- `rlSetCullFace`: Chooses which side of triangles culling omits.
   - `mode`: The side, `RL_CULL_FACE_BACK` (the default) or `RL_CULL_FACE_FRONT`.
 
   The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
 - `rlEnableWireMode`: Draws triangles as their edges from now on, as GL's line mode does. See `rlEnablePointMode` for drawing their corners.
   A model drawn after the call is drawn so at once, and the shapes in rlgl's batch when the batch is next drawn (`rlDrawRenderBatchActive`).
 
-  Culling still leaves out the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves the vertices.
+  Culling still omits the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves the vertices.
 
   Ends point mode.
 
@@ -752,7 +752,7 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
 
   Lines are still drawn as lines.
 
-  Culling still leaves out the triangles GL would cull, by their facing on the screen.
+  Culling still omits the triangles GL would cull, by their facing on the screen.
 
   A shader's own `gl_PointSize` is ignored. Every point is one pixel, the size every graphics adapter draws.
 
@@ -770,13 +770,13 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   - `y`: Its bottom edge, from the bottom.
   - `width`: Its width.
   - `height`: Its height.
-- `rlViewport`: Sets the rectangle the next draws fill, as GL accepts it, until the next pass begins.
+- `rlViewport`: Sets the rectangle the next draws occupy, as GL accepts it, until the next pass begins.
   - `x`: Its left edge, in framebuffer pixels.
   - `y`: Its bottom edge, from the bottom.
   - `width`: Its width.
   - `height`: Its height.
 
-  The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) fills the whole framebuffer again.
+  The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) occupies the whole framebuffer again.
 
   The projection is unchanged, so what is drawn is squeezed into the rectangle.
 - `rlSetClipPlanes`: Sets the near and far distances for `BeginMode3D`'s cameras, and for the rays and projections of cameras after the call.
@@ -794,9 +794,9 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   Lines stay 1 pixel wide on every target, the only width GL 3.3's core profile and WebGL draw.
 - `rlGetLineWidth`: Returns the width `rlSetLineWidth` last set, 1 until then.
   - returns: The width.
-- `rlEnableSmoothLines`: Asks for smoothed lines, which changes nothing. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
+- `rlEnableSmoothLines`: Requests smoothed lines, which doesn't change anything. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
   GL 3.3's core profile and WebGL don't smooth lines.
-- `rlDisableSmoothLines`: Stops asking for smoothed lines, which changes nothing.
+- `rlDisableSmoothLines`: Stops requesting smoothed lines, which doesn't change anything.
 - `rlSetFramebufferWidth`: Sets the width rlgl records for the framebuffer drawn into, until the next pass begins.
   - `width`: The width, in pixels.
 
@@ -827,13 +827,13 @@ static function rlSetMatrixViewOffsetStereo(right:Matrix, left:Matrix):Void
   - returns: True when it is.
 - `rlGetMatrixProjectionStereo`: Returns an eye's projection in stereo rendering, as `rlSetMatrixProjectionStereo` set it.
   - `eye`: The eye: 0, drawn in the left half, or 1.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 
   Zero until set, and for an eye other than 0 or 1.
 - `rlGetMatrixViewOffsetStereo`: Returns an eye's view offset in stereo rendering, as `rlSetMatrixViewOffsetStereo` set it.
   - `eye`: The eye: 0, drawn in the left half, or 1.
-  - `out`: Optional. The matrix to fill; a new one when omitted.
+  - `out`: Optional. The matrix to populate; a new one when omitted.
   - returns: The matrix.
 
   Zero until set, and for an eye other than 0 or 1.
@@ -946,36 +946,36 @@ static macro function rlLoadDrawQuad(...args):Void
 - `rlDisableVertexAttribute`: Unsupported: rlgl's `rlDisableVertexAttribute` (disabling a vertex attribute). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlEnableStatePointer`: Unsupported: rlgl's `rlEnableStatePointer` (enabling an attribute state pointer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlDisableStatePointer`: Unsupported: rlgl's `rlDisableStatePointer` (disabling an attribute state pointer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
-- `rlActiveTextureSlot`: Unsupported: rlgl's `rlActiveTextureSlot` (choosing a texture slot). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlEnableTexture`: Unsupported: rlgl's `rlEnableTexture` (binding a texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlDisableTexture`: Unsupported: rlgl's `rlDisableTexture` (unbinding the texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlEnableTextureCubemap`: Unsupported: rlgl's `rlEnableTextureCubemap` (binding a cubemap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlDisableTextureCubemap`: Unsupported: rlgl's `rlDisableTextureCubemap` (unbinding the cubemap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlTextureParameters`: Unsupported: rlgl's `rlTextureParameters` (setting a texture's filter or wrap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlCubemapParameters`: Unsupported: rlgl's `rlCubemapParameters` (setting a cubemap's filter or wrap). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlEnableShader`: Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlDisableShader`: Unsupported: rlgl's `rlDisableShader` (unbinding the shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlEnableFramebuffer`: Unsupported: rlgl's `rlEnableFramebuffer` (binding a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlDisableFramebuffer`: Unsupported: rlgl's `rlDisableFramebuffer` (going back to the default framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlGetActiveFramebuffer`: Unsupported: rlgl's `rlGetActiveFramebuffer` (getting the bound framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlActiveDrawBuffers`: Unsupported: rlgl's `rlActiveDrawBuffers` (choosing several color buffers to draw into). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlBlitFramebuffer`: Unsupported: rlgl's `rlBlitFramebuffer` (copying the bound framebuffer to the main one). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlBindFramebuffer`: Unsupported: rlgl's `rlBindFramebuffer` (binding a framebuffer to a target). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+- `rlActiveTextureSlot`: Unsupported: rlgl's `rlActiveTextureSlot` (choosing a texture slot). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlEnableTexture`: Unsupported: rlgl's `rlEnableTexture` (binding a texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlDisableTexture`: Unsupported: rlgl's `rlDisableTexture` (unbinding the texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlEnableTextureCubemap`: Unsupported: rlgl's `rlEnableTextureCubemap` (binding a cubemap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlDisableTextureCubemap`: Unsupported: rlgl's `rlDisableTextureCubemap` (unbinding the cubemap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlTextureParameters`: Unsupported: rlgl's `rlTextureParameters` (setting a texture's filter or wrap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlCubemapParameters`: Unsupported: rlgl's `rlCubemapParameters` (setting a cubemap's filter or wrap). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlEnableShader`: Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlDisableShader`: Unsupported: rlgl's `rlDisableShader` (unbinding the shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlEnableFramebuffer`: Unsupported: rlgl's `rlEnableFramebuffer` (binding a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlDisableFramebuffer`: Unsupported: rlgl's `rlDisableFramebuffer` (reverting to the default framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlGetActiveFramebuffer`: Unsupported: rlgl's `rlGetActiveFramebuffer` (retrieving the bound framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlActiveDrawBuffers`: Unsupported: rlgl's `rlActiveDrawBuffers` (choosing several color buffers to draw into). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlBlitFramebuffer`: Unsupported: rlgl's `rlBlitFramebuffer` (copying the bound framebuffer to the main one). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlBindFramebuffer`: Unsupported: rlgl's `rlBindFramebuffer` (binding a framebuffer to a target). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 - `rlCheckErrors`: Unsupported: rlgl's `rlCheckErrors` (logging OpenGL's error codes). See `InitWindow` for setting up what helix-raylib draws with.
 - `rlglInit`: Unsupported: rlgl's `rlglInit` (setting up rlgl's buffers, shaders, textures and state). See `InitWindow` for setting up what helix-raylib draws with.
 - `rlglClose`: Unsupported: rlgl's `rlglClose` (closing rlgl's buffers, shaders and textures). See `InitWindow` for setting up what helix-raylib draws with.
 - `rlLoadExtensions`: Unsupported: rlgl's `rlLoadExtensions` (loading OpenGL's extensions). See `InitWindow` for setting up what helix-raylib draws with.
-- `rlGetVersion`: Unsupported: rlgl's `rlGetVersion` (getting the OpenGL version). See `InitWindow` for setting up what helix-raylib draws with.
-- `rlGetTextureIdDefault`: Unsupported: rlgl's `rlGetTextureIdDefault` (getting the default texture's id). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlGetShaderIdDefault`: Unsupported: rlgl's `rlGetShaderIdDefault` (getting the default shader's id). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlGetShaderLocsDefault`: Unsupported: rlgl's `rlGetShaderLocsDefault` (getting the default shader's locations). See `LoadShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlLoadRenderBatch`: Unsupported: rlgl's `rlLoadRenderBatch` (making a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch.
+- `rlGetVersion`: Unsupported: rlgl's `rlGetVersion` (retrieving the OpenGL version). See `InitWindow` for setting up what helix-raylib draws with.
+- `rlGetTextureIdDefault`: Unsupported: rlgl's `rlGetTextureIdDefault` (retrieving the default texture's id). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlGetShaderIdDefault`: Unsupported: rlgl's `rlGetShaderIdDefault` (retrieving the default shader's id). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlGetShaderLocsDefault`: Unsupported: rlgl's `rlGetShaderLocsDefault` (retrieving the default shader's locations). See `LoadShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlLoadRenderBatch`: Unsupported: rlgl's `rlLoadRenderBatch` (creating a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch.
 - `rlUnloadRenderBatch`: Unsupported: rlgl's `rlUnloadRenderBatch` (unloading a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch.
 - `rlDrawRenderBatch`: Unsupported: rlgl's `rlDrawRenderBatch` (drawing a render batch). See `rlDrawRenderBatchActive` for drawing the frame's one batch.
 - `rlSetRenderBatchActive`: Unsupported: rlgl's `rlSetRenderBatchActive` (choosing the render batch rlgl adds to). See `rlDrawRenderBatchActive` for drawing the frame's one batch.
-- `rlLoadVertexArray`: Unsupported: rlgl's `rlLoadVertexArray` (making a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
-- `rlLoadVertexBuffer`: Unsupported: rlgl's `rlLoadVertexBuffer` (making a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
-- `rlLoadVertexBufferElement`: Unsupported: rlgl's `rlLoadVertexBufferElement` (making an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
+- `rlLoadVertexArray`: Unsupported: rlgl's `rlLoadVertexArray` (creating a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
+- `rlLoadVertexBuffer`: Unsupported: rlgl's `rlLoadVertexBuffer` (creating a vertex buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
+- `rlLoadVertexBufferElement`: Unsupported: rlgl's `rlLoadVertexBufferElement` (creating an element buffer). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlUpdateVertexBuffer`: Unsupported: rlgl's `rlUpdateVertexBuffer` (updating a vertex buffer's data). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlUpdateVertexBufferElements`: Unsupported: rlgl's `rlUpdateVertexBufferElements` (updating an element buffer's data). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlUnloadVertexArray`: Unsupported: rlgl's `rlUnloadVertexArray` (unloading a vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
@@ -987,39 +987,39 @@ static macro function rlLoadDrawQuad(...args):Void
 - `rlDrawVertexArrayElements`: Unsupported: rlgl's `rlDrawVertexArrayElements` (drawing the bound vertex array's elements). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlDrawVertexArrayInstanced`: Unsupported: rlgl's `rlDrawVertexArrayInstanced` (drawing instances of the bound vertex array). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 - `rlDrawVertexArrayElementsInstanced`: Unsupported: rlgl's `rlDrawVertexArrayElementsInstanced` (drawing instances of the bound vertex array's elements). See `UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
-- `rlLoadTexture`: Unsupported: rlgl's `rlLoadTexture` (making a texture from data). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlLoadTextureDepth`: Unsupported: rlgl's `rlLoadTextureDepth` (making a depth texture or renderbuffer). See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for making a render texture whose depth a shader samples.
-- `rlLoadTextureCubemap`: Unsupported: rlgl's `rlLoadTextureCubemap` (making a cubemap from data). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlUpdateTexture`: Unsupported: rlgl's `rlUpdateTexture` (updating a texture's pixels). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlGetGlTextureFormats`: Unsupported: rlgl's `rlGetGlTextureFormats` (getting a format's OpenGL formats). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlUnloadTexture`: Unsupported: rlgl's `rlUnloadTexture` (unloading a texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlGenTextureMipmaps`: Unsupported: rlgl's `rlGenTextureMipmaps` (making a texture's mipmaps). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlReadTexturePixels`: Unsupported: rlgl's `rlReadTexturePixels` (reading a texture's pixels). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
-- `rlReadScreenPixels`: Unsupported: rlgl's `rlReadScreenPixels` (reading the screen's pixels). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlLoadFramebuffer`: Unsupported: rlgl's `rlLoadFramebuffer` (making an empty framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlFramebufferAttach`: Unsupported: rlgl's `rlFramebufferAttach` (attaching a texture or renderbuffer to a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlFramebufferComplete`: Unsupported: rlgl's `rlFramebufferComplete` (checking whether a framebuffer is complete). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlUnloadFramebuffer`: Unsupported: rlgl's `rlUnloadFramebuffer` (unloading a framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
-- `rlLoadShaderCode`: Unsupported: rlgl's `rlLoadShaderCode` (making a shader from source). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlCompileShader`: Unsupported: rlgl's `rlCompileShader` (compiling one stage of a shader). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlLoadShaderProgram`: Unsupported: rlgl's `rlLoadShaderProgram` (linking a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlUnloadShaderProgram`: Unsupported: rlgl's `rlUnloadShaderProgram` (unloading a shader program). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlGetLocationUniform`: Unsupported: rlgl's `rlGetLocationUniform` (finding a uniform's location). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlGetLocationAttrib`: Unsupported: rlgl's `rlGetLocationAttrib` (finding an attribute's location). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlSetUniform`: Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlSetUniformMatrix`: Unsupported: rlgl's `rlSetUniformMatrix` (setting a matrix uniform). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlSetUniformMatrices`: Unsupported: rlgl's `rlSetUniformMatrices` (setting an array of matrix uniforms). See `LoadShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlSetUniformSampler`: Unsupported: rlgl's `rlSetUniformSampler` (setting a sampler uniform). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlSetShader`: Unsupported: rlgl's `rlSetShader` (choosing the shader rlgl draws with). See `LoadCompiledShader` for making a shader and `BeginShaderMode` for drawing with one.
-- `rlLoadComputeShaderProgram`: Unsupported: rlgl's `rlLoadComputeShaderProgram` (making a compute shader program). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlComputeShaderDispatch`: Unsupported: rlgl's `rlComputeShaderDispatch` (running a compute shader). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlLoadShaderBuffer`: Unsupported: rlgl's `rlLoadShaderBuffer` (making a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlUnloadShaderBuffer`: Unsupported: rlgl's `rlUnloadShaderBuffer` (unloading a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlUpdateShaderBuffer`: Unsupported: rlgl's `rlUpdateShaderBuffer` (updating a shader storage buffer's data). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlBindShaderBuffer`: Unsupported: rlgl's `rlBindShaderBuffer` (binding a shader storage buffer). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlReadShaderBuffer`: Unsupported: rlgl's `rlReadShaderBuffer` (reading a shader storage buffer's data). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlCopyShaderBuffer`: Unsupported: rlgl's `rlCopyShaderBuffer` (copying between shader storage buffers). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlGetShaderBufferSize`: Unsupported: rlgl's `rlGetShaderBufferSize` (getting a shader storage buffer's size). No target has compute shaders or shader storage buffers, as WebGL2 has none.
-- `rlBindImageTexture`: Unsupported: rlgl's `rlBindImageTexture` (binding an image texture). See `LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+- `rlLoadTexture`: Unsupported: rlgl's `rlLoadTexture` (creating a texture from data). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlLoadTextureDepth`: Unsupported: rlgl's `rlLoadTextureDepth` (creating a depth texture or renderbuffer). See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for creating a render texture whose depth a shader samples.
+- `rlLoadTextureCubemap`: Unsupported: rlgl's `rlLoadTextureCubemap` (creating a cubemap from data). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlUpdateTexture`: Unsupported: rlgl's `rlUpdateTexture` (updating a texture's pixels). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlGetGlTextureFormats`: Unsupported: rlgl's `rlGetGlTextureFormats` (retrieving a format's OpenGL formats). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlUnloadTexture`: Unsupported: rlgl's `rlUnloadTexture` (unloading a texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlGenTextureMipmaps`: Unsupported: rlgl's `rlGenTextureMipmaps` (creating a texture's mipmaps). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlReadTexturePixels`: Unsupported: rlgl's `rlReadTexturePixels` (reading a texture's pixels). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
+- `rlReadScreenPixels`: Unsupported: rlgl's `rlReadScreenPixels` (reading the screen's pixels). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlLoadFramebuffer`: Unsupported: rlgl's `rlLoadFramebuffer` (creating an empty framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlFramebufferAttach`: Unsupported: rlgl's `rlFramebufferAttach` (attaching a texture or renderbuffer to a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlFramebufferComplete`: Unsupported: rlgl's `rlFramebufferComplete` (checking whether a framebuffer is complete). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlUnloadFramebuffer`: Unsupported: rlgl's `rlUnloadFramebuffer` (unloading a framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
+- `rlLoadShaderCode`: Unsupported: rlgl's `rlLoadShaderCode` (creating a shader from source). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlCompileShader`: Unsupported: rlgl's `rlCompileShader` (compiling one stage of a shader). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlLoadShaderProgram`: Unsupported: rlgl's `rlLoadShaderProgram` (linking a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlUnloadShaderProgram`: Unsupported: rlgl's `rlUnloadShaderProgram` (unloading a shader program). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlGetLocationUniform`: Unsupported: rlgl's `rlGetLocationUniform` (locating a uniform's location). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlGetLocationAttrib`: Unsupported: rlgl's `rlGetLocationAttrib` (locating an attribute's location). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlSetUniform`: Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlSetUniformMatrix`: Unsupported: rlgl's `rlSetUniformMatrix` (setting a matrix uniform). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlSetUniformMatrices`: Unsupported: rlgl's `rlSetUniformMatrices` (setting an array of matrix uniforms). See `LoadShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlSetUniformSampler`: Unsupported: rlgl's `rlSetUniformSampler` (setting a sampler uniform). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlSetShader`: Unsupported: rlgl's `rlSetShader` (choosing the shader rlgl draws with). See `LoadCompiledShader` for creating a shader and `BeginShaderMode` for drawing with one.
+- `rlLoadComputeShaderProgram`: Unsupported: rlgl's `rlLoadComputeShaderProgram` (creating a compute shader program). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlComputeShaderDispatch`: Unsupported: rlgl's `rlComputeShaderDispatch` (running a compute shader). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlLoadShaderBuffer`: Unsupported: rlgl's `rlLoadShaderBuffer` (creating a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlUnloadShaderBuffer`: Unsupported: rlgl's `rlUnloadShaderBuffer` (unloading a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlUpdateShaderBuffer`: Unsupported: rlgl's `rlUpdateShaderBuffer` (updating a shader storage buffer's data). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlBindShaderBuffer`: Unsupported: rlgl's `rlBindShaderBuffer` (binding a shader storage buffer). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlReadShaderBuffer`: Unsupported: rlgl's `rlReadShaderBuffer` (reading a shader storage buffer's data). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlCopyShaderBuffer`: Unsupported: rlgl's `rlCopyShaderBuffer` (copying between shader storage buffers). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlGetShaderBufferSize`: Unsupported: rlgl's `rlGetShaderBufferSize` (retrieving a shader storage buffer's size). Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
+- `rlBindImageTexture`: Unsupported: rlgl's `rlBindImageTexture` (binding an image texture). See `LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 - `rlLoadDrawCube`: Unsupported: rlgl's `rlLoadDrawCube` (drawing a cube). See `InitWindow` for setting up what helix-raylib draws with.
 - `rlLoadDrawQuad`: Unsupported: rlgl's `rlLoadDrawQuad` (drawing a quad). See `InitWindow` for setting up what helix-raylib draws with.

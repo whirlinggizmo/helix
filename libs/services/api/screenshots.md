@@ -33,4 +33,4 @@ function frameEnded():Void
   - `failed`: Optional. Receives why the frame couldn't be read. When omitted, the failure is logged.
 
   One of `captured` or `failed` is called once, as that frame ends or later, never during this call.
-- `frameEnded`: Reads the frame that just ended for the captures asked for. Call it once a frame, between `IGraphics.endFrame` and `present`.
+- `frameEnded`: Reads the frame that just ended for the captures requested. Call it once a frame, between `IGraphics.endFrame` and `present`.

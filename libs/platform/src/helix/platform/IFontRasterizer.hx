@@ -12,7 +12,7 @@ interface IFontRasterizer extends IPollable {
 		One of `rasterized` or `failed` is called once, on the main thread, never during this call.
 		@param encoded  The font file's bytes, TTF or OTF; the first font of a collection is not read.
 		@param size  The pixel height.
-		@param codepoints  The glyphs wanted.
+		@param codepoints  The glyphs requested.
 		@param rasterized  Receives a glyph for each codepoint, in their order, and the font's ascent, descent (below the baseline,
 			negative) and line gap.
 		@param failed  Receives why the font can't be read. */
@@ -25,7 +25,7 @@ interface IFontRasterizer extends IPollable {
 		64 less, clamped to 0 and 255. One of `rasterized` or `failed` is called once, on the main thread, never during this call.
 		@param encoded  The font file's bytes, TTF or OTF; the first font of a collection is not read.
 		@param size  The pixel height.
-		@param codepoints  The glyphs wanted.
+		@param codepoints  The glyphs requested.
 		@param rasterized  Receives a glyph for each codepoint, in their order, and the font's ascent, descent (below the baseline,
 			negative) and line gap.
 		@param failed  Receives why the font can't be read. */
@@ -33,7 +33,7 @@ interface IFontRasterizer extends IPollable {
 		rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String->Void):Void;
 
 	/** Opens a font, so its glyphs are rasterized during a call (`rasterizeOpened`, `rasterizeDistanceFieldOpened`) at any size.
-		Opening is what a page does only asynchronously, the browser loading the font as a face.
+		A page opens a font only asynchronously, the browser loading the font as a face.
 
 		One of `opened` or `failed` is called once, on the main thread, never during this call.
 		@param encoded  The font file's bytes, TTF or OTF; the first font of a collection is not read.
@@ -45,7 +45,7 @@ interface IFontRasterizer extends IPollable {
 
 		@param font  The font, from `openFont`.
 		@param size  The pixel height.
-		@param codepoints  The glyphs wanted.
+		@param codepoints  The glyphs requested.
 		@return  A glyph for each codepoint, in their order, and the font's metrics at the size. */
 	function rasterizeOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont;
 
@@ -54,11 +54,11 @@ interface IFontRasterizer extends IPollable {
 
 		@param font  The font, from `openFont`.
 		@param size  The pixel height.
-		@param codepoints  The glyphs wanted.
+		@param codepoints  The glyphs requested.
 		@return  A glyph for each codepoint, in their order, and the font's metrics at the size. */
 	function rasterizeDistanceFieldOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont;
 
-	/** Closes a font `openFont` opened. Its id is then no font's.
+	/** Closes a font `openFont` opened. Its id then doesn't belong to any font.
 
 		@param font  The font. */
 	function closeFont(font:Int):Void;
@@ -66,6 +66,6 @@ interface IFontRasterizer extends IPollable {
 	/** Delivers what finished on the platform's threads since the last poll. The application calls it once a frame. */
 	function poll():Void;
 
-	/** Closes the rasterizer. A rasterize still running finishes without calling back. */
+	/** Closes the rasterizer. A rasterize still in progress finishes without calling back. */
 	function dispose():Void;
 }

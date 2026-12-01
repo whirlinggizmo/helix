@@ -35,7 +35,7 @@ class EasedTween extends Tween {
 	var legFroms:Null<Array<Int>>;
 	var legTos:Null<Array<Int>>;
 
-	// The value the legs so far end at, and how many values the kind holds, its `from` and `to` among them.
+	// The value the legs so far end at, and how many values the kind contains, its `from` and `to` among them.
 	var lastValue = 1;
 	var valueCount = 2;
 
@@ -67,7 +67,7 @@ class EasedTween extends Tween {
 			return;
 		}
 		// The leg the time falls in. The time two legs meet at is the later one's start, or the earlier one's end when reached
-		// backwards, so a leg of no length is at its end once played and at its start once played backwards.
+		// backwards, so a leg of length 0 is at its end once played and at its start once played backwards.
 		var index = 0, start = 0., end = first;
 		if (backward)
 			while (index < ends.length && end < seconds) {
@@ -97,7 +97,7 @@ class EasedTween extends Tween {
 	// Moves the kind's value to `amount` of the way from the value numbered `legFrom` to the one numbered `legTo`.
 	function apply():Void {}
 
-	// Adds a leg ending at a value the kind keeps next among its own, or a wait when the curve is null.
+	// Adds a leg ending at a value the kind stores next among its own, or a wait when the curve is null.
 	function addLeg(duration:Float, ease:Null<Ease>):Void {
 		if (owned)
 			throw "The tween is placed in a sequence, which fixed the tween's time when placed: append to the tween before placing it";

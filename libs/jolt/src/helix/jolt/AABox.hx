@@ -21,7 +21,7 @@ class AABox {
 
 	/** Returns the box's center.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The center. */
 	public function GetCenter(?out:Vec3):Vec3 {
 		return Vector3.lerp(mMin, mMax, 0.5, out);
@@ -29,7 +29,7 @@ class AABox {
 
 	/** Returns half the box's size along each axis.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The half extent. */
 	public function GetExtent(?out:Vec3):Vec3 {
 		var extent:Vector3 = (mMax : Vector3).subtract(mMin, out);

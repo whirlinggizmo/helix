@@ -7,9 +7,9 @@ import helix.services.audio.Audio;
 import helix.services.audio.Sound;
 
 /** Checks Audio over fakes: sounds loaded whole and streamed through Assets, voices played in groups at their volumes times their
-	groups', muted, faded on real time along a decibel curve, paused, pitched and panned, ended voices let go, and sounds unloaded; sounds'
-	lengths and channels, voices' positions, sounds made from samples, queues played in groups; and natively a server's stream knowing its
-	length from its last bytes, fetched first. */
+	groups', muted, faded on real time along a decibel curve, paused, pitched and panned, ended voices released, and sounds unloaded;
+	sounds' lengths and channels, voices' positions, sounds created from samples, queues played in groups; and natively a server's stream
+	determining its length from its last bytes, fetched first. */
 @:access(helix.services.audio)
 class AudioTests {
 	static var checks = 0;
@@ -48,21 +48,21 @@ class AudioTests {
 		audio.load("none.wav", _ -> {}, message -> why.push(message));
 		pump();
 		check(jump != null && !jump.streamed && jump.path == "jump.wav", "loaded whole");
-		check(music != null && music.streamed && files.held == 1, "streamed, its file located and held");
+		check(music != null && music.streamed && files.held == 1, "streamed, its file located and retained");
 		check(why.length == 2 && why.join("|").indexOf("bad.wav") >= 0 && why.join("|").indexOf("none.wav") >= 0,
 			"a file that won't decode, and one not found, fail");
 
 		check(jump.channelCount == 1 && near(jump.duration, 1 / 44100), "a sound loaded whole: its channels, and its frames over 44100 its length");
 		check(both.channelCount == 2 && near(both.duration, 1 / 44100), "a stereo file: 2 channels, its frames counted in pairs");
-		check(music.channelCount == 2 && music.duration == 0, "a stream: the platform's channels, its length 0 while the platform doesn't know it");
+		check(music.channelCount == 2 && music.duration == 0, "a stream: the platform's channels, its length 0 while the platform hasn't determined it");
 		output.streamDuration = 12.5;
 		check(music.duration == 12.5, "and the platform's once it does");
 		output.streamDuration = 0;
-		check(music.duration == 12.5, "kept once known");
+		check(music.duration == 12.5, "retained once determined");
 
 		var made = audio.createSound(Bytes.alloc(44100 * 8), 2);
 		check(made.path == "" && !made.streamed && made.channelCount == 2 && near(made.duration, 1) && output.sounds.get(made.id) == "clip",
-			"a sound made from samples: a clip, a second of stereo");
+			"a sound created from samples: a clip, a second of stereo");
 		check(try {
 			audio.createSound(Bytes.alloc(8), 3);
 			false;
@@ -77,7 +77,7 @@ class AudioTests {
 		check(near(output.voices.get(lastVoice(output)).volume, .2), "and the master's, applied at the poll");
 		audio.master.muted = true;
 		audio.poll();
-		check(output.voices.get(lastVoice(output)).volume == 0 && voice.volume == .8, "muted: silent, its volume kept");
+		check(output.voices.get(lastVoice(output)).volume == 0 && voice.volume == .8, "muted: silent, its volume preserved");
 		audio.master.muted = false;
 		audio.master.volume = 1;
 
@@ -89,7 +89,7 @@ class AudioTests {
 		voice.pan = -3;
 		voice.paused = true;
 		var v = output.voices.get(lastVoice(output));
-		check(voice.pitch == 4 && v.pitch == 4 && voice.pan == -1 && v.pan == -1 && v.paused, "pitch, pan held to their ranges; paused");
+		check(voice.pitch == 4 && v.pitch == 4 && voice.pan == -1 && v.pan == -1 && v.paused, "pitch, pan clamped to their ranges; paused");
 		voice.pitch = 2;
 		voice.pitch = 2;
 		check(voice.pitch == 2 && v.pitch == 2, "a pitch set twice is the pitch set, not one relative to the last");
@@ -124,12 +124,12 @@ class AudioTests {
 		check(!song.playing, "a voice that ended: not playing");
 		check(song.position == 0 && !song.setPosition(1), "an ended voice: at 0, not moved");
 		song.volume = .9;
-		check(output.voices.get(songId).volume != .9, "an ended voice changes nothing");
+		check(output.voices.get(songId).volume != .9, "an ended voice doesn't change anything");
 
 		var streams = [for (k => kind in output.sounds) if (kind == "stream") k].length;
 		audio.unload(music);
 		check(files.held == 0 && [for (k => kind in output.sounds) if (kind == "stream") k].length == streams - 1,
-			"unloaded: the stream disposed and its file let go");
+			"unloaded: the stream disposed and its file released");
 		check(try {
 			audio.play(music);
 			false;
@@ -140,7 +140,7 @@ class AudioTests {
 		} catch (_:String) true, "playing null throws");
 
 		var queue = audio.createSampleQueue(2, 22050);
-		check(output.sounds.get(queue.id) == "queue" && queue.queuedFrameCount == 0, "a queue, holding nothing");
+		check(output.sounds.get(queue.id) == "queue" && queue.queuedFrameCount == 0, "a queue, empty");
 		queue.queueSamples(Bytes.alloc(800));
 		check(queue.queuedFrameCount == 100, "samples queued: 100 stereo frames");
 		var tones = audio.createGroup();
@@ -161,23 +161,23 @@ class AudioTests {
 		tones.volume = 1;
 		check(!tone.setPosition(1), "a queue's voice can't be moved");
 		var again = queue.play();
-		check(!tone.playing && again.playing && queue.queuedFrameCount == 100, "played again: the earlier voice ended, the samples kept");
+		check(!tone.playing && again.playing && queue.queuedFrameCount == 100, "played again: the earlier voice ended, the samples retained");
 		again.stop();
-		check(queue.queuedFrameCount == 0, "its voice stopped: what it held dropped");
+		check(queue.queuedFrameCount == 0, "its voice stopped: its samples discarded");
 		queue.dispose();
-		check(!output.sounds.exists(queue.id) && queue.queuedFrameCount == 0, "disposed: the platform's queue let go");
+		check(!output.sounds.exists(queue.id) && queue.queuedFrameCount == 0, "disposed: the platform's queue released");
 		check(try {
 			queue.queueSamples(Bytes.alloc(8));
 			false;
-		} catch (_:String) true, "a disposed queue accepts no samples");
+		} catch (_:String) true, "a disposed queue doesn't accept samples");
 		check(try {
 			queue.play();
 			false;
-		} catch (_:String) true, "nor plays");
+		} catch (_:String) true, "and doesn't play");
 		audio.createSampleQueue(1, 8000);
 
 		audio.dispose();
-		check([for (k in output.sounds.keys()) k].length == 0, "dispose lets go of every sound and queue");
+		check([for (k in output.sounds.keys()) k].length == 0, "dispose releases every sound and queue");
 		#if !js
 		served();
 		#end
@@ -190,8 +190,8 @@ class AudioTests {
 	}
 
 	#if !js
-	// A server's stream natively: its last 64 KiB fetched first, so its length is known once its start has arrived too; a server that
-	// ignores the range sends it whole, its length the platform's.
+	// A server's stream natively: its last 64 KiB fetched first, so its length is determined once its start has arrived too; a server
+	// that ignores the range sends it whole, its length the platform's.
 	static function served():Void {
 		var http = new FakeHttp(),
 			cache = new FakeFileSystem(),
@@ -215,20 +215,20 @@ class AudioTests {
 		audio.stream("song.wav", sound -> song = sound);
 		cache.poll();
 		http.poll();
-		check(http.requests.length == 2 && http.requests[0].headers.get("Range") == "bytes=-65536", "its last 64 KiB asked for first");
+		check(http.requests.length == 2 && http.requests[0].headers.get("Range") == "bytes=-65536", "its last 64 KiB requested first");
 		output.poll();
-		check(song != null && song.duration == 0, "opened as its start downloads, its length not yet known");
+		check(song != null && song.duration == 0, "opened as its start downloads, its length not yet determined");
 		http.poll();
 		check(near(song.duration, 2), "its start arrived: its length read from it and its end");
 		check(http.requests[1].headers.get("Range") == 'bytes=0-${wav.length - 65537}'
 			&& http.requests[1].headers.get("If-Range") == '"s1"',
-			"the rest asked for, while it's the same file");
-		check(http.bytesSent == wav.length, "no byte downloaded twice");
+			"the rest requested, while it's the same file");
+		check(http.bytesSent == wav.length, "each byte downloaded once");
 		pump();
 		check([
 			for (path => bytes in cache.files)
 				if (StringTools.endsWith(path, "/files/song.wav")) bytes.compare(wav)
-		].join(",") == "0", "kept whole");
+		].join(",") == "0", "stored whole");
 
 		var plain:Sound = null;
 		var before = http.requests.length;
@@ -236,7 +236,7 @@ class AudioTests {
 		pump();
 		check(http.requests.length == before + 1 && plain.duration == 0, "a server ignoring the range: downloaded once, its length the platform's");
 		output.streamDuration = 2;
-		check(plain.duration == 2, "which it knows once the file has arrived");
+		check(plain.duration == 2, "which it determines once the file has arrived");
 		audio.dispose();
 	}
 	#end

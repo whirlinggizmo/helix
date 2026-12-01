@@ -4,10 +4,10 @@ import haxe.io.Bytes;
 import helix.platform.Sampling;
 import helix.services.shaders.ShaderLayout.ShaderBlockLayout;
 
-/** Represents values for one shader's uniforms and textures, kept as `IGraphics.draw` accepts them.
+/** Represents values for one shader's uniforms and textures, stored as `IGraphics.draw` accepts them.
 
-	Each uniform block is kept as its bytes at its declared size, by slot; each texture slot as a texture handle and its sampling. A
-	draw hands the three arrays over as they are:
+	Each uniform block is stored as its bytes at its declared size, by slot; each texture slot as a texture handle and its sampling. A
+	draw passes the three arrays as they are:
 
 	```haxe
 	graphics.draw(pipeline.handle, [vertices], null, indices, 0, 6, 0, 1, values.textures, values.samplings, values.uniforms);
@@ -16,15 +16,15 @@ import helix.services.shaders.ShaderLayout.ShaderBlockLayout;
 	`IGraphics.draw` reads them during the call, so a value changed between two draws reaches each draw as it was then. Values are
 	written by handle (`ShaderUniformValues`' `write` methods, `writeTexture`).
 
-	**Layers.** A values made over a base reads, for each uniform and texture it hasn't written and each block and texture it hasn't
-	shared, the base's as they are now. A block it hasn't written into is the base's own bytes, shared by reference, so nothing is
+	**Layers.** A values created over a base reads, for each uniform and texture it hasn't written and each block and texture it hasn't
+	shared, the base's as they are now. A block it hasn't written into is the base's own bytes, shared by reference, so the block isn't
 	copied. Its first write into one of the base's blocks creates its own copy of that block (copy on write), which receives the base's
 	later changes to the block's other uniforms at its next read, once a change, never per draw. A base may itself have a base.
 
-	The layers an application makes: a scene's defaults; each material over them, its values written once; and a draw's own values over
+	The layers an application creates: a scene's defaults; each material over them, its values written once; and a draw's own values over
 	the material, its per-draw uniforms (a model's matrix, its bones) written each draw. A material-wide write then never reaches what
-	a draw wrote, and a renderer keeps one draw values per shader, its `base` set to each draw's material, so nothing is allocated per
-	draw:
+	a draw wrote, and a renderer maintains one draw values per shader, its `base` set to each draw's material, so the renderer doesn't
+	allocate anything per draw:
 
 	```haxe
 	var defaults = new ShaderValues(lit);
@@ -37,45 +37,47 @@ import helix.services.shaders.ShaderLayout.ShaderBlockLayout;
 	graphics.draw(pipeline.handle, buffers, null, indices, 0, count, 0, 1, drawn.textures, drawn.samplings, drawn.uniforms);
 	```
 
-	Setting `base` copies nothing for the blocks the draw values haven't written into; the block holding their per-draw uniforms is
-	filled again from the new base once (one copy of that block a draw). With no base, a uniform reads 0, a texture none.
+	Setting `base` doesn't copy anything for the blocks the draw values haven't written into; the block containing their per-draw
+	uniforms is populated again from the new base once (one copy of that block a draw). Without a base, a uniform reads 0, and a sampler
+	doesn't read a texture.
 
 	**When values are read.** `IGraphics.draw` reads the arrays during the call, so a value written after a draw doesn't reach it. A
 	batcher recording draws to submit later captures each (`capture`, into a reused `ShaderSnapshot`).
 
 	**Shared blocks and textures.** A block the shader names shared (`ShaderOptions.shared`) is read from a `ShaderBlockValues` shared on
 	these values, their base, or their scene (`ShaderScene`), its bytes shared, never copied; a `ShaderSharedTexture` likewise for a
-	sampler. Reading `uniforms` while a shared block is shared nowhere throws, naming the block, so a frame's data is never silently 0.
-	Writing a shared block's uniform on these values throws too: it is written on the block.
+	sampler. Reading `uniforms` while a shared block isn't shared anywhere throws, naming the block, so a frame's data is never
+	silently 0. Writing a shared block's uniform on these values throws too: it is written on the block.
 
 	**After a replacement** of the shader (`Shader.reloadCount`), the values are packed again into the new layout from what was written
-	on them, at the next write or read; what the new shader lacks is kept, and written again if a later replacement brings it back.
+	on them, at the next write or read; what the new shader lacks is retained, and written again if a later replacement restores it.
 
-	For a material whose values serve every variant of a set, `ShaderVariantValues` makes and keeps one of these for each variant. */
+	For a material whose values serve every variant of a set, `ShaderVariantValues` creates and retains one of these for each variant. */
 class ShaderValues extends ShaderUniformValues implements IShaderValues {
 	/** Gets the shader whose values these are. */
 	public final shader:Shader;
 
 	/** Gets or sets the values these read what they haven't written or shared from, or null: values of the same shader, as a material
-		under a draw's own values. Setting it copies nothing for a block these haven't written into; a block they have written into is
-		filled again, once, from the new base's for what they didn't write.
+		under a draw's own values. Setting it doesn't copy anything for a block these haven't written into; a block they have written
+		into is populated again, once, from the new base's for what they didn't write.
 		@throws String  Values of another shader. */
 	public var base(default, set):Null<ShaderValues>;
 
-	/** Gets or sets the scene these read shared blocks and textures from when neither they nor their base share them, or null for
-		their base's. Changing it copies nothing. */
+	/** Gets or sets the scene these read shared blocks and textures from when they don't share them and their base doesn't
+		either, or null for their base's. Changing it doesn't copy anything. */
 	public var scene(get, set):Null<ShaderScene>;
 
 	/** Gets each uniform block's bytes, by slot (by stage and slot, proposal 10), at its declared size, or null for a slot the shader
-		lacks: `IGraphics.draw`'s `uniforms`. The array is kept and updated in place: reading it allocates nothing.
-		A shared block's slot holds its `ShaderBlockValues.bytes`. Reading it throws while a block the shader names shared is shared
-		nowhere. */
+		lacks: `IGraphics.draw`'s `uniforms`. The array is retained and updated in place: reading it doesn't allocate anything. A shared
+		block's slot contains its `ShaderBlockValues.bytes`. Reading it throws while a block the shader names shared isn't shared
+		anywhere. */
 	public var uniforms(get, never):Array<Null<Bytes>>;
 
-	/** Gets the texture handle bound at each texture slot, by slot, 0 for none: `IGraphics.draw`'s `textures`, kept and updated in place. */
+	/** Gets the texture handle bound at each texture slot, by slot, 0 where a texture isn't bound: `IGraphics.draw`'s `textures`,
+		retained and updated in place. */
 	public var textures(get, never):Array<Int>;
 
-	/** Gets how each texture slot is sampled, by slot: `IGraphics.draw`'s `samplings`, kept and updated in place. */
+	/** Gets how each texture slot is sampled, by slot: `IGraphics.draw`'s `samplings`, retained and updated in place. */
 	public var samplings(get, never):Array<Sampling>;
 
 	/** Creates values for a shader.
@@ -98,7 +100,7 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		if (value == this)
 			throw 'shader values: values can\'t be their own base';
 		base = value;
-		// Blocks written into are filled again from the new base, once, at the next read.
+		// Blocks written into are populated again from the new base, once, at the next read.
 		for (i in 0...syncedWith.length)
 			syncedWith[i] = null;
 		return value;
@@ -144,7 +146,7 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 	/** Writes the texture a sampler reads, and how.
 
 		@param sampler  The sampler.
-		@param texture  The texture, as an `IGraphics` handle of the sampler's kind, or 0 for none.
+		@param texture  The texture, as an `IGraphics` handle of the sampler's kind, or 0 when the sampler doesn't read a texture.
 		@param sampling  Optional. How it is sampled; defaults to `Sampling.LINEAR`. */
 	public function writeTexture(sampler:ShaderSampler, texture:Int, ?sampling:Sampling):Void {
 		follow();
@@ -158,7 +160,7 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		t.sampling = sampling == null ? Sampling.LINEAR : sampling;
 	}
 
-	/** Writes a sampler from a value held as data (`ShaderValue.Texture`).
+	/** Writes a sampler from a value stored as data (`ShaderValue.Texture`).
 
 		@param sampler  The sampler.
 		@param value  A `ShaderValue.Texture`.
@@ -172,7 +174,7 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		}
 	}
 
-	/** Makes a sampler read a shared texture, until `unshareTexture`.
+	/** Sets a sampler to read a shared texture, until `unshareTexture`.
 
 		@param sampler  The sampler.
 		@param shared  The shared texture. */
@@ -190,19 +192,19 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 			sharedTextures[sampler.nameId] = null;
 	}
 
-	/** Makes the shader's block of a shared block's name read the shared block's bytes, replacing one of that name shared before.
+	/** Sets the shader's block of a shared block's name to read the shared block's bytes, replacing one of that name shared before.
 
 		@param block  The shared block.
-		@throws String  A shader that names no shared block of that name. */
+		@throws String  A shader that doesn't name a shared block of that name. */
 	public function shareBlock(block:ShaderBlockValues):Void {
 		var layout = shader.blockNamed(block.blockName);
 		if (layout == null || !layout.shared)
-			throw 'shader values: the shader names no shared block ${block.blockName} (ShaderOptions.shared)';
+			throw 'shader values: the shader doesn\'t name a shared block ${block.blockName} (ShaderOptions.shared)';
 		block.noteSharer(shader, layout);
 		sharedBlocks.set(block.blockName, block);
 	}
 
-	/** Stops sharing a block of a name: it reads its base's, or nothing.
+	/** Stops sharing a block of a name: it then reads its base's, or doesn't read anything.
 
 		@param blockName  The block's name. */
 	public function unshareBlock(blockName:String):Void {
@@ -261,13 +263,13 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		forgetWritten(uniform);
 		for (i in 0...syncedWith.length)
 			syncedWith[i] = null;
-		// A block with nothing written in it any more reads its base's again.
+		// A block without any value written in it any longer reads its base's again.
 		for (b in 0...own.length)
 			if (own[b] != null && !writesInto(b))
 				own[b] = null;
 	}
 
-	/** Removes every written value, texture and share, so everything reads its base's again (or nothing). */
+	/** Removes every written value, texture and share, so everything reads its base's again (or doesn't read anything). */
 	public function deleteValues():Void {
 		forgetAllWritten();
 		for (b in 0...own.length)
@@ -282,19 +284,19 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 	// The shader's layout these were packed for: its reloadCount.
 	var packedAt = -1;
 	// Each block's own bytes once written into (copy on write), else null; its version, which moves with each change; and the base and
-	// base version it was last filled from.
+	// base version it was last populated from.
 	var own:Array<Null<Bytes>> = [];
 	var versions:Array<Int> = [];
 	var syncedWith:Array<Null<ShaderValues>> = [];
 	var syncedVersions:Array<Int> = [];
-	// Each block's zeros, for values with no base and nothing written there.
+	// Each block's zeros, for values without a base or anything written there.
 	var zeros:Array<Bytes> = [];
 	// Textures written, shared textures and shared blocks, by name.
 	// By their sampler name's id (ShaderNameIds).
 	final ownTextures:Array<Null<ShaderSharedTexture>> = [];
 	final sharedTextures:Array<Null<ShaderSharedTexture>> = [];
 	final sharedBlocks = new Map<String, ShaderBlockValues>();
-	// What a draw is passed, kept and updated in place.
+	// What a draw is passed, retained and updated in place.
 	final out:Array<Null<Bytes>> = [];
 	final outTextures:Array<Int> = [];
 	final outSamplings:Array<Sampling> = [];
@@ -396,7 +398,8 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		return base != null ? base.versionOf(b) : 0;
 	}
 
-	// A block written into, filled again from its base when the base has changed since: the base's bytes, then what these wrote there.
+	// A block written into, populated again from its base when the base has changed since: the base's bytes, then what these wrote
+	// there.
 	function refill(b:Int):Void {
 		var current = base == null ? 0 : base.versionOf(b);
 		if (syncedWith[b] == base && syncedVersions[b] == current)
@@ -425,7 +428,7 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		if (layout.shared) {
 			var bytes = readShared == null ? null : readShared(this, layout);
 			if (bytes == null)
-				throw 'shader values: shared block ${layout.name} is shared nowhere (on the values, their base or their scene), so a draw would read 0';
+				throw 'shader values: shared block ${layout.name} isn\'t shared anywhere (on the values, their base or their scene), so a draw would read 0';
 			return bytes;
 		}
 		if (own[b] != null) {
@@ -435,9 +438,9 @@ class ShaderValues extends ShaderUniformValues implements IShaderValues {
 		return baseBytes(b);
 	}
 
-	// Reads a shared block's bytes for a values and a layout, or null when it is shared nowhere. ShaderBlockValues' constructor sets
-	// it, so an application that makes no shared block links none of it (docs/CONVENTIONS.md, "An application links only what it
-	// names").
+	// Reads a shared block's bytes for a values and a layout, or null when it isn't shared anywhere. ShaderBlockValues' constructor
+	// sets it, so an application that doesn't create a shared block doesn't link any of it (docs/CONVENTIONS.md, "An application
+	// links only what it names").
 	@:allow(helix.services.shaders)
 	static var readShared:Null<(ShaderValues, ShaderBlockLayout) -> Null<Bytes>>;
 

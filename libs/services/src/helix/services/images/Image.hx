@@ -11,7 +11,8 @@ import helix.services.fonts.Glyph2D;
 
 /** Represents an image in memory: its size and its pixels, 8-bit RGBA.
 
-	An image is made here, loaded by `Images.load`, or decoded by `Images.decode`; then changed, drawn into and copied, and made a texture.
+	An image is created here, loaded by `Images.load`, or decoded by `Images.decode`; then changed, drawn into and copied, and converted
+	to a texture.
 	What changes the size (cropping, resizing, rotating) returns a new image; everything else changes the pixels in place and returns the
 	image, so calls chain (`image.grayscale().contrast(20)`). Positions are in pixels from the top-left, and what falls outside the image
 	is skipped. Colors are 0xAARRGGBB, as `helix.math.Color` reads them.
@@ -31,7 +32,7 @@ import helix.services.fonts.Glyph2D;
 	Natively the generated C++ is compiled with `-fwrapv` on GCC and clang, as Haxe's Int wraps on overflow and C++'s int doesn't. */
 @:buildXml("<files id='haxe'><compilerflag value='-fwrapv' unless='windows'/></files>")
 class Image {
-	/** Gets the path it was loaded from, or "" for one made or decoded from bytes. */
+	/** Gets the path it was loaded from, or "" for one created or decoded from bytes. */
 	public final path:String;
 
 	/** Gets the width, in pixels. */
@@ -43,7 +44,7 @@ class Image {
 	/** Gets the pixels: 8-bit red, green, blue and alpha, `width * height * 4` bytes, rows top first, alpha not premultiplied. */
 	public final pixels:Bytes;
 
-	/** Creates an image over its pixels, which it keeps rather than copies.
+	/** Creates an image over its pixels, which it retains rather than copies.
 
 		@param path  The path it was loaded from, or "".
 		@param width  The width, in pixels.
@@ -56,7 +57,7 @@ class Image {
 		this.pixels = pixels;
 	}
 
-	// ---- Made ----
+	// ---- Created ----
 
 	/** Returns an image of one color.
 
@@ -108,11 +109,11 @@ class Image {
 
 	/** Returns a gradient out from the middle, round.
 
-		The inner color holds out to `density` of the way to the nearer edge, then blends to the outer color at the edge; past it, the outer
-		color holds.
+		The inner color extends out to `density` of the way to the nearer edge, then blends to the outer color at the edge; past it, the
+		outer color remains.
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the edge).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the edge).
 		@param inner  The color in the middle, as 0xAARRGGBB.
 		@param outer  The color at the edge and beyond.
 		@return  The image. */
@@ -139,10 +140,10 @@ class Image {
 
 	/** Returns a gradient out from the middle to the edges, square.
 
-		The inner color holds out to `density` of the way to the edges, then blends to the outer color at them.
+		The inner color extends out to `density` of the way to the edges, then blends to the outer color at them.
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param density  How far the inner color holds, 0 (the middle alone) to 1 (out to the edges).
+		@param density  How far the inner color extends, 0 (the middle alone) to 1 (out to the edges).
 		@param inner  The color in the middle, as 0xAARRGGBB.
 		@param outer  The color at the edges.
 		@return  The image. */
@@ -189,7 +190,7 @@ class Image {
 
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
-		@param factor  The chance of white, 0 to 1, in hundredths: the rest of it is dropped.
+		@param factor  The chance of white, 0 to 1, in hundredths: the rest of it is discarded.
 		@param random  The generator the pixels are drawn from, one number a pixel, rows top first.
 		@return  The image. */
 	public static function whiteNoise(width:Int, height:Int, factor:Float, random:Random):Image {
@@ -202,12 +203,12 @@ class Image {
 
 	/** Returns Perlin noise in gray, opaque: `Noise.fractal`'s 6 octaves.
 
-		The same arguments produce the same image on every target. The longer side is scaled to keep the noise square.
+		The same arguments produce the same image on every target. The longer side is scaled to retain the noise's square shape.
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param offsetX  How far it is moved left, in pixels: images side by side at their widths join up.
 		@param offsetY  How far it is moved up, in pixels.
-		@param scale  How much of the noise it shows across the image: larger is finer.
+		@param scale  How much of the noise it displays across the image: larger is finer.
 		@return  The image. */
 	public static function perlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):Image {
 		var image = blank(width, height), p = image.pixels;
@@ -233,7 +234,7 @@ class Image {
 
 	/** Returns cellular (Worley) noise in gray, opaque: each pixel's distance to the nearest of points scattered one to a tile.
 
-		A tile left over at the right or bottom edge has no point of its own.
+		A tile left over at the right or bottom edge doesn't have a point of its own.
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param tileSize  The size of the square tiles, in pixels; clamped to 1 or more. Bigger is bigger cells.
@@ -338,7 +339,7 @@ class Image {
 		the colors beside them.
 		@param width  The width, in pixels; 0 or less produces an image 0 by 0.
 		@param height  The height, in pixels; 0 or less produces an image 0 by 0.
-		@param filter  How the pixels between pixels are made.
+		@param filter  How the pixels between pixels are produced.
 		@return  The image. */
 	public function resize(width:Int, height:Int, filter:ImageFilter):Image {
 		if (width <= 0 || height <= 0)
@@ -357,8 +358,8 @@ class Image {
 		What falls outside the canvas is cropped.
 		@param width  The canvas's width, in pixels.
 		@param height  The canvas's height, in pixels.
-		@param offsetX  Where its left edge goes on the canvas, in pixels; negative crops its left.
-		@param offsetY  Where its top edge goes.
+		@param offsetX  Where its left edge is positioned on the canvas, in pixels; negative crops its left.
+		@param offsetY  Where its top edge is positioned.
 		@param fill  The color of the canvas around it, as 0xAARRGGBB.
 		@return  The image. */
 	public function resizeCanvas(width:Int, height:Int, offsetX:Int, offsetY:Int, fill:Int):Image {
@@ -402,14 +403,14 @@ class Image {
 
 	/** Returns it cropped to the pixels whose alpha is over a threshold.
 
-		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is dropped.
-		@return  The image: a copy when no pixel is over it. */
+		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is discarded.
+		@return  The image: a copy when every pixel is at or under it. */
 	public function cropAlpha(threshold:Float):Image {
 		var border = getAlphaBorder(threshold);
 		return border.isEmpty ? copy() : crop(Std.int(border.minX), Std.int(border.minY), Std.int(border.width), Std.int(border.height));
 	}
 
-	/** Returns it turned by an angle, on a canvas big enough to hold it, transparent around it.
+	/** Returns it turned by an angle, on a canvas big enough to contain it, transparent around it.
 
 		Each pixel blends the four it falls between, alpha not weighted.
 		@param radians  The angle, in radians clockwise.
@@ -485,7 +486,7 @@ class Image {
 
 		Each level is the last one resized `Bilinear`, which at exactly half the size is the average of each 2 by 2 square, weighted by
 		alpha. (raylib's `ImageMipmaps` resizes with stb_image_resize2.)
-		@return  The levels, largest first; none for an image 1 by 1 or empty. */
+		@return  The levels, largest first; an empty list for an image 1 by 1 or empty. */
 	public function getMipmaps():Array<Image> {
 		var levels = [], level = this, w = width, h = height;
 		if (w == 0 || h == 0)
@@ -532,7 +533,7 @@ class Image {
 		return this;
 	}
 
-	/** Multiplies each pixel by a color, channel by channel, alpha included: white leaves it unchanged.
+	/** Multiplies each pixel by a color, channel by channel, alpha included: multiplied by white, a pixel remains unchanged.
 
 		@param color  The color, as 0xAARRGGBB.
 		@return  This image. */
@@ -553,7 +554,7 @@ class Image {
 		return this;
 	}
 
-	/** Makes it gray, by luminance (0.299 red, 0.587 green, 0.114 blue); alpha is unchanged.
+	/** Converts it to gray, by luminance (0.299 red, 0.587 green, 0.114 blue); alpha is unchanged.
 
 		@return  This image. */
 	public function grayscale():Image {
@@ -568,7 +569,7 @@ class Image {
 
 	/** Changes its contrast: red, green and blue pushed away from mid-gray, or pulled toward it; alpha is unchanged.
 
-		@param amount  How far, -100 (all mid-gray) to 100 (the most); 0 leaves it unchanged. Clamped to -100 to 100.
+		@param amount  How far, -100 (all mid-gray) to 100 (the most); at 0 the image remains unchanged. Clamped to -100 to 100.
 		@return  This image. */
 	public function contrast(amount:Float):Image {
 		amount = f32(amount);
@@ -614,7 +615,7 @@ class Image {
 	/** Changes every pixel whose alpha is at or under a threshold to a color.
 
 		@param color  The color, as 0xAARRGGBB.
-		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is dropped.
+		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is discarded.
 		@return  This image. */
 	public function clearAlpha(color:Int, threshold:Float):Image {
 		var limit = byte(f32(f32(threshold) * 255)), c = rgba(color);
@@ -626,7 +627,8 @@ class Image {
 
 	/** Sets its alpha from another image of the same size: the mask's luminance (0.299 red, 0.587 green, 0.114 blue).
 
-		A white mask leaves it opaque, a black one clear; the mask's own alpha is ignored. A mask of another size changes nothing.
+		A white mask sets it to opaque, a black one to clear; the mask's own alpha is ignored. A mask of another size doesn't change
+		anything.
 		@param mask  The mask.
 		@return  This image. */
 	public function maskAlpha(mask:Image):Image {
@@ -657,7 +659,7 @@ class Image {
 
 	/** Blurs it: an approximate Gaussian, four passes of a box blur across and down, over premultiplied alpha.
 
-		@param radius  How far each box reaches either side of a pixel, in pixels; 0 or less changes nothing.
+		@param radius  How far each box reaches either side of a pixel, in pixels; 0 or less doesn't change anything.
 		@return  This image. */
 	public function blur(radius:Int):Image {
 		if (width == 0 || height == 0 || radius <= 0)
@@ -745,7 +747,7 @@ class Image {
 		Each channel is the sum of the pixels around it times the kernel's weights, as fractions of 255, clamped to 0 to 1. A pixel past the
 		left or right edge is read from the row beside, and one past the top or bottom counts as black, as raylib's does. A kernel of even
 		width reaches one pixel further up and left.
-		@param kernel  The weights, rows top first: 9 for 3 by 3, 25 for 5 by 5, any square count. Another count changes nothing.
+		@param kernel  The weights, rows top first: 9 for 3 by 3, 25 for 5 by 5, any square count. Another count doesn't change anything.
 		@return  This image. */
 	public function convolve(kernel:Array<Float>):Image {
 		var size = kernel.length, kw = Std.int(f32(Math.sqrt(f32(size))));
@@ -786,12 +788,12 @@ class Image {
 		return this;
 	}
 
-	/** Dithers it to fewer bits a channel (Floyd-Steinberg), its pixels left 8-bit at the levels those bits hold.
+	/** Dithers it to fewer bits a channel (Floyd-Steinberg), its pixels remaining 8-bit at the levels those bits represent.
 
 		Each channel is cut to its top bits, and what was cut is spread to the pixels right and below. A level is widened back as raylib's
 		`ImageFormat` widens a 16-bit format to 8 bits: 5 bits' 31 becomes 255, 4 bits' 15 becomes 254. Alpha is cut and not spread; with
 		0 alpha bits it is opaque.
-		@param redBits  Red's bits, 0 to 8; clamped to that. 8 keeps its levels.
+		@param redBits  Red's bits, 0 to 8; clamped to that. 8 retains its levels.
 		@param greenBits  Green's bits.
 		@param blueBits  Blue's bits.
 		@param alphaBits  Alpha's bits.
@@ -866,11 +868,12 @@ class Image {
 		return palette;
 	}
 
-	/** Returns the smallest rectangle holding every pixel whose alpha is over a threshold.
+	/** Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
 
-		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is dropped.
+		@param threshold  The threshold, 0 to 1, in 255ths: the rest of it is discarded.
 		@param out  Optional. The bounds to set and return; new ones when omitted.
-		@return  The bounds, in pixels, from the first pixel's top-left to past the last's bottom-right; empty when no pixel is over it. */
+		@return  The bounds, in pixels, from the first pixel's top-left to past the last's bottom-right; empty when every pixel is
+			at or under it. */
 	public function getAlphaBorder(threshold:Float, ?out:Aabb2D):Aabb2D {
 		if (out == null)
 			out = new Aabb2D();
@@ -957,7 +960,7 @@ class Image {
 	/** Draws a line of a thickness: as many `drawLine`s as it is thick, side by side, below and above the line for a line more across
 		than down, right and left of it otherwise, the odd one out below or right.
 
-		The ends are rounded to whole pixels; a line from a pixel to itself draws nothing.
+		The ends are rounded to whole pixels; a line from a pixel to itself doesn't draw anything.
 		@param x0  The start's x, in pixels from the left.
 		@param y0  The start's y, from the top.
 		@param x1  The end's x.
@@ -1097,8 +1100,8 @@ class Image {
 
 	/** Fills a triangle, each corner its own color, blended across it.
 
-		The corners may go either way round. When the three colors are the same the triangle is that color (raylib's `ImageDrawTriangle`);
-		otherwise each channel is blended by the pixel's weights, each rounded down (raylib's `ImageDrawTriangleEx`).
+		The corners may wind either way round. When the three colors are the same the triangle is that color (raylib's
+		`ImageDrawTriangle`); otherwise each channel is blended by the pixel's weights, each rounded down (raylib's `ImageDrawTriangleEx`).
 		@param x0  The first corner's x, in pixels from the left.
 		@param y0  The first corner's y, from the top.
 		@param x1  The second corner's x.
@@ -1212,7 +1215,7 @@ class Image {
 		@param y  Its top edge.
 		@param width  Its width.
 		@param height  Its height.
-		@param tint  The color the source is multiplied by, as 0xAARRGGBB: white leaves it unchanged.
+		@param tint  The color the source is multiplied by, as 0xAARRGGBB: multiplied by white, the source remains unchanged.
 		@return  This image. */
 	public function drawImage(source:Image, sourceX:Float, sourceY:Float, sourceWidth:Float, sourceHeight:Float, x:Float, y:Float, width:Float, height:Float,
 			tint:Int):Image {
@@ -1395,7 +1398,7 @@ class Image {
 		#end
 	}
 
-	// A number as C's (unsigned char) cast makes it: truncated, its low 8 bits.
+	// A number as C's (unsigned char) cast produces it: truncated, its low 8 bits.
 	static inline function byte(x:Float):Int
 		return Std.int(x) & 255;
 

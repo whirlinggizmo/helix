@@ -1,11 +1,11 @@
-// One page run for tools/gen_speed.py: serves DIRECTORY on 127.0.0.1 (a port the system picks), opens index.html?QUERY in Chromium on
+// One page run for tools/gen_speed.py: serves DIRECTORY on 127.0.0.1 (a port the system selects), opens index.html?QUERY in Chromium on
 // the GPU with its frame rate cap lifted, waits up to TIMEOUT seconds for the application's JSON line on the console, and prints
-// {result, files, renderer, errors} as JSON: result the application's line (null when none came), files the paths the page fetched with
+// {result, files, renderer, errors} as JSON: result the application's line (null when the line didn't arrive), files the paths the page fetched with
 // their sizes (for the size column), renderer the WebGL renderer's name and the frames a second requestAnimationFrame runs at. BROWSER
 // is a Chromium to run, or "" for Playwright's own (build/tools, or the one HELIX_PLAYWRIGHT names). ANGLE is what Chromium's ANGLE
 // draws over: vulkan or gl. WIDTH and HEIGHT are the viewport's, in pixels. --headed opens the browser's window on the display;
 // --headless, the default, runs it off screen. --electron runs the page as a desktop application instead: BROWSER is Electron's binary,
-// opening the page in a window of its own (tools/speed/contenders/three/electron/main.cjs) on $DISPLAY, whatever --headed says.
+// opening the page in a window of its own (tools/speed/contenders/three/electron/main.cjs) on $DISPLAY, whatever --headed specifies.
 const given = require('../cli.cjs').args(__filename, ['browser', 'directory', 'query', 'timeout', 'angle', 'width', 'height'],
 	['--headed', '--headless', '--electron']);
 const [browserPath, directory, query, timeout, angle, width, height] = given;
@@ -17,7 +17,7 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applica
 const root = path.resolve(directory);
 const fetched = [];
 
-// Serves the directory, on a port the system picks, noting each file asked for.
+// Serves the directory, on a port the system selects, noting each file requested.
 function serve() {
 	const server = http.createServer((request, response) => {
 		let name = decodeURIComponent(new URL(request.url, 'http://x').pathname);

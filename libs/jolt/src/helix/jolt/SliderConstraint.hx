@@ -2,13 +2,13 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents a slider, made by `SliderConstraintSettings`. */
+/** Represents a slider, created by `SliderConstraintSettings`. */
 class SliderConstraint extends TwoBodyConstraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {
 		super(world, handle);
 	}
 
-	/** Returns the slider's position, 0 at the pose the bodies had when the constraint was made.
+	/** Returns the slider's position, 0 at the pose the bodies had when the constraint was created.
 
 		@return  The position, in meters. */
 	public function GetCurrentPosition():Float {

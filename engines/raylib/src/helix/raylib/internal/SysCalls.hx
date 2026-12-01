@@ -5,12 +5,13 @@ import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.macro.Type;
 
-/** With `-D helix-raylib-portable-sys`, adds a `Sys` to a page and holds an application to what a page can answer: the `Sys` calls a
-	page has no answer for, Haxe's file calls (`sys.io.File`, `sys.FileSystem`), `sys.io.Process` and the type `Single` are refused on every
-	target, each refusal naming what to use, so an application that builds natively builds for the page. A page's `Sys` is the library's
-	`_std/Sys.js.hx` (the application's options from the URL's query, the console and the clock), and its `Single`, put on the class path for JS, where Haxe
-	has none. For JS the `sys` package is allowed, so an application naming it gets the refusal; any other part of it is refused there too.
-	Without the define a build is Haxe's as shipped. Run by the library's `extraParams.hxml`. */
+/** With `-D helix-raylib-portable-sys`, adds a `Sys` to a page and restricts an application to what a page can provide: the `Sys` calls
+	a page doesn't provide, Haxe's file calls (`sys.io.File`, `sys.FileSystem`), `sys.io.Process` and the type `Single` are refused on
+	every target, each refusal naming what to use, so an application that builds natively builds for the page. A page's `Sys` is the
+	library's `_std/Sys.js.hx` (the application's options from the URL's query, the console and the clock), and its `Single`, placed on
+	the class path for JS, where Haxe doesn't have one. For JS the `sys` package is allowed, so an application naming it receives the
+	refusal; any other part of it is refused there too. Without the define a build is Haxe's as shipped. Executed by the library's
+	`extraParams.hxml`. */
 class SysCalls {
 	/** Adds a page's `Sys` and the refusals to a build with `-D helix-raylib-portable-sys`. */
 	public static function register():Void {
@@ -68,7 +69,7 @@ class SysCalls {
 		"exists" => "Use FileExists(fileName:String):Bool instead.",
 		"isDirectory" => "Use DirectoryExists(dirPath:String):Bool instead.",
 		"readDirectory" => "Use LoadDirectoryFiles(dirPath:String):FilePathList instead.",
-		"createDirectory" => "Directories are made by raylib. See MakeDirectory(dirPath:String):Int.",
+		"createDirectory" => "Directories are created by raylib. See MakeDirectory(dirPath:String):Int.",
 		"stat" => "Use GetFileLength(fileName:String):Int and GetFileModTime(fileName:String):Int instead.",
 		"fullPath" => "Files are named relative to the application.",
 		"absolutePath" => "Files are named relative to the application.",
@@ -79,7 +80,7 @@ class SysCalls {
 
 	static inline final SINGLE = "Single: Unsupported. Use Float instead.";
 
-	// Refuses a refused call in the application's classes; the libraries' own (package helix, Haxe's standard library) are left alone.
+	// Refuses a refused call in the application's classes; the libraries' own (package helix, Haxe's standard library) aren't refused.
 	static function refuse(types:Array<ModuleType>):Void {
 		var js = Context.defined("js");
 		for (type in types)
@@ -144,7 +145,7 @@ class SysCalls {
 		Context.reportError(SINGLE, pos);
 	}
 
-	// Whether a type is or holds Haxe's Single, which a page doesn't have.
+	// Whether a type is or contains Haxe's Single, which a page doesn't have.
 	static function single(t:Type):Bool {
 		return switch t {
 			case TAbstract(_.get() => {name: "Single", pack: []}, _) | TType(_.get() => {name: "Single", pack: []}, _): true;

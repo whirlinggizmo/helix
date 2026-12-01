@@ -35,7 +35,7 @@ class RAudio {
 
 		Sound may wait to play until a first key press, click or tap.
 
-		Does nothing when the output is already open. */
+		Doesn't do anything when the output is already open. */
 	static function InitAudioDevice():Void {
 		if (Runtime.audio != null)
 			return;
@@ -55,7 +55,7 @@ class RAudio {
 
 	/** Closes the audio output, stopping and unloading every sound.
 
-		Does nothing when the output isn't open. */
+		Doesn't do anything when the output isn't open. */
 	static function CloseAudioDevice():Void {
 		if (Runtime.audio == null)
 			return;
@@ -99,7 +99,7 @@ class RAudio {
 		return Runtime.audio == null ? 1 : Runtime.audio.master.volume;
 	}
 
-	// The platform's decoder, made when first needed: by InitAudioDevice, or by a wave's load before it.
+	// The platform's decoder, created when first required: by InitAudioDevice, or by a wave's load before it.
 	static function audioDecoder():helix.platform.IAudioDecoder {
 		if (Runtime.audioDecoder == null) {
 			#if js
@@ -139,7 +139,7 @@ class RAudio {
 
 	// ---- Waves ----
 
-	/** Returns whether a wave holds samples.
+	/** Returns whether a wave contains samples.
 
 		@param wave  The wave.
 		@return  True when it has data, frames, a rate, a sample size and channels. */
@@ -165,7 +165,7 @@ class RAudio {
 		RAudioAsync.ExportWaveAsync(wave, fileName, answer.bind(true), Answers.failing("ExportWave", answer, false));
 	}
 
-	// ExportWaveAsync's file: a WAV file or the raw samples, by the name's extension; null for another, or a wave with no samples.
+	// ExportWaveAsync's file: a WAV file or the raw samples, by the name's extension; null for another, or a wave without samples.
 	static function waveFile(wave:Wave, fileName:String):Null<haxe.io.Bytes> {
 		if (wave.data == null)
 			return null;
@@ -244,11 +244,11 @@ class RAudio {
 
 	/** Crops a wave to a range of its frames, from `initFrame` up to `finalFrame`, not including it.
 
-		A range outside the wave, or an empty one, changes nothing and logs a warning.
+		A range outside the wave, or an empty one, doesn't change anything and logs a warning.
 
 		@param wave  The wave, changed in place.
-		@param initFrame  The first frame kept.
-		@param finalFrame  The frame after the last one kept, at most `frameCount`. */
+		@param initFrame  The first frame retained.
+		@param finalFrame  The frame after the last one retained, at most `frameCount`. */
 	static function WaveCrop(wave:Wave, initFrame:Int, finalFrame:Int):Void {
 		if (initFrame >= 0 && initFrame < finalFrame && finalFrame <= wave.frameCount) {
 			var frameCount = finalFrame - initFrame;
@@ -329,7 +329,7 @@ class RAudio {
 
 	/** Frees samples `LoadWaveSamples` returned.
 
-		Does nothing, as there is nothing to free.
+		Doesn't do anything, as there isn't anything to free.
 
 		@param samples  The samples. */
 	static function UnloadWaveSamples(samples:Array<Float>):Void {}
@@ -356,7 +356,7 @@ class RAudio {
 
 	// ---- Sounds ----
 
-	/** Loads and decodes a sound file, ready to play: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
+	/** Loads and decodes a sound file, ready to play: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must be called first.
 
 		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before, loads at once. Natively any other file is read
 		and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns a
@@ -379,14 +379,15 @@ class RAudio {
 			(loaded, failed) -> RAudioAsync.LoadSoundAsync(fileName, loaded, failed), () -> new Sound());
 	}
 
-	/** Returns a sound made from a wave, ready to play at once.
+	/** Returns a sound created from a wave, ready to play at once.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
-		The samples are converted to 32-bit floats at 44100 Hz. A wave with 1 or 2 channels keeps them, and one with more is mixed to 2.
+		The samples are converted to 32-bit floats at 44100 Hz. A wave with 1 or 2 channels retains them, and one with more is mixed to
+		2.
 
 		@param wave  The wave. It is unchanged, and may be unloaded after.
-		@return  The sound, or one that isn't valid (`IsSoundValid`) when the wave has no samples or can't be converted. */
+		@return  The sound, or one that isn't valid (`IsSoundValid`) when the wave doesn't have samples or can't be converted. */
 	static function LoadSoundFromWave(wave:Wave):Sound {
 		var sound = new Sound();
 		if (wave.data == null)
@@ -413,8 +414,8 @@ class RAudio {
 
 	/** Returns an alias that plays another sound's samples with its own volume, pitch, pan and voice, as raylib's does.
 
-		Uses no memory for samples of its own. Holds a reference to its source's samples, so it plays on after the source is unloaded;
-		they're freed when the last held reference, a load or an alias, is released.
+		Doesn't use any memory for samples of its own. Retains a reference to its source's samples, so it plays on after the source is
+		unloaded; they're freed when the last retained reference, a load or an alias, is released.
 
 		@param source  The sound whose samples it plays.
 		@return  The alias, or one that isn't valid when the source isn't loaded. */
@@ -430,7 +431,7 @@ class RAudio {
 		alias.frameCount = owner.frameCount;
 		alias.volume = owner.volume;
 		owner.aliases.push(alias);
-		// A share of a file's decoded sound, as each load holds one.
+		// A share of a file's decoded sound, as each load retains one.
 		var entry = owner.path == "" ? null : sounds.get(owner.path);
 		if (entry != null)
 			entry.refs++;
@@ -487,10 +488,10 @@ class RAudio {
 
 	/** Frees a sound, stopping it.
 
-		Releases the sound's reference to its samples; they're freed when the last held reference, a load or an alias, is released:
+		Releases the sound's reference to its samples; they're freed when the last retained reference, a load or an alias, is released:
 
 		- a sound loaded from a file: its load's reference to the file's decoded sound.
-		- a sound made from a wave: its own reference to its samples.
+		- a sound created from a wave: its own reference to its samples.
 		- an alias: as `UnloadSoundAlias` releases it.
 
 		Its aliases play on.
@@ -506,7 +507,7 @@ class RAudio {
 		var service = sound.sound;
 		sound.sound = null;
 		if (sound.path == "") {
-			// Made from a wave: its samples are freed once its aliases are unloaded too.
+			// Created from a wave: its samples are freed once its aliases are unloaded too.
 			sound.held = service;
 			freeHeld(sound);
 			return;
@@ -514,7 +515,7 @@ class RAudio {
 		release(sound);
 	}
 
-	/** Frees an alias, stopping it, and releases its reference to its source's samples. They're freed when it held the last.
+	/** Frees an alias, stopping it, and releases its reference to its source's samples. They're freed when it retained the last.
 
 		@param alias  The alias. */
 	static function UnloadSoundAlias(alias:Sound):Void {
@@ -533,7 +534,7 @@ class RAudio {
 			freeHeld(owner);
 	}
 
-	// Frees an unloaded sound made from a wave once no alias holds its samples.
+	// Frees an unloaded sound created from a wave once every alias has released its samples.
 	static function freeHeld(owner:Sound):Void {
 		if (owner.aliases.length > 0)
 			return;
@@ -543,7 +544,7 @@ class RAudio {
 		owner.held = null;
 	}
 
-	// Lets go of a sound's share of its file's decoded sound, the last share unloading it.
+	// Releases a sound's share of its file's decoded sound, the last share unloading it.
 	static function release(sound:Sound, ?path:String):Void {
 		var entry = sounds.get(path == null ? sound.path : path);
 		if (entry == null)
@@ -558,7 +559,7 @@ class RAudio {
 			Runtime.audio.unload(entry.loaded);
 	}
 
-	// A sound's file decoded: it plays as often as it was asked to meanwhile.
+	// A sound's file decoded: it plays as often as it was requested to meanwhile.
 
 	static function arrived(sound:Sound, loaded:helix.services.audio.Sound):Void {
 		if (sound.unloaded)
@@ -570,7 +571,7 @@ class RAudio {
 		sound.waiting = 0;
 	}
 
-	// A sound with its own samples, made into the service's sound: it then holds them, for UpdateSound.
+	// A sound with its own samples, converted to the service's sound: it then retains them, for UpdateSound.
 	static function made(sound:Sound, samples:haxe.io.Bytes, channels:Int):Void {
 		sound.sound = Runtime.audio.createSound(samples, channels);
 		sound.samples = samples;
@@ -581,7 +582,7 @@ class RAudio {
 	/** Returns whether a sound is loaded.
 
 		@param sound  The sound.
-		@return  True once it is decoded or made, until it is unloaded. */
+		@return  True once it is decoded or created, until it is unloaded. */
 	static function IsSoundValid(sound:Sound):Bool {
 		return sound.sound != null;
 	}
@@ -592,8 +593,8 @@ class RAudio {
 
 		@param sound  The sound, or one of its aliases.
 		@param data  32-bit float samples at 44100 Hz in the sound's channels (a wave's channels, when 1 or 2), interleaved.
-		@param sampleCount  How many frames to write, at most the sound's `frameCount`. The frames after them keep their samples; for a
-			sound loaded from a file, whose samples aren't held, they are silent. */
+		@param sampleCount  How many frames to write, at most the sound's `frameCount`. The frames after them retain their samples; for a
+			sound loaded from a file, whose samples aren't retained, they are silent. */
 	static function UpdateSound(sound:Sound, data:haxe.io.Bytes, sampleCount:Int):Void {
 		var owner = sound.source != null ? sound.source : sound;
 		var service = owner.sound;
@@ -623,7 +624,7 @@ class RAudio {
 
 	/** Plays a sound from its start, restarting it when it is already playing.
 
-		A sound still decoding starts once decoded, once for each play asked for meanwhile.
+		A sound still decoding starts once decoded, once for each play requested meanwhile.
 
 		Ignored before `InitAudioDevice`, and once the sound is unloaded.
 
@@ -713,7 +714,7 @@ class RAudio {
 
 	// ---- Music ----
 
-	/** Opens a music file to play as it is read: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must come first.
+	/** Opens a music file to play as it is read: WAV, Ogg Vorbis, MP3 or QOA. `InitAudioDevice` must be called first.
 
 		Natively the file is opened during the call. In a page, a file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`)
 		produces its music at once, ready to play as soon as its stream has opened, within a frame or two: `IsMusicValid` is true once
@@ -744,12 +745,12 @@ class RAudio {
 
 	/** Returns music opened from a file's bytes, to be played as it is read.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		A FLAC file (".flac" or ".FLAC") is refused. The music is invalid, and "STREAM: Data format not supported" is logged.
 
 		@param fileType  The file's extension, such as ".ogg": Ogg Vorbis, MP3 or WAV.
-		@param data  The file's bytes; they are kept until the music is unloaded.
+		@param data  The file's bytes; they are retained until the music is unloaded.
 		@param dataSize  How many of them.
 		@return  The music. */
 	static function LoadMusicStreamFromMemory(fileType:String, data:haxe.io.Bytes, dataSize:Int):Music {
@@ -766,7 +767,7 @@ class RAudio {
 		return music;
 	}
 
-	// Opens music's stream by its path, answering opened or failed when provided, or logging the failure under name; a play asked for
+	// Opens music's stream by its path, calling opened or failed when provided, or logging the failure under name; a play requested
 	// meanwhile starts once it opens.
 	static function open(music:Music, path:String, name:String, ?opened:Void->Void, ?failed:String->Void):Void {
 		music.cancel = Runtime.audio.stream(path, sound -> {
@@ -840,7 +841,7 @@ class RAudio {
 		return music.waiting || music.voice != null && music.voice.playing && !music.voice.paused;
 	}
 
-	/** Does nothing, as the stream feeds itself.
+	/** Doesn't do anything, as the stream feeds itself.
 
 		Music that doesn't loop is heard to its last sample, and stops then.
 
@@ -933,7 +934,8 @@ class RAudio {
 
 	/** Returns how far music has played, back to 0 at each loop, as raylib's does.
 
-		Holds while paused. Is 0 once stopped, or once played to its end without looping, and starts from 0 when played again.
+		Remains unchanged while paused. Is 0 once stopped, or once played to its end without looping, and starts from 0 when played
+		again.
 
 		@param music  The music.
 		@return  The position, in seconds from its start. */
@@ -943,16 +945,16 @@ class RAudio {
 
 	// ---- Audio streams ----
 
-	/** Returns a stream that plays samples the application makes as it goes, each buffer as `UpdateAudioStream` provides it.
+	/** Returns a stream that plays samples the application generates as it proceeds, each buffer as `UpdateAudioStream` provides it.
 
-		`InitAudioDevice` must come first.
+		`InitAudioDevice` must be called first.
 
 		Played through helix-services' `SampleQueue`, which the platform resamples.
 
 		@param sampleRate  The frames a second, 8000 to 96000.
 		@param sampleSize  The bits in a sample: 8 (unsigned), 16 (signed) or 32 (float).
 		@param channels  The number of channels, 1 or 2.
-		@return  The stream, or one that isn't valid (`IsAudioStreamValid`) when it can't be made. */
+		@return  The stream, or one that isn't valid (`IsAudioStreamValid`) when it can't be created. */
 	static function LoadAudioStream(sampleRate:Int, sampleSize:Int, channels:Int):AudioStream {
 		var stream = new AudioStream(sampleRate, sampleSize, channels);
 		stream.bufferFrames = bufferSizeDefault == 0 ? Std.int(44100 / 30) : bufferSizeDefault;
@@ -986,9 +988,9 @@ class RAudio {
 		Runtime.log(LOG_INFO, "STREAM: Unloaded audio stream data from RAM");
 	}
 
-	/** Feeds a stream its next buffer of samples, as raylib's does, filling the rest of the buffer with silence.
+	/** Feeds a stream its next buffer of samples, as raylib's does, padding the rest of the buffer with silence.
 
-		Accepted only once a buffer has been heard (`IsAudioStreamProcessed`), and only up to a buffer's frames (`SetAudioStreamBufferSizeDefault`). Otherwise the samples are dropped, and a warning is logged.
+		Accepted only once a buffer has been heard (`IsAudioStreamProcessed`), and only up to a buffer's frames (`SetAudioStreamBufferSizeDefault`). Otherwise the samples are discarded, and a warning is logged.
 
 		@param stream  The stream.
 		@param data  The samples in the stream's sample size and channels, interleaved.
@@ -1010,12 +1012,12 @@ class RAudio {
 	/** Returns whether a stream has room for another buffer, as raylib's double buffer has one free.
 
 		@param stream  The stream.
-		@return  True while it holds no more than one buffer not yet heard, when `UpdateAudioStream` would accept samples. */
+		@return  True while it contains at most one buffer not yet heard, when `UpdateAudioStream` would accept samples. */
 	static function IsAudioStreamProcessed(stream:AudioStream):Bool {
 		return stream.queue != null && stream.queue.queuedFrameCount <= stream.bufferFrames;
 	}
 
-	/** Plays a stream: what it holds, and what it receives after.
+	/** Plays a stream: what it contains, and what it receives after.
 
 		A stream with a callback (`SetAudioStreamCallback`) is filled by it at once.
 
@@ -1049,7 +1051,7 @@ class RAudio {
 	/** Returns whether a stream is playing.
 
 		@param stream  The stream.
-		@return  True while it plays, even when it has run out of samples. False while it is paused, as raylib's is. */
+		@return  True while it plays, even when it has exhausted its samples. False while it is paused, as raylib's is. */
 	static function IsAudioStreamPlaying(stream:AudioStream):Bool {
 		return stream.voice != null && stream.voice.playing && !stream.voice.paused;
 	}
@@ -1104,9 +1106,9 @@ class RAudio {
 		bufferSizeDefault = size;
 	}
 
-	/** Sets the callback a stream asks for its samples, or removes it.
+	/** Sets the callback a stream queries for its samples, or removes it.
 
-		While the stream plays, the callback is called with a buffer's frames to fill until the stream holds two buffers ahead of what is heard.
+		While the stream plays, the callback is called with a buffer's frames to populate until the stream contains two buffers ahead of what is heard.
 
 		Called on the main thread as each frame ends (`EndDrawing`'s poll), and once as the stream starts to play. raylib calls it on its audio thread.
 
@@ -1115,7 +1117,7 @@ class RAudio {
 		Ignored for a stream that isn't open.
 
 		@param stream  The stream.
-		@param callback  Receives a buffer to fill, in the stream's sample size and channels, and its frames; null for none. */
+		@param callback  Receives a buffer to populate, in the stream's sample size and channels, and its frames; null to remove it. */
 	static function SetAudioStreamCallback(stream:AudioStream, callback:Null<(bufferData:haxe.io.Bytes, frames:Int) -> Void>):Void {
 		if (stream.queue == null)
 			return;
@@ -1169,7 +1171,7 @@ class RAudio {
 		throw "DetachAudioMixedProcessor is unimplemented";
 	}
 
-	// Calls a playing stream's callback until it holds two buffers ahead of what is heard (AudioStreams' poll).
+	// Calls a playing stream's callback until it contains two buffers ahead of what is heard (AudioStreams' poll).
 	static function topUp(stream:AudioStream):Void {
 		var callback = stream.callback;
 		if (callback == null || stream.queue == null || stream.voice == null || !stream.voice.playing || stream.voice.paused)
@@ -1205,9 +1207,9 @@ class RAudio {
 	// The streams' default buffer frames (SetAudioStreamBufferSizeDefault), 0 for raylib's own.
 	static var bufferSizeDefault = 0;
 
-	// The streams with callbacks, made and polled with the first (SetAudioStreamCallback), so an application setting none never links their
-	// topping up; null until then and after CloseAudioDevice. A stream fed by UpdateAudioStream needs no poll: its samples are queued as
-	// they arrive.
+	// The streams with callbacks, created and polled with the first (SetAudioStreamCallback), so an application that never sets one
+	// never links their topping up; null until then and after CloseAudioDevice. A stream fed by UpdateAudioStream doesn't require a
+	// poll: its samples are queued as they arrive.
 	static var streams:Null<AudioStreams> = null;
 	#end
 }

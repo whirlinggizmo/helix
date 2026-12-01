@@ -4,10 +4,10 @@ import helix.services.assets.FileSystemSource;
 import helix.services.images.Image;
 import helix.services.images.Images;
 
-/** Checks Images over fakes: files loaded through Assets and decoded, answered at a poll and never during the call, failures named by
-	path (a file that won't decode, one not found), bytes decoded with no path, bytes decoded for the GPU (the decoder's image, its pixels
-	read, a failure, an abort answering nothing), loads and decodes aborted (and an abort after the answer doing nothing), and
-	nothing answered after dispose. */
+/** Checks Images over fakes: files loaded through Assets and decoded, delivered at a poll and never during the call, failures named by
+	path (a file that won't decode, one not found), bytes decoded without a path, bytes decoded for the GPU (the decoder's image, its
+	pixels read, a failure, an abort not calling back), loads and decodes aborted (and an abort after the callback not changing
+	anything), and the callbacks not called after dispose. */
 class ImagesTests {
 	static var checks = 0;
 
@@ -34,7 +34,7 @@ class ImagesTests {
 
 		var hero:Image = null, why = [];
 		var abortHero = images.load("hero.png", image -> hero = image);
-		check(hero == null, "not answered during the call");
+		check(hero == null, "not called back during the call");
 		images.load("bad.png", _ -> {}, message -> why.push(message));
 		images.load("none.png", _ -> {}, message -> why.push(message));
 		pump();
@@ -43,29 +43,29 @@ class ImagesTests {
 		check(why.length == 2 && why.join("|").indexOf("bad.png") >= 0 && why.join("|").indexOf("none.png") >= 0,
 			"a file that won't decode, and one not found, fail by name");
 		abortHero();
-		check(hero.width == 4, "an abort after the answer does nothing");
+		check(hero.width == 4, "an abort after the callback doesn't change anything");
 
 		var tiles:Image = null;
 		var abortTiles = images.load("tiles.png", image -> tiles = image);
 		files.poll();
 		abortTiles();
 		pump();
-		check(tiles == null, "a load aborted in flight answers nothing");
+		check(tiles == null, "a load aborted in flight doesn't call back");
 
 		var embedded:Image = null, bad = "";
 		images.decode(Bytes.ofString("2x3"), image -> embedded = image);
 		images.decode(Bytes.ofString("junk"), _ -> {}, message -> bad = message);
-		var abortDecode = images.decode(Bytes.ofString("1x1"), _ -> throw "an aborted decode answered");
+		var abortDecode = images.decode(Bytes.ofString("1x1"), _ -> throw "an aborted decode called back");
 		abortDecode();
 		pump();
-		check(embedded != null && embedded.path == "" && embedded.width == 2 && embedded.height == 3, "bytes decoded, with no path");
+		check(embedded != null && embedded.path == "" && embedded.width == 2 && embedded.height == 3, "bytes decoded, without a path");
 		check(bad == "not an image", "bytes that won't decode fail");
 
 		var forGpu:helix.platform.IDecodedImage = null, gpuBad = "";
 		images.decodeForGpu(Bytes.ofString("3x2"), image -> forGpu = image);
 		images.decodeForGpu(Bytes.ofString("junk"), _ -> {}, message -> gpuBad = message);
-		var abortForGpu = images.decodeForGpu(Bytes.ofString("1x1"), _ -> throw "an aborted decode for the GPU answered");
-		check(forGpu == null, "a decode for the GPU isn't answered during the call");
+		var abortForGpu = images.decodeForGpu(Bytes.ofString("1x1"), _ -> throw "an aborted decode for the GPU called back");
+		check(forGpu == null, "a decode for the GPU isn't called back during the call");
 		decoder.poll();
 		abortForGpu();
 		pump();
@@ -78,7 +78,7 @@ class ImagesTests {
 		images.load("hero.png", image -> late = image);
 		images.dispose();
 		pump();
-		check(late == null, "nothing answered after dispose");
+		check(late == null, "the callback not called after dispose");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -5,9 +5,9 @@ import helix.services.fonts.Font2D;
 import helix.services.fonts.Fonts;
 import helix.services.images.Images;
 
-/** Checks Fonts over fakes: a font's glyphs rasterized, a character it lacks left out, placed apart on a power-of-two atlas (skyline and
-	rows), their coverage as the atlas's alpha on white, and their offsets and advances kept; hard-edged glyphs; each load's kind; a
-	TrueType font's kerning pairs (a font of three glyphs made for it), in pixels at its size; a font packed from glyph images; a file
+/** Checks Fonts over fakes: a font's glyphs rasterized, a character it lacks omitted, placed apart on a power-of-two atlas (skyline and
+	rows), their coverage as the atlas's alpha on white, and their offsets and advances retained; hard-edged glyphs; each load's kind; a
+	TrueType font's kerning pairs (a font of three glyphs created for it), in pixels at its size; a font packed from glyph images; a file
 	that isn't a font failing; a BMFont's pages stacked onto one atlas, its characters' places on it, offsets from the baseline, its
 	invalid-character glyph its .notdef, its kerning pairs, and a binary BMFont failing; and glyphs rasterized from a
 	font's bytes, each on its own, as coverage, hard-edged or signed distances, aborted, or failing. */
@@ -55,9 +55,9 @@ class FontsTests {
 			var fonts = new Fonts(rasterizer, assets, images, {padding: 1, packing: packing}),
 				font:Font2D = null;
 			fonts.load("ui.ttf", 8, [65, 0x4E00, 66, 67], f -> font = f);
-			check(font == null, '$packing: not answered during the call');
+			check(font == null, '$packing: not called back during the call');
 			pump();
-			check(font != null && font.glyphs.length == 3 && font.getGlyph(0x4E00) == null, '$packing: a character the font lacks has no glyph');
+			check(font != null && font.glyphs.length == 3 && font.getGlyph(0x4E00) == null, '$packing: a character the font lacks doesn\'t have a glyph');
 			check(font.size == 8 && font.ascent == 6 && font.descent == -2, '$packing: the metrics');
 			var w = font.atlas.width;
 			check(w == font.atlas.height && w & (w - 1) == 0 && w >= 8, '$packing: a power-of-two atlas');
@@ -77,13 +77,13 @@ class FontsTests {
 		new Fonts(rasterizer, assets, images).loadDistanceField("ui.ttf", 4, [65], f -> distance = f);
 		pump();
 		check(hard.kind == Bitmap && distance.kind == Distance, "each load's kind");
-		check(hard.kernings.length == 0 && hard.getKerning(65, 66) == 0, "a font that can't be read for kerning has none");
+		check(hard.kernings.length == 0 && hard.getKerning(65, 66) == 0, "a font that can't be read for kerning doesn't have any");
 
 		var kerned:Font2D = null;
 		new Fonts(rasterizer, assets, images).load("kerned.ttf", 8, [65, 66, 67], f -> kerned = f);
 		pump();
 		check(kerned.kind == Coverage && kerned.kernings.length == 2,
-			'a TrueType font\'s kerning pairs among the characters asked for: ${kerned.kernings.length}');
+			'a TrueType font\'s kerning pairs among the characters requested: ${kerned.kernings.length}');
 		check(Math.abs(kerned.getKerning(65, 66) + .4) < 1e-9
 			&& Math.abs(kerned.getKerning(66, 65) - .24) < 1e-9
 			&& kerned.getKerning(65, 67) == 0,
@@ -127,7 +127,7 @@ class FontsTests {
 		check(pixel.kind == Coverage && pixel.kernings.length == 1 && pixel.getKerning(65, 66) == -1 && pixel.getKerning(66, 65) == 0,
 			"a BMFont's kerning pairs");
 		check(pixel.notdef != null && pixel.notdef.codepoint == -1 && pixel.notdef.advance == 3 && hard.notdef == null,
-			"a BMFont's invalid-character glyph (-1) its .notdef; a TrueType font's none");
+			"a BMFont's invalid-character glyph (-1) its .notdef; a TrueType font's null");
 		// BMFont's binary format, its header bytes that aren't UTF-8 (a browser's toString throws a RangeError for them).
 		files.files.set("fonts/binary.fnt", Bytes.ofHex("424d4603010e000000f4908080"));
 		why = "";
@@ -139,7 +139,7 @@ class FontsTests {
 			raster = glyphs;
 			metrics = [ascent, descent, lineGap];
 		});
-		check(raster == null && !rasterizer.sdf, "rasterized from bytes: not answered during the call, as coverage");
+		check(raster == null && !rasterizer.sdf, "rasterized from bytes: not called back during the call, as coverage");
 		pump();
 		check(raster != null && raster.length == 3 && raster[1].codepoint == 0x4E00 && !raster[1].found && raster[2].codepoint == 66,
 			"rasterized from bytes: a glyph for each character, in order, one the font lacks not found");
@@ -155,28 +155,28 @@ class FontsTests {
 		var bitmap:Array<helix.platform.RasterGlyph> = null;
 		fonts.rasterizeBitmap(Bytes.ofString("font"), 4, [65, 66], (glyphs, _, _, _) -> bitmap = glyphs);
 		pump();
-		check(bitmap[1].pixels.get(0) == 255 && bitmap[1].pixels.get(7) == 0, "hard-edged from bytes: coverage under 80 is none, the rest full");
+		check(bitmap[1].pixels.get(0) == 255 && bitmap[1].pixels.get(7) == 0, "hard-edged from bytes: coverage under 80 is 0, the rest full");
 
 		var distances = false;
 		fonts.rasterizeDistanceField(Bytes.ofString("font"), 4, [65], (_, _, _, _) -> distances = true);
-		check(rasterizer.sdf, "signed distances asked of the platform");
+		check(rasterizer.sdf, "signed distances requested of the platform");
 		pump();
 		check(distances, "signed distances rasterized");
 
 		var aborted = false;
 		fonts.rasterize(Bytes.ofString("font"), 4, [65], (_, _, _, _) -> aborted = true, _ -> aborted = true)();
 		pump();
-		check(!aborted, "an aborted rasterize calls nothing");
+		check(!aborted, "an aborted rasterize doesn't call back");
 
 		var refused = "";
 		fonts.rasterize(Bytes.ofString("junk"), 4, [65], (_, _, _, _) -> throw "rasterized what isn't a font", m -> refused = m);
 		pump();
 		check(refused == "not a font", "what isn't a font fails");
 
-		// An opened font: answered at a poll, then rasterized during each call, at any size, until closed.
+		// An opened font: delivered at a poll, then rasterized during each call, at any size, until closed.
 		var opened = -1;
 		fonts.openFont(Bytes.ofString("font"), font -> opened = font);
-		check(opened == -1, "opened: not answered during the call");
+		check(opened == -1, "opened: not called back during the call");
 		pump();
 		check(opened > 0 && rasterizer.openFonts.indexOf(opened) >= 0, "opened at a poll");
 		var now = fonts.rasterizeOpened(opened, 8, [65, 66]);
@@ -185,13 +185,13 @@ class FontsTests {
 		var hardNow = fonts.rasterizeBitmapOpened(opened, 4, [65, 66]);
 		check(hardNow.glyphs[1].pixels.get(0) == 255 && hardNow.glyphs[1].pixels.get(7) == 0, "an opened font hard-edged");
 		fonts.rasterizeDistanceFieldOpened(opened, 4, [65]);
-		check(rasterizer.sdf, "an opened font's signed distances asked of the platform");
+		check(rasterizer.sdf, "an opened font's signed distances requested of the platform");
 		fonts.closeFont(opened);
 		check(rasterizer.openFonts.indexOf(opened) < 0, "closed");
 		var late = -1;
 		fonts.openFont(Bytes.ofString("font"), font -> late = font)();
 		pump();
-		check(late == -1 && rasterizer.openFonts.length == 0, "an aborted open calls nothing, and its font is closed");
+		check(late == -1 && rasterizer.openFonts.length == 0, "an aborted open doesn't call back, and its font is closed");
 		var notOpened = "";
 		fonts.openFont(Bytes.ofString("junk"), _ -> throw "opened what isn't a font", m -> notOpened = m);
 		pump();
@@ -200,7 +200,7 @@ class FontsTests {
 		var abortedLoad = false;
 		fonts.load("ui.ttf", 4, [65], _ -> abortedLoad = true, _ -> abortedLoad = true)();
 		pump();
-		check(!abortedLoad, "an aborted load calls nothing");
+		check(!abortedLoad, "an aborted load doesn't call back");
 
 		var distance:helix.services.fonts.FontKind = Distance,
 			fit:helix.services.screen.ScreenFit = KeepWidth;

@@ -6,19 +6,20 @@ import helix.math.Matrix4;
 import helix.services.images.Image;
 import helix.services.models.Model3D;
 
-/** Represents a model on the GPU: its meshes uploaded, its images made textures, its materials made `Material3D`s over them.
+/** Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to
+	`Material3D`s over them.
 
-	`Renderer.createModel` makes one from helix-services' `Model3D`; `Batch3D.drawModel` draws it, skinned when its bones are provided. It owns its
-	meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through
+	`Renderer.createModel` creates one from helix-services' `Model3D`; `Batch3D.drawModel` draws it, skinned when its bones are provided.
+	It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through
 	`meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`). */
 class GpuModel3D {
-	/** Gets the model it was made from. */
+	/** Gets the model it was created from. */
 	public final model:Model3D;
 
 	/** Gets the meshes, beside the model's `meshes`. */
 	public final meshes:Array<GpuMesh3D>;
 
-	/** Gets the materials, beside the model's `materials`, and one more, white, when a mesh has none in the file. */
+	/** Gets the materials, beside the model's `materials`, and one more, white, when a mesh doesn't have one in the file. */
 	public final materials:Array<Material3D>;
 
 	/** Gets the index of each mesh's material in `materials`, beside it in `meshes`. */
@@ -42,11 +43,11 @@ class GpuModel3D {
 	/** Returns the box around the model as drawn: each mesh's vertices, a skinned one's posed on the CPU by its skeleton's bones, placed
 		by a transform.
 
-		It is exact, for framing a camera and picking, and goes through every vertex.
+		It is exact, for framing a camera and picking, and processes every vertex.
 		@param transform  The model's place in the world.
 		@param boneMatrices  Optional. Each bone's place in the model, as `Batch3D.drawModel` accepts them; the rest pose when omitted.
 		@param out  Optional. Set to the box; a new one when omitted.
-		@return  The box, in world units, or the box made empty for a model with no vertices. */
+		@return  The box, in world units, or the box emptied for a model without any vertices. */
 	public function computeBounds(transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?out:Aabb3D):Aabb3D {
 		if (out == null)
 			out = new Aabb3D();
@@ -61,7 +62,7 @@ class GpuModel3D {
 		return out;
 	}
 
-	/** Frees its meshes and textures, after the frame being recorded when it holds a draw of them. A second call does nothing.
+	/** Frees its meshes and textures, after the frame being recorded when it contains a draw of them. A second call doesn't do anything.
 
 		A texture of it an application assigned to another material is freed too. */
 	public function dispose():Void {

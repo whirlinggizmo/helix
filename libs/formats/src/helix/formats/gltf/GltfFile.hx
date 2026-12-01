@@ -7,14 +7,15 @@ import helix.math.Transform3D;
 
 /** Represents a glTF 2.0 model read from a .gltf or GLB file: its nodes, its scene, its meshes, materials and images, as plain data.
 
-	`read` accepts the file's bytes and its path. A buffer held in the file (a GLB's BIN chunk, a base64 `data:` URI) is read then;
+	`read` accepts the file's bytes and its path. A buffer contained in the file (a GLB's BIN chunk, a base64 `data:` URI) is read then;
 	one in a file of its own is listed in `missingBuffers`, its path resolved against the model's, for the caller to fetch and pass
 	to `setBuffer`. `nodes`, `sceneNodeIndices` and `materials` are read with the file; `meshes` and `images` read the buffers when
-	asked for, and throw while a buffer they need is missing.
+	requested, and throw while a buffer they require is missing.
 
-	Accessors of every component type are read, normalized integers scaled to 0..1 or -1..1; one with no buffer view is zeros, and a
-	sparse accessor throws. Positions and normals are in each mesh's own units: no node's transform is applied. Skins and animations are
-	read as the file has them, as `meshes` are; morph targets, cameras, texture samplers and the extensions but `KHR_materials_unlit` (`GltfMaterial.unlit`) are not read yet.
+	Accessors of every component type are read, normalized integers scaled to 0..1 or -1..1; one without a buffer view is zeros, and a
+	sparse accessor throws. Positions and normals are in each mesh's own units: the nodes' transforms aren't applied. Skins and animations
+	are read as the file has them, as `meshes` are; morph targets, cameras, texture samplers and the extensions but `KHR_materials_unlit`
+	(`GltfMaterial.unlit`) are not read yet.
 
 	```haxe
 	var model = GltfFile.read(bytes, "models/ship.gltf");
@@ -28,31 +29,31 @@ class GltfFile {
 	/** Gets the model's nodes, in the file's order: nodes name each other, and `sceneNodeIndices` names its roots, by their index here. */
 	public final nodes:Array<GltfNode>;
 
-	/** Gets the indices in `nodes` of the default scene's roots: the file's `scene`, or its first scene; with no scenes, every node that
-		is no node's child. */
+	/** Gets the indices in `nodes` of the default scene's roots: the file's `scene`, or its first scene; without scenes, every node that
+		isn't any node's child. */
 	public final sceneNodeIndices:Array<Int>;
 
 	/** Gets the model's materials, in the file's order: a primitive names its own by its index here. */
 	public final materials:Array<GltfMaterial>;
 
-	/** Gets the model's meshes, in the file's order, read from the buffers when first asked for.
+	/** Gets the model's meshes, in the file's order, read from the buffers when first requested.
 
-		@throws String  A buffer a mesh needs is missing (`missingBuffers`, which the message names), or an accessor can't be read. */
+		@throws String  A buffer a mesh requires is missing (`missingBuffers`, which the message names), or an accessor can't be read. */
 	public var meshes(get, never):Array<GltfMesh>;
 
-	/** Gets the model's skins, in the file's order: a node names its own by its index here. Read from the buffers when first asked for.
+	/** Gets the model's skins, in the file's order: a node names its own by its index here. Read from the buffers when first requested.
 
-		@throws String  A buffer a skin's inverse bind matrices need is missing, or an accessor can't be read. */
+		@throws String  A buffer a skin's inverse bind matrices require is missing, or an accessor can't be read. */
 	public var skins(get, never):Array<GltfSkin>;
 
-	/** Gets the model's animations, in the file's order, read from the buffers when first asked for.
+	/** Gets the model's animations, in the file's order, read from the buffers when first requested.
 
-		@throws String  A buffer a sampler needs is missing, or an accessor can't be read. */
+		@throws String  A buffer a sampler requires is missing, or an accessor can't be read. */
 	public var animations(get, never):Array<GltfAnimation>;
 
-	/** Gets the model's images, in the file's order, those held in a buffer read from it when first asked for.
+	/** Gets the model's images, in the file's order, those contained in a buffer read from it when first requested.
 
-		@throws String  A buffer an image needs is missing (`missingBuffers`, which the message names). */
+		@throws String  A buffer an image requires is missing (`missingBuffers`, which the message names). */
 	public var images(get, never):Array<GltfImage>;
 
 	/** Gets the buffers in files of their own that are still missing, each its index (`bufferIndex`) and its file's path: URI-decoded and resolved
@@ -67,27 +68,27 @@ class GltfFile {
 	var readSkins:Null<Array<GltfSkin>>;
 	var readAnimations:Null<Array<GltfAnimation>>;
 
-	/** Reads a glTF 2.0 model: a .gltf (its JSON, as UTF-8) or a GLB, told apart by its first bytes.
+	/** Reads a glTF 2.0 model: a .gltf (its JSON, as UTF-8) or a GLB, distinguished by its first bytes.
 
-		Buffers held in the file are read now; those in files of their own are listed in `missingBuffers`.
+		Buffers contained in the file are read now; those in files of their own are listed in `missingBuffers`.
 
 		@param bytes  The file's bytes.
 		@param path  The file's path, against whose directory the paths of its buffers and images are resolved.
 		@return  The model.
-		@throws String  It is neither a glTF 2.0 file nor a GLB, or its JSON isn't UTF-8 text or is broken, or a chunk is broken. */
+		@throws String  It isn't a glTF 2.0 file or a GLB, or its JSON isn't UTF-8 text or is broken, or a chunk is broken. */
 	public static function read(bytes:Bytes, path:String):GltfFile {
 		if (Utf8Text.matchesAscii(bytes, 0, "glTF"))
 			return readGlb(bytes, path);
-		var text = try Utf8Text.decode(bytes) catch (e:String) throw 'Neither a GLB nor a glTF (JSON) file: $e';
+		var text = try Utf8Text.decode(bytes) catch (e:String) throw 'Not a GLB or a glTF (JSON) file: $e';
 		var at = 0;
 		while (at < text.length && StringTools.isSpace(text, at))
 			at++;
 		if (at >= text.length || text.charAt(at) != "{")
-			throw "Neither a GLB nor a glTF (JSON) file";
+			throw "Not a GLB or a glTF (JSON) file";
 		return new GltfFile(parse(text), null, path);
 	}
 
-	/** Sets a buffer in a file of its own to that file's bytes, so the meshes and images that need it can be read.
+	/** Sets a buffer in a file of its own to that file's bytes, so the meshes and images that require it can be read.
 
 		@param bufferIndex  The buffer's index, as `missingBuffers` lists it.
 		@param bytes  The buffer's file.
@@ -95,7 +96,7 @@ class GltfFile {
 	public function setBuffer(bufferIndex:Int, bytes:Bytes):Void {
 		var all = list(document, "buffers");
 		if (bufferIndex < 0 || bufferIndex >= all.length)
-			throw 'No buffer $bufferIndex';
+			throw 'Buffer $bufferIndex doesn\'t exist';
 		var length:Null<Int> = field(all[bufferIndex], "byteLength");
 		if (length != null && bytes.length < length)
 			throw 'Buffer $bufferIndex is $length bytes, but ${bytes.length} were provided';
@@ -115,13 +116,13 @@ class GltfFile {
 		var declared = list(document, "buffers");
 		for (i in 0...declared.length) {
 			var uri:String = field(declared[i], "uri");
-			// A GLB's first buffer has no uri: its BIN chunk.
+			// A GLB's first buffer doesn't have a uri: its BIN chunk.
 			buffers.push(uri == null ? (i == 0 ? binary : null) : dataUri(uri));
 			if (uri == null && (i != 0 || binary == null))
-				throw 'Buffer $i has no uri and no BIN chunk';
+				throw 'Buffer $i doesn\'t have a uri or a BIN chunk';
 		}
 		var textures = list(document, "textures");
-		// A texture's image: its source, or -1 for none.
+		// A texture's image: its source, or -1 when there isn't one.
 		function image(info:Dynamic):Int {
 			if (info == null)
 				return -1;
@@ -176,7 +177,7 @@ class GltfFile {
 		while (at + 8 <= length) {
 			var size = bytes.getInt32(at), type = bytes.getInt32(at + 4);
 			if (size < 0 || at + 8 + size > length)
-				throw "GLB chunk runs past the file";
+				throw "GLB chunk extends past the file";
 			if (type == JSON_CHUNK && json == null) {
 				// The chunk is padded with spaces; some writers pad it with NUL bytes instead, which aren't text.
 				var end = size;
@@ -189,7 +190,7 @@ class GltfFile {
 			at += (4 - at % 4) % 4;
 		}
 		if (json == null)
-			throw "GLB file has no JSON chunk";
+			throw "GLB file doesn't have a JSON chunk";
 		return new GltfFile(parse(json), binary, path);
 	}
 
@@ -353,17 +354,17 @@ class GltfFile {
 	} {
 		var views = list(document, "bufferViews");
 		if (index < 0 || index >= views.length)
-			throw 'No buffer view $index';
+			throw 'Buffer view $index doesn\'t exist';
 		var v = views[index], buffer:Int = field(v, "buffer");
 		if (buffer < 0 || buffer >= buffers.length)
-			throw 'Buffer view $index names no buffer $buffer';
+			throw 'Buffer view $index names buffer $buffer, which doesn\'t exist';
 		if (buffers[buffer] == null)
 			throw 'Buffer $buffer is missing; set the missing buffers first: ' + [for (m in missingBuffers) '${m.bufferIndex} (${m.path})'].join(", ");
 		var bytes = buffers[buffer];
 		var offset:Int = field(v, "byteOffset") == null ? 0 : field(v, "byteOffset");
 		var length:Int = field(v, "byteLength");
 		if (offset < 0 || length < 0 || offset + length > bytes.length)
-			throw 'Buffer view $index runs past its buffer';
+			throw 'Buffer view $index extends past its buffer';
 		var stride:Int = field(v, "byteStride") == null ? 0 : field(v, "byteStride");
 		return {
 			bytes: bytes,
@@ -390,11 +391,11 @@ class GltfFile {
 		}
 
 	// Accessor index's values, every component of every element in order, as floats: normalized integers scaled to 0..1 (unsigned) or
-	// -1..1 (signed), others as they are. Throws for a sparse accessor, an unknown type, or one running past its view.
+	// -1..1 (signed), others as they are. Throws for a sparse accessor, an unknown type, or one extending past its view.
 	function floats(index:Int):Array<Float> {
 		var accessors = list(document, "accessors");
 		if (index < 0 || index >= accessors.length)
-			throw 'No accessor $index';
+			throw 'Accessor $index doesn\'t exist';
 		var a = accessors[index];
 		if (field(a, "sparse") != null)
 			throw "Sparse accessors aren't read";
@@ -417,9 +418,9 @@ class GltfFile {
 		var v = view(field(a, "bufferView"));
 		var start = v.offset + (field(a, "byteOffset") == null ? 0 : field(a, "byteOffset")),
 			stride = v.stride > 0 ? v.stride : size * n;
-		// The last element needs only its own bytes, not a whole stride.
+		// The last element requires only its own bytes, not a whole stride.
 		if (count > 0 && start - v.offset + (count - 1) * stride + size * n > v.length)
-			throw 'Accessor $index runs past its buffer view';
+			throw 'Accessor $index extends past its buffer view';
 		var b = v.bytes;
 		for (i in 0...count)
 			for (c in 0...n) {

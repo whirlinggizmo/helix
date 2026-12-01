@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Provides the Jolt Physics module: loading the module, and destroying what an application made in it.
+/** Provides the Jolt Physics module: loading the module, and destroying what an application created in it.
 
 	An application loads the module once, before it constructs anything in this package:
 
@@ -20,13 +20,13 @@ import helix.jolt.internal.Hj;
 	```
 
 	Natively, Jolt is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the
-	module (`jolt.wasm`) and calls `loaded` once the module runs.
+	module (`jolt.wasm`) and calls `loaded` once the module executes.
 
-	The build of Jolt the module holds is single precision, single threaded, and cross-platform deterministic: the same steps from the
+	The build of Jolt the module contains is single precision, single threaded, and cross-platform deterministic: the same steps from the
 	same state produce the same bits natively and in a page.
 
 	Jolt's value types (`Vec3`, `Quat`, the settings, a query's results) are Haxe objects, which the garbage collector frees. What Jolt
-	holds (a `JoltInterface`, a body, a shape, a constraint) lives in the module until it is destroyed or released.
+	stores (a `JoltInterface`, a body, a shape, a constraint) lives in the module until it is destroyed or released.
 
 	Jolt's constants are on this class, as JoltPhysics.js has them on its module: `Jolt.EMotionType_Dynamic`, or `EMotionType_Dynamic`
 	after `import helix.jolt.Jolt.*;`. */
@@ -34,7 +34,7 @@ class Jolt {
 	/** The `EActivation` value EActivation_Activate: Wakes the body. */
 	public static inline final EActivation_Activate:EActivation = EActivation.EActivation_Activate;
 
-	/** The `EActivation` value EActivation_DontActivate: Leaves the body asleep or awake as it is. */
+	/** The `EActivation` value EActivation_DontActivate: Doesn't change whether the body is asleep or awake. */
 	public static inline final EActivation_DontActivate:EActivation = EActivation.EActivation_DontActivate;
 
 	/** The `EAllowedDOFs` value EAllowedDOFs_TranslationX: Moving along x. */
@@ -70,37 +70,37 @@ class Jolt {
 	/** The `EBodyType` value EBodyType_RigidBody: A rigid body. */
 	public static inline final EBodyType_RigidBody:EBodyType = EBodyType.EBodyType_RigidBody;
 
-	/** The `EBodyType` value EBodyType_SoftBody: A soft body, which this module doesn't make. */
+	/** The `EBodyType` value EBodyType_SoftBody: A soft body, which this module doesn't create. */
 	public static inline final EBodyType_SoftBody:EBodyType = EBodyType.EBodyType_SoftBody;
 
 	/** The `EConstraintSpace` value EConstraintSpace_LocalToBodyCOM: Each body's own, from its center of mass. */
 	public static inline final EConstraintSpace_LocalToBodyCOM:EConstraintSpace = EConstraintSpace.EConstraintSpace_LocalToBodyCOM;
 
-	/** The `EConstraintSpace` value EConstraintSpace_WorldSpace: The world's, as the bodies are placed when the constraint is made. */
+	/** The `EConstraintSpace` value EConstraintSpace_WorldSpace: The world's, as the bodies are placed when the constraint is created. */
 	public static inline final EConstraintSpace_WorldSpace:EConstraintSpace = EConstraintSpace.EConstraintSpace_WorldSpace;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Fixed: Made by `FixedConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Fixed: Created by `FixedConstraintSettings`. */
 	public static inline final EConstraintSubType_Fixed:EConstraintSubType = EConstraintSubType.EConstraintSubType_Fixed;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Point: Made by `PointConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Point: Created by `PointConstraintSettings`. */
 	public static inline final EConstraintSubType_Point:EConstraintSubType = EConstraintSubType.EConstraintSubType_Point;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Hinge: Made by `HingeConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Hinge: Created by `HingeConstraintSettings`. */
 	public static inline final EConstraintSubType_Hinge:EConstraintSubType = EConstraintSubType.EConstraintSubType_Hinge;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Slider: Made by `SliderConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Slider: Created by `SliderConstraintSettings`. */
 	public static inline final EConstraintSubType_Slider:EConstraintSubType = EConstraintSubType.EConstraintSubType_Slider;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Distance: Made by `DistanceConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Distance: Created by `DistanceConstraintSettings`. */
 	public static inline final EConstraintSubType_Distance:EConstraintSubType = EConstraintSubType.EConstraintSubType_Distance;
 
-	/** The `EConstraintSubType` value EConstraintSubType_Cone: Made by `ConeConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_Cone: Created by `ConeConstraintSettings`. */
 	public static inline final EConstraintSubType_Cone:EConstraintSubType = EConstraintSubType.EConstraintSubType_Cone;
 
 	/** The `EConstraintSubType` value EConstraintSubType_SwingTwist: A swing twist constraint, for a ragdoll's joints. */
 	public static inline final EConstraintSubType_SwingTwist:EConstraintSubType = EConstraintSubType.EConstraintSubType_SwingTwist;
 
-	/** The `EConstraintSubType` value EConstraintSubType_SixDOF: Made by `SixDOFConstraintSettings`. */
+	/** The `EConstraintSubType` value EConstraintSubType_SixDOF: Created by `SixDOFConstraintSettings`. */
 	public static inline final EConstraintSubType_SixDOF:EConstraintSubType = EConstraintSubType.EConstraintSubType_SixDOF;
 
 	/** The `EConstraintType` value EConstraintType_Constraint: A constraint on one body. */
@@ -133,7 +133,7 @@ class Jolt {
 	/** The `EMotionType` value EMotionType_Dynamic: Moved by the simulation: falling, pushed, thrown. */
 	public static inline final EMotionType_Dynamic:EMotionType = EMotionType.EMotionType_Dynamic;
 
-	/** The `EMotorState` value EMotorState_Off: Nothing: the motor is off. */
+	/** The `EMotorState` value EMotorState_Off: The motor is off. */
 	public static inline final EMotorState_Off:EMotorState = EMotorState.EMotorState_Off;
 
 	/** The `EMotorState` value EMotorState_Velocity: A target velocity. */
@@ -163,25 +163,25 @@ class Jolt {
 	/** The `EShapeSubType` value EShapeSubType_Capsule: `CapsuleShape`. */
 	public static inline final EShapeSubType_Capsule:EShapeSubType = EShapeSubType.EShapeSubType_Capsule;
 
-	/** The `EShapeSubType` value EShapeSubType_TaperedCapsule: A shape made by `TaperedCapsuleShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_TaperedCapsule: A shape created by `TaperedCapsuleShapeSettings`. */
 	public static inline final EShapeSubType_TaperedCapsule:EShapeSubType = EShapeSubType.EShapeSubType_TaperedCapsule;
 
 	/** The `EShapeSubType` value EShapeSubType_Cylinder: `CylinderShape`. */
 	public static inline final EShapeSubType_Cylinder:EShapeSubType = EShapeSubType.EShapeSubType_Cylinder;
 
-	/** The `EShapeSubType` value EShapeSubType_TaperedCylinder: A tapered cylinder, which this module doesn't make. */
+	/** The `EShapeSubType` value EShapeSubType_TaperedCylinder: A tapered cylinder, which this module doesn't create. */
 	public static inline final EShapeSubType_TaperedCylinder:EShapeSubType = EShapeSubType.EShapeSubType_TaperedCylinder;
 
-	/** The `EShapeSubType` value EShapeSubType_ConvexHull: A shape made by `ConvexHullShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_ConvexHull: A shape created by `ConvexHullShapeSettings`. */
 	public static inline final EShapeSubType_ConvexHull:EShapeSubType = EShapeSubType.EShapeSubType_ConvexHull;
 
-	/** The `EShapeSubType` value EShapeSubType_StaticCompound: A shape made by `StaticCompoundShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_StaticCompound: A shape created by `StaticCompoundShapeSettings`. */
 	public static inline final EShapeSubType_StaticCompound:EShapeSubType = EShapeSubType.EShapeSubType_StaticCompound;
 
-	/** The `EShapeSubType` value EShapeSubType_MutableCompound: A mutable compound, which this module doesn't make. */
+	/** The `EShapeSubType` value EShapeSubType_MutableCompound: A mutable compound, which this module doesn't create. */
 	public static inline final EShapeSubType_MutableCompound:EShapeSubType = EShapeSubType.EShapeSubType_MutableCompound;
 
-	/** The `EShapeSubType` value EShapeSubType_RotatedTranslated: A shape made by `RotatedTranslatedShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_RotatedTranslated: A shape created by `RotatedTranslatedShapeSettings`. */
 	public static inline final EShapeSubType_RotatedTranslated:EShapeSubType = EShapeSubType.EShapeSubType_RotatedTranslated;
 
 	/** The `EShapeSubType` value EShapeSubType_Scaled: `ScaledShape`. */
@@ -190,10 +190,10 @@ class Jolt {
 	/** The `EShapeSubType` value EShapeSubType_OffsetCenterOfMass: `OffsetCenterOfMassShape`. */
 	public static inline final EShapeSubType_OffsetCenterOfMass:EShapeSubType = EShapeSubType.EShapeSubType_OffsetCenterOfMass;
 
-	/** The `EShapeSubType` value EShapeSubType_Mesh: A shape made by `MeshShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_Mesh: A shape created by `MeshShapeSettings`. */
 	public static inline final EShapeSubType_Mesh:EShapeSubType = EShapeSubType.EShapeSubType_Mesh;
 
-	/** The `EShapeSubType` value EShapeSubType_HeightField: A shape made by `HeightFieldShapeSettings`. */
+	/** The `EShapeSubType` value EShapeSubType_HeightField: A shape created by `HeightFieldShapeSettings`. */
 	public static inline final EShapeSubType_HeightField:EShapeSubType = EShapeSubType.EShapeSubType_HeightField;
 
 	/** The `EShapeSubType` value EShapeSubType_Plane: `PlaneShape`. */
@@ -205,7 +205,7 @@ class Jolt {
 	/** The `EShapeType` value EShapeType_Convex: A convex shape: box, sphere, capsule, cylinder, hull. */
 	public static inline final EShapeType_Convex:EShapeType = EShapeType.EShapeType_Convex;
 
-	/** The `EShapeType` value EShapeType_Compound: Shapes put together. */
+	/** The `EShapeType` value EShapeType_Compound: Shapes combined. */
 	public static inline final EShapeType_Compound:EShapeType = EShapeType.EShapeType_Compound;
 
 	/** The `EShapeType` value EShapeType_Decorated: A shape changed by another: scaled, moved, its center of mass offset. */
@@ -220,7 +220,7 @@ class Jolt {
 	/** The `EShapeType` value EShapeType_Plane: A plane. */
 	public static inline final EShapeType_Plane:EShapeType = EShapeType.EShapeType_Plane;
 
-	/** The `EShapeType` value EShapeType_Empty: No shape. */
+	/** The `EShapeType` value EShapeType_Empty: An empty shape. */
 	public static inline final EShapeType_Empty:EShapeType = EShapeType.EShapeType_Empty;
 
 	/** The `ESpringMode` value ESpringMode_FrequencyAndDamping: By `SpringSettings.mFrequency` and `mDamping`. */
@@ -289,7 +289,7 @@ class Jolt {
 				Hj.init();
 				loaded_ = true;
 				loaded();
-			}, error -> fail(failed, url + " couldn't be run: " + error));
+			}, error -> fail(failed, url + " couldn't be executed: " + error));
 		};
 		if (js.Syntax.code("typeof process !== 'undefined' && process.versions != null && process.versions.node != null")) {
 			var bytes:Dynamic = null;
@@ -321,8 +321,8 @@ class Jolt {
 		return loaded_;
 	}
 
-	/** Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the application holds
-		them or not.
+	/** Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint created in it, whether the application
+		references them or not.
 
 		A call on what was destroyed (`Release` among them) is skipped after.
 		@param inJoltInterface  The interface to destroy. */
@@ -362,10 +362,10 @@ class Jolt {
 			throw message;
 	}
 
-	/** Refuses a world made before the module has loaded, and counts it. */
+	/** Refuses a world created before the module has loaded, and counts it. */
 	@:allow(helix.jolt) static function ensureLoaded():Void {
 		if (!loaded_)
-			throw "Jolt.loadAsync must have called loaded before a JoltInterface is made";
+			throw "Jolt.loadAsync must have called loaded before a JoltInterface is constructed";
 		worlds++;
 	}
 	#end

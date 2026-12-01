@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""Checks the naming rules a tool can (docs/CONVENTIONS.md): that 2D and 3D are named apart, so no one has to guess whether a type is
-one kind's (1 to 3), that a call made on its own is a property (4), that removing (5) and looking for (6) name what they're about, and
-that counts and indices say they are (7):
+"""Checks the naming rules a tool can (docs/CONVENTIONS.md): that 2D and 3D are named apart, so it's never a guess whether a type is
+one kind's (1 to 3), that a call that occurs on its own is a property (4), that removing (5) and looking for (6) name what they're about,
+and that counts and indices indicate they are (7):
 
   1. Every public type in a package of one kind (a package whose name ends in 2d or 3d: helix.render2d, helix.render3d) ends in that
-     kind, a counterpart of the other kind or not, but for those holding both kinds or neither (NEUTRAL, each with its reason).
+     kind, a counterpart of the other kind or not, but for those that contain both kinds or don't contain either (NEUTRAL, each with its
+     reason).
   2. Every public type in a module named for a kind (Node3D.hx, AnimationClip3D.hx) ends in that kind, in every library: a module's
      subtypes are its kind's too (Attachment3D, Track3D).
-  3. 2D code names no 3D type: a 2d package's code (its comments aside) uses nothing ending in 3D, so a type both kinds use is a neutral
-     one, living outside the kinds, and a 2D application never reaches 3D through a name.
-  4. No method is named onX: a call made on its own is an `onX` property (`window.onClose = save`), assigned, not passed to a method.
-  5. No method is named clear: removing one or all names what goes (`files.deleteFile`, `deleteFiles`; `assets.clearCache()`).
-  6. No method is named has: whether something is there names what it looks for (`saves.hasKey`, `config.hasOption`).
+  3. 2D code doesn't name any 3D type: a 2d package's code (its comments aside) doesn't use anything ending in 3D, so a type both kinds
+     use is a neutral one, living outside the kinds, and a 2D application never reaches 3D through a name.
+  4. A method is never named onX: a call that occurs on its own is an `onX` property (`window.onClose = save`), assigned, not passed to a
+     method.
+  5. A method is never named clear: removing one or all names what is removed (`files.deleteFile`, `deleteFiles`; `assets.clearCache()`).
+  6. A method is never named has: whether something is there names what it looks for (`saves.hasKey`, `config.hasOption`).
   7. A public field, property or parameter of a whole number (Int, or an array of them) whose doc comment calls it an index ends in
      Index, or Indices for an array, but for a mesh's vertex indices, `indices`; one whose doc comment calls it a number of things
      ("the number of", "how many") ends in Count, or Counts for an array. Read through the compiler: Haxe's XML description of every
      library on both targets (tools/gen_apidoc.py's), each member's doc comment and each parameter's @param, so a name the doc
-     comment doesn't call an index or a count isn't judged. helix-raylib, helix-jolt and helix-box2d are left out: their names are raylib's, Jolt's and Box2D's (DECISIONS 24, 87, 88).
+     comment doesn't call an index or a count isn't judged. helix-raylib, helix-jolt and helix-box2d are omitted: their names are raylib's, Jolt's and Box2D's (DECISIONS 24, 87, 88).
 
 Run by helix.py test. Exits 1, listing each type, when one breaks a rule. Standard library only."""
 import re
@@ -28,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = [ROOT / 'libs/platform/src/helix', ROOT / 'libs/log/src/helix', ROOT / 'libs/math/src/helix', ROOT / 'libs/geometry/src/helix', ROOT / 'libs/tweens/src/helix', ROOT / 'libs/formats/src/helix', ROOT / 'libs/services/src/helix', ROOT / 'libs/render/src/helix']
 
-# The types of a kind's package that are neither kind's alone, each with its reason (none yet: no library draws).
+# The types of a kind's package that aren't either kind's alone, each with its reason (empty for now: the libraries don't draw yet).
 NEUTRAL = {}
 
 DECLARATION = re.compile(r'^(?:@:[^\n]*?\s+)*(private\s+)?(?:extern\s+)?(?:final\s+)?'
@@ -54,11 +56,11 @@ HAS_METHOD = re.compile(r'\bfunction\s+has\s*\(')
 
 
 # A doc comment calling what it describes an index, or a number of things (rule 7).
-# A number of bytes is a size, named for its unit (`capacityBytes`, `usedBytes`), not a count; "by index" says how an array is laid out,
-# not that it holds indices.
+# A number of bytes is a size, named for its unit (`capacityBytes`, `usedBytes`), not a count; "by index" indicates how an array is laid
+# out, not that it contains indices.
 INDEX_DOC = re.compile(r'(?<!by )\b(index|indices)\b(?! buffer)', re.I)
 COUNT_DOC = re.compile(r'^(gets (or sets )?)?((the )?((largest|smallest) )?number of|how many)\b(?! bytes)', re.I)
-# Packages left out of rule 7, each with its reason.
+# Packages omitted from rule 7, each with its reason.
 UNJUDGED = {'helix.raylib': "raylib's names (DECISIONS 24)", 'helix.jolt': "Jolt's names, as JoltPhysics.js has them (DECISIONS 87)",
              'helix.box2d': "Box2D's C names (DECISIONS 88)"}
 
@@ -98,7 +100,7 @@ def params(doc):
 
 
 def describe(target):
-    """Haxe's XML description of every library on one target, as tools/gen_apidoc.py makes it."""
+    """Haxe's XML description of every library on one target, as tools/gen_apidoc.py generates it."""
     import gen_apidoc
     gen_apidoc.describe(target)
     return gen_apidoc.OUT / 'xml' / f'{target}.xml'
@@ -147,12 +149,12 @@ def problems():
     for path in sorted(p for source in SOURCES for p in source.rglob('*.hx') if p.parent.name.endswith('2d')):
         code = COMMENT.sub('', path.read_text(encoding='utf-8'))
         for name in sorted(set(THREE_D.findall(code))):
-            found.append(f'{path.relative_to(ROOT).as_posix()}: names {name}, a 3D type, in 2D code: use or make a neutral type')
+            found.append(f'{path.relative_to(ROOT).as_posix()}: names {name}, a 3D type, in 2D code: use or create a neutral type')
     for path in sorted(p for source in SOURCES for p in source.rglob('*.hx')):
         relative = path.relative_to(ROOT).as_posix()
         code = COMMENT.sub('', path.read_text(encoding='utf-8'))
         for name in ON_METHOD.findall(code):
-            found.append(f'{relative}: {name} is a method: a call made on its own is a property, var {name}:Null<...->Void>')
+            found.append(f'{relative}: {name} is a method: a call that occurs on its own is a property, var {name}:Null<...->Void>')
         if CLEAR_METHOD.search(code):
             found.append(f'{relative}: a method is named clear: name what it empties, clearX()')
         if HAS_METHOD.search(code):

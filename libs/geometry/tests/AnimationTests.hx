@@ -7,11 +7,12 @@ import helix.geometry.Skin3D;
 import helix.math.Matrix4;
 import helix.math.Transform3D;
 
-/** Checks Skeleton3D, Skin3D, Animation3D and Mesh3D's skinning with the library alone, on an arm made by hand (a shoulder at the
+/** Checks Skeleton3D, Skin3D, Animation3D and Mesh3D's skinning with the library alone, on an arm constructed by hand (a shoulder at the
 	origin, an elbow 1 above it, a hand 1 above the elbow), against positions worked by hand: bones found by name; the rest pose copied;
 	each bone's place in the model; a skin's matrices the identity at rest; poses at times, linear (a rotation by the shorter arc),
-	stepped and cubic, before the first key and after the last, a bone no track moves at rest; the duration; a tube's vertices moved by
-	their weights, those of no weight left; out arrays reused, grown and shrunk; joints and weights carried by merge, copy and unindexing. */
+	stepped and cubic, before the first key and after the last, a bone that isn't moved by any track at rest; the duration; a tube's
+	vertices moved by their weights, those without weight unmoved; out arrays reused, grown and shrunk; joints and weights preserved by
+	merge, copy and unindexing. */
 class AnimationTests {
 	static var checks = 0;
 
@@ -57,12 +58,12 @@ class AnimationTests {
 		// The elbow bent 90 degrees about z over a second, moving straight between its two keys.
 		var s = Math.sin(Math.PI / 4), c = Math.cos(Math.PI / 4);
 		var bend = new Animation3D("bend", [new AnimationTrack3D(1, Rotation, Linear, [0, 1], [0, 0, 0, 1, 0, 0, s, c])]);
-		check(bend.duration == 1 && new Animation3D("none", []).duration == 0, "its duration, its last key's time; none without keys");
+		check(bend.duration == 1 && new Animation3D("none", []).duration == 0, "its duration, its last key's time; 0 without keys");
 		var half = bend.computePose(arm, .5);
 		var hw = arm.computeWorld(half);
 		var h = Math.sqrt(.5);
 		check(at(hw[2], -h, 1 + h, 0, 1e-12) && at(hw[1], 0, 1, 0), "half way, the elbow turned 45 degrees: the hand up and to the left");
-		check(half[0].rotation.w == 1 && half[2].position.y == 1, "a bone no track moves keeps its rest");
+		check(half[0].rotation.w == 1 && half[2].position.y == 1, "a bone that isn't moved by any track retains its rest");
 		var before = arm.computeWorld(bend.computePose(arm, -1)),
 			after = arm.computeWorld(bend.computePose(arm, 5));
 		check(at(before[2], 0, 2, 0) && at(after[2], -1, 1, 0, 1e-12), "before the first key, the first; after the last, the last");
@@ -76,7 +77,7 @@ class AnimationTests {
 		check(steps.computePose(arm, .99)[0].position.x == 0
 			&& steps.computePose(arm, 1)[0].position.x == 5
 			&& steps.computePose(arm, 1.5)[0].position.x == 5,
-			"stepped: each key held until the next");
+			"stepped: each key retained until the next");
 		var moves = new Animation3D("", [new AnimationTrack3D(2, Scale, Linear, [1, 3], [1, 1, 1, 3, 5, 7])]);
 		var scaled = moves.computePose(arm, 2)[2].scale;
 		check(scaled.x == 2 && scaled.y == 3 && scaled.z == 4, "a scale moving straight between keys");
@@ -136,11 +137,11 @@ class AnimationTests {
 		// Outs reused, grown and shrunk.
 		var outs = [new Transform3D()];
 		var first = outs[0];
-		check(arm.computeRestPose(outs) == outs && outs.length == 3 && outs[0] == first, "an out pose grown, its first kept");
+		check(arm.computeRestPose(outs) == outs && outs.length == 3 && outs[0] == first, "an out pose grown, its first retained");
 		var big = [for (_ in 0...5) new Matrix4()];
 		check(arm.computeWorld(pose, big) == big && big.length == 3, "an out shrunk");
 
-		// Joints and weights carried.
+		// Joints and weights preserved.
 		var a = Mesh3D.fromBox(1, 1, 1), b = Mesh3D.fromBox(1, 1, 1);
 		a.jointIndices = [for (i in 0...a.vertexCount * 4) i % 4 == 0 ? 1 : 0];
 		a.weights = [for (i in 0...a.vertexCount * 4) i % 4 == 0 ? 1. : 0];
@@ -162,13 +163,13 @@ class AnimationTests {
 		remapping.weights = [.5, .5, 0, 0, .75, .25, 0, 0, 1, 0, 0, 0];
 		var remapped = remapping.remapJointIndices([3, 7, -1]);
 		check(remapped.jointIndices[0] == 3 && remapped.jointIndices[1] == 7 && remapped.weights[0] == .5 && remapped.weights[1] == .5,
-			"remapped: new indices, weights kept");
+			"remapped: new indices, weights preserved");
 		check(remapped.jointIndices[4] == 0 && remapped.weights[4] == 0 && remapped.jointIndices[5] == 7 && remapped.weights[5] == 1,
 			"remapped to -1: weight 0, the vertex's others scaled to 1");
 		check(remapped.jointIndices[8] == 0 && remapped.weights[8] == 0 && remapping.jointIndices[4] == 2,
-			"remapped: a vertex left with none has weights 0, and the original is unchanged");
+			"remapped: a vertex left without any has weights 0, and the original is unchanged");
 		check(remapping.remapJointIndices([3, 7, -1], remapping) == remapping && remapping.jointIndices[0] == 3, "remapped in place");
-		check(Mesh3D.fromBox(1, 1, 1).remapJointIndices([0]).jointIndices == null, "remapped without joints: none");
+		check(Mesh3D.fromBox(1, 1, 1).remapJointIndices([0]).jointIndices == null, "remapped without joints: null");
 		var flat = a.toUnindexed();
 		check(flat.jointIndices.length == flat.vertexCount * 4 && flat.weights.length == flat.vertexCount * 4 && flat.jointIndices[0] == 1,
 			"unindexed: spread");

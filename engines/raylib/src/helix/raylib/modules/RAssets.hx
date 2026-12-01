@@ -17,9 +17,9 @@ class RAssets {
 	#if !macro
 	// ---- Asset hosts ----
 
-	/** Sets where the application's assets come from, unless the option `asset_hosts` names the hosts. An asset is read from the first host
-		with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts. An asset
-		being ensured or loaded during the call is read from the hosts set before it.
+	/** Sets where the application's assets originate from, unless the option `asset_hosts` names the hosts. An asset is read from the
+		first host with a file at its path. Assets ensured before the call are released, and a load after the call reads the new hosts.
+		An asset being ensured or loaded during the call is read from the hosts set before it.
 
 		Each host is a URL (`https://...`, `http://...`) or a directory, relative to the application's directory when relative. A URL's assets
 		are fetched over HTTP and stored in the application's cache, and a changed file on the server replaces its cached copy. Natively a
@@ -37,9 +37,9 @@ class RAssets {
 		`?asset_hosts=...` in a page's query), this call, the build's define (`-D helix-raylib-asset-hosts=...`), and the default:
 		natively `../web` beside the application's directory, in a page the page's own directory.
 
-		@param hosts  The hosts, in the order they are asked. */
+		@param hosts  The hosts, in the order they are queried. */
 	static function SetAssetHosts(hosts:Array<String>):Void {
-		// Every file in memory is the old hosts': the ensured ones, and the ones a load brought in.
+		// Every file in memory is the old hosts': the ensured ones, and the ones a load retrieved.
 		var paths = [for (path in Runtime.ensured.keys()) path];
 		for (path in Runtime.files.keys())
 			paths.push(path);
@@ -51,9 +51,9 @@ class RAssets {
 		Runtime.setAssetHosts(hosts);
 	}
 
-	/** Returns the asset hosts in use, in the order they are asked.
+	/** Returns the asset hosts in use, in the order they are queried.
 
-		@param out  Optional. The array to fill and return.
+		@param out  Optional. The array to populate and return.
 		@return  The hosts. */
 	static function GetAssetHosts(?out:Array<String>):Array<String> {
 		return Runtime.assetHosts(out);
@@ -172,10 +172,10 @@ class RAssets {
 	// ---- Releasing ----
 
 	/** Releases an ensured asset's bytes and decoded data from memory. A load of the asset then behaves as a load of an asset never
-		ensured. What a load already made from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The
-		application's cache keeps the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
+		ensured. What a load already created from the asset (a texture, a sound) stays, released by raylib's `Unload*` functions. The
+		application's cache retains the asset's fetched bytes, and ensuring the asset again doesn't refetch it.
 
-		An application releases a level's assets when the player leaves the level.
+		An application releases a level's assets when the player exits the level.
 
 		@param fileName  The asset's file name, relative to the asset hosts. */
 	static function ReleaseAsset(fileName:String):Void {
@@ -209,8 +209,8 @@ class RAssets {
 			ReleaseAsset(name);
 	}
 
-	// Brings a file into memory as its kind needs, as EnsureAssetAsync lists them (a GIF's first frame as raylib's LoadImage reads it),
-	// anything else as its bytes, then calls done with null, or why it couldn't be.
+	// Loads a file into memory as its kind requires, as EnsureAssetAsync lists them (a GIF's first frame as raylib's LoadImage reads
+	// it), anything else as its bytes, then calls done with null, or why it couldn't be.
 	static function prepare(path:String, done:Null<String>->Void):Void {
 		var key = RCore.keyOf(path),
 			type = haxe.io.Path.extension(path).toLowerCase();
@@ -264,7 +264,7 @@ class RAssets {
 			return;
 		}
 		if (type == "ttf" || type == "otf") {
-			// Its bytes, and the font opened, so a load rasterizes it at once at the size it asks for.
+			// Its bytes, and the font opened, so a load rasterizes it at once at the size it requests.
 			Runtime.fetch(path, error -> {
 				if (error != null) {
 					done(error);
@@ -285,7 +285,7 @@ class RAssets {
 			return;
 		}
 		if (type == "shader") {
-			// Read to what a load makes each shader of, its bytes let go.
+			// Read to what a load creates each shader from, its bytes released.
 			Runtime.fetch(path, error -> {
 				if (error != null) {
 					done(error);

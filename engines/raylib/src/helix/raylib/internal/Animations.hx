@@ -18,7 +18,7 @@ class Animations {
 
 	// A bone's rotation part way between two rotations, chosen as raylib's QuaternionSlerp chooses it, which the poses of raylib's C
 	// are matched by: the first rotation when the two are one to C's floats, the straight line between two near each other (nlerp,
-	// which needs no trigonometry), and the arc between the rest (slerp).
+	// which doesn't require trigonometry), and the arc between the rest (slerp).
 	static inline function rotationBetween(from:Quaternion, to:Quaternion, amount:Float, ?out:Quaternion):Quaternion {
 		var cos = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w;
 		// Each product and sum rounded to a float, as C's are.
@@ -27,7 +27,7 @@ class Animations {
 			out) : Quaternion.slerp(from, to, amount, out);
 	}
 
-	/** Reads a glTF or GLB file through the assets, with the buffers in files of their own, answering once.
+	/** Reads a glTF or GLB file through the assets, with the buffers in files of their own, completing once.
 
 		@param path  The file.
 		@param done  Receives the file, its buffers read.
@@ -70,8 +70,8 @@ class Animations {
 	}
 
 	/** Returns, for each mesh the models service reads from a file (its scene's nodes in order, each mesh's triangles), the joint of the
-		first skin its node is a child of, when that parent has no mesh and the mesh has no joints of its own, as raylib 6.2's `LoadGLTF`
-		finds it; -1 for others.
+		first skin its node is a child of, when that parent doesn't have a mesh and the mesh doesn't have joints of its own, as raylib
+		6.2's `LoadGLTF` determines it; -1 for others.
 
 		@param file  The file, its buffers read.
 		@return  Each mesh's joint, or -1. */
@@ -103,7 +103,7 @@ class Animations {
 		return parents;
 	}
 
-	/** Returns a skin's bones as raylib 6.2's `LoadBoneInfoGLTF` makes them: each joint's name and its parent, the
+	/** Returns a skin's bones as raylib 6.2's `LoadBoneInfoGLTF` creates them: each joint's name and its parent, the
 		nearest node above it that is one of the skin's joints, or -1.
 
 		@param file  The file.
@@ -124,10 +124,10 @@ class Animations {
 		];
 	}
 
-	/** Returns a file's animations as raylib 6.2's `LoadModelAnimationsGLTF` makes them, of its first skin's joints: each sampled at 60
-		frames a second, (int)(duration * 60) + 1 frames, its duration its channels' last key; each frame's pose a joint's channels at that
-		time (its node's own transform where it has none), after the nodes between it and its nearest joint above that aren't joints,
-		then put in the model by its parents (raylib's `BuildPoseFromParentJoints`). None for a file without skins.
+	/** Returns a file's animations as raylib 6.2's `LoadModelAnimationsGLTF` creates them, of its first skin's joints: each sampled at
+		60 frames a second, (int)(duration * 60) + 1 frames, its duration its channels' last key; each frame's pose a joint's channels at
+		that time (its node's own transform where it doesn't have any), after the nodes between it and its nearest joint above that
+		aren't joints, then placed in the model by its parents (raylib's `BuildPoseFromParentJoints`). Empty for a file without skins.
 
 		@param file  The file, its buffers read.
 		@param path  Its path, for raylib's messages.
@@ -160,7 +160,7 @@ class Animations {
 			var bones = Animations.bones(file, joints);
 			anim.bones = bones;
 			anim.boneCount = bones.length;
-			// Each bone's channels: the last of each kind wins, as raylib keeps it.
+			// Each bone's channels: the last of each kind wins, as raylib retains it.
 			var translate:Array<Int> = [for (_ in 0...anim.boneCount) -1],
 				rotate = translate.copy(),
 				scale = translate.copy();
@@ -248,8 +248,8 @@ class Animations {
 	}
 
 	// raylib 6.2's GetPoseAtTimeGLTF: a sampler's value at a time, size 3 (translation, scale) or 4 (a rotation); null for an
-	// interpolation it doesn't know. Before the first key the first interval's start; at or past the last, the last interval, clamped
-	// (step then returns the second last key, as raylib's does).
+	// interpolation it doesn't recognize. Before the first key the first interval's start; at or past the last, the last interval,
+	// clamped (step then returns the second last key, as raylib's does).
 	static function poseAtTime(interpolation:String, input:Array<Float>, output:Array<Float>, time:Float, size:Int):Null<Array<Float>> {
 		var type = switch interpolation {
 			case "STEP": 0;
@@ -269,7 +269,8 @@ class Animations {
 				break;
 			}
 		}
-		// No interval holds a time at or past the last key, as the search above wants time < tend: the edge interval instead.
+		// The intervals don't contain a time at or past the last key, as the search above requires time < tend: the edge interval
+		// instead.
 		if (!found && input.length >= 2) {
 			keyframe = input.length - 2;
 			if (time < input[0])
@@ -277,7 +278,7 @@ class Animations {
 			tstart = input[keyframe];
 			tend = input[keyframe + 1];
 		}
-		// A constant animation needs no interpolation.
+		// A constant animation doesn't require interpolation.
 		if (MathTools.equals(tend, tstart, Raymath.EPSILON))
 			type = 0;
 		var duration = float32(Math.max(tend - tstart, Raymath.EPSILON));
@@ -326,8 +327,8 @@ class Animations {
 		return [r.x, r.y, r.z, r.w];
 	}
 
-	// raylib's BuildPoseFromParentJoints: each bone's pose put in its parent's, parents first; a bone listed before its parent is left,
-	// with raylib's warning.
+	// raylib's BuildPoseFromParentJoints: each bone's pose placed in its parent's, parents first; a bone listed before its parent
+	// remains unchanged, with raylib's warning.
 	static function buildPoseFromParentJoints(bones:Array<BoneInfo>, transforms:Array<Transform>):Void {
 		for (i in 0...bones.length) {
 			var parent = bones[i].parent;
@@ -348,7 +349,7 @@ class Animations {
 
 	/** Poses a model by a frame of an animation, as raylib 6.2's `UpdateModelAnimationBones`: the frame's whole part and the next (each
 		wrapped to the animation's frames) mixed by its fraction, lerped and slerped, into the model's pose; each bone's matrix its bind
-		pose's inverse, then the pose. Nothing for a model without bones or an animation without frames.
+		pose's inverse, then the pose. A model remains unchanged when it doesn't have bones or the animation doesn't have frames.
 
 		@param model  The model.
 		@param anim  The animation.
@@ -378,7 +379,8 @@ class Animations {
 	}
 
 	/** Poses a model by two animations mixed, as raylib 6.2's `UpdateModelAnimationBonesEx`: each at its frame as `updateBones` reads
-		one, then the two lerped and slerped by the blend. Nothing for a blend outside 0 to 1 or an animation without frames.
+		one, then the two lerped and slerped by the blend. The model remains unchanged for a blend outside 0 to 1 or an animation without
+		frames.
 
 		@param model  The model.
 		@param animA  The first animation.
@@ -424,11 +426,12 @@ class Animations {
 		}
 	}
 
-	/** Poses a model by two animations mixed bone by bone (helix-raylib's `UpdateModelAnimationMasked`): each bone's pose relative to its
-		parent read from each animation's frame as `updateBonesEx` reads them, mixed by its weight times blend, then put in the model by
-		its parents as `buildPoseFromParentJoints` puts them. With `BLEND_ROTATION_MODEL`, a weighted bone's rotation is instead each
-		animation's own in the model, mixed by its weight. The blend is clamped to [0, 1]. Refused for a model without bones or an
-		animation without frames. Refused, with the reason logged, for a mask or an animation of another count of bones than the model's.
+	/** Poses a model by two animations mixed bone by bone (helix-raylib's `UpdateModelAnimationMasked`): each bone's pose relative to
+		its parent read from each animation's frame as `updateBonesEx` reads them, mixed by its weight times blend, then placed in the
+		model by its parents as `buildPoseFromParentJoints` places them. With `BLEND_ROTATION_MODEL`, a weighted bone's rotation is
+		instead each animation's own in the model, mixed by its weight. The blend is clamped to [0, 1]. Refused for a model without bones
+		or an animation without frames. Refused, with the reason logged, for a mask or an animation of another count of bones than the
+		model's.
 
 		@param model  The model.
 		@param animA  The first animation.
@@ -496,15 +499,15 @@ class Animations {
 		return true;
 	}
 
-	// The pose updateBonesMasked mixes for a bone, relative to its parent, before it's put in the model.
+	// The pose updateBonesMasked mixes for a bone, relative to its parent, before it's placed in the model.
 	static final mixed = new Transform();
 
 	// The two animations' rotations in the model that updateBonesMasked mixes for a weighted bone with BLEND_ROTATION_MODEL.
 	static final modelA = new Quaternion(0, 0, 0, 1);
 	static final modelB = new Quaternion(0, 0, 0, 1);
 
-	// An animation's frames relative to each bone's parent, worked out from its frames in the model the first time and kept on it: each
-	// bone's pose separated from its parent's, the inverse of buildPoseFromParentJoints.
+	// An animation's frames relative to each bone's parent, worked out from its frames in the model the first time and stored on it:
+	// each bone's pose separated from its parent's, the inverse of buildPoseFromParentJoints.
 	static function localFrames(anim:ModelAnimation):Array<Array<Transform>> {
 		if (anim.localPoses != null)
 			return anim.localPoses;
@@ -526,7 +529,7 @@ class Animations {
 		return anim.localPoses = out;
 	}
 
-	// out = a transform copied, its vectors kept.
+	// out = a transform copied, its vectors retained.
 	static function copyInto(from:Transform, out:Transform):Void {
 		var t = from.translation, r = from.rotation, s = from.scale;
 		out.translation.x = t.x;
@@ -541,8 +544,8 @@ class Animations {
 		out.scale.z = s.z;
 	}
 
-	// out = local put in its parent, as buildPoseFromParentJoints puts it: the parent's rotation times local's, the scales multiplied,
-	// local's translation scaled by the parent's, turned by its rotation and moved by its translation.
+	// out = local placed in its parent, as buildPoseFromParentJoints places it: the parent's rotation times local's, the scales
+	// multiplied, local's translation scaled by the parent's, turned by its rotation and moved by its translation.
 	static function composeInto(parent:Transform, local:Transform, out:Transform):Void {
 		var pr = parent.rotation, ps = parent.scale, pt = parent.translation;
 		var lr = local.rotation, ls = local.scale, lt = local.translation;
@@ -585,7 +588,7 @@ class Animations {
 		out.z = x * (-2 * qw * qy + 2 * qx * qz) + y * (2 * qw * qx + 2 * qy * qz) + z * (qw * qw - qx * qx - qy * qy + qz * qz);
 	}
 
-	// The model's pose, a transform a bone, each with vectors of its own that the posing functions write into: made the first time.
+	// The model's pose, a transform a bone, each with vectors of its own that the posing functions write into: created the first time.
 	static function posed(model:Model):Array<Transform> {
 		if (model.pose == null)
 			model.pose = [for (_ in 0...model.boneCount) new Transform()];
@@ -598,7 +601,7 @@ class Animations {
 
 	// A bone's matrix from its pose, just written into the model's: the bind pose's inverse, then the pose, as raylib's
 	// MatrixMultiply(MatrixInvert(bind), current) and helix-raylib's raymath compute it (through Matrix4's compose), written into the
-	// bone's matrix in place, so a pose allocates no matrix.
+	// bone's matrix in place, so a pose doesn't allocate a matrix.
 	static function setPose(model:Model, boneIndex:Int, pose:Transform):Void {
 		var translation = pose.translation,
 			rotation = pose.rotation,
@@ -616,7 +619,8 @@ class Animations {
 	static final rotated = new Matrix4();
 	static final current = new Matrix4();
 
-	// A bone's bind pose's matrix inverted, kept on the model with the ten numbers it was made from, and made again only when they change.
+	// A bone's bind pose's matrix inverted, stored on the model with the ten numbers it was computed from, and computed again only when
+	// they change.
 	static function inverseBind(model:Model, boneIndex:Int):Matrix4 {
 		var bind = model.bindPose[boneIndex];
 		var t = bind.translation, r = bind.rotation, s = bind.scale;
@@ -645,7 +649,7 @@ class Animations {
 	static function truncate(x:Float):Int
 		return x < 0 ? Std.int(Math.ceil(x)) : Std.int(Math.floor(x));
 
-	// A number as C's float holds it.
+	// A number as C's float stores it.
 	static function float32(x:Float):Float
 		return FPHelper.i32ToFloat(FPHelper.floatToI32(x));
 

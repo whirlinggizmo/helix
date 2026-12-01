@@ -6,7 +6,7 @@ import helix.services.shaders.ShaderSharedTexture;
 /** Represents a cube of six square images on the GPU, sampled by direction: a skybox an application's shader draws, or a reflection it
 	reads (`samplerCube`).
 
-	`Renderer.createCubeTexture` makes one; an application's shader reads it through `sharedTexture`
+	`Renderer.createCubeTexture` creates one; an application's shader reads it through `sharedTexture`
 	(`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The application frees it with `dispose`. An environment
 	that lights materials is an `EnvironmentMap3D`, baked from a picture of all around. */
 class CubeTexture {
@@ -18,10 +18,10 @@ class CubeTexture {
 	public var sampling(default, set):Sampling = Sampling.LINEAR;
 
 	/** Gets the cube as helix-services' shared texture, for an application's own shader's `samplerCube`: its handle and its `sampling`,
-		kept current by helix-render; 0, no texture, once disposed. */
+		updated by helix-render; 0, which doesn't name a texture, once disposed. */
 	public final sharedTexture:ShaderSharedTexture;
 
-	/** Gets the platform's handle, for what only `IGraphics` does with it; 0 once disposed. */
+	/** Gets the platform's handle, for what only `IGraphics` performs with it; 0 once disposed. */
 	public var handle(default, null):Int;
 
 	@:allow(helix.render)
@@ -37,7 +37,7 @@ class CubeTexture {
 		return value;
 	}
 
-	/** Frees the cube on the GPU, after the frame being recorded when it holds a draw with it. A second call does nothing. */
+	/** Frees the cube on the GPU, after the frame being recorded when it contains a draw with it. A second call doesn't do anything. */
 	public function dispose():Void {
 		if (handle == 0)
 			return;
@@ -50,7 +50,7 @@ class CubeTexture {
 		}
 	}
 
-	// The renderer that made it.
+	// The renderer that created it.
 	@:allow(helix.render)
 	var renderer:Null<Renderer> = null;
 }

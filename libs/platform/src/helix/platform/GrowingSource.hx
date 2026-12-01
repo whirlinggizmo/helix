@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 
 /** Represents a file arriving from a download, readable while it arrives.
 
-	The downloader appends each part as it comes, and a native audio output reads what has arrived. The file's length is known, so room
+	The downloader appends each part as it arrives, and a native audio output reads what has arrived. The file's length is known, so room
 	for the whole file is allocated at the start. The bytes therefore never move, and what has arrived is the first `received` of them.
 	It must be used on the main thread only. */
 class GrowingSource {
@@ -20,10 +20,10 @@ class GrowingSource {
 	/** Gets a value indicating whether the whole file has arrived. */
 	public var done(default, null) = false;
 
-	/** Gets why the download failed, or null while it hasn't. Once it is set, nothing more arrives. */
+	/** Gets why the download failed, or null while it hasn't. Once it is set, bytes don't arrive any more. */
 	public var failure(default, null):Null<String> = null;
 
-	/** Creates a source with none of its bytes arrived yet.
+	/** Creates a source before any of its bytes have arrived.
 
 		@param total  The file's length in bytes, 0 or more. */
 	public function new(total:Int) {
@@ -48,7 +48,7 @@ class GrowingSource {
 
 		The source is done once the file is whole.
 		@param part  The next bytes of the file.
-		@return  False, adding nothing, when the part goes past the file's length or the download has ended. */
+		@return  False, without adding anything, when the part extends past the file's length or the download has ended. */
 	public function append(part:Bytes):Bool {
 		if (done || failure != null || part.length > total - received)
 			return false;
@@ -60,7 +60,7 @@ class GrowingSource {
 
 	/** Ends the download short.
 
-		It does nothing once the file is whole or the download has already failed.
+		It doesn't do anything once the file is whole or the download has already failed.
 		@param message  Why the download failed. */
 	public function fail(message:String):Void
 		if (!done && failure == null)

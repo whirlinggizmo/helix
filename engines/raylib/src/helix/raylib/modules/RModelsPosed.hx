@@ -6,20 +6,21 @@ import helix.raylib.Raylib.*;
 import helix.raylib.modules.RMath.*;
 #end
 
-/** Holds helix-raylib's bounds of a model as posed, which raylib's `GetModelBoundingBox` leaves at the bind pose. Each is written here,
-	and `helix.raylib.extras.Models` forwards to each (`tools/gen_raylib.py`). */
+/** Contains helix-raylib's bounds of a model as posed, which raylib's `GetModelBoundingBox` reports at the bind pose. Each is written
+	here, and `helix.raylib.extras.Models` forwards to each (`tools/gen_raylib.py`). */
 @:noCompletion
 @:allow(helix.raylib)
 class RModelsPosed {
 	#if !macro
 	/** Returns a model's bounds as its last `UpdateModelAnimation` (or `UpdateModelAnimationEx`) posed it: `GetModelBoundingBox`'s box,
-		each skinned mesh bounded by its vertices where its bones put them rather than where the skin was bound. A mesh never posed, or
-		without bones, counts as it is, and so does a vertex no bone weights. It is exact whatever shader draws the mesh, as it works the positions out from the pose itself,
-		allocating nothing; that is each skinned vertex moved by its bones, on the CPU, each call. As `GetModelBoundingBox`, its least and
-		most corners are then moved by the model's transform (a turned model's box is not its bounds).
+		each skinned mesh bounded by its vertices where its bones position them rather than where the skin was bound. A mesh never
+		posed, or without bones, counts as it is, and so does a vertex that isn't weighted by any bone. It is exact whatever shader draws
+		the mesh, as it computes the positions from the pose itself, without allocating anything; that is each skinned vertex moved by
+		its bones, on the CPU, each call. As `GetModelBoundingBox`, its least and most corners are then moved by the model's transform (a
+		turned model's box is not its bounds).
 
 		@param model  The model.
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box. */
 	static function GetModelBoundingBoxPosed(model:Model, ?out:BoundingBox):BoundingBox {
 		var minX = Math.POSITIVE_INFINITY,

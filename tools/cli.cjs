@@ -1,4 +1,4 @@
-// The Node tools' command lines (docs/CONVENTIONS.md, "Every tool answers --help"), as tools/cli.py is the Python ones': --help prints the
+// The Node tools' command lines (CONTRIBUTING.md, "Every tool responds to --help"), as tools/cli.py is the Python ones': --help prints the
 // tool's leading comment and its usage; an option it doesn't take (a word starting with - it doesn't declare) is refused, and so are too
 // few arguments (exit 2). Imported by the tools, not run.
 const fs = require('fs');
@@ -37,6 +37,6 @@ if (require.main === module) {
 			.map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
 		process.exit(0);
 	}
-	console.error('cli.cjs: a module the Node tools require, with nothing to run of its own (--help says what it is)');
+	console.error('cli.cjs: a module the Node tools require, without anything to run of its own (--help states what it is)');
 	process.exit(2);
 }

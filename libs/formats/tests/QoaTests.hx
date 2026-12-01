@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
 import helix.formats.qoa.QoaFile;
 
-/** Checks QoaFile with the library alone: made-up files (their LMS state and slices bytes of a fixed LCG, so the predictions overflow
+/** Checks QoaFile with the library alone: synthetic files (their LMS state and slices bytes of a fixed LCG, so the predictions overflow
 	and the samples clamp) read as raylib 5.5's qoa.h reads them, by their frames and the CRC-32 of their samples (produced by qoa.h
 	compiled with gcc on the same files): one channel and one frame, two channels over two frames, three channels with a last slice
 	part full, a file cut in its second frame and in its first, a second frame of another rate; and what throws. */
@@ -82,10 +82,10 @@ class QoaTests {
 		var streamed = stereo.sub(0, 64);
 		for (i in 4...8)
 			streamed.set(i, 0);
-		check(thrown(() -> QoaFile.read(streamed)), "a streamed file (no frame count) throws");
+		check(thrown(() -> QoaFile.read(streamed)), "a streamed file (without a frame count) throws");
 		var silent = stereo.sub(0, 64);
 		silent.set(8, 0);
-		check(thrown(() -> QoaFile.read(silent)), "a first frame of no channels throws");
+		check(thrown(() -> QoaFile.read(silent)), "a first frame of zero channels throws");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

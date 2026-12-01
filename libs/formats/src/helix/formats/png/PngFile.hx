@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 
 /** Provides writing a PNG file as raylib 5.5's `ExportImage` and `ExportImageToMemory` write one, byte for byte.
 
-	It is stb_image_write 1.16's PNG writer (`stbi_write_png_to_mem`), ported: each row's filter chosen by trying all five and keeping
+	It is stb_image_write 1.16's PNG writer (`stbi_write_png_to_mem`), ported: each row's filter chosen by trying all five and retaining
 	the one whose bytes, read as signed, sum smallest; then its own zlib compressor at its default quality (8), a single block of
 	DEFLATE's fixed Huffman codes, stored instead when that would be smaller. The pixels are 8 bits a channel, rows top first, with no
 	padding between them. Files are larger than an optimizing encoder's, as stb_image_write's are.
@@ -24,14 +24,15 @@ class PngFile {
 		@param channelCount  The channels a pixel has, 1 to 4, a byte each.
 		@param pixels  The pixels, rows top first, each `width * channelCount` bytes.
 		@return  The PNG file.
-		@throws String  The width or height is under 1, the channels are outside 1 to 4, or there are fewer pixels than the size needs. */
+		@throws String  The width or height is under 1, the channels are outside 1 to 4, or there are fewer pixels than the size
+			requires. */
 	public static function write(width:Int, height:Int, channelCount:Int, pixels:Bytes):Bytes {
 		if (width < 1 || height < 1)
 			throw 'A PNG of $width x $height pixels: both must be 1 or more';
 		if (channelCount < 1 || channelCount > 4)
 			throw 'A PNG of $channelCount channels: PNG accepts 1 to 4';
 		if (pixels.length < width * height * channelCount)
-			throw 'A PNG of $width x $height x $channelCount needs ${width * height * channelCount} bytes, provided ${pixels.length}';
+			throw 'A PNG of $width x $height x $channelCount requires ${width * height * channelCount} bytes, provided ${pixels.length}';
 		return StbPngWriter.write(pixels, width * channelCount, width, height, channelCount);
 	}
 }
@@ -247,7 +248,7 @@ private class StbPngWriter {
 		return i;
 	}
 
-	// stbiw__zhash, in 32-bit unsigned arithmetic: | 0 keeps a sum to 32 bits in JS.
+	// stbiw__zhash, in 32-bit unsigned arithmetic: | 0 restricts a sum to 32 bits in JS.
 	static inline function zhash(data:Bytes, p:Int):Int {
 		var hash = data.get(p) + (data.get(p + 1) << 8) + (data.get(p + 2) << 16);
 		hash ^= hash << 3;
@@ -384,7 +385,7 @@ private class StbPngWriter {
 		while (bitcount != 0)
 			add(0, 1);
 
-		// Stored instead, when compressing made it larger.
+		// Stored instead, when compression produced a larger result.
 		if (o > dataLen + 2 + Std.int((dataLen + 32766) / 32767) * 5) {
 			o = 2;
 			var j = 0;
@@ -403,7 +404,7 @@ private class StbPngWriter {
 			}
 		}
 
-		// The input's Adler-32. stb_image_write reduces every 5552 bytes; reducing more often produces the same sums and keeps them
+		// The input's Adler-32. stb_image_write reduces every 5552 bytes; reducing more often produces the same sums and maintains them
 		// under 2^31.
 		var s1 = 1, s2 = 0;
 		var j = 0;

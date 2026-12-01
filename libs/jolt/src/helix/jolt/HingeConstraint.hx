@@ -2,13 +2,13 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents a hinge, made by `HingeConstraintSettings`. */
+/** Represents a hinge, created by `HingeConstraintSettings`. */
 class HingeConstraint extends TwoBodyConstraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {
 		super(world, handle);
 	}
 
-	/** Returns the hinge's angle, 0 at the pose the bodies had when the constraint was made.
+	/** Returns the hinge's angle, 0 at the pose the bodies had when the constraint was created.
 
 		@return  The angle, in radians. */
 	public function GetCurrentAngle():Float {

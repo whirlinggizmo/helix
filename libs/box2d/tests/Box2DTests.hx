@@ -2,12 +2,12 @@ import haxe.io.FPHelper;
 import helix.box2d.*;
 import helix.box2d.Box2D.*;
 
-/** Checks helix-box2d on a page's module (Node) and natively: a world's defs and settings, every shape and a chain, bodies made, moved
-	and read, a stack falling to rest, contact, hit, sensor, body and joint events, each query with and without its callback, the
+/** Checks helix-box2d on a page's module (Node) and natively: a world's defs and settings, every shape and a chain, bodies created,
+	moved and read, a stack falling to rest, contact, hit, sensor, body and joint events, each query with and without its callback, the
 	world's callbacks, each joint with its motor, spring and limits, user data, names, debug drawing, a snapshot restored, the geometry
 	and the maths, and destroying. Prints the checks and a digest of the scene at each stage, Box2D's state hash and every body's pose as
-	32-bit floats, which helix.py compares between the targets: the same steps make the same bits. Natively the scene runs again on
-	four of Box2D's threads, to the same bits. */
+	32-bit floats, which helix.py compares between the targets: the same steps produce the same bits. Natively the scene executes again
+	on four of Box2D's threads, to the same bits. */
 class Box2DTests {
 	static var checks = 0;
 
@@ -36,7 +36,7 @@ class Box2DTests {
 		var rot = b2MakeRot(Math.PI / 2);
 		check(near(rot.c, 0, 1e-3)
 			&& near(rot.s, 1, 1e-3)
-			&& near(b2Rot_GetAngle(rot), Math.PI / 2, 1e-3), "a rotation is made from an angle");
+			&& near(b2Rot_GetAngle(rot), Math.PI / 2, 1e-3), "a rotation is created from an angle");
 		check(near(b2RotateVector(rot, new B2Vec2(1, 0)).y, 1, 1e-3), "a rotation turns a vector");
 		var bytes = haxe.io.Bytes.ofString("box2d");
 		check(b2Hash(B2_HASH_INIT, bytes, bytes.length) == b2Hash(B2_HASH_INIT, haxe.io.Bytes.ofString("box2d"), 5), "the hash is the same twice");
@@ -48,7 +48,7 @@ class Box2DTests {
 		#if cpp
 		var threaded = [];
 		scene(4, threaded);
-		check(threaded.join(" ") == digests.join(" "), "four of Box2D's threads make the same bits as one");
+		check(threaded.join(" ") == digests.join(" "), "four of Box2D's threads produce the same bits as one");
 		#end
 		check(single, "the scene ran");
 		var report = haxe.Json.stringify({passed: true, checks: checks, digest: digests.join(" ")});
@@ -69,10 +69,10 @@ class Box2DTests {
 			new B2Vec2(0, 0)
 		];
 		var hull = b2ComputeHull(points, points.length);
-		check(hull.count == 4, "a hull leaves out an inner point");
+		check(hull.count == 4, "a hull omits an inner point");
 		check(b2ValidateHull(hull), "a computed hull is valid");
 		var square = b2MakePolygon(hull, 0);
-		check(square.count == 4 && near(square.centroid.x, 0), "a polygon is made from a hull");
+		check(square.count == 4 && near(square.centroid.x, 0), "a polygon is created from a hull");
 		var mass = b2ComputePolygonMass(square, 2);
 		check(near(mass.mass, 8), "a 2 by 2 polygon of density 2 weighs 8");
 		var box = b2MakeBox(0.5, 0.5);
@@ -103,7 +103,7 @@ class Box2DTests {
 		var high = new B2Capsule(new B2Vec2(0, 3.5), new B2Vec2(0, 4.5), 0.5);
 		var fraction = b2World_CastMover(worldId, new B2Vec2(), high, new B2Vec2(0, -5), filter);
 		check(fraction > 0.45 && fraction < 0.55, 'a mover 2.5 m above the ground and cast 5 m down stops about halfway (got $fraction)');
-		check(near(b2World_CastMover(worldId, new B2Vec2(), high, new B2Vec2(5, 0), filter), 1), "a mover cast along the ground hits nothing");
+		check(near(b2World_CastMover(worldId, new B2Vec2(), high, new B2Vec2(5, 0), filter), 1), "a mover cast along the ground doesn't hit anything");
 		var sunk = new B2Capsule(new B2Vec2(0, 0.9), new B2Vec2(0, 1.9), 0.5);
 		var planes = [];
 		b2World_CollideMover(worldId, new B2Vec2(), sunk, filter, (shapeId, result, context) -> {
@@ -113,20 +113,20 @@ class Box2DTests {
 					3.4028234663852886e38, 0, true));
 			return true;
 		}, "mover");
-		check(planes.length == 1 && near(planes[0].plane.normal.y, 1, 1e-3), "a mover sunk into the ground finds the ground's plane, facing up");
+		check(planes.length == 1 && near(planes[0].plane.normal.y, 1, 1e-3), "a mover sunk into the ground detects the ground's plane, facing up");
 		var solved = b2SolvePlanes(new B2Vec2(1, -1), planes, planes.length);
 		check(near(solved.delta.x, 1, 1e-3) && solved.delta.y > 0.05,
 			'the solver moves the mover along the ground and out of it (got ${solved.delta.x}, ${solved.delta.y})');
 		check(planes[0].push > 0, "the solver sets the plane's push");
 		var clipped = b2ClipVector(new B2Vec2(2, -3), planes, planes.length);
-		check(near(clipped.x, 2, 1e-3) && near(clipped.y, 0, 1e-3), "a velocity into the ground is clipped to run along it");
+		check(near(clipped.x, 2, 1e-3) && near(clipped.y, 0, 1e-3), "a velocity into the ground is clipped to move along it");
 		b2DestroyWorld(worldId);
 	}
 
 	/** The scene, on `workers` of Box2D's threads. Returns true, its digests pushed onto `digests`. */
 	static function scene(workers:Int, digests:Array<String>):Bool {
 		var worldDef = b2DefaultWorldDef();
-		check(near(worldDef.gravity.y, -10) && worldDef.enableSleep, "a world def holds Box2D's defaults");
+		check(near(worldDef.gravity.y, -10) && worldDef.enableSleep, "a world def contains Box2D's defaults");
 		worldDef.workerCount = workers;
 		worldDef.userData = "the world";
 		var frictionCalls = 0;
@@ -135,8 +135,8 @@ class Box2DTests {
 			return Math.sqrt(frictionA * frictionB);
 		};
 		var worldId = b2CreateWorld(worldDef);
-		check(b2World_IsValid(worldId), "the world is made");
-		check(b2World_GetUserData(worldId) == "the world", "the world's user data is kept");
+		check(b2World_IsValid(worldId), "the world is created");
+		check(b2World_GetUserData(worldId) == "the world", "the world's user data is retained");
 		check(near(b2World_GetGravity(worldId).y, -10), "the world's gravity is the def's");
 		var bodies = [];
 
@@ -144,12 +144,12 @@ class Box2DTests {
 		var groundDef = b2DefaultBodyDef();
 		groundDef.name = "ground";
 		var ground = b2CreateBody(worldId, groundDef);
-		check(b2Body_GetName(ground) == "ground", "a body's name is kept");
+		check(b2Body_GetName(ground) == "ground", "a body's name is retained");
 		b2CreatePolygonShape(ground, b2DefaultShapeDef(), b2MakeOffsetBox(40, 0.5, new B2Vec2(0, -0.5), b2Rot_identity));
 		b2CreatePolygonShape(ground, b2DefaultShapeDef(), b2MakeOffsetBox(3, 0.25, new B2Vec2(-10, 1), b2MakeRot(0.35)));
 		var hills = [for (i in 0...40) new B2Vec2(34.5 - i * 0.5, 0.5 + 0.3 * Math.sin(i * 0.4))];
 		var chainDef = b2DefaultChainDef();
-		check(chainDef.materialCount == 1 && near(chainDef.materials[0].friction, 0.6), "a chain def holds one material by default");
+		check(chainDef.materialCount == 1 && near(chainDef.materials[0].friction, 0.6), "a chain def contains one material by default");
 		chainDef.points = hills;
 		chainDef.pointCount = hills.length;
 		chainDef.ghost1 = new B2Vec2(35, 0.5);
@@ -158,7 +158,7 @@ class Box2DTests {
 		var chain = b2CreateChain(ground, chainDef);
 		check(b2Chain_IsValid(chain) && b2Chain_GetSegmentCount(chain) == 39, "an open chain of 40 points has 39 segments");
 		var segments = [];
-		check(b2Chain_GetSegments(chain, segments, 100) == 39 && segments.length == 39, "a chain's segments fill an empty array");
+		check(b2Chain_GetSegments(chain, segments, 100) == 39 && segments.length == 39, "a chain's segments populate an empty array");
 
 		// A stack of boxes, balls that bounce, a capsule and a rounded box.
 		var boxes = [];
@@ -187,7 +187,7 @@ class Box2DTests {
 			shapeDef.enableSensorEvents = true;
 			shapeDef.userData = "ball " + i;
 			var shape = b2CreateCircleShape(body, shapeDef, new B2Circle(new B2Vec2(), 0.4));
-			check(b2Shape_GetUserData(shape) == "ball " + i, "a shape's user data is kept");
+			check(b2Shape_GetUserData(shape) == "ball " + i, "a shape's user data is retained");
 			b2Body_SetUserData(body, i);
 			balls.push(body);
 			bodies.push(body);
@@ -245,8 +245,8 @@ class Box2DTests {
 		hinge.lowerAngle = -Math.PI / 2;
 		hinge.upperAngle = Math.PI / 2;
 		var doorJoint = b2CreateRevoluteJoint(worldId, hinge);
-		check(b2Joint_GetType(doorJoint) == b2_revoluteJoint, "a revolute joint is made");
-		check(b2Joint_GetUserData(doorJoint) == "door", "a joint's user data is kept");
+		check(b2Joint_GetType(doorJoint) == b2_revoluteJoint, "a revolute joint is created");
+		check(b2Joint_GetUserData(doorJoint) == "door", "a joint's user data is retained");
 		check(B2_ID_EQUALS(b2Joint_GetBodyB(doorJoint), door), "a joint's body B is the door");
 		var joints = [];
 		check(b2Body_GetJoints(door, joints, 4) == 1 && B2_ID_EQUALS(joints[0], doorJoint), "the door's joints are its hinge");
@@ -293,7 +293,7 @@ class Box2DTests {
 		rope.enableSpring = true;
 		rope.hertz = 2;
 		var ropeJoint = b2CreateDistanceJoint(worldId, rope);
-		check(near(b2DistanceJoint_GetRestLength(ropeJoint), 3), "a distance joint keeps its length");
+		check(near(b2DistanceJoint_GetRestLength(ropeJoint), 3), "a distance joint maintains its length");
 		var lo = [0.], hi = [0.];
 		b2DistanceJoint_GetSpringForceRange(ropeJoint, lo, hi);
 		check(lo[0] < 0 && hi[0] > 0, "a spring's force range reads into one-element arrays");
@@ -310,7 +310,7 @@ class Box2DTests {
 		motor.maxVelocityForce = 50;
 		b2CreateMotorJoint(worldId, motor);
 
-		// The world's callbacks: one box never touches the ramp's capsule, and pre-solve sees each manifold.
+		// The world's callbacks: one box never touches the ramp's capsule, and pre-solve receives each manifold.
 		var filtered = 0;
 		b2World_SetCustomFilterCallback(worldId, (a, b, context) -> {
 			filtered++;
@@ -358,7 +358,7 @@ class Box2DTests {
 		for (k in 0...bodyEvents.moveCount)
 			if (bodyEvents.moveEvents[k].userData == 1)
 				sawUserData = true;
-		check(sawUserData || !b2Body_IsAwake(balls[1]), "a move event carries its body's user data");
+		check(sawUserData || !b2Body_IsAwake(balls[1]), "a move event includes its body's user data");
 		var doorAngle = b2RevoluteJoint_GetCurrentAngle(doorJoint);
 		check(doorAngle > 1 && doorAngle <= Math.PI / 2 + 0.05, "the door's motor turns it to its limit");
 		check(b2Body_GetPosition(cart).x > 18.2, "the cart's driven wheel moves it toward +x");
@@ -375,7 +375,7 @@ class Box2DTests {
 			hitsAlong.push(point.y);
 			return 1;
 		}, "rays");
-		check(hitsAlong.length >= 6, "a ray's callback sees every box in the stack and the floor");
+		check(hitsAlong.length >= 6, "a ray's callback receives every box in the stack and the floor");
 		var overlapped = 0;
 		b2World_OverlapAABB(worldId, new B2Vec2(), new B2AABB(new B2Vec2(-1, 0), new B2Vec2(1, 7)), b2DefaultQueryFilter(), (shapeId, context) -> {
 			overlapped++;
@@ -391,7 +391,7 @@ class Box2DTests {
 		check(swept > 0, "a swept circle hits something along its way");
 		var shapes = [];
 		check(b2Body_GetShapes(boxes[0], shapes, 4) == 1
-			&& b2Shape_TestPoint(shapes[0], b2Body_GetPosition(boxes[0])), "a box's shape holds its center");
+			&& b2Shape_TestPoint(shapes[0], b2Body_GetPosition(boxes[0])), "a box's shape contains its center");
 		var contacts = [];
 		var touching = b2Body_GetContactData(boxes[0], contacts, 16);
 		check(touching > 0 && contacts[0].manifold.pointCount > 0, "the bottom box's contacts have points");
@@ -439,14 +439,14 @@ class Box2DTests {
 			b2World_Step(worldId, 1 / 60, 4);
 		digests.push(digest(worldId, bodies));
 		b2DestroyBody(balls[2]);
-		check(!b2Body_IsValid(balls[2]), "a destroyed body is gone");
+		check(!b2Body_IsValid(balls[2]), "a destroyed body is invalid");
 		check(b2Body_IsValid(balls[1]), "another body stays");
 		b2DestroyWorld(worldId);
-		check(!b2World_IsValid(worldId), "a destroyed world is gone");
+		check(!b2World_IsValid(worldId), "a destroyed world is invalid");
 		return true;
 	}
 
-	/** Box2D's state hash, and a CRC-32 of every body's position and rotation as the 32-bit floats Box2D holds. */
+	/** Box2D's state hash, and a CRC-32 of every body's position and rotation as the 32-bit floats Box2D stores. */
 	static function digest(worldId:B2WorldId, bodies:Array<B2BodyId>):String {
 		var bytes = haxe.io.Bytes.alloc(bodies.length * 16);
 		var p = new B2Vec2(), q = new B2Rot();

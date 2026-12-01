@@ -2,13 +2,13 @@ package helix.math;
 
 /** Represents a rotation in 3 dimensions, as a unit quaternion.
 
-	Two rotations blend along the shortest arc (`slerp`), which matrices can't do, so an animation's rotations are kept as these and
-	turned into a matrix to draw. A static `fromX` makes a rotation, and `slerp`, `nlerp` and `compose` make one from others. Each of
-	those, and each operation on a rotation (`append`, `invert`, `normalize`, `transformPoint`, `toMatrix`), writes its result into an
-	optional out, the last argument, and returns it. Without one it makes a new result and leaves this rotation unchanged; provided this
-	rotation, it works in place (`q.normalize(q)`). The out may be this rotation or any other argument, and calls chain through what
-	each returns. `set`, `copyFrom` and `makeIdentity` change this rotation and return it. It uses `Trig`, so a rotation comes out the
-	same on every target. Space is right-handed with +y up, as every 3D type here.
+	Two rotations blend along the shortest arc (`slerp`), which matrices can't do, so an animation's rotations are stored as these and
+	converted to a matrix to draw. A static `fromX` creates a rotation, and `slerp`, `nlerp` and `compose` create one from others. Each
+	of those, and each operation on a rotation (`append`, `invert`, `normalize`, `transformPoint`, `toMatrix`), writes its result into an
+	optional out, the last argument, and returns it. Without one it creates a new result and this rotation remains unchanged; provided
+	this rotation, it works in place (`q.normalize(q)`). The out may be this rotation or any other argument, and calls chain through what
+	each returns. `set`, `copyFrom` and `makeIdentity` change this rotation and return it. It uses `Trig`, so a rotation is computed
+	identically on every target. Space is right-handed with +y up, as every 3D type here.
 
 	```haxe
 	var turn = Quaternion.fromAxisAngle(0, 1, 0, Math.PI / 2);
@@ -41,12 +41,12 @@ class Quaternion {
 
 	/** Returns a turn around an axis.
 
-		An axis of length 0 makes the identity.
+		An axis of length 0 produces the identity.
 		@param axisX  The axis's x; it needn't be of length 1.
 		@param axisY  The axis's y.
 		@param axisZ  The axis's z.
 		@param radians  The angle, counterclockwise looking down the axis toward the origin.
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public static function fromAxisAngle(axisX:Float, axisY:Float, axisZ:Float, radians:Float, ?out:Quaternion):Quaternion {
 		var ax = real(axisX), ay = real(axisY), az = real(axisZ);
@@ -62,8 +62,8 @@ class Quaternion {
 		@param pitch  The turn around x, in radians.
 		@param yaw  The turn around y, in radians.
 		@param roll  The turn around z, in radians.
-		@param order  Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param order  Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public static function fromEuler(pitch:Float, yaw:Float, roll:Float, order = EulerOrder.ZYX, ?out:Quaternion):Quaternion {
 		var x = Trig.turn(real(pitch) / 2),
@@ -112,16 +112,16 @@ class Quaternion {
 			+ pw * (sx * sy * sz));
 	}
 
-	/** Returns the rotation that turns -z to face a direction, +y kept as near to up as it can be.
+	/** Returns the rotation that turns -z to face a direction, +y maintained as near to up as it can be.
 
-		A direction of length 0 makes the identity; an up along the direction is replaced by another axis.
+		A direction of length 0 produces the identity; an up along the direction is replaced by another axis.
 		@param forwardX  The direction to face's x; it needn't be of length 1.
 		@param forwardY  The direction's y.
 		@param forwardZ  The direction's z.
 		@param upX  Optional. Up's x; defaults to 0.
 		@param upY  Optional. Up's y; defaults to 1.
 		@param upZ  Optional. Up's z; defaults to 0.
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public static function fromLookRotation(forwardX:Float, forwardY:Float, forwardZ:Float, upX = 0., upY = 1., upZ = 0., ?out:Quaternion):Quaternion {
 		var fx = real(forwardX), fy = real(forwardY), fz = real(forwardZ);
@@ -136,7 +136,8 @@ class Quaternion {
 			xz = ux * zy - uy * zx;
 		length = Math.sqrt(xx * xx + xy * xy + xz * xz);
 		if (length == 0) {
-			// Up along the direction, or of length 0: +y, or facing straight up or down, the up a turn from level would make, -z below, +z above.
+			// Up along the direction, or of length 0: +y, or facing straight up or down, the up a turn from level would produce, -z
+			// below, +z above.
 			if (zx == 0 && zz == 0) {
 				ux = 0;
 				uy = 0;
@@ -162,7 +163,7 @@ class Quaternion {
 		Opposite directions produce half a turn around an axis square to them. A direction of length 0 produces the identity.
 		@param from  The first direction; it needn't be of length 1.
 		@param to  The second direction.
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public static function fromBetween(from:Vector3, to:Vector3, ?out:Quaternion):Quaternion {
 		var ax = real(from.x),
@@ -182,7 +183,7 @@ class Quaternion {
 		var length = Math.sqrt(cx * cx + cy * cy + cz * cz + w * w);
 		if (length > lengths * 1e-12)
 			return result(out, cx / length, cy / length, cz / length, w / length);
-		// Opposite: a half turn around +y made square to the first, or around +x when the first is along y.
+		// Opposite: a half turn around +y orthogonalized against the first, or around +x when the first is along y.
 		var la = Math.sqrt(ax * ax + ay * ay + az * az);
 		ax /= la;
 		ay /= la;
@@ -199,10 +200,11 @@ class Quaternion {
 
 	/** Returns the rotation of a matrix that is a rotation alone.
 
-		A matrix with a scale or a shear makes a quaternion that isn't a rotation. See `Matrix4.getRotation` for a matrix with a scale.
+		A matrix with a scale or a shear produces a quaternion that isn't a rotation. See `Matrix4.getRotation` for a matrix with a
+		scale.
 
 		@param matrix  The rotation matrix: its three axes of length 1 and square to one another.
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public static function fromRotationMatrix(matrix:Matrix4, ?out:Quaternion):Quaternion {
 		return inline fromBasis(matrix.m0, matrix.m1, matrix.m2, matrix.m4, matrix.m5, matrix.m6, matrix.m8, matrix.m9, matrix.m10, out);
@@ -212,8 +214,8 @@ class Quaternion {
 
 		@param from  The rotation at 0.
 		@param to  The rotation at 1.
-		@param amount  How far, 0 to 1; outside it the turn goes on past either end.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be from or to.
+		@param amount  How far, 0 to 1; outside it the turn proceeds past either end.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be from or to.
 		@return  The rotation. */
 	public static function slerp(from:Quaternion, to:Quaternion, amount:Float, ?out:Quaternion):Quaternion {
 		var ax = real(from.x),
@@ -255,7 +257,7 @@ class Quaternion {
 		@param from  The rotation at 0.
 		@param to  The rotation at 1.
 		@param amount  How far, 0 to 1.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be from or to.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be from or to.
 		@return  The rotation. */
 	public static function nlerp(from:Quaternion, to:Quaternion, amount:Float, ?out:Quaternion):Quaternion {
 		var ax = real(from.x),
@@ -275,15 +277,15 @@ class Quaternion {
 		return out.set(ax + (bx - ax) * amount, ay + (by - ay) * amount, az + (bz - az) * amount, aw + (bw - aw) * amount).normalize(out);
 	}
 
-	/** Returns the rotation on a curve from one rotation to another, the curve leaving and arriving along two tangents (a cubic Hermite
-		curve, as glTF's CUBICSPLINE animation uses).
+	/** Returns the rotation on a curve from one rotation to another, the curve departing and arriving along two tangents (a cubic
+		Hermite curve, as glTF's CUBICSPLINE animation uses).
 
 		@param from  The rotation at 0.
-		@param fromTangent  The tangent leaving `from`, four numbers held in a quaternion.
+		@param fromTangent  The tangent departing `from`, four numbers stored in a quaternion.
 		@param to  The rotation at 1.
-		@param toTangent  The tangent arriving at `to`, four numbers held in a quaternion.
+		@param toTangent  The tangent arriving at `to`, four numbers stored in a quaternion.
 		@param amount  How far along, 0 to 1.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be any of the four.
 		@return  The rotation, of length 1. */
 	public static function hermite(from:Quaternion, fromTangent:Quaternion, to:Quaternion, toTangent:Quaternion, amount:Float, ?out:Quaternion):Quaternion {
 		var x = Interpolate.hermite(from.x, fromTangent.x, to.x, toTangent.x, amount),
@@ -299,7 +301,7 @@ class Quaternion {
 
 		@param first  The rotation applied first.
 		@param second  The rotation applied after it.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be first or second.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be first or second.
 		@return  The rotation. */
 	public static function compose(first:Quaternion, second:Quaternion, ?out:Quaternion):Quaternion {
 		// The Hamilton product second first: turning by it turns by first, then by second.
@@ -327,7 +329,7 @@ class Quaternion {
 			- az * bz);
 	}
 
-	/** Sets the quaternion's four numbers, as they are; `normalize` makes them a rotation if they aren't one.
+	/** Sets the quaternion's four numbers, as they are; `normalize` converts them to a rotation if they aren't one.
 
 		@param x  The x.
 		@param y  The y.
@@ -352,13 +354,13 @@ class Quaternion {
 
 	/** Returns a separate rotation with this one's quaternion.
 
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The copy. */
 	public function copy(?out:Quaternion):Quaternion {
 		return result(out, x, y, z, w);
 	}
 
-	/** Makes this the rotation that turns nothing.
+	/** Sets this to the rotation that doesn't turn anything.
 
 		@return  This rotation. */
 	public function makeIdentity():Quaternion {
@@ -368,7 +370,7 @@ class Quaternion {
 	/** Returns this rotation followed by another.
 
 		@param other  The rotation applied after this one.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be this rotation or the other.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be this rotation or the other.
 		@return  The rotation. */
 	public function append(other:Quaternion, ?out:Quaternion):Quaternion {
 		return compose(this, other, out);
@@ -377,7 +379,7 @@ class Quaternion {
 	/** Returns another rotation followed by this one.
 
 		@param other  The rotation applied before this one.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be this rotation or the other.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be this rotation or the other.
 		@return  The rotation. */
 	public function prepend(other:Quaternion, ?out:Quaternion):Quaternion {
 		return compose(other, this, out);
@@ -385,7 +387,7 @@ class Quaternion {
 
 	/** Returns the rotation that undoes this one.
 
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be this rotation.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be this rotation.
 		@return  The inverse. */
 	public function invert(?out:Quaternion):Quaternion {
 		return result(out, -x, -y, -z, w);
@@ -394,7 +396,7 @@ class Quaternion {
 	/** Returns the quaternion scaled to length 1, so it is a rotation again after numbers set by hand or many compositions.
 
 		A quaternion of length 0 produces the identity.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be this rotation.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be this rotation.
 		@return  The rotation. */
 	public function normalize(?out:Quaternion):Quaternion {
 		var x = real(this.x),
@@ -410,7 +412,7 @@ class Quaternion {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The turned point. */
 	public function transformPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var px = real(x), py = real(y), pz = real(z);
@@ -425,11 +427,11 @@ class Quaternion {
 		return out == null ? new Vector3(rx, ry, rz) : out.set(rx, ry, rz);
 	}
 
-	/** Returns the turns around x, y and z that `fromEuler` would make this rotation from, in an order.
+	/** Returns the turns around x, y and z that `fromEuler` would create this rotation from, in an order.
 
-		The turn made second is from -pi / 2 to pi / 2, and the other two are from -pi to pi. Where the second turn is a quarter turn
-		either way, the first and the last turn around the same axis: the last is 0 and the first carries the whole turn.
-		@param order  Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
+		The turn applied second is from -pi / 2 to pi / 2, and the other two are from -pi to pi. Where the second turn is a quarter turn
+		either way, the first and the last turn around the same axis: the last is 0 and the first contains the whole turn.
+		@param order  Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
 		@param out  Optional. The vector to write into: pitch in x, yaw in y, roll in z, in radians; a new one when omitted.
 		@return  The angles. */
 	public function toEuler(order = EulerOrder.ZYX, ?out:Vector3):Vector3 {
@@ -444,8 +446,8 @@ class Quaternion {
 			m20 = 2 * (x * z - w * y),
 			m21 = 2 * (y * z + w * x),
 			m22 = 1 - 2 * (x * x + y * y);
-		// The matrix is the product of a last turn around axis i, a second around j and a first around k: the seven parts the angles
-		// are read from, named by their row and column among i, j and k, and whether i, j, k runs as x, y, z does (1) or against (-1).
+		// The matrix is the product of a last turn around axis i, a second around j and a first around k: the seven parts the angles are
+		// read from, named by their row and column among i, j and k, and whether i, j, k proceeds as x, y, z does (1) or against (-1).
 		var ik, jk, kk, ij, ii, ji, jj, sign;
 		switch order {
 			case ZYX:
@@ -506,7 +508,7 @@ class Quaternion {
 		var cosSecond = Math.sqrt(kk * kk + jk * jk);
 		var second = Trig.atan2(sign * ik, cosSecond), first, last;
 		if (cosSecond < 1e-9) {
-			// The second a quarter turn either way: the first and the last turn around one axis, so the first carries the whole turn.
+			// The second a quarter turn either way: the first and the last turn around one axis, so the first contains the whole turn.
 			first = Trig.atan2(sign * ji, jj);
 			last = 0.;
 		} else {
@@ -552,8 +554,8 @@ class Quaternion {
 
 	/** Returns the axis this rotation turns around. `angle` is the angle of the turn around the axis.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
-		@return  The axis, of length 1; the x axis for a rotation that turns nothing. */
+		@param out  Optional. The vector to populate; a new one when omitted.
+		@return  The axis, of length 1; the x axis for a rotation that doesn't turn anything. */
 	public function getAxis(?out:Vector3):Vector3 {
 		var x = real(this.x), y = real(this.y), z = real(this.z);
 		var length = Math.sqrt(x * x + y * y + z * z);
@@ -628,14 +630,14 @@ class Quaternion {
 
 	/** Returns this rotation turned toward a target by at most a step, the short way round.
 
-		The rotation reaches the target exactly. A step of 0 or less leaves the rotation as it is.
+		The rotation reaches the target exactly. With a step of 0 or less, the rotation remains as it is.
 		```haxe
 		turret.rotation.rotateToward(aim, turnSpeed * dt, turret.rotation);
 		```
 
 		@param target  The rotation to turn toward.
 		@param step  The most to turn by, in radians.
-		@param out  Optional. The rotation to fill; a new one when omitted. It may be this rotation or the target.
+		@param out  Optional. The rotation to populate; a new one when omitted. It may be this rotation or the target.
 		@return  The turned rotation. */
 	public function rotateToward(target:Quaternion, step:Float, ?out:Quaternion):Quaternion {
 		if (!(step > 0))
@@ -655,7 +657,7 @@ class Quaternion {
 	}
 
 	// The rotation whose own x, y and z axes are these, each of length 1 and square to the others: raymath's QuaternionFromMatrix,
-	// from the largest of the four parts, so none is found by dividing by a small one.
+	// from the largest of the four parts, so every part is found without dividing by a small one.
 
 	@:allow(helix.math)
 	static function fromBasis(xx:Float, xy:Float, xz:Float, yx:Float, yy:Float, yz:Float, zx:Float, zy:Float, zz:Float, ?out:Quaternion):Quaternion {
@@ -685,11 +687,12 @@ class Quaternion {
 		}
 	}
 
-	// The out filled with a result its inputs were read for first: a new rotation when there is none.
+	// The out populated with a result its inputs were read for first: a new rotation when there isn't one.
 	static inline function result(out:Null<Quaternion>, x:Float, y:Float, z:Float, w:Float):Quaternion
 		return out == null ? new Quaternion(x, y, z, w) : out.set(x, y, z, w);
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

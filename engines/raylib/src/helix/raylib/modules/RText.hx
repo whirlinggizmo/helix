@@ -61,7 +61,7 @@ class RText {
 
 		Each "\n" moves down by the size and the space `SetTextLineSpacing` sets.
 
-		@param font  The font; one with no texture draws as the default font. Null is refused, with the reason logged.
+		@param font  The font; one without a texture draws as the default font. Null is refused, with the reason logged.
 		@param text  The text; "\n" starts a line.
 		@param position  The top-left corner.
 		@param fontSize  The height of a line, in pixels; the font is scaled from its size to it.
@@ -93,7 +93,7 @@ class RText {
 
 		@param font  The font. Null is refused, with the reason logged.
 		@param text  The text.
-		@param position  Where the point goes.
+		@param position  Where the point is placed.
 		@param origin  The point turned about, from the text's top-left corner.
 		@param rotation  The turn, in degrees, clockwise on the screen.
 		@param fontSize  The height of a line, in pixels.
@@ -127,7 +127,7 @@ class RText {
 			refuseNull("DrawTextCodepoint");
 			return;
 		}
-		// Made at the size it lands on the screen, under a fit drawn at the window's resolution (ScreenText).
+		// Created at the size it lands on the screen, under a fit drawn at the window's resolution (ScreenText).
 		if (screenGlyph != null && screenGlyph(font, codepoint, position, fontSize, tint))
 			return;
 		var index = GetGlyphIndex(font, codepoint);
@@ -197,8 +197,8 @@ class RText {
 		@param text  The text.
 		@param fontSize  The height of a line, in pixels.
 		@param spacing  The space between letters, in pixels.
-		@param out  Optional. The vector to fill; a new one when omitted.
-		@return  The size, in pixels; 0 by 0 for no text, a font with no texture or a null font. */
+		@param out  Optional. The vector to populate; a new one when omitted.
+		@return  The size, in pixels; 0 by 0 for null or empty text, a font without a texture or a null font. */
 	static function MeasureTextEx(font:Font, text:String, fontSize:Float, spacing:Float, ?out:Vector2):Vector2 {
 		if (font == null) {
 			refuseNull("MeasureTextEx");
@@ -253,7 +253,7 @@ class RText {
 		return fallback;
 	}
 
-	/** Returns a character's glyph in a font, as `GetGlyphIndex` finds it.
+	/** Returns a character's glyph in a font, as `GetGlyphIndex` locates it.
 
 		@param font  The font.
 		@param codepoint  The character.
@@ -262,14 +262,14 @@ class RText {
 		return IsFontValid(font) ? font.glyphs[GetGlyphIndex(font, codepoint)] : new GlyphInfo();
 	}
 
-	/** Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` finds it.
+	/** Returns where a character's glyph is on its font's texture, as `GetGlyphIndex` locates it.
 
 		@param font  The font.
 		@param codepoint  The character.
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The rectangle, in texels; 0 by 0 at 0, 0 for a font that isn't valid (`IsFontValid`). */
 	static function GetGlyphAtlasRec(font:Font, codepoint:Int, ?out:Rectangle):Rectangle {
-		// A copy, so a later call filling the result leaves the font's own rectangle alone.
+		// A copy, so the font's own rectangle remains unchanged when a later call populates the result.
 		if (IsFontValid(font))
 			return font.recs[GetGlyphIndex(font, codepoint)].copy(out);
 		if (out == null)
@@ -278,14 +278,14 @@ class RText {
 		return out;
 	}
 
-	/** Returns raylib's default font, made at the first call.
+	/** Returns raylib's default font, created at the first call.
 
-		Holds 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
+		Contains 224 glyphs, Latin-1 from the space, 10 pixels high, laid out as raylib lays them out.
 
 		Each glyph's image is its part of the font's image, white in `PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA`, so `ImageText` draws with the
 		font.
 
-		The font's texture goes to the GPU when first drawn.
+		The font's texture is uploaded to the GPU when first drawn.
 
 		@return  The font. */
 	static function GetFontDefault():Font {
@@ -332,7 +332,7 @@ class RText {
 	/** Returns whether a font has a size, glyphs, and their places on its texture.
 
 		@param font  The font.
-		@return  True when it does; false for null. */
+		@return  True when it has them; false for null. */
 	static function IsFontValid(font:Font):Bool {
 		return font != null && font.baseSize > 0 && font.glyphCount > 0 && font.recs != null && font.glyphs != null;
 	}
@@ -447,8 +447,8 @@ class RText {
 		return rounded == 0 && (x < 0 || 1 / x < 0) ? "-0" : Std.string(Std.int(rounded));
 	}
 
-	// Keeps the image a font's texture was made from, for ExportFontAsCode: set by FontAtlases when the application names it, so an
-	// application that doesn't keeps no font's image.
+	// Retains the image a font's texture was created from, for ExportFontAsCode: set by FontAtlases when the application names it, so
+	// an application that doesn't name it doesn't retain any font's image.
 	static var keepingAtlas:Null<(font:Font, image:Image) -> Void> = null;
 
 	static function keepAtlas(font:Font, image:Image):Void
@@ -473,13 +473,13 @@ class RText {
 
 		The image's size is estimated from the glyphs' widths, a power of two wide.
 
-		Packing rows in order (`packMethod` 0) doubles the image's height each time the rows run out, so every glyph has its place.
+		Packing rows in order (`packMethod` 0) doubles the image's height each time the rows are exhausted, so every glyph has its place.
 
 		The skyline packer (`packMethod` 1) skips a glyph that doesn't fit, logs a warning, and places the glyph at 2147483648 across and
 		down.
 
 		@param glyphs  The glyphs, their images 8-bit grayscale.
-		@param glyphRecs  Receives each glyph's place, replacing what it held.
+		@param glyphRecs  Receives each glyph's place, replacing what it contained.
 		@param glyphCount  How many glyphs; 0 for 95.
 		@param fontSize  The font's size, a row's height.
 		@param padding  The empty texels around each glyph.
@@ -518,7 +518,7 @@ class RText {
 				if (x >= atlas.width - glyph.image.width - 2 * padding) {
 					x = padding;
 					y += fontSize + 2 * padding;
-					// Out of rows: the atlas is made twice as high, keeping what it holds.
+					// Out of rows: the atlas's height is doubled, retaining what it contains.
 					if (y > atlas.height - fontSize - padding) {
 						Runtime.log(LOG_WARNING, "FONT: Updating atlas size to fit all characters");
 						var taller = haxe.io.Bytes.alloc(atlas.width * atlas.height * 2);
@@ -579,7 +579,7 @@ class RText {
 
 		The key becomes clear on the font's texture.
 
-		An image with no such border produces the default font.
+		An image without such a border produces the default font.
 
 		A glyph's height stops at the image's bottom and its width at the image's right edge.
 
@@ -659,9 +659,9 @@ class RText {
 	/** Loads a font from a file: TrueType or OpenType at 32 pixels with the printable ASCII characters, an AngelCode BMFont file, or an
 		image of glyphs (PNG, BMP, TGA, JPEG or GIF) as raylib reads one.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other
-		file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as
-		raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any
+		other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default
+		font, as raylib's load of a missing file does. See `LoadFontAsync` for loading it asynchronously.
 
 		@param fileName  The file.
 		@return  The font, the application's until `UnloadFont`. */
@@ -679,11 +679,11 @@ class RText {
 			GetFontDefault);
 	}
 
-	/** Loads a TrueType or OpenType font at a size, with the characters asked for.
+	/** Loads a TrueType or OpenType font at a size, with the characters requested.
 
-		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs made during the call. Natively any other
-		file is read and its glyphs made during the call. In a page it can't be: the load logs why and returns raylib's default font, as
-		raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
+		A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once, its glyphs created during the call. Natively any
+		other file is read and its glyphs created during the call. In a page it can't be: the load logs why and returns raylib's default
+		font, as raylib's load of a missing file does. See `LoadFontExAsync` for loading it asynchronously.
 
 		@param fileName  The file.
 		@param fontSize  The glyphs' size: the height of a line, in pixels.
@@ -697,7 +697,7 @@ class RText {
 			(loaded, failed) -> RTextAsync.LoadFontExAsync(fileName, fontSize, codepoints, codepointCount, loaded, failed), GetFontDefault);
 	}
 
-	// A font an ensure opened, its glyphs rasterized during the call, as LoadFontFromMemoryAsync makes one.
+	// A font an ensure opened, its glyphs rasterized during the call, as LoadFontFromMemoryAsync creates one.
 	static function openedFont(opened:Int, fontSize:Int, codepoints:Array<Int>, codepointCount:Int):Font {
 		var count = codepointCount > 0 ? codepointCount : 95;
 		var wanted = codepoints == null ? [for (i in 0...count) 32 + i] : codepoints.slice(0, count);
@@ -736,8 +736,8 @@ class RText {
 		throw "LoadFontData is unimplemented";
 	}
 
-	// raylib's LoadFontData, from the fonts service's glyphs (FONT_BITMAP's made hard-edged there): a glyph the font lacks is empty, a
-	// space is a blank image as wide as its advance, and offsets are from the line's top.
+	// raylib's LoadFontData, from the fonts service's glyphs (FONT_BITMAP's rendered hard-edged there): a glyph the font lacks is empty,
+	// a space is a blank image as wide as its advance, and offsets are from the line's top.
 	static function fontData(raster:Array<helix.platform.RasterGlyph>, ascent:Float, fontSize:Int, type:Int):Array<GlyphInfo> {
 		return [
 			for (r in raster) {
@@ -771,8 +771,8 @@ class RText {
 	}
 
 	// raylib 6.2's LoadFontData, as its LoadFontEx and LoadFontFromMemory use it: only the glyphs the font has, so a character it lacks
-	// draws as its '?'; each Unicode space a blank image as wide as its advance (none when that isn't above 0); offsets from the line's
-	// top.
+	// draws as its '?'; each Unicode space a blank image as wide as its advance (without an image when that isn't above 0); offsets from
+	// the line's top.
 	static function foundGlyphs(raster:Array<helix.platform.RasterGlyph>, ascent:Float, fontSize:Int):Array<GlyphInfo> {
 		var glyphs = [];
 		for (r in raster) {
@@ -818,7 +818,7 @@ class RText {
 	];
 
 	// raylib's LoadFontFromMemory, from the glyphs: packed with 4 texels of padding into the texture, each glyph's image its part of it;
-	// the default font when there are none.
+	// the default font when there aren't any.
 	static function fontOf(glyphs:Array<GlyphInfo>, fontSize:Int):Font {
 		if (glyphs.length == 0) {
 			Runtime.log(LOG_WARNING, "FONT: Font is not supported by LoadFontEx/LoadFontFromMemory or no glyphs found, reverted to default font");
@@ -850,8 +850,8 @@ class RText {
 		return font;
 	}
 
-	// raylib's LoadBMFont, from what the fonts service read: its size the line height, no padding, each glyph's offset from the line's
-	// top and its image its part of the atlas.
+	// raylib's LoadBMFont, from what the fonts service read: its size the line height, without padding, each glyph's offset from the
+	// line's top and its image its part of the atlas.
 	static function fromBmFont(read:helix.services.fonts.Font2D):Font {
 		var font = new Font(), atlas = read.atlas;
 		font.baseSize = Std.int(read.size);
@@ -887,8 +887,9 @@ class RText {
 	static var textLineSpacing = 2;
 	static var fontDefault:Null<Font> = null;
 
-	// Set by ScreenText, linked by SetScreenFit: draws a glyph made at the size it lands on the screen, false when it doesn't; and opens
-	// a TrueType or OpenType font's bytes for it. No initializer, as hxcpp would run one after ScreenText's start sets them.
+	// Set by ScreenText, linked by SetScreenFit: draws a glyph created at the size it lands on the screen, false when it doesn't; and
+	// opens a TrueType or OpenType font's bytes for it. It doesn't have an initializer, as hxcpp would execute one after ScreenText's
+	// start sets them.
 	static var screenGlyph:Null<(font:Font, codepoint:Int, position:Vector2, fontSize:Float, tint:Color) -> Bool>;
 	static var screenFontBytes:Null<(font:Font, bytes:haxe.io.Bytes) -> Void>;
 
@@ -1071,7 +1072,7 @@ class RText {
 		return Std.parseFloat(Std.string(value));
 	}
 
-	// A whole number held in a Float, in decimal digits, however large.
+	// A whole number stored in a Float, in decimal digits, however large.
 	static function wholeDigits(x:Float):String {
 		if (x < 2147483648.0)
 			return Std.string(Std.int(x));
@@ -1097,8 +1098,8 @@ class RText {
 	}
 
 	// x times scale, a power of 10, rounded to a whole number as C's printf rounds: to the nearest, a tie to even, judged on the exact
-	// product. A product that rounds to a half is a tie only when the multiplication was exact; its error, found as Dekker's product
-	// finds it, says which way it leans.
+	// product. A product that rounds to a half is a tie only when the multiplication was exact; its error, determined as Dekker's
+	// product determines it, indicates which way it leans.
 	static function scaled(x:Float, scale:Float):Float {
 		var product = x * scale;
 		var whole = Math.ffloor(product);
@@ -1135,7 +1136,7 @@ class RText {
 		return mantissa + (upper ? "E" : "e") + (e < 0 ? "-" : "+") + (power.length < 2 ? "0" + power : power);
 	}
 
-	// %g's text without the zeros ending its fraction, nor a point left alone.
+	// %g's text without the zeros ending its fraction or a point left alone.
 	static function trimmed(text:String):String {
 		var parts = text.split(text.indexOf("E") >= 0 ? "E" : "e");
 		var number = parts[0];
@@ -1222,7 +1223,7 @@ class RText {
 
 		@param text  The text.
 		@param replace  The text replaced.
-		@param by  The text put in its place.
+		@param by  The text inserted in its place.
 		@return  The new text; null when any is null or `replace` is empty. */
 	static function TextReplace(text:String, replace:String, by:String):String {
 		if (text == null || replace == null || by == null || replace.length == 0)
@@ -1230,14 +1231,14 @@ class RText {
 		return text.split(replace).join(by);
 	}
 
-	/** Returns text with other text put in at a place in UTF-8 bytes.
+	/** Returns text with other text inserted at a place in UTF-8 bytes.
 
 		The result is at most 1022 bytes.
 
 		A character the place cuts through becomes a "?" for each of its bytes.
 
 		@param text  The text.
-		@param insert  The text put in.
+		@param insert  The text inserted.
 		@param position  Where, in bytes from the start, clamped to the end.
 		@return  The new text; empty when either is null, the position is below 0, or the result is too long. */
 	static function TextInsert(text:String, insert:String, position:Int):String {
@@ -1245,7 +1246,7 @@ class RText {
 		return inserted == null || inserted.length >= BUFFER - 1 ? "" : decoded(inserted, 0, inserted.length);
 	}
 
-	// raylib's TextInsert's bytes, before its limit: null when it returns nothing.
+	// raylib's TextInsert's bytes, before its limit: null when it doesn't return anything.
 	static function insertedAt(text:String, insert:String, position:Int):Null<Array<Int>> {
 		if (text == null || insert == null || position < 0)
 			return null;
@@ -1259,11 +1260,11 @@ class RText {
 
 		The result is at most 1023 UTF-8 bytes.
 
-		A text that would bring the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
+		A text that would increase the result past 1023 bytes, with its delimiter, is skipped, and the texts after it are still joined.
 
 		@param textList  The texts; a null one is empty.
 		@param count  How many of them.
-		@param delimiter  The text between them; null for none.
+		@param delimiter  The text between them; null when there isn't one.
 		@return  The joined text. */
 	static function TextJoin(textList:Array<String>, count:Int, delimiter:String):String {
 		var out = [], between = utf8(delimiter);
@@ -1278,20 +1279,21 @@ class RText {
 		return decoded(out, 0, out.length);
 	}
 
-	/** Returns the pieces of text between a delimiter: one more than the delimiters the text holds, an empty one between two together.
+	/** Returns the pieces of text between a delimiter: one more than the delimiters the text contains, an empty one between two
+		together.
 
 		The delimiter is one byte, its low 8 bits.
 
 		Only the text's first 1023 UTF-8 bytes are read.
 
-		There are at most 128 pieces, the last of them empty when the text holds more.
+		There are at most 128 pieces, the last of them empty when the text contains more.
 
 		A character a piece cuts through becomes a "?" for each of its bytes.
 
 		@param text  The text.
 		@param delimiter  The byte between pieces, such as `",".code`.
 		@param count  Receives how many pieces there are, at its index 0; 0 for null text.
-		@return  The pieces; none for null text. */
+		@return  The pieces; empty for null text. */
 	static function TextSplit(text:String, delimiter:Int, count:Array<Int>):Array<String> {
 		var pieces = [];
 		if (text != null) {
@@ -1325,7 +1327,7 @@ class RText {
 		return index < 0 ? -1 : TextLength(text.substr(0, index));
 	}
 
-	/** Returns text with its letters a to z made capitals.
+	/** Returns text with its letters a to z converted to capitals.
 
 		Other letters, as "é", are unchanged.
 
@@ -1339,7 +1341,7 @@ class RText {
 		return out.toString();
 	}
 
-	/** Returns text with its capitals A to Z made lower case.
+	/** Returns text with its capitals A to Z converted to lower case.
 
 		Other letters, as "É", are unchanged.
 
@@ -1353,9 +1355,9 @@ class RText {
 		return out.toString();
 	}
 
-	/** Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for making camel case.
+	/** Returns snake-case text in Pascal case: "hello_world" is "HelloWorld". See `TextToCamel` for creating camel case.
 
-		Drops each run of underscores, and makes the first letter and the one after each run capitals if they are a to z.
+		Removes each run of underscores, and converts the first letter and the one after each run to capitals if they are a to z.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -1367,12 +1369,12 @@ class RText {
 
 	/** Returns Pascal- or camel-case text, or words, in snake case: "helloWorld" and "Hello World" are "hello_world".
 
-		Makes each capital A to Z lower case, with an underscore before it when it follows a letter a to z, or follows a capital and has a
-		letter a to z after it. "HTTPServer" is "http_server".
+		Converts each capital A to Z to lower case, with an underscore before it when it follows a letter a to z, or follows a capital
+		and has a letter a to z after it. "HTTPServer" is "http_server".
 
-		Makes each space an underscore.
+		Converts each space to an underscore.
 
-		Adds no underscore at the start, nor where the text so far ends in one.
+		Doesn't add an underscore at the start, or where the text so far ends in one.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -1406,11 +1408,11 @@ class RText {
 		return decoded(out, 0, out.length);
 	}
 
-	/** Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for making Pascal case.
+	/** Returns snake-case text in camel case: "hello_world" is "helloWorld". See `TextToPascal` for creating Pascal case.
 
-		Drops each run of underscores, and makes the letter after each run a capital if it is a to z.
+		Removes each run of underscores, and converts the letter after each run to a capital if it is a to z.
 
-		Makes the first letter lower case if it is A to Z.
+		Converts the first letter to lower case if it is A to Z.
 
 		The result is at most 1023 UTF-8 bytes.
 
@@ -1422,12 +1424,12 @@ class RText {
 
 	/** Returns the whole number text starts with: an optional "+" or "-", then the digits up to the first character that isn't one.
 
-		Skips nothing, not even spaces.
+		Doesn't skip anything, not even spaces.
 
 		A number past 32 bits wraps.
 
 		@param text  The text.
-		@return  The number; 0 when it starts with none, or for null text. */
+		@return  The number; 0 when it doesn't start with one, or for null text. */
 	static function TextToInteger(text:String):Int {
 		if (text == null)
 			return 0;
@@ -1445,12 +1447,12 @@ class RText {
 
 	/** Returns the number text starts with: an optional "+" or "-", digits, then a "." and more digits.
 
-		Reads no exponent, as in "1e3", and skips nothing.
+		Doesn't read an exponent, as in "1e3", and doesn't skip anything.
 
-		Worked out in 32-bit floats, digit by digit, as raylib works it: "0.1" is 0.100000001490116.
+		Computed in 32-bit floats, digit by digit, as raylib computes it: "0.1" is 0.100000001490116.
 
 		@param text  The text.
-		@return  The number; 0 when it starts with none, or for null text. */
+		@return  The number; 0 when it doesn't start with one, or for null text. */
 	static function TextToFloat(text:String):Float {
 		if (text == null)
 			return 0;
@@ -1483,7 +1485,7 @@ class RText {
 
 		@param codepoints  The characters' codes.
 		@param length  How many of them.
-		@return  The text; a code past 0x10FFFF adds nothing. */
+		@return  The text; a code past 0x10FFFF doesn't add anything. */
 	static function LoadUTF8(codepoints:Array<Int>, length:Int):String {
 		var bytes = [];
 		for (i in 0...length)
@@ -1491,7 +1493,7 @@ class RText {
 		return decoded(bytes, 0, bytes.length);
 	}
 
-	/** Does nothing, since the garbage collector frees text from `LoadUTF8`.
+	/** Doesn't do anything, since the garbage collector frees text from `LoadUTF8`.
 
 		@param text  The text. */
 	static function UnloadUTF8(text:String):Void {}
@@ -1517,12 +1519,12 @@ class RText {
 		return codepoints;
 	}
 
-	/** Does nothing, since the garbage collector frees codes from `LoadCodepoints`.
+	/** Doesn't do anything, since the garbage collector frees codes from `LoadCodepoints`.
 
 		@param codepoints  The codes. */
 	static function UnloadCodepoints(codepoints:Array<Int>):Void {}
 
-	/** Returns how many characters text holds: "héllo→" holds 6, in 9 bytes.
+	/** Returns how many characters text contains: "héllo→" contains 6, in 9 bytes.
 
 		@param text  The text.
 		@return  The count; 0 for null text. */
@@ -1602,7 +1604,7 @@ class RText {
 		return decoded(bytes, 0, bytes.length);
 	}
 
-	// Text's UTF-8 bytes, as raylib holds it; with most, only as many characters as reach it.
+	// Text's UTF-8 bytes, as raylib stores it; with most, only as many characters as reach it.
 	static function utf8(text:String, most = 0x7FFFFFFF):Array<Int> {
 		var bytes = [];
 		if (text != null)
@@ -1614,7 +1616,7 @@ class RText {
 		return bytes;
 	}
 
-	// raylib's CodepointToUTF8: a code's UTF-8 bytes added to bytes, a negative one's low byte, none for one past 0x10FFFF.
+	// raylib's CodepointToUTF8: a code's UTF-8 bytes added to bytes, a negative one's low byte; a code past 0x10FFFF isn't added.
 	static function encode(codepoint:Int, bytes:Array<Int>):Void {
 		if (codepoint <= 0x7F)
 			bytes.push(codepoint & 0xFF);
@@ -1713,7 +1715,7 @@ class RText {
 	}
 
 	// Text from bytes start to end, read as raylib reads them to draw: a malformed byte, or one of a character cut at end, is a '?', and
-	// so is a code no String can hold (a surrogate, one past 0x10FFFF).
+	// so is a code that a String can't store (a surrogate, one past 0x10FFFF).
 	static function decoded(bytes:Array<Int>, start:Int, end:Int):String {
 		var out = new StringBuf(), size = [0], i = 0;
 		var piece = start == 0 && end == bytes.length ? bytes : bytes.slice(start, end);
@@ -1735,9 +1737,9 @@ class RText {
 		return codepoint >= "A".code && codepoint <= "Z".code ? codepoint + 32 : codepoint;
 	}
 
-	// TextToPascal (capital) and TextToCamel, raylib 6.2's on the text's UTF-8 bytes: the first made a capital or lower case, each run
-	// of underscores after it dropped and the byte after the run made a capital, at most 1023 bytes written (5.5's ended the text at an
-	// underscore not followed by a to z).
+	// TextToPascal (capital) and TextToCamel, raylib 6.2's on the text's UTF-8 bytes: the first converted to a capital or lower case,
+	// each run of underscores after it removed and the byte after the run converted to a capital, at most 1023 bytes written (5.5's
+	// ended the text at an underscore not followed by a to z).
 	static function joinedWords(text:String, capital:Bool):String {
 		var bytes = utf8(text);
 		if (bytes.length == 0)

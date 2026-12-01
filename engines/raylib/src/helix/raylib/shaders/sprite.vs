@@ -11,7 +11,7 @@ out vec2 fragTexCoord;
 out vec4 fragColor;
 uniform mat4 mvp;
 void main() {
-    // The corner this vertex is, 0 to 3: the first, second and third corners then the first, third and fourth make the two triangles.
+    // The corner this vertex is, 0 to 3: the first, second and third corners then the first, third and fourth form the two triangles.
     int c = int(spriteCorner + 0.5);
     vec2 corner = c == 0 ? spriteAB.xy : c == 1 ? spriteAB.zw : c == 2 ? spriteCD.xy : spriteCD.zw;
     // The rectangle's u0, v0 at the first corner, u0, v1 at the second, u1, v1 at the third and u1, v0 at the fourth.

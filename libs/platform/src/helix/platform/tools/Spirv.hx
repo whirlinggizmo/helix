@@ -3,7 +3,7 @@ package helix.platform.tools;
 import haxe.io.Bytes;
 
 /** Provides rewriting where a SPIR-V module's resources are bound: each texture's and uniform block's descriptor set and binding, read from
-	its decorations and written back in place. The module is otherwise left as it is. */
+	its decorations and written back in place. The module otherwise remains unchanged. */
 @:noCompletion
 class Spirv {
 	static inline final MAGIC = 0x07230203;
@@ -22,7 +22,7 @@ class Spirv {
 
 		@param module  The module, as glslang wrote it.
 		@param bind  Receives a resource's storage class (`TEXTURES` or `BLOCKS`) and its binding, and returns its new set and binding, or
-			null to leave it as it is.
+			null to retain it as it is.
 		@return  The module rebound.
 		@throws CommandException  The bytes aren't a SPIR-V module. */
 	public static function rebind(module:Bytes, bind:(storage:Int, binding:Int) -> Null<{set:Int, binding:Int}>):Bytes {
@@ -38,7 +38,7 @@ class Spirv {
 				count = word >>> 16,
 				op = word & 0xffff;
 			if (count == 0)
-				throw new CommandException("shader: a SPIR-V instruction of no words");
+				throw new CommandException("shader: a SPIR-V instruction of zero words");
 			if (op == OP_VARIABLE)
 				storage.set(out.getInt32(at + 8), out.getInt32(at + 12));
 			else if (op == OP_DECORATE) {

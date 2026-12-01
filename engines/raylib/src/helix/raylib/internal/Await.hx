@@ -20,7 +20,7 @@ class Await {
 		return js.Syntax.code("(await {0})", promise);
 	}
 
-	/** Waits for a promise that has no value, in an async function.
+	/** Waits for a promise that doesn't have a value, in an async function.
 
 		@param promise  The promise. */
 	public static extern inline function finished(promise:js.lib.Promise<Dynamic>):Void {

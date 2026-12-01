@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Counts that describe the size of a simulation. `b2World_GetCounters` returns one that Box2D fills. */
+/** Counts that describe the size of a simulation. `b2World_GetCounters` returns one that Box2D populates. */
 class B2Counters {
 	/** Bytes of memory Box2D has allocated. */
 	public var byteCount:Int;
@@ -29,7 +29,7 @@ class B2Counters {
 	/** The height of the moving bodies' broad-phase trees, the tallest of them. */
 	public var treeHeight:Int;
 
-	/** The number of tasks Box2D ran in the last step. */
+	/** The number of tasks Box2D executed in the last step. */
 	public var taskCount:Int;
 
 	/** The number of constraints in each of the 24 graph colors, the solver's groups of constraints that can be solved together. An array of 24 integers. */

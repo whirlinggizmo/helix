@@ -7,7 +7,7 @@ import helix.services.shaders.ShaderSnapshot;
 import helix.services.shaders.ShaderUniform;
 import helix.services.shaders.ShaderValues;
 
-/** Holds a raylib shader on the GPU: its compiled shader (helix-services'), the values every draw through it reads (raylib shares a
+/** Represents a raylib shader on the GPU: its compiled shader (helix-services'), the values every draw through it reads (raylib shares a
 	shader's uniforms between every material drawn with it), the textures set on it, its locations, and its pipelines. */
 @:noCompletion
 class Program {
@@ -17,19 +17,19 @@ class Program {
 	/** The compiled shader. */
 	public final shader:Shader;
 
-	/** The values its uniforms hold, as `SetShaderValue` writes them. */
+	/** The values its uniforms contain, as `SetShaderValue` writes them. */
 	public final values:ShaderValues;
 
-	/** The texture at each slot by its id (`Texture2D.id`), set by `SetShaderValueTexture`; 0 for none. A draw binds its GPU handle
-		(`bindTextures`), so a texture sent again after the GPU's context was restored is found by the draws after. */
+	/** The texture at each slot by its id (`Texture2D.id`), set by `SetShaderValueTexture`; 0 when there isn't one. A draw binds its GPU
+		handle (`bindTextures`), so a texture sent again after the GPU's context was restored is located by the draws after. */
 	public final textures:Array<Int> = [];
 
-	/** Finds a texture's GPU handle by its id (`Textures.handle`), set by `SetShaderValueTexture` with the first texture it sets, so an
-		application that sets none links nothing of the textures' sending; or by the first `LoadShadowmapRenderTexture`, which answers 0 for a
-		render texture's own depth while it is drawn into. */
+	/** Locates a texture's GPU handle by its id (`Textures.handle`), set by `SetShaderValueTexture` with the first texture it sets, so
+		an application that doesn't set any doesn't link any of the textures' sending; or by the first `LoadShadowmapRenderTexture`,
+		which returns 0 for a render texture's own depth while it is drawn into. */
 	public static var resolve:Null<Int->Int>;
 
-	/** Writes the GPU handle of the texture at each slot (`resolve`), 0 for a slot with none, for a draw's own textures.
+	/** Writes the GPU handle of the texture at each slot (`resolve`), 0 for a slot without one, for a draw's own textures.
 
 		@param out  The array written, from its start.
 		@return  out. */
@@ -60,12 +60,12 @@ class Program {
 	/** The draw's first bone in the palette, as that include declares it; null for a shader without it. */
 	public var boneOffset:Null<ShaderUniform> = null;
 
-	/** The uniforms of rlights' `lights` the scene's lights are written into (`SceneLights`), found by its first lit draw; empty for a
-		shader declaring none, null until looked for. */
+	/** The uniforms of rlights' `lights` the scene's lights are written into (`SceneLights`), determined by its first lit draw; empty
+		for a shader that doesn't declare any, null until looked for. */
 	public var lightFields:Null<Array<Null<ShaderUniform>>>;
 
-	/** The uniforms of a material's values each draw writes (`Surfaces`), found by its first draw once they're written; empty for a
-		shader declaring none, null until looked for. */
+	/** The uniforms of a material's values each draw writes (`Surfaces`), determined by its first draw once they're written; empty for a
+		shader that doesn't declare any, null until looked for. */
 	public var surfaceFields:Null<Array<Null<ShaderUniform>>>;
 
 	/** The shadow variant of a compiled shader (`CompileShaderFile`): its vertex stage writing depth alone, null for a built-in shader. */
@@ -75,22 +75,23 @@ class Program {
 		default vertex stage's (`Shadows`). An instanced twin's place each vertex by its instance. */
 	public var casterShaders:Null<Array<Shader>>;
 
-	/** Makes the program's instanced twin, drawn by `DrawMeshInstanced` in its place when it reads no instances' transforms itself
+	/** Creates the program's instanced twin, drawn by `DrawMeshInstanced` in its place when it doesn't read instances' transforms itself
 		(`LoadLightingShader` and `LoadPbrShader`); null for a program without one. */
 	public var instancing:Null<Void->Program>;
 
-	/** The instanced twin as a shader (`instancing`), made by the first instanced draw through the program; null until then. */
+	/** The instanced twin as a shader (`instancing`), created by the first instanced draw through the program; null until then. */
 	public var instanced:Null<helix.raylib.Shader>;
 
 	/** Whether the program is an instanced twin (`instancing`), or its shadow caster, whose skinned twin (`twin`) reads the instances'
 		transforms too; unset, false. */
 	public var drawsInstances:Bool;
 
-	/** The shader the shadow pass draws through in this one's place, its program a twin of this one (`mirror`), made by the pass's first
-		draw through it (`Shadows`); null until then. */
+	/** The shader the shadow pass draws through in this one's place, its program a twin of this one (`mirror`), created by the pass's
+		first draw through it (`Shadows`); null until then. */
 	public var caster:Null<helix.raylib.Shader>;
 
-	/** Whether the program draws depth alone, the shadow pass's caster (`Shadows`), which its pipelines are made for; unset, false. */
+	/** Whether the program draws depth alone, the shadow pass's caster (`Shadows`), which its pipelines are created for; unset,
+		false. */
 	public var depthOnly:Bool;
 
 	/** The platform's program handle. */
@@ -101,7 +102,7 @@ class Program {
 
 	public final flipOffset:Int;
 
-	// Each location, as `GetShaderLocation` hands them out: a uniform and an element, or a sampler's name.
+	// Each location, as `GetShaderLocation` provides them: a uniform and an element, or a sampler's name.
 	final locations:Array<{
 		name:String,
 		uniform:Null<ShaderUniform>,
@@ -118,7 +119,7 @@ class Program {
 	final matNormal:Null<ShaderUniform>;
 	final colDiffuse:Null<ShaderUniform>;
 
-	/** Makes the program on the GPU.
+	/** Creates the program on the GPU.
 
 		@param graphics  The graphics.
 		@param shader  The shader as compiled. */
@@ -201,7 +202,7 @@ class Program {
 		return slotOf(locations[location].sampler);
 	}
 
-	/** Writes numbers to a uniform, from its element, as many whole elements as they hold (a matrix by columns), integers and bools
+	/** Writes numbers to a uniform, from its element, as many whole elements as they contain (a matrix by columns), integers and bools
 		as whole numbers, as GL's `glUniform` accepts them.
 
 		@param location  Its location.
@@ -216,10 +217,10 @@ class Program {
 			t.write(t.locate(l.name), numbers);
 	}
 
-	/** Makes a program a twin of this one (a skinned version of a built-in shader, `Skinning`, `LoadLightingShader` and `LoadPbrShader`;
-		the shadow pass's caster, `Shadows`): every uniform written here, and every one written after, is written there by name, and every
-		texture and unit set here is set there, so a draw through the twin reads what the application set on this one. The skinned twin is
-		`twin`.
+	/** Configures a program as a twin of this one (a skinned version of a built-in shader, `Skinning`, `LoadLightingShader` and
+		`LoadPbrShader`; the shadow pass's caster, `Shadows`): every uniform written here, and every one written after, is written there
+		by name, and every texture and unit set here is set there, so a draw through the twin reads what the application set on this one.
+		The skinned twin is `twin`.
 
 		@param program  The twin. */
 	public function mirror(program:Program):Void {
@@ -237,8 +238,8 @@ class Program {
 
 	/** Sets the texture at a slot, as `SetShaderValueTexture` does, and at its twins' slots of the same name (`mirror`).
 
-		@param slot  The slot, or -1 for nothing.
-		@param texture  The texture's id, 0 for none. */
+		@param slot  The slot; the call is ignored for -1.
+		@param texture  The texture's id, 0 when there isn't one. */
 	public function setTexture(slot:Int, texture:Int):Void {
 		if (slot < 0 || slot >= textures.length)
 			return;
@@ -249,7 +250,7 @@ class Program {
 
 	/** Sets the texture unit a slot's sampler reads, as `SetShaderValue` on a sampler does, and its twin's of the same name (`mirror`).
 
-		@param slot  The slot, or -1 for nothing.
+		@param slot  The slot; the call is ignored for -1.
 		@param unit  The unit: the material map of that index. */
 	public function setUnit(slot:Int, unit:Int):Void {
 		if (slot < 0 || slot >= units.length)
@@ -304,8 +305,8 @@ class Program {
 		@param view  The view's.
 		@param projection  The projection's.
 		@param diffuse  The diffuse color, 0 to 1 each.
-		@param mvpView  Optional. The view the mvp is made with in place of `view` (an eye's, in stereo).
-		@param mvpProjection  Optional. The projection it is made with in place of `projection`.
+		@param mvpView  Optional. The view the mvp is computed with in place of `view` (an eye's, in stereo).
+		@param mvpProjection  Optional. The projection it is computed with in place of `projection`.
 		@return  The blocks' bytes, by stage and slot. */
 	public function capture(snapshot:ShaderSnapshot, model:helix.math.Matrix4, view:helix.math.Matrix4, projection:helix.math.Matrix4, diffuse:Array<Float>,
 			?mvpView:helix.math.Matrix4, ?mvpProjection:helix.math.Matrix4):Array<Null<Bytes>> {
@@ -330,43 +331,43 @@ class Program {
 		return snapshot.uniforms;
 	}
 
-	// Matrices a capture composes into, so a draw allocates none.
+	// Matrices a capture composes into, so a draw doesn't allocate any.
 	static final scratch = new helix.math.Matrix4();
 	static final composed = new helix.math.Matrix4();
 
 	/** Returns the pipeline drawing through the program in a way.
 
 		@param key  The way, as a string, for the cache.
-		@param make  Makes it. */
+		@param make  Creates it. */
 	public function pipeline(key:String, make:Void->Int):Int {
 		if (!pipelines.exists(key))
 			pipelines.set(key, make());
 		return pipelines.get(key);
 	}
 
-	/** Returns the pipeline made for a way, or -1 when none is made yet, without making one.
+	/** Returns the pipeline created for a way, or -1 when one isn't created yet, without creating one.
 
 		@param key  The way, as `pipeline` accepts it. */
 	public function cached(key:String):Int
 		return pipelines.exists(key) ? pipelines.get(key) : -1;
 
-	/** How many hold it (docs/DECISIONS.md 25): the application from `LoadShader` until `UnloadShader`, and each material using it. It is
-		freed when the last lets go; the default program is never counted. */
+	/** How many retain it (docs/DECISIONS.md 25): the application from `LoadShader` until `UnloadShader`, and each material using it. It
+		is freed when the last releases it; the default program is never counted. */
 	public var refs = 1;
 
-	/** How many of `refs` are the application's own, from `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, so `UnloadShader` on a material's copy lets go of one of those first. */
+	/** How many of `refs` are the application's own, from `LoadCompiledShaderAsync` or `LoadCompiledShaderFromMemory`, so `UnloadShader` on a material's copy releases one of those first. */
 	public var held = 1;
 
-	// What mapTextures fills for each draw, read as the draw is recorded, so one array serves every draw.
+	// What mapTextures populates for each draw, read as the draw is recorded, so one array serves every draw.
 	static final drawn:Array<Int> = [];
 
 	/** Returns the textures a draw binds, by slot: the material's maps, each at the sampler its location names (`locs`), or at its
-		unit when none does. A program reading a material's values as well (the PBR shader's) writes them here.
+		unit when its location doesn't name one. A program reading a material's values as well (the PBR shader's) writes them here.
 
 		@param mesh  The mesh drawn.
-		@param locs  The locations it is drawn by, by `SHADER_LOC_*`: its shader's, or a twin's own, none set.
+		@param locs  The locations it is drawn by, by `SHADER_LOC_*`: its shader's, or a twin's own, all unset.
 		@param material  The material.
-		@return  The textures' handles, by slot; -1 for a slot nothing binds. */
+		@return  The textures' handles, by slot; -1 for a slot that isn't bound. */
 	public function mapTextures(mesh:helix.raylib.Mesh, locs:Array<Int>, material:helix.raylib.Material):Array<Int> {
 		var textures = drawn;
 		textures.resize(this.textures.length);
@@ -393,13 +394,13 @@ class Program {
 			var cube = unit == helix.raylib.Raylib.MATERIAL_MAP_CUBEMAP
 				|| unit == helix.raylib.Raylib.MATERIAL_MAP_IRRADIANCE
 				|| unit == helix.raylib.Raylib.MATERIAL_MAP_PREFILTER;
-			// A texture bound as the other kind binds nothing, as GL refuses it.
+			// A texture bound as the other kind doesn't bind anything, as GL refuses it.
 			textures[slot] = cube == Textures.isCube(id) ? Textures.handle(id) : 0;
 		}
 		return textures;
 	}
 
-	/** Gets its skinned twin (`mirror`), null for none: freed with it. */
+	/** Gets its skinned twin (`mirror`), null when there isn't one: freed with it. */
 	public var twin(default, null):Null<Program> = null;
 
 	/** Frees the pipelines and the program, and its twins'. */

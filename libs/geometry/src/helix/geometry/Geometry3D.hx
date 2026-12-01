@@ -23,8 +23,8 @@ class Geometry3D {
 		@param bx  The segment's end x.
 		@param by  The end's y.
 		@param bz  The end's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
-		@return  The nearest point; the start for a segment of no length. */
+		@param out  Optional. The vector to populate; a new one when omitted.
+		@return  The nearest point; the start for a segment of length 0. */
 	public static function getClosestPointOnSegment(x:Float, y:Float, z:Float, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float,
 			?out:Vector3):Vector3 {
 		var dx = bx - ax, dy = by - ay, dz = bz - az;
@@ -74,8 +74,8 @@ class Geometry3D {
 		@param cx  The third corner's x.
 		@param cy  The third corner's y.
 		@param cz  The third corner's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
-		@return  The nearest point. A triangle of no area is treated as the segment or the point its corners make. */
+		@param out  Optional. The vector to populate; a new one when omitted.
+		@return  The nearest point. A triangle without area is treated as the segment or the point its corners form. */
 	public static function getClosestPointOnTriangle(x:Float, y:Float, z:Float, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float,
 			cy:Float, cz:Float, ?out:Vector3):Vector3 {
 		if (out == null)
@@ -121,7 +121,7 @@ class Geometry3D {
 		return out.set(ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w);
 	}
 
-	/** Finds where two segments come nearest each other.
+	/** Determines where two segments are nearest each other.
 
 		@param a1x  The first segment's start x.
 		@param a1y  The first segment's start y.

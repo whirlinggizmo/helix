@@ -1,21 +1,23 @@
 """Generate the libraries' API reference from their doc comments: as HTML with dox (pinned in dependencies.json) into build/api, and as
-Markdown in each library's api/ directory, committed, so the repository carries a readable reference: api/README.md is the library's
+Markdown in each library's api/ directory, committed, so the repository contains a readable reference: api/README.md is the library's
 index, listing its pages: a file each package with its types' public members (the library's own package in types.md, helix.services.audio
 in libs/services/api/audio.md), the platform's adapters together in libs/platform/api/adapters.md, and a library's defines in
 defines.md.
 
 The reference is what an application writes against: a type or member marked @:noCompletion is a library's own (an adapter's internals,
-checked by tools/check_adapters.py), hidden from the language server and left out here as dox leaves it out. Haxe describes the code
-once per target (XML), js and cpp; a library's code has no target conditional, so both must describe the same types with the same
-public members, and the tool fails when they differ. The adapters are each one target's: each description holds its own target's (the
-compiler says which, by the target each package types for), and the reference shows both, each marked with its target. The HTML is made from one description,
-js's with cpp's adapters added, so dox has nothing to mark as one target's. Of the tools (helix.platform.tools), which run in the compiler,
-it shows ShaderCompiler, whose compile an application calls: a macro, its signature from the compiler's macro context (tools/haxe/Fields.hx), as
-Haxe's description types a macro's arguments as Dynamic. helix-raylib's facades (Raylib, Raymath, Rlgl and the extras modules) are laid out as tools/gen_raylib.py
-says: their members under headings, and what refuses to compile listed apart. Raylib, Raymath, Rlgl and Raygui each have pages of their
-own in engines/raylib/api/, Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and one for its constants. Code is read through the compiler, never as text
-(docs/CONVENTIONS.md, Tools). A @:structInit class is shown as the object an application writes, each field with its default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed with
-its reference (helix.py test runs it)."""
+checked by tools/check_adapters.py), hidden from the language server and omitted here as dox omits it. Haxe describes the code once per
+target (XML), js and cpp; a library's code doesn't have a target conditional, so both must describe the same types with the same public
+members, and the tool fails when they differ. The adapters are each one target's: each description contains its own target's (the
+compiler indicates which, by the target each package types for), and the reference presents both, each marked with its target. The HTML
+is generated from one description, js's with cpp's adapters added, so dox doesn't have anything to mark as one target's. Of the tools
+(helix.platform.tools), which execute in the compiler, it presents ShaderCompiler, whose compile an application calls: a macro, its
+signature from the compiler's macro context (tools/haxe/Fields.hx), as Haxe's description types a macro's arguments as Dynamic.
+helix-raylib's facades (Raylib, Raymath, Rlgl and the extras modules) are laid out as tools/gen_raylib.py specifies: their members under
+headings, and what refuses to compile listed apart. Raylib, Raymath, Rlgl and Raygui each have pages of their own in engines/raylib/api/,
+Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and one for its constants. Code is read through the compiler,
+never as text (docs/CONVENTIONS.md, Tools). A @:structInit class is presented as the object an application writes, each field with its
+default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed
+with its reference (helix.py test runs it)."""
 import json
 import re
 import os
@@ -31,34 +33,36 @@ sys.path.insert(0,str(ROOT/'tools'))
 import pins  # noqa: E402
 pins.use_haxelib()
 OUT=ROOT/'build/api'
-# The adapters: each compiles on its own target alone, so each target's description holds its own, and the reference shows both.
+# The adapters: each compiles on its own target alone, so each target's description contains its own, and the reference presents both.
 ADAPTERS='helix.platform.adapters'
-# What the reference says of its targets, once.
+# What the reference states of its targets, once.
 
 # The company and product every application names (ApplicationName), which the adapters' code reads as it's typed.
 NAMED=['-D','helix-company=helix','-D','helix-product=apidoc']
 
 def types_for(package,target):
-    """Whether a package types for a target, as the compiler says."""
+    """Whether a package types for a target, as the compiler reports."""
     out=['-js',str(OUT/'probe.js')] if target=='js' else ['-cpp',str(OUT/'probe-cpp')]
     ran=subprocess.run(['haxe',*sum((['-lib',name] for name in pins.LIBRARIES),[]),'--macro',f"include('{package}')",*NAMED,'--no-output',*out],cwd=ROOT,capture_output=True,text=True)
     return ran.returncode==0
 
 ADAPTER_TARGETS={}
-# Every macro function's signature, and helix-raylib's facades' layout (tools/gen_raylib.py), read as the reference is made.
+# Every macro function's signature, and helix-raylib's facades' layout (tools/gen_raylib.py), read as the reference is generated.
 MACROS={}
 LAYOUT={}
 
 def adapter_packages(target):
     """The adapters' packages for one target: those the compiler types for it. Each types for one target alone, the browser's (js) or
-    native (cpp); one that types for both or neither stops the reference."""
+    native (cpp); one that doesn't type for exactly one target stops the reference."""
     if not ADAPTER_TARGETS:
         packages=[f'{ADAPTERS}.{d.parent.name}.{d.name}' for d in sorted((ROOT/'libs/platform/src/helix/platform/adapters').glob('*/*/')) if d.parent.name!='shared']
         OUT.mkdir(parents=True,exist_ok=True)
         with ThreadPoolExecutor(8) as pool:
             found=list(pool.map(lambda p:(p,types_for(p,'js'),types_for(p,'cpp')),packages))
         for package,js,cpp in found:
-            if js==cpp:sys.exit(f'gen_apidoc: {package} types for {"both targets" if js else "neither target"}; an adapter is for one')
+            if js==cpp:
+                which='types for both targets' if js else "doesn't type for either target"
+                sys.exit(f'gen_apidoc: {package} {which}; an adapter is for one')
             ADAPTER_TARGETS[package]='js' if js else 'cpp'
     return [p for p,t in ADAPTER_TARGETS.items() if t==target]
 
@@ -91,14 +95,14 @@ def hidden_paths(file):
     return {n.get('path') for n in ET.parse(file).getroot() if (n.get('path') or '').startswith('helix.') and hidden(n)}
 
 def leaks(file):
-    """Each shown member whose signature names a hidden type, 'Type.member: Hidden', so the reference never points at what it leaves
-    out: such a member is the engine's too (hide it, or make it private), or the type isn't. An optional argument may: a game leaves it out."""
+    """Each visible member whose signature names a hidden type, 'Type.member: Hidden', so the reference never points at what it omits:
+    such a member is the engine's too (hide it, or declare it private), or the type isn't. An optional argument may: a game omits it."""
     secret=hidden_paths(file);found=[]
     def named(node):
         for e in node.iter():
             if e.get('path') in secret:yield e.get('path')
     def signature(member):
-        """What a game meets of a member: its type, but for a method's optional arguments (left out, as a GPU or an adapter for tests)."""
+        """What a game meets of a member: its type, but for a method's optional arguments (omitted, as a GPU or an adapter for tests)."""
         kids=[c for c in member if c.tag not in ('haxe_doc','meta')]
         if not kids:return []
         t=kids[0]
@@ -124,15 +128,15 @@ def same_on_both(js,cpp):
         ma={m[:2] for m in (member_lines(c,known) for c in a[path]) if m};mb={m[:2] for m in (member_lines(c,known) for c in b[path]) if m}
         differ+=[f'{path}: {sig} only on {"js" if (sig,d) in ma else "cpp"}' for sig,d in sorted(ma^mb)]
     if differ:
-        sys.exit('gen_apidoc: js and cpp describe the API differently (engine code has no target conditional):\n  '+'\n  '.join(differ))
+        sys.exit('gen_apidoc: js and cpp describe the API differently (engine code doesn\'t have a target conditional):\n  '+'\n  '.join(differ))
 
-# The packages whose classes of static calls each get a page of their own, with the types only they take: helix-raylib's extras, each
+# The packages whose classes of static calls each receive a page of their own, with the types only they take: helix-raylib's extras, each
 # imported apart, so a reader opens the one it uses.
 SPLIT={'helix.raylib.extras'}
 
 def split(package,types,entries,texts):
     """A split package's pages: each class of static calls first, then the package's other types each after the first of those classes
-    whose section names it, and a type no such section names on a page of its own."""
+    whose section names it, and a type that those sections don't name on a page of its own."""
     def calls(path):
         node=types[path]
         fields=[f for f in node if f.tag not in ('haxe_doc','meta','extends','implements')]
@@ -141,8 +145,8 @@ def split(package,types,entries,texts):
     pages={short(t):[(t,h,x)] for t,h,x in sections if calls(t)}
     left=[s for s in sections if not calls(s[0])]
     def names(text,t):return re.search(r'\b'+re.escape(short(t))+r'\b',text)
-    # A type goes after the class whose section names it; one named only by a type already placed (VirtualButtonOptions, by
-    # VirtualGamepadOptions) goes with that type, placed in later passes.
+    # A type is placed after the class whose section names it; one named only by a type already placed (VirtualButtonOptions, by
+    # VirtualGamepadOptions) is placed with that type, in later passes.
     while left:
         placed=[]
         for t,h,x in left:
@@ -184,11 +188,11 @@ def package_file(package):
     return (pins.LIBRARIES['helix-'+parts[1]].relative_to(ROOT)/'api'/('types.md' if len(parts)==2 else '-'.join(parts[2:])+'.md')).as_posix()
 
 def type_text(node,known):
-    """A type as Haxe writes it, from the XML's type element, helix's own types by their short names (the index finds them)."""
+    """A type as Haxe writes it, from the XML's type element, helix's own types by their short names (the index locates them)."""
     tag=node.tag
     if tag in ('c','x','t','e'):
         path=node.get('path');params=[type_text(c,known) for c in node]
-        # A method's type parameter comes as '<method>.T': written as Haxe writes it, T.
+        # A method's type parameter arrives as '<method>.T': written as Haxe writes it, T.
         head,_,last=path.rpartition('.')
         method=head and '.' not in head and head[:1].islower() and head not in ('haxe','sys','js','cpp','eval','hl','helix')
         name=last if method else short(path) if path.startswith('helix.') else path
@@ -206,7 +210,7 @@ def type_text(node,known):
 TAG=re.compile(r'^\s*@(param|return|returns|throws|exception|see|since|deprecated)\s+(.*)$')
 
 def doc_parts(node):
-    """A doc comment as (summary, remarks, tags): the first paragraph, the paragraphs after it (fenced code kept as written, a list
+    """A doc comment as (summary, remarks, tags): the first paragraph, the paragraphs after it (fenced code retained as written, a list
     an item a line, prose joined), and the Javadoc-style tags at the end, each (name, value, text); value is the parameter's name for param and throws."""
     d=node.find('haxe_doc')
     if d is None or not (d.text or '').strip():return '','',[]
@@ -221,7 +225,7 @@ def doc_parts(node):
             tags.append((name,value,text))
         elif tags and line:tags[-1]=(tags[-1][0],tags[-1][1],tags[-1][2]+' '+line)
         else:body.append(line)
-    # Paragraphs: blank lines apart; a fenced block is one paragraph, its lines kept.
+    # Paragraphs: blank lines apart; a fenced block is one paragraph, its lines retained.
     paragraphs=[];fence=False
     for line in body:
         if line.startswith('```'):
@@ -238,7 +242,7 @@ def doc_parts(node):
     return (paragraphs[0] if paragraphs else ''),'\n\n'.join(paragraphs[1:]),tags
 
 def listed(lines):
-    """A list's lines as its items, each on a line of its own, a line that starts no item joined to the one before."""
+    """A list's lines as its items, each on a line of its own, a line that doesn't start an item joined to the one before."""
     items=[]
     for line in lines:
         if line.startswith('- ') or not items:items.append(line)
@@ -261,11 +265,11 @@ def doc_lines(node,indent=''):
     return [indent+l if l else '' for l in lines]
 
 def macro_signatures():
-    """Every macro function's signature, {(class, name): signature}, as declared: the description gives a macro function no line and types
-    its arguments as Dynamic, so the classes with a static of no line are compiled once more with tools/haxe/Fields.hx's build macro,
-    which reads their fields as the compiler parsed them. Its ExprOf<T> arguments are shown as the T the application passes and its
-    result as the T the application gets, a bare Expr, which gives the application nothing, as Void; a last Array<Expr>, which takes any
-    arguments, as ...name."""
+    """Every macro function's signature, {(class, name): signature}, as declared: the description doesn't assign a macro function a line
+    and types its arguments as Dynamic, so the classes with a static without a line are compiled once more with tools/haxe/Fields.hx's
+    build macro, which reads their fields as the compiler parsed them. Its ExprOf<T> arguments are presented as the T the application
+    passes and its result as the T the application receives, a bare Expr, which doesn't return anything to the application, as Void; a
+    last Array<Expr>, which takes any arguments, as ...name."""
     root=ET.parse(OUT/'xml/js.xml').getroot()
     classes=sorted(c.get('path') for c in root if c.tag=='class' and c.get('interface')!='1' and (c.get('path') or '').startswith('helix.')
                    and any(f.get('static')=='1' and f.get('set')=='method' and f.get('line') is None for f in c))
@@ -277,7 +281,7 @@ def macro_signatures():
     out={}
     for f in json.loads(fields.read_text(encoding='utf-8')):
         if not f['isMacro']:continue
-        # A last Array<Expr> takes any arguments, a macro's rest, shown as ...name.
+        # A last Array<Expr> takes any arguments, a macro's rest, presented as ...name.
         rest=f['args'] and re.fullmatch(r'Array<(haxe\.macro\.)?Expr>',f['args'][-1]['type'] or '')
         args=', '.join(('...'+a['name'] if rest and i==len(f['args'])-1 else ('?' if a['optional'] and not a['value'] else '')+a['name']+':'+shown(a['type'])+(f' = {a["value"]}' if a['value'] else '')) for i,a in enumerate(f['args']))
         result='Void' if f['result'] in ('Expr','haxe.macro.Expr',None) else shown(f['result'])
@@ -291,7 +295,7 @@ def short_types(text):
 def member_lines(member,known,instance=()):
     """A public member as a Haxe signature and its doc, or None for a private one or the meta; instance names an abstract's properties,
     statics of its implementation whose accessors take the value."""
-    # An abstract's constructor, its implementation's _new, which the compiler hides itself: shown as the new an application calls.
+    # An abstract's constructor, its implementation's _new, which the compiler hides itself: presented as the new an application calls.
     constructor=member.tag=='_new' and bool(instance)
     if member.tag in ('haxe_doc','meta') or member.get('public')!='1' or hidden(member) and not constructor:return None
     name='new' if constructor else member.tag;static='' if constructor else 'static ' if member.get('static')=='1' else ''
@@ -361,21 +365,21 @@ def sectioned(members,layout=None):
     lines=[]
     for key in order:lines+=([f'### {key}',''] if key else [])+member_block(groups[key])
     if refused['unsupported']:
-        lines+=['### Unsupported in helix-raylib','','Each of these is raylib\'s name (or emscripten\'s, which raylib\'s web applications call), and a call to it is unsupported, its message saying what to use instead.','',
+        lines+=['### Unsupported in helix-raylib','','Each of these is raylib\'s name (or emscripten\'s, which raylib\'s web applications call), and a call to it is unsupported, its message stating what to use instead.','',
                 ', '.join(f'`{n}`' for n in refused['unsupported'])+'.','']
     if refused['unimplemented']:
-        lines+=['### Not in helix-raylib yet','','Each of these is raylib\'s name, and a call to it doesn\'t compile, saying so.','',
+        lines+=['### Not in helix-raylib yet','','Each of these is raylib\'s name, and a call to it doesn\'t compile, stating so.','',
                 ', '.join(f'`{n}`' for n in refused['unimplemented'])+'.','']
     return lines
 
 # helix-raylib's facades at its package's top (Raylib, Raymath, Rlgl, Raygui) are long, so each is a page of its own beside the library's
-# README.md, which keeps its description and links it; Raylib's is a page for each of raylib's modules (rcore's is core.md) and one for its
+# README.md, which retains its description and links it; Raylib's is a page for each of raylib's modules (rcore's is core.md) and one for its
 # constants. By page, from the checkout's root.
 PAGES={}
 
 def paged(path,members):
-    """A facade's members on pages of their own (PAGES); returns what its library's README.md shows of them: the pages, and what refuses
-    to compile."""
+    """A facade's members on pages of their own (PAGES); returns what its library's README.md displays of them: the pages, and what
+    refuses to compile."""
     named,refused=LAYOUT[path]
     folder=Path(package_file(path.rsplit('.',1)[0])).parent
     groups=[['',[]]]
@@ -399,7 +403,7 @@ def paged(path,members):
     return out+['']+sectioned([],(named,refused))
 
 # The sections of Raylib's functions in the HTML, one for each of raylib's modules as its cheatsheet has them: each one's name and the
-# sections of gen_raylib's Raylib.hx whose functions it holds (a module's own and the calls helix-raylib writes in place of its calls that wait).
+# sections of gen_raylib's Raylib.hx whose functions it contains (a module's own and the calls helix-raylib writes in place of its calls that wait).
 RAYLIB_MODULES=(('core',('RCore','RWindowAsync','RFilesAsync','RCompiledShaders')),('shapes',('RShapes',)),('textures',('RTextures','RTexturesAsync')),
     ('text',('RText','RTextAsync')),('models',('RModels','RModelsAsync')),('audio',('RAudio','RAudioAsync')))
 # raylib 5.5's groups of functions, as raylib.h's comments head them less 'functions' and '-related' (its misc. functions by the
@@ -430,7 +434,7 @@ RAYLIB_GROUPS=(('InitWindow','Window','core'),('ShowCursor','Cursor','core'),
     ('InitAudioDevice','Audio device management','audio'),('LoadWave','Wave/Sound loading/unloading','audio'),
     ('PlaySound','Wave/Sound management','audio'),('LoadMusicStream','Music management','audio'),
     ('LoadAudioStream','AudioStream management','audio'))
-# Where a call of helix-raylib's own goes that isn't raylib's call and Async: after the call named.
+# Where a call of helix-raylib's own is placed that isn't raylib's call and Async: after the call named.
 RAYLIB_AFTER={'GetMouseRay':'GetScreenToWorldRay','LoadSavedFileDataAsync':'SaveFileData','LoadSavedFileTextAsync':'SaveFileText',
     'SavedFileExistsAsync':'FileExists','LoadCompiledShader':'LoadShaderFromMemory','LoadCompiledShaderAsync':'LoadCompiledShader',
     'LoadCompiledShaderFromMemory':'LoadCompiledShaderAsync','CompileShaderFile':'LoadCompiledShaderFromMemory'}
@@ -444,8 +448,8 @@ RAYLIB_CONSTANTS=[]
 def for_dox(source,output):
     """The description dox reads: source's, with Raylib's functions in raylib's order: by module (RAYLIB_MODULES), then raylib.h's
     order, the ones helix-raylib refuses among them, each call written in place of one right after it, and the calls raylib.h doesn't
-    declare in groups of their own (RAYLIB_OTHERS). RAYLIB_SECTIONS holds the modules and their groups, RAYLIB_CONSTANTS the constants'
-    groups. As text, as merged() is."""
+    declare in groups of their own (RAYLIB_OTHERS). RAYLIB_SECTIONS contains the modules and their groups, RAYLIB_CONSTANTS the
+    constants' groups. As text, as merged() is."""
     import gen_raylib
     text=source.read_text(encoding='utf-8')
     named,_=LAYOUT['helix.raylib.Raylib']
@@ -526,8 +530,8 @@ def for_dox(source,output):
     output.write_text(text,encoding='utf-8')
 
 def merged(js,cpp,output):
-    """One description from both targets': js's, and cpp's adapters; writes it to output, the description the reference is made from.
-    Merged as Haxe wrote them, as text: ElementTree would rewrite what dox reads (an empty haxe_doc, CDATA)."""
+    """One description from both targets': js's, and cpp's adapters; writes it to output, the description the reference is generated
+    from. Merged as Haxe wrote them, as text: ElementTree would rewrite what dox reads (an empty haxe_doc, CDATA)."""
     blocks=[m.group(0) for m in re.finditer(r'^\t<(class|enum|typedef|abstract) path="'+re.escape(ADAPTERS)+r'\..*?^\t</\1>\n',cpp.read_text(encoding='utf-8'),re.M|re.S)]
     expected=sum(1 for n in ET.parse(cpp).getroot() if adapter(n.get('path') or ''))
     if len(blocks)!=expected:sys.exit(f'gen_apidoc: found {len(blocks)} of the {expected} native adapter types in {cpp.name}')
@@ -535,21 +539,22 @@ def merged(js,cpp,output):
     output.write_text(text[:text.rindex('</haxe>')]+''.join(blocks)+'</haxe>\n',encoding='utf-8')
 
 def markdown(xml,native=frozenset()):
-    """The Markdown files from an XML description: {relative path: text}. native holds the native adapters' paths, the rest the browser's."""
+    """The Markdown files from an XML description: {relative path: text}. native contains the native adapters' paths, the rest the browser's."""
     types=public_types(xml)
     known=set(types);secret=hidden_paths(xml)
     files={};index={}
     for path in sorted(types):
         node=types[path];name=short(path);header=heading(path,node)
         kind='interface' if node.get('interface')=='1' else {'class':'class','enum':'enum','typedef':'typedef','abstract':'abstract'}[node.tag]
-        # What it extends and implements, by name: an interface's base, an adapter's interface. A hidden base is the engine's own, left out.
+        # What it extends and implements, by name: an interface's base, an adapter's interface. A hidden base is the engine's own,
+        # omitted.
         above={word:[e for e in node.findall(word) if e.get('path') not in secret] for word in ('extends','implements')}
         parents=''.join(f', {word} '+', '.join(f'`{short(e.get("path"))}`' for e in found) for word,found in above.items() if found)
         # Its source, relative to its page: a link on GitHub and in a checkout alike.
         source=node.get('file','')
-        # A library reached through a haxelib dev link is reported by its absolute path: made relative to the checkout.
+        # A library reached through a haxelib dev link is reported by its absolute path: converted to one relative to the checkout.
         if Path(source).is_absolute() and Path(source).resolve().is_relative_to(ROOT.resolve()):source=Path(source).resolve().relative_to(ROOT.resolve()).as_posix()
-        # The import that names it: its own path, as each shown type is its own file (checked above).
+        # The import that names it: its own path, as each visible type is its own file (checked above).
         target=(', native (cpp)' if path in native else ', for the browser (js)') if adapter(path) else ''
         lines=[f'## {header}','',f'*{kind}*{target} in [`{source}`]({os.path.relpath(ROOT/source,ROOT/Path(package_file(page_package(path))).parent).replace(os.sep,"/")})'+f', `import {path};`'+parents,'']
         doc=doc_text(node)
@@ -579,12 +584,12 @@ def markdown(xml,native=frozenset()):
             members=[m for m in (member_lines(c,known,instance) for c in forms(body) if c.tag not in enum and not (c.tag[:4] in ('get_','set_') and c.tag[4:] in properties)) if m]
             members=[(MACROS.get((path,n.tag),sig),d,n) for sig,d,n in members]
             members.sort(key=lambda m:0 if m[0].split('(')[0].endswith(' new') else 1)
-            # A @:structInit class is written as an object where one is expected, not constructed: shown as that object, each field with
-            # its default.
+            # A @:structInit class is written as an object where one is expected, not constructed: presented as that object, each field
+            # with its default.
             if node.find('meta') is not None and any(m.get('n')==':structInit' for m in node.find('meta')) and node.find('new') is not None:
                 f=node.find('new').find('f');names=f.get('a','').split(':') if f.get('a') else []
                 fields=[n+':'+type_text(k[0] if n.startswith('?') and k.get('path')=='Null' and len(k) else k,known) for n,k in zip(names,list(f)[:-1])]
-                lines+=['Written as an object where one is expected; a field marked `?` may be left out, for its default:','','```haxe','{'+', '.join(fields)+'}','```','']
+                lines+=['Written as an object where one is expected; a field marked `?` may be omitted, for its default:','','```haxe','{'+', '.join(fields)+'}','```','']
                 members=[(sig+''.join(f' = {v[0].text}' for meta in n.findall('meta') for v in meta if v.get('n')==':value' and len(v)),d,n) for sig,d,n in members if not sig.split('(')[0].endswith(' new')]
             if members:lines+=paged(path,members) if path in LAYOUT and path.count('.')==2 and path.startswith('helix.raylib.') else sectioned(members,LAYOUT.get(path))
         elif node.tag=='enum':
@@ -670,7 +675,7 @@ def includes_page():
 OWNERS=r"(?:raylib(?: [\d.]+)?|rlgl|raygui|raymath|rlights|MTL|glTF)'s? $"
 
 def unknown_names(xml,pages):
-    """The names helix-raylib's pages give in backticks that no library's reference shows: (page, name) pairs. A name is one an
+    """The names helix-raylib's pages give in backticks that aren't in any library's reference: (page, name) pairs. A name is one an
     application would call or write, a type, function or constant, starting with a capital. One after its owner (OWNERS) is another's.
     One the shader includes declare is in shaders.md. `String` is Haxe's own, the type a refusal throws."""
     known={'String'}
@@ -693,7 +698,7 @@ def unknown_names(xml,pages):
 
 def main():
     import cli
-    p=cli.parser(__doc__);p.add_argument('--check',action='store_true',help="write nothing; fail when a library's api/ isn't what the sources give")
+    p=cli.parser(__doc__);p.add_argument('--check',action='store_true',help="don't write anything; fail when a library's api/ isn't what the sources give")
     generate(check=p.parse_args().check)
 
 # The libraries with defines of their own: their haxelib, the macro registering them, and an example.
@@ -718,11 +723,11 @@ def written():
     return [p.relative_to(ROOT).as_posix() for d in pins.LIBRARIES.values() for p in sorted((d/'api').glob('*.md'))]
 
 def generate(check=False):
-    """Each library's api/ and the HTML in build/api from the doc comments; with check, writes nothing and fails when an api/ isn't what they give.
+    """Each library's api/ and the HTML in build/api from the doc comments; with check, doesn't write anything and fails when an api/ isn't what they give.
     What another tool calls (tools/build_pages.py): main reads the command line, this doesn't."""
     version=json.loads((ROOT/'dependencies.json').read_text(encoding='utf-8'))['dox']
     env=dict(os.environ,HAXELIB_PATH=str(ROOT/'build/haxelib'));(ROOT/'build/haxelib').mkdir(parents=True,exist_ok=True)
-    # dox makes the HTML alone: a check (the Markdown, from Haxe's own description) needs no install.
+    # dox generates the HTML alone: a check (the Markdown, from Haxe's own description) doesn't require an install.
     if not check and not (ROOT/'build/haxelib/dox'/version.replace('.',',')).is_dir():subprocess.run(['haxelib','--always','install','dox',version],env=env,check=True,stdout=subprocess.DEVNULL)
     if OUT.exists() and not check:shutil.rmtree(OUT)
     describe('js');describe('cpp')
@@ -733,24 +738,24 @@ def generate(check=False):
     same_on_both(OUT/'xml/js.xml',OUT/'xml/cpp.xml')
     merged(OUT/'xml/js.xml',OUT/'xml/cpp.xml',OUT/'xml/api.xml')
     native={p for p in public_types(OUT/'xml/cpp.xml') if adapter(p)}
-    # A shown type is its own file, so it's imported by its own path (import helix.scene.transitions.Fade): one in another type's module is
-    # imported through that module's (helix.scene.Transition.Fade), which no one guesses.
+    # A visible type is its own file, so it's imported by its own path (import helix.scene.transitions.Fade): one in another type's module is
+    # imported through that module's (helix.scene.Transition.Fade), which is never guessed.
     lodgers=sorted(f'{p} (in {n.get("file")})' for p,n in public_types(OUT/'xml/api.xml').items() if n.get('module') and n.get('module')!=p)
-    if lodgers:sys.exit('gen_apidoc: shown types in another type\'s file; give each its own file, or hide it:\n  '+'\n  '.join(lodgers))
+    if lodgers:sys.exit('gen_apidoc: visible types in another type\'s file; give each its own file, or hide it:\n  '+'\n  '.join(lodgers))
     leaked=leaks(OUT/'xml/api.xml')
-    if leaked:sys.exit('gen_apidoc: shown members name hidden (@:noCompletion) types; hide or privatize the member, or show the type:\n  '+'\n  '.join(leaked))
+    if leaked:sys.exit('gen_apidoc: visible members name hidden (@:noCompletion) types; hide or privatize the member, or unhide the type:\n  '+'\n  '.join(leaked))
     pages=markdown(OUT/'xml/api.xml',native)
     for library,(name,macro,example) in DEFINES.items():
         pages[Path(package_file(library)).with_name('defines.md').as_posix()]=defines_section(env,name,macro,example)
-    # A departure from raylib is answered where it's met: every name a doc or a refusal gives is one the application can look up.
+    # A departure from raylib is addressed where it's encountered: every name a doc or a refusal gives is one the application can look up.
     unknown=unknown_names(OUT/'xml/api.xml',pages)
-    if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what no reference shows; name what the application uses, or the name's owner "
+    if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what isn't in any reference; name what the application uses, or the name's owner "
                         "(raylib's `LoadOBJ`):\n  "+'\n  '.join(f'{n} in {p}' for p,n in unknown))
     if check:
         stale=[name for name,text in pages.items() if not (ROOT/name).is_file() or (ROOT/name).read_text(encoding='utf-8')!=text]
         extra=[name for name in written() if name not in pages]
         if stale or extra:
-            # The first differing lines of each stale page, so a check failing on another system says what differs there.
+            # The first differing lines of each stale page, so a check failing on another system reports what differs there.
             import difflib
             for name in stale:
                 if (ROOT/name).is_file():
@@ -761,15 +766,15 @@ def generate(check=False):
     for name in written():
         if name not in pages:(ROOT/name).unlink()
     for name,text in pages.items():(ROOT/name).parent.mkdir(parents=True,exist_ok=True);(ROOT/name).write_text(text,encoding='utf-8')
-    # One description, both targets' merged (the same but for the adapters): dox marks nothing as one target's and offers no filter by
-    # one. It leaves out what's @:noCompletion itself.
+    # One description, both targets' merged (the same but for the adapters): dox doesn't mark anything as one target's and doesn't offer
+    # a filter by one. It omits what's @:noCompletion itself.
     # Each type's View Source on GitHub, at the commit described, so the code linked is the code documented.
     described=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
     commit=described.stdout.strip() if described.returncode==0 else 'main'
     for_dox(OUT/'xml/api.xml',OUT/'xml/dox.xml')
     subprocess.run(['haxelib','run','dox','-i',str(OUT/'xml/dox.xml'),'-o',str(OUT),'-in','^helix','-D','source-path',f'https://github.com/whirlinggizmo/helix/blob/{commit}/',
         '--title','HeliX API','--toplevel-package','helix','--keep-field-order','-D','website','https://github.com/whirlinggizmo/helix'],cwd=ROOT,env=env,check=True)
-    # dox links a module's path (helix/raylib/Raylib.hx), without its library's root (engines/raylib/src/): each link gets its file.
+    # dox links a module's path (helix/raylib/Raylib.hx), without its library's root (engines/raylib/src/): each link receives its file.
     files={}
     for element in ET.parse(OUT/'xml/dox.xml').getroot():
         file=(ROOT/element.get('file','')).resolve()

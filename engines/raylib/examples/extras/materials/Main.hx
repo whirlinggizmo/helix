@@ -5,9 +5,9 @@ import helix.raylib.Raymath.*;
 import helix.raylib.extras.Lighting.*;
 import helix.raylib.extras.Materials.*;
 
-/** Shows the Materials extra (`helix.raylib.extras.Materials`): on the left, through raylib's default shader, a leaf cut from a square
-	by its alpha cutoff and a dark cube glowing orange; on the right, under the PBR shader and one light, a sphere glowing, a sphere
-	drawn unlit and a sphere flashing white for 0.15 seconds each second, as a hit in a game does. The `quit_after_frame` option
+/** Presents the Materials extra (`helix.raylib.extras.Materials`): on the left, through raylib's default shader, a leaf cut from a
+	square by its alpha cutoff and a dark cube glowing orange; on the right, under the PBR shader and one light, a sphere glowing, a
+	sphere drawn unlit and a sphere flashing white for 0.15 seconds each second, as a hit in a game does. The `quit_after_frame` option
 	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static function main():Void {

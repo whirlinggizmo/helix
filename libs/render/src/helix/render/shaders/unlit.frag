@@ -1,6 +1,6 @@
 #version 300 es
-// The Unlit material: its base color, texture and vertex color multiplied as its colorSpace says, its alpha by alphaTexture's green, cut
-// by alphaCutoff, then exposed, tone mapped and encoded as writeColor says.
+// The Unlit material: its base color, texture and vertex color multiplied as its colorSpace specifies, its alpha by alphaTexture's
+// green, cut by alphaCutoff, then exposed, tone mapped and encoded as writeColor specifies.
 precision highp float;
 #include <helix/render/shaders/color.glsl>
 

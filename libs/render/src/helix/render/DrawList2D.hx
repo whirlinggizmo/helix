@@ -2,14 +2,15 @@ package helix.render;
 
 import helix.geometry.Aabb2D;
 
-/** Represents 2D drawing recorded once and replayed by a `Batch2D` as often as wanted (`Batch2D.drawList`), under a transform: a HUD
+/** Represents 2D drawing recorded once and replayed by a `Batch2D` as often as required (`Batch2D.drawList`), under a transform: a HUD
 	panel, a level's static decoration, a shape built of many calls.
 
 	An application records into it with the calls `Batch2D` draws with, named alike, in the list's own units; `makeEmpty` empties it to
-	record again. A replay draws the calls in the order recorded, batched as `Batch2D` batches them, with the batch's `blend`, `shaderValues` and
-	`customData` at the replay; the list holds no state of its own. It holds references to the textures, regions, fonts and layouts recorded in it and owns
-	none: a texture disposed after it was recorded makes a replay throw, and a layout is drawn as it is at each replay. Point and vertex
-	arrays are copied. It may be recorded at any time, outside a frame too, as it draws nothing itself.
+	record again. A replay draws the calls in the order recorded, batched as `Batch2D` batches them, with the batch's `blend`,
+	`shaderValues` and `customData` at the replay; the list doesn't store any state of its own. It stores references to the textures,
+	regions, fonts and layouts recorded in it and doesn't own any of them: a texture disposed after it was recorded causes a replay to
+	throw, and a layout is drawn as it is at each replay. Point and vertex arrays are copied. It may be recorded at any time, outside a
+	frame too, as it doesn't draw anything itself.
 
 	```haxe
 	var panel = new DrawList2D();
@@ -20,7 +21,8 @@ import helix.geometry.Aabb2D;
 	batch.drawList(panel, Matrix3.fromTranslation(16, 16, place));
 	``` */
 class DrawList2D {
-	/** Gets the box around what it holds, in its own units: empty when it holds nothing. Text is measured as it is recorded. */
+	/** Gets the box around what it contains, in its own units: empty when it doesn't contain anything. Text is measured as it is
+		recorded. */
 	public final bounds = new Aabb2D();
 
 	/** Gets the number of calls recorded. */
@@ -57,8 +59,8 @@ class DrawList2D {
 		@param regionY  The part's top edge, in texels from the texture's top.
 		@param regionWidth  The part's width, in texels; negative mirrors it left to right.
 		@param regionHeight  The part's height, in texels; negative mirrors it top to bottom.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down.
 		@param width  The width it is drawn at, in the list's units.
 		@param height  The height it is drawn at, in the list's units.
 		@param rotation  Optional. The turn about the origin, in radians; defaults to 0.
@@ -77,8 +79,8 @@ class DrawList2D {
 		A negative scale flips the sprite about its origin: -1 across mirrors it left to right. `flipX` and `flipY` flip it the same way
 		again, so they mirror a sprite whatever its scale: true with a scale of -1 draws it unflipped.
 		@param region  The region of the texture.
-		@param x  Where the origin goes, across.
-		@param y  Where the origin goes, down.
+		@param x  Where the origin is placed, across.
+		@param y  Where the origin is placed, down.
 		@param rotation  Optional. The turn about the origin, in radians; defaults to 0.
 		@param scaleX  Optional. The scale across; defaults to 1, the region's size in texels.
 		@param scaleY  Optional. The scale down; defaults to 1.
@@ -114,7 +116,7 @@ class DrawList2D {
 	/** Records lines through points, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice
 		the thickness.
 
-		@param points  The points, x and y each; fewer than two draws nothing.
+		@param points  The points, x and y each; fewer than two doesn't draw anything.
 		@param thickness  The width, in the list's units.
 		@param color  The color. */
 	public function drawPolyline(points:Array<Float>, thickness:Float, color:Int):Void {
@@ -213,7 +215,7 @@ class DrawList2D {
 		box(x - r, y - r, x + r, y + r);
 	}
 
-	/** Records a filled ellipse whose axes run across and down.
+	/** Records a filled ellipse whose axes lie across and down.
 
 		@param x  The center, across.
 		@param y  The center, down.
@@ -242,9 +244,9 @@ class DrawList2D {
 
 	/** Records a filled polygon, convex or not, whose edges don't cross.
 
-		@param points  The corners in order, x and y each, either way round; fewer than three draws nothing.
+		@param points  The corners in order, x and y each, either way round; fewer than three doesn't draw anything.
 		@param color  The color.
-		@return  False when its edges cross, and nothing is recorded. */
+		@return  False when its edges cross, and the polygon isn't recorded. */
 	public function fillPolygon(points:Array<Float>, color:Int):Bool {
 		if (points.length >= 6 && Tessellator2D.crosses(points))
 			return false;
@@ -256,7 +258,7 @@ class DrawList2D {
 
 	/** Records a polygon's outline: lines through its corners and back to the first, joined as `drawPolyline` joins them.
 
-		@param points  The corners in order, x and y each; fewer than two draws nothing.
+		@param points  The corners in order, x and y each; fewer than two doesn't draw anything.
 		@param thickness  The outline's width, centered on the edges.
 		@param color  The color. */
 	public function strokePolygon(points:Array<Float>, thickness:Float, color:Int):Void {
@@ -265,7 +267,7 @@ class DrawList2D {
 		pointsBox(copy, thickness * 2);
 	}
 
-	/** Records triangles as provided: textured, colored by vertex, or both, for what the shapes here don't make.
+	/** Records triangles as provided: textured, colored by vertex, or both, for what the shapes here don't produce.
 
 		The arrays are copied, so they may be reused.
 		@param texture  The texture, or null for white.
@@ -287,7 +289,7 @@ class DrawList2D {
 		A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font
 		specifies them, unless `kerned` is false.
 		@param font  The font.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` specifies.
 		@param x  The left edge.
 		@param y  The top of the first line: its ascent above the baseline.
 		@param color  Optional. The color; defaults to white.
@@ -301,9 +303,9 @@ class DrawList2D {
 		box(x, y, x + size.x, y + size.y);
 	}
 
-	/** Records laid-out text, wrapped and aligned as its layout says, the layout's top left at a point.
+	/** Records laid-out text, wrapped and aligned as its layout specifies, the layout's top left at a point.
 
-		The layout is held, not copied: it is drawn as it is at each replay.
+		The layout is retained, not copied: it is drawn as it is at each replay.
 		@param layout  The layout.
 		@param x  The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest
 			line when `maxWidth` is 0.

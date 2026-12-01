@@ -4,8 +4,8 @@
 extern "C" {
 #endif
 /* The SDL3 window's own calls: its title, size and position in the OS's pixels (logical where it scales), fullscreen, visibility and the
-   displays. The window itself is shared/sdl3's. Each request returns SDL's answer, 0 when it refused (helix_window_error says why); the
-   window's events are counted as SDL queues them while watched, by kind. */
+   displays. The window itself is shared/sdl3's. Each request returns SDL's answer, 0 when it refused (helix_window_error states why);
+   the window's events are counted as SDL queues them while watched, by kind. */
 enum {HELIX_WINDOW_EVENT_SHOWN,HELIX_WINDOW_EVENT_HIDDEN,HELIX_WINDOW_EVENT_MOVED,HELIX_WINDOW_EVENT_RESIZED,HELIX_WINDOW_EVENT_MINIMIZED,
  HELIX_WINDOW_EVENT_MAXIMIZED,HELIX_WINDOW_EVENT_RESTORED,HELIX_WINDOW_EVENT_FOCUS_GAINED,HELIX_WINDOW_EVENT_DISPLAY_CHANGED,
  HELIX_WINDOW_EVENT_ENTER_FULLSCREEN,HELIX_WINDOW_EVENT_LEAVE_FULLSCREEN,HELIX_WINDOW_EVENT_KINDS};

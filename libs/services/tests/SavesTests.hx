@@ -1,9 +1,10 @@
 import haxe.io.Bytes;
 import helix.services.saves.Saves;
 
-/** Checks Saves over a fake file system: a missing file loading as no values, values read and set by kind, a frame's changes written once
-	at the poll, flush answered by the write that keeps what's set, a failed write retried only after a change, a file that isn't saves
-	failing, reads before load throwing, and what is set or deleted before load held and made after the read, winning over the file. */
+/** Checks Saves over a fake file system: a missing file loading as an empty set of values, values read and set by kind, a frame's
+	changes written once at the poll, flush called back by the write that stores what's set, a failed write retried only after a change,
+	a file that isn't saves failing, reads before load throwing, and what is set or deleted before load retained and applied after the
+	read, winning over the file. */
 class SavesTests {
 	static var checks = 0;
 
@@ -27,16 +28,16 @@ class SavesTests {
 		var loads = 0;
 		saves.load(() -> loads++);
 		files.poll();
-		check(loads == 1 && saves.loaded && !saves.hasKey("a"), "no file: loaded, no values");
+		check(loads == 1 && saves.loaded && !saves.hasKey("a"), "a missing file: loaded, without values");
 		saves.load(() -> loads++);
-		check(loads == 1, "a second load isn't answered during the call");
+		check(loads == 1, "a second load isn't called back during the call");
 		saves.poll();
-		check(loads == 2, "a second load once loaded: answered at the next poll");
+		check(loads == 2, "a second load once loaded: called back at the next poll");
 		var both = new Saves(files), answers = 0;
 		both.load(() -> answers++);
 		both.load(() -> answers++);
 		files.poll();
-		check(answers == 2, "two loads at once: both answered by the one read");
+		check(answers == 2, "two loads at once: both called back by the one read");
 
 		saves.setString("name", "Ada");
 		saves.setInt("level", 3);
@@ -48,7 +49,7 @@ class SavesTests {
 		saves.poll();
 		check(files.writes == 1, "one write at a time");
 		files.poll();
-		check(!saves.pending, "written: nothing pending");
+		check(!saves.pending, "written: not pending");
 
 		var again = new Saves(files);
 		again.load(() -> {});
@@ -72,11 +73,11 @@ class SavesTests {
 		files.poll();
 		check(flushed == 1 && files.writes == 3, "a flush during a write waits for the write after, started when the first ends");
 		files.poll();
-		check(flushed == 2 && !again.pending, "and is answered by it");
+		check(flushed == 2 && !again.pending, "and is called back by it");
 		again.flush(() -> flushed++);
-		check(flushed == 2, "nothing pending: answered at the next poll, not during the call");
+		check(flushed == 2, "not pending: called back at the next poll, not during the call");
 		again.poll();
-		check(flushed == 3 && files.writes == 3, "answered then, nothing written");
+		check(flushed == 3 && files.writes == 3, "called back then, without a write");
 
 		var failures = [];
 		files.failWrites = true;
@@ -100,7 +101,7 @@ class SavesTests {
 		var cleared = new Saves(files);
 		cleared.load(() -> {});
 		files.poll();
-		check(!cleared.hasKey("level") && !cleared.hasKey("sound") && cleared.getKeys().length == 0, "deleteKeys: none kept");
+		check(!cleared.hasKey("level") && !cleared.hasKey("sound") && cleared.getKeys().length == 0, "deleteKeys: every key removed");
 
 		files.files.set("bad.json", Bytes.ofString("not json"));
 		var bad = new Saves(files, "bad.json");
@@ -137,8 +138,8 @@ class SavesTests {
 		gone.flush(() -> answered = true);
 		gone.dispose();
 		files.poll();
-		check(!answered && files.files.exists("saves.json"), "disposed after a flush: the write finishes, nothing is called");
-		// Set and deleted before the read: held, made after it, over what the file kept, and written.
+		check(!answered && files.files.exists("saves.json"), "disposed after a flush: the write finishes, the callback isn't called");
+		// Set and deleted before the read: retained, applied after it, over what the file stored, and written.
 		files = new FakeFileSystem();
 		var first = new Saves(files);
 		first.load(() -> {});
@@ -152,15 +153,15 @@ class SavesTests {
 		early.setInt("level", 9);
 		early.deleteKey("sound");
 		early.setString("fresh", "yes");
-		check(!early.pending && files.writes == writes, "before load: held, nothing pending");
+		check(!early.pending && files.writes == writes, "before load: retained, not pending");
 		early.load(() -> {});
 		files.poll();
 		check(early.getInt("level", 0) == 9
 			&& !early.hasKey("sound")
 			&& early.getString("name", "") == "Ada"
 			&& early.getString("fresh", "") == "yes",
-			"held changes made after the read, over the file's values, the rest kept");
-		check(early.pending, "the held changes are pending, to be written");
+			"retained changes applied after the read, over the file's values, the rest preserved");
+		check(early.pending, "the retained changes are pending, to be written");
 		early.poll();
 		files.poll();
 		var after = new Saves(files);
@@ -173,7 +174,7 @@ class SavesTests {
 		cleared.setInt("after", 2);
 		cleared.load(() -> {});
 		files.poll();
-		check(!cleared.hasKey("kept") && !cleared.hasKey("name") && cleared.getInt("after", 0) == 2, "held in order: a reset, then a set");
+		check(!cleared.hasKey("kept") && !cleared.hasKey("name") && cleared.getInt("after", 0) == 2, "retained in order: a reset, then a set");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

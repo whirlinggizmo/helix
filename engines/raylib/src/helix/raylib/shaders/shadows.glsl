@@ -4,11 +4,12 @@
 // It includes <helix/raylib/shaders/lights.glsl>, which includes it too, so helixLight and helixPbr receive the shadows as well.
 //
 // float helixShadow(int light, vec3 fragPosition, vec3 fragNormal) returns how much of light i of lights reaches the fragment: 0 in full
-// shadow, 1 in full light, and 1 for a light that casts no shadows. fragPosition is in world space. fragNormal needn't be normalized.
+// shadow, 1 in full light, and 1 for a light that doesn't cast shadows. fragPosition is in world space. fragNormal needn't be
+// normalized.
 //
 // It declares shadowed, 1 when shadows fall on the material (SetMaterialShadowed, the Materials extra), written by each draw; with 0,
-// helixShadow returns 1. Each light's lights[i].shadow is its shadows' index plus 1, 0 for none. The shadow maps and how each light's
-// are read (helixShadowMap, the block HelixShadows) are written by each draw too.
+// helixShadow returns 1. Each light's lights[i].shadow is its shadows' index plus 1, 0 for a light that doesn't cast shadows. The shadow
+// maps and how each light's are read (helixShadowMap, the block HelixShadows) are written by each draw too.
 //
 // A fragment stage of the application's own lights with it like this:
 //
@@ -29,7 +30,7 @@ uniform int shadowed;
 uniform highp sampler2DArrayShadow helixShadowMap;
 
 // Each shadow's maps and how they are read, by its index (lights[i].shadow less 1):
-// - helixShadowParams: x its first map, plus 32 times its map count, plus 256 times its kind (0 a directional light's cascades, picked
+// - helixShadowParams: x its first map, plus 32 times its map count, plus 256 times its kind (0 a directional light's cascades, selected
 //   by the fragment's depth from the camera; 1 a directional light over a fixed box; 2 a spot light; 3 a point light, a map a cube
 //   face), plus 1024 times its softness in sixteenths of a texel; y its bias, z its slope bias and w its normal offset, in texels.
 // - helixShadowStrengths: how much of the light its shadows take away.
@@ -68,8 +69,8 @@ float helixShadowFilter(vec3 at, float layer, float radius, float texel) {
     return sum/16.0;
 }
 
-// The shadow's map picked for the fragment, the lookup moved off the surface along its normal and toward the light by the biases, each a
-// number of the map's texels at the fragment, filtered, faded out over the map's last tenth, and taken from the light by its strength.
+// The shadow's map selected for the fragment, the lookup moved off the surface along its normal and toward the light by the biases, each
+// a number of the map's texels at the fragment, filtered, faded out over the map's last tenth, and taken from the light by its strength.
 float helixShadow(int light, vec3 fragPosition, vec3 fragNormal) {
     if (shadowed == 0 || lights[light].shadow <= 0)
         return 1.0;

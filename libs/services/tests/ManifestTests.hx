@@ -7,9 +7,9 @@ import helix.services.tools.AssetManifests;
 import sys.FileSystem;
 import sys.io.File;
 
-/** Checks AssetManifests on the interpreter over a tree it makes: a manifest in each directory, a subdirectory known by its manifest's
-	hash, nothing rewritten when nothing changed, only the changed path rewritten after a change, and Assets reading the shipped tree in
-	place of downloading what the server's identical tree lists. */
+/** Checks AssetManifests on the interpreter over a tree it creates: a manifest in each directory, a subdirectory identified by its
+	manifest's hash, an unchanged tree not rewritten, only the changed path rewritten after a change, and Assets reading the shipped tree
+	in place of downloading what the server's identical tree lists. */
 class ManifestTests {
 	static var checks = 0;
 
@@ -33,9 +33,9 @@ class ManifestTests {
 		check(AssetManifests.writeTree(root, "manifest.json") == 3, "a manifest in each directory");
 		var top_ = File.getContent('$root/manifest.json');
 		var levels = File.getBytes('$root/levels/manifest.json');
-		check(top_.indexOf('"title.png"') >= 0 && top_.indexOf('.hidden') < 0, "files listed, hidden ones left out");
-		check(top_.indexOf("sha256:" + haxe.crypto.Sha256.make(levels).toHex()) >= 0, "a subdirectory known by its manifest's hash");
-		check(AssetManifests.writeTree(root, "manifest.json") == 0, "nothing changed: nothing written");
+		check(top_.indexOf('"title.png"') >= 0 && top_.indexOf('.hidden') < 0, "files listed, hidden ones omitted");
+		check(top_.indexOf("sha256:" + haxe.crypto.Sha256.make(levels).toHex()) >= 0, "a subdirectory identified by its manifest's hash");
+		check(AssetManifests.writeTree(root, "manifest.json") == 0, "unchanged: 0 written");
 		var music = File.getContent('$root/music/manifest.json');
 		File.saveContent('$root/levels/1.json', "level one, patched");
 		check(AssetManifests.writeTree(root, "manifest.json") == 2, "a file changed: its directory and the root rewritten");
@@ -43,7 +43,7 @@ class ManifestTests {
 		check(FileSystem.exists('$top/.assets.manifests')
 			&& !FileSystem.exists('$root/.assets.manifests'), "its record beside the tree, not in it");
 
-		// The tree as shipped, and the same tree on a server: nothing downloaded but manifests.
+		// The tree as shipped, and the same tree on a server: only manifests downloaded.
 		var shipped = new FakeFileSystem(),
 			http = new FakeHttp(),
 			cache = new FakeFileSystem();

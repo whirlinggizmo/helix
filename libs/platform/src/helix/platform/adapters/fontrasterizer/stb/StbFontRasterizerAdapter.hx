@@ -12,7 +12,7 @@ import sys.thread.Thread;
 @:allow(helix.platform.adapters.fontrasterizer.stb.StbFontRasterizerAdapter)
 @:unreflective
 private class OpenFont {
-	// Set once it's made: hxcpp makes a class from Dynamic arguments, which can't hold a raw pointer.
+	// Set once it's created: hxcpp constructs a class from Dynamic arguments, which can't contain a raw pointer.
 	var font:cpp.RawPointer<cpp.Void> = null;
 
 	function new() {}
@@ -36,7 +36,7 @@ class StbFontRasterizerAdapter implements IFontRasterizer {
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String->Void):Void
 		run(encoded, size, codepoints, true, rasterized, failed);
 
-	// Rasterizes on a worker thread, as coverage or signed distances, and answers at a poll.
+	// Rasterizes on a worker thread, as coverage or signed distances, and delivers the result at a poll.
 	function run(encoded:Bytes, size:Float, codepoints:Array<Int>, sdf:Bool,
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String->Void):Void {
 		var wanted = codepoints.copy();
@@ -118,7 +118,7 @@ class StbFontRasterizerAdapter implements IFontRasterizer {
 		if (!closed)
 			mailbox.deliver();
 
-	/** Closes the rasterizer and every font it opened: a rasterize still running on its worker finishes, and its answer is dropped. */
+	/** Closes the rasterizer and every font it opened: a rasterize still running on its worker finishes, and its result is discarded. */
 	public function dispose():Void {
 		closed = true;
 		for (font in [for (id in fonts.keys()) id])

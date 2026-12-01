@@ -4,11 +4,12 @@ package helix.raylib.modules;
 import helix.raylib.*;
 #end
 
-/** Holds what a material emits, where it is cut out, and whether light and shadows fall on it, read by every draw with it. Each is
+/** Contains what a material emits, where it is cut out, and whether light and shadows fall on it, read by every draw with it. Each is
 	written here, and `helix.raylib.extras.Materials` forwards to each (`tools/gen_raylib.py`).
 
 	An application naming any of them links this class, and its start sets the draws' hook (`RModels.surfacing`) to `draw`, so every draw
-	from the first frame on reads a material's values, a glTF file's among them; an application naming none draws as raylib does. */
+	from the first frame on reads a material's values, a glTF file's among them; an application that doesn't name any of them draws as
+	raylib does. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.Material)
@@ -19,8 +20,8 @@ class RMaterials {
 		RModels.surfacing = draw;
 	}
 
-	// The default shader's variant reading a material's values (Defaults.materialShader), with its skinned twin, made for the frame it
-	// is drawn in: a window made again has a GPU of its own.
+	// The default shader's variant reading a material's values (Defaults.materialShader), with its skinned twin, created for the frame
+	// it is drawn in: a recreated window has a GPU of its own.
 	static var variant:Null<Shader>;
 	static var variantFrame:Null<helix.raylib.internal.Frame>;
 
@@ -47,8 +48,8 @@ class RMaterials {
 	}
 
 	/** Sets a material's alpha cutoff: where its albedo's alpha, the albedo map's times its color's, is below the cutoff, the material
-		draws nothing, as a leaf cut from a square does. 0 turns the cutoff off. A glTF material whose `alphaMode` is glTF's `MASK` loads
-		with its `alphaCutoff`, 0.5 when the file sets none.
+		isn't drawn, as a leaf cut from a square isn't. 0 disables the cutoff. A glTF material whose `alphaMode` is glTF's `MASK` loads
+		with its `alphaCutoff`, 0.5 when the file doesn't set one.
 
 		Read at each draw by helix-raylib's default shader, which draws exactly as raylib's while the cutoff is 0, and by `LoadPbrShader`'s
 		and `LoadLightingShader`'s draws.
@@ -59,7 +60,7 @@ class RMaterials {
 		material.alphaCutoff = cutoff < 0 ? 0 : cutoff > 1 ? 1 : cutoff;
 	}
 
-	/** Returns a material's alpha cutoff, as `SetMaterialAlphaCutoff` set it or its glTF file set it: 0 for none.
+	/** Returns a material's alpha cutoff, as `SetMaterialAlphaCutoff` set it or its glTF file set it: 0 when there isn't one.
 
 		@param material  The material.
 		@return  The cutoff, 0 to 1. */
@@ -69,10 +70,10 @@ class RMaterials {
 
 	/** Sets the light a material emits whatever lights it: its color times the intensity, added to the lit color, as a glowing
 		lamp. A glTF material loads with its `emissiveFactor`, and the emission map stays in `maps[MATERIAL_MAP_EMISSION]`. Black or an
-		intensity of 0, the default, emits no light. See `SetModelEmissive` for every material of a model at once.
+		intensity of 0, the default, doesn't emit any light. See `SetModelEmissive` for every material of a model at once.
 
 		Read at each draw by `LoadPbrShader`'s and `LoadLightingShader`'s draws, and by helix-raylib's default shader, which draws
-		exactly as raylib's while the material emits no light.
+		exactly as raylib's while the material doesn't emit any light.
 
 		@param material  The material.
 		@param color  The color.
@@ -85,10 +86,10 @@ class RMaterials {
 	}
 
 	/** Returns the light a material emits, as `SetMaterialEmissive` set it or its glTF file set it: its color times its intensity,
-		red, green and blue, 0 for none.
+		red, green and blue, 0 when it doesn't emit any light.
 
 		@param material  The material.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  out, or the new vector. */
 	static function GetMaterialEmissive(material:Material, ?out:Vector3):Vector3 {
 		if (out == null)
@@ -99,7 +100,7 @@ class RMaterials {
 		return out;
 	}
 
-	/** Sets whether a material is unlit: drawn in its albedo, the map's times its color, with no light and no shadow falling on it, as a
+	/** Sets whether a material is unlit: drawn in its albedo, the map's times its color, without light or shadow falling on it, as a
 		glowing lamp, a sky or a sign drawn in the world is. A glTF material marked by glTF's `KHR_materials_unlit` loads
 		unlit. Lit until set.
 
@@ -119,7 +120,7 @@ class RMaterials {
 		return material.unlit;
 	}
 
-	/** Sets whether shadows fall on a material: when not, it is lit as if nothing stood between it and each light, as water, a
+	/** Sets whether shadows fall on a material: when not, it is lit as if each light reached it unobstructed, as water, a
 		hologram or a decal often is. Shadows fall on every material until set.
 
 		An application's own shader reads it as the uniform `int shadowed`, 1 or 0, written at each draw.
@@ -139,8 +140,8 @@ class RMaterials {
 	}
 
 	/** Sets light a whole model emits, added to each of its materials' own: a hit flash, or a model glowing whole. Its materials'
-		emission, as `SetMaterialEmissive` set it or the glTF file set it, is kept, so an intensity of 0 leaves the model as authored.
-		Read at each draw of the model (`DrawModel`, `DrawModelEx`), not by a draw of one of its meshes alone.
+		emission, as `SetMaterialEmissive` set it or the glTF file set it, is retained, so with an intensity of 0 the model remains as
+		authored. Read at each draw of the model (`DrawModel`, `DrawModelEx`), not by a draw of one of its meshes alone.
 
 		```haxe
 		SetModelEmissive(enemy, WHITE, hitTime > 0 ? 0.8 : 0);

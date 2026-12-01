@@ -1,7 +1,7 @@
 package helix.jolt;
 
-/** Represents a body's id: its index in the system and a sequence number, so a destroyed body's id is never another body's. Holds no
-	object. Two ids are compared with `==` and `!=`, by value. */
+/** Represents a body's id: its index in the system and a sequence number, so a destroyed body's id is never another body's. Doesn't
+	retain a reference to any object. Two ids are compared with `==` and `!=`, by value. */
 abstract BodyID(Int) {
 	/** Creates an id from its index and sequence number.
 
@@ -38,7 +38,7 @@ abstract BodyID(Int) {
 		@return  True when the ids differ. */
 	@:op(A != B) static function differs(a:BodyID, b:BodyID):Bool;
 
-	/** Returns whether the id names a body. A query that hits nothing leaves its result's body id invalid.
+	/** Returns whether the id names a body. After a query that doesn't hit anything, its result's body id remains invalid.
 
 		@return  False for the invalid id. */
 	public function IsInvalid():Bool {

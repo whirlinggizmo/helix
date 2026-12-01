@@ -1,39 +1,39 @@
 import haxe.io.Bytes;
 import helix.platform.*;
 
-// Graphics that keeps nothing but which textures and buffers are live: handles counted up, every call accepted, a texture or buffer
-// disposed twice (or never made) counted in `doubles`.
+// Graphics that retains only which textures and buffers are live: handles counted up, every call accepted, a texture or buffer
+// disposed twice (or never created) counted in `doubles`.
 class CountingGraphics implements IGraphics {
 	var next = 1;
 
-	/** The textures made and not yet disposed. */
+	/** The textures created and not yet disposed. */
 	public final textures = new Map<Int, Bool>();
 
-	/** The buffers made and not yet disposed. */
+	/** The buffers created and not yet disposed. */
 	public final buffers = new Map<Int, Bool>();
 
-	/** The shaders made and not yet disposed. */
+	/** The shaders created and not yet disposed. */
 	public final shaders = new Map<Int, Bool>();
 
 	/** How many disposals were of a handle not live. */
 	public var doubles = 0;
 
-	/** How many textures were made (createTexture, createTextureFromImage, createCubeTexture). */
+	/** How many textures were created (createTexture, createTextureFromImage, createCubeTexture). */
 	public var textureCreations = 0;
 
-	/** How many static and stream buffers were made. */
+	/** How many static and stream buffers were created. */
 	public var bufferCreations = 0;
 
-	/** How many render targets were made. */
+	/** How many render targets were created. */
 	public var targetCreations = 0;
 
-	/** How many data textures were made. */
+	/** How many data textures were created. */
 	public var dataTextureCreations = 0;
 
-	/** The data textures made and not yet disposed. */
+	/** The data textures created and not yet disposed. */
 	public final dataTextures = new Map<Int, Bool>();
 
-	// The bytes each texture and buffer live holds: its levels', a render target's at 8 a texel, a buffer's.
+	// The bytes each texture and buffer live contains: its levels', a render target's at 8 a texel, a buffer's.
 	final bytes = new Map<Int, Float>();
 
 	function made(live:Map<Int, Bool>, held = 0.):Int {
@@ -94,7 +94,7 @@ class CountingGraphics implements IGraphics {
 			shadingLanguage: ""
 		};
 
-	// The levels of the last texture made with createTexture.
+	// The levels of the last texture created with createTexture.
 	public var lastLevels:Array<Bytes> = null;
 
 	function handle():Int
@@ -128,13 +128,13 @@ class CountingGraphics implements IGraphics {
 			bottomRowFirst:Bool = false):Int {
 		targetCreations++;
 		var target = made(textures, width * height * 8.);
-		// A depth texture goes with its target: its own handle, not a live texture of its own.
+		// A depth texture belongs to its target: its own handle, not a live texture of its own.
 		if (depth == Texture)
 			targetDepths.set(target, next++);
 		return target;
 	}
 
-	/** The depth texture of each render target made with `RenderTargetDepth.Texture`, by the target's handle. */
+	/** The depth texture of each render target created with `RenderTargetDepth.Texture`, by the target's handle. */
 	public final targetDepths = new Map<Int, Int>();
 
 	public function getRenderTargetDepth(target:Int):Int {
@@ -188,10 +188,10 @@ class CountingGraphics implements IGraphics {
 		return h;
 	}
 
-	/** Gets each pipeline made, by its handle: what it was made from. */
+	/** Gets each pipeline created, by its handle: what it was created from. */
 	public final pipelines = new Map<Int, PipelineDesc>();
 
-	/** Gets each shadow map made, by its handle: its size and layers. */
+	/** Gets each shadow map created, by its handle: its size and layers. */
 	public final shadowMaps = new Map<Int, Array<Int>>();
 
 	public function disposePipeline(handle:Int):Void {}

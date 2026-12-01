@@ -2,13 +2,13 @@ import helix.math.Ease;
 import helix.math.Interpolate;
 
 /** Checks Interpolate's easing curves with the library alone: each of the thirty at 0 and 1, each family's ease-in the mirror of its
-	ease-out, each ease-in-out halfway at the middle and (but for back's and elastic's) made of the two halves, the curves that don't overshoot rising steadily, and
+	ease-out, each ease-in-out halfway at the middle and (but for back's and elastic's) composed of the two halves, the curves that don't overshoot rising steadily, and
 	cubic's ease-in-out as raylib's reasings computes it; each spline piece at its ends and middle; a Hermite curve; and each of Ease's curves against its function, its straight line, a curve of a function
-	of the test's own, and a curve held in a static. */
+	of the test's own, and a curve stored in a static. */
 class InterpolateTests {
 	static var checks = 0;
 
-	// A curve held in a static, set as the application starts.
+	// A curve stored in a static, set as the application starts.
 	static final held = Ease.outBounce;
 
 	static function check(value:Bool, message:String):Void {
@@ -41,7 +41,7 @@ class InterpolateTests {
 			for (i in 1...20) {
 				var t = i / 20;
 				mirrored = mirrored && near(easeIn(t), 1 - easeOut(1 - t));
-				// Back's and elastic's ease-in-out have constants of their own (Penner's), so aren't made of their halves.
+				// Back's and elastic's ease-in-out have constants of their own (Penner's), so aren't composed of their halves.
 				if (!f.overshoots)
 					halves = halves && near(easeInOut(t), t < .5 ? easeIn(2 * t) / 2 : (1 + easeOut(2 * t - 1)) / 2);
 				if (!f.overshoots && f.name != "bounce")
@@ -117,7 +117,7 @@ class InterpolateTests {
 		check(same, "Ease: each of the thirty curves is its function");
 		check(Ease.linear.at(0) == 0 && Ease.linear.at(.3) == .3 && Ease.linear.at(1) == 1, "Ease: linear is a straight line");
 		check(Ease.of(t -> t * t).at(.5) == .25, "Ease: a curve of a function of the application's own");
-		check(held.at(.4) == Interpolate.easeOutBounce(.4), "Ease: a curve held in a static");
+		check(held.at(.4) == Interpolate.easeOutBounce(.4), "Ease: a curve stored in a static");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

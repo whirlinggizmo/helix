@@ -1,8 +1,8 @@
 import helix.log.Log;
 import helix.log.LogLevel;
 
-/** Checks the log with the library alone: levels and tags letting messages through, the line's place and tag, listeners, trace going
-	through it once installed and back as it was once not, and Log.debug left out of a build that isn't a debug one (as this one). Run by
+/** Checks the log with the library alone: levels and tags permitting messages, the line's place and tag, listeners, trace routed through
+	it once installed and back as it was once not, and Log.debug omitted from a build that isn't a debug one (as this one). Executed by
 	helix.py test on the interpreter and Node. */
 class LogTests {
 	static var checks = 0;
@@ -22,16 +22,17 @@ class LogTests {
 		check(written.length == 1
 			&& StringTools.endsWith(written[0], "LogTests.hx:21: hello")
 			&& StringTools.startsWith(written[0], "Info "),
-			"A line says its level, where it was written and what");
+			"A line states its level, where it was written and what");
 		Log.warn("no save", "saves");
 		check(StringTools.endsWith(written[1], ": [saves] no save")
 			&& StringTools.startsWith(written[1], "Warning "), "A tag before the message");
 		Log.debug("detail");
-		check(written.length == 2, "Log.debug is left out of a release build");
+		check(written.length == 2, "Log.debug is omitted from a release build");
 		Log.level = Warning;
 		Log.info("quiet");
 		Log.error("loud");
-		check(written.length == 3 && StringTools.endsWith(written[2], "loud"), "Below Log.level, nothing; at or above it, written");
+		check(written.length == 3
+			&& StringTools.endsWith(written[2], "loud"), "Below Log.level, a message isn't written; at or above it, it is");
 		Log.setTagLevel("audio", Error);
 		Log.warn("a clip", "audio");
 		Log.setTagLevel("ui", Info);
@@ -42,7 +43,7 @@ class LogTests {
 		Log.setTagLevel("ui", null);
 		Log.error("back", "ui");
 		check(written.length == 5 && StringTools.endsWith(written[4], "[ui] back"), "Off silences a tag; null sets it back to Log.level");
-		check(!Log.isWritten(Info) && Log.isWritten(Error) && !Log.isWritten(Warning, "audio") && !Log.isWritten(Off), "isWritten says so ahead");
+		check(!Log.isWritten(Info) && Log.isWritten(Error) && !Log.isWritten(Warning, "audio") && !Log.isWritten(Off), "isWritten reports it ahead");
 		var heard = [];
 		var listener = (level:LogLevel, line:String) -> heard.push(level);
 		Log.listen(listener);
@@ -59,18 +60,19 @@ class LogTests {
 		check(Log.installed
 			&& StringTools.startsWith(written[written.length - 1], "Info ")
 			&& StringTools.endsWith(written[written.length - 1], ": traced, 2"),
-			"Installed, trace goes through Log as Info, its extra values after");
+			"Installed, trace is routed through Log as Info, its extra values after");
 		Log.uninstall();
 		check(!Log.installed && Reflect.compareMethods(haxe.Log.trace, before), "Uninstalled, trace is as it was");
 		Log.install();
 		var other = (v:Dynamic, ?infos:haxe.PosInfos) -> {};
 		haxe.Log.trace = other;
 		Log.uninstall();
-		check(!Log.installed && Reflect.compareMethods(haxe.Log.trace, other), "A trace put in after install is kept by uninstall");
+		check(!Log.installed
+			&& Reflect.compareMethods(haxe.Log.trace, other), "A trace substituted after install is retained by uninstall");
 		haxe.Log.trace = before;
 		Log.level = Off;
 		Log.error("nothing");
-		check(StringTools.endsWith(written[written.length - 1], ": traced, 2"), "Log.level Off writes nothing");
+		check(StringTools.endsWith(written[written.length - 1], ": traced, 2"), "Log.level Off doesn't write anything");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -101,9 +101,9 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `v2`: The next.
   - `v3`: The last.
   - `color`: The color.
-- `DrawTriangleStrip3D`: Draws a strip of triangles in 3D, each point after the second making a triangle with the two before it.
+- `DrawTriangleStrip3D`: Draws a strip of triangles in 3D, each point after the second forming a triangle with the two before it.
   - `points`: The points.
-  - `pointCount`: How many of them. Fewer than 3 draws nothing.
+  - `pointCount`: How many of them. Fewer than 3 doesn't draw anything.
   - `color`: The color.
 - `DrawCube`: Draws a filled box, each face with its normal.
   - `position`: Its center.
@@ -223,35 +223,35 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `fileName`: The file.
   - returns: The model, the application's until `UnloadModel`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before and still loaded, loads at once. Natively any other file is read, with its images, during the call. In a page it can't be, as the browser decodes images only asynchronously: the load logs why and returns a model with no meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading it asynchronously.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or loaded before and still loaded, loads at once. Natively any other file is read, with its images, during the call. In a page it can't be, as the browser decodes images only asynchronously: the load logs why and returns a model without meshes, as raylib's load of a missing file does. See `LoadModelAsync` for loading it asynchronously.
 - `LoadMaterials`: Loads an .mtl file's materials with the textures they name, as `LoadMaterialsAsync` reads them.
   - `fileName`: The file.
   - `materialCount`: Receives how many, in its first element.
   - returns: The materials, each the application's until `UnloadMaterial`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read, with its textures, during the call. In a page it can't be: the load logs why and returns no materials, as raylib's load of a missing file does. See `LoadMaterialsAsync` for loading them asynchronously.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read, with its textures, during the call. In a page it can't be: the load logs why and returns an empty list of materials, as raylib's load of a missing file does. See `LoadMaterialsAsync` for loading them asynchronously.
 - `LoadModelFromMesh`: Returns a model of one mesh with the default material. See `LoadModelFromModels` for merging models' meshes into one model.
   - `mesh`: The mesh.
   - returns: The model.
 
-  The model holds the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` does nothing.
+  The model retains the mesh in the application's place. `UnloadModel` frees the mesh, and a later `UnloadMesh` doesn't do anything.
 
-  The model has no bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
+  The model doesn't have any bones. Once the application sets its `bones`, `bindPose` and `boneCount`, and the mesh's `boneIds` and `boneWeights`, `UpdateModelAnimation` and the other animation calls pose it as they pose a loaded model.
 - `IsModelValid`: Returns whether a model has meshes.
   - `model`: The model.
   - returns: True when the model has meshes.
-- `UnloadModel`: Lets go of a model's meshes and materials, freeing each that nothing else holds.
+- `UnloadModel`: Releases a model's meshes and materials, freeing each that isn't retained by anything else.
   - `model`: The model.
 
-  Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once nothing else holds them. Another load of the same file, another model and the application each hold them.
+  Frees a mesh's GPU buffers, and a material's maps' textures and its shader, once they aren't retained by anything else. Another load of the same file, another model and the application each retain them.
 
-  Leaves the default shader and texture.
+  Doesn't free the default shader and texture.
 
-  Copying a texture or shader out of a material (`var t = map.texture`) doesn't hold it, so the copy is freed with the model.
+  Copying a texture or shader out of a material (`var t = map.texture`) doesn't retain it, so the copy is freed with the model.
 
-  Frees a material or mesh shared between models once, when the last model lets go of it.
+  Frees a material or mesh shared between models once, when the last model releases it.
 
-  Leaves the model empty, so unloading it again does nothing.
+  Empties the model, so unloading it again doesn't do anything.
 - `DrawModel`: Draws a model at a position and a scale, its materials' colors times a tint. See `LoadModelFromModels` for merging models' meshes into one model.
   - `model`: The model.
   - `position`: Where.
@@ -282,7 +282,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `scale`: The scale, the same on each axis.
   - `tint`: The tint.
 
-  Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices. A cloud of points is a mesh of vertices alone.
+  Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices. A cloud of points is a mesh of vertices alone.
 
   Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 - `DrawModelPointsEx`: Draws a model's triangles' corners as points one pixel each, placed as `DrawModelEx` places a model.
@@ -293,7 +293,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `scale`: The scale on each axis.
   - `tint`: The tint.
 
-  Draws a point at each index of a mesh's triangles, or at each vertex when the mesh has no indices.
+  Draws a point at each index of a mesh's triangles, or at each vertex when the mesh doesn't have indices.
 
   Turns backface culling off through rlgl's point mode and on after, as raylib leaves it.
 - `DrawMesh`: Draws a mesh with a material and a transform. See `LoadModelFromModels` for merging models' meshes into one model.
@@ -306,7 +306,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - The first three at `texture0` to `texture2`.
   - Each other map with a texture at the sampler `shader.locs[SHADER_LOC_MAP_DIFFUSE + index]` names, or at a sampler set to the map's index with `SetShaderValue`. raylib's skybox sets its `samplerCube` to `MATERIAL_MAP_CUBEMAP`.
 
-  Binds a cubemap (`LoadTextureCubemap`) to a `samplerCube` for `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` and `MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind binds nothing.
+  Binds a cubemap (`LoadTextureCubemap`) to a `samplerCube` for `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` and `MATERIAL_MAP_PREFILTER`, and a 2D texture to a `sampler2D` for the rest. A texture of the other kind isn't bound.
 - `DrawMeshInstanced`: Draws a mesh many times in one draw, each instance placed by its own transform, as raylib 5.5's does. See `LoadModelFromModels` for merging models' meshes into one model.
   - `mesh`: The mesh.
   - `material`: Its material: the shader, the diffuse color and the textures.
@@ -317,7 +317,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   A mesh posed by `UpdateModelAnimation` draws in that pose through a shader that includes `<helix/raylib/shaders/skinning.glsl>`.
 
-  `LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh drawn alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own, each lit by the lights reaching its part most. Any other shader draws nothing, with a warning, when it has no `mat4` attribute there.
+  `LoadLightingShader`'s and `LoadPbrShader`'s shaders place each instance themselves, lit, posed and casting shadows as a mesh drawn alone is. Under the Lighting extra's lights, instances more than 8 lights reach are split by place into draws of their own, each lit by the lights reaching its part most. Any other shader doesn't draw anything, with a warning, when it doesn't have a `mat4` attribute there.
 
   Sets `mvp` to the camera's alone and `matNormal` to the identity.
 
@@ -328,7 +328,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   A mesh not sent this way is sent when first drawn, as `LoadModel`'s meshes and the `GenMesh*` meshes are.
 
-  An attribute the mesh has no array for reads a default in a shader:
+  An attribute the mesh doesn't have an array for reads a default in a shader:
 
   - Texture coordinates 0, 0.
   - Normals 0, 0, 1.
@@ -336,23 +336,23 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - Tangents 1, 0, 0, 1.
   - Second texture coordinates, bone ids and bone weights 0.
 - `UpdateMeshBuffer`: Changes part of one of a mesh's buffers on the GPU, leaving the mesh's own arrays unchanged, as raylib's does.
-  - `mesh`: The mesh, uploaded by `UploadMesh` or drawn once. One that isn't changes nothing.
-  - `index`: The buffer: 0 positions, 1 texture coordinates, 2 normals, 3 colors, 4 tangents, 5 second texture coordinates, 6 indices. One the mesh has no array for changes nothing.
+  - `mesh`: The mesh, uploaded by `UploadMesh` or drawn once. One that isn't doesn't change anything.
+  - `index`: The buffer: 0 positions, 1 texture coordinates, 2 normals, 3 colors, 4 tangents, 5 second texture coordinates, 6 indices. One the mesh doesn't have an array for doesn't change anything.
   - `data`: The new values: raylib's bytes (`haxe.io.Bytes`: 32-bit floats, colors a byte each, indices 16-bit), or an array of the numbers (colors 0 to 255).
   - `dataSize`: How many bytes they are, as raylib counts them.
-  - `offset`: Where they go in the buffer, in raylib's bytes.
+  - `offset`: Where they are placed in the buffer, in raylib's bytes.
 
-  Draws asked for before the call keep the old values, and those after see the change.
-- `UnloadMesh`: Lets go of the application's hold on a mesh, freeing its GPU buffers unless a model still holds it.
+  Draws requested before the call retain the old values, and those after receive the change.
+- `UnloadMesh`: Releases the application's hold on a mesh, freeing its GPU buffers unless a model still retains it.
   - `mesh`: The mesh.
 
-  Does nothing for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
+  Doesn't do anything for a mesh provided to `LoadModelFromMesh`, which its model frees, or for one already freed.
 - `GenMeshPoly`: Returns a flat regular polygon mesh on the XZ plane, facing up and centered on the origin.
-  - `sides`: Its sides. Fewer than 3 make an empty mesh.
+  - `sides`: Its sides. Fewer than 3 produce an empty mesh.
   - `radius`: Its corners' distance from the center.
   - returns: The mesh.
 
-  Makes a triangle a side, with no indices and texture coordinates 0.
+  Creates a triangle a side, without indices and with texture coordinates 0.
 - `GenMeshPlane`: Returns a flat mesh on the XZ plane, facing up and centered on the origin, a grid of vertices shared by its cells' triangles.
   - `width`: Along x.
   - `length`: Along z.
@@ -370,28 +370,28 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `slices`: Slices around, at least 3.
   - returns: The mesh, empty for fewer rings or slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshHemiSphere`: Returns a half sphere mesh, open at its base, on the +y side of the origin.
   - `radius`: Its radius. A negative one is 0.
   - `rings`: Rings from the pole, at least 3.
   - `slices`: Slices around, at least 3.
   - returns: The mesh, empty for fewer rings or slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshCylinder`: Returns a closed cylinder mesh standing on the XZ plane at the origin.
   - `radius`: Its radius.
   - `height`: Its height.
   - `slices`: Slices around, at least 3.
   - returns: The mesh, empty for fewer slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshCone`: Returns a closed cone mesh standing on the XZ plane at the origin.
   - `radius`: Its base's radius.
   - `height`: Its height.
   - `slices`: Slices around, at least 3.
   - returns: The mesh, empty for fewer slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshTorus`: Returns a torus mesh on the XY plane, centered on the origin.
   - `radius`: The tube's radius against the ring's, clamped to 0.1 to 1.
   - `size`: The torus's width, out to the ring's middle on each side.
@@ -399,7 +399,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `sides`: Slices around the tube, at least 3.
   - returns: The mesh, empty for fewer slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshKnot`: Returns a trefoil knot mesh centered on the origin.
   - `radius`: The tube's radius in tenths, clamped to 0.5 to 3.
   - `size`: The knot's scale.
@@ -407,7 +407,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `sides`: Slices around the tube, at least 3.
   - returns: The mesh, empty for fewer slices.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshHeightmap`: Returns a terrain mesh from an image, a vertex a pixel from the origin along +x and +z, each the height of its pixel's gray.
   - `heightmap`: The image.
   - `size`: The terrain's size: x and z across the image, y the height of white.
@@ -415,15 +415,15 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   Reads a pixel's gray as its red, green and blue averaged.
 
-  Makes two triangles a cell, each with a flat normal, and three vertices a triangle, with no indices.
+  Forms a cell of two triangles, each with a flat normal, and a triangle of each three vertices, without indices.
 - `GenMeshCubicmap`: Returns a maze mesh of cubes from an image, a cube a pixel, each centered on its pixel's place from the origin.
   - `cubicmap`: The image.
   - `cubeSize`: A cube's size: x along the image's width, z along its height, y the walls' height.
   - returns: The mesh.
 
-  Makes a white pixel a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
+  Converts a white pixel to a wall, with faces where its neighbors are black or the map ends, and a top and a bottom.
 
-  Makes a black pixel a floor and a ceiling, facing in.
+  Converts a black pixel to a floor and a ceiling, facing in.
 
   Splits the texture in four:
 
@@ -432,19 +432,19 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - Tops from its bottom left.
   - Bottoms from its bottom right.
 
-  Makes three vertices a triangle, with no indices.
+  Forms a triangle of each three vertices, without indices.
 - `GenMeshTangents`: Computes a mesh's tangents from its positions, texture coordinates and normals.
   - `mesh`: The mesh. One without positions, texture coordinates or normals is unchanged.
 
-  Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then makes each sum square to the vertex's normal and of length 1, with w the side the summed direction of v is on.
+  Sums each triangle's direction of u at each of its vertices, by its indices when the mesh has them. Then orthogonalizes each sum against the vertex's normal and normalizes it, with w the side the summed direction of v is on.
 
-  Assigns a vertex whose tangent comes out near length 0, or along its normal, a tangent square to the normal: x when the normal is mostly z, else (-y, x, 0) of the normal, with w 1.
+  Assigns a vertex whose computed tangent is near length 0, or along its normal, a tangent square to the normal: x when the normal is mostly z, else (-y, x, 0) of the normal, with w 1.
 - `LoadModelAnimations`: Loads a glTF or GLB file's animations, as `LoadModelAnimationsAsync` reads them.
   - `fileName`: The file.
   - `animCount`: Optional. Receives how many, in its first element: the returned array's length.
   - returns: The animations, the application's until `UnloadModelAnimations`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read during the call. In a page it can't be: the load logs why and returns no animations, as raylib's load of a missing file does. See `LoadModelAnimationsAsync` for loading them asynchronously.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`) loads at once. Natively any other file is read during the call. In a page it can't be: the load logs why and returns an empty list of animations, as raylib's load of a missing file does. See `LoadModelAnimationsAsync` for loading them asynchronously.
 - `UpdateModelAnimationBones`: Poses a model's bones by a frame of an animation, as raylib 6.2's does, leaving its vertices where they are. See `UpdateModelAnimation` for posing the meshes under any shader.
   - `model`: The model.
   - `anim`: The animation, of the model's skeleton (`IsModelAnimationValid`).
@@ -458,7 +458,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   Under raylib's default shader, the lit and PBR ones, or a shader without the bones, the mesh draws unposed, as raylib's does.
 
-  Does nothing for a model without bones or an animation without frames.
+  Doesn't do anything for a model without bones or an animation without frames.
 - `UpdateModelAnimation`: Poses a model by a frame of an animation, as raylib 6.2's does, each skinned mesh drawing in that pose until the next call.
   - `model`: The model.
   - `anim`: The animation, of the model's skeleton.
@@ -466,7 +466,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 
   Poses the bones as `UpdateModelAnimationBones` does.
 
-  Draws asked for before the call keep the pose they were asked with, so one model can be posed and drawn many times in a frame.
+  Draws requested before the call retain the pose they were requested with, so one model can be posed and drawn many times in a frame.
 
   Moves a mesh by its material's shader:
 
@@ -482,10 +482,10 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `mat4 helixSkin()`, the vertex's skin matrix, as in `gl_Position = mvp*helixSkin()*vec4(vertexPosition, 1.0);`.
   - `vec3 helixSkinNormal(vec3 normal)`, a normal moved as raylib moves one.
 
-  `animVertices` and `animNormals` hold the moved positions and normals, worked out on the CPU when first read. Each normal is moved by its bones' matrices inverted and transposed, not normalized.
+  `animVertices` and `animNormals` contain the moved positions and normals, computed on the CPU when first read. Each normal is moved by its bones' matrices inverted and transposed, not normalized.
 
-  Leaves a mesh whose shader moves it as raylib leaves it.
-- `UnloadModelAnimation`: Frees an animation's frames, letting go of its poses and bones and setting its counts to 0.
+  A mesh whose shader moves it remains unchanged, as in raylib.
+- `UnloadModelAnimation`: Frees an animation's frames, releasing its poses and bones and setting its counts to 0.
   - `anim`: The animation.
 - `UnloadModelAnimations`: Frees animations' frames, each as `UnloadModelAnimation` frees one.
   - `animations`: The animations.
@@ -494,7 +494,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `model`: The model.
   - `anim`: The animation.
   - returns: True when their bone counts match.
-- `LoadMaterialDefault`: Returns raylib's default material, which the application holds until `UnloadMaterial`.
+- `LoadMaterialDefault`: Returns raylib's default material, which the application retains until `UnloadMaterial`.
   - returns: The material.
 
   The material has:
@@ -504,21 +504,21 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - White diffuse and specular colors.
   - Empty other maps.
 
-  A model the material is put in holds it too.
+  A model the material is placed in retains it too.
 - `IsMaterialValid`: Returns whether a material has maps and a shader, so it can draw.
   - `material`: The material.
   - returns: True when its maps aren't null and its shader's id is above 0.
-- `UnloadMaterial`: Lets go of a material, freeing what nothing else holds.
+- `UnloadMaterial`: Releases a material, freeing what isn't retained by anything else.
   - `material`: The material.
 
   Releases the application's hold from `LoadMaterialDefault`, or for a model's material the model's.
 
-  Once nothing else holds the material, unloads its shader unless it is the default one, and releases its maps' textures.
+  Once the material isn't retained by anything else, unloads its shader unless it is the default one, and releases its maps' textures.
 
-  Frees each texture once nothing else holds it. Leaves a texture the application still holds, or one another load of its file shares.
+  Frees each texture once it isn't retained by anything else. Doesn't free a texture the application still retains, or one another load of its file shares.
 
-  Releasing the material again does nothing.
-- `SetMaterialTexture`: Sets a texture on a material's map, which holds it from then on (`MaterialMap.texture`).
+  Releasing the material again doesn't do anything.
+- `SetMaterialTexture`: Sets a texture on a material's map, which retains it from then on (`MaterialMap.texture`).
   - `material`: The material.
   - `mapType`: The map (`MATERIAL_MAP_*`).
   - `texture`: The texture.
@@ -528,13 +528,13 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `materialId`: The material.
 - `GetMeshBoundingBox`: Returns a mesh's bounds, the least and the most of its positions.
   - `mesh`: The mesh.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The box.
 
   Returns a box of zeros for a mesh without positions.
 - `GetModelBoundingBox`: Returns a model's bounds, its meshes' boxes together with the least and most corners moved by its transform, as raylib's does.
   - `model`: The model.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The box.
 
   A turned model's box is not its bounds. Transforming its eight corners produces those.
@@ -557,7 +557,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `ray`: The ray.
   - `center`: The sphere's center.
   - `radius`: Its radius.
-  - `out`: Optional. The collision to fill, its point and normal in place; a new one when omitted.
+  - `out`: Optional. The collision to populate, its point and normal in place; a new one when omitted.
   - returns: The hit.
 
   From inside, the hit's normal points in.
@@ -568,7 +568,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
 - `GetRayCollisionBox`: Returns where a ray meets a box, as raylib's does.
   - `ray`: The ray.
   - `box`: The box.
-  - `out`: Optional. The collision to fill, its point and normal in place; a new one when omitted.
+  - `out`: Optional. The collision to populate, its point and normal in place; a new one when omitted.
   - returns: The hit.
 
   From inside the box, returns the way out, its normal pointing in.
@@ -578,14 +578,14 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `ray`: The ray.
   - `mesh`: The mesh, with its positions.
   - `transform`: The transform.
-  - `out`: Optional. The collision to fill, its point and normal in place; a new one when omitted.
+  - `out`: Optional. The collision to populate, its point and normal in place; a new one when omitted.
   - returns: The hit.
 - `GetRayCollisionTriangle`: Returns where a ray meets a triangle from either side, its normal that of the corners read counterclockwise.
   - `ray`: The ray.
   - `p1`: A corner.
   - `p2`: The next.
   - `p3`: The last.
-  - `out`: Optional. The collision to fill, its point and normal in place; a new one when omitted.
+  - `out`: Optional. The collision to populate, its point and normal in place; a new one when omitted.
   - returns: The hit.
 
   Uses Möller and Trumbore's test, as raylib's does.
@@ -595,7 +595,7 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `p2`: The next, counterclockwise.
   - `p3`: The next.
   - `p4`: The last.
-  - `out`: Optional. The collision to fill, its point and normal in place; a new one when omitted.
+  - `out`: Optional. The collision to populate, its point and normal in place; a new one when omitted.
   - returns: The hit.
 - `ExportMesh`: Writes a mesh as an OBJ file, and returns once it is written. See `ExportMeshAsCode` for writing a C header.
   - `mesh`: The mesh, with positions, texture coordinates and normals.
@@ -605,12 +605,12 @@ static macro function LoadModelAsync(fileName:String, loaded:Model -> Void, ?fai
   - `mesh`: The mesh.
   - `fileName`: The file; its name, upper case, names the defines and the arrays.
   - returns: Whether it was written. Why it wasn't is logged.
-- `LoadModelAsync`: Loads a model from a glTF, GLB or OBJ file, with the files it points to (a glTF file's images and buffers, an OBJ file's material library and its textures), answering when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again, while a load of it lives, shares its meshes' GPU buffers and its textures, with materials of its own.
+- `LoadModelAsync`: Loads a model from a glTF, GLB or OBJ file, with the files it points to (a glTF file's images and buffers, an OBJ file's material library and its textures), reporting when it is ready: helix-raylib's own, in place of raylib's `LoadModel`. A file loaded again, while a load of it lives, shares its meshes' GPU buffers and its textures, with materials of its own.
   - `fileName`: The file, as the application names it.
   - `loaded`: Receives the model.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
-  An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or `o` line with faces after it, and where a face's material differs from the face before's, unless that face had none (faces before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a normal, or naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v turned (1 - v), and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file holds; each mesh's material its last face's, or 0 when that is no material of the library. Its materials are the library's, read as `LoadMaterialsAsync` reads them, of the file's last `mtllib` line; with no library, or one that can't be read (logged), the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines against the triangles it has made, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh; helix-raylib does too. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and M3D models aren't read (docs/DECISIONS.md 27). The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming only glTF files carries no OBJ reader, and one naming only OBJ files no glTF reader; a name known only as the application runs brings both, the reader chosen by its extension then.
+  An OBJ file is read as raylib 6.2's `LoadOBJ` reads it: its polygons split into fans of triangles; a new mesh at each `g` or `o` line with faces after it, and where a face's material differs from the face before's, unless that face didn't have one (faces before any `usemtl` join the next material's mesh); its vertices its triangles' corners, unindexed; a corner without a normal, or naming one the file doesn't have, set to (0, 1, 0), one without texture coordinates (0, 0), the others' v converted to (1 - v), and one naming a position the file doesn't have (0, 0, 0); every vertex's color white, whatever colors the file contains; each mesh's material its last face's, or 0 when that isn't a material of the library. Its materials are the library's, read as `LoadMaterialsAsync` reads them, of the file's last `mtllib` line; without a library, or with one that can't be read (logged), the model has raylib's default material alone. raylib counts the start of each group in the file's `f` lines against the triangles it has generated, so a polygon, or a face of 1 or 2 corners, before a group moves the group's first mesh; helix-raylib counts them the same way. An empty file fails to load, as one raylib can't read. Where raylib's reading is broken, helix-raylib reads the file as the format has it, and a file that breaks the format fails to load (docs/DECISIONS.md 28). IQM, VOX and M3D models aren't read (docs/DECISIONS.md 27). The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming only glTF files doesn't include an OBJ reader, and one naming only OBJ files doesn't include a glTF reader; a name known only while the application is running includes both, the reader chosen by its extension then.
 
   An asynchronously loaded model is invalid until `loaded` is called.
 
@@ -627,7 +627,7 @@ static function ExportMeshAsCodeAsync(mesh:Mesh, fileName:String, ?done:() -> Vo
   - `loaded`: Receives the animations, as many as the file has; their count is its length.
   - `failed`: Optional. Receives why they couldn't be loaded; when omitted, it is logged.
 
-  A file without skins produces none. Only the file's first skin is read.
+  A file without skins doesn't produce any animations. Only the file's first skin is read.
 
   IQM and M3D animations are refused, as is any file but glTF and GLB.
 
@@ -641,11 +641,11 @@ static function ExportMeshAsCodeAsync(mesh:Mesh, fileName:String, ?done:() -> Vo
   - `loaded`: Receives the materials, in the file's order; their count is its length.
   - `failed`: Optional. Receives why they couldn't be loaded (the file isn't an .mtl file, can't be found or can't be read); when omitted, it is logged.
 
-  The application holds each material until `UnloadMaterial`.
+  The application retains each material until `UnloadMaterial`.
 
   Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 
-  - `map_Kd`, the diffuse texture, or with none MTL's `Kd`, the diffuse color (alpha 255).
+  - `map_Kd`, the diffuse texture, or without one MTL's `Kd`, the diffuse color (alpha 255).
   - `map_Ks` and MTL's `Ks`, the specular texture and color.
   - `bump` or `map_bump`, the normal map's texture. The normal map's color is white and its value is MTL's `Ns`, the specular exponent.
   - MTL's `Ke`, the emission color.
@@ -653,7 +653,7 @@ static function ExportMeshAsCodeAsync(mesh:Mesh, fileName:String, ?done:() -> Vo
 
   A field a material doesn't set defaults to tinyobj_loader_c's default, as raylib has it. Each color is black and the specular exponent is 1.
 
-  A texture's path is resolved against the file's directory. A texture that can't be read is none (id 0) and is logged.
+  A texture's path is resolved against the file's directory. A texture that can't be read isn't loaded (id 0) and is logged.
 
   A file that breaks the format fails.
 

@@ -67,8 +67,8 @@ static inline void hb_wl(hb_buffer *b, uint64_t l) {
 	hb_wi(b, (int32_t)(uint32_t)(l >> 32));
 }
 
-/* A string: its length in bytes (-1 for none), then its bytes, four to a word. Read into scratch memory that lasts until the next
-   read into the same slot. */
+/* A string: its length in bytes (-1 for a null string), then its bytes, four to a word. Read into scratch memory that lasts until the
+   next read into the same slot. */
 const char *hb_rs(hb_buffer *b, int slot);
 void hb_ws(hb_buffer *b, const char *s);
 
@@ -76,7 +76,7 @@ void hb_ws(hb_buffer *b, const char *s);
 const uint8_t *hb_rbytes(hb_buffer *b, int32_t count, int slot);
 void hb_wbytes(hb_buffer *b, const uint8_t *bytes, int32_t count);
 
-/* Memory for a call's arrays, kept per slot between calls. */
+/* Memory for a call's arrays, retained per slot between calls. */
 void *hb_scratch(int slot, size_t bytes);
 
 #endif

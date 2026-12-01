@@ -7,7 +7,7 @@ import helix.services.fonts.Glyph2D;
 
 /** Represents a font ready to draw: helix-services' `Font2D` with its atlas on the GPU.
 
-	`Renderer.createFont` makes one, from a font helix-services' `Fonts` made; `Batch2D.drawText`,
+	`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2D.drawText`,
 	`Batch3D.drawText` and `TextLayout2D` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its
 	ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is
 	stored, and a distance-field atlas's (helix-services' `Font2D.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas
@@ -15,7 +15,7 @@ import helix.services.fonts.Glyph2D;
 	`Font2D.kernings` specify them, unless a draw's `kerned` is false.
 
 	A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font2D.notdef`), and skipped when it
-	has neither, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag
+	doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag
 	"render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned. */
 class GpuFont2D {
 	/** Gets the font: its metrics and glyphs. */
@@ -59,7 +59,7 @@ class GpuFont2D {
 		return out.set(widest, heightOf(lines, scale, 1));
 	}
 
-	/** Frees the atlas on the GPU, after the frame being recorded when it holds a draw of it. A second call does nothing. */
+	/** Frees the atlas on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything. */
 	public function dispose():Void {
 		if (atlas.disposed)
 			return;
@@ -80,8 +80,8 @@ class GpuFont2D {
 	static function codes(text:String):Array<Int>
 		return [for (c in new haxe.iterators.StringIteratorUnicode(text)) c];
 
-	// The glyph a character is drawn with: its own; for one the font lacks its '?', else its .notdef, warned of once; null for none,
-	// and for a control character it lacks.
+	// The glyph a character is drawn with: its own; for one the font lacks its '?', else its .notdef, warned of once; null when there
+	// isn't one, and for a control character it lacks.
 
 	@:allow(helix.render)
 	function glyphFor(code:Int):Null<Glyph2D> {

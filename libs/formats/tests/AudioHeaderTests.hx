@@ -2,12 +2,12 @@ import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
 import helix.formats.audio.AudioHeader;
 
-/** Checks AudioHeader with the library alone, on headers made by hand. Lengths: WAV (integer samples, data sizes of 0 and 0xFFFFFFFF, a fact
-	chunk, a byte rate, extensible), Ogg (Vorbis, Opus with its pre-skip, FLAC and Speex; another stream's page, a broken page and an
-	unknown position skipped; no last bytes), FLAC (with an ID3v2 tag before it; an unknown length), MP3 (a Xing frame count, MPEG-2's,
-	VBRI's, a constant bitrate's estimate with ID3v2 and ID3v1 tags, layer II) and what it can't tell. Each length was checked against
-	ffprobe on files ffmpeg made. Channels: each kind's, mono and stereo, and what it can't tell. Rates: each kind's, Opus's 48 kHz,
-	MPEG-2's halved, and what it can't tell. */
+/** Checks AudioHeader with the library alone, on headers constructed by hand. Lengths: WAV (integer samples, data sizes of 0 and
+	0xFFFFFFFF, a fact chunk, a byte rate, extensible), Ogg (Vorbis, Opus with its pre-skip, FLAC and Speex; another stream's page, a
+	broken page and an unknown position skipped; without last bytes), FLAC (with an ID3v2 tag before it; an unknown length), MP3 (a Xing
+	frame count, MPEG-2's, VBRI's, a constant bitrate's estimate with ID3v2 and ID3v1 tags, layer II) and what it can't determine. Each
+	length was checked against ffprobe on files ffmpeg generated. Channels: each kind's, mono and stereo, and what it can't determine.
+	Rates: each kind's, Opus's 48 kHz, MPEG-2's halved, and what it can't determine. */
 class AudioHeaderTests {
 	static var checks = 0;
 
@@ -160,7 +160,7 @@ class AudioHeaderTests {
 				b.addByte(0);
 		});
 
-	// An MPEG audio frame: its four header bytes, a tag at an offset (or none), the rest zero.
+	// An MPEG audio frame: its four header bytes, a tag at an offset (optional), the rest zero.
 	static function frame(header:Int, length:Int, ?tag:String, offset = 0, count = 0):Bytes {
 		var f = Bytes.alloc(length);
 		f.set(0, header >>> 24);
@@ -194,9 +194,9 @@ class AudioHeaderTests {
 		check(near(AudioHeader.readDuration(head, head.length + 176400), 1), "WAV: 16-bit stereo, a second");
 		check(near(AudioHeader.readDuration(head, head.length + 1000), 250 / 44100), "WAV: a data size past the end stops at it");
 		var streamed = wav(1, 1, 8000, 8, -1);
-		check(near(AudioHeader.readDuration(streamed, streamed.length + 4000), 0.5), "WAV: a data size of 0xFFFFFFFF runs to the end");
+		check(near(AudioHeader.readDuration(streamed, streamed.length + 4000), 0.5), "WAV: a data size of 0xFFFFFFFF extends to the end");
 		var unsized = wav(1, 1, 8000, 8, 0);
-		check(near(AudioHeader.readDuration(unsized, unsized.length + 2000), 0.25), "WAV: a data size of 0 runs to the end");
+		check(near(AudioHeader.readDuration(unsized, unsized.length + 2000), 0.25), "WAV: a data size of 0 extends to the end");
 		var adpcm = wav(2, 1, 22050, 4, 11500, 33075);
 		check(near(AudioHeader.readDuration(adpcm, adpcm.length + 11500), 1.5), "WAV: MS ADPCM, by its fact chunk");
 		var mp3InWav = wav(0x55, 1, 22050, 0, 8000);
@@ -221,7 +221,7 @@ class AudioHeaderTests {
 			"Ogg: a page whose CRC is wrong skipped");
 		var unknown = page(7, -1, -1, Bytes.alloc(10));
 		check(near(AudioHeader.readDuration(join([first, middle, unknown]), first.length + middle.length + unknown.length), 1),
-			"Ogg: a page of no position skipped");
+			"Ogg: a page without a position skipped");
 		var long = page(7, 1, 0, Bytes.alloc(10));
 		check(near(AudioHeader.readDuration(join([first, long]), first.length + long.length), 4294967296 / 44100), "Ogg: a 64-bit position");
 
@@ -307,7 +307,7 @@ class AudioHeaderTests {
 		check(AudioHeader.readChannelCount(info) == 1, "channels: MP3 mono");
 		check(AudioHeader.readChannelCount(layer2) == 2, "channels: MP2");
 		check(AudioHeader.readChannelCount(Bytes.ofString("not a sound file")) == 0, "channels: an unknown kind is 0");
-		check(AudioHeader.readChannelCount(Bytes.alloc(0)) == 0, "channels: no bytes is 0");
+		check(AudioHeader.readChannelCount(Bytes.alloc(0)) == 0, "channels: zero bytes is 0");
 		check(AudioHeader.readChannelCount(Bytes.ofString("RIFF\x00\x00\x00\x00WAVE")) == 0, "channels: a WAV file cut before its fmt chunk is 0");
 
 		check(AudioHeader.readSampleRate(head) == 44100, "rate: WAV");
@@ -323,12 +323,12 @@ class AudioHeaderTests {
 		check(AudioHeader.readSampleRate(mpeg2) == 22050, "rate: MPEG-2 halves MPEG-1's");
 		check(AudioHeader.readSampleRate(layer2) == 44100, "rate: MP2");
 		check(AudioHeader.readSampleRate(Bytes.ofString("not a sound file")) == 0, "rate: an unknown kind is 0");
-		check(AudioHeader.readSampleRate(Bytes.alloc(0)) == 0, "rate: no bytes is 0");
+		check(AudioHeader.readSampleRate(Bytes.alloc(0)) == 0, "rate: zero bytes is 0");
 		check(AudioHeader.readSampleRate(Bytes.ofString("RIFF\x00\x00\x00\x00WAVE")) == 0, "rate: a WAV file cut before its fmt chunk is 0");
 
-		// What it can't tell.
+		// What it can't determine.
 		check(AudioHeader.readDuration(Bytes.ofString("not a sound file"), 16) == 0, "an unknown kind is 0");
-		check(AudioHeader.readDuration(Bytes.alloc(0), 0) == 0, "no bytes is 0");
+		check(AudioHeader.readDuration(Bytes.alloc(0), 0) == 0, "zero bytes is 0");
 		check(AudioHeader.readDuration(Bytes.ofString("RIFF\x00\x00\x00\x00WAVEfmt "), 1000) == 0, "a WAV file cut before its data chunk is 0");
 		var adts = Bytes.alloc(64);
 		adts.set(0, 0xFF);

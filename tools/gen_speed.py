@@ -1,41 +1,42 @@
 #!/usr/bin/env python3
 """helix-raylib's speed and size against raylib C, Godot, three.js, Lime and helix-legacy on the same two applications, written for each
 in tools/speed/contenders/<name>/: raylib's textures_bunnymark (bunnies of one texture bouncing in an 800 x 450 window) and its
-models_animation many at once (the robots: a grid of robot.glb, each posed at its own frame, in 1280 x 720). It makes docs/speed.json and
-docs/benchmarks.md's speed tables and charts (docs/benchmarks/*.svg). It runs when asked, never in CI: a run takes minutes to hours.
+models_animation many at once (the robots: a grid of robot.glb, each posed at its own frame, in 1280 x 720). It generates docs/speed.json
+and docs/benchmarks.md's speed tables and charts (docs/benchmarks/*.svg). It executes when requested, never in CI: a run takes minutes to
+hours.
 
     python3 tools/gen_speed.py [--native | --page] [--headless | --headed] [--angle vulkan|gl] [--all] [--runs 3] [--browser PATH]
                                [--write] [--unchecked] [--no-control] [bunnymark] [robots] [CONTENDER ...]
 
-The applications are bunnymark and robots, both when none is named. The contenders are helix-raylib, raylib-c, godot, three, lime (the
-bunnymark alone) and helix-legacy. With none named, a run takes helix-raylib, raylib C as the control (not with --no-control), and each
-other contender whose rows are missing or were measured at another version than dependencies.json's speed entry pins; --all takes every
-contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock, with the assets taken from
-raylib's own release (the bunny's texture, the robot). A contender whose toolchain this machine lacks is skipped with one line saying so:
-raylib-c's page needs Emscripten (EMSDK, or HELIX_EMSDK, or ~/toolchains/emsdk), godot needs its binary (HELIX_GODOT, or godot on PATH,
-or ~/toolchains/godot/Godot_v<version>-stable_linux.x86_64), three needs npm (and installs three.js, esbuild and, for its desktop
-application, Electron), lime needs Lime installed in the user's haxelib at the pinned version (its own BunnyMark demo's renderer),
-helix-legacy needs helix-legacy's checkout (HELIX_LEGACY, or ../helix-legacy beside this one).
+The applications are bunnymark and robots, both when the command line doesn't name one. The contenders are helix-raylib, raylib-c, godot,
+three, lime (the bunnymark alone) and helix-legacy. Without a contender named, a run takes helix-raylib, raylib C as the control (not
+with --no-control), and each other contender whose rows are missing or were measured at another version than dependencies.json's speed
+entry pins; --all takes every contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock,
+with the assets taken from raylib's own release (the bunny's texture, the robot). A contender whose toolchain this machine lacks is
+skipped with one line stating so: raylib-c's page requires Emscripten (EMSDK, or HELIX_EMSDK, or ~/toolchains/emsdk), godot requires its
+binary (HELIX_GODOT, or godot on PATH, or ~/toolchains/godot/Godot_v<version>-stable_linux.x86_64), three requires npm (and installs
+three.js, esbuild and, for its desktop application, Electron), lime requires Lime installed in the user's haxelib at the pinned version
+(its own BunnyMark demo's renderer), helix-legacy requires helix-legacy's checkout (HELIX_LEGACY, or ../helix-legacy beside this one).
 
 --page runs the pages (in Chromium with its frame rate cap lifted, on ANGLE over Vulkan, or over GL with --angle gl) and --native the
-native applications (one at a time, with vsync off), three.js's in Electron; neither flag runs both. --headless, the default, runs them
-off screen (the native applications on a private display with software GL, whose times aren't representative; the pages in headless
+native applications (one at a time, with vsync off), three.js's in Electron; omitting both flags runs both. --headless, the default, runs
+them off screen (the native applications on a private display with software GL, whose times aren't representative; the pages in headless
 Chromium); --headed runs the native applications in windows on $DISPLAY, and the pages over GL in the browser's (over Vulkan a visible
 window loses its WebGL context at startup, so those stay headless). Every application spawns from the same seed. Each count draws 120
 frames to warm up and times 600: the mean and the 95th percentile frame time, the median over --runs of each. A ramp adds INCREMENT_COUNT
 bunnies every 60 frames while those averaged 59 frames a second or better, and reports the most held (max_count), starting at one
 increment. With --ramp-start it starts at half its row's last most held (start_count), as the frames below that are far faster than 59 a
-second, and from one increment again when it didn't hold that. The bunnymark's counts are 10k, 50k, 100k, 150k and 200k and a ramp, the
-robots' 50, 200 and 400. Every run is a JSON line in build/speed/runs/<stamp>.jsonl.
+second, and from one increment again when it didn't sustain that. The bunnymark's counts are 10k, 50k, 100k, 150k and 200k and a ramp,
+the robots' 50, 200 and 400. Every run is a JSON line in build/speed/runs/<stamp>.jsonl.
 
---write puts the run's medians, sizes, versions, date and machine into docs/speed.json, replacing the rows of the contenders it ran and
-leaving the others, and remakes docs/benchmarks.md's speed tables between their markers and the charts: a row measured on another date
-than the table's newest says so. Before it times anything, the machine must be quiet: a load average of QUIET_LOAD at most, and a pinned
-loop within QUIET_LOOP_SECONDS, and the GPU no busier than QUIET_GPU. After, the control must be within CONTROL_DRIFT of its last rows;
-native times are written from --headed runs alone, and with the control in the run. --unchecked skips the checks. A page's size is every
-file it fetched but the assets (gzip and brotli too, where the brotli tool is there); three's is also its page bundled and minified with
-esbuild, the size a three.js game ships. A native application's size is its binary stripped, and Electron's its files as installed with
-the page bundled.
+--write stores the run's medians, sizes, versions, date and machine into docs/speed.json, replacing the rows of the contenders it ran and
+retaining the others, and regenerates docs/benchmarks.md's speed tables between their markers and the charts: a row measured on another
+date than the table's newest states so. Before it times anything, the machine must be quiet: a load average of QUIET_LOAD at most, and a
+pinned loop within QUIET_LOOP_SECONDS, and the GPU at most QUIET_GPU busy. After, the control must be within CONTROL_DRIFT of its last
+rows; native times are written from --headed runs alone, and with the control in the run. --unchecked skips the checks. A page's size is
+every file it fetched but the assets (gzip and brotli too, where the brotli tool is there); three's is also its page bundled and minified
+with esbuild, the size a three.js game ships. A native application's size is its binary stripped, and Electron's its files as installed
+with the page bundled.
 
 Linux only. Standard library only."""
 import gzip
@@ -54,7 +55,7 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import cli  # noqa: E402
 
-# The checkout's build lock is Unix's advisory lock; Windows has none here, and the measurements aren't made there.
+# The checkout's build lock is Unix's advisory lock; Windows doesn't have one here, and the measurements aren't performed there.
 try:
     import fcntl
 except ImportError:  # Windows
@@ -68,7 +69,7 @@ PAGE = ROOT / 'docs/benchmarks.md'
 APPLICATIONS = ['bunnymark', 'robots']
 CONTENDERS = ['helix-raylib', 'raylib-c', 'godot', 'three', 'lime', 'helix-legacy']
 BUNNY_COUNTS = [10000, 50000, 100000, 150000, 200000]
-# The bunnies a ramp adds each 60 frames that held 59 a second.
+# The bunnies a ramp adds each 60 frames that sustained 59 a second.
 INCREMENT_COUNT = 1000
 ROBOT_COUNTS = [50, 200, 400]
 # A page's run: seconds before it is given up; native runs the same.
@@ -85,10 +86,10 @@ ELECTRON = OUT / 'three/npm/node_modules/electron/dist/electron'
 WHERES = {'helix-raylib': ['page-vulkan', 'page-gl', 'native-gl', 'native-sdlgpu'], 'raylib-c': ['page-vulkan', 'page-gl', 'native-gl'],
           'godot': ['page-vulkan', 'page-gl', 'native-gl', 'native-vulkan'], 'three': ['page-vulkan', 'page-gl', 'native-electron'],
           'lime': ['page-vulkan', 'page-gl'], 'helix-legacy': ['page-vulkan', 'page-gl']}
-# The quiet machine timing needs: the 1-minute load average at most, and a pinned loop of 20 million additions in Python within so many
-# seconds (0.83 on coinspinner; a CPU its firmware clamps takes 0.9 and up, docs/benchmarks.md).
+# The quiet machine timing requires: the 1-minute load average at most, and a pinned loop of 20 million additions in Python within so
+# many seconds (0.83 on coinspinner; a CPU its firmware clamps takes 0.9 and up, docs/benchmarks.md).
 QUIET_LOAD = 2.0
-# The GPU's utilization the machine may show, in percent, over QUIET_GPU_SECONDS: a desktop and an editor idle near 10 to 20; another
+# The GPU's utilization the machine may report, in percent, over QUIET_GPU_SECONDS: a desktop and an editor idle near 10 to 20; another
 # application drawing every frame (a browser's WebGL demo) takes more, and slows the GPU-bound applications most (docs/benchmarks.md).
 QUIET_GPU = 30
 QUIET_GPU_SECONDS = 5
@@ -107,7 +108,7 @@ def say(text):
 
 
 def run(arguments, cwd=None, env=None, timeout=None):
-    """Runs a command; its output, or a SystemExit saying what failed."""
+    """Runs a command; its output, or a SystemExit stating what failed."""
     done = subprocess.run([str(a) for a in arguments], cwd=cwd, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace',
                           timeout=timeout)
     if done.returncode:
@@ -214,7 +215,7 @@ def build_raylib_c(applications, page, native):
     here = CONTENDERS_DIR / 'raylib-c'
     emsdk = emsdk_env() if page else None
     if page and emsdk is None:
-        say('raylib-c page skipped: no Emscripten (EMSDK, HELIX_EMSDK or ~/toolchains/emsdk)')
+        say('raylib-c page skipped: Emscripten isn\'t installed (EMSDK, HELIX_EMSDK or ~/toolchains/emsdk)')
     if page and emsdk is not None:
         web_lib = OUT / 'raylib-c/web-lib'
         if not (web_lib / 'libraylib.a').is_file():
@@ -222,7 +223,8 @@ def build_raylib_c(applications, page, native):
             if web_lib.exists():
                 shutil.rmtree(web_lib)
             shutil.copytree(source / 'src', web_lib)
-            # The native build's objects come with the sources, and make would take them as made: gone, so every one is compiled for wasm.
+            # The native build's objects arrive with the sources, and make would treat them as built: removed, so every one is compiled
+            # for wasm.
             for made in list(web_lib.glob('*.o')) + list(web_lib.glob('*.a')):
                 made.unlink()
             run(['make', '-C', web_lib, 'PLATFORM=PLATFORM_WEB', 'CUSTOM_CFLAGS=-O3', f'RAYLIB_RELEASE_PATH={web_lib}', f'-j{os.cpu_count() or 4}'], env=emsdk)
@@ -259,7 +261,7 @@ def build_godot(applications, page, native):
     """Godot's projects imported and exported, natively and for the web, with its binary."""
     binary = godot_binary()
     if binary is None:
-        say('godot skipped: no binary (HELIX_GODOT, godot on PATH, or ~/toolchains/godot)')
+        say('godot skipped: its binary isn\'t installed (HELIX_GODOT, godot on PATH, or ~/toolchains/godot)')
         return False
     source = raylib_source()
     projects = {'bunnymark': ['bunnymark-nodes', 'bunnymark-multimesh'], 'robots': ['robots']}
@@ -287,7 +289,7 @@ def build_three(applications, native):
     """three.js's pages: its module and addons installed with npm at the pinned version beside them, and each page bundled with esbuild for
     the size it would ship at. With native, Electron too, which runs each page as a desktop application."""
     if shutil.which('npm') is None:
-        say('three skipped: no npm')
+        say('three skipped: npm isn\'t installed')
         return False
     versions = pins()
     npm = OUT / 'three/npm'
@@ -365,7 +367,7 @@ def build_legacy():
     builds, and taken out again), its site and assets into build/speed/helix-legacy."""
     checkout = legacy_checkout()
     if checkout is None:
-        say('helix-legacy skipped: no helix-legacy checkout (HELIX_LEGACY, or ../helix-legacy)')
+        say('helix-legacy skipped: helix-legacy\'s checkout isn\'t present (HELIX_LEGACY, or ../helix-legacy)')
         return False
     example = checkout / 'examples/bunnymark'
     placed = not example.exists()
@@ -389,7 +391,7 @@ def build_legacy():
 
 
 def build(applications, contenders, page, native):
-    """Builds what the run needs under build/.lock; the contenders that built."""
+    """Builds what the run requires under build/.lock; the contenders that built."""
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     built = []
     with LOCK.open('w') as lock:
@@ -510,7 +512,8 @@ def found_line(output):
 
 
 def run_page(browser, directory, query, angle, size, mode, headed):
-    """One page run, in the browser's window on the display when headed; its result (None when none came) and what the runner reported."""
+    """One page run, in the browser's window on the display when headed; its result (None when it didn't arrive) and what the runner
+    reported."""
     seconds = PAGE_SECONDS['ramp' if is_ramp(mode) else 'count']
     env = dict(os.environ)
     env.pop('DBUS_SESSION_BUS_ADDRESS', None)
@@ -527,7 +530,7 @@ def run_page(browser, directory, query, angle, size, mode, headed):
 
 
 def lost(printed):
-    """A page's result, or None when its WebGL context was gone by the end (no renderer to name): its frames weren't drawn."""
+    """A page's result, or None when its WebGL context was lost by the end (without a renderer to name): its frames weren't drawn."""
     if printed.get('result') and not (printed.get('renderer') or {}).get('webgl2'):
         printed.setdefault('errors', []).append('the WebGL context was lost: the frames timed weren\'t drawn')
         return None
@@ -556,7 +559,7 @@ def modes_of(application):
 
 
 def is_ramp(mode):
-    """Whether a mode ramps: incrementCount=N adds N bunnies each 60 frames that held 59 a second."""
+    """Whether a mode ramps: incrementCount=N adds N bunnies each 60 frames that sustained 59 a second."""
     return mode.startswith('incrementCount=')
 
 
@@ -569,7 +572,8 @@ def start_count(store, contender, variant, application, where):
 
 
 def ramped(run, mode, start_at):
-    """A ramp run from start_at bunnies, run again from one increment when it didn't hold its first: it started past what it holds."""
+    """A ramp run from start_at bunnies, run again from one increment when it didn't sustain its first: it started past what it
+    sustains."""
     if start_at <= INCREMENT_COUNT:
         return run(mode)
     result, other = run(f'{mode}&startCount={start_at}')
@@ -734,7 +738,7 @@ def load_store():
 
 
 def write_store(entries):
-    """docs/speed.json with these rows in place of the ones they name, the others kept."""
+    """docs/speed.json with these rows in place of the ones they name, the others retained."""
     store = load_store()
     keys = {(e['contender'], e['variant'], e['application'], e['where']) for e in entries}
     kept = [r for r in store['rows'] if (r['contender'], r['variant'], r['application'], r['where']) not in keys]
@@ -788,7 +792,7 @@ def table(rows, application, wheres):
     """A markdown table of the rows of an application at these wheres, pages first, each contender in order."""
     rows = [r for r in rows if r['application'] == application and r['where'] in wheres]
     if not rows:
-        return ['(no rows yet)']
+        return ['(not measured yet)']
     newest = max(r['date'] for r in rows)
     counts = [str(n) for n in (BUNNY_COUNTS if application == 'bunnymark' else ROBOT_COUNTS)]
     heads = [f'{int(n) // 1000}k' if int(n) >= 1000 else n for n in counts]
@@ -813,7 +817,7 @@ def write_page_tables(store):
     for name, lines in sections.items():
         start, end = f'<!-- gen_speed: {name} -->', f'<!-- /gen_speed: {name} -->'
         if start not in text or end not in text:
-            raise SystemExit(f'gen_speed: docs/benchmarks.md has no {start} ... {end} markers')
+            raise SystemExit(f'gen_speed: docs/benchmarks.md doesn\'t have the {start} ... {end} markers')
         head, rest = text.split(start, 1)
         _, tail = rest.split(end, 1)
         text = head + start + '\n' + '\n'.join(lines) + '\n' + end + tail
@@ -823,7 +827,7 @@ def write_page_tables(store):
 # ---- docs/benchmarks/*.svg ----
 
 CHARTS = ROOT / 'docs/benchmarks'
-# The rows a chart shows, pages first: a page over Vulkan, then each native graphics adapter.
+# The rows a chart displays, pages first: a page over Vulkan, then each native graphics adapter.
 CHART_WHERES = ['page-vulkan', 'native-gl', 'native-sdlgpu', 'native-vulkan', 'native-electron']
 # Light and dark: the surface, the text, the grid, and helix-raylib's, the control's and the others' marks.
 CHART_STYLE = """
@@ -858,7 +862,7 @@ def chart_size(row):
 def bars(application, rows, measure):
     """One horizontal bar chart of an application's rows, pages and native applications apart, each group sorted from the best: frame
     time at the largest count (measure 'speed') or size ('size'). An axis ends near ten times its group's best; a longer bar breaks at
-    the edge and says its value."""
+    the edge and states its value."""
     count = str((BUNNY_COUNTS if application == 'bunnymark' else ROBOT_COUNTS)[-1])
     shown = f'{int(count) // 1000}k bunnies' if application == 'bunnymark' else f'{count} robots'
     order = {w: i for i, w in enumerate(CHART_WHERES)}
@@ -918,7 +922,7 @@ def bars(application, rows, measure):
             y += row_height
         y += 12
     out.append(f'<text class="muted" x="16" y="{height - 12}" font-size="11">Blue: helix-raylib. Orange: raylib C, the control. A broken bar '
-               'runs past the axis, its value beside it. Each row as measured on its date; the tables below have every count.</text>')
+               'runs past the axis, its value beside it. Each row as measured on its date; the tables below contain every count.</text>')
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
@@ -935,8 +939,8 @@ def write_charts(store):
 
 
 def stale(applications, wheres, store, control):
-    """The contenders a run takes when none is named: helix-raylib, raylib C as the control unless not control, and each other one with a
-    row missing here or measured at another version than its pin."""
+    """The contenders a run takes when the command line doesn't name one: helix-raylib, raylib C as the control unless not control, and
+    each other one with a row missing here or measured at another version than its pin."""
     versions = versions_of(CONTENDERS)
     found = ['helix-raylib'] + (['raylib-c'] if control else [])
     for contender in CONTENDERS[2:]:
@@ -1006,7 +1010,7 @@ def main():
     parser.add_argument('--browser', default='', help="a Chromium to run the pages in (default Playwright's own)")
     parser.add_argument('--write', action='store_true', help="update docs/speed.json, docs/benchmarks.md's tables and its charts with the run")
     parser.add_argument('--ramp-start', action='store_true', help="start each ramp at half its row's last most held (start_count)")
-    parser.add_argument('--no-control', action='store_true', help='leave raylib C, the control, out of a run naming no contender')
+    parser.add_argument('--no-control', action='store_true', help='omit raylib C, the control, from a run that doesn\'t name a contender')
     parser.add_argument('--unchecked', action='store_true', help="write without the quiet machine's check and the control's")
     parser.add_argument('names', nargs='*', metavar='NAME', help='applications (bunnymark, robots) and contenders (helix-raylib, raylib-c, godot, three, lime, helix-legacy)')
     a = parser.parse_args()
@@ -1025,7 +1029,7 @@ def main():
     contenders = named or (CONTENDERS if a.all else stale(applications, wheres, load_store(), not a.no_control))
     say('contenders: ' + ', '.join(contenders))
     if a.headed and not os.environ.get('DISPLAY'):
-        print('gen_speed: --headed needs $DISPLAY')
+        print('gen_speed: --headed requires $DISPLAY')
         return 1
     if a.write and native and not a.headed:
         print('gen_speed: native times on the private display are software GL\'s, not written: --headed runs them on this one')

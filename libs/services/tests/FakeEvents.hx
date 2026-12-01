@@ -8,7 +8,7 @@ class FakeEvents implements IEvents {
 
 	final delivered:Array<Event> = [];
 
-	/** Creates one with nothing to deliver. */
+	/** Creates one without events to deliver. */
 	public function new() {}
 
 	public function poll():Void {

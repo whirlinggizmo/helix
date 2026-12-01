@@ -13,7 +13,7 @@ class CollideShapeAnyHitCollisionCollector extends CollideShapeCollector {
 
 	/** Returns whether the query hit anything.
 
-		@return  True when `mHit` holds a hit. */
+		@return  True when `mHit` contains a hit. */
 	public function HadHit():Bool {
 		return hadHit;
 	}

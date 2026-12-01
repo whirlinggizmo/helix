@@ -25,19 +25,20 @@ typedef PixelCase = {
 	final check:Pixels->Void;
 }
 
-/** Checks helix-render's stages 1 to 3 on the GPU: each case draws a frame through the renderer and its batches into a render target, reads it
-	back with `IGraphics.readPixels`, and checks its pixels against what the API says they are: 2D colors and a tint multiplied as stored,
-	alpha blending as stored, shapes from a white texel, text placed by its ascent, a distance-field font's edge sharp, an application's fragment stage reading `customData`, a
-	target copied on write, a clear recorded in order, a viewport and a scissor; in 3D, an unlit mesh multiplied as stored and one tone
-	mapped (Neutral), instanced copies tinted, a mesh skinned by its bone texture, points of a pixel and large ones, a wide line, a
-	triangle's edges, two views, and an application's material shader; lit materials (Lambert, Phong, MetallicRoughness, emissive) under
-	each light kind and an ambient light, their colors computed from three.js's formulas, and a mesh drawn as large points, instanced
-	too; shadows of a directional, a spot and a point light, two cascades, a receiver and a caster turned off and a cut-out caster; and a render target's own sample count, a target with depth drawn
+/** Checks helix-render's stages 1 to 3 on the GPU: each case draws a frame through the renderer and its batches into a render target,
+	reads it back with `IGraphics.readPixels`, and checks its pixels against what the API states they are: 2D colors and a tint
+	multiplied as stored, alpha blending as stored, shapes from a white texel, text placed by its ascent, a distance-field font's edge
+	sharp, an application's fragment stage reading `customData`, a target copied on write, a clear recorded in order, a viewport and a
+	scissor; in 3D, an unlit mesh multiplied as stored and one tone mapped (Neutral), instanced copies tinted, a mesh skinned by its bone
+	texture, points of a pixel and large ones, a wide line, a triangle's edges, two views, and an application's material shader; lit
+	materials (Lambert, Phong, MetallicRoughness, emissive) under each light kind and an ambient light, their colors computed from
+	three.js's formulas, and a mesh drawn as large points, instanced too; shadows of a directional, a spot and a point light, two
+	cascades, a receiver and a caster disabled and a cut-out caster; and a render target's own sample count, a target with depth drawn
 	with one sample and one without depth multisampled where the GPU can.
 
-	Built from the hxml files beside it: in a page it runs on WebGL2, natively on GL, or SDL_GPU with `-D sdl_gpu`. It ends with
+	Built from the hxml files beside it: in a page it executes on WebGL2, natively on GL, or SDL_GPU with `-D sdl_gpu`. It ends with
 	`{passed, checks, failures}` as JSON: printed natively, exiting 1 on a failure, and in a page in `window.helixResult`, null until then.
-	Run by `tools/test_render.py`. */
+	Executed by `tools/test_render.py`. */
 @:access(helix.services.fonts)
 class PixelTests {
 	// The targets' size, in texels.
@@ -88,20 +89,20 @@ class PixelTests {
 		#end
 	}
 
-	/** Runs one frame: the next case, or an empty frame while a read back is awaited. False once every case has been read. */
+	/** Executes one frame: the next case, or an empty frame while a read back is awaited. False once every case has been read. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
 			switch event {
 				case CloseRequested | GraphicsLost:
-					fail('stopped by $event, ${cases.length - next} cases not run');
+					fail('stopped by $event, ${cases.length - next} cases not executed');
 					return false;
 				case _:
 			}
 		var width = window.framebufferWidth, height = window.framebufferHeight;
 		if (waiting > 0) {
 			if (++waiting > READ_FRAMES) {
-				fail('no read back after $READ_FRAMES frames');
+				fail('not read back after $READ_FRAMES frames');
 				return false;
 			}
 			renderer.beginFrame(width, height);
@@ -188,7 +189,7 @@ class PixelTests {
 		return m;
 	}
 
-	/** Makes the renderer, its batches and the cases. */
+	/** Creates the renderer, its batches and the cases. */
 	static function setup():Void {
 		window.title = "helix-render: pixel tests";
 		renderer = new Renderer(graphics);
@@ -268,8 +269,8 @@ class PixelTests {
 				name: "a target with depth and one sample",
 				draw: () -> edge(single),
 				check: p -> {
-					check(single.msaaSampleCount == 1, 'one sample asked, ${single.msaaSampleCount} returned');
-					expect(p, 10, 32, 0xffffff, "column 10 covered at its middle, wholly, with no samples between", 0);
+					check(single.msaaSampleCount == 1, 'one sample requested, ${single.msaaSampleCount} returned');
+					expect(p, 10, 32, 0xffffff, "column 10 covered at its middle, wholly, without samples between", 0);
 					expect(p, 11, 32, 0x000000, "column 11 not at all", 0);
 				}
 			},
@@ -281,7 +282,7 @@ class PixelTests {
 					if (multi.msaaSampleCount > 1)
 						check(partial > 20 && partial < 235, 'column 10 partly covered by ${multi.msaaSampleCount} samples: $partial');
 					else
-						check(partial == 255, 'no multisampling for the format here: column 10 whole, $partial');
+						check(partial == 255, 'the format isn\'t multisampled here: column 10 whole, $partial');
 					expect(p, 4, 32, 0xffffff, "inside the rectangle");
 				}
 			},
@@ -343,7 +344,7 @@ class PixelTests {
 					canvas;
 				},
 				check: p -> {
-					expect(p, 13, 16, 0x000000, "outside the outline: none, where the stored alpha is 0.42");
+					expect(p, 13, 16, 0x000000, "outside the outline: uncovered, where the stored alpha is 0.42");
 					expect(p, 18, 16, 0xffffff, "inside it: all, where the stored alpha is 0.58");
 					expect(p, 13, 48, 0x6c6c6c, "a coverage font's alpha as stored", 8);
 					expect(p, 18, 48, 0x949494, "and inside", 8);
@@ -372,8 +373,8 @@ class PixelTests {
 					copied;
 				},
 				check: p -> {
-					expect(p, 24, 32, 0xff0000, "the first draw shows the target as it was");
-					expect(p, 40, 32, 0xff0000, "the second its copy's left, kept");
+					expect(p, 24, 32, 0xff0000, "the first draw displays the target as it was");
+					expect(p, 40, 32, 0xff0000, "the second its copy's left, retained");
 					expect(p, 60, 32, 0x00ff00, "and what was drawn into it after");
 				}
 			},
@@ -400,7 +401,7 @@ class PixelTests {
 				},
 				check: p -> {
 					expect(p, 4, 4, 0x00ff00, "drawn after the clear");
-					expect(p, 20, 4, 0x0000ff, "the clear's color, the draw before it dropped");
+					expect(p, 20, 4, 0x0000ff, "the clear's color, the draw before it discarded");
 					expect(p, 36, 36, 0xffffff, "in the viewport, from its top left");
 					expect(p, 44, 44, 0x0000ff, "past the rectangle drawn there");
 					expect(p, 8, 48, 0xffff00, "inside the scissor");
@@ -459,7 +460,7 @@ class PixelTests {
 				check: p -> crowdCheck(p, 200, 0)
 			},
 			{
-				name: "3D: 400 skinned characters, more than the frame before held",
+				name: "3D: 400 skinned characters, more than the frame before contained",
 				draw: () -> crowd(400, 1),
 				check: p -> crowdCheck(p, 400, 1)
 			},
@@ -516,7 +517,7 @@ class PixelTests {
 		];
 		litCases(threeD, small);
 		shadowCases(threeD);
-		// Batch draws tone mapped: a rectangle and a wide line, white through Neutral as the tone-mapped mesh shows it.
+		// Batch draws tone mapped: a rectangle and a wide line, white through Neutral as the tone-mapped mesh displays it.
 		cases.push({
 			name: "3D: batch draws tone mapped, narrow and wide",
 			draw: () -> {
@@ -537,8 +538,8 @@ class PixelTests {
 				expect(p, 16, 50, 0xffffff, "white as stored once toneMapped is off again");
 			}
 		});
-		// Into a target holding linear light, 2D draws are decoded from sRGB: a 0x80 texel is 0.216 there, which a draw of the target into an
-		// sRGB one writes as stored, 0x37.
+		// Into a target containing linear light, 2D draws are decoded from sRGB: a 0x80 texel is 0.216 there, which a draw of the target
+		// into an sRGB one writes as stored, 0x37.
 		if (graphics.canRender(Rgba16f)) {
 			var linear = renderer.createRenderTarget(SIZE, SIZE, Rgba16f, None, 1);
 			cases.push({
@@ -563,7 +564,7 @@ class PixelTests {
 		}
 	}
 
-	// Linear light encoded as an sRGB byte, clamped, as a target holds it.
+	// Linear light encoded as an sRGB byte, clamped, as a target stores it.
 	static function encode(linear:Float):Int {
 		var c = Math.max(0, Math.min(1, linear));
 		return Math.round(Color.linearToSrgb(c) * 255);
@@ -599,7 +600,7 @@ class PixelTests {
 		return intensity * falloff * Math.max(0, dz / d);
 	}
 
-	// A directional light's highlight on the plane z 0 facing +z seen along +z, its light arriving from (0, -sin a, cos a): three.js's
+	// A directional light's highlight on the plane z 0 facing +z viewed along +z, its light arriving from (0, -sin a, cos a): three.js's
 	// BRDF_BlinnPhong (Phong) or BRDF_GGX (MetallicRoughness), times the light falling on the surface.
 	static function highlight(angle:Float, intensity:Float, f0:Float, phong:Bool, shininess:Float, roughness:Float):Float {
 		var nl = Math.cos(angle);
@@ -643,7 +644,7 @@ class PixelTests {
 	/** Adds the cases of lit materials, each light kind, and large points: colors computed from three.js's formulas, each shading
 		drawn on the plane z 0 facing the eye in the target's pixels, a quarter of the target a cell. */
 	static function litCases(threeD:RenderTarget2D, small:GpuMesh3D):Void {
-		// A quad turned to face the eye: under a view whose y runs down, its corners wound the other way.
+		// A quad turned to face the eye: under a view whose y points down, its corners wound the other way.
 		var facing = quad(0, 0, 32, 32);
 		facing.indices = [0, 2, 1, 0, 3, 2];
 		var cell = renderer.createMesh(facing);
@@ -748,7 +749,7 @@ class PixelTests {
 					"Phong: diffuse and Blinn-Phong's highlight");
 				expect(p, 48, 16, grey(cosine * decode(0x40) + highlight(angle, Math.PI, .04, false, 0, .5)),
 					"a dielectric: diffuse and GGX's highlight of 0.04");
-				expect(p, 16, 48, grey(highlight(angle, Math.PI, decode(0x80), false, 0, .6)), "a metal: GGX's highlight of its color, no diffuse");
+				expect(p, 16, 48, grey(highlight(angle, Math.PI, decode(0x80), false, 0, .6)), "a metal: GGX's highlight of its color, without diffuse");
 				expect(p, 48, 48, grey(decode(0x40) * 2), "unlit but for its emissive light, its strength 2");
 			}
 		});
@@ -779,7 +780,7 @@ class PixelTests {
 		});
 	}
 
-	// A view in the target's pixels, y down, seeing z from -100 (farthest) to 100 (nearest), as setFromScreen does but deeper.
+	// A view in the target's pixels, y down, viewing z from -100 (farthest) to 100 (nearest), as setFromScreen does but deeper.
 	static function deepView():View3D {
 		var v = new View3D();
 		Matrix4.fromOrthographic(0, SIZE, SIZE, 0, -100, 100, v.projectionMatrix);
@@ -796,8 +797,8 @@ class PixelTests {
 	}
 
 	/** Adds the cases of shadows: a box over a plane under each kind of light, the plane lit by an ambient light too, so a texel in the
-		shadow keeps the ambient light alone and one outside it both; two cascades; a plane not receiving, a box not casting, and a caster
-		cut by its alphaCutoff. */
+		shadow retains the ambient light alone and one outside it both; two cascades; a plane not receiving, a box not casting, and a
+		caster cut by its alphaCutoff. */
 	static function shadowCases(threeD:RenderTarget2D):Void {
 		var facing = quad(0, 0, 64, 64);
 		facing.indices = [0, 2, 1, 0, 3, 2];
@@ -958,16 +959,16 @@ class PixelTests {
 				threeD;
 			},
 			check: p -> {
-				expect(p, 8, 32, grey(sunLit), "under the clear half, seen through it: lit");
+				expect(p, 8, 32, grey(sunLit), "under the clear half, viewed through it: lit");
 				expect(p, 28, 32, grey(sunLit), "where the clear half's shadow would be: lit");
 				expect(p, 36, 32, grey(ambient), "the opaque half's shadow");
 			}
 		});
 	}
 
-	/** Frees what was made, says how it went and closes the window where the application owns one. */
+	/** Frees what was created, reports the outcome and closes the window where the application owns one. */
 	static function finish():Void {
-		// A case that threw leaves its frame open; what was made is then left to the process's end.
+		// A case that threw doesn't close its frame; what was created then remains until the process's end.
 		if (!renderer.inFrame)
 			renderer.dispose();
 		graphics.dispose();

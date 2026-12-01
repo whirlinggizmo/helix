@@ -2,19 +2,19 @@ package helix.raylib.internal;
 
 import haxe.io.Bytes;
 
-/** Holds miniaudio's `ma_convert_frames` as raylib 5.5's `WaveFormat` and `LoadSoundFromWave` call it, ported byte for byte: samples
+/** Contains miniaudio's `ma_convert_frames` as raylib 5.5's `WaveFormat` and `LoadSoundFromWave` call it, ported byte for byte: samples
 	converted between unsigned 8-bit, signed 16-bit and 32-bit float, between channel counts by miniaudio's default channel maps and
 	its rectangular mix, and between rates by its linear resampler with a fourth-order low-pass filter.
 
 	A format is a sample size in bits as raylib maps it: 8 is unsigned 8-bit, 16 signed 16-bit, and any other 32-bit float. The steps
-	run as miniaudio's data converter runs them, in its 4096-byte blocks, with its arithmetic: single precision where it is single, its
-	fixed point for 16-bit filtering, mixing and resampling. Its quirks are kept: a 16-bit mix down to one channel divides a negative
-	sum as unsigned, and 32-bit floats become 16-bit samples by its x86-64 SSE2 path wherever its buffers are 16-byte aligned, which
-	saturates a sample below -1 to -32768 where its plain path clips to -32767. Every buffer is assumed to start aligned, as
-	`malloc`'s and the converter's own do. */
+	execute as miniaudio's data converter executes them, in its 4096-byte blocks, with its arithmetic: single precision where it is
+	single, its fixed point for 16-bit filtering, mixing and resampling. Its quirks are preserved: a 16-bit mix down to one channel
+	divides a negative sum as unsigned, and 32-bit floats become 16-bit samples by its x86-64 SSE2 path wherever its buffers are 16-byte
+	aligned, which saturates a sample below -1 to -32768 where its plain path clips to -32767. Every buffer is assumed to start aligned,
+	as `malloc`'s and the converter's own do. */
 @:noCompletion
 class FrameConverter {
-	/** Returns the frames a conversion is expected to produce, as `ma_convert_frames` returns them when no output is provided.
+	/** Returns the frames a conversion is expected to produce, as `ma_convert_frames` returns them when an output isn't provided.
 
 		@param frameCountIn  The frames converted.
 		@param formatIn  The input's sample size in bits.
@@ -23,8 +23,8 @@ class FrameConverter {
 		@param formatOut  The output's sample size in bits.
 		@param channelsOut  The output's channels.
 		@param sampleRateOut  The output's frames a second.
-		@return  The frames, or 0 when there is no input or the conversion can't be made (a channel count under 1, or a rate under 1
-			where the rates differ). */
+		@return  The frames, or 0 when there isn't any input or the conversion can't be performed (a channel count under 1, or a rate
+			under 1 where the rates differ). */
 	public static function expectedFrames(frameCountIn:Int, formatIn:Int, channelsIn:Int, sampleRateIn:Int, formatOut:Int, channelsOut:Int,
 			sampleRateOut:Int):Int {
 		if (frameCountIn <= 0)
@@ -47,7 +47,7 @@ class FrameConverter {
 		@param formatIn  The input's sample size in bits.
 		@param channelsIn  The input's channels.
 		@param sampleRateIn  The input's frames a second.
-		@return  The frames written, or 0 when there is no input or the conversion can't be made. */
+		@return  The frames written, or 0 when there isn't any input or the conversion can't be performed. */
 	public static function convert(out:Bytes, frameCountOut:Int, formatOut:Int, channelsOut:Int, sampleRateOut:Int, data:Bytes, frameCountIn:Int,
 			formatIn:Int, channelsIn:Int, sampleRateIn:Int):Int {
 		if (frameCountIn <= 0)
@@ -119,7 +119,7 @@ private class Converter {
 			path = resampler != null ? 3 : 1;
 	}
 
-	/** The converter `ma_data_converter_init` makes, or null where it fails. */
+	/** The converter `ma_data_converter_init` creates, or null where it fails. */
 	public static function make(formatIn:Int, channelsIn:Int, rateIn:Int, formatOut:Int, channelsOut:Int, rateOut:Int):Null<Converter> {
 		if (channelsIn < 1 || channelsOut < 1)
 			return null;
@@ -345,8 +345,8 @@ private class Samples {
 		}
 	}
 
-	// ma_pcm_f32_to_s16 on x86-64: its SSE2 blocks of 8 where both buffers are 16-byte aligned (no clip: truncated, then saturated), the
-	// rest clipped and truncated.
+	// ma_pcm_f32_to_s16 on x86-64: its SSE2 blocks of 8 where both buffers are 16-byte aligned (not clipped: truncated, then saturated),
+	// the rest clipped and truncated.
 	static function f32ToS16(dst:Bytes, dstAt:Int, src:Bytes, srcAt:Int, count:Int):Void {
 		var i = 0;
 		if (dstAt % 16 == 0 && srcAt % 16 == 0) {
@@ -402,10 +402,10 @@ private class Samples {
 	}
 }
 
-/** miniaudio's channel converter with no channel maps provided (its default, Microsoft's, for both) and its default (rectangular) mix:
+/** miniaudio's channel converter without channel maps provided (its default, Microsoft's, for both) and its default (rectangular) mix:
 	one channel spread to all, all averaged into one, or a weight for each pair. */
 private class Channels {
-	// Planes: left, right, front, back, bottom, top; by channel position (MA_CHANNEL_*), floats as miniaudio's table holds them.
+	// Planes: left, right, front, back, bottom, top; by channel position (MA_CHANNEL_*), floats as miniaudio's table stores them.
 	static final PLANES:Array<Float> = [
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .5, 0, .5, 0, 0, 0, 0, .5, .5, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, .5, 0, 0, .5, 0, 0, 0, .5, 0, .5, 0,
 		0, .25, 0, .75, 0, 0, 0, 0, .25, .75, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .33, 0, .33, 0, 0, .34, 0, 0,
@@ -446,7 +446,7 @@ private class Channels {
 			if (spatial(q) && !contains(channelsIn, q))
 				for (i in 0...channelsIn) {
 					var p = position(channelsIn, i);
-					// The 16-bit weights are compared once fixed, as miniaudio keeps them.
+					// The 16-bit weights are compared once fixed, as miniaudio stores them.
 					if (spatial(p) && (format == 4 ? weights[i][o] == 0 : fixed(weights[i][o]) == 0))
 						weights[i][o] = rectangular(p, q);
 				}

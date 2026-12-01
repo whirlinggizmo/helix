@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Expected counts that let a world reserve memory when it is created and avoid allocating while it runs. Every field defaults to 0, which reserves nothing. */
+/** Expected counts that allow a world to reserve memory when it is created and avoid allocating while it executes. Every field defaults to 0, which doesn't reserve any memory. */
 class B2Capacity {
 	/** The expected number of static shapes. */
 	public var staticShapeCount:Int;

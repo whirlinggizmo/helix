@@ -21,15 +21,15 @@ class MeshShapeSettings extends ShapeSettings {
 
 	/** Creates the settings.
 
-		@param inVertices  Optional. The vertices; none when omitted.
-		@param inTriangles  Optional. The triangles; none when omitted. */
+		@param inVertices  Optional. The vertices; empty when omitted.
+		@param inTriangles  Optional. The triangles; empty when omitted. */
 	public function new(?inVertices:VertexList, ?inTriangles:IndexedTriangleList) {
 		super();
 		mTriangleVertices = inVertices == null ? [] : inVertices;
 		mIndexedTriangles = inTriangles == null ? [] : inTriangles;
 	}
 
-	/** Returns settings for a mesh's vertices and indices as a renderer holds them, such as helix-raylib's `Mesh`: an extra of
+	/** Returns settings for a mesh's vertices and indices as a renderer stores them, such as helix-raylib's `Mesh`: an extra of
 		helix-jolt's.
 
 		@param inVertices  Three floats a vertex: x, y and z, in meters.
@@ -43,7 +43,7 @@ class MeshShapeSettings extends ShapeSettings {
 		return settings;
 	}
 
-	/** Removes the triangles of no area, and the ones repeated. */
+	/** Removes the triangles of zero area, and the ones repeated. */
 	public function Sanitize():Void {
 		var seen = new Map<String, Bool>();
 		var kept:IndexedTriangleList = [];

@@ -2,8 +2,8 @@ package helix.render;
 
 import helix.math.Vector3;
 
-/** Represents light from the sky above and the ground below: a surface facing up gets the sky's color, one facing down the ground's, one
-	between a blend, from no one direction. It is three.js's HemisphereLight, and casts no shadows. */
+/** Represents light from the sky above and the ground below: a surface facing up receives the sky's color, one facing down the ground's,
+	one between a blend, not from any one direction. It is three.js's HemisphereLight, and doesn't cast shadows. */
 class HemisphereLight extends Light3D {
 	/** Gets or sets the ground's color, 0xAARRGGBB, its alpha ignored: the sky's is `color`. Dark grey until set. */
 	public var groundColor:Int = 0xff404040;

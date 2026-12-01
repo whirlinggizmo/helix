@@ -16,7 +16,7 @@ Math for games, in pure Haxe.
 - `DistanceField2D`: a grid's distance transform, for distance fields.
 - `Color`: colors as 0xAARRGGBB integers: their channels, the CSS order, hue, saturation, value and lightness, linear light, mixing,
   laying one over another, tinting, brightening and contrasting.
-- `RectanglePacker`: rectangles packed into an area, as stb_rect_pack packs them (an atlas's images, say).
+- `RectanglePacker`: rectangles packed into an area, as stb_rect_pack packs them (an atlas's images, for example).
 - `Matrix3`, `Matrix4`, `Quaternion`, `Transform2D`, `Transform3D`: transforms, moving, turning, scaling and projecting points,
   the same on every target. `EulerOrder` names the order three angles turn in.
 

@@ -1,6 +1,6 @@
 package helix.formats.bmfont;
 
-/** Represents one page of a BMFont: an image holding some of its glyphs, named by its id. */
+/** Represents one page of a BMFont: an image containing some of its glyphs, named by its id. */
 class BmFontPage {
 	/** Gets the page's id, by which a glyph names the page it is on (`BmFontChar.page`). */
 	public final id:Int;

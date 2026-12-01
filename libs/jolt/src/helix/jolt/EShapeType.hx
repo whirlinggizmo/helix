@@ -5,7 +5,7 @@ enum abstract EShapeType(Int) {
 	/** A convex shape: box, sphere, capsule, cylinder, hull. */
 	var EShapeType_Convex = 0;
 
-	/** Shapes put together. */
+	/** Shapes combined. */
 	var EShapeType_Compound = 1;
 
 	/** A shape changed by another: scaled, moved, its center of mass offset. */
@@ -20,6 +20,6 @@ enum abstract EShapeType(Int) {
 	/** A plane. */
 	var EShapeType_Plane = 5;
 
-	/** No shape. */
+	/** An empty shape. */
 	var EShapeType_Empty = 6;
 }

@@ -72,7 +72,8 @@ vec3 helixGgx(vec3 l, vec3 v, vec3 n, vec3 f0, float roughness) {
     return helixSchlick(f0, vh)*(visibility*distribution);
 }
 
-// Khronos PBR Neutral tone mapping: colors in the usual range kept as authored, brighter light rolled off toward white instead of clipped.
+// Khronos PBR Neutral tone mapping: colors in the usual range preserved as authored, brighter light rolled off toward white instead of
+// clipped.
 vec3 helixToneMap(vec3 color) {
     const float startCompression = 0.76;
     const float desaturation = 0.15;
@@ -102,7 +103,7 @@ vec4 helixPbr(vec4 baseColor, float metallic, float roughness, float occlusion, 
     for (int i = 0; i < MAX_LIGHTS; i++) {
         if (lights[i].enabled == 1) {
             vec3 l = helixLightDirection(i, fragPosition);
-            // A white surface facing the light shows its color: the BRDF scaled by pi.
+            // A white surface facing the light displays its color: the BRDF scaled by pi.
             vec3 irradiance = lights[i].color.rgb*clamp(dot(n, l), 0.0, 1.0)*helixLightStrength(i, fragPosition)*helixShadow(i, fragPosition, n);
             color += irradiance*(diffuseColor + HELIX_PI*helixGgx(l, v, n, f0, roughness));
         }

@@ -21,9 +21,9 @@ import helix.raylib.Vector3;
 /** A game written in raylib on helix-raylib, with a full set of a game's features and one file format of each kind: a skinned glTF model
 	whose animations are blended, PNG textures and a sprite sheet, a TTF font and the default one, 2D and 3D drawing with a camera of
 	each, a shader of its own, a render texture, sound effects (WAV) and music (Ogg), the keyboard, mouse, gamepad and touch, a save
-	kept with SaveFileTextAsync and read back with LoadFileTextAsync, collisions and raymath, fullscreen and the window's size. What a game
-	doesn't usually carry is left to the next rung: the other readers (OBJ, GIF, QOA, MP3, BMFont, image fonts), VR, ExportFontAsCodeAsync,
-	automation events, the clipboard. It is built and measured, never run: its files aren't there. */
+	stored with SaveFileTextAsync and read back with LoadFileTextAsync, collisions and raymath, fullscreen and the window's size. What a
+	game doesn't usually include is left to the next rung: the other readers (OBJ, GIF, QOA, MP3, BMFont, image fonts), VR,
+	ExportFontAsCodeAsync, automation events, the clipboard. It is built and measured, never executed: its files aren't there. */
 @:adds("helix.formats.audio.AudioHeader", "helix.formats.bmfont", "helix.formats.qoi", "helix.formats.truetype", "helix.geometry.Camera2D",
 	"helix.geometry.Ray3D", "helix.math.Matrix3", "helix.math.RectanglePacker", "helix.math.Transform2D", "helix.math.Vector4",
 	"helix.platform.adapters.fontrasterizer.canvas", "helix.platform.adapters.gamepads.dom", "helix.platform.adapters.keyboard.dom",

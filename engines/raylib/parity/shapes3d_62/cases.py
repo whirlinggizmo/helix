@@ -1,11 +1,11 @@
 """shapes3d_62: raylib 6.2's spheres, capsules and billboards, read back from rlgl's batch, against helix-raylib's frame. One list for both
-sides (shared/gen.py's syntax): c is a color, p a point, texture a 32 x 16 white texture and camera a Camera, made in ref.c.in and
+sides (shared/gen.py's syntax): c is a color, p a point, texture a 32 x 16 white texture and camera a Camera, created in ref.c.in and
 ShapeBits3D62.hx.in.
 
-6.2's fixes: DrawSphereEx draws rings bands with a normal at each vertex (#4926, #6000; 5.5 drew rings + 1 and no normals), DrawSphereWires
-the same bands (5.5 drew rings + 2, past the bottom pole), DrawCapsule and DrawCapsuleWires draw at least one ring (#5909; 5.5 divided
-by 0 rings), and DrawBillboardPro moves a flipped billboard's part by the size the other way (#5276). 6.2 reordered DrawCapsule's slices
-and rings, a choice helix-raylib leaves as 5.5's, so a capsule's case is written for each side."""
+6.2's fixes: DrawSphereEx draws rings bands with a normal at each vertex (#4926, #6000; 5.5 drew rings + 1 without normals),
+DrawSphereWires the same bands (5.5 drew rings + 2, past the bottom pole), DrawCapsule and DrawCapsuleWires draw at least one ring
+(#5909; 5.5 divided by 0 rings), and DrawBillboardPro moves a flipped billboard's part by the size the other way (#5276). 6.2 reordered
+DrawCapsule's slices and rings, a choice helix-raylib leaves as 5.5's, so a capsule's case is written for each side."""
 
 
 def capsule(name, call, start, end, radius, slices, rings):
@@ -15,7 +15,7 @@ def capsule(name, call, start, end, radius, slices, rings):
 
 
 CASES = [
-    # Of radius 1: raylib 6.2's rlNormal3f no longer makes a normal of length 1 after the matrix (rlScalef by the radius), which
+    # Of radius 1: raylib 6.2's rlNormal3f doesn't normalize a normal any longer after the matrix (rlScalef by the radius), which
     # helix-raylib's rlgl, 5.5's, does.
     ('sphere', 'DrawSphere(p, 1, c);'),
     ('sphereex', 'DrawSphereEx(p, 1, 5, 7, c);'),
@@ -25,7 +25,7 @@ CASES = [
     capsule('capsule', 'DrawCapsule', 'p', 'V3(2, 4, 1)', 0.75, 6, 3),
     capsule('capsulesphere', 'DrawCapsule', 'p', 'p', 0.75, 6, 3),
     capsule('capsulewires', 'DrawCapsuleWires', 'p', 'V3(2, 4, 1)', 0.75, 6, 3),
-    # No rings: 5.5 divided by them and drew no caps; 6.2 draws one ring.
+    # Zero rings: 5.5 divided by them and didn't draw any caps; 6.2 draws one ring.
     capsule('capsulerings0', 'DrawCapsule', 'p', 'V3(2, 4, 1)', 0.75, 6, 0),
     capsule('capsulewiresrings0', 'DrawCapsuleWires', 'p', 'V3(2, 4, 1)', 0.75, 5, -2),
     ('billboard', 'DrawBillboard(camera, texture, p, 2, c);'),

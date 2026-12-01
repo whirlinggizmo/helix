@@ -1,13 +1,14 @@
 # helix-formats
 
 File formats read into plain data, and written from it: bytes or text in, typed data out, and pixels in, a file's bytes out. Pure Haxe,
-with no I/O: an application reads the file, hands its bytes to a parser, and loads whatever other files the data names (a model's buffers
-and images, a font's pages) itself; it saves what a writer returns. Depends on helix-math (a glTF node's transform is a `Matrix4`).
+without I/O: an application reads the file, passes its bytes to a parser, and loads whatever other files the data names (a model's
+buffers and images, a font's pages) itself; it saves what a writer returns. Depends on helix-math (a glTF node's transform is a
+`Matrix4`).
 
 - `gltf.GltfFile`: a glTF 2.0 model, from a .gltf or a GLB: its nodes and their transforms, the default scene, meshes (positions,
-  normals, texture coordinates, colors, indices), metallic-roughness materials and images. Buffers held in the file are read at once;
-  those in files of their own are listed, their paths resolved, for the application to fetch and set. Skins and animations aren't read
-  yet.
+  normals, texture coordinates, colors, indices), metallic-roughness materials and images. Buffers contained in the file are read at
+  once; those in files of their own are listed, their paths resolved, for the application to fetch and set. Skins and animations aren't
+  read yet.
 - `obj.ObjFile` and `obj.MtlFile`: a Wavefront OBJ model (.obj) and its material libraries (.mtl): positions (and the six-value
   positions' colors), texture coordinates and normals, faces as the file writes them, their groups and materials, split into
   triangles and gathered into parts; each material's colors, factors and texture paths, the PBR extension's too. The libraries a
@@ -19,8 +20,8 @@ and images, a font's pages) itself; it saves what a writer returns. Depends on h
   (stb_image_write's writer).
 - `qoi.QoiFile`: a QOI image ("Quite OK Image"), read and written byte for byte as raylib 5.5 does (qoi.h's).
 - `gif.GifFile`: a GIF file (GIF87a or GIF89a): its screen, color tables, loop count (NETSCAPE2.0) and every frame as the file gives
-  it (its rectangle, color indices with interlaced rows put in order, transparent index, disposal and delay), and the frames
-  composited onto the screen as RGBA, as a browser shows them.
+  it (its rectangle, color indices with interlaced rows placed in order, transparent index, disposal and delay), and the frames
+  composited onto the screen as RGBA, as a browser displays them.
 - `qoa.QoaFile`: a QOA sound ("Quite OK Audio"): its rate, channels and 16-bit samples, read as raylib 5.5 does (qoa.h's), bit for bit.
 - `deflate.Deflate`: DEFLATE compression, byte for byte as raylib 5.5's `CompressData` compresses (sdefl's).
 - `wav.WavFile`: a WAV file's sound, read as raylib 5.5's `LoadWave` reads it (dr_wav's: integer, floating-point, A-law and mu-law
@@ -58,7 +59,7 @@ in `tests/assets` as it compiles, and `GifTests` the GIF files in `tests/assets/
 ## Credit
 
 `TrueTypeTables` reads a font's tables as [stb_truetype](https://github.com/nothings/stb), by Sean Barrett, reads them (public
-domain); no code of it is included. `BmFontFile` reads [AngelCode BMFont](https://www.angelcode.com/products/bmfont/)'s text format as
+domain); its code isn't included. `BmFontFile` reads [AngelCode BMFont](https://www.angelcode.com/products/bmfont/)'s text format as
 documented, and the fields raylib 5.5's `LoadBMFont` reads.
 `PngFile` is [stb_image_write](https://github.com/nothings/stb) 1.16's PNG writer, by Sean Barrett, ported; `QoiFile` is
 [qoi.h](https://github.com/phoboslab/qoi), Copyright (c) 2021 Dominic Szablewski, ported; `Deflate` is

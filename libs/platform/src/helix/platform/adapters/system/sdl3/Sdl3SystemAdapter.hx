@@ -8,12 +8,12 @@ import helix.platform.adapters.shared.SystemUrl;
 import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 
 /** Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the
-	application's directory as SDL finds it, and the OS's directories by each OS's rules.
+	application's directory as SDL locates it, and the OS's directories by each OS's rules.
 
-	A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its
-	making the directory, and the same OS conventions for the cache, which SDL has no call for. Each comes from its environment variable
-	when that's set, and from the OS when it isn't (the user database's home directory, Windows' shell folders); an empty one counts as
-	unset. A variable set to a path that isn't absolute throws, naming it, where the XDG specification would ignore it: someone set it, and
+	A mouse is assumed. The directories follow the rules SDL's `SDL_GetPrefPath` does for data, without its creating the directory, and
+	the same OS conventions for the cache, which SDL doesn't have a call for. Each originates from its environment variable when that's
+	set, and from the OS when it isn't (the user database's home directory, Windows' shell folders); an empty one counts as unset. A
+	variable set to a path that isn't absolute throws, naming it, where the XDG specification would ignore it: someone set it, and
 	quietly writing elsewhere would hide the mistake. */
 class Sdl3SystemAdapter implements ISystem {
 	public var company(default, null):String;
@@ -59,7 +59,7 @@ class Sdl3SystemAdapter implements ISystem {
 		return Sdl3Bridge.memoryBytes();
 
 	public function getApplicationDirectory():String {
-		// SDL's, ending in a separator; the executable's own if SDL can't tell.
+		// SDL's, ending in a separator; the executable's own if SDL can't determine it.
 		var base = Sdl3Bridge.basePath();
 		return base != null && (base : String) != "" ? Path.removeTrailingSlashes(base) : Path.directory(Sys.programPath());
 	}
@@ -86,7 +86,7 @@ class Sdl3SystemAdapter implements ISystem {
 		return Path.join([xdg("XDG_CACHE_HOME", ".cache"), company, product]);
 	}
 
-	// The OS's directories the bridge asks for (helix_sdl3_os_directory).
+	// The OS's directories the bridge requests (helix_sdl3_os_directory).
 	static inline final HOME = 0;
 	static inline final APP_DATA = 1;
 	static inline final LOCAL_APP_DATA = 2;
@@ -104,7 +104,7 @@ class Sdl3SystemAdapter implements ISystem {
 			return value;
 		var found = Sdl3Bridge.osDirectory(which);
 		if (found == null || (found : String) == "")
-			throw '$variable is unset, and the OS has no directory for it';
+			throw '$variable is unset, and the OS doesn\'t have a directory for it';
 		return found;
 	}
 

@@ -53,7 +53,7 @@ class RVirtualGamepad {
 	}
 
 	/** Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation
-		(`EnableTouchEmulation`), with no physical gamepad in its slot. An
+		(`EnableTouchEmulation`), without a physical gamepad in its slot. An
 		application drawing its own sticks (`visible: false`) draws them while this is true.
 
 		@param gamepad  The slot, 0 to 3.
@@ -63,7 +63,7 @@ class RVirtualGamepad {
 		return made != null && made.service.visible;
 	}
 
-	/** Returns whether a finger holds a stick of the virtual gamepad in a slot.
+	/** Returns whether a stick of the virtual gamepad in a slot is held by a finger.
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
@@ -78,7 +78,7 @@ class RVirtualGamepad {
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The base's center. (0, 0) without a virtual gamepad in the slot. */
 	static function GetVirtualStickBase(gamepad:Int, stick:Int, ?out:Vector2):Vector2 {
 		var made = VirtualGamepads.inSlot(gamepad);
@@ -87,12 +87,13 @@ class RVirtualGamepad {
 		return out == null ? new Vector2(0, 0) : out.set(0, 0);
 	}
 
-	/** Returns where a stick's knob is, in the screen's pixels: under the finger, held within the radius of the base. A tilt stick's knob
-		is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at the base.
+	/** Returns where a stick's knob is, in the screen's pixels: under the finger, clamped within the radius of the base. A tilt stick's
+		knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at the
+		base.
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The knob's center. (0, 0) without a virtual gamepad in the slot. */
 	static function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector2 {
 		var made = VirtualGamepads.inSlot(gamepad);

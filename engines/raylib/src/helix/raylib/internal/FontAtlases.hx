@@ -4,10 +4,10 @@ import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.modules.RTextures.*;
 
-/** Keeps the image each font's texture is made from, for `ExportFontAsCode`, which reads its atlas through it.
+/** Retains the image each font's texture is created from, for `ExportFontAsCode`, which reads its atlas through it.
 
 	An application naming `ExportFontAsCode` links this class, and its start sets `RText.keepingAtlas`, so every font from the first on
-	keeps its image; an application not naming it keeps none, as raylib keeps no font's pixels on the CPU. */
+	retains its image; an application not naming it doesn't retain any, as raylib doesn't retain any font's pixels on the CPU. */
 @:noCompletion
 @:allow(helix.raylib)
 class FontAtlases {
@@ -15,15 +15,15 @@ class FontAtlases {
 		helix.raylib.modules.RText.keepingAtlas = keep;
 	}
 
-	// Keeps the image a font's texture was made from.
+	// Retains the image a font's texture was created from.
 	static function keep(font:Font, image:Image):Void {
 		font.atlas = image;
 		font.atlasTexture = font.texture.id;
 	}
 
 	/** Returns a font's texture's pixels as raylib's `LoadImageFromTexture` reads them back from the GPU, in the texture's format: the
-		image the texture was made from, or the texture's own in memory (RGBA) made its format; an empty image, as raylib's for a texture
-		it can't read, for one on the GPU alone.
+		image the texture was created from, or the texture's own in memory (RGBA) converted to its format; an empty image, as raylib's
+		for a texture it can't read, for one on the GPU alone.
 
 		@param font  The font.
 		@return  The pixels, an image of their own. */

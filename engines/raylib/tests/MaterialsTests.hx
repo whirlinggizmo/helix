@@ -34,7 +34,7 @@ class MaterialsTests {
 		return pass.draws[pass.draws.length - 1];
 	}
 
-	// Whether the last draw went through a program (one of its pipelines).
+	// Whether the last draw passed through a program (one of its pipelines).
 	static function drewThrough(p:Program):Bool
 		return [for (_ => id in p.pipelines) id].indexOf(lastDraw().pipeline) >= 0;
 
@@ -62,7 +62,7 @@ class MaterialsTests {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function main():Void {
@@ -78,7 +78,7 @@ class MaterialsTests {
 			&& GetMaterialEmissive(material).x == 0
 			&& !IsMaterialUnlit(material)
 			&& IsMaterialShadowed(material),
-			"a material's defaults: no cutoff, no emission, lit, shadowed");
+			"a material's defaults: without a cutoff or emission, lit, shadowed");
 		SetMaterialAlphaCutoff(material, 0.4);
 		check(GetMaterialAlphaCutoff(material) == 0.4, "the alpha cutoff set");
 		SetMaterialAlphaCutoff(material, 2);
@@ -94,9 +94,9 @@ class MaterialsTests {
 		SetMaterialUnlit(material, false);
 		SetMaterialShadowed(material, true);
 		SetMaterialEmissive(material, WHITE, 0);
-		check(GetMaterialEmissive(material).x == 0, "an intensity of 0 emits nothing");
+		check(GetMaterialEmissive(material).x == 0, "an intensity of 0 doesn't emit anything");
 
-		// The default shader: raylib's while a material is neither cut out nor emits light, then its variant.
+		// The default shader: raylib's while a material isn't cut out and doesn't emit light, then its variant.
 		var defaultProgram = Runtime.frame.defaultProgram;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(drewThrough(defaultProgram), "a plain material draws through raylib's default shader");
@@ -112,13 +112,13 @@ class MaterialsTests {
 			"a material emitting light draws through the variant, its emission written");
 		SetMaterialEmissive(material, WHITE, 0);
 
-		// A model's emission: added at DrawModel, not at DrawMesh; 0 leaves the model as authored.
+		// A model's emission: added at DrawModel, not at DrawMesh; with 0, the model remains as authored.
 		SetModelEmissive(cube, new Color(255, 255, 255, 255), 0.8);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(drewThrough(variant) && near(drawn(variant, "modelEmissiveColor"), 0.8) && drawn(variant, "emissiveColor") == 0,
-			"a model's emission makes its plain material draw through the variant, the model's light written apart");
+			"a model's emission causes its plain material to draw through the variant, the model's light written apart");
 		DrawMesh(cube.meshes[0], material, MatrixIdentity());
-		check(drewThrough(defaultProgram), "a draw of the mesh alone reads no model's emission");
+		check(drewThrough(defaultProgram), "a draw of the mesh alone doesn't read a model's emission");
 		SetModelEmissive(cube, WHITE, 0);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(drewThrough(defaultProgram), "a model's emission of 0 draws as authored, through raylib's default shader");
@@ -140,7 +140,7 @@ class MaterialsTests {
 		SetModelEmissive(cube, WHITE, 0);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(drawn(p, "modelEmissiveColor", 2) == 0
-			&& drawn(p, "emissiveColor") == 1, "a model's emission of 0 keeps the material's own");
+			&& drawn(p, "emissiveColor") == 1, "a model's emission of 0 retains the material's own");
 
 		// The lit shader: the same values.
 		var lit = LoadLightingShader();
@@ -170,7 +170,7 @@ class MaterialsTests {
 			sign = model.materials[3],
 			plain = model.materials[4];
 		check(GetMaterialAlphaCutoff(masked) == 0.3
-			&& GetMaterialAlphaCutoff(plain) == 0, "a MASK material loads its cutoff, an OPAQUE one none");
+			&& GetMaterialAlphaCutoff(plain) == 0, "a MASK material loads its cutoff, an OPAQUE one zero");
 		check(GetMaterialAlphaCutoff(sign) == 0.5, "a MASK material without a cutoff loads 0.5");
 		var e = GetMaterialEmissive(glowing);
 		check(e.x == 1 && e.y == 0.5 && e.z == 0, "a material's emissiveFactor loads as its emission");
@@ -251,15 +251,15 @@ private class GltfFiles implements helix.platform.IFileSystem {
 	public function dispose():Void {}
 }
 
-// A decoder the file never reaches: it names no image.
+// A decoder the file never reaches: it doesn't name an image.
 private class NoImages implements helix.platform.IImageDecoder {
 	public function new() {}
 
 	public function decode(encoded:Bytes, decoded:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void
-		failed("no images");
+		failed("the decoder doesn't decode images");
 
 	public function decodeForGpu(encoded:Bytes, decoded:helix.platform.IDecodedImage->Void, failed:String->Void):Void
-		failed("no images");
+		failed("the decoder doesn't decode images");
 
 	public function poll():Void {}
 

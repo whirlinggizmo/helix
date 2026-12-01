@@ -3,14 +3,14 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Vector3;
 
-/** Checks Quaternion with the library alone: made, set, copied and reset, each returning itself; made from an axis and an angle, from
-	three turns, facing a direction, between two directions and from a matrix; blended (slerp and nlerp, the shorter way round, slerp at an
-	even speed and past its ends), composed in order, inverted and normalized; points turned, its angle, its matrix and its turns back;
-	values pinned to rotation matrices and Hamilton products computed apart from Haxe, and to raylib 5.5's raymath for the same inputs (to
-	its float precision); every operation into a new rotation, itself and each other argument, the same each way; whole numbers multiplied
-	as floats on the interpreter; its length; the same rotation as its negative; its axis, which with `angle` makes the rotation again; a
-	Hermite curve; a copy; a rotation written in braces; its dot product with another, the angle to another and turned toward another by a
-	step; and three turns made in each of the six orders and read back, at the lock too. */
+/** Checks Quaternion with the library alone: created, set, copied and reset, each returning itself; created from an axis and an angle,
+	from three turns, facing a direction, between two directions and from a matrix; blended (slerp and nlerp, the shorter way round,
+	slerp at an even speed and past its ends), composed in order, inverted and normalized; points turned, its angle, its matrix and its
+	turns back; values pinned to rotation matrices and Hamilton products computed apart from Haxe, and to raylib 5.5's raymath for the
+	same inputs (to its float precision); every operation into a new rotation, itself and each other argument, the same each way; whole
+	numbers multiplied as floats on the interpreter; its length; the same rotation as its negative; its axis, which with `angle` produces
+	the rotation again; a Hermite curve; a copy; a rotation written in braces; its dot product with another, the angle to another and
+	turned toward another by a step; and three turns applied in each of the six orders and read back, at the lock too. */
 class QuaternionTests {
 	static var checks = 0;
 
@@ -55,8 +55,8 @@ class QuaternionTests {
 
 	static function main():Void {
 		var q = new Quaternion();
-		check(is(q, [0, 0, 0, 1]), "made as the identity");
-		check(is(new Quaternion(1, 2, 3, 4), [1, 2, 3, 4]), "made from four numbers, as they are");
+		check(is(q, [0, 0, 0, 1]), "created as the identity");
+		check(is(new Quaternion(1, 2, 3, 4), [1, 2, 3, 4]), "created from four numbers, as they are");
 		check(q.set(1, 2, 3, 4) == q && is(q, [1, 2, 3, 4]) && q.makeIdentity() == q && is(q, [0, 0, 0, 1]), "set and reset, returning itself");
 		var b = new Quaternion().set(0, 0.6133608449762378, 0.6133608449762378, 0.49757104789172696);
 		check(q.copyFrom(b) == q && identical(q, b) && q != b, "copied, returning itself");
@@ -157,7 +157,7 @@ class QuaternionTests {
 		}
 		var placed = Matrix4.fromScale(2, .5, 3).append(rotation).appendTranslation(4, -5, 6);
 		check(turnsAs(placed.getRotation(), [0.0916432938695913, 0.1832865877391826, 0.2749298816087739, 0.9393727128473789]),
-			"the rotation of a matrix that scales and moves: its scale and translation left out");
+			"the rotation of a matrix that scales and moves: its scale and translation omitted");
 		var mirrored = Matrix4.fromScale(-1, 1, 1).append(rotation);
 		check(turnsAs(mirrored.getRotation(), [0.0916432938695913, 0.1832865877391826, 0.2749298816087739, 0.9393727128473789]),
 			"the rotation of one that mirrors: the mirror read as its x's scale");
@@ -271,13 +271,14 @@ class QuaternionTests {
 			&& !turn.equals(new Quaternion(-turn.x, turn.y, turn.z, turn.w), 1e-6),
 			"equal within a tolerance, negated or not, and not when one number alone is negated");
 
-		// Its axis: of length 1, the x axis for no turn, and with `angle` the rotation again, whichever of the two quaternions holds it.
+		// Its axis: of length 1, the x axis for a zero turn, and with `angle` the rotation again, whichever of the two quaternions
+		// contains it.
 		var axisOut = new Vector3();
 		check(at(new Quaternion().getAxis(), 1, 0, 0)
 			&& at(Quaternion.fromAxisAngle(0, 0, 2, 1).getAxis(), 0, 0, 1)
 			&& turn.getAxis(axisOut) == axisOut
 			&& near(axisOut.length, 1),
-			"its axis: of length 1, the x axis for no turn, into an out");
+			"its axis: of length 1, the x axis for a zero turn, into an out");
 		for (angle in [.3, 2.5, 3.5, 4, 6]) {
 			for (q in [
 				Quaternion.fromAxisAngle(3, -1, 2, angle),
@@ -288,7 +289,7 @@ class QuaternionTests {
 					var axis = held.getAxis();
 					var again = Quaternion.fromAxisAngle(axis.x, axis.y, axis.z, held.angle);
 					check(near(axis.length, 1) && turnsAs(again, [q.x, q.y, q.z, q.w], 1e-9) && held.angle <= Math.PI,
-						'its axis and angle make the rotation of $angle again, the angle at most half a turn');
+						'its axis and angle produce the rotation of $angle again, the angle at most half a turn');
 				}
 			}
 		}
@@ -305,17 +306,17 @@ class QuaternionTests {
 		var plainX = .5 * hFrom.x + .125 * leaving.x + .5 * hTo.x - .125 * arriving.x,
 			plainW = .5 * hFrom.w + .125 * leaving.w + .5 * hTo.w - .125 * arriving.w;
 		check(near(between.length, 1)
-			&& near(between.x / between.w, plainX / plainW), "Hermite halfway: the curve's four weights, made of length 1");
+			&& near(between.x / between.w, plainX / plainW), "Hermite halfway: the curve's four weights, normalized");
 		for (into in 0...4) {
 			var args = [copy(hFrom), copy(leaving), copy(hTo), copy(arriving)];
 			check(Quaternion.hermite(args[0], args[1], args[2], args[3], .5, args[into]) == args[into] && identical(args[into], between),
 				'Hermite into argument $into');
 		}
 
-		// A copy is a separate rotation, or the out filled; and a rotation written in braces, a number left out 0.
+		// A copy is a separate rotation, or the out populated; and a rotation written in braces, a number omitted 0.
 		var copied = turn.copy(), copyOut = new Quaternion();
 		copied.x = 9;
-		check(turn.x != 9 && copied.w == turn.w && turn.copy(copyOut) == copyOut && identical(copyOut, turn), "a copy is separate, or the out filled");
+		check(turn.x != 9 && copied.w == turn.w && turn.copy(copyOut) == copyOut && identical(copyOut, turn), "a copy is separate, or the out populated");
 		var braced:Quaternion = {
 			x: 0,
 			y: 0,
@@ -330,21 +331,21 @@ class QuaternionTests {
 		check(near(yawA.dot(yawA), 1) && near(yawA.dot(yawB), Math.cos(.6)), "the dot product: the cosine of half the angle between");
 		check(near(new Quaternion(1, 0, 0, 0).dot(new Quaternion(0, 0, 0, 1)), 0), "rotations half a turn apart: a dot product of 0");
 		check(near(yawA.angleTo(yawB), 1.2) && near(yawB.angleTo(yawA), 1.2), "the angle between two turns around one axis, either way round");
-		check(yawA.angleTo(yawA) == 0, "no angle to itself");
+		check(yawA.angleTo(yawA) == 0, "an angle of 0 to itself");
 		check(near(yawA.angleTo(new Quaternion(-yawB.x, -yawB.y, -yawB.z, -yawB.w)), 1.2), "a quaternion's negative is the same rotation");
 		check(near(new Quaternion().angleTo(Quaternion.fromAxisAngle(1, 0, 0, Math.PI)), Math.PI), "half a turn apart: pi");
-		check(near(new Quaternion().angleTo(Quaternion.fromAxisAngle(0, 0, 1, 1e-9)), 1e-9, 1e-21), "the smallest angles kept");
+		check(near(new Quaternion().angleTo(Quaternion.fromAxisAngle(0, 0, 1, 1e-9)), 1e-9, 1e-21), "the smallest angles preserved");
 		check(near(Quaternion.fromAxisAngle(1, 0, 0, .4).angleTo(Quaternion.fromAxisAngle(0, 1, 0, .9)), 0.9792975059130261),
 			"turns around two axes: pinned, worked in Python from the dot product");
 		var turned = threeWays(yawA, yawB, (a, b, out) -> a.rotateToward(b, .5, out), "turned toward");
 		check(turnsAs(turned, [0, Math.sin(.4), 0, Math.cos(.4)]), "turned toward a target by a step");
-		check(near(turned.angleTo(yawA), .5) && near(turned.angleTo(yawB), .7), "a step nearer the target and no more");
+		check(near(turned.angleTo(yawA), .5) && near(turned.angleTo(yawB), .7), "a step nearer the target and not more");
 		check(identical(yawA.rotateToward(yawB, 1.2000001), yawB)
 			&& identical(yawA.rotateToward(yawB, 9), yawB), "a step past the target: the target exactly");
 		check(identical(yawA.rotateToward(yawB, 0), yawA)
 			&& identical(yawA.rotateToward(yawB, -1), yawA)
 			&& identical(yawA.rotateToward(yawB, Math.NaN), yawA),
-			"a step of 0 or less: left as it is");
+			"a step of 0 or less: unchanged");
 		var far = Quaternion.fromAxisAngle(0, 1, 0, .3 + 4);
 		check(near(yawA.rotateToward(far, .5).angleTo(far), 2 * Math.PI - 4 - .5), "the short way round");
 		var chase = copy(yawA), steps = 0;
@@ -352,11 +353,11 @@ class QuaternionTests {
 			chase.rotateToward(yawB, .25, chase);
 			steps++;
 		}
-		check(steps == 5, "stepped to the target in as many steps as the angle holds");
+		check(steps == 5, "stepped to the target in as many steps as the angle contains");
 
 		// Three turns in each order, and the turns read back.
 		var orders:Array<EulerOrder> = [ZYX, XYZ, YXZ, ZXY, YZX, XZY];
-		// Which of pitch, yaw and roll is made second in each order, and which last.
+		// Which of pitch, yaw and roll is applied second in each order, and which last.
 		var seconds = [1, 1, 0, 0, 2, 2], lasts = [2, 0, 1, 2, 1, 0];
 		var names = ["ZYX", "XYZ", "YXZ", "ZXY", "YZX", "XZY"];
 		for (index => order in orders) {
@@ -366,7 +367,7 @@ class QuaternionTests {
 				var made = Quaternion.fromEuler(turns[0], turns[1], turns[2], order);
 				var back = made.toEuler(order);
 				check(turnsAs(Quaternion.fromEuler(back.x, back.y, back.z, order), [made.x, made.y, made.z, made.w]),
-					'the order $name: the turns read back make the rotation again');
+					'the order $name: the turns read back produce the rotation again');
 			}
 			var back = Quaternion.fromEuler(.3, -.7, 1.1, order).toEuler(order);
 			check(at(back, .3, -.7, 1.1), 'the order $name: turns within the ranges read back as provided');
@@ -379,10 +380,10 @@ class QuaternionTests {
 				check(read[lasts[index]] == 0
 					&& near(read[seconds[index]], quarter, 1e-7)
 					&& turnsAs(Quaternion.fromEuler(back.x, back.y, back.z, order), [locked.x, locked.y, locked.z, locked.w], 1e-7),
-					'the order $name, its second turn a quarter turn: the last turn 0, the first carrying the whole turn');
+					'the order $name, its second turn a quarter turn: the last turn 0, the first containing the whole turn');
 			}
 		}
-		check(identical(Quaternion.fromEuler(.3, -1.1, 2), Quaternion.fromEuler(.3, -1.1, 2, ZYX)), "no order provided: x, then y, then z");
+		check(identical(Quaternion.fromEuler(.3, -1.1, 2), Quaternion.fromEuler(.3, -1.1, 2, ZYX)), "an order not provided: x, then y, then z");
 		var first = Quaternion.fromAxisAngle(0, 0, 1, 1.1),
 			then = Quaternion.fromAxisAngle(0, 1, 0, -.7),
 			last = Quaternion.fromAxisAngle(1, 0, 0, .3);

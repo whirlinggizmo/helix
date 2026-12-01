@@ -1,5 +1,5 @@
 #version 450
-// Places the quad's corners: each position scaled and moved by the block's offsetScale, its texture coordinates handed on.
+// Places the quad's corners: each position scaled and moved by the block's offsetScale, its texture coordinates passed on.
 layout(location = 0) in vec2 position;
 layout(location = 1) in vec2 texCoord;
 layout(binding = 0) uniform Placement {

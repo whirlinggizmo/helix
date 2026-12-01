@@ -1,26 +1,26 @@
 # Benchmarks
 
 How fast helix-raylib draws and how large its applications are, against raylib C, Godot, three.js, Lime and helix-legacy, and what each
-library's features cost a page. Two tools write this page, each its own sections between their markers, from the numbers it keeps:
+library's features cost a page. Two tools write this page, each its own sections between their markers, from the numbers it stores:
 
-- `tools/gen_speed.py --write`, from `speed.json`: the speed section, its tables and its charts (`benchmarks/*.svg`). It runs when asked,
-  never in CI, as a run takes minutes to hours and wants a quiet machine and its display. With no contender named it times helix-raylib,
-  raylib C as the control, and each other contender whose rows are missing or whose pinned version changed; `--all` times them all.
-  Each row keeps the date it was measured.
+- `tools/gen_speed.py --write`, from `speed.json`: the speed section, its tables and its charts (`benchmarks/*.svg`). It executes when
+  requested, never in CI, as a run takes minutes to hours and requires a quiet machine and its display. Without a contender named, it
+  times helix-raylib, raylib C as the control, and each other contender whose rows are missing or whose pinned version changed; `--all`
+  times them all. Each row records the date it was measured.
 - `tools/gen_sizes.py --write`, from `sizes.json`: the web sizes. `helix.py test` checks every build against `sizes.json`: a rung more
   than 1% and 1 KB larger, gzipped, fails.
 
-What they say together: helix-raylib's pages are under half of raylib wasm's download, and two fifths to a half of a three.js game's.
-On the bunnymark it draws about two and a half times as fast as raylib C in a page and three times natively. three.js's instanced
-sprites, one draw a frame, take about two fifths less time than helix-raylib's call of `DrawTexture` a bunny in a page, and a tenth
-less in Electron. three.js's sprite a bunny, its usual 2D path, is fifty times slower than helix-raylib. On the robots helix-raylib is
-two and a half times as fast as three.js in a page and level with raylib wasm's GPU skinning. Natively it is twice as fast as raylib C,
-and three and a half times as fast as three.js in Electron.
+What they indicate together: helix-raylib's pages are under half of raylib wasm's download, and two fifths to a half of a three.js
+game's. On the bunnymark it draws about two and a half times as fast as raylib C in a page and three times natively. three.js's instanced
+sprites, one draw a frame, take about two fifths less time than helix-raylib's call of `DrawTexture` a bunny in a page, and a tenth less
+in Electron. three.js's sprite a bunny, its usual 2D path, is fifty times slower than helix-raylib. On the robots helix-raylib is two and
+a half times as fast as three.js in a page and level with raylib wasm's GPU skinning. Natively it is twice as fast as raylib C, and three
+and a half times as fast as three.js in Electron.
 
 ## Speed
 
 How fast helix-raylib draws, and how large it is, against raylib C, Godot, three.js, Lime and helix-legacy on the same applications.
-Whatever changes helix-raylib's drawing is held to these numbers.
+Whatever changes helix-raylib's drawing is measured against these numbers.
 
 Measured on coinspinner: an i9-13900HX and an RTX 4080 Laptop GPU, on Linux and X11. Native applications run in windows on the real
 display with vsync off. Pages run in headless Chromium 1248 on the GPU, ANGLE over Vulkan, with its frame rate cap lifted. A frame's time
@@ -30,7 +30,7 @@ fps, and at 33.3 ms at 30 fps.
 ### The bunnymark
 
 raylib's `textures_bunnymark`, the same application in each: bunnies of one 32 x 32 texture bouncing in an 800 x 450 window, each spawned
-from the same seed, so every application draws the same frames. The example's counter bar is left out. Each contender's application is in
+from the same seed, so every application draws the same frames. The example's counter bar is omitted. Each contender's application is in
 `tools/speed/contenders/`.
 
 The most held is the largest count, rising by 1000 every second, whose frames averaged 59 fps or better. A single slow frame ends it,
@@ -72,8 +72,8 @@ Godot's `Sprite2D` page past 50k is one run each.
 
 raylib's `models_animation`, many at once: a grid of the same robot (`robot.glb`, 7218 vertices and 43 bones), each posed by
 `UpdateModelAnimation` at its own frame and drawn with `DrawModel`, in a 1280 x 720 window. helix-raylib skins on the GPU. raylib C
-does either: on the CPU, as `UpdateModelAnimation` does by default, or on the GPU with `UpdateModelAnimationBones` and its skinning
-shader. three.js skins on the GPU, one `SkinnedMesh` and one `AnimationMixer` a robot. Size leaves out the robot's file (1.6 MB), which
+performs either: on the CPU, as `UpdateModelAnimation` does by default, or on the GPU with `UpdateModelAnimationBones` and its skinning
+shader. three.js skins on the GPU, one `SkinnedMesh` and one `AnimationMixer` a robot. Size omits the robot's file (1.6 MB), which
 each application loads.
 
 ![The robots' frame time at 400 robots](benchmarks/robots-speed.svg)
@@ -102,10 +102,10 @@ Frame time in ms:
 
 - **Size at game scale:** the bunnymark is a small application. The fair size comparison with three.js is helix-raylib's game rung below,
   a skinned model, textures, a font, audio, input, a save, a shader and a render texture: 134.6 KB gzip, against three's 160 KB bundled
-  with its model loader, and a three.js game's UI is the page's DOM, which costs it nothing.
+  with its model loader, and a three.js game's UI is the page's DOM, which doesn't cost it anything.
 - **three.js on the desktop** is its page in Electron, a window of Chromium's own: the same frames as a page, ANGLE over GL as Chrome's
   default on Linux, and Electron's files as the size.
-- **three.js's two bunnymarks:** `InstancedMesh` keeps the quad on the GPU and sends a matrix and a color an instance, in one draw. A
+- **three.js's two bunnymarks:** `InstancedMesh` retains the quad on the GPU and sends a matrix and a color an instance, in one draw. A
   `Sprite` a bunny, its idiomatic 2D path, is one object and one draw each, with a `SpriteMaterial` of its own for its tint.
 - **three.js's robots** are each a `SkinnedMesh` with its own skeleton, bone texture and mixer: one bone texture upload and eight draws
   (the robot's meshes) a robot, where helix-raylib poses into one palette texture a frame.
@@ -119,8 +119,8 @@ Frame time in ms:
 
 ### Pages over GL
 
-ANGLE over GL is Chrome's default on Linux, and the pages run there as below (`gen_speed.py --angle gl`). A visible window is within 15%
-of headless over GL. Over Vulkan a visible window loses its WebGL context at startup, every application's, so pages are measured
+ANGLE over GL is Chrome's default on Linux, and the pages execute there as below (`gen_speed.py --angle gl`). A visible window is within
+15% of headless over GL. Over Vulkan a visible window loses its WebGL context at startup, every application's, so pages are measured
 headless.
 
 <!-- gen_speed: bunnymark-gl -->
@@ -148,7 +148,7 @@ headless.
 
 ## Web sizes
 
-Each library has a ladder of applications on it and what it sits on, each constructing only what it uses and adding one feature to the
+Each library has a ladder of applications on it and what it's built on, each constructing only what it uses and adding one feature to the
 one before, so a rung's increment is what the feature costs. Every rung is a release browser build (`-dce full`, the analyzer), its
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
@@ -168,7 +168,7 @@ Applications on helix-platform alone (`libs/platform/tests/sizes/`), each constr
 | 5-image | an image downloaded and decoded into a texture | 89.2 | 20.0 (17.4) | +0.7 |
 | 6-filesystem | a file written to the browser's file system and read back | 98.1 | 22.1 (19.2) | +2.2 |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-clear | 2-triangle | 3-http | 4-audio | 5-image | 6-filesystem |
 |---|---:|---:|---:|---:|---:|---:|
@@ -190,7 +190,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-services
 
-Applications on helix-services and what it sits on (`libs/services/tests/sizes/`), each adding one service, with the platform's adapters it needs, to the one before, from a window cleared each frame: what a service costs is its row's increment, gzip; brotli in brackets. Each service's bytes are counted under its package; the adapters' under their interface.
+Applications on helix-services and what it's built on (`libs/services/tests/sizes/`), each adding one service, with the platform's adapters it requires, to the one before, from a window cleared each frame: what a service costs is its row's increment, gzip; brotli in brackets. Each service's bytes are counted under its package; the adapters' under their interface.
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
@@ -204,7 +204,7 @@ Applications on helix-services and what it sits on (`libs/services/tests/sizes/`
 | 8-audio | a sound loaded through the assets and played | 131.8 | 28.5 (24.4) | +4.3 |
 | 9-manifest | the server's copies known by its manifests (ManifestCache) | 142.7 | 30.8 (26.4) | +2.3 |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-clear | 2-time | 3-config | 4-input | 5-saves | 6-assets | 7-server | 8-audio | 9-manifest |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -235,7 +235,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-render
 
-Applications on helix-render and what it sits on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the renderer's frame clearing the screen: what a feature costs is its row's increment, gzip; brotli in brackets. Its first draw brings the batches' shader (GLSL ES carried in the application) and helix-services' shaders; its text the assets, the images and the fonts it loads a TrueType font through; its 3D the 3D batch, a mesh and an unlit material; its light the lights and the lit materials' one shader, every shading, counted under `BatchLighting`, which compiles it. helix-render's bytes are counted by source file, or by package for `effects`.
+Applications on helix-render and what it's built on (`libs/render/tests/sizes/`), each adding one feature to the one before, from the renderer's frame clearing the screen: what a feature costs is its row's increment, gzip; brotli in brackets. Its first draw introduces the batches' shader (GLSL ES contained in the application) and helix-services' shaders; its text the assets, the images and the fonts it loads a TrueType font through; its 3D the 3D batch, a mesh and an unlit material; its light the lights and the lit materials' one shader, every shading, counted under `BatchLighting`, which compiles it. helix-render's bytes are counted by source file, or by package for `effects`.
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
@@ -246,7 +246,7 @@ Applications on helix-render and what it sits on (`libs/render/tests/sizes/`), e
 | 5-mesh | 3D: a cube made in memory, drawn unlit through a camera by the 3D batch, over the 2D | 364.5 | 76.1 (63.0) | +22.1 |
 | 6-lit | light: the cube drawn lit, metallic-roughness, under a sun and an ambient light | 427.1 | 88.4 (70.8) | +12.2 |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-clear | 2-sprites | 3-text | 4-shapes | 5-mesh | 6-lit |
 |---|---:|---:|---:|---:|---:|---:|
@@ -299,7 +299,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-raylib
 
-Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), each adding one feature to the one before, from a window cleared each frame: what a feature costs through raylib's API is its row's increment, gzip; brotli in brackets. Against the services' ladder this is what the familiar API costs (DECISIONS 15): helix-raylib's window brings its time, the screen (with the saves it keeps its state in) and the keyboard, so its first rung holds them; the rest (the assets its files load through, the image decoder, the dropped files) comes with the functions that need it (DECISIONS 30). Each rung's `@:adds` names what it adds. Its 3D starts with a cube made in memory (GenMeshCube, LoadModelFromMesh), drawn unlit with a camera: the 3D drawing alone, so the glTF rung after it is the reader's own cost. helix-raylib's bytes are counted by source file: raylib's modules (R*) and its internals, its facade and structs as raylib. The last two rungs are its high-water marks. The game is what a real game uses, one file format of each kind (a skinned, blended glTF model, PNG textures, a TTF font, WAV sounds and Ogg music, every input, a save, a shader and a render texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the application builds (its `Everything.hx`), and every reader by a constant name of each extension, so nothing of helix-raylib is left out: it is the comparison point for whole-library sizes, such as an Emscripten build of raylib exporting everything.
+Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), each adding one feature to the one before, from a window cleared each frame: what a feature costs through raylib's API is its row's increment, gzip; brotli in brackets. Against the services' ladder this is what the familiar API costs (DECISIONS 15): helix-raylib's window introduces its time, the screen (with the saves it stores its state in) and the keyboard, so its first rung contains them; the rest (the assets its files load through, the image decoder, the dropped files) arrives with the functions that require it (DECISIONS 30). Each rung's `@:adds` names what it adds. Its 3D starts with a cube created in memory (GenMeshCube, LoadModelFromMesh), drawn unlit with a camera: the 3D drawing alone, so the glTF rung after it is the reader's own cost. helix-raylib's bytes are counted by source file: raylib's modules (R*) and its internals, its facade and structs as raylib. The last two rungs are its high-water marks. The game is what a real game uses, one file format of each kind (a skinned, blended glTF model, PNG textures, a TTF font, WAV sounds and Ogg music, every input, a save, a shader and a render texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the application builds (its `Everything.hx`), and every reader by a constant name of each extension, so every part of helix-raylib is included: it is the comparison point for whole-library sizes, such as an Emscripten build of raylib exporting everything.
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
@@ -315,7 +315,7 @@ Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), 
 | 10-game | a game: what a real game uses, its file formats one of each | 705.8 | 142.0 (114.2) | +36.5 |
 | 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2137.1 | 363.8 (273.4) | +221.8 |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-shapes | 3-text | 4-texture | 5-cube | 6-model | 7-skinned | 8-lit | 9-audio | 10-game | 11-everything |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -432,7 +432,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-jolt
 
-Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js's API to the one before, from a world stepped: what a feature costs is its row's increment, gzip; brotli in brackets. A page fetches `jolt.wasm` beside the JavaScript, the whole of Jolt and the same module for every rung, so a feature costs JavaScript alone; the last column is a page's whole download. Its first rung brings what every step and `Jolt.destroy` reach: the constraints' motors, written before each step, and the shapes and constraints forgotten with the world. helix-jolt's bytes are counted as its API and its internals.
+Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js's API to the one before, from a world stepped: what a feature costs is its row's increment, gzip; brotli in brackets. A page fetches `jolt.wasm` beside the JavaScript, the whole of Jolt and the same module for every rung, so a feature costs JavaScript alone; the last column is a page's whole download. Its first rung includes what every step and `Jolt.destroy` reach: the constraints' motors, written before each step, and the shapes and constraints forgotten with the world. helix-jolt's bytes are counted as its API and its internals.
 
 `jolt.wasm`, KB: 869.9 raw, 260.8 gzip (194.3 brotli).
 
@@ -445,7 +445,7 @@ Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one fea
 | 5-contacts | a sensor and the contact events of each step | 77.4 | 10.5 (9.0) | +0.6 | 271.3 (203.4) |
 | 6-constraints | a door hinged to the world, turned by its motor | 97.9 | 11.7 (9.9) | +1.2 | 272.5 (204.2) |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-world | 2-bodies | 3-shapes | 4-queries | 5-contacts | 6-constraints |
 |---|---:|---:|---:|---:|---:|---:|
@@ -459,7 +459,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-box2d
 
-Applications on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one feature of Box2D's API to the one before, from a world stepped: what a feature costs is its row's increment, gzip; brotli in brackets. A page fetches `box2d.wasm` beside the JavaScript, the whole of Box2D and the same module for every rung, so a feature costs JavaScript alone; the last column is a page's whole download. Its first rung brings every callback's dispatch, as the module imports them all. helix-box2d's bytes are counted as its API and its internals.
+Applications on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one feature of Box2D's API to the one before, from a world stepped: what a feature costs is its row's increment, gzip; brotli in brackets. A page fetches `box2d.wasm` beside the JavaScript, the whole of Box2D and the same module for every rung, so a feature costs JavaScript alone; the last column is a page's whole download. Its first rung includes every callback's dispatch, as the module imports them all. helix-box2d's bytes are counted as its API and its internals.
 
 `box2d.wasm`, KB: 313.2 raw, 119.4 gzip (98.4 brotli).
 
@@ -473,7 +473,7 @@ Applications on helix-box2d alone (`libs/box2d/tests/sizes/`), each adding one f
 | 6-events | the contact and sensor events of each step | 149.5 | 14.4 (12.0) | +1.0 | 133.8 (110.4) |
 | 7-mover | a character mover cast, collided, solved and clipped | 156.3 | 15.0 (12.5) | +0.7 | 134.5 (110.9) |
 
-Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map gives no source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-world | 2-bodies | 3-shapes | 4-joints | 5-queries | 6-events | 7-mover |
 |---|---:|---:|---:|---:|---:|---:|---:|

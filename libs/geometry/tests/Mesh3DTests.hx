@@ -3,10 +3,11 @@ import helix.geometry.Aabb3D;
 import helix.math.Matrix4;
 
 /** Checks Mesh3D with the library alone: each shape's triangles facing out (its volume, summed from them, positive and near the
-	shape's), its closed shapes closed (each edge, its seams' doubled vertices as one, on two triangles), no triangle of no area, its
-	points on the shape, its normals of length 1 and out of it, its texture coordinates 0 to 1; normals computed smooth, welded across
-	seams, and flat once unindexed; tangents along u, square to the normal, their w the way v grows; a transform moving points, turning
-	normals and tangents and, mirrored, turning the triangles round; merging; copying; bounds; and each shape into the mesh provided. */
+	shape's), its closed shapes closed (each edge, its seams' doubled vertices as one, on two triangles), every triangle with an area,
+	its points on the shape, its normals of length 1 and out of it, its texture coordinates 0 to 1; normals computed smooth, welded
+	across seams, and flat once unindexed; tangents along u, square to the normal, their w the way v grows; a transform moving points,
+	turning normals and tangents and, mirrored, turning the triangles round; merging; copying; bounds; and each shape into the mesh
+	provided. */
 class Mesh3DTests {
 	static var checks = 0;
 
@@ -89,7 +90,7 @@ class Mesh3DTests {
 		check(unit, '$name: normals of length 1');
 		check(inside, '$name: texture coordinates 0 to 1');
 		if (made)
-			check(m.tangents == null && m.colors == null && m.indices != null, '$name: indexed, no tangents or colors');
+			check(m.tangents == null && m.colors == null && m.indices != null, '$name: indexed, without tangents or colors');
 	}
 
 	static function main():Void {
@@ -105,7 +106,7 @@ class Mesh3DTests {
 		for (v in 0...24)
 			if (box.normals[v * 3 + 2] == 1 && box.positions[v * 3] == -1 && box.positions[v * 3 + 1] == .5)
 				topLeft = box.texCoords[v * 2] == 0 && box.texCoords[v * 2 + 1] == 0;
-		check(topLeft, "box: a face's texture upright, seen from outside");
+		check(topLeft, "box: a face's texture upright, viewed from outside");
 
 		// Plane.
 		var plane = Mesh3D.fromPlane(10, 6, 4, 3);
@@ -248,7 +249,7 @@ class Mesh3DTests {
 		check(square, "a sphere's tangents: length 1, square to its normals");
 		check(faceted.computeTangents() != null
 			&& faceted.computeTangents().length == faceted.vertexCount * 4, "tangents without indices");
-		check(new Mesh3D().computeTangents() == null, "no tangents without texture coordinates and normals");
+		check(new Mesh3D().computeTangents() == null, "tangents null without texture coordinates and normals");
 
 		// Transforms.
 		var moved = Mesh3D.fromCylinder(1, 1, 2, 12, 1, true);
@@ -292,11 +293,11 @@ class Mesh3DTests {
 		check(lamp.vertexCount == Mesh3D.fromCylinder(.1, .1, 3, 12, 1, true).vertexCount + Mesh3D.fromCylinder(.4, 0, .5, 16, 1, false).vertexCount
 			&& lamp.triangleCount == Mesh3D.fromCylinder(.1, .1, 3, 12, 1, true).triangleCount + Mesh3D.fromCylinder(.4, 0, .5, 16, 1, false).triangleCount,
 			"merged: both's vertices and triangles");
-		check(lamp.normals != null && lamp.texCoords != null, "merged: what both have kept");
+		check(lamp.normals != null && lamp.texCoords != null, "merged: what both have retained");
 		var withTangents = Mesh3D.fromBox(1, 1, 1);
 		withTangents.tangents = withTangents.computeTangents();
 		check(Mesh3D.merge([withTangents, Mesh3D.fromBox(1, 1, 1)]).tangents == null, "merged: tangents only when every mesh has them");
-		check(Mesh3D.merge([withTangents, withTangents]).tangents.length == 48 * 4, "merged: tangents every mesh has kept");
+		check(Mesh3D.merge([withTangents, withTangents]).tangents.length == 48 * 4, "merged: tangents every mesh has retained");
 		var bare = new Mesh3D();
 		bare.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
 		var filled = Mesh3D.merge([Mesh3D.fromBox(1, 1, 1).tint(0xff808080), bare]);
@@ -318,7 +319,7 @@ class Mesh3DTests {
 			&& tinted.colors[1] == 0
 			&& tinted.colors[2] == 0
 			&& near(tinted.colors[3], 128 / 255, 1e-12),
-			"tinted: the mesh without colors gets the color");
+			"tinted: the mesh without colors receives the color");
 		var twice = tinted.tint(0xff808080);
 		check(near(twice.colors[0], 128 / 255, 1e-12)
 			&& twice.colors[1] == 0
@@ -335,7 +336,7 @@ class Mesh3DTests {
 		check(sphere.positions[0] != 99 && copy.vertexCount == sphere.vertexCount, "copied: its own arrays");
 		var bounds = new Aabb3D();
 		check(sphere.computeBounds(bounds) == bounds
-			&& new Mesh3D().computeBounds().isEmpty, "bounds into those provided; none for no positions");
+			&& new Mesh3D().computeBounds().isEmpty, "bounds into those provided; empty without positions");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

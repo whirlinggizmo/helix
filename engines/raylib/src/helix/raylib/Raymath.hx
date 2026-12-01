@@ -17,7 +17,7 @@ import helix.raylib.modules.RMath;
 	```
 
 	Each function returning a vector, a quaternion, a matrix or an array has an optional out as its last argument. With one, the result
-	is written into it and it is returned, so a call each frame allocates nothing. The out may be any argument of its type. */
+	is written into it and it is returned, so a call each frame doesn't allocate anything. The out may be any argument of its type. */
 class Raymath {
 	// ---- Constants ----
 
@@ -40,7 +40,7 @@ class Raymath {
 	#if !macro
 	// ---- raymath: vectors, matrices and quaternions (raylib/RMath.hx) ----
 
-	/** Returns a value kept between two others. The two in the wrong order are swapped.
+	/** Returns a value clamped between two others. The two in the wrong order are swapped.
 
 		@param value  The value.
 		@param min  The least.
@@ -89,7 +89,7 @@ class Raymath {
 
 	/** Returns whether two values are equal but for rounding.
 
-		Counts them equal when they are no further apart than `EPSILON`, times the larger magnitude when that is over 1.
+		Counts them equal when they are at most `EPSILON` apart, times the larger magnitude when that is over 1.
 
 		@param x  One.
 		@param y  The other.
@@ -99,14 +99,14 @@ class Raymath {
 
 	/** Returns (0, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector2Zero(?out:Vector2):Vector2
 		return RMath.Vector2Zero(out);
 
 	/** Returns (1, 1).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector2One(?out:Vector2):Vector2
 		return RMath.Vector2One(out);
@@ -115,7 +115,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The sum. */
 	public static inline function Vector2Add(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Add(v1, v2, out);
@@ -124,7 +124,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param add  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The sum. */
 	public static inline function Vector2AddValue(v:Vector2, add:Float, ?out:Vector2):Vector2
 		return RMath.Vector2AddValue(v, add, out);
@@ -133,7 +133,7 @@ class Raymath {
 
 		@param v1  The first.
 		@param v2  The one subtracted from it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The difference. */
 	public static inline function Vector2Subtract(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Subtract(v1, v2, out);
@@ -142,7 +142,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param sub  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The difference. */
 	public static inline function Vector2SubtractValue(v:Vector2, sub:Float, ?out:Vector2):Vector2
 		return RMath.Vector2SubtractValue(v, sub, out);
@@ -209,7 +209,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param scale  The scale.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The scaled vector. */
 	public static inline function Vector2Scale(v:Vector2, scale:Float, ?out:Vector2):Vector2
 		return RMath.Vector2Scale(v, scale, out);
@@ -218,7 +218,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The product. */
 	public static inline function Vector2Multiply(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Multiply(v1, v2, out);
@@ -226,7 +226,7 @@ class Raymath {
 	/** Returns a vector pointing the other way.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The negated vector. */
 	public static inline function Vector2Negate(v:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Negate(v, out);
@@ -235,7 +235,7 @@ class Raymath {
 
 		@param v1  The one divided.
 		@param v2  The one dividing it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The quotient. */
 	public static inline function Vector2Divide(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Divide(v1, v2, out);
@@ -243,7 +243,7 @@ class Raymath {
 	/** Returns a vector of length 1 in the same direction, or (0, 0) for (0, 0).
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The direction. */
 	public static inline function Vector2Normalize(v:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Normalize(v, out);
@@ -252,7 +252,7 @@ class Raymath {
 
 		@param v  The point.
 		@param mat  The matrix.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The transformed point's x and y. */
 	public static inline function Vector2Transform(v:Vector2, mat:Matrix, ?out:Vector2):Vector2
 		return RMath.Vector2Transform(v, mat, out);
@@ -262,7 +262,7 @@ class Raymath {
 		@param v1  The start.
 		@param v2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The point. */
 	public static inline function Vector2Lerp(v1:Vector2, v2:Vector2, amount:Float, ?out:Vector2):Vector2
 		return RMath.Vector2Lerp(v1, v2, amount, out);
@@ -271,7 +271,7 @@ class Raymath {
 
 		@param v  The direction.
 		@param normal  The surface's normal, of length 1.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or normal.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or normal.
 		@return  The reflected direction. */
 	public static inline function Vector2Reflect(v:Vector2, normal:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Reflect(v, normal, out);
@@ -280,7 +280,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the least. */
 	public static inline function Vector2Min(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Min(v1, v2, out);
@@ -289,7 +289,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the most. */
 	public static inline function Vector2Max(v1:Vector2, v2:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Max(v1, v2, out);
@@ -298,19 +298,19 @@ class Raymath {
 
 		@param v  The vector.
 		@param angle  The angle, in radians.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The turned vector. */
 	public static inline function Vector2Rotate(v:Vector2, angle:Float, ?out:Vector2):Vector2
 		return RMath.Vector2Rotate(v, angle, out);
 
 	/** Returns a point moved toward a target by at most a distance.
 
-		Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+		Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 
 		@param v  The point.
 		@param target  The target.
 		@param maxDistance  The most it moves.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or target.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or target.
 		@return  The moved point. */
 	public static inline function Vector2MoveTowards(v:Vector2, target:Vector2, maxDistance:Float, ?out:Vector2):Vector2
 		return RMath.Vector2MoveTowards(v, target, maxDistance, out);
@@ -318,27 +318,27 @@ class Raymath {
 	/** Returns 1 divided by each of a vector's components.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The inverted vector. */
 	public static inline function Vector2Invert(v:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Invert(v, out);
 
-	/** Returns a vector with each component kept between two others'. A component's two bounds in the wrong order are swapped.
+	/** Returns a vector with each component clamped between two others'. A component's two bounds in the wrong order are swapped.
 
 		@param v  The vector.
 		@param min  The least components.
 		@param max  The most.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v, min or max.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v, min or max.
 		@return  The vector. */
 	public static inline function Vector2Clamp(v:Vector2, min:Vector2, max:Vector2, ?out:Vector2):Vector2
 		return RMath.Vector2Clamp(v, min, max, out);
 
-	/** Returns a vector with its length kept between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
+	/** Returns a vector with its length clamped between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
 
 		@param v  The vector.
 		@param min  The least length.
 		@param max  The most length.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The vector. */
 	public static inline function Vector2ClampValue(v:Vector2, min:Float, max:Float, ?out:Vector2):Vector2
 		return RMath.Vector2ClampValue(v, min, max, out);
@@ -355,22 +355,22 @@ class Raymath {
 
 		@param v  The direction, of length 1.
 		@param n  The surface's normal, of length 1.
-		@param r  The ratio of the refractive indices, the one it leaves over the one it enters.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or n.
+		@param r  The ratio of the refractive indices, the one it exits over the one it enters.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or n.
 		@return  The bent direction. */
 	public static inline function Vector2Refract(v:Vector2, n:Vector2, r:Float, ?out:Vector2):Vector2
 		return RMath.Vector2Refract(v, n, r, out);
 
 	/** Returns (0, 0, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector3Zero(?out:Vector3):Vector3
 		return RMath.Vector3Zero(out);
 
 	/** Returns (1, 1, 1).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector3One(?out:Vector3):Vector3
 		return RMath.Vector3One(out);
@@ -379,7 +379,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The sum. */
 	public static inline function Vector3Add(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Add(v1, v2, out);
@@ -388,7 +388,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param add  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The sum. */
 	public static inline function Vector3AddValue(v:Vector3, add:Float, ?out:Vector3):Vector3
 		return RMath.Vector3AddValue(v, add, out);
@@ -397,7 +397,7 @@ class Raymath {
 
 		@param v1  The first.
 		@param v2  The one subtracted from it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The difference. */
 	public static inline function Vector3Subtract(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Subtract(v1, v2, out);
@@ -406,7 +406,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param sub  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The difference. */
 	public static inline function Vector3SubtractValue(v:Vector3, sub:Float, ?out:Vector3):Vector3
 		return RMath.Vector3SubtractValue(v, sub, out);
@@ -415,7 +415,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param scalar  The scale.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The scaled vector. */
 	public static inline function Vector3Scale(v:Vector3, scalar:Float, ?out:Vector3):Vector3
 		return RMath.Vector3Scale(v, scalar, out);
@@ -424,7 +424,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The product. */
 	public static inline function Vector3Multiply(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Multiply(v1, v2, out);
@@ -433,7 +433,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The product. */
 	public static inline function Vector3CrossProduct(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3CrossProduct(v1, v2, out);
@@ -441,7 +441,7 @@ class Raymath {
 	/** Returns a vector perpendicular to another: its cross product with the axis the vector is least along.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The perpendicular vector. */
 	public static inline function Vector3Perpendicular(v:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Perpendicular(v, out);
@@ -495,7 +495,7 @@ class Raymath {
 	/** Returns a vector pointing the other way.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The negated vector. */
 	public static inline function Vector3Negate(v:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Negate(v, out);
@@ -504,7 +504,7 @@ class Raymath {
 
 		@param v1  The one divided.
 		@param v2  The one dividing it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The quotient. */
 	public static inline function Vector3Divide(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Divide(v1, v2, out);
@@ -512,7 +512,7 @@ class Raymath {
 	/** Returns a vector of length 1 in the same direction, or the vector itself when its length is 0.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The direction. */
 	public static inline function Vector3Normalize(v:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Normalize(v, out);
@@ -521,7 +521,7 @@ class Raymath {
 
 		@param v1  The vector.
 		@param v2  The direction it is projected onto.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The projection. */
 	public static inline function Vector3Project(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Project(v1, v2, out);
@@ -530,12 +530,12 @@ class Raymath {
 
 		@param v1  The vector.
 		@param v2  The direction removed from it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The rejection. */
 	public static inline function Vector3Reject(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Reject(v1, v2, out);
 
-	/** Makes two vectors of length 1 and at right angles to each other, the first keeping its direction (Gram-Schmidt).
+	/** Normalizes two vectors and sets them at right angles to each other, the first retaining its direction (Gram-Schmidt).
 
 		@param v1  The first, set to its direction.
 		@param v2  The second, set at right angles to the first, in the plane the two were in and on its own side. */
@@ -546,7 +546,7 @@ class Raymath {
 
 		@param v  The point.
 		@param mat  The matrix.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The transformed point. */
 	public static inline function Vector3Transform(v:Vector3, mat:Matrix, ?out:Vector3):Vector3
 		return RMath.Vector3Transform(v, mat, out);
@@ -555,7 +555,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param q  The quaternion, of length 1.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The turned vector. */
 	public static inline function Vector3RotateByQuaternion(v:Vector3, q:Quaternion, ?out:Vector3):Vector3
 		return RMath.Vector3RotateByQuaternion(v, q, out);
@@ -565,19 +565,19 @@ class Raymath {
 		@param v  The vector.
 		@param axis  The axis.
 		@param angle  The angle, in radians.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or axis.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or axis.
 		@return  The turned vector. */
 	public static inline function Vector3RotateByAxisAngle(v:Vector3, axis:Vector3, angle:Float, ?out:Vector3):Vector3
 		return RMath.Vector3RotateByAxisAngle(v, axis, angle, out);
 
 	/** Returns a point moved toward a target by at most a distance.
 
-		Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+		Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 
 		@param v  The point.
 		@param target  The target.
 		@param maxDistance  The most it moves.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or target.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or target.
 		@return  The moved point. */
 	public static inline function Vector3MoveTowards(v:Vector3, target:Vector3, maxDistance:Float, ?out:Vector3):Vector3
 		return RMath.Vector3MoveTowards(v, target, maxDistance, out);
@@ -587,7 +587,7 @@ class Raymath {
 		@param v1  The start.
 		@param v2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The point. */
 	public static inline function Vector3Lerp(v1:Vector3, v2:Vector3, amount:Float, ?out:Vector3):Vector3
 		return RMath.Vector3Lerp(v1, v2, amount, out);
@@ -599,7 +599,7 @@ class Raymath {
 		@param v2  The end.
 		@param tangent2  The tangent arriving at it.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1, tangent1, v2 or tangent2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1, tangent1, v2 or tangent2.
 		@return  The point. */
 	public static inline function Vector3CubicHermite(v1:Vector3, tangent1:Vector3, v2:Vector3, tangent2:Vector3, amount:Float, ?out:Vector3):Vector3
 		return RMath.Vector3CubicHermite(v1, tangent1, v2, tangent2, amount, out);
@@ -608,7 +608,7 @@ class Raymath {
 
 		@param v  The direction.
 		@param normal  The surface's normal, of length 1.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or normal.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or normal.
 		@return  The reflected direction. */
 	public static inline function Vector3Reflect(v:Vector3, normal:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Reflect(v, normal, out);
@@ -617,7 +617,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the least. */
 	public static inline function Vector3Min(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Min(v1, v2, out);
@@ -626,18 +626,18 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the most. */
 	public static inline function Vector3Max(v1:Vector3, v2:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Max(v1, v2, out);
 
-	/** Returns a point's barycentric coordinates in a triangle: how much of each corner it is made of.
+	/** Returns a point's barycentric coordinates in a triangle: how much of each corner it is composed of.
 
 		@param p  The point.
 		@param a  The first corner.
 		@param b  The second.
 		@param c  The third.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be p, a, b or c.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be p, a, b or c.
 		@return  How much of a (x), b (y) and c (z). */
 	public static inline function Vector3Barycenter(p:Vector3, a:Vector3, b:Vector3, c:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Barycenter(p, a, b, c, out);
@@ -649,7 +649,7 @@ class Raymath {
 		@param source  The point.
 		@param projection  The projection.
 		@param view  The view.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be source.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be source.
 		@return  The point in the world. */
 	public static inline function Vector3Unproject(source:Vector3, projection:Matrix, view:Matrix, ?out:Vector3):Vector3
 		return RMath.Vector3Unproject(source, projection, view, out);
@@ -657,7 +657,7 @@ class Raymath {
 	/** Returns a vector's components as an array: x, y, z.
 
 		@param v  The vector.
-		@param out  Optional. The array to fill; a new one when omitted.
+		@param out  Optional. The array to populate; a new one when omitted.
 		@return  The array. */
 	public static inline function Vector3ToFloatV(v:Vector3, ?out:Array<Float>):Array<Float>
 		return RMath.Vector3ToFloatV(v, out);
@@ -665,7 +665,7 @@ class Raymath {
 	/** Returns a vector's components as an array: x, y, z. raymath's macro for `Vector3ToFloatV`'s array, the same here.
 
 		@param vec  The vector.
-		@param out  Optional. The array to fill; a new one when omitted.
+		@param out  Optional. The array to populate; a new one when omitted.
 		@return  The array. */
 	public static inline function Vector3ToFloat(vec:Vector3, ?out:Array<Float>):Array<Float>
 		return RMath.Vector3ToFloat(vec, out);
@@ -673,27 +673,27 @@ class Raymath {
 	/** Returns 1 divided by each of a vector's components.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The inverted vector. */
 	public static inline function Vector3Invert(v:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Invert(v, out);
 
-	/** Returns a vector with each component kept between two others'. A component's two bounds in the wrong order are swapped.
+	/** Returns a vector with each component clamped between two others'. A component's two bounds in the wrong order are swapped.
 
 		@param v  The vector.
 		@param min  The least components.
 		@param max  The most.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v, min or max.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v, min or max.
 		@return  The vector. */
 	public static inline function Vector3Clamp(v:Vector3, min:Vector3, max:Vector3, ?out:Vector3):Vector3
 		return RMath.Vector3Clamp(v, min, max, out);
 
-	/** Returns a vector with its length kept between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
+	/** Returns a vector with its length clamped between two values. A vector of length 0 stays 0. The two values in the wrong order are swapped.
 
 		@param v  The vector.
 		@param min  The least length.
 		@param max  The most length.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The vector. */
 	public static inline function Vector3ClampValue(v:Vector3, min:Float, max:Float, ?out:Vector3):Vector3
 		return RMath.Vector3ClampValue(v, min, max, out);
@@ -710,22 +710,22 @@ class Raymath {
 
 		@param v  The direction, of length 1.
 		@param n  The surface's normal, of length 1.
-		@param r  The ratio of the refractive indices, the one it leaves over the one it enters.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or n.
+		@param r  The ratio of the refractive indices, the one it exits over the one it enters.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or n.
 		@return  The bent direction. */
 	public static inline function Vector3Refract(v:Vector3, n:Vector3, r:Float, ?out:Vector3):Vector3
 		return RMath.Vector3Refract(v, n, r, out);
 
 	/** Returns (0, 0, 0, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector4Zero(?out:Vector4):Vector4
 		return RMath.Vector4Zero(out);
 
 	/** Returns (1, 1, 1, 1).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static inline function Vector4One(?out:Vector4):Vector4
 		return RMath.Vector4One(out);
@@ -734,7 +734,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The sum. */
 	public static inline function Vector4Add(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Add(v1, v2, out);
@@ -743,7 +743,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param add  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The sum. */
 	public static inline function Vector4AddValue(v:Vector4, add:Float, ?out:Vector4):Vector4
 		return RMath.Vector4AddValue(v, add, out);
@@ -752,7 +752,7 @@ class Raymath {
 
 		@param v1  The first.
 		@param v2  The one subtracted from it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The difference. */
 	public static inline function Vector4Subtract(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Subtract(v1, v2, out);
@@ -761,7 +761,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param add  The value.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The difference. */
 	public static inline function Vector4SubtractValue(v:Vector4, add:Float, ?out:Vector4):Vector4
 		return RMath.Vector4SubtractValue(v, add, out);
@@ -808,7 +808,7 @@ class Raymath {
 
 		@param v  The vector.
 		@param scale  The scale.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The scaled vector. */
 	public static inline function Vector4Scale(v:Vector4, scale:Float, ?out:Vector4):Vector4
 		return RMath.Vector4Scale(v, scale, out);
@@ -817,7 +817,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The product. */
 	public static inline function Vector4Multiply(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Multiply(v1, v2, out);
@@ -825,7 +825,7 @@ class Raymath {
 	/** Returns a vector pointing the other way.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The negated vector. */
 	public static inline function Vector4Negate(v:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Negate(v, out);
@@ -834,7 +834,7 @@ class Raymath {
 
 		@param v1  The one divided.
 		@param v2  The one dividing it.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The quotient. */
 	public static inline function Vector4Divide(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Divide(v1, v2, out);
@@ -842,7 +842,7 @@ class Raymath {
 	/** Returns a vector of length 1 in the same direction, or (0, 0, 0, 0) for (0, 0, 0, 0).
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The direction. */
 	public static inline function Vector4Normalize(v:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Normalize(v, out);
@@ -851,7 +851,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the least. */
 	public static inline function Vector4Min(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Min(v1, v2, out);
@@ -860,7 +860,7 @@ class Raymath {
 
 		@param v1  One.
 		@param v2  The other.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The vector of the most. */
 	public static inline function Vector4Max(v1:Vector4, v2:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Max(v1, v2, out);
@@ -870,19 +870,19 @@ class Raymath {
 		@param v1  The start.
 		@param v2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v1 or v2.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v1 or v2.
 		@return  The point. */
 	public static inline function Vector4Lerp(v1:Vector4, v2:Vector4, amount:Float, ?out:Vector4):Vector4
 		return RMath.Vector4Lerp(v1, v2, amount, out);
 
 	/** Returns a point moved toward a target by at most a distance.
 
-		Returns the target itself when the target is within that distance. A distance of 0 or less leaves the point where it is.
+		Returns the target itself when the target is within that distance. With a distance of 0 or less, the point remains where it is.
 
 		@param v  The point.
 		@param target  The target.
 		@param maxDistance  The most it moves.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v or target.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v or target.
 		@return  The moved point. */
 	public static inline function Vector4MoveTowards(v:Vector4, target:Vector4, maxDistance:Float, ?out:Vector4):Vector4
 		return RMath.Vector4MoveTowards(v, target, maxDistance, out);
@@ -890,7 +890,7 @@ class Raymath {
 	/** Returns 1 divided by each of a vector's components.
 
 		@param v  The vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be v.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be v.
 		@return  The inverted vector. */
 	public static inline function Vector4Invert(v:Vector4, ?out:Vector4):Vector4
 		return RMath.Vector4Invert(v, out);
@@ -920,7 +920,7 @@ class Raymath {
 	/** Returns a matrix transposed.
 
 		@param mat  The matrix.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be mat.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be mat.
 		@return  Its transpose. */
 	public static inline function MatrixTranspose(mat:Matrix, ?out:Matrix):Matrix
 		return RMath.MatrixTranspose(mat, out);
@@ -930,14 +930,14 @@ class Raymath {
 		A matrix without an inverse produces a matrix of NaN.
 
 		@param mat  The matrix.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be mat.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be mat.
 		@return  Its inverse. */
 	public static inline function MatrixInvert(mat:Matrix, ?out:Matrix):Matrix
 		return RMath.MatrixInvert(mat, out);
 
 	/** Returns the identity matrix.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixIdentity(?out:Matrix):Matrix
 		return RMath.MatrixIdentity(out);
@@ -946,7 +946,7 @@ class Raymath {
 
 		@param left  One.
 		@param right  The other.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be left or right.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be left or right.
 		@return  The sum. */
 	public static inline function MatrixAdd(left:Matrix, right:Matrix, ?out:Matrix):Matrix
 		return RMath.MatrixAdd(left, right, out);
@@ -955,7 +955,7 @@ class Raymath {
 
 		@param left  The first.
 		@param right  The one subtracted from it.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be left or right.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be left or right.
 		@return  The difference. */
 	public static inline function MatrixSubtract(left:Matrix, right:Matrix, ?out:Matrix):Matrix
 		return RMath.MatrixSubtract(left, right, out);
@@ -964,7 +964,7 @@ class Raymath {
 
 		@param left  The first.
 		@param right  The second.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be left or right.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be left or right.
 		@return  The product. */
 	public static inline function MatrixMultiply(left:Matrix, right:Matrix, ?out:Matrix):Matrix
 		return RMath.MatrixMultiply(left, right, out);
@@ -974,7 +974,7 @@ class Raymath {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixTranslate(x:Float, y:Float, z:Float, ?out:Matrix):Matrix
 		return RMath.MatrixTranslate(x, y, z, out);
@@ -983,7 +983,7 @@ class Raymath {
 
 		@param axis  The axis.
 		@param angle  The angle, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotate(axis:Vector3, angle:Float, ?out:Matrix):Matrix
 		return RMath.MatrixRotate(axis, angle, out);
@@ -991,7 +991,7 @@ class Raymath {
 	/** Returns a rotation about x.
 
 		@param angle  The angle, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotateX(angle:Float, ?out:Matrix):Matrix
 		return RMath.MatrixRotateX(angle, out);
@@ -999,7 +999,7 @@ class Raymath {
 	/** Returns a rotation about y.
 
 		@param angle  The angle, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotateY(angle:Float, ?out:Matrix):Matrix
 		return RMath.MatrixRotateY(angle, out);
@@ -1007,7 +1007,7 @@ class Raymath {
 	/** Returns a rotation about z.
 
 		@param angle  The angle, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotateZ(angle:Float, ?out:Matrix):Matrix
 		return RMath.MatrixRotateZ(angle, out);
@@ -1016,7 +1016,7 @@ class Raymath {
 		order.
 
 		@param angle  The angles, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotateXYZ(angle:Vector3, ?out:Matrix):Matrix
 		return RMath.MatrixRotateXYZ(angle, out);
@@ -1024,7 +1024,7 @@ class Raymath {
 	/** Returns a rotation by three angles that turns a point about x, then y, then z, the reverse of `MatrixRotateXYZ`.
 
 		@param angle  The angles, in radians.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixRotateZYX(angle:Vector3, ?out:Matrix):Matrix
 		return RMath.MatrixRotateZYX(angle, out);
@@ -1034,7 +1034,7 @@ class Raymath {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixScale(x:Float, y:Float, z:Float, ?out:Matrix):Matrix
 		return RMath.MatrixScale(x, y, z, out);
@@ -1047,7 +1047,7 @@ class Raymath {
 		@param top  Its top.
 		@param nearPlane  The near plane.
 		@param farPlane  The far plane.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixFrustum(left:Float, right:Float, bottom:Float, top:Float, nearPlane:Float, farPlane:Float, ?out:Matrix):Matrix
 		return RMath.MatrixFrustum(left, right, bottom, top, nearPlane, farPlane, out);
@@ -1058,7 +1058,7 @@ class Raymath {
 		@param aspect  Width over height.
 		@param nearPlane  The near plane.
 		@param farPlane  The far plane.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixPerspective(fovY:Float, aspect:Float, nearPlane:Float, farPlane:Float, ?out:Matrix):Matrix
 		return RMath.MatrixPerspective(fovY, aspect, nearPlane, farPlane, out);
@@ -1071,7 +1071,7 @@ class Raymath {
 		@param top  Top.
 		@param nearPlane  The near plane.
 		@param farPlane  The far plane.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixOrtho(left:Float, right:Float, bottom:Float, top:Float, nearPlane:Float, farPlane:Float, ?out:Matrix):Matrix
 		return RMath.MatrixOrtho(left, right, bottom, top, nearPlane, farPlane, out);
@@ -1081,7 +1081,7 @@ class Raymath {
 		@param eye  Where from.
 		@param target  What at.
 		@param up  Up.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function MatrixLookAt(eye:Vector3, target:Vector3, up:Vector3, ?out:Matrix):Matrix
 		return RMath.MatrixLookAt(eye, target, up, out);
@@ -1089,7 +1089,7 @@ class Raymath {
 	/** Returns a matrix's values as an array, by columns: m0 to m15, as a shader accepts them.
 
 		@param mat  The matrix.
-		@param out  Optional. The array to fill; a new one when omitted.
+		@param out  Optional. The array to populate; a new one when omitted.
 		@return  The array. */
 	public static inline function MatrixToFloatV(mat:Matrix, ?out:Array<Float>):Array<Float>
 		return RMath.MatrixToFloatV(mat, out);
@@ -1098,7 +1098,7 @@ class Raymath {
 		`MatrixToFloatV`'s array, the same here.
 
 		@param mat  The matrix.
-		@param out  Optional. The array to fill; a new one when omitted.
+		@param out  Optional. The array to populate; a new one when omitted.
 		@return  The array. */
 	public static inline function MatrixToFloat(mat:Matrix, ?out:Array<Float>):Array<Float>
 		return RMath.MatrixToFloat(mat, out);
@@ -1107,7 +1107,7 @@ class Raymath {
 
 		@param q1  One.
 		@param q2  The other.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The sum. */
 	public static inline function QuaternionAdd(q1:Quaternion, q2:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionAdd(q1, q2, out);
@@ -1116,7 +1116,7 @@ class Raymath {
 
 		@param q  The quaternion.
 		@param add  The value.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  The sum. */
 	public static inline function QuaternionAddValue(q:Quaternion, add:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionAddValue(q, add, out);
@@ -1125,7 +1125,7 @@ class Raymath {
 
 		@param q1  The first.
 		@param q2  The one subtracted from it.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The difference. */
 	public static inline function QuaternionSubtract(q1:Quaternion, q2:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionSubtract(q1, q2, out);
@@ -1134,14 +1134,14 @@ class Raymath {
 
 		@param q  The quaternion.
 		@param sub  The value.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  The difference. */
 	public static inline function QuaternionSubtractValue(q:Quaternion, sub:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionSubtractValue(q, sub, out);
 
 	/** Returns the identity quaternion.
 
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static inline function QuaternionIdentity(?out:Quaternion):Quaternion
 		return RMath.QuaternionIdentity(out);
@@ -1156,7 +1156,7 @@ class Raymath {
 	/** Returns a quaternion of length 1 in the same direction, or the identity when its length is 0.
 
 		@param q  The quaternion.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  The normalized quaternion. */
 	public static inline function QuaternionNormalize(q:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionNormalize(q, out);
@@ -1164,7 +1164,7 @@ class Raymath {
 	/** Returns the rotation back from a quaternion's.
 
 		@param q  The quaternion, of length 1.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  Its inverse. */
 	public static inline function QuaternionInvert(q:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionInvert(q, out);
@@ -1173,7 +1173,7 @@ class Raymath {
 
 		@param q1  The first.
 		@param q2  The second.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The product. */
 	public static inline function QuaternionMultiply(q1:Quaternion, q2:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionMultiply(q1, q2, out);
@@ -1182,7 +1182,7 @@ class Raymath {
 
 		@param q  The quaternion.
 		@param mul  The scale.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  The scaled quaternion. */
 	public static inline function QuaternionScale(q:Quaternion, mul:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionScale(q, mul, out);
@@ -1191,7 +1191,7 @@ class Raymath {
 
 		@param q1  The one divided.
 		@param q2  The one dividing it.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The quotient. */
 	public static inline function QuaternionDivide(q1:Quaternion, q2:Quaternion, ?out:Quaternion):Quaternion
 		return RMath.QuaternionDivide(q1, q2, out);
@@ -1201,7 +1201,7 @@ class Raymath {
 		@param q1  The start.
 		@param q2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The quaternion. */
 	public static inline function QuaternionLerp(q1:Quaternion, q2:Quaternion, amount:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionLerp(q1, q2, amount, out);
@@ -1211,7 +1211,7 @@ class Raymath {
 		@param q1  The start.
 		@param q2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The quaternion. */
 	public static inline function QuaternionNlerp(q1:Quaternion, q2:Quaternion, amount:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionNlerp(q1, q2, amount, out);
@@ -1221,7 +1221,7 @@ class Raymath {
 		@param q1  The start.
 		@param q2  The end.
 		@param amount  0 for the start, 1 for the end.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1 or q2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1 or q2.
 		@return  The quaternion. */
 	public static inline function QuaternionSlerp(q1:Quaternion, q2:Quaternion, amount:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionSlerp(q1, q2, amount, out);
@@ -1234,7 +1234,7 @@ class Raymath {
 		@param q2  The end.
 		@param inTangent2  The tangent arriving at it.
 		@param t  0 for the start, 1 for the end.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q1, outTangent1, q2 or inTangent2.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q1, outTangent1, q2 or inTangent2.
 		@return  The quaternion. */
 	public static inline function QuaternionCubicHermiteSpline(q1:Quaternion, outTangent1:Quaternion, q2:Quaternion, inTangent2:Quaternion, t:Float,
 			?out:Quaternion):Quaternion
@@ -1248,7 +1248,7 @@ class Raymath {
 
 		@param from  The direction turned from.
 		@param to  The direction turned to.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion, of length 1; the identity when either direction is all 0. */
 	public static inline function QuaternionFromVector3ToVector3(from:Vector3, to:Vector3, ?out:Quaternion):Quaternion
 		return RMath.QuaternionFromVector3ToVector3(from, to, out);
@@ -1256,7 +1256,7 @@ class Raymath {
 	/** Returns a rotation matrix's rotation as a quaternion.
 
 		@param mat  The matrix.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static inline function QuaternionFromMatrix(mat:Matrix, ?out:Quaternion):Quaternion
 		return RMath.QuaternionFromMatrix(mat, out);
@@ -1264,7 +1264,7 @@ class Raymath {
 	/** Returns a quaternion's rotation as a matrix.
 
 		@param q  The quaternion.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static inline function QuaternionToMatrix(q:Quaternion, ?out:Matrix):Matrix
 		return RMath.QuaternionToMatrix(q, out);
@@ -1275,12 +1275,12 @@ class Raymath {
 
 		@param axis  The axis.
 		@param angle  The angle, in radians.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static inline function QuaternionFromAxisAngle(axis:Vector3, angle:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionFromAxisAngle(axis, angle, out);
 
-	/** Finds a quaternion's rotation as an axis and an angle about it.
+	/** Determines a quaternion's rotation as an axis and an angle about it.
 
 		Returns x as the axis when the angle is 0.
 
@@ -1295,18 +1295,18 @@ class Raymath {
 		@param pitch  About x, in radians.
 		@param yaw  About y.
 		@param roll  About z.
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The quaternion. */
 	public static inline function QuaternionFromEuler(pitch:Float, yaw:Float, roll:Float, ?out:Quaternion):Quaternion
 		return RMath.QuaternionFromEuler(pitch, yaw, roll, out);
 
 	/** Returns a quaternion's rotation as Euler angles: about x (pitch), y (yaw) and z (roll), as `QuaternionFromEuler` accepts them.
 
-		At a yaw of a quarter turn either way, where pitch and roll turn about one axis, the roll is 0 and the pitch carries the whole
+		At a yaw of a quarter turn either way, where pitch and roll turn about one axis, the roll is 0 and the pitch includes the whole
 		turn.
 
 		@param q  The quaternion, of length 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The angles, in radians. */
 	public static inline function QuaternionToEuler(q:Quaternion, ?out:Vector3):Vector3
 		return RMath.QuaternionToEuler(q, out);
@@ -1315,7 +1315,7 @@ class Raymath {
 
 		@param q  The quaternion.
 		@param mat  The matrix.
-		@param out  Optional. The quaternion to fill; a new one when omitted. It may be q.
+		@param out  Optional. The quaternion to populate; a new one when omitted. It may be q.
 		@return  The transformed quaternion. */
 	public static inline function QuaternionTransform(q:Quaternion, mat:Matrix, ?out:Quaternion):Quaternion
 		return RMath.QuaternionTransform(q, mat, out);

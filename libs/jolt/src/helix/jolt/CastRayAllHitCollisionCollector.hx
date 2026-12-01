@@ -1,6 +1,6 @@
 package helix.jolt;
 
-/** Represents a collector of every one of a ray cast's hits, in no order until `Sort` is called. */
+/** Represents a collector of every one of a ray cast's hits, unordered until `Sort` is called. */
 class CastRayAllHitCollisionCollector extends CastRayCollector {
 	/** Gets the hits. Their objects are reused by the next query after `Reset`. */
 	public var mHits(default, null):Array<RayCastResult>;
@@ -13,7 +13,7 @@ class CastRayAllHitCollisionCollector extends CastRayCollector {
 
 	/** Returns whether the query hit anything.
 
-		@return  True when `mHits` holds a hit. */
+		@return  True when `mHits` contains a hit. */
 	public function HadHit():Bool {
 		return mHits.length > 0;
 	}

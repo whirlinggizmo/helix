@@ -2,9 +2,10 @@ package helix.raylib.internal;
 
 import haxe.io.Bytes;
 
-/** Makes a texture's mipmaps on the CPU as GL's `glGenerateMipmap` makes them on the GPU, which raylib's `GenTextureMipmaps` calls: each
-	level half the last, each texel the rounded average of the 2 by 2 above it, channel by channel (not weighted by alpha, as services'
-	`Image.getMipmaps` is). The platform makes no mipmaps on the GPU, so helix-raylib makes them here, the same on every target. */
+/** Generates a texture's mipmaps on the CPU as GL's `glGenerateMipmap` generates them on the GPU, which raylib's `GenTextureMipmaps`
+	calls: each level half the last, each texel the rounded average of the 2 by 2 above it, channel by channel (not weighted by alpha, as
+	services' `Image.getMipmaps` is). The platform doesn't generate mipmaps on the GPU, so helix-raylib generates them here, the same on
+	every target. */
 @:noCompletion
 class Mipmaps {
 	/** Returns the levels after an RGBA8 image, each half the size of the last, rounded down and at least 1, down to 1 by 1: each texel the
@@ -13,7 +14,7 @@ class Mipmaps {
 		@param width  The image's width.
 		@param height  The image's height.
 		@param rgba  Its pixels, 8-bit RGBA, rows top first.
-		@return  The levels' pixels, largest first; none for an image 1 by 1. */
+		@return  The levels' pixels, largest first; empty for an image 1 by 1. */
 	public static function build(width:Int, height:Int, rgba:Bytes):Array<Bytes> {
 		var levels = [], src = rgba, sw = width, sh = height;
 		while (sw > 1 || sh > 1) {

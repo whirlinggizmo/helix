@@ -2,14 +2,14 @@ package helix.math;
 
 /** Represents a 4 x 4 matrix transforming points in 3 dimensions: moving, turning, scaling and projecting them.
 
-	It acts on column vectors, and its 16 numbers are `m0` to `m15` by columns, as GPUs read them: row r of column c is number
-	c * 4 + r, and the translation is `m12`, `m13` and `m14`. `toArray` returns the 16 numbers a shader reads. A static
-	`fromX` makes a matrix of one kind, and `compose` one transform followed by another. Each of those, and each operation on a matrix
-	(`append`, `invert`, `transpose`, `transformPoint`), writes its result into an optional out, the last argument, and returns it.
-	Without one it makes a new result and leaves this matrix unchanged; with this matrix as the out, it works in place (`m.transpose(m)`). The
-	out may be this matrix or any other argument, and none of them allocates when provided one, so a caller can reuse one matrix every
-	frame and chain calls through what each returns. `makeIdentity` and `copyFrom` change this matrix and return it. Rotations use
-	`Trig`, so a matrix comes out the same on every target. The formulas are raymath's (raylib 5.5, zlib, `vendor/raylib/LICENSE`).
+	It acts on column vectors, and its 16 numbers are `m0` to `m15` by columns, as GPUs read them: row r of column c is number c * 4 + r,
+	and the translation is `m12`, `m13` and `m14`. `toArray` returns the 16 numbers a shader reads. A static `fromX` creates a matrix of
+	one kind, and `compose` one transform followed by another. Each of those, and each operation on a matrix (`append`, `invert`,
+	`transpose`, `transformPoint`), writes its result into an optional out, the last argument, and returns it. Without one it creates a
+	new result and this matrix remains unchanged; with this matrix as the out, it works in place (`m.transpose(m)`). The out may be this
+	matrix or any other argument, and these calls don't allocate when provided one, so a caller can reuse one matrix every frame and chain
+	calls through what each returns. `makeIdentity` and `copyFrom` change this matrix and return it. Rotations use `Trig`, so a matrix is
+	computed identically on every target. The formulas are raymath's (raylib 5.5, zlib, `vendor/raylib/LICENSE`).
 
 	```haxe
 	var model = Matrix4.fromScale(2, 2, 2);
@@ -65,7 +65,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Gets or sets the number in row 3 of column 3. */
 	public var m15(get, set):Float;
 
-	/** Gets this matrix's determinant: 0 when the matrix has no inverse. */
+	/** Gets this matrix's determinant: 0 when the matrix doesn't have an inverse. */
 	public var determinant(get, never):Float;
 
 	/** Gets this matrix's trace: the sum of the four numbers on its diagonal. */
@@ -76,7 +76,7 @@ class Matrix4 extends Matrix4Storage {
 		start();
 	}
 
-	/** Makes this matrix the identity.
+	/** Sets this matrix to the identity.
 
 		@return  This matrix. */
 	public function makeIdentity():Matrix4 {
@@ -96,7 +96,7 @@ class Matrix4 extends Matrix4Storage {
 
 		@param values  The array.
 		@param offset  Optional. Where in the array the first of the 16 numbers is; defaults to 0.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromArray(values:Array<Float>, offset = 0, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -111,7 +111,7 @@ class Matrix4 extends Matrix4Storage {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromTranslation(x:Float, y:Float, z:Float, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -124,7 +124,7 @@ class Matrix4 extends Matrix4Storage {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromScale(x:Float, y:Float, z:Float, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -138,7 +138,7 @@ class Matrix4 extends Matrix4Storage {
 		@param axisY  Its y.
 		@param axisZ  Its z.
 		@param radians  The angle, counterclockwise looking down the axis toward its origin.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromRotation(axisX:Float, axisY:Float, axisZ:Float, radians:Float, ?out:Matrix4):Matrix4 {
 		var x = axisX, y = axisY, z = axisZ, lengthSquared = x * x + y * y + z * z;
@@ -170,7 +170,7 @@ class Matrix4 extends Matrix4Storage {
 		@param y  Its y.
 		@param z  Its z.
 		@param w  Its w.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromQuaternion(x:Float, y:Float, z:Float, w:Float, ?out:Matrix4):Matrix4 {
 		var a2 = x * x, b2 = y * y, c2 = z * z, ac = x * z, ab = x * y, bc = y * z, ad = w * x, bd = w * y, cd = w * z;
@@ -189,8 +189,8 @@ class Matrix4 extends Matrix4Storage {
 		@param pitch  The turn around x, in radians.
 		@param yaw  The turn around y, in radians.
 		@param roll  The turn around z, in radians.
-		@param order  Optional. The order the turns are made in; defaults to `ZYX`: around x, then y, then z.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param order  Optional. The order the turns are applied in; defaults to `ZYX`: around x, then y, then z.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromEuler(pitch:Float, yaw:Float, roll:Float, order = EulerOrder.ZYX, ?out:Matrix4):Matrix4 {
 		var x = Trig.turn(pitch), y = Trig.turn(yaw), z = Trig.turn(roll);
@@ -264,7 +264,7 @@ class Matrix4 extends Matrix4Storage {
 		@param upX  Up.
 		@param upY  Up.
 		@param upZ  Up.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromLookAt(eyeX:Float, eyeY:Float, eyeZ:Float, targetX:Float, targetY:Float, targetZ:Float, upX:Float, upY:Float, upZ:Float,
 			?out:Matrix4):Matrix4 {
@@ -301,7 +301,7 @@ class Matrix4 extends Matrix4Storage {
 		@param aspect  Width over height.
 		@param near  The near plane's distance.
 		@param far  The far plane's distance.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromPerspective(fovY:Float, aspect:Float, near:Float, far:Float, ?out:Matrix4):Matrix4 {
 		var top = near * Trig.tan(fovY * .5),
@@ -320,7 +320,7 @@ class Matrix4 extends Matrix4Storage {
 		@param top  The top edge.
 		@param near  The near plane's distance.
 		@param far  The far plane's distance.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromOrthographic(left:Float, right:Float, bottom:Float, top:Float, near:Float, far:Float, ?out:Matrix4):Matrix4 {
 		var width = right - left, height = top - bottom, depth = far - near;
@@ -341,7 +341,7 @@ class Matrix4 extends Matrix4Storage {
 		@param top  Its top edge.
 		@param near  The near plane's distance.
 		@param far  The far plane's distance.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	public static function fromFrustum(left:Float, right:Float, bottom:Float, top:Float, near:Float, far:Float, ?out:Matrix4):Matrix4 {
 		var width = right - left, height = top - bottom, depth = far - near;
@@ -355,7 +355,7 @@ class Matrix4 extends Matrix4Storage {
 
 		@param first  The transform applied first.
 		@param second  The transform applied after it.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be first or second.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be first or second.
 		@return  The matrix. */
 	public static function compose(first:Matrix4, second:Matrix4, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -384,7 +384,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Returns this transform followed by another.
 
 		@param other  The transform applied after this one.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
 		@return  The matrix. */
 	public function append(other:Matrix4, ?out:Matrix4):Matrix4 {
 		return compose(this, other, out);
@@ -393,7 +393,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Returns another transform followed by this one.
 
 		@param other  The transform applied before this one.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
 		@return  The matrix. */
 	public function prepend(other:Matrix4, ?out:Matrix4):Matrix4 {
 		return compose(other, this, out);
@@ -404,7 +404,7 @@ class Matrix4 extends Matrix4Storage {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix.
 		@return  The matrix. */
 	public function appendTranslation(x:Float, y:Float, z:Float, ?out:Matrix4):Matrix4 {
 		out = copied(out);
@@ -428,7 +428,7 @@ class Matrix4 extends Matrix4Storage {
 		@param x  Along x.
 		@param y  Along y.
 		@param z  Along z.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix.
 		@return  The matrix. */
 	public function appendScale(x:Float, y:Float, z:Float, ?out:Matrix4):Matrix4 {
 		out = copied(out);
@@ -453,7 +453,7 @@ class Matrix4 extends Matrix4Storage {
 		@param axisY  Its y.
 		@param axisZ  Its z.
 		@param radians  The angle, counterclockwise looking down the axis toward its origin.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix.
 		@return  The matrix. */
 	public function appendRotation(axisX:Float, axisY:Float, axisZ:Float, radians:Float, ?out:Matrix4):Matrix4 {
 		return compose(this, fromRotation(axisX, axisY, axisZ, radians, shared()), out);
@@ -461,8 +461,8 @@ class Matrix4 extends Matrix4Storage {
 
 	/** Returns the inverse of this matrix: the transform that undoes it.
 
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix.
-		@return  The inverse, or null, leaving out unchanged and making nothing, when this matrix has no inverse. */
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix.
+		@return  The inverse, or null when this matrix doesn't have an inverse, out then remaining unchanged and a matrix not created. */
 	public function invert(?out:Matrix4):Null<Matrix4> {
 		var m = this;
 		var a00 = m.n0, a01 = m.n1, a02 = m.n2, a03 = m.n3, a10 = m.n4, a11 = m.n5, a12 = m.n6, a13 = m.n7;
@@ -493,9 +493,9 @@ class Matrix4 extends Matrix4Storage {
 			(a20 * b03 - a21 * b01 + a22 * b00) * d);
 	}
 
-	/** Returns this matrix transposed: its rows made columns.
+	/** Returns this matrix transposed: its rows as columns.
 
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix.
 		@return  The transpose. */
 	public function transpose(?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -506,7 +506,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Returns this matrix plus another, number by number.
 
 		@param other  The matrix to add.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
 		@return  The sum. */
 	public function add(other:Matrix4, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -534,7 +534,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Returns this matrix less another, number by number.
 
 		@param other  The matrix to subtract.
-		@param out  Optional. The matrix to fill; a new one when omitted. It may be this matrix or the other.
+		@param out  Optional. The matrix to populate; a new one when omitted. It may be this matrix or the other.
 		@return  The difference. */
 	public function subtract(other:Matrix4, ?out:Matrix4):Matrix4 {
 		if (out == null)
@@ -559,12 +559,12 @@ class Matrix4 extends Matrix4Storage {
 			- other.n15);
 	}
 
-	/** Computes where a point goes, translation included.
+	/** Computes where a point is mapped, translation included.
 
 		@param x  The point's x.
 		@param y  Its y.
 		@param z  Its z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function transformPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var m = this;
@@ -573,12 +573,12 @@ class Matrix4 extends Matrix4Storage {
 		return out.set(m.n0 * x + m.n4 * y + m.n8 * z + m.n12, m.n1 * x + m.n5 * y + m.n9 * z + m.n13, m.n2 * x + m.n6 * y + m.n10 * z + m.n14);
 	}
 
-	/** Computes where a direction goes, translation left out.
+	/** Computes where a direction is mapped, translation omitted.
 
 		@param x  The direction's x.
 		@param y  Its y.
 		@param z  Its z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The direction. */
 	public function transformDirection(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var m = this;
@@ -587,12 +587,12 @@ class Matrix4 extends Matrix4Storage {
 		return out.set(m.n0 * x + m.n4 * y + m.n8 * z, m.n1 * x + m.n5 * y + m.n9 * z, m.n2 * x + m.n6 * y + m.n10 * z);
 	}
 
-	/** Computes where a point goes through a projection: transformed, then divided by the w the matrix produces for the point.
+	/** Computes where a point is mapped through a projection: transformed, then divided by the w the matrix produces for the point.
 
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point. */
 	public function projectPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
 		var m = this, w = m.n3 * x + m.n7 * y + m.n11 * z + m.n15;
@@ -604,8 +604,8 @@ class Matrix4 extends Matrix4Storage {
 
 	/** Returns the matrix's 16 numbers as an array, by columns, as a shader reads them.
 
-		@param out  Optional. The array to fill; a new one when omitted.
-		@param offset  Optional. Where in the array the first of the 16 numbers goes; defaults to 0.
+		@param out  Optional. The array to populate; a new one when omitted.
+		@param offset  Optional. Where in the array the first of the 16 numbers is placed; defaults to 0.
 		@return  The array. */
 	public function toArray(?out:Array<Float>, offset = 0):Array<Float> {
 		if (out == null) {
@@ -634,7 +634,7 @@ class Matrix4 extends Matrix4Storage {
 
 	/** Returns the matrix's translation.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The translation. */
 	public function getTranslation(?out:Vector3):Vector3 {
 		if (out == null)
@@ -642,12 +642,12 @@ class Matrix4 extends Matrix4Storage {
 		return out.set(n12, n13, n14);
 	}
 
-	/** Returns the matrix's rotation, its scale and translation left out.
+	/** Returns the matrix's rotation, its scale and translation omitted.
 
-		A matrix that mirrors is treated as mirrored along x, so the way it faces and its up are kept. See `decompose` for a matrix that
-		shears.
+		A matrix that mirrors is treated as mirrored along x, so the way it faces and its up are preserved. See `decompose` for a matrix
+		that shears.
 
-		@param out  Optional. The rotation to fill; a new one when omitted.
+		@param out  Optional. The rotation to populate; a new one when omitted.
 		@return  The rotation. */
 	public function getRotation(?out:Quaternion):Quaternion {
 		var xx = n0, xy = n1, xz = n2, yx = n4, yy = n5, yz = n6, zx = n8, zy = n9, zz = n10;
@@ -670,7 +670,7 @@ class Matrix4 extends Matrix4Storage {
 
 		A matrix that mirrors produces an x scale less than 0. See `decompose` for a matrix that shears.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The scale along x, y and z. */
 	public function getScale(?out:Vector3):Vector3 {
 		var xx = real(n0), xy = real(n1), xz = real(n2), yx = real(n4), yy = real(n5), yz = real(n6);
@@ -686,7 +686,7 @@ class Matrix4 extends Matrix4Storage {
 	/** Decomposes this transform into a translation, a rotation and a scale.
 
 		A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the
-		shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are kept.
+		shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are preserved.
 
 		@param translation  Filled with the translation.
 		@param rotation  Filled with the rotation.
@@ -703,7 +703,7 @@ class Matrix4 extends Matrix4Storage {
 		var x = Math.sqrt(xx * xx + xy * xy + xz * xz),
 			y = Math.sqrt(yx * yx + yy * yy + yz * yz),
 			z = Math.sqrt(zx * zx + zy * zy + zz * zz);
-		// Columns square to one another (no shear, but for rounding) are the rotation's axes as they are, their lengths the scale.
+		// Columns square to one another (without shear, but for rounding) are the rotation's axes as they are, their lengths the scale.
 		if (x > 0
 			&& y > 0
 			&& z > 0
@@ -837,7 +837,7 @@ class Matrix4 extends Matrix4Storage {
 	inline function set_m15(value:Float):Float
 		return n15 = value;
 
-	// The out, a new matrix when there is none, holding this matrix's values, for an operation that then changes it where it is.
+	// The out, a new matrix when there isn't one, containing this matrix's values, for an operation that then changes it where it is.
 	function copied(out:Null<Matrix4>):Matrix4 {
 		if (out == null)
 			out = new Matrix4();
@@ -865,7 +865,7 @@ class Matrix4 extends Matrix4Storage {
 		return this;
 	}
 
-	// A matrix appendRotation turns into, reused.
+	// A matrix appendRotation converts a rotation to, reused.
 	static var rotation:Null<Matrix4> = null;
 
 	static function shared():Matrix4 {
@@ -875,8 +875,8 @@ class Matrix4 extends Matrix4Storage {
 	}
 
 	// The rotation nearest a 3 x 3 matrix, by columns, as 9 numbers by columns: its polar decomposition, by Newton's iteration (scaled,
-	// so a matrix scaled very unevenly needs few steps), a mirror removed from its x axis. A matrix that flattens has none of its own,
-	// so its columns are made square to one another, longest first, and an axis it lacks is the cross product of the others.
+	// so a matrix scaled very unevenly requires few steps), a mirror removed from its x axis. A matrix that flattens doesn't have one of
+	// its own, so its columns are orthogonalized, longest first, and an axis it lacks is the cross product of the others.
 	static function nearestRotation(m:Array<Float>):Array<Float> {
 		var u = m.copy();
 		var determinant = cofactors(u, cofactor);
@@ -962,7 +962,8 @@ class Matrix4 extends Matrix4Storage {
 
 	static final cofactor:Array<Float> = [for (_ in 0...9) 0.];
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

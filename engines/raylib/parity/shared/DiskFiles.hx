@@ -71,7 +71,7 @@ class DiskFiles implements IFileSystem {
 	public function dispose():Void {}
 }
 
-// Images that decode to one white pixel: the harness draws nothing.
+// Images that decode to one white pixel: the harness doesn't draw anything.
 class WhiteDecoder implements helix.platform.IImageDecoder {
 	public function new() {}
 

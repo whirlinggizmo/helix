@@ -1,15 +1,16 @@
-"""Keeps this machine's screen on while a headed run uses it (--headed): a blanked or powered-off monitor has no vertical blank to pace
-frames by and a browser may throttle a page it can't show, so a frame time taken then is wrong, and a locked session hides the windows.
+"""Prevents this machine's screen from blanking or powering off while a headed run uses it (--headed): a blanked or powered-off monitor
+doesn't have a vertical blank to pace frames by and a browser may throttle a page it can't display, so a frame time taken then is wrong,
+and a locked session hides the windows.
 
 For the run, on each system the tools run headed on:
 - Linux under X11: X's screen saver and power management off (xset) and the monitor woken; XFCE's power manager, when it runs, in its
-  presentation mode, as it applies its own blanking over xset's; GNOME's idle delay 0, when a GNOME daemon runs. Each setting is put back
-  as it was afterwards, also when the run fails.
-- Windows: the process asks for the display and the system to stay on (SetThreadExecutionState), which Windows lets go of as the run
-  ends, so no setting changes.
-- macOS: caffeinate keeps the display and the system awake while the process lives, and is stopped as the run ends.
+  presentation mode, as it applies its own blanking over xset's; GNOME's idle delay 0, when a GNOME daemon runs. Each setting is restored
+  afterwards, also when the run fails.
+- Windows: the process requests that the display and the system stay on (SetThreadExecutionState), which Windows releases as the run
+  ends, so the settings remain unchanged.
+- macOS: caffeinate prevents the display and the system from sleeping while the process lives, and is stopped as the run ends.
 A locked session refuses the run, as its windows would be behind the lock (logind's LockedHint, Windows' LogonUI). For a run that isn't
-headed it does nothing. Imported by the tools, not run. Standard library only."""
+headed it doesn't do anything. Imported by the tools, not run. Standard library only."""
 from contextlib import contextmanager
 import os
 import re
@@ -48,7 +49,7 @@ def locked():
 
 @contextmanager
 def kept_on(headed):
-    """Keeps the screen on for the run within, when headed; puts each setting back after it."""
+    """Prevents the screen from blanking or powering off for the run within, when headed; restores each setting after it."""
     if not headed:
         yield
         return
@@ -98,7 +99,7 @@ def kept_on(headed):
 
 
 def _windows():
-    """Keeps Windows' display and system on while the run lasts, and lets go after it."""
+    """Requests that Windows' display and system stay on while the run lasts, and releases them after it."""
     import ctypes
     continuous, system, display = 0x80000000, 0x00000001, 0x00000002
     ctypes.windll.kernel32.SetThreadExecutionState(continuous | system | display)
@@ -109,7 +110,7 @@ def _windows():
 
 
 def _mac():
-    """Keeps a Mac's display and system awake while the run lasts (caffeinate), and stops it after."""
+    """Prevents a Mac's display and system from sleeping while the run lasts (caffeinate), and stops caffeinate after."""
     try:
         awake = subprocess.Popen(['caffeinate', '-d', '-i', '-w', str(os.getpid())])
     except OSError:

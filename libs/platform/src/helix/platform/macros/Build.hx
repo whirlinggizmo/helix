@@ -4,11 +4,11 @@ package helix.platform.macros;
 import haxe.macro.Context;
 import haxe.macro.Expr;
 
-/** Helps a library's macros say what a build can't have.
+/** Helps a library's macros report what a build can't have.
 
 	Each refuses a call to a function the library declares but doesn't have: `unimplemented` one it will have, `unsupported` one it won't,
 	by design. The library writes the function as a macro whose body returns it: the message is reported where the application calls it,
-	every such call in one build, and the call keeps the function's result type, so nothing after it is typed wrong because of it.
+	every such call in one build, and the call retains the function's result type, so what follows it isn't typed wrong because of it.
 	helix-raylib declares raylib's functions it doesn't have so (`tools/gen_raylib.py`).
 
 	```haxe
@@ -19,9 +19,9 @@ class Build {
 	/** Refuses a call to a function the library doesn't have yet: reports a message at the call being typed and returns what the call
 		becomes.
 
-		@param message  The message, naming the function and saying it isn't there yet.
+		@param message  The message, naming the function and stating that it isn't there yet.
 		@param result  The expression the call becomes, typed as the function's result, with its types' full paths, as it is typed in
-			the application's scope; nothing runs, as the build stops.
+			the application's scope; it isn't executed, as the build stops.
 		@return  The result. */
 	public static function unimplemented(message:String, result:Expr):Expr {
 		Context.reportError(message, Context.currentPos());

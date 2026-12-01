@@ -9,11 +9,11 @@ import helix.platform.IPollable;
 	level meter or a visualizer.
 
 	A group's effects apply to every voice in it and in the groups under it. A voice in `music`, under `master`, is heard through
-	music's effects and then master's. Each group's effects run in the order they were added. An application constructs it only when it
-	uses effects, so one that doesn't carries none of it. Voices already playing when it is constructed are moved into their groups'
-	effects.
+	music's effects and then master's. Each group's effects are applied in the order they were added. An application constructs it only
+	when it uses effects, so one that doesn't use effects doesn't include any of it. Voices already playing when it is constructed are
+	moved into their groups' effects.
 
-	The application calls `poll` once a frame, which steps the fades and delivers what the analysers kept.
+	The application calls `poll` once a frame, which steps the fades and delivers what the analysers stored.
 
 	```haxe
 	var effects = new AudioEffects(audio, new WebAudioEffectsAdapter(output));
@@ -25,7 +25,7 @@ import helix.platform.IPollable;
 class AudioEffects implements IPollable {
 	/** Creates the effects over the platform's, for an audio's groups.
 
-		@param audio  The audio whose groups get effects.
+		@param audio  The audio whose groups receive effects.
 		@param effects  The platform's effects, over the same output as `audio`. */
 	public function new(audio:Audio, effects:IAudioEffects) {
 		throw new NotImplementedException();
@@ -44,14 +44,14 @@ class AudioEffects implements IPollable {
 	/** Adds an analyser at the end of a group's effects, which reads what the group plays there.
 
 		@param group  The group.
-		@param frameCount  How many of the latest frames it keeps, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
+		@param frameCount  How many of the latest frames it retains, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
 		@return  The analyser.
 		@throws String  When the frame count isn't a power of two from 32 to 32768. */
 	public function addAnalyser(group:Group, frameCount:Int):Analyser {
 		throw new NotImplementedException();
 	}
 
-	/** Steps the effects' fades and delivers what the analysers kept. The application calls it once a frame. */
+	/** Steps the effects' fades and delivers what the analysers stored. The application calls it once a frame. */
 	public function poll():Void {
 		throw new NotImplementedException();
 	}

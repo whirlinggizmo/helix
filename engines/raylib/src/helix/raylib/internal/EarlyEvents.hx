@@ -4,11 +4,12 @@ import helix.platform.Event;
 import helix.platform.IEvents;
 
 /** Reads the platform's events for the frame when raylib does, at its end (`EndDrawing`'s `PollInputEvents`), and looks at them as the
-	frame begins (`BeginDrawing`) too, for the GPU's context being lost or restored, which the frame must know before it draws: the
-	platform drops textures and static buffers at a restore, so a draw naming one before the frame has remade it is refused. A loss or
-	restore read at the end is acted on there, before the next frame draws: in a page, the browser restores the context between frames.
+	frame begins (`BeginDrawing`) too, for the GPU's context being lost or restored, which the frame must detect before it draws: the
+	platform discards textures and static buffers at a restore, so a draw naming one before the frame has recreated it is refused. A loss
+	or restore read at the end is acted on there, before the next frame draws: in a page, the browser restores the context between
+	frames.
 
-	What the look at the start reads is delivered again by the end's `poll`, so the devices and the screen see every event once, in
+	What the look at the start reads is delivered again by the end's `poll`, so the devices and the screen receive every event once, in
 	order. */
 @:noCompletion
 class EarlyEvents implements IEvents {
@@ -22,8 +23,8 @@ class EarlyEvents implements IEvents {
 	/** Wraps the platform's events adapter.
 
 		@param inner  The adapter.
-		@param lost  What runs for the GPU's context lost (`GraphicsLost`).
-		@param restored  What runs for the GPU's context restored (`GraphicsRestored`). */
+		@param lost  What executes for the GPU's context lost (`GraphicsLost`).
+		@param restored  What executes for the GPU's context restored (`GraphicsRestored`). */
 	public function new(inner:IEvents, lost:Void->Void, restored:Void->Void) {
 		this.inner = inner;
 		this.lost = lost;
@@ -47,7 +48,7 @@ class EarlyEvents implements IEvents {
 		held = [];
 	}
 
-	// Runs what the GPU's context lost or restored calls for.
+	// Executes what the GPU's context lost or restored requires.
 	function act(event:Event):Void
 		switch event {
 			case GraphicsLost:

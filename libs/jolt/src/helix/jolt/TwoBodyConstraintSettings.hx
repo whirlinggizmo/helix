@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents what a constraint between two bodies is made from, passed to `BodyInterface.CreateConstraint`, which returns the
+/** Represents what a constraint between two bodies is created from, passed to `BodyInterface.CreateConstraint`, which returns the
 	constraint as `T`. */
 class TwoBodyConstraintSettings<T:TwoBodyConstraint> extends ConstraintSettings {
 	/** Gets or sets the space the points and axes are in. Defaults to `EConstraintSpace_WorldSpace`. */
@@ -19,7 +19,7 @@ class TwoBodyConstraintSettings<T:TwoBodyConstraint> extends ConstraintSettings 
 		return -1;
 	}
 
-	/** Makes the constraint object for a handle the module returned. */
+	/** Creates the constraint object for a handle the module returned. */
 	@:allow(helix.jolt) function make(world:Int, handle:Int):T {
 		return null;
 	}

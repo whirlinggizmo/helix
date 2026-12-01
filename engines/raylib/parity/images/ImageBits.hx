@@ -3,8 +3,9 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 
-// helix-raylib's GIF images, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py. Where raylib returns an image of no frames
-// or no data, or a texture of id 0 (a file it can't read), helix-raylib's load fails: its failure is printed as 0 frames, or none.
+// helix-raylib's GIF images, printed as ref.c prints raylib 5.5's, for tools/test_raylib_parity.py. Where raylib returns an image of 0
+// frames or without data, or a texture of id 0 (a file it can't read), helix-raylib's load fails: its failure is printed as 0 frames, or
+// none.
 @:access(helix.raylib.internal.Runtime)
 class ImageBits {
 	static function pump(done:Void->Bool) {
@@ -17,7 +18,7 @@ class ImageBits {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	// An animation's frame count, then its frames as one image, one above the next, as ref.c prints them.
@@ -97,7 +98,7 @@ class ImageBits {
 		}
 	}
 
-	// A name or type made as the application runs, so the reader is chosen then.
+	// A name or type created while the application is running, so the reader is chosen then.
 	static function made(text:String):String
 		return text.split("|").join("");
 

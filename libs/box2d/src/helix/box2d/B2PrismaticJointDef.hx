@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Lets body B slide along the x-axis of the local frame in body A, with no rotation relative to it. */
+/** Allows body B to slide along the x-axis of the local frame in body A, without rotation relative to it. */
 class B2PrismaticJointDef {
 	/** Base joint definition. Its bodies, frames and thresholds are set here. */
 	public var base:B2JointDef;
@@ -35,7 +35,7 @@ class B2PrismaticJointDef {
 	/** The speed the motor aims for, typically in meters per second. Defaults to 0. */
 	public var motorSpeed:Float;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultPrismaticJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultPrismaticJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2PrismaticJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultPrismaticJointDef(this);

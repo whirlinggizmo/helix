@@ -5,7 +5,7 @@ import helix.render.Texture2D;
 import helix.services.shaders.ShaderValues;
 
 /** Represents what a screen effect draws from in a `PostProcess` chain, this frame: the frame it changes, its size, the time, and the
-	intermediate targets it asked for. */
+	intermediate targets it requested. */
 class ScreenFrame {
 	/** Gets the frame the effect changes: the source, or the step before's result. */
 	public final source:Texture2D;

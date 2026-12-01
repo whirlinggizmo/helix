@@ -1,17 +1,17 @@
 import haxe.io.Bytes;
 import helix.platform.*;
 
-/** Stands in for the GPU in helix-render's tests: what the renderer asks of it recorded as lines of text (passes, viewports, scissors,
-	updates, draws), the textures, buffers and pipelines it holds, and each stream buffer's bytes as last uploaded, so a test reads the
-	vertices a draw submitted, and its second buffer's (a run of sprites' records). */
+/** Stands in for the GPU in helix-render's tests: what the renderer requests of it recorded as lines of text (passes, viewports,
+	scissors, updates, draws), the textures, buffers and pipelines it retains, and each stream buffer's bytes as last uploaded, so a test
+	reads the vertices a draw submitted, and its second buffer's (a run of sprites' records). */
 class RecordingGraphics implements IGraphics {
 	var next = 1;
 	var appended = new Map<Int, Bool>();
 
-	/** Gets what was asked, in order, one line each. */
+	/** Gets what was requested, in order, one line each. */
 	public final log:Array<String> = [];
 
-	/** Gets the draws made, in order: their pipeline's description, buffers, range, textures and uniform blocks as submitted. */
+	/** Gets the draws performed, in order: their pipeline's description, buffers, range, textures and uniform blocks as submitted. */
 	public final draws:Array<{
 		pipeline:PipelineDesc,
 		buffers:Array<Int>,
@@ -27,16 +27,16 @@ class RecordingGraphics implements IGraphics {
 		instances:Null<Bytes>
 	}> = [];
 
-	/** Gets the textures held, by handle: their width and height. */
+	/** Gets the textures retained, by handle: their width and height. */
 	public final textures = new Map<Int, {width:Int, height:Int, target:Bool}>();
 
-	/** Gets each buffer's bytes as last uploaded or made, by handle. */
+	/** Gets each buffer's bytes as last uploaded or created, by handle. */
 	public final buffers = new Map<Int, Bytes>();
 
-	/** Gets the pipelines held, by handle. */
+	/** Gets the pipelines retained, by handle. */
 	public final pipelines = new Map<Int, PipelineDesc>();
 
-	/** Gets the programs held, by handle. */
+	/** Gets the programs retained, by handle. */
 	public final shaders = new Map<Int, ShaderSource>();
 
 	/** Creates the stand-in. */
@@ -252,7 +252,7 @@ class RecordingGraphics implements IGraphics {
 	public function present():Void {}
 
 	public function readPixels(handle:Int, read:(pixels:Bytes, width:Int, height:Int) -> Void, failed:String->Void):Void
-		failed("no pixels here");
+		failed("pixels aren't available here");
 
 	public function dispose():Void {}
 }

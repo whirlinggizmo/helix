@@ -2,7 +2,7 @@ package helix.raylib.extras;
 
 import helix.raylib.*;
 
-/** Represents how one stick of a virtual gamepad starts and looks (`VirtualGamepadOptions`). A field left out uses the gamepad's options, or their default.
+/** Represents how one stick of a virtual gamepad starts and looks (`VirtualGamepadOptions`). An omitted field uses the gamepad's options, or their default.
 	Positions and sizes are in the screen's pixels.
 
 	A stick captures a finger landing in its touch zone, even while it has captured another, and releases the earlier finger. A finger the
@@ -25,7 +25,7 @@ import helix.raylib.*;
 		reads 0 until the tilt is on and level (`GetTiltStatus`, `IsTiltCalibrating`). */
 	@:optional public var tilt:Null<Bool>;
 
-	/** Gets or sets where the base goes. */
+	/** Gets or sets where the base is positioned. */
 	@:optional public var basePlacement:Null<Int>;
 
 	/** Gets or sets where the base stays with `VIRTUAL_STICK_BASE_FIXED`. The base follows changes to this vector's fields. Defaults to the touch

@@ -7,33 +7,33 @@ package helix.raylib.extras;
 import helix.raylib.modules.RDevice;
 #end
 
-/** Provides what a game needs from the device that raylib 5.5 has no call for, helix-raylib's own: the safe area around a notch, what
-	the device is, whether the window can close or go fullscreen, the screen's orientation, and the device's tilt. Imported apart:
-	`import helix.raylib.extras.Device.*;`.
+/** Provides what a game requires from the device that raylib 5.5 doesn't have a call for, helix-raylib's own: the safe area around a
+	notch, what the device is, whether the window can close or go fullscreen, the screen's orientation, and the device's tilt. Imported
+	apart: `import helix.raylib.extras.Device.*;`.
 	The example `engines/raylib/examples/extras/device` uses it.
 
-	Each answers on every target. Where a target has no such thing the answer says so (no tilt natively, the whole window as the safe
-	area on a desktop) rather than the call failing to compile. Each `...Async` call answers at a later poll, never during the call. An
-	application that calls none of them links none of them. */
+	Each returns a result on every target. Where a target doesn't have such a thing the result indicates so (a tilt unavailable
+	natively, the whole window as the safe area on a desktop) rather than the call failing to compile. Each `...Async` call reports its
+	result at a later poll, never during the call. An application that doesn't call any of them doesn't link any of them. */
 class Device {
 	// ---- Screen orientation ----
 
-	/** The screen held as the device is held, or released. */
+	/** The screen following the device's orientation, or released. */
 	public static inline final ORIENTATION_ANY = 0;
 
-	/** The screen held wider than tall. */
+	/** The screen locked wider than tall. */
 	public static inline final ORIENTATION_LANDSCAPE = 1;
 
-	/** The screen held taller than wide. */
+	/** The screen locked taller than wide. */
 	public static inline final ORIENTATION_PORTRAIT = 2;
 
-	/** The tilt isn't read: it was never asked for (`EnableTiltAsync`), or it was turned off (`DisableTilt`). */
+	/** The tilt isn't read: it was never requested (`EnableTiltAsync`), or it was disabled (`DisableTilt`). */
 	public static inline final TILT_STATUS_OFF = 0;
 
-	/** The tilt waits for the next tap, where the system asks for permission. */
+	/** The tilt waits for the next tap, where the system requests permission. */
 	public static inline final TILT_STATUS_WAITING_FOR_TAP = 1;
 
-	/** The tilt was asked for (`EnableTiltAsync`), and the first reading is awaited. The first reading turns the tilt on. After a second
+	/** The tilt was requested (`EnableTiltAsync`), and the first reading is awaited. The first reading enables the tilt. After a second
 		and a half without a reading, the tilt is unavailable. */
 	public static inline final TILT_STATUS_STARTING = 2;
 
@@ -43,16 +43,16 @@ class Device {
 	/** Permission was refused. */
 	public static inline final TILT_STATUS_REFUSED = 4;
 
-	/** The device reports no readings: there is no sensor, or none answered. */
+	/** The device doesn't report any readings: there isn't a sensor, or its sensors didn't respond. */
 	public static inline final TILT_STATUS_UNAVAILABLE = 5;
 
-	/** The application isn't served securely, and the system reports no readings. */
+	/** The application isn't served securely, and the system doesn't report any readings. */
 	public static inline final TILT_STATUS_NEEDS_HTTPS = 6;
 
 	/** Returns whether the application is built for a browser page rather than natively. See `GetPlatformOS` for naming the operating
 		system.
 
-		It is known as the application builds, so the code for the other target drops out of the build, as `#if js` does.
+		It is determined as the application builds, so the code for the other target is omitted from the build, as with `#if js`.
 
 		@return  True in a page. */
 	public static inline function IsPlatformWeb():Bool
@@ -64,19 +64,19 @@ class Device {
 	#if !macro
 	// ---- device: the safe area, the device, the window's abilities, orientation and tilt (raylib/RDevice.hx) ----
 
-	/** Returns the part of the window no notch, rounded corner or system bar covers, in the screen's coordinates as `GetScreenWidth`
-		measures them.
+	/** Returns the part of the window that isn't covered by a notch, rounded corner or system bar, in the screen's coordinates as
+		`GetScreenWidth` measures them.
 
-		A HUD and buttons go inside it.
+		A HUD and buttons are placed inside it.
 
-		Where nothing covers the window, as on a desktop, it is the whole window.
+		Where the window isn't covered, as on a desktop, it is the whole window.
 
-		@param out  Optional. The rectangle to fill; a new one when omitted.
+		@param out  Optional. The rectangle to populate; a new one when omitted.
 		@return  The safe area. */
 	public static inline function GetWindowSafeArea(?out:Rectangle):Rectangle
 		return RDevice.GetWindowSafeArea(out);
 
-	/** Returns the operating system's name in lowercase, or "" where the platform names none. See `IsPlatformWeb` for whether the
+	/** Returns the operating system's name in lowercase, or "" where the platform doesn't name one. See `IsPlatformWeb` for whether the
 		application is built for a page.
 
 		The names are "windows", "macos", "linux", "android", "ios" and "chromeos".
@@ -109,7 +109,7 @@ class Device {
 		finger as a touch.
 
 		The finger counts as a touch does: a free finger counts as the mouse and as a touch point, and a finger the virtual gamepad
-		captures is neither.
+		captures doesn't count as either.
 
 		On a device with touch, a touch and the left mouse button both work as fingers.
 
@@ -136,7 +136,7 @@ class Device {
 	public static inline function IsWindowCloseable():Bool
 		return RDevice.IsWindowCloseable();
 
-	/** Returns whether the window can go fullscreen. See `ToggleFullscreen` for asking for it.
+	/** Returns whether the window can switch to fullscreen. See `ToggleFullscreen` for requesting it.
 
 		False where the system doesn't allow it, as on an iPhone.
 
@@ -144,43 +144,46 @@ class Device {
 	public static inline function IsFullscreenAvailable():Bool
 		return RDevice.IsFullscreenAvailable();
 
-	/** Asynchronously asks for the screen to be held one way up, or released. See `GetScreenOrientation` for reading how it is held.
+	/** Asynchronously requests the screen to be locked one way up, or released. See `GetScreenOrientation` for reading how it is
+		locked.
 
-		Refused where the system doesn't hold the screen, as natively and on iOS. Some systems hold it only in fullscreen, so an application
-		asks once `IsWindowFullscreen()` is true.
+		Refused where the system doesn't lock the screen, as natively and on iOS. Some systems lock it only in fullscreen, so an
+		application requests it once `IsWindowFullscreen()` is true.
 
-		Where the lock is refused, a game shows "turn your device" when the shape is wrong (`GetScreenWidth() < GetScreenHeight()`).
+		Where the lock is refused, a game displays "turn your device" when the shape is wrong (`GetScreenWidth() < GetScreenHeight()`).
 
 		A value that isn't an `ORIENTATION_` value is refused.
 
 		@param orientation  `ORIENTATION_LANDSCAPE`, `ORIENTATION_PORTRAIT`, or `ORIENTATION_ANY` to release a lock.
-		@param done  Optional. Called once the screen is held, or once it is refused, at a later poll.
+		@param done  Optional. Called once the screen is locked, or once it is refused, at a later poll.
 		@param failed  Optional. Receives why it was refused; when omitted, it is logged. */
 	public static inline function SetScreenOrientationAsync(orientation:Int, ?done:Void->Void, ?failed:String->Void):Void
 		RDevice.SetScreenOrientationAsync(orientation, done, failed);
 
-	/** Returns how the screen is held for the application, as `SetScreenOrientationAsync` asked, or `ORIENTATION_ANY` when it isn't held.
+	/** Returns how the screen is locked for the application, as `SetScreenOrientationAsync` requested, or `ORIENTATION_ANY` when it
+		isn't locked.
 
-		The screen is let go as the window leaves fullscreen.
+		The screen is released as the window exits fullscreen.
 
 		@return  `ORIENTATION_ANY`, `ORIENTATION_LANDSCAPE` or `ORIENTATION_PORTRAIT`. */
 	public static inline function GetScreenOrientation():Int
 		return RDevice.GetScreenOrientation();
 
-	/** Asynchronously asks for the device's tilt readings, for a game steered by tilting a phone. See `GetTilt` for
+	/** Asynchronously requests the device's tilt readings, for a game steered by tilting a phone. See `GetTilt` for
 		reading them and `DisableTilt` for stopping them.
 
-		Refused where the device has no tilt sensor, as natively.
+		Refused where the device doesn't have a tilt sensor, as natively.
 
-		The system may ask for permission at the next tap. A game asks before the tap that starts play, and that tap also asks for
-		permission.
+		The system may request permission at the next tap. A game requests the readings before the tap that starts play, and that tap
+		also requests permission.
 
 		@param done  Optional. Called once readings arrive, at a later poll.
-		@param failed  Optional. Receives why there will be none: refused, not served securely, or no sensor; when omitted, it is logged. */
+		@param failed  Optional. Receives why there won't be any: refused, not served securely, or a missing sensor; when omitted, it is
+			logged. */
 	public static inline function EnableTiltAsync(?done:Void->Void, ?failed:String->Void):Void
 		RDevice.EnableTiltAsync(done, failed);
 
-	/** Stops the tilt's readings. See `EnableTiltAsync` for asking for them.
+	/** Stops the tilt's readings. See `EnableTiltAsync` for requesting them.
 
 		A permission granted stays granted. */
 	public static inline function DisableTilt():Void
@@ -194,7 +197,7 @@ class Device {
 
 		The tilt is 0 until readings arrive, and while level is being measured (`IsTiltCalibrating`).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The tilt. */
 	public static inline function GetTilt(?out:Vector2):Vector2
 		return RDevice.GetTilt(out);
@@ -206,15 +209,15 @@ class Device {
 		RDevice.SetTiltRange(degrees);
 
 	/** Returns the tilt's status: `TILT_STATUS_OFF`, `TILT_STATUS_WAITING_FOR_TAP`, `TILT_STATUS_STARTING`, `TILT_STATUS_ON`,
-		`TILT_STATUS_REFUSED`, `TILT_STATUS_UNAVAILABLE` or `TILT_STATUS_NEEDS_HTTPS`. A game shows "tap to allow tilt" while the tilt waits
-		for a tap.
+		`TILT_STATUS_REFUSED`, `TILT_STATUS_UNAVAILABLE` or `TILT_STATUS_NEEDS_HTTPS`. A game displays "tap to allow tilt" while the tilt
+		waits for a tap.
 
 		@return  The status. */
 	public static inline function GetTiltStatus():Int
 		return RDevice.GetTiltStatus();
 
-	/** Returns whether level is being measured: the tilt is on, and reads 0 until the device is held steady for half a second. Level is
-		measured when the readings start, after the screen turns, and after `CalibrateTilt`. A game shows "hold steady" meanwhile.
+	/** Returns whether level is being measured: the tilt is on, and reads 0 until the device remains steady for half a second. Level
+		is measured when the readings start, after the screen turns, and after `CalibrateTilt`. A game displays "hold steady" meanwhile.
 
 		@return  True while level is being measured. */
 	public static inline function IsTiltCalibrating():Bool
@@ -227,8 +230,8 @@ class Device {
 	public static inline function IsTiltReady():Bool
 		return RDevice.IsTiltReady();
 
-	/** Measures level again: the tilt reads 0 until the device is held steady for half a second, and how the device is held then becomes
-		level (`IsTiltCalibrating`). A game's "Level" button is this call. See `GetTilt` for reading the tilt from level. */
+	/** Measures level again: the tilt reads 0 until the device remains steady for half a second, and the device's orientation then
+		becomes level (`IsTiltCalibrating`). A game's "Level" button is this call. See `GetTilt` for reading the tilt from level. */
 	public static inline function CalibrateTilt():Void
 		RDevice.CalibrateTilt();
 	#end

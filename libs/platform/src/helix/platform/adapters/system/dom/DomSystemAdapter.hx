@@ -9,7 +9,7 @@ import js.Browser;
 
 /** Provides `ISystem` in a browser page: the device as the browser describes it, and options from the URL's query.
 
-	The system comes from the user agent (an iPad's from its touch points), a fine pointer from the any-pointer media query. */
+	The system originates from the user agent (an iPad's from its touch points), a fine pointer from the any-pointer media query. */
 class DomSystemAdapter implements ISystem {
 	var params = new js.html.URLSearchParams(Browser.window.location.search);
 
@@ -29,7 +29,7 @@ class DomSystemAdapter implements ISystem {
 		return new Device(true, systemOf(agent, touches), architectureOf(agent), fine);
 	}
 
-	// The architecture a browser's user agent names ("" for none): ARM's names, then x86-64's, then 32-bit x86's.
+	// The architecture a browser's user agent names ("" when it doesn't name one): ARM's names, then x86-64's, then 32-bit x86's.
 	static function architectureOf(agent:String):String {
 		if (~/aarch64|arm64|ARM64/.match(agent))
 			return "arm64";
@@ -40,8 +40,8 @@ class DomSystemAdapter implements ISystem {
 		return "";
 	}
 
-	// The operating system a browser's user agent names, as Device names it ("" for none it knows); an iPad saying it's a Mac is told by
-	// its touch points.
+	// The operating system a browser's user agent names, as Device names it ("" for one it doesn't recognize); an iPad reporting it's a
+	// Mac is identified by its touch points.
 	static function systemOf(agent:String, touchPoints:Int):String {
 		if (agent.indexOf("Android") >= 0)
 			return "android";
@@ -65,7 +65,7 @@ class DomSystemAdapter implements ISystem {
 		return js.Browser.window.performance.now() / 1000;
 
 	public function getMemoryBytes():Float {
-		// Chromium's reading of the script heap; other browsers have none.
+		// Chromium's reading of the script heap; other browsers don't have one.
 		var memory:Dynamic = untyped js.Browser.window.performance.memory;
 		return memory != null && memory.usedJSHeapSize != null ? memory.usedJSHeapSize : 0;
 	}
@@ -79,7 +79,7 @@ class DomSystemAdapter implements ISystem {
 	public function openUrl(url:String):Bool {
 		if (!SystemUrl.isOpenable(url))
 			return false;
-		// A new tab wants a fresh press, as fullscreen does.
+		// A new tab requires a fresh press, as fullscreen does.
 		DomActivation.ask(() -> {
 			Browser.window.open(url, "_blank", "noopener");
 		});

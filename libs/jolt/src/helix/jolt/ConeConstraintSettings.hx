@@ -2,8 +2,8 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents a constraint holding a point of one body to another, the second body's axis kept within a cone about the first's: a
-	shoulder. */
+/** Represents a constraint attaching a point of one body to another, the second body's axis constrained within a cone about the first's:
+	a shoulder. */
 class ConeConstraintSettings extends TwoBodyConstraintSettings<ConeConstraint> {
 	/** Gets or sets the point on the first body, in meters. Defaults to (0, 0, 0). */
 	public var mPoint1:RVec3;
@@ -14,7 +14,7 @@ class ConeConstraintSettings extends TwoBodyConstraintSettings<ConeConstraint> {
 	/** Gets or sets the point on the second body, in meters. Defaults to (0, 0, 0). */
 	public var mPoint2:RVec3;
 
-	/** Gets or sets the axis on the second body kept in the cone. Defaults to (1, 0, 0). */
+	/** Gets or sets the axis on the second body constrained in the cone. Defaults to (1, 0, 0). */
 	public var mTwistAxis2:Vec3;
 
 	/** Gets or sets half the cone's angle, in radians, 0 to pi. Defaults to 0. */

@@ -2,7 +2,7 @@ package helix.jolt;
 
 /** Represents every body but a list of them. */
 class IgnoreMultipleBodiesFilter extends BodyFilter {
-	/** Creates a filter that skips no body. */
+	/** Creates a filter that doesn't skip any body. */
 	public function new() {
 		super();
 		kind = 2;
@@ -15,7 +15,7 @@ class IgnoreMultipleBodiesFilter extends BodyFilter {
 		ids.push(inBodyID.GetIndexAndSequenceNumber());
 	}
 
-	/** Removes every body from the list, so the filter skips no body. */
+	/** Removes every body from the list, so the filter doesn't skip any body. */
 	public function Clear():Void {
 		ids.resize(0);
 	}

@@ -1,7 +1,7 @@
 package helix.platform.adapters.shared.sdl3mixer;
 
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
-<error value='HELIX_SDL3_LIBRARY is unset. It names the SDL3 library a native build links (CONTRIBUTING.md, Prerequisites): python3 tools/sdl3.py in the helix checkout finds or builds it, and prints its path after sdl3: link.' unless='HELIX_SDL3_LIBRARY'/>
+<error value='HELIX_SDL3_LIBRARY is unset. It names the SDL3 library a native build links (CONTRIBUTING.md, Prerequisites): python3 tools/sdl3.py in the helix checkout locates or builds it, and prints its path after sdl3: link.' unless='HELIX_SDL3_LIBRARY'/>
 <files id='helix-platform-sdl3mixer' dir='${HELIX_PLATFORM}/vendor/sdl3_mixer/src'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3'/><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3_mixer/include'/><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3_mixer/src'/>
  <compilerflag value='-DDECODER_WAV'/><compilerflag value='-DDECODER_OGGVORBIS_STB'/><compilerflag value='-DDECODER_MP3_DRMP3'/><compilerflag value='-DDECODER_FLAC_DRFLAC'/>
@@ -26,7 +26,7 @@ package helix.platform.adapters.shared.sdl3mixer;
 /** Provides SDL3_mixer, which the SDL3_mixer adapters share: built from `vendor/sdl3_mixer` with the application, with its built-in decoders only
 	(WAV, stb_vorbis, dr_mp3, dr_flac), and linked with the SDL3 library HELIX_SDL3_LIBRARY names.
 
-	hxcpp builds what an application's code names, so each adapter calls `version` once to bring the library into its build. */
+	hxcpp builds what an application's code names, so each adapter calls `version` once to include the library in its build. */
 @:include("SDL3_mixer/SDL_mixer.h")
 @:noCompletion
 extern class Sdl3MixerBridge {

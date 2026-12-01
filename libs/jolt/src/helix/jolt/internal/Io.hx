@@ -2,7 +2,7 @@ package helix.jolt.internal;
 
 /** Provides the shared areas of hj.h on each target: `f` and `i`, a call's small values (hj_io_f's floats and hj_io_i's ints), and the
 	bulk buffer, a call's arrays, by its float or int index. Natively they are pointers into the application's memory. In a page they are
-	views of jolt.wasm's memory, made again when the memory grows. */
+	views of jolt.wasm's memory, created again when the memory grows. */
 #if cpp
 @:cppInclude("hj.h")
 #end
@@ -15,7 +15,7 @@ class Io {
 	static var ioF:Int;
 	static var ioI:Int;
 
-	/** Makes the views again when jolt.wasm's memory has grown, as growing detaches the old buffer. */
+	/** Creates the views again when jolt.wasm's memory has grown, as growing detaches the old buffer. */
 	static inline function views():Void {
 		var current:js.lib.ArrayBuffer = js.Syntax.code("helixJolt.memory.buffer");
 		if (current != buffer) {
@@ -47,7 +47,7 @@ class Io {
 		ints[ioI + index] = value;
 	}
 
-	/** Makes the bulk buffer hold at least `bytes` and returns its first float's index, for `bulkF` and `bulkI`. */
+	/** Ensures the bulk buffer's capacity is at least `bytes` and returns its first float's index, for `bulkF` and `bulkI`. */
 	public static inline function bulk(bytes:Int):Int {
 		var address:Int = js.Syntax.code("helixJolt.hj_bulk({0})", bytes);
 		views();
@@ -100,8 +100,8 @@ class Io {
 		ints[index] = value;
 	}
 
-	/** Makes the bulk buffer hold at least `bytes` and returns its first float's index, for `bulkF` and `bulkI`: 0, as the pointers
-		are made again here. */
+	/** Ensures the bulk buffer's capacity is at least `bytes` and returns its first float's index, for `bulkF` and `bulkI`: 0, as the
+		pointers are created again here. */
 	public static function bulk(bytes:Int):Int {
 		var f:cpp.RawPointer<cpp.Float32> = untyped __cpp__("(float *)hj_bulk({0})", bytes);
 		var i:cpp.RawPointer<cpp.Int32> = untyped __cpp__("(int32_t *)hj_bulk({0})", bytes);

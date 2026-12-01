@@ -4,8 +4,8 @@ import helix.raylib.Raygui.*;
 import helix.raylib.internal.Runtime;
 
 // ref.c's raygui controls over nine frames of played input, drawn by helix-raylib; the ninth frame saved as helix.png. Frame 0 turns the
-// wheel over the list view and types 'H'; frame 1 presses on a list item and types 'i'; frame 2 holds the button down on the color panel
-// and types '!'; frame 3 lets it go and types 'X' into a second text box, which frames 4 to 8 edit with Left, Backspace, End, Home and
+// wheel over the list view and types 'H'; frame 1 presses on a list item and types 'i'; frame 2 has the button down on the color panel
+// and types '!'; frame 3 releases it and types 'X' into a second text box, which frames 4 to 8 edit with Left, Backspace, End, Home and
 // Delete. The last frame is saved.
 class Main {
 	static inline final KEY_UP_EVENT = 1;

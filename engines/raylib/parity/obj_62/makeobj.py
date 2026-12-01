@@ -3,17 +3,17 @@
 library LoadMaterials reads from the working directory, and its textures beside it.
 
 web/obj/shapes.obj: faces before any usemtl, a quad and a pentagon split into fans, a group starting after a polygon (raylib counts the
-group's start in faces against its triangles), materials changing within a group and an object, negative numbers, corners without
-normals or texture coordinates, a position's w, a usemtl naming no material of the library and one after it (raylib joins them), its
-library's materials in another order than they're used, with textures (a diffuse, specular, bump and displacement one, and one
-missing), Kd, Ks, Ke and Ns, and materials giving none of them (tinyobj_loader_c's defaults: black, and an Ns of 1), a name given twice
+group's start in faces against its triangles), materials changing within a group and an object, negative numbers, corners without normals
+or texture coordinates, a position's w, a usemtl naming a material the library doesn't have and one after it (raylib joins them), its
+library's materials in another order than they're used, with textures (a diffuse, specular, bump and displacement one, and one missing),
+Kd, Ks, Ke and Ns, and materials that don't specify any of them (tinyobj_loader_c's defaults: black, and an Ns of 1), a name given twice
 (the last wins), the bump texture's statements (bump and map_bump, the last of them; map_Bump, which tinyobj_loader_c doesn't read).
-web/obj/nolib.obj names a library that isn't there: usemtl changes split nothing, and the model has the default material.
-web/obj/plain.obj names none: six-value positions (their colors not read), an object and a group starting after a quad.
-web/obj/groups.obj splits as tinyobj_loader_c splits shapes: g lines with no faces between, a name given again with faces after
-each, o lines, faces of 1 and 2 corners (counted among a group's faces, giving no triangles), a polygon after them, g lines at the end
-with no faces after them. web/obj/missing.obj's corners name positions, texture coordinates and normals the file doesn't have, and
-ones on lines after the face (raylib 6.2's zeros, (0, 1, 0) normals and (0, 0) texture coordinates; the later lines read).
+web/obj/nolib.obj names a library that isn't there: usemtl changes don't split anything, and the model has the default material.
+web/obj/plain.obj doesn't name a library: six-value positions (their colors not read), an object and a group starting after a quad.
+web/obj/groups.obj splits as tinyobj_loader_c splits shapes: g lines without faces between, a name given again with faces after each, o
+lines, faces of 1 and 2 corners (counted among a group's faces, which don't produce triangles), a polygon after them, g lines at the end
+without faces after them. web/obj/missing.obj's corners name positions, texture coordinates and normals the file doesn't have, and ones
+on lines after the face (raylib 6.2's zeros, (0, 1, 0) normals and (0, 0) texture coordinates; the later lines read).
 web/obj/empty.obj is empty, read as a file that can't be read. web/obj/latin.obj and its library latin.mtl are Latin-1 (Windows-1252)
 text, a material named with é (0xE9): tinyobj_loader_c matches the names' bytes, helix-formats their characters."""
 import struct, sys, zlib

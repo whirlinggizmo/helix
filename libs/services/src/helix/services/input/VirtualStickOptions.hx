@@ -3,7 +3,7 @@ package helix.services.input;
 import helix.geometry.Aabb2D;
 import helix.math.Vector2;
 
-/** Represents how one stick of a `VirtualGamepad` starts. A field left out uses the gamepad's options, or their default. */
+/** Represents how one stick of a `VirtualGamepad` starts. An omitted field uses the gamepad's options, or their default. */
 @:structInit
 class VirtualStickOptions {
 	/** Gets a value indicating whether the stick is enabled. Defaults to true. */
@@ -15,7 +15,7 @@ class VirtualStickOptions {
 	/** Gets a value indicating whether the stick reads the tilt in place of a finger (`VirtualStick.tilt`). Defaults to false. */
 	@:optional public final tilt:Null<Bool>;
 
-	/** Gets where the base goes. */
+	/** Gets where the base is placed. */
 	@:optional public final basePlacement:Null<VirtualStickBase>;
 
 	/** Gets where the base stays with `Fixed` placement. */

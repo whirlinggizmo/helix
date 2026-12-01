@@ -31,7 +31,7 @@ static void memory(const char *name, const char *fileName, const char *fileType)
     UnloadFileData(data);
 }
 
-// An image LoadImage reads: none when it has no data.
+// An image LoadImage reads: none when it doesn't have any data.
 static void still(const char *name, const char *fileName) {
     Image im = LoadImage(fileName);
     if (im.data == NULL) printf("%s none\n", name);
@@ -39,7 +39,7 @@ static void still(const char *name, const char *fileName) {
     UnloadImage(im);
 }
 
-// An image LoadImageFromMemory decodes: none when it has no data.
+// An image LoadImageFromMemory decodes: none when it doesn't have any data.
 static void stillMemory(const char *name, const char *fileName, const char *fileType) {
     int size = 0;
     unsigned char *data = LoadFileData(fileName, &size);
@@ -50,7 +50,7 @@ static void stillMemory(const char *name, const char *fileName, const char *file
     UnloadFileData(data);
 }
 
-// A texture LoadTexture makes: none (id 0), or its size, mipmaps and format, and its pixels read back.
+// A texture LoadTexture creates: none (id 0), or its size, mipmaps and format, and its pixels read back.
 static void texture(const char *name, const char *fileName) {
     Texture2D t = LoadTexture(fileName);
     if (t.id == 0) { printf("%s none\n", name); return; }

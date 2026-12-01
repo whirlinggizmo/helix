@@ -18,7 +18,7 @@ import helix.services.fonts.Fonts;
 import helix.services.images.Image;
 import helix.services.images.Images;
 
-/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform.adapters.http.fetchapi", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.fontrasterizer.canvas",
 	"helix.platform.adapters.imagedecoder.canvas", "helix.formats.text", "helix.formats.truetype.TrueTypeTables", "helix.log.Log",
 	"helix.math.RectanglePacker", "helix.math.Vector2", "helix.render.GpuFont2D", "helix.render.TextLayout2D", "helix.services.assets.AssetCache",

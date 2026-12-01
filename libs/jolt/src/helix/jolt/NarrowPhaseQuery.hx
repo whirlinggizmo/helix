@@ -70,7 +70,7 @@ class NarrowPhaseQuery {
 		ioCollector.take(Io.bulk(count * 12), count);
 	}
 
-	/** Finds the bodies a point is inside.
+	/** Locates the bodies a point is inside.
 
 		@param inPoint  The point, in meters.
 		@param ioCollector  Receives the bodies.
@@ -85,13 +85,13 @@ class NarrowPhaseQuery {
 		ioCollector.take(Io.bulk(count * 8), count);
 	}
 
-	/** Finds the bodies a shape overlaps.
+	/** Locates the bodies a shape overlaps.
 
 		@param inShape  The shape.
 		@param inShapeScale  The shape's scale.
 		@param inCenterOfMassTransform  The transform of the shape's center of mass.
 		@param inCollideShapeSettings  How the overlap is tested.
-		@param inBaseOffset  A point subtracted from every position to keep the numbers small: the shape's position, or (0, 0, 0).
+		@param inBaseOffset  A point subtracted from every position to maintain small numbers: the shape's position, or (0, 0, 0).
 		@param ioCollector  Receives the bodies.
 		@param inBroadPhaseLayerFilter  Optional. The broad phase layers tested; all when omitted.
 		@param inObjectLayerFilter  Optional. The object layers tested; all when omitted.
@@ -111,7 +111,7 @@ class NarrowPhaseQuery {
 
 		@param inShapeCast  The shape and its sweep.
 		@param inShapeCastSettings  How faces are treated.
-		@param inBaseOffset  A point subtracted from every position to keep the numbers small: the cast's start, or (0, 0, 0).
+		@param inBaseOffset  A point subtracted from every position to maintain small numbers: the cast's start, or (0, 0, 0).
 		@param ioCollector  Receives the hits.
 		@param inBroadPhaseLayerFilter  Optional. The broad phase layers tested; all when omitted.
 		@param inObjectLayerFilter  Optional. The object layers tested; all when omitted.

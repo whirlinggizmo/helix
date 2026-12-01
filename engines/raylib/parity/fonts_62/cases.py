@@ -1,7 +1,7 @@
-"""fonts_62: raylib 6.2's GenImageFontAtlas and LoadFontFromImage, which helix-raylib takes from 6.2, against helix-raylib's. One list for both
-sides (shared/gen.py's syntax): glyphs(n, w0, dw, wm, h0, hm) makes glyphs of known sizes and texels, atlas prints an atlas (its size,
-format and a checksum of its texels, then each glyph's place) and font a font, all in ref.c.in and FontBits.hx.in. Each fix has a case
-built from the input that showed its bug in raylib 5.5."""
+"""fonts_62: raylib 6.2's GenImageFontAtlas and LoadFontFromImage, which helix-raylib takes from 6.2, against helix-raylib's. One list
+for both sides (shared/gen.py's syntax): glyphs(n, w0, dw, wm, h0, hm) generates glyphs of known sizes and texels, atlas prints an atlas
+(its size, format and a checksum of its texels, then each glyph's place) and font a font, all in ref.c.in and FontBits.hx.in. Each fix
+has a case built from the input that revealed its bug in raylib 5.5."""
 
 
 def image(name, width, height, rectangles, pixels=()):
@@ -13,8 +13,8 @@ def image(name, width, height, rectangles, pixels=()):
 
 
 CASES = [
-    # Packing in rows: when the estimate runs out of rows, 6.2 makes the atlas twice as high and goes on (5.5 left every glyph after
-    # with an empty place); a glyph past the atlas's edge is clipped (5.5 wrote past its texels).
+    # Packing in rows: when the estimate runs out of rows, 6.2 doubles the atlas's height and proceeds (5.5 assigned an empty
+    # place to every glyph after that); a glyph past the atlas's edge is clipped (5.5 wrote past its texels).
     'atlas("atlasrows", glyphs(10, 65, 0, 1, 10, 1), 10, 10, 0, 0);',
     'atlas("atlastwice", glyphs(20, 65, 0, 1, 10, 1), 20, 10, 0, 0);',
     'atlas("atlastall", glyphs(10, 65, 0, 1, 25, 1), 10, 10, 0, 0);',

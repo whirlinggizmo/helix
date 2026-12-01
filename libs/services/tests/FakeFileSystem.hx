@@ -1,8 +1,8 @@
 import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 
-/** Stands in for a file system in the services' tests: files in memory, each operation answered at the next `poll`, and failures the
-	test turns on. */
+/** Stands in for a file system in the services' tests: files in memory, each operation completed at the next `poll`, and failures the
+	test enables. */
 class FakeFileSystem implements IFileSystem {
 	/** Gets the files, by path. */
 	public final files = new Map<String, Bytes>();
@@ -19,13 +19,13 @@ class FakeFileSystem implements IFileSystem {
 	/** Gets or sets the fake's clock, in seconds, set on each file written. */
 	public var time = 0.;
 
-	/** Gets or sets which paths' writes fail, when it returns true; null for none. */
+	/** Gets or sets which paths' writes fail, when it returns true; null when every write succeeds. */
 	public var failWrite:Null<String->Bool> = null;
 
 	/** Gets the writes and deletes as they landed, in order: "write <path>", "delete <path>". */
 	public final ops:Array<String> = [];
 
-	/** Gets how many writes were made. */
+	/** Gets how many writes were performed. */
 	public var writes(default, null) = 0;
 
 	/** Gets the locations located and not yet released. */
@@ -33,7 +33,7 @@ class FakeFileSystem implements IFileSystem {
 
 	final queued:Array<Void->Void> = [];
 
-	/** Creates one with no files. */
+	/** Creates an empty one. */
 	public function new() {}
 
 	/** Gets "fake". */

@@ -13,7 +13,7 @@ class Plane {
 
 	/** Returns the normal.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The normal. */
 	public function GetNormal(?out:Vec3):Vec3 {
 		return (normal : helix.math.Vector3).copy(out);

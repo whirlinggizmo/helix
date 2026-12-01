@@ -5,16 +5,15 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 
-/** Checks helix-raylib's counting of what models hold (docs/DECISIONS.md 25), on graphics that count what is live: a texture the
+/** Checks helix-raylib's counting of what models reference (docs/DECISIONS.md 25), on graphics that count what is live: a texture the
 	application unloads after assigning it to a model, one assigned straight to a map and unloaded through it, a material shared by two
 	models, a mesh replaced, a material unloaded before its model, a mesh LoadModelFromMesh claims, two loads of one glTF file, and a
 	texture copied out of a map freed with its model, where raylib leaks it; two loads unloaded in either order, UnloadTexture on one
 	load's texture leaving the other's, a lone load's UnloadMaterial freeing its textures, a load after the last re-reading the file; a
 	shader shared by two models' materials, the application unloading it first and last; two loads of an OBJ file sharing its textures
-	and buffers, and an MTL file's materials, held by the application, sharing a texture the application loaded; a cubemap in a model's
-	cubemap map, as raylib's skybox holds one; a model and a texture unloaded after a draw in the frame, freed once it is drawn; IQM, VOX
-	and M3D files refused. Nothing is freed while held, nothing twice, and nothing
-	is left. */
+	and buffers, and an MTL file's materials, retained by the application, sharing a texture the application loaded; a cubemap in a
+	model's cubemap map, as raylib's skybox contains one; a model and a texture unloaded after a draw in the frame, freed once it is
+	drawn; IQM, VOX and M3D files refused. Each object is freed only once, never while referenced, and all are freed by the end. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Textures)
 @:access(helix.raylib.Mesh)
@@ -37,7 +36,8 @@ class CountTests {
 	static function count<V>(m:Map<Int, V>):Int
 		return [for (k in m.keys()) k].length;
 
-	// Whether nothing is left beyond what the frame itself holds: no texture record, no GPU texture or buffer, nothing disposed twice.
+	// Whether only what the frame itself stores is left: zero texture records, GPU textures or buffers beyond it, and zero objects
+	// disposed twice.
 	static function clean(message:String):Void {
 		check(count(Textures.entries) == baseEntries, '$message: texture records ${count(Textures.entries)}, not $baseEntries');
 		check(count(graphics.textures) == baseTextures, '$message: GPU textures ${count(graphics.textures)}, not $baseTextures');
@@ -71,7 +71,7 @@ class CountTests {
 						map.texture.id
 		];
 
-	// A shader of its own: raylib's default program, made again, as LoadCompiledShaderAsync makes one.
+	// A shader of its own: raylib's default program, created again, as LoadCompiledShaderAsync creates one.
 	static function makeShader():Shader
 		return @:privateAccess helix.raylib.modules.RModels.makeShader(helix.raylib.internal.Defaults.shader());
 
@@ -89,7 +89,7 @@ class CountTests {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	static function load():Model {
@@ -134,8 +134,8 @@ class CountTests {
 		check(lone.id == 0 && !alive(id), "alone: UnloadTexture frees it");
 		clean("alone");
 
-		// Unloaded after a draw earlier in the frame: its texture and buffers kept until the frame is drawn, as raylib's draw is done
-		// when it returns.
+		// Unloaded after a draw earlier in the frame: its texture and buffers retained until the frame is drawn, as raylib's draw is
+		// complete when it returns.
 		var drawnModel = LoadModelFromMesh(cube()), drawnTexture = texture();
 		Runtime.frame.begin(64, 64);
 		DrawTexture(drawnTexture, 0, 0, WHITE);
@@ -148,13 +148,13 @@ class CountTests {
 		UnloadTexture(drawnTexture);
 		UnloadModel(drawnModel);
 		check(count(graphics.buffers) == liveBuffers && count(graphics.textures) == liveTextures,
-			'unloaded after a draw: kept until the frame is drawn, ${count(graphics.buffers)} buffers of $liveBuffers, ${count(graphics.textures)} textures of $liveTextures');
+			'unloaded after a draw: retained until the frame is drawn, ${count(graphics.buffers)} buffers of $liveBuffers, ${count(graphics.textures)} textures of $liveTextures');
 		Runtime.frame.draw(64, 64, true);
 		check(!graphics.textures.exists(textureHandle)
 			&& meshBuffers.length > 0
 			&& !Lambda.exists(meshBuffers, b -> graphics.buffers.exists(b)),
 			"unloaded after a draw: freed once the frame is drawn");
-		// What the frame made to draw is its own from now on.
+		// What the frame created to draw is its own from now on.
 		baseBuffers = count(graphics.buffers);
 		baseTextures = count(graphics.textures);
 		baseShaders = count(graphics.shaders);
@@ -166,7 +166,7 @@ class CountTests {
 		model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = tex;
 		UnloadTexture(tex);
 		check(tex.id == 0 && alive(id) && model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id == id,
-			"assigned: the map keeps the texture the application unloaded");
+			"assigned: the map retains the texture the application unloaded");
 		var mesh = model.meshes[0], material = model.materials[0];
 		UnloadModel(model);
 		check(!alive(id) && mesh.refs == 0 && material.refs == 0 && model.meshCount == 0, "assigned: UnloadModel frees it, the mesh and material");
@@ -191,7 +191,7 @@ class CountTests {
 		var gpu = Textures.handle(id);
 		check(Textures.isCubeHandle(gpu), "cubemap: on the GPU as a cube");
 		UnloadTexture(model.materials[0].maps[MATERIAL_MAP_CUBEMAP].texture);
-		check(alive(id), "cubemap: the map still holds it");
+		check(alive(id), "cubemap: the map still references it");
 		UnloadModel(model);
 		check(!alive(id) && !Textures.isCubeHandle(gpu), "cubemap: UnloadModel frees it");
 		clean("cubemap");
@@ -205,10 +205,10 @@ class CountTests {
 		var first = a.materials[0];
 		a.materials[0] = shared;
 		b.materials[0] = shared;
-		check(first.refs == 0 && shared.refs == 3, "shared: the replaced material is freed, the shared one held three times");
+		check(first.refs == 0 && shared.refs == 3, "shared: the replaced material is freed, the shared one referenced three times");
 		UnloadMaterial(shared);
 		UnloadModel(a);
-		check(alive(id) && shared.refs == 1, "shared: held by the second model after the first is unloaded");
+		check(alive(id) && shared.refs == 1, "shared: referenced by the second model after the first is unloaded");
 		UnloadModel(b);
 		check(!alive(id) && shared.refs == 0, "shared: freed with the second");
 		clean("shared");
@@ -220,25 +220,25 @@ class CountTests {
 		model.meshes[0] = m2;
 		check(m1.refs == 0 && count(graphics.buffers) < before, "replaced: the old mesh's buffers freed");
 		UnloadMesh(m2);
-		check(m2.refs == 1 && model.meshes[0] == m2, "replaced: the application's UnloadMesh leaves the model's");
+		check(m2.refs == 1 && model.meshes[0] == m2, "replaced: the model's remains after the application's UnloadMesh");
 		UnloadModel(model);
 		UnloadMesh(m1);
-		check(m1.refs == 0 && m2.refs == 0, "replaced: nothing below 0");
+		check(m1.refs == 0 && m2.refs == 0, "replaced: the counts don't fall below 0");
 		clean("replaced");
 
 		// A material unloaded before its model; a mesh LoadModelFromMesh claimed, unloaded after it.
 		mesh = cube();
 		model = LoadModelFromMesh(mesh);
-		check(mesh.refs == 1, "claimed: LoadModelFromMesh claims the application's hold");
+		check(mesh.refs == 1, "claimed: LoadModelFromMesh claims the application's reference");
 		model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = texture();
 		id = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture.id;
 		material = model.materials[0];
 		UnloadMaterial(material);
-		check(material.refs == 0 && alive(id), "before its model: the application's hold on the texture stays");
+		check(material.refs == 0 && alive(id), "before its model: the application's reference to the texture remains");
 		UnloadTexture(model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture);
 		UnloadModel(model);
 		UnloadMesh(mesh);
-		check(material.refs == 0 && mesh.refs == 0 && !alive(id), "before its model: freed once, nothing below 0");
+		check(material.refs == 0 && mesh.refs == 0 && !alive(id), "before its model: freed once, the counts don't fall below 0");
 		clean("before its model");
 
 		// Two loads of one file: one's material unloaded, then each model.
@@ -251,9 +251,9 @@ class CountTests {
 		];
 		check(ids.length == 4, 'two loads: four textures (base color, roughness, metalness, normal), not ${ids.length}');
 		UnloadMaterial(one.materials[1]);
-		check(Lambda.foreach(ids, alive), "two loads: UnloadMaterial on one leaves the other's textures");
+		check(Lambda.foreach(ids, alive), "two loads: the other's textures remain after UnloadMaterial on one");
 		UnloadModel(one);
-		check(Lambda.foreach(ids, alive) && count(graphics.buffers) > baseBuffers, "two loads: the second keeps its textures and buffers");
+		check(Lambda.foreach(ids, alive) && count(graphics.buffers) > baseBuffers, "two loads: the second retains its textures and buffers");
 		UnloadModel(two);
 		check(!Lambda.exists(ids, alive), "two loads: freed with the last");
 		clean("two loads");
@@ -263,18 +263,18 @@ class CountTests {
 		two = load();
 		ids = textures(one);
 		UnloadModel(two);
-		check(Lambda.foreach(ids, alive), "other order: the first keeps its textures");
+		check(Lambda.foreach(ids, alive), "other order: the first retains its textures");
 		UnloadModel(one);
 		check(!Lambda.exists(ids, alive), "other order: freed with the last");
 		clean("other order");
 
-		// UnloadTexture on one load's texture, then that load unloaded: the other load's hold stays.
+		// UnloadTexture on one load's texture, then that load unloaded: the other load's reference remains.
 		one = load();
 		two = load();
 		id = one.materials[1].maps[MATERIAL_MAP_ALBEDO].texture.id;
 		UnloadTexture(one.materials[1].maps[MATERIAL_MAP_ALBEDO].texture);
 		UnloadModel(one);
-		check(alive(id) && two.materials[1].maps[MATERIAL_MAP_ALBEDO].texture.id == id, "one load's texture: the other load keeps it");
+		check(alive(id) && two.materials[1].maps[MATERIAL_MAP_ALBEDO].texture.id == id, "one load's texture: the other load retains it");
 		UnloadModel(two);
 		check(!alive(id), "one load's texture: freed with the other");
 		clean("one load's texture");
@@ -289,9 +289,9 @@ class CountTests {
 
 		// A load after the last is unloaded reads the file again.
 		var reads = files.reads;
-		check(!helix.raylib.internal.Models.isKept("ship.gltf"), "again: the file leaves the cache with its last load");
+		check(!helix.raylib.internal.Models.isKept("ship.gltf"), "again: the file is removed from the cache with its last load");
 		one = load();
-		check(files.reads == reads + 1 && Lambda.foreach(textures(one), alive), "again: read afresh, its textures made again");
+		check(files.reads == reads + 1 && Lambda.foreach(textures(one), alive), "again: read afresh, its textures created again");
 		UnloadModel(one);
 		clean("again");
 
@@ -304,9 +304,9 @@ class CountTests {
 		var handle = shader.id;
 		UnloadShader(shader);
 		check(shader.id == 0 && graphics.shaders.exists(handle) && a.materials[0].shader.id == handle,
-			"shader first: the materials keep the shader the application unloaded");
+			"shader first: the materials retain the shader the application unloaded");
 		UnloadModel(a);
-		check(graphics.shaders.exists(handle), "shader first: held by the second model's material");
+		check(graphics.shaders.exists(handle), "shader first: referenced by the second model's material");
 		UnloadModel(b);
 		check(!graphics.shaders.exists(handle), "shader first: freed with the second model");
 		clean("shader first");
@@ -320,7 +320,7 @@ class CountTests {
 		b.materials[0].shader = shader;
 		UnloadModel(a);
 		UnloadModel(b);
-		check(graphics.shaders.exists(handle) && shader.id == handle, "shader last: the application's hold keeps it");
+		check(graphics.shaders.exists(handle) && shader.id == handle, "shader last: the application's reference retains it");
 		UnloadShader(shader);
 		check(!graphics.shaders.exists(handle) && shader.id == 0, "shader last: UnloadShader frees it");
 		clean("shader last");
@@ -330,11 +330,11 @@ class CountTests {
 		var copied = three.materials[1].maps[MATERIAL_MAP_ALBEDO].texture;
 		id = copied.id;
 		UnloadModel(three);
-		// Its record keeps the id (the first load's maps let go last), but the texture is gone: it draws as none.
+		// Its record retains the id (the first load's maps released last), but the texture is freed: it draws without a texture.
 		check(!alive(id) && Textures.handle(copied.id) == 0, "copied out: freed with its model");
 		clean("copied out");
 
-		// Two loads of an OBJ file share its textures and GPU buffers, each holding them, until the last is unloaded.
+		// Two loads of an OBJ file share its textures and GPU buffers, each referencing them, until the last is unloaded.
 		var hut:Model = null, hut2:Model = null;
 		LoadModelAsync("hut.obj", m -> hut = m, e -> throw e);
 		pump(() -> hut != null);
@@ -358,10 +358,10 @@ class CountTests {
 		check(hut.meshes[0].gpu == hut2.meshes[0].gpu, "OBJ: two loads share GPU buffers");
 		ids = textures(hut);
 		UnloadModel(hut);
-		check(Lambda.foreach(ids, alive), "OBJ: the other load keeps the textures");
+		check(Lambda.foreach(ids, alive), "OBJ: the other load retains the textures");
 		UnloadModel(hut2);
 		check(!Lambda.exists(ids, alive)
-			&& !helix.raylib.internal.Models.isKept("hut.obj"), "OBJ: freed with the last load, the file let go");
+			&& !helix.raylib.internal.Models.isKept("hut.obj"), "OBJ: freed with the last load, the file released");
 		clean("OBJ");
 
 		// An MTL file's materials are the application's until UnloadMaterial; a texture the application loaded too stays with its load.
@@ -375,11 +375,11 @@ class CountTests {
 		var bump = materials[0].maps[MATERIAL_MAP_NORMAL].texture.id;
 		for (m in materials)
 			UnloadMaterial(m);
-		check(alive(own.id) && !alive(bump), "MTL: UnloadMaterial frees its own textures, the application's load keeps its");
+		check(alive(own.id) && !alive(bump), "MTL: UnloadMaterial frees its own textures, the application's load retains its");
 		UnloadTexture(own);
 		clean("MTL");
 
-		// IQM, VOX and M3D aren't read: the refusal says so (docs/DECISIONS.md 27).
+		// IQM, VOX and M3D aren't read: the refusal states so (docs/DECISIONS.md 27).
 		for (file in ["guy.iqm", "knight.vox", "cesium.M3D"]) {
 			var why:String = null;
 			LoadModelAsync(file, _ -> throw 'loaded $file', e -> why = e);
@@ -412,11 +412,11 @@ class CountTests {
 	}
 }
 
-// Files held in memory, each answer at the next poll.
+// Files stored in memory, each read returned at the next poll.
 private class MemoryFiles implements helix.platform.IFileSystem {
 	final files:Map<String, Bytes>;
 
-	/** How many reads were asked for. */
+	/** How many reads were requested. */
 	public var reads = 0;
 
 	final waiting:Array<Void->Void> = [];
@@ -468,7 +468,7 @@ private class MemoryFiles implements helix.platform.IFileSystem {
 	public function dispose():Void {}
 }
 
-// Images that decode to 2x2 pixels, green and blue apart, each answer at the next poll.
+// Images that decode to 2x2 pixels, green and blue apart, each returned at the next poll.
 private class SolidDecoder implements helix.platform.IImageDecoder {
 	final waiting:Array<Void->Void> = [];
 

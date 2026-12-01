@@ -16,7 +16,7 @@ class SpringTests {
 
 	static function main():Void {
 		var spring = new Spring();
-		check(spring.value == 0 && spring.velocity == 0 && new Spring(4).value == 4, "a spring at rest, at 0 unless told");
+		check(spring.value == 0 && spring.velocity == 0 && new Spring(4).value == 4, "a spring at rest, at 0 unless specified");
 
 		// From rest at 0 toward 10 over half a second: 10 (1 - (1 + 4t) e^(-4t)), moving at 160 t e^(-4t).
 		check(near(spring.update(10, .5, .25), 10 * (1 - 2 * Math.exp(-1))) && near(spring.velocity, 40 * Math.exp(-1)),
@@ -24,7 +24,7 @@ class SpringTests {
 		check(spring.update(10, .5, 0) == spring.value
 			&& spring.update(10, .5, -1) == spring.value
 			&& near(spring.velocity, 40 * Math.exp(-1)),
-			"a time step of 0 or less leaves the value and the velocity unchanged");
+			"with a time step of 0 or less, the value and the velocity remain unchanged");
 		var one = new Spring(), sixty = new Spring(), uneven = new Spring();
 		one.update(10, .5, 1);
 		for (_ in 0...60)
@@ -63,9 +63,9 @@ class SpringTests {
 		check(follower.update(1, .5, .1) == 1 && follower.velocity == 0, "from above too");
 		follower.value = 5;
 		follower.velocity = 3;
-		check(follower.update(-2, 0, .1) == -2 && follower.velocity == 0 && follower.value == -2, "a time of 0 or less puts the value at the target");
+		check(follower.update(-2, 0, .1) == -2 && follower.velocity == 0 && follower.value == -2, "a time of 0 or less places the value at the target");
 		follower.velocity = 4;
-		check(follower.update(-2, 1, .1) > -2 && follower.velocity < 4, "at the target and moving: carried off, and slowed");
+		check(follower.update(-2, 1, .1) > -2 && follower.velocity < 4, "at the target and moving: moved off, and slowed");
 
 		// A target that moves is followed.
 		var chaser = new Spring(), target = 0.;

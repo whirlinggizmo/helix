@@ -46,8 +46,8 @@ class NoiseTests {
 		check(smooth, "perlin: near points produce near numbers");
 		check(repeats, "perlin: the noise again 256 along an axis, and 256 seeds on");
 		check(differs > 3900, "perlin: another seed, another noise");
-		check(Noise.perlin(.3, .7) == Noise.perlin(.3, .7, 0, 0)
-			&& Noise.perlin(.3, .7) != Noise.perlin(.3, .7, .5), "perlin: z 0 and seed 0 unless told");
+		check(Noise.perlin(.3, .7) == Noise.perlin(.3, .7, 0, 0) && Noise.perlin(.3, .7) != Noise.perlin(.3, .7, .5),
+			"perlin: z 0 and seed 0 unless specified");
 		check(near(Noise.perlin(-1e-9, .4, .6), Noise.perlin(1e-9, .4, .6), 1e-6), "perlin: smooth across 0");
 
 		// Simplex.
@@ -73,10 +73,10 @@ class NoiseTests {
 		check(repeats, "simplex: the noise again 768 along an axis, and 256 seeds on");
 		check(differs > 3900, "simplex: another seed, another noise");
 		check(Noise.simplex(.3, .7) == Noise.simplex(.3, .7, 0, 0) && Noise.simplex(.3, .7) != Noise.simplex(.3, .7, .5),
-			"simplex: z 0 and seed 0 unless told");
+			"simplex: z 0 and seed 0 unless specified");
 		check(Noise.simplex(0, 0, 0) == 0, "simplex: 0 at the origin");
 
-		// Cellular: a distance, so no further apart at two points than the points are.
+		// Cellular: a distance, so not further apart at two points than the points are.
 		least = 9;
 		most = 0;
 		var distance = true;
@@ -97,22 +97,22 @@ class NoiseTests {
 			if (Noise.cellular(x, y, z, seed + 1) != n)
 				differs++;
 		}
-		check(least >= 0 && least < .1 && most > .9 && most < 1.75, "cellular: from 0 to no more than a cell's diagonal");
-		check(distance, "cellular: two points' distances differ by no more than the points are apart");
+		check(least >= 0 && least < .1 && most > .9 && most < 1.75, "cellular: from 0 to at most a cell's diagonal");
+		check(distance, "cellular: two points' distances differ by at most the distance between the points");
 		check(repeats, "cellular: the scatter again 256 along an axis, and 256 seeds on");
 		check(differs > 1900, "cellular: another seed, another scatter");
-		check(Noise.cellular(.3, .7) == Noise.cellular(.3, .7, 0, 0), "cellular: z 0 and seed 0 unless told");
+		check(Noise.cellular(.3, .7) == Noise.cellular(.3, .7, 0, 0), "cellular: z 0 and seed 0 unless specified");
 
 		// Octaves.
 		check(Noise.fractal(.3, .7, .2, 1) == Noise.perlin(.3, .7, .2)
 			&& Noise.fractal(.3, .7, .2, 0) == 0
 			&& Noise.fractal(.3, .7, .2, -3) == 0,
-			"fractal: one octave is perlin, none is 0");
+			"fractal: one octave is perlin, zero octaves is 0");
 		check(Noise.fractal(.3, .7, .2, 3, 3, .25, 5) == Noise.perlin(.3, .7, .2, 5)
 			+ Noise.perlin(.3 * 3, .7 * 3, .2 * 3, 6) * .25
 			+ Noise.perlin(.3 * 9, .7 * 9, .2 * 9, 7) * .0625,
 			"fractal: each octave finer by the lacunarity, fainter by the gain, on the next seed");
-		check(Noise.fractal(.3, .7) == Noise.fractal(.3, .7, 0, 6, 2, .5, 0), "fractal: 6 octaves, twice as fine and half as faint, unless told");
+		check(Noise.fractal(.3, .7) == Noise.fractal(.3, .7, 0, 6, 2, .5, 0), "fractal: 6 octaves, twice as fine and half as faint, unless specified");
 		least = 0;
 		most = 0;
 		for (_ in 0...4000) {

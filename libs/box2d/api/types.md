@@ -24,7 +24,7 @@ var upperBound:B2Vec2
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyDef.hx`](../src/helix/box2d/B2BodyDef.hx), `import helix.box2d.B2BodyDef;`
 
-Everything needed to create a body with `b2CreateBody`. The definition can be reused for more bodies. Shapes are added to a body after it's created.
+Everything required to create a body with `b2CreateBody`. The definition can be reused for more bodies. Shapes are added to a body after it's created.
 
 ```haxe
 function new()
@@ -49,32 +49,32 @@ var allowFastRotation:Bool
 var enableContactRecycling:Bool
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultBodyDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultBodyDef()` returns. The structs it contains are created with it.
 - `type`: How the body moves: static, kinematic or dynamic. Defaults to `b2_staticBody`.
 - `position`: The body's starting position in the world, in length units. Create the body here, since creating it at the origin and moving it afterward nearly doubles the cost. Defaults to the origin.
-- `rotation`: The body's starting rotation. Make one from an angle with `b2MakeRot`. Defaults to no rotation.
+- `rotation`: The body's starting rotation. Create one from an angle with `b2MakeRot`. Defaults to the rotation that doesn't turn anything.
 - `linearVelocity`: The starting velocity of the body's origin, in meters per second. Defaults to zero.
 - `angularVelocity`: The starting angular velocity, in radians per second. Defaults to 0.
-- `linearDamping`: Slows the body's linear velocity over time. 0 or more. A large value makes the effect depend on the time step, and any damping makes objects move as if floating. Defaults to 0.
-- `angularDamping`: Slows the body's angular velocity over time. 0 or more. A large value makes the effect depend on the time step. Defaults to 0.
+- `linearDamping`: Slows the body's linear velocity over time. 0 or more. A large value causes the effect to depend on the time step, and any damping causes objects to move as if floating. Defaults to 0.
+- `angularDamping`: Slows the body's angular velocity over time. 0 or more. A large value causes the effect to depend on the time step. Defaults to 0.
 - `gravityScale`: Scales the gravity applied to this body. Non-dimensional. Defaults to 1.
 - `sleepThreshold`: The speed below which the body may fall asleep, in meters per second. Defaults to 0.05 meters per second.
-- `safetyFactor`: How far the body may move in one step, as a fraction of the distance that risks tunneling, before it gets continuous collision. Non-dimensional, recommended 0.01 to 0.5. Defaults to 0.5, for high performance with low tunneling risk.
+- `safetyFactor`: How far the body may move in one step, as a fraction of the distance that risks tunneling, before it receives continuous collision. Non-dimensional, recommended 0.01 to 0.5. Defaults to 0.5, for high performance with low tunneling risk.
 - `name`: An optional name for debugging, up to `B2_NAME_LENGTH` characters. Defaults to null.
-- `userData`: Any Haxe value the application keeps with the body, returned as set. Defaults to null.
-- `motionLocks`: The movement the body is locked out of. A locked direction may be solved more softly. Defaults to nothing locked.
+- `userData`: Any Haxe value the application stores with the body, returned as set. Defaults to null.
+- `motionLocks`: The movement the body is locked out of. A locked direction may be solved more softly. Defaults to unlocked in every direction.
 - `enableSleep`: Whether the body may fall asleep. Set it to false for a body that must never sleep. Defaults to true.
 - `isAwake`: Whether the body starts awake. Defaults to true.
-- `isBullet`: Whether this dynamic body is a fast object that gets continuous collision against dynamic and kinematic bodies, but not against other bullets. Use it sparingly, as it doesn't guarantee a hit when both bodies are fast. Defaults to false.
+- `isBullet`: Whether this dynamic body is a fast object that receives continuous collision against dynamic and kinematic bodies, but not against other bullets. Use it sparingly, as it doesn't guarantee a hit when both bodies are fast. Defaults to false.
 - `isEnabled`: Whether the body is enabled. A disabled body doesn't move or collide. Defaults to true.
 - `allowFastRotation`: Whether the body may exceed the rotation speed limit. Use it only for round objects such as wheels. Defaults to false.
-- `enableContactRecycling`: Whether the body's contacts are recycled between steps. Recycling improves performance but may cause ghost collisions, so turn it off for characters. Defaults to true.
+- `enableContactRecycling`: Whether the body's contacts are recycled between steps. Recycling improves performance but may cause ghost collisions, so disable it for characters. Defaults to true.
 
 ## B2BodyEvents
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyEvents.hx`](../src/helix/box2d/B2BodyEvents.hx), `import helix.box2d.B2BodyEvents;`
 
-The body events of the last step, buffered in the world. Box2D fills it. Read the events right after the step, as the next step replaces them, and destroying bodies makes them invalid.
+The body events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies invalidates them.
 
 ```haxe
 function new()
@@ -90,7 +90,7 @@ var moveCount:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyId.hx`](../src/helix/box2d/B2BodyId.hx), `import helix.box2d.B2BodyId;`
 
-References a body. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a body. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -102,7 +102,7 @@ var generation:Int
 - `new`: Creates one, its fields zero.
 - `index1`: Box2D's index of the object plus one. Opaque to an application.
 - `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2BodyMoveEvent
 
@@ -139,7 +139,7 @@ The body simulation type.
 
 *class* in [`libs/box2d/src/helix/box2d/B2Capacity.hx`](../src/helix/box2d/B2Capacity.hx), `import helix.box2d.B2Capacity;`
 
-Expected counts that let a world reserve memory when it is created and avoid allocating while it runs. Every field defaults to 0, which reserves nothing.
+Expected counts that allow a world to reserve memory when it is created and avoid allocating while it executes. Every field defaults to 0, which doesn't reserve any memory.
 
 ```haxe
 function new()
@@ -184,7 +184,7 @@ var radius:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2CastOutput.hx`](../src/helix/box2d/B2CastOutput.hx), `import helix.box2d.B2CastOutput;`
 
-The output of a low level ray cast or shape cast. Box2D fills it.
+The output of a low level ray cast or shape cast. Box2D populates it.
 
 ```haxe
 function new()
@@ -206,7 +206,7 @@ var hit:Bool
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2CastResultCallbackFcn.hx`](../src/helix/box2d/B2CastResultCallbackFcn.hx), `import helix.box2d.B2CastResultCallbackFcn;`
 
-A callback for ray and shape casts. Box2D calls it for each shape the cast finds. The return value controls how the cast goes on: -1 ignores this shape and continues, 0 terminates the cast, the fraction clips the ray to that point (use it to find the closest hit), and 1 continues without clipping. A shape cast that starts overlapping a shape reports a fraction of 0 and a zero normal.
+A callback for ray and shape casts. Box2D calls it for each shape the cast detects. The return value controls how the cast proceeds: -1 ignores this shape and continues, 0 terminates the cast, the fraction clips the ray to that point (use it to locate the closest hit), and 1 continues without clipping. A shape cast that starts overlapping a shape reports a fraction of 0 and a zero normal.
 
 - `shapeId`: The shape hit by the cast.
 - `point`: The point where the cast first meets the shape, in world coordinates.
@@ -221,7 +221,7 @@ An alias of `(shapeId:B2ShapeId, point:B2Pos, normal:B2Vec2, fraction:Float, con
 
 *class* in [`libs/box2d/src/helix/box2d/B2ChainDef.hx`](../src/helix/box2d/B2ChainDef.hx), `import helix.box2d.B2ChainDef;`
 
-Everything needed to create a chain of line segments with `b2CreateChain`. A chain is one-sided, with no mass, so use it on static bodies. It has a counter-clockwise winding, where the normal points right of the segment direction. It collides on one side, its front, which is to the right looking from each point to the next: points listed from right to left make ground whose top is up. It's either a loop or open, and an open chain needs a ghost point at each end, as `b2CreateChain` refuses an open chain whose ghost points are left at their defaults. The distance between two points must exceed `B2_LINEAR_SLOP`, and the chain must not intersect itself. Use chains only when you understand these limits.
+Everything required to create a chain of line segments with `b2CreateChain`. A chain is one-sided, without mass, so use it on static bodies. It has a counter-clockwise winding, where the normal points right of the segment direction. It collides on one side, its front, which is to the right looking from each point to the next: points listed from right to left produce ground whose top is up. It's either a loop or open, and an open chain requires a ghost point at each end, as `b2CreateChain` refuses an open chain whose ghost points remain at their defaults. The distance between two points must exceed `B2_LINEAR_SLOP`, and the chain must not intersect itself. Use chains only when you understand these limits.
 
 ```haxe
 function new()
@@ -237,15 +237,15 @@ var isLoop:Bool
 var enableSensorEvents:Bool
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultChainDef()` returns. The structs it holds are made with it.
-- `userData`: Any Haxe value the application keeps with the chain, returned as set. Defaults to null.
-- `points`: The chain's points, read from index 0 up to `pointCount`. Each consecutive pair is a segment, and for a loop the last and first point are a segment too. Box2D copies them. Defaults to none.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultChainDef()` returns. The structs it contains are created with it.
+- `userData`: Any Haxe value the application stores with the chain, returned as set. Defaults to null.
+- `points`: The chain's points, read from index 0 up to `pointCount`. Each consecutive pair is a segment, and for a loop the last and first point are a segment too. Box2D copies them. Defaults to an empty array.
 - `pointCount`: The number of points to use. At least 2 for an open chain and at least 3 for a loop. Defaults to 0.
 - `ghost1`: The leading ghost point of an open chain. Its distance from the first point must exceed `B2_LINEAR_SLOP`. Ignored for a loop. Defaults to a point at infinity, which is not valid until it's set.
 - `ghost2`: The trailing ghost point of an open chain. Its distance from the last point must exceed `B2_LINEAR_SLOP`. Ignored for a loop. Defaults to a point at infinity, which is not valid until it's set.
 - `materials`: One material for the whole chain, or one for each segment, read from index 0 up to `materialCount`. Box2D copies them. Defaults to one material with a friction of 0.6.
 - `materialCount`: The number of materials to use. Must be 1 or the segment count, which is `pointCount` for a loop and one less for an open chain. Defaults to 1.
-- `filter`: Which shapes the chain collides with, and which queries find it. Defaults to category 1, colliding with all categories, in group 0.
+- `filter`: Which shapes the chain collides with, and which queries detect it. Defaults to category 1, colliding with all categories, in group 0.
 - `isLoop`: Whether the chain is closed by joining the last point to the first. Defaults to false.
 - `enableSensorEvents`: Whether sensors detect the chain. Defaults to false.
 
@@ -253,7 +253,7 @@ var enableSensorEvents:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2ChainId.hx`](../src/helix/box2d/B2ChainId.hx), `import helix.box2d.B2ChainId;`
 
-References a chain shape. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a chain shape. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -265,7 +265,7 @@ var generation:Int
 - `new`: Creates one, its fields zero.
 - `index1`: Box2D's index of the object plus one. Opaque to an application.
 - `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2ChainSegment
 
@@ -309,7 +309,7 @@ var radius:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2CollisionPlane.hx`](../src/helix/box2d/B2CollisionPlane.hx), `import helix.box2d.B2CollisionPlane;`
 
-A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually makes one from each hit `B2PlaneResult` of `b2World_CollideMover`.
+A collision plane for `b2SolvePlanes` and `b2ClipVector`. An application usually creates one from each hit `B2PlaneResult` of `b2World_CollideMover`.
 
 ```haxe
 function new(?plane:B2Plane, ?pushLimit:Float = 0., ?push:Float = 0., ?clipVelocity:Bool = false)
@@ -325,7 +325,7 @@ var clipVelocity:Bool
   - `push`: Optional. The push. Zero when omitted.
   - `clipVelocity`: Optional. Whether `b2ClipVector` clips against the plane. False when omitted.
 - `plane`: The collision plane between the mover and a shape, relative to the mover's position.
-- `pushLimit`: How far the plane can push the mover, usually in meters. A huge value, such as C's `FLT_MAX` (3.4028234663852886e38), makes the plane as rigid as possible. Lower values make the collision soft.
+- `pushLimit`: How far the plane can push the mover, usually in meters. A huge value, such as C's `FLT_MAX` (3.4028234663852886e38), causes the plane to be as rigid as possible. Lower values cause the collision to be soft.
 - `push`: How far the plane pushed the mover, usually in meters. `b2SolvePlanes` sets it.
 - `clipVelocity`: Whether `b2ClipVector` clips against this plane. False for a soft collision.
 
@@ -351,7 +351,7 @@ var contactId:B2ContactId
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactData.hx`](../src/helix/box2d/B2ContactData.hx), `import helix.box2d.B2ContactData;`
 
-The data of a contact between two shapes. By convention the manifold normal points from shape A to shape B. Box2D fills it, as `b2Shape_GetContactData` and `b2Body_GetContactData` return it.
+The data of a contact between two shapes. By convention the manifold normal points from shape A to shape B. Box2D populates it, as `b2Shape_GetContactData` and `b2Body_GetContactData` return it.
 
 ```haxe
 function new()
@@ -362,7 +362,7 @@ var manifold:B2Manifold
 ```
 
 - `new`: Creates one, its fields zero.
-- `contactId`: The id of the contact. The application may keep it to follow a contact across steps, but it can become orphaned, so check it with `b2Contact_IsValid` before use.
+- `contactId`: The id of the contact. The application may retain it to follow a contact across steps, but it can become orphaned, so check it with `b2Contact_IsValid` before use.
 - `shapeIdA`: The id of the first shape.
 - `shapeIdB`: The id of the second shape.
 - `manifold`: A copy of the contact's manifold.
@@ -371,7 +371,7 @@ var manifold:B2Manifold
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactEndTouchEvent.hx`](../src/helix/box2d/B2ContactEndTouchEvent.hx), `import helix.box2d.B2ContactEndTouchEvent;`
 
-Reports that two shapes stopped touching. It is also reported when something destroys a contact made before the last step, such as setting a body's transform, destroying a body or shape, or changing a filter or a body type.
+Reports that two shapes stopped touching. It is also reported when a contact created before the last step is destroyed by an action such as setting a body's transform, destroying a body or shape, or changing a filter or a body type.
 
 ```haxe
 function new()
@@ -389,7 +389,7 @@ var contactId:B2ContactId
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactEvents.hx`](../src/helix/box2d/B2ContactEvents.hx), `import helix.box2d.B2ContactEvents;`
 
-The contact events of the last step, buffered in the world. Box2D fills it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can make them invalid.
+The contact events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can invalidate them.
 
 ```haxe
 function new()
@@ -437,7 +437,7 @@ var approachSpeed:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactId.hx`](../src/helix/box2d/B2ContactId.hx), `import helix.box2d.B2ContactId;`
 
-References a contact. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a contact. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -451,7 +451,7 @@ var generation:Int
 - `index1`: Box2D's index of the object plus one. Opaque to an application.
 - `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
 - `padding`: Box2D's padding field. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2CosSin
 
@@ -475,7 +475,7 @@ var sine:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2Counters.hx`](../src/helix/box2d/B2Counters.hx), `import helix.box2d.B2Counters;`
 
-Counts that describe the size of a simulation. `b2World_GetCounters` returns one that Box2D fills.
+Counts that describe the size of a simulation. `b2World_GetCounters` returns one that Box2D populates.
 
 ```haxe
 function new()
@@ -504,7 +504,7 @@ var recycledContactCount:Int
 - `stackUsed`: Bytes of Box2D's stack allocator in use.
 - `staticTreeHeight`: The height of the static bodies' broad-phase tree.
 - `treeHeight`: The height of the moving bodies' broad-phase trees, the tallest of them.
-- `taskCount`: The number of tasks Box2D ran in the last step.
+- `taskCount`: The number of tasks Box2D executed in the last step.
 - `colorCounts`: The number of constraints in each of the 24 graph colors, the solver's groups of constraints that can be solved together. An array of 24 integers.
 - `awakeContactCount`: Number of contacts touched by the collide pass (graph contacts + awake-set non-touching).
 - `recycledContactCount`: Number of contacts recycled in the most recent step.
@@ -526,7 +526,7 @@ An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, context:Dynamic) -> Bool`.
 
 *class* in [`libs/box2d/src/helix/box2d/B2DebugDraw.hx`](../src/helix/box2d/B2DebugDraw.hx), `import helix.box2d.B2DebugDraw;`
 
-The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it wants and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Make one with `b2DefaultDebugDraw`, whose functions do nothing, so an application may set only some of them.
+The functions and options `b2World_Draw` uses to draw a world. The application sets the functions it requires and Box2D calls them with world coordinates, so an application shifts into its own camera frame inside them. Create one with `b2DefaultDebugDraw`, whose functions don't perform anything, so an application may set only some of them.
 
 ```haxe
 function new()
@@ -561,9 +561,9 @@ var drawIslands:Bool
 var context:Dynamic
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultDebugDraw()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultDebugDraw()` returns. The structs it contains are created with it.
 - `DrawPolygonFcn`: Draws the outline of a closed polygon. Box2D calls it when drawing weld joints, once for the box of each joint frame. `transform` is the joint frame in the world, `vertices` are in that frame in counter-clockwise order from index 0 up to `vertexCount`, and `color` is the color to draw with. `context` is the debug draw object's `context`.
-- `DrawSolidPolygonFcn`: Draws a filled polygon. Box2D calls it for each polygon shape when `drawShapes` is true. `transform` is the body's transform in the world, `vertices` are in the body's frame in counter-clockwise order from index 0 up to `vertexCount`, `radius` rounds its corners (0 for none), and `color` is the color to draw with. `context` is the debug draw object's `context`.
+- `DrawSolidPolygonFcn`: Draws a filled polygon. Box2D calls it for each polygon shape when `drawShapes` is true. `transform` is the body's transform in the world, `vertices` are in the body's frame in counter-clockwise order from index 0 up to `vertexCount`, `radius` rounds its corners (0 for sharp corners), and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawCircleFcn`: Draws the outline of a circle. Box2D calls it when drawing revolute joints. `center` is the circle's center in the world, `radius` its radius, and `color` the color to draw with. `context` is the debug draw object's `context`.
 - `DrawSolidCircleFcn`: Draws a filled circle. Box2D calls it for each circle shape when `drawShapes` is true. `transform` is the body's transform in the world, `center` is the circle's center in the body's frame, `radius` its radius, and `color` the color to draw with. `context` is the debug draw object's `context`.
 - `DrawSolidCapsuleFcn`: Draws a filled capsule. Box2D calls it for each capsule shape when `drawShapes` is true. `p1` and `p2` are the centers of the two semicircles in the world, `radius` is their radius, and `color` is the color to draw with. `context` is the debug draw object's `context`.
@@ -572,7 +572,7 @@ var context:Dynamic
 - `DrawPointFcn`: Draws a point. Box2D calls it for the ends of chain segments, joint anchors and contact points when their options are on. `p` is the point in the world, `size` is its size, and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawStringFcn`: Draws text. Box2D calls it for body names, masses, contact features and forces, and joint forces when their options are on. `p` is the text's position in the world, `s` is the text, and `color` is the color to draw with. `context` is the debug draw object's `context`.
 - `DrawBoundsFcn`: Draws a bounding box. Box2D calls it for each shape's box when `drawBounds` is true, and for each island's box when `drawIslands` is true. `aabb` is the box in the world, and `color` is the color to draw with. `context` is the debug draw object's `context`.
-- `drawingBounds`: The part of the world to draw. Shapes outside it are skipped, and an empty box draws nothing. Defaults to the whole world.
+- `drawingBounds`: The part of the world to draw. Shapes outside it are skipped, and an empty box doesn't draw anything. Defaults to the whole world.
 - `forceScale`: The scale of the arrows drawn for forces. Defaults to 1.
 - `jointScale`: The scale of everything drawn for joints. Defaults to 1.
 - `drawContacts`: Whether contact points are drawn. Defaults to false.
@@ -590,7 +590,7 @@ var context:Dynamic
 - `drawContactForces`: Whether the normal forces of contacts are drawn. Defaults to false.
 - `drawFrictionForces`: Whether the friction forces of contacts are drawn. Defaults to false.
 - `drawIslands`: Whether simulation islands are drawn as bounding boxes. Defaults to false.
-- `context`: Any Haxe value the application keeps with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null.
+- `context`: Any Haxe value the application stores with the debug draw object, passed to each drawing function as `context` and returned as set. Defaults to null.
 
 ## B2DistanceInput
 
@@ -616,7 +616,7 @@ var useRadii:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2DistanceJointDef.hx`](../src/helix/box2d/B2DistanceJointDef.hx), `import helix.box2d.B2DistanceJointDef;`
 
-Keeps a point on body A and a point on body B at a distance, like a segment. Useful for ropes and springs.
+Maintains a point on body A and a point on body B at a distance, like a segment. Useful for ropes and springs.
 
 ```haxe
 function new()
@@ -635,7 +635,7 @@ var maxMotorForce:Float
 var motorSpeed:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultDistanceJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultDistanceJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `length`: The rest length of the joint, in length units. Clamped to a stable minimum. Defaults to 1.
 - `enableSpring`: Whether the joint acts as a spring. When false the joint is rigid, and its limit and motor are ignored. Defaults to false.
@@ -643,7 +643,7 @@ var motorSpeed:Float
 - `upperSpringForce`: The most compression the spring can sustain, as a force. Defaults to the largest float.
 - `hertz`: The spring stiffness, in cycles per second. Defaults to 0.
 - `dampingRatio`: The spring damping ratio, non-dimensional. Defaults to 0.
-- `enableLimit`: Whether the joint keeps its length between `minLength` and `maxLength`. Defaults to false.
+- `enableLimit`: Whether the joint maintains its length between `minLength` and `maxLength`. Defaults to false.
 - `minLength`: The shortest length for the limit, in length units. Clamped to a stable minimum. Defaults to 0.
 - `maxLength`: The longest length for the limit, in length units. At least `minLength`. Defaults to `B2_HUGE`.
 - `enableMotor`: Whether the joint motor is on. Defaults to false.
@@ -654,7 +654,7 @@ var motorSpeed:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2DistanceOutput.hx`](../src/helix/box2d/B2DistanceOutput.hx), `import helix.box2d.B2DistanceOutput;`
 
-The output of `b2ComputeShapeDistance`. Box2D fills it.
+The output of `b2ComputeShapeDistance`. Box2D populates it.
 
 ```haxe
 function new()
@@ -689,7 +689,7 @@ var falloff:Float
 var impulsePerLength:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultExplosionDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultExplosionDef()` returns. The structs it contains are created with it.
 - `maskBits`: The categories of shape the explosion affects. Defaults to all bits.
 - `position`: The center of the explosion, in the world. Defaults to the origin.
 - `radius`: The radius of the explosion, in length units. Defaults to 0.
@@ -709,10 +709,10 @@ var maskBits:haxe.Int64
 var groupIndex:Int
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultFilter()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultFilter()` returns. The structs it contains are created with it.
 - `categoryBits`: The categories the shape belongs to, usually one bit for each kind of object in the application, such as static, dynamic or player. Defaults to 1.
 - `maskBits`: The categories the shape collides with. A player might collide with static objects and other players only. Defaults to all bits.
-- `groupIndex`: A group of shapes that never collide (negative) or always collide (positive), whatever the mask bits say. 0 has no effect. A ragdoll whose shapes share one unique negative index does not collide with itself. Defaults to 0.
+- `groupIndex`: A group of shapes that never collide (negative) or always collide (positive), whatever the mask bits indicate. 0 doesn't have an effect. A ragdoll whose shapes share one unique negative index does not collide with itself. Defaults to 0.
 
 ## B2FilterJointDef
 
@@ -725,14 +725,14 @@ function new()
 var base:B2JointDef
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultFilterJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultFilterJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 
 ## B2FrictionCallbackFcn
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2FrictionCallbackFcn.hx`](../src/helix/box2d/B2FrictionCallbackFcn.hx), `import helix.box2d.B2FrictionCallbackFcn;`
 
-A callback that mixes the friction of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
+A callback that mixes the friction of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It doesn't have a context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
 
 - `frictionA`: The friction coefficient of the first shape.
 - `userMaterialIdA`: The user material id of the first shape's material.
@@ -898,7 +898,7 @@ These colors are used for debug draw and mostly match the named SVG colors.
 
 *class* in [`libs/box2d/src/helix/box2d/B2Hull.hx`](../src/helix/box2d/B2Hull.hx), `import helix.box2d.B2Hull;`
 
-A convex hull of points, made by `b2ComputeHull`.
+A convex hull of points, created by `b2ComputeHull`.
 
 ```haxe
 function new()
@@ -914,7 +914,7 @@ var count:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2JointDef.hx`](../src/helix/box2d/B2JointDef.hx), `import helix.box2d.B2JointDef;`
 
-The settings every joint type shares, held in the `base` field of each joint definition. The local frames are measured from each body's origin and not its center of mass, since the center of mass may not be known yet and changes when shapes are added or removed.
+The settings every joint type shares, stored in the `base` field of each joint definition. The local frames are measured from each body's origin and not its center of mass, since the center of mass may not be known yet and changes when shapes are added or removed.
 
 ```haxe
 function new()
@@ -931,14 +931,14 @@ var drawScale:Float
 var collideConnected:Bool
 ```
 
-- `new`: Creates one holding the base values that every joint's default definition starts from, as `b2DefaultDistanceJointDef()` and the other default functions set in their `base`.
-- `userData`: Any Haxe value the application keeps with the joint, returned as set. Defaults to null.
+- `new`: Creates one containing the base values that every joint's default definition starts from, as `b2DefaultDistanceJointDef()` and the other default functions set in their `base`.
+- `userData`: Any Haxe value the application stores with the joint, returned as set. Defaults to null.
 - `bodyIdA`: The first attached body. Defaults to the null id, which must be replaced.
 - `bodyIdB`: The second attached body. Defaults to the null id, which must be replaced.
-- `localFrameA`: The joint's frame in the first body, measured from the body's origin. Defaults to the body's origin with no rotation.
-- `localFrameB`: The joint's frame in the second body, measured from the body's origin. Defaults to the body's origin with no rotation.
-- `forceThreshold`: The force above which an awake joint reports a joint event, in newtons. Defaults to the largest float, so none is reported.
-- `torqueThreshold`: The torque above which an awake joint reports a joint event, in newton-meters. Defaults to the largest float, so none is reported.
+- `localFrameA`: The joint's frame in the first body, measured from the body's origin. Defaults to the body's origin without rotation.
+- `localFrameB`: The joint's frame in the second body, measured from the body's origin. Defaults to the body's origin without rotation.
+- `forceThreshold`: The force above which an awake joint reports a joint event, in newtons. Defaults to the largest float, so a joint event isn't reported.
+- `torqueThreshold`: The torque above which an awake joint reports a joint event, in newton-meters. Defaults to the largest float, so a joint event isn't reported.
 - `constraintHertz`: The stiffness of the joint's constraint, in cycles per second. An advanced setting. Defaults to 60.
 - `constraintDampingRatio`: The damping ratio of the joint's constraint, non-dimensional. An advanced setting. Defaults to 2.
 - `drawScale`: The scale of the joint when debug drawn. Defaults to the world's length units per meter.
@@ -964,7 +964,7 @@ var userData:Dynamic
 
 *class* in [`libs/box2d/src/helix/box2d/B2JointEvents.hx`](../src/helix/box2d/B2JointEvents.hx), `import helix.box2d.B2JointEvents;`
 
-The joint events of the last step, buffered in the world. Box2D fills it. Read the events right after the step, as the next step replaces them, and destroying joints makes them invalid.
+The joint events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying joints invalidates them.
 
 ```haxe
 function new()
@@ -980,7 +980,7 @@ var count:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2JointId.hx`](../src/helix/box2d/B2JointId.hx), `import helix.box2d.B2JointId;`
 
-References a joint. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a joint. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -992,7 +992,7 @@ var generation:Int
 - `new`: Creates one, its fields zero.
 - `index1`: Box2D's index of the object plus one. Opaque to an application.
 - `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2JointType
 
@@ -1007,14 +1007,14 @@ Joint type enumeration.
 - `B2JointType.b2_pogoJoint`: Ground interaction for the dynamic character mover.
 - `B2JointType.b2_prismaticJoint`: Slide along an axis.
 - `B2JointType.b2_revoluteJoint`: Rotate around a pivot.
-- `B2JointType.b2_weldJoint`: Bring two bodies together with some flex.
+- `B2JointType.b2_weldJoint`: Join two bodies together with some flex.
 - `B2JointType.b2_wheelJoint`: Wheel spins with shock absorber.
 
 ## B2LocalManifold
 
 *class* in [`libs/box2d/src/helix/box2d/B2LocalManifold.hx`](../src/helix/box2d/B2LocalManifold.hx), `import helix.box2d.B2LocalManifold;`
 
-Describes the contact points between two shapes in local coordinates, the frame of shape A. Box2D fills it.
+Describes the contact points between two shapes in local coordinates, the frame of shape A. Box2D populates it.
 
 ```haxe
 function new()
@@ -1032,7 +1032,7 @@ var pointCount:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2LocalManifoldPoint.hx`](../src/helix/box2d/B2LocalManifoldPoint.hx), `import helix.box2d.B2LocalManifoldPoint;`
 
-One contact point of a local manifold, in the frame of shape A. Box2D fills it.
+One contact point of a local manifold, in the frame of shape A. Box2D populates it.
 
 ```haxe
 function new()
@@ -1060,7 +1060,7 @@ An alias of `(message:String) -> Void`.
 
 *class* in [`libs/box2d/src/helix/box2d/B2Manifold.hx`](../src/helix/box2d/B2Manifold.hx), `import helix.box2d.B2Manifold;`
 
-Describes the contact points between two colliding shapes. Box2D uses speculative collision, so some points may be separated. Box2D fills it.
+Describes the contact points between two colliding shapes. Box2D uses speculative collision, so some points may be separated. Box2D populates it.
 
 ```haxe
 function new()
@@ -1080,7 +1080,7 @@ var pointCount:Int
 
 *class* in [`libs/box2d/src/helix/box2d/B2ManifoldPoint.hx`](../src/helix/box2d/B2ManifoldPoint.hx), `import helix.box2d.B2ManifoldPoint;`
 
-One contact point of a manifold. Box2D fills it.
+One contact point of a manifold. Box2D populates it.
 
 ```haxe
 function new()
@@ -1097,14 +1097,14 @@ var persisted:Bool
 ```
 
 - `new`: Creates one, its fields zero.
-- `anchorA`: The contact point relative to body A's center of mass, in world orientation. Add it to `b2Body_GetWorldCenter` of body A to get the world point.
+- `anchorA`: The contact point relative to body A's center of mass, in world orientation. Add it to `b2Body_GetWorldCenter` of body A to obtain the world point.
 - `anchorB`: The contact point relative to body B's center of mass, in world orientation.
 - `separation`: The separation of the contact point, in length units. Negative when the shapes penetrate.
 - `normalImpulse`: The impulse along the manifold normal.
 - `tangentImpulse`: The friction impulse.
 - `totalNormalImpulse`: The whole normal impulse applied across sub-steps and restitution. A positive value marks a speculative point that was involved in the step.
 - `normalVelocity`: The relative velocity along the normal before the solve. Negative when the shapes approach. It is reliable only when hit events are enabled.
-- `baseSeparation`: The separation Box2D keeps to recycle the contact, in length units.
+- `baseSeparation`: The separation Box2D retains to recycle the contact, in length units.
 - `id`: Identifies the contact point between the two shapes.
 - `persisted`: Whether the contact point existed in the previous step.
 
@@ -1112,7 +1112,7 @@ var persisted:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2MassData.hx`](../src/helix/box2d/B2MassData.hx), `import helix.box2d.B2MassData;`
 
-This holds the mass data computed for a shape.
+This contains the mass data computed for a shape.
 
 ```haxe
 function new(?mass:Float = 0., ?center:B2Vec2, ?rotationalInertia:Float = 0.)
@@ -1189,16 +1189,16 @@ var angularDampingRatio:Float
 var maxSpringTorque:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultMotorJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultMotorJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `linearVelocity`: The linear velocity to aim for, in meters per second. Defaults to zero.
 - `maxVelocityForce`: The most force the motor applies to reach the linear velocity, in newtons. Defaults to 0.
 - `angularVelocity`: The angular velocity to aim for, in radians per second. Defaults to 0.
 - `maxVelocityTorque`: The most torque the motor applies to reach the angular velocity, in newton-meters. Defaults to 0.
-- `linearHertz`: The stiffness of the linear spring that holds the relative position, in cycles per second. Defaults to 0.
+- `linearHertz`: The stiffness of the linear spring that maintains the relative position, in cycles per second. Defaults to 0.
 - `linearDampingRatio`: The damping ratio of the linear spring, non-dimensional. Defaults to 0.
 - `maxSpringForce`: The most force the linear spring applies, in newtons. Defaults to 0.
-- `angularHertz`: The stiffness of the angular spring that holds the relative angle, in cycles per second. Defaults to 0.
+- `angularHertz`: The stiffness of the angular spring that maintains the relative angle, in cycles per second. Defaults to 0.
 - `angularDampingRatio`: The damping ratio of the angular spring, non-dimensional. Defaults to 0.
 - `maxSpringTorque`: The most torque the angular spring applies, in newton-meters. Defaults to 0.
 
@@ -1206,9 +1206,9 @@ var maxSpringTorque:Float
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2OverlapResultCallbackFcn.hx`](../src/helix/box2d/B2OverlapResultCallbackFcn.hx), `import helix.box2d.B2OverlapResultCallbackFcn;`
 
-A callback for overlap queries. Box2D calls it for each shape the query finds.
+A callback for overlap queries. Box2D calls it for each shape the query detects.
 
-- `shapeId`: The shape found.
+- `shapeId`: The shape detected.
 - `context`: The value the application provided to the query call, returned as it was.
 - returns: True to continue the query, false to stop it.
 
@@ -1236,7 +1236,7 @@ var offset:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2PlaneResult.hx`](../src/helix/box2d/B2PlaneResult.hx), `import helix.box2d.B2PlaneResult;`
 
-A collision plane `b2World_CollideMover` finds between the mover and a shape. Box2D fills it. The plane and the point are relative to the query's origin, as the mover capsule is.
+A collision plane `b2World_CollideMover` detects between the mover and a shape. Box2D populates it. The plane and the point are relative to the query's origin, as the mover capsule is.
 
 ```haxe
 function new()
@@ -1254,10 +1254,10 @@ var hit:Bool
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2PlaneResultCallbackFcn.hx`](../src/helix/box2d/B2PlaneResultCallbackFcn.hx), `import helix.box2d.B2PlaneResultCallbackFcn;`
 
-A callback for `b2World_CollideMover`. Box2D calls it for each collision plane it finds between the mover and a shape.
+A callback for `b2World_CollideMover`. Box2D calls it for each collision plane it detects between the mover and a shape.
 
 - `shapeId`: The shape the mover collides with.
-- `plane`: The collision plane and point, relative to the query's origin. Box2D reuses it after the callback returns, so an application copies what it keeps.
+- `plane`: The collision plane and point, relative to the query's origin. Box2D reuses it after the callback returns, so an application copies what it retains.
 - `context`: The value the application provided to `b2World_CollideMover`, returned as it was.
 - returns: True to go on gathering planes, false to stop.
 
@@ -1296,7 +1296,7 @@ var count:Int
 
 - `new`: Creates one, its fields zero.
 - `vertices`: The vertices, from index 0 up to `count`.
-- `normals`: The outward unit normals of the sides, from index 0 up to `count`. Side `i` runs from vertex `i` to the next.
+- `normals`: The outward unit normals of the sides, from index 0 up to `count`. Side `i` extends from vertex `i` to the next.
 - `centroid`: The centroid of the polygon.
 - `radius`: The radius that rounds the corners, in length units. 0 for sharp corners.
 - `count`: The number of vertices.
@@ -1320,7 +1320,7 @@ A callback that can skip a continuous collision event. Box2D calls it when a tim
 - `point`: The point of the event, in world coordinates.
 - `normal`: The unit normal of the event.
 - `context`: The value the application provided with the callback, returned as it was.
-- returns: False to skip the time of impact event, true to keep it.
+- returns: False to skip the time of impact event, true to retain it.
 
 An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, point:B2Pos, normal:B2Vec2, context:Dynamic) -> Bool`.
 
@@ -1328,7 +1328,7 @@ An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, point:B2Pos, normal:B2Vec2
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2PreSolveCallbackFcn.hx`](../src/helix/box2d/B2PreSolveCallbackFcn.hx), `import helix.box2d.B2PreSolveCallbackFcn;`
 
-A callback that inspects a contact manifold before it goes to the solver. Box2D calls it after a contact's manifold is updated, for a shape that has pre-solve events enabled, on an awake dynamic body. It is not called for sensors. Natively it can be called from a worker thread, so it must not modify the world. It may change the manifold, such as its normal, and setting the manifold's `pointCount` to 0 disables the collision. The manifold's impulses are not reliable here.
+A callback that inspects a contact manifold before it proceeds to the solver. Box2D calls it after a contact's manifold is updated, for a shape that has pre-solve events enabled, on an awake dynamic body. It is not called for sensors. Natively it can be called from a worker thread, so it must not modify the world. It may change the manifold, such as its normal, and setting the manifold's `pointCount` to 0 disables the collision. The manifold's impulses are not reliable here.
 
 - `shapeIdA`: The first shape.
 - `shapeIdB`: The second shape.
@@ -1341,7 +1341,7 @@ An alias of `(shapeIdA:B2ShapeId, shapeIdB:B2ShapeId, manifold:B2Manifold, conte
 
 *class* in [`libs/box2d/src/helix/box2d/B2PrismaticJointDef.hx`](../src/helix/box2d/B2PrismaticJointDef.hx), `import helix.box2d.B2PrismaticJointDef;`
 
-Lets body B slide along the x-axis of the local frame in body A, with no rotation relative to it.
+Allows body B to slide along the x-axis of the local frame in body A, without rotation relative to it.
 
 ```haxe
 function new()
@@ -1358,7 +1358,7 @@ var maxMotorForce:Float
 var motorSpeed:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultPrismaticJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultPrismaticJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `enableSpring`: Whether a linear spring acts along the joint axis. Defaults to false.
 - `hertz`: The spring stiffness, in cycles per second. Defaults to 0.
@@ -1375,7 +1375,7 @@ var motorSpeed:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2Profile.hx`](../src/helix/box2d/B2Profile.hx), `import helix.box2d.B2Profile;`
 
-The time each part of the last world step used, in milliseconds. `b2World_GetProfile` returns one that Box2D fills.
+The time each part of the last world step used, in milliseconds. `b2World_GetProfile` returns one that Box2D populates.
 
 ```haxe
 function new()
@@ -1406,7 +1406,7 @@ var sensors:Float
 
 - `new`: Creates one, its fields zero.
 - `step`: Milliseconds spent: the whole step.
-- `pairs`: Milliseconds spent: updating the broad-phase pairs, which finds new contacts.
+- `pairs`: Milliseconds spent: updating the broad-phase pairs, which detects new contacts.
 - `collide`: Milliseconds spent: updating contacts, the narrow phase.
 - `solve`: Milliseconds spent: the solver stage, all of the constraint solving and integration.
 - `solverSetup`: Milliseconds spent: preparing the solver's data for the step.
@@ -1419,9 +1419,9 @@ var sensors:Float
 - `relaxImpulses`: Milliseconds spent: relaxing the constraints' impulses.
 - `restitution`: Milliseconds spent: applying restitution.
 - `storeImpulses`: Milliseconds spent: storing impulses to warm start the next step.
-- `splitIslands`: Milliseconds spent: splitting islands that are no longer connected.
+- `splitIslands`: Milliseconds spent: splitting islands that aren't connected any longer.
 - `transforms`: Milliseconds spent: updating the transforms and broad-phase boxes of bodies that moved.
-- `sensorHits`: Milliseconds spent: finding sensor overlaps for moving shapes.
+- `sensorHits`: Milliseconds spent: detecting sensor overlaps for moving shapes.
 - `jointEvents`: Milliseconds spent: reporting joint events.
 - `hitEvents`: Milliseconds spent: reporting contact hit events.
 - `refit`: Milliseconds spent: refitting the broad-phase trees.
@@ -1433,7 +1433,7 @@ var sensors:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2QueryFilter.hx`](../src/helix/box2d/B2QueryFilter.hx), `import helix.box2d.B2QueryFilter;`
 
-Decides which shapes a query finds, such as a ray cast. A projectile's ray might find players and the static environment but not debris.
+Decides which shapes a query detects, such as a ray cast. A projectile's ray might detect players and the static environment but not debris.
 
 ```haxe
 function new()
@@ -1441,9 +1441,9 @@ var categoryBits:haxe.Int64
 var maskBits:haxe.Int64
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultQueryFilter()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultQueryFilter()` returns. The structs it contains are created with it.
 - `categoryBits`: The categories of the query, usually one bit. Defaults to 1.
-- `maskBits`: The shape categories the query finds. Defaults to all bits.
+- `maskBits`: The shape categories the query detects. Defaults to all bits.
 
 ## B2RayCastInput
 
@@ -1470,7 +1470,7 @@ var maxFraction:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2RayResult.hx`](../src/helix/box2d/B2RayResult.hx), `import helix.box2d.B2RayResult;`
 
-The result of `b2World_CastRayClosest`. Box2D fills it. If the ray starts overlapping a shape, the fraction and normal are zero and the point is an arbitrary point in the overlap.
+The result of `b2World_CastRayClosest`. Box2D populates it. If the ray starts overlapping a shape, the fraction and normal are zero and the point is an arbitrary point in the overlap.
 
 ```haxe
 function new()
@@ -1496,7 +1496,7 @@ var hit:Bool
 
 *typedef* in [`libs/box2d/src/helix/box2d/B2RestitutionCallbackFcn.hx`](../src/helix/box2d/B2RestitutionCallbackFcn.hx), `import helix.box2d.B2RestitutionCallbackFcn;`
 
-A callback that mixes the restitution of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It has no context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
+A callback that mixes the restitution of two touching shapes into one coefficient. Box2D calls it for each contact when it is set on the world, instead of its own mixing. It doesn't have a context value because Box2D may call it from a worker thread. It must not modify Box2D's state or the application's.
 
 - `restitutionA`: The restitution of the first shape.
 - `userMaterialIdA`: The user material id of the first shape's material.
@@ -1527,7 +1527,7 @@ var maxMotorTorque:Float
 var motorSpeed:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultRevoluteJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultRevoluteJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `targetAngle`: The angle the spring aims for, in radians. Defaults to 0.
 - `enableSpring`: Whether a rotational spring acts on the hinge. Defaults to false.
@@ -1544,7 +1544,7 @@ var motorSpeed:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2Rot.hx`](../src/helix/box2d/B2Rot.hx), `import helix.box2d.B2Rot;`
 
-A 2D rotation stored as its cosine and sine, like a unit complex number. Make one from an angle with `b2MakeRot`.
+A 2D rotation stored as its cosine and sine, like a unit complex number. Create one from an angle with `b2MakeRot`.
 
 ```haxe
 function new(?c:Float = 1., ?s:Float = 0.)
@@ -1554,7 +1554,7 @@ var s:Float
 
 - `new`: Creates one, as C's initializer lists its fields.
   - `c`: Optional. The cosine; 1 when omitted.
-  - `s`: Optional. The sine; 0 when omitted. Both omitted, the rotation turns nothing.
+  - `s`: Optional. The sine; 0 when omitted. Both omitted, the rotation doesn't turn anything.
 - `c`: The cosine of the angle.
 - `s`: The sine of the angle.
 
@@ -1580,7 +1580,7 @@ var point2:B2Vec2
 
 *class* in [`libs/box2d/src/helix/box2d/B2SegmentDistanceResult.hx`](../src/helix/box2d/B2SegmentDistanceResult.hx), `import helix.box2d.B2SegmentDistanceResult;`
 
-The result of computing the distance between two line segments. Box2D fills it.
+The result of computing the distance between two line segments. Box2D populates it.
 
 ```haxe
 function new()
@@ -1634,7 +1634,7 @@ var visitorShapeId:B2ShapeId
 
 *class* in [`libs/box2d/src/helix/box2d/B2SensorEvents.hx`](../src/helix/box2d/B2SensorEvents.hx), `import helix.box2d.B2SensorEvents;`
 
-The sensor events of the last step, buffered in the world. Box2D fills it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can make them invalid.
+The sensor events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can invalidate them.
 
 ```haxe
 function new()
@@ -1698,7 +1698,7 @@ var canEncroach:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2ShapeDef.hx`](../src/helix/box2d/B2ShapeDef.hx), `import helix.box2d.B2ShapeDef;`
 
-Everything needed to create a shape on a body, such as with `b2CreateCircleShape`. The definition can be reused for more shapes.
+Everything required to create a shape on a body, such as with `b2CreateCircleShape`. The definition can be reused for more shapes.
 
 ```haxe
 function new()
@@ -1716,17 +1716,17 @@ var invokeContactCreation:Bool
 var updateBodyMass:Bool
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultShapeDef()` returns. The structs it holds are made with it.
-- `userData`: Any Haxe value the application keeps with the shape, returned as set. Defaults to null.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultShapeDef()` returns. The structs it contains are created with it.
+- `userData`: Any Haxe value the application stores with the shape, returned as set. Defaults to null.
 - `material`: The surface material of the shape. Defaults to a friction of 0.6 and zero for the rest.
 - `density`: The density of the shape's interior, usually in kilograms per square meter. Defaults to 1.
-- `filter`: Which shapes this shape collides with, and which queries find it. Defaults to category 1, colliding with all categories, in group 0.
-- `enableCustomFiltering`: Whether the world's custom filter callback is asked about contacts of this shape. One of the two shapes involved needs it. See `b2World_SetCustomFilterCallback`. Defaults to false.
+- `filter`: Which shapes this shape collides with, and which queries detect it. Defaults to category 1, colliding with all categories, in group 0.
+- `enableCustomFiltering`: Whether the world's custom filter callback is queried about contacts of this shape. One of the two shapes involved requires it. See `b2World_SetCustomFilterCallback`. Defaults to false.
 - `isSensor`: Whether the shape is a sensor. A sensor reports overlaps and never causes a collision response. A fast sensor may miss overlaps, so use a ray or shape cast for those. A sensor with density still adds to the body's mass. Defaults to false.
   _Note that a sensor reports events only when `enableSensorEvents` is true on it and on the shape it overlaps._
-- `enableSensorEvents`: Whether sensor events are reported for this shape, whether it is a sensor or not. Both shapes involved need it. Defaults to false, even for sensors.
-- `enableContactEvents`: Whether begin and end touch events are reported for this shape. Only applies to kinematic and dynamic bodies, and is ignored for sensors. One of the two shapes involved needs it. Defaults to false.
-- `enableHitEvents`: Whether hit events are reported for this shape. Only applies to kinematic and dynamic bodies, and is ignored for sensors. One of the two shapes involved needs it. Defaults to false.
+- `enableSensorEvents`: Whether sensor events are reported for this shape, whether it is a sensor or not. Both shapes involved require it. Defaults to false, even for sensors.
+- `enableContactEvents`: Whether begin and end touch events are reported for this shape. Only applies to kinematic and dynamic bodies, and is ignored for sensors. One of the two shapes involved requires it. Defaults to false.
+- `enableHitEvents`: Whether hit events are reported for this shape. Only applies to kinematic and dynamic bodies, and is ignored for sensors. One of the two shapes involved requires it. Defaults to false.
 - `enablePreSolveEvents`: Whether the world's pre-solve callback is called for contacts of this shape. Only applies to dynamic bodies, and is ignored for sensors. It is expensive. Defaults to false.
 - `invokeContactCreation`: Whether the new shape looks for collisions at the next step. Setting it to false speeds up creating many static shapes. Ignored for dynamic and kinematic shapes, which always look. Defaults to true.
 - `updateBodyMass`: Whether the body's mass is recomputed when the shape is created. When false, call `b2Body_UpdateMassFromShapes` or `b2Body_SetMassData` before stepping the world. Defaults to true.
@@ -1735,7 +1735,7 @@ var updateBodyMass:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2ShapeId.hx`](../src/helix/box2d/B2ShapeId.hx), `import helix.box2d.B2ShapeId;`
 
-References a shape. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a shape. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -1747,7 +1747,7 @@ var generation:Int
 - `new`: Creates one, its fields zero.
 - `index1`: Box2D's index of the object plus one. Opaque to an application.
 - `world0`: Box2D's index of the world the object belongs to. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2ShapeProxy
 
@@ -1784,7 +1784,7 @@ Shape type.
 
 *class* in [`libs/box2d/src/helix/box2d/B2Simplex.hx`](../src/helix/box2d/B2Simplex.hx), `import helix.box2d.B2Simplex;`
 
-A simplex from the GJK distance algorithm, for debugging. Box2D fills it when `b2ComputeShapeDistance` is provided an array of them.
+A simplex from the GJK distance algorithm, for debugging. Box2D populates it when `b2ComputeShapeDistance` is provided an array of them.
 
 ```haxe
 function new()
@@ -1822,7 +1822,7 @@ var indexB:Array<Int>
 
 *class* in [`libs/box2d/src/helix/box2d/B2SimplexVertex.hx`](../src/helix/box2d/B2SimplexVertex.hx), `import helix.box2d.B2SimplexVertex;`
 
-A vertex of the simplex of the GJK distance algorithm, for debugging. Box2D fills it.
+A vertex of the simplex of the GJK distance algorithm, for debugging. Box2D populates it.
 
 ```haxe
 function new()
@@ -1858,7 +1858,7 @@ var userMaterialId:haxe.Int64
 var customColor:Int
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultSurfaceMaterial()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultSurfaceMaterial()` returns. The structs it contains are created with it.
 - `friction`: The Coulomb (dry) friction coefficient, usually 0 to 1. Defaults to 0.6.
 - `restitution`: The coefficient of restitution (bounce), usually 0 to 1. Defaults to 0.
 - `rollingResistance`: The rolling resistance, usually 0 to 1. Defaults to 0.
@@ -1908,13 +1908,13 @@ var maxFraction:Float
 - `proxyB`: The proxy for shape B.
 - `sweepA`: The movement of shape A.
 - `sweepB`: The movement of shape B.
-- `maxFraction`: The end of the sweep interval, which runs from 0 to this fraction.
+- `maxFraction`: The end of the sweep interval, which extends from 0 to this fraction.
 
 ## B2TOIOutput
 
 *class* in [`libs/box2d/src/helix/box2d/B2TOIOutput.hx`](../src/helix/box2d/B2TOIOutput.hx), `import helix.box2d.B2TOIOutput;`
 
-The output of a time of impact computation. Box2D fills it.
+The output of a time of impact computation. Box2D populates it.
 
 ```haxe
 function new()
@@ -1936,10 +1936,10 @@ var fraction:Float
 
 The result of a time of impact computation, `B2TOIOutput.state`.
 
-- `B2TOIState.b2_toiStateUnknown`: The computation didn't finish or hasn't run.
+- `B2TOIState.b2_toiStateUnknown`: The computation didn't finish or hasn't executed.
 - `B2TOIState.b2_toiStateFailed`: The root finder failed, and the fraction is the last time known to be safe.
 - `B2TOIState.b2_toiStateOverlapped`: The shapes already overlap at the start of the sweep, and the fraction is 0.
-- `B2TOIState.b2_toiStateHit`: The shapes come within the target separation, and the fraction is when.
+- `B2TOIState.b2_toiStateHit`: The shapes arrive within the target separation, and the fraction is when.
 - `B2TOIState.b2_toiStateSeparated`: The shapes stay separated for the whole sweep, and the fraction is the sweep's end.
 
 ## B2Transform
@@ -1956,7 +1956,7 @@ var q:B2Rot
 
 - `new`: Creates one, as C's initializer lists its fields.
   - `p`: Optional. The translation. A zero vector when omitted.
-  - `q`: Optional. The rotation. When omitted, the rotation that turns nothing (`b2Rot_identity`).
+  - `q`: Optional. The rotation. When omitted, the rotation that doesn't turn anything (`b2Rot_identity`).
 - `p`: The translation, in length units.
 - `q`: The rotation.
 
@@ -1964,7 +1964,7 @@ var q:B2Rot
 
 *class* in [`libs/box2d/src/helix/box2d/B2TreeStats.hx`](../src/helix/box2d/B2TreeStats.hx), `import helix.box2d.B2TreeStats;`
 
-Performance results of a dynamic tree query. Box2D fills it.
+Performance results of a dynamic tree query. Box2D populates it.
 
 ```haxe
 function new()
@@ -1984,7 +1984,7 @@ Represents Box2D's `b2Vec2`: a point, a direction, a velocity or a size. Wraps h
 
 Box2D reads each component as a 32-bit float, so a value set here is rounded to the nearest 32-bit float as Box2D reads it.
 
-_Note that a `B2Vec2` is assigned by reference, where C copies a `b2Vec2`. A function returning one accepts an optional `out` that receives the result, and makes a new `B2Vec2` when `out` is omitted._
+_Note that a `B2Vec2` is assigned by reference, where C copies a `b2Vec2`. A function returning one accepts an optional `out` that receives the result, and creates a new `B2Vec2` when `out` is omitted._
 
 ## B2Version
 
@@ -2022,7 +2022,7 @@ var linearDampingRatio:Float
 var angularDampingRatio:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultWeldJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultWeldJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `linearHertz`: The linear stiffness, in cycles per second. 0 is the maximum stiffness. Defaults to 0.
 - `angularHertz`: The angular stiffness, in cycles per second. 0 is the maximum stiffness. Defaults to 0.
@@ -2033,7 +2033,7 @@ var angularDampingRatio:Float
 
 *class* in [`libs/box2d/src/helix/box2d/B2WheelJointDef.hx`](../src/helix/box2d/B2WheelJointDef.hx), `import helix.box2d.B2WheelJointDef;`
 
-Makes body B a wheel that rotates freely and slides along the x-axis of the local frame in body A, usually with a spring for the suspension.
+Constrains body B to be a wheel that rotates freely and slides along the x-axis of the local frame in body A, usually with a spring for the suspension.
 
 ```haxe
 function new()
@@ -2049,7 +2049,7 @@ var maxMotorTorque:Float
 var motorSpeed:Float
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultWheelJointDef()` returns. The structs it holds are made with it.
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultWheelJointDef()` returns. The structs it contains are created with it.
 - `base`: Base joint definition. Its bodies, frames and thresholds are set here.
 - `enableSpring`: Whether a linear spring acts along the local axis. Defaults to true.
 - `hertz`: The spring stiffness, in cycles per second. Defaults to 1.
@@ -2059,7 +2059,7 @@ var motorSpeed:Float
 - `upperTranslation`: The highest translation the limit allows, in length units. Defaults to 0.
 - `enableMotor`: Whether the rotational motor is on. Defaults to false.
 - `maxMotorTorque`: The most torque the motor applies, typically in newton-meters. Defaults to 0.
-- `motorSpeed`: The speed the motor aims for, in radians per second: body B's angular velocity relative to body A's. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground needs a negative speed. Defaults to 0.
+- `motorSpeed`: The speed the motor aims for, in radians per second: body B's angular velocity relative to body A's. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground requires a negative speed. Defaults to 0.
 
 ## B2WorldCastOutput
 
@@ -2073,7 +2073,7 @@ An alias of [`B2CastOutput`](types.md#b2castoutput).
 
 *class* in [`libs/box2d/src/helix/box2d/B2WorldDef.hx`](../src/helix/box2d/B2WorldDef.hx), `import helix.box2d.B2WorldDef;`
 
-Everything needed to create a world with `b2CreateWorld`.
+Everything required to create a world with `b2CreateWorld`.
 
 ```haxe
 function new()
@@ -2095,8 +2095,8 @@ var userData:Dynamic
 var capacity:B2Capacity
 ```
 
-- `new`: Creates one holding Box2D's defaults, as `b2DefaultWorldDef()` returns. The structs it holds are made with it.
-- `gravity`: The gravity, in meters per second squared. Box2D has no up direction. Defaults to (0, -10).
+- `new`: Creates one containing Box2D's defaults, as `b2DefaultWorldDef()` returns. The structs it contains are created with it.
+- `gravity`: The gravity, in meters per second squared. Box2D doesn't have an up direction. Defaults to (0, -10).
 - `restitutionThreshold`: The approach speed, in meters per second, above which collisions bounce. Defaults to 1 meter per second.
 - `restitutionIterations`: The number of iterations of the restitution solver. More iterations can mean less box spinning. Defaults to 2.
 - `enableRestitutionPropagation`: Whether the restitution solver propagates through whole contact chains. Experimental and expensive. Defaults to false.
@@ -2109,16 +2109,16 @@ var capacity:B2Capacity
 - `restitutionCallback`: An optional function that mixes the restitution of two touching shapes. Defaults to null, which mixes as the larger of the two coefficients.
 - `enableSleep`: Whether bodies may fall asleep, which improves performance. Defaults to true.
 - `enableContinuous`: Whether continuous collision is used to stop fast bodies from tunneling. Defaults to true.
-- `workerCount`: The number of workers for multithreading. Natively, a count above 1 runs Box2D's own threads, and 0 or 1 runs one thread. The count is limited to Box2D's maximum number of workers. Defaults to 0.
-  _Note that in a page the module runs one worker, whatever the count._
-- `userData`: Any Haxe value the application keeps with the world, returned as set. Defaults to null.
-- `capacity`: Expected counts that let Box2D reserve memory when the world is created. Defaults to zero for all of them, reserving nothing.
+- `workerCount`: The number of workers for multithreading. Natively, a count above 1 uses Box2D's own threads, and 0 or 1 uses one thread. The count is limited to Box2D's maximum number of workers. Defaults to 0.
+  _Note that in a page the module uses one worker, whatever the count._
+- `userData`: Any Haxe value the application stores with the world, returned as set. Defaults to null.
+- `capacity`: Expected counts that allow Box2D to reserve memory when the world is created. Defaults to zero for all of them, which doesn't reserve any memory.
 
 ## B2WorldId
 
 *class* in [`libs/box2d/src/helix/box2d/B2WorldId.hx`](../src/helix/box2d/B2WorldId.hx), `import helix.box2d.B2WorldId;`
 
-References a world. An application treats it as an opaque handle: it keeps it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D fills it.
+References a world. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
 
 ```haxe
 function new()
@@ -2128,7 +2128,7 @@ var generation:Int
 
 - `new`: Creates one, its fields zero.
 - `index1`: Box2D's index of the world plus one. Opaque to an application.
-- `generation`: Box2D's reuse counter that tells apart objects sharing an index. Opaque to an application.
+- `generation`: Box2D's reuse counter that distinguishes objects sharing an index. Opaque to an application.
 
 ## B2WorldTransform
 
@@ -2166,15 +2166,15 @@ b2World_Step(worldId, 1 / 60, 4);
 });
 ```
 
-Natively, Box2D is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`box2d.wasm`) and calls `loaded` once the module runs.
+Natively, Box2D is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`box2d.wasm`) and calls `loaded` once the module executes.
 
-The build of Box2D the module holds is single precision and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
+The build of Box2D the module contains is single precision and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
 
-Box2D's types are Haxe types named as Box2D names them with a capital first letter (`b2BodyDef` is `B2BodyDef`), as Haxe requires; functions, fields, enum values and constants keep Box2D's names. A struct Box2D passes by value is a Haxe object, which the garbage collector frees; a function returning one accepts an optional `out` that receives the result. What Box2D holds (a world, a body, a shape, a joint, a chain) is reached by its id and lives in the module until it is destroyed.
+Box2D's types are Haxe types named as Box2D names them with a capital first letter (`b2BodyDef` is `B2BodyDef`), as Haxe requires; functions, fields, enum values and constants retain Box2D's names. A struct Box2D passes by value is a Haxe object, which the garbage collector frees; a function returning one accepts an optional `out` that receives the result. What Box2D stores (a world, a body, a shape, a joint, a chain) is reached by its id and lives in the module until it is destroyed.
 
-A def from its `b2Default` function, or from its constructor, holds Box2D's defaults, with the structs it holds already made (`def.base.localFrameA.p`, `shapeDef.material.friction`), so their fields are set directly. An `out` is filled in place, and an array a call fills reuses the elements it holds and grows as needed, so a step's reads allocate nothing when each is passed the same one.
+A def from its `b2Default` function, or from its constructor, contains Box2D's defaults, with the structs it contains already created (`def.base.localFrameA.p`, `shapeDef.material.friction`), so their fields are set directly. An `out` is populated in place, and an array a call populates reuses the elements it contains and grows as required, so a step's reads don't allocate anything when each is passed the same one.
 
-A callback is a Haxe function. The ids, vectors and structs it receives are reused from one call to the next, so it copies one it keeps. Natively, a callback Box2D calls during a step (a filter, pre-solve, friction or restitution) may run on one of Box2D's threads when the world has more than one worker.
+A callback is a Haxe function. The ids, vectors and structs it receives are reused from one call to the next, so it copies one it retains. Natively, a callback Box2D calls during a step (a filter, pre-solve, friction or restitution) may execute on one of Box2D's threads when the world has more than one worker.
 
 ```haxe
 static function loadAsync(loaded:() -> Void, ?failed:String -> Void, ?wasmUrl:String):Void
@@ -2932,10 +2932,10 @@ static macro function copyWasm(directory:String):Void
 - `B2_MAX_TASKS`: The maximum number of tasks in a step.
 - `B2_MAX_WORKERS`: The maximum number of workers.
 - `B2_MAX_WORLDS`: The maximum number of worlds at once.
-- `B2_NAME_LENGTH`: The longest body name kept, in characters.
-- `B2_NULL_INDEX`: The index that stands for none.
+- `B2_NAME_LENGTH`: The longest body name retained, in characters.
+- `B2_NULL_INDEX`: The index that stands for a missing index.
 - `B2_PI`: Pi, as Box2D uses it.
-- `B2_SPECULATIVE_DISTANCE`: The distance at which contacts are made ahead of touching: 4 times `B2_LINEAR_SLOP`.
+- `B2_SPECULATIVE_DISTANCE`: The distance at which contacts are created ahead of touching: 4 times `B2_LINEAR_SLOP`.
 - `B2_TIME_TO_SLEEP`: The time a body must be still before it sleeps, in seconds.
 - `B2_VERSION_MAJOR`: Box2D's major version.
 - `B2_VERSION_MINOR`: Box2D's minor version.
@@ -2952,10 +2952,10 @@ static macro function copyWasm(directory:String):Void
   - returns: Whether they are the same.
 - `b2Mat22_zero`: A 2x2 matrix of zeros, new each time it is read.
 - `b2Pos_zero`: The position (0, 0), new each time it is read.
-- `b2Rot_identity`: The rotation that turns nothing, new each time it is read.
-- `b2Transform_identity`: The transform that moves and turns nothing, new each time it is read.
+- `b2Rot_identity`: The rotation that doesn't turn anything, new each time it is read.
+- `b2Transform_identity`: The transform that doesn't move or turn anything, new each time it is read.
 - `b2Vec2_zero`: The vector (0, 0), new each time it is read.
-- `b2WorldTransform_identity`: The world transform that moves and turns nothing, new each time it is read.
+- `b2WorldTransform_identity`: The world transform that doesn't move or turn anything, new each time it is read.
 - `b2_emptySimplexCache`: An empty simplex cache, for a first call of `b2ComputeShapeDistance`, new each time it is read.
 - `b2_lengthUnitsPerMeter`: The length units per meter, which `b2SetLengthUnitsPerMeter` sets.
 - `b2_nullWorldId`: The null world id, new each time it is read.
@@ -3120,7 +3120,7 @@ static macro function copyWasm(directory:String):Void
 - `b2_pogoJoint`: The `B2JointType` value b2_pogoJoint: Ground interaction for the dynamic character mover.
 - `b2_prismaticJoint`: The `B2JointType` value b2_prismaticJoint: Slide along an axis.
 - `b2_revoluteJoint`: The `B2JointType` value b2_revoluteJoint: Rotate around a pivot.
-- `b2_weldJoint`: The `B2JointType` value b2_weldJoint: Bring two bodies together with some flex.
+- `b2_weldJoint`: The `B2JointType` value b2_weldJoint: Join two bodies together with some flex.
 - `b2_wheelJoint`: The `B2JointType` value b2_wheelJoint: Wheel spins with shock absorber.
 - `b2_circleShape`: The `B2ShapeType` value b2_circleShape: A circle with an offset.
 - `b2_capsuleShape`: The `B2ShapeType` value b2_capsuleShape: A capsule is an extruded circle.
@@ -3128,17 +3128,17 @@ static macro function copyWasm(directory:String):Void
 - `b2_polygonShape`: The `B2ShapeType` value b2_polygonShape: A convex polygon.
 - `b2_chainSegmentShape`: The `B2ShapeType` value b2_chainSegmentShape: A line segment owned by a chain shape.
 - `b2_shapeTypeCount`: The `B2ShapeType` value b2_shapeTypeCount: The number of shape types.
-- `b2_toiStateUnknown`: The `B2TOIState` value b2_toiStateUnknown: The computation didn't finish or hasn't run.
+- `b2_toiStateUnknown`: The `B2TOIState` value b2_toiStateUnknown: The computation didn't finish or hasn't executed.
 - `b2_toiStateFailed`: The `B2TOIState` value b2_toiStateFailed: The root finder failed, and the fraction is the last time known to be safe.
 - `b2_toiStateOverlapped`: The `B2TOIState` value b2_toiStateOverlapped: The shapes already overlap at the start of the sweep, and the fraction is 0.
-- `b2_toiStateHit`: The `B2TOIState` value b2_toiStateHit: The shapes come within the target separation, and the fraction is when.
+- `b2_toiStateHit`: The `B2TOIState` value b2_toiStateHit: The shapes arrive within the target separation, and the fraction is when.
 - `b2_toiStateSeparated`: The `B2TOIState` value b2_toiStateSeparated: The shapes stay separated for the whole sweep, and the fraction is the sweep's end.
 - `b2GetByteCount`: Returns the total bytes currently allocated by Box2D.
   - returns: The allocated bytes.
 - `b2SetLogCallback`: Replaces the default function that receives Box2D's log messages.
   - `logFcn`: The function that receives each log message. Must not be null.
 - `b2GetVersion`: Returns the version of Box2D.
-  - `out`: Optional. The `B2Version` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Version` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Version`, which is `out` when provided.
 - `b2IsDoublePrecision`: Returns whether the library was built with `BOX2D_DOUBLE_PRECISION` (large world mode).
   - returns: True when built with double precision.
@@ -3152,13 +3152,13 @@ static macro function copyWasm(directory:String):Void
   - `ticks`: A tick count returned by `b2GetTicks`.
   - returns: The elapsed time, in milliseconds.
 - `b2GetMillisecondsAndReset`: Returns the milliseconds that have passed since an earlier tick count, and replaces that count with the current one.
-  - `ticks`: A one-element array holding a tick count returned by `b2GetTicks`. The call stores the current tick count at index 0.
+  - `ticks`: A one-element array containing a tick count returned by `b2GetTicks`. The call stores the current tick count at index 0.
   - returns: The elapsed time, in milliseconds.
 - `b2Hash`: Returns the djb2 hash of bytes, for determinism testing.
   - `hash`: The starting hash value, `B2_HASH_INIT` for the first buffer.
   - `data`: The bytes to hash, read from index 0.
   - `count`: The number of bytes to hash.
-  - returns: The hash, as an unsigned 32-bit value held in an `Int`.
+  - returns: The hash, as an unsigned 32-bit value stored in an `Int`.
 
   Hash a series of buffers by passing each result as the next `hash`. Start with `B2_HASH_INIT`.
 - `b2IsValidFloat`: Returns whether a number is finite.
@@ -3229,7 +3229,7 @@ static macro function copyWasm(directory:String):Void
   Box2D computes this itself, so the result is the same on every platform, which `Math.atan2` does not guarantee. The error is up to about 0.0023 degrees. Returns 0 when both arguments are 0.
 - `b2ComputeCosSin`: Returns the cosine and sine of an angle, computed so the result is the same on every platform.
   - `radians`: The angle, in radians.
-  - `out`: Optional. The `B2CosSin` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CosSin` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2CosSin`, which is `out` when provided.
 - `b2Dot`: Returns the dot product of two vectors.
   - `a`: The first vector.
@@ -3242,82 +3242,82 @@ static macro function copyWasm(directory:String):Void
 - `b2CrossVS`: Returns the cross product of a vector and a scalar, a vector in 2D.
   - `v`: The vector.
   - `s`: The scalar.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-  - returns: The `B2Vec2`, which is `out` when provided. It holds `(s * v.y, -s * v.x)`.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+  - returns: The `B2Vec2`, which is `out` when provided. It contains `(s * v.y, -s * v.x)`.
 - `b2CrossSV`: Returns the cross product of a scalar and a vector, a vector in 2D.
   - `s`: The scalar.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-  - returns: The `B2Vec2`, which is `out` when provided. It holds `(-s * v.y, s * v.x)`.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+  - returns: The `B2Vec2`, which is `out` when provided. It contains `(-s * v.y, s * v.x)`.
 - `b2LeftPerp`: Returns the vector rotated 90 degrees counter-clockwise, which is `b2CrossSV(1, v)`.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-  - returns: The `B2Vec2`, which is `out` when provided. It holds `(-v.y, v.x)`.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+  - returns: The `B2Vec2`, which is `out` when provided. It contains `(-v.y, v.x)`.
 - `b2RightPerp`: Returns the vector rotated 90 degrees clockwise, which is `b2CrossVS(v, 1)`.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
-  - returns: The `B2Vec2`, which is `out` when provided. It holds `(v.y, -v.x)`.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
+  - returns: The `B2Vec2`, which is `out` when provided. It contains `(v.y, -v.x)`.
 - `b2Add`: Returns the sum of two vectors.
   - `a`: The first vector.
   - `b`: The second vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Sub`: Returns the difference `a - b` of two vectors.
   - `a`: The vector to subtract from.
   - `b`: The vector to subtract.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Neg`: Returns the negation of a vector.
   - `a`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Lerp`: Returns the point between two vectors at a fraction of the way from the first to the second.
   - `a`: The vector at `t` of 0.
   - `b`: The vector at `t` of 1.
   - `t`: The fraction, 0 to 1.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Mul`: Returns the component-wise product of two vectors.
   - `a`: The first vector.
   - `b`: The second vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2MulSV`: Returns a vector scaled by a scalar.
   - `s`: The scalar.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2MulAdd`: Returns `a + s * b`.
   - `a`: The vector to add to.
   - `s`: The scalar.
   - `b`: The vector to scale.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2MulSub`: Returns `a - s * b`.
   - `a`: The vector to subtract from.
   - `s`: The scalar.
   - `b`: The vector to scale.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Abs`: Returns the absolute value of each component of a vector.
   - `a`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Min`: Returns the smaller of each component of two vectors.
   - `a`: The first vector.
   - `b`: The second vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Max`: Returns the larger of each component of two vectors.
   - `a`: The first vector.
   - `b`: The second vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Clamp`: Returns a vector with each component limited to the range between the matching components of two vectors.
   - `v`: The vector.
   - `a`: The lower bound vector.
   - `b`: The upper bound vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Length`: Returns the length of a vector.
   - `v`: The vector.
@@ -3328,7 +3328,7 @@ static macro function copyWasm(directory:String):Void
   - returns: The distance.
 - `b2Normalize`: Returns a vector scaled to length 1.
   - `a`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 
   Returns the zero vector when the length is too small to scale.
@@ -3338,18 +3338,18 @@ static macro function copyWasm(directory:String):Void
 - `b2GetLengthAndNormalize`: Returns a vector scaled to length 1, and stores the vector's original length.
   - `length`: A one-element array. The call stores the original length at index 0.
   - `a`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 
   Returns the zero vector, with a length of 0, when the length is too small to scale.
 - `b2NormalizeRot`: Returns a rotation scaled to unit magnitude.
   - `q`: The rotation.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2IntegrateRotation`: Returns a rotation advanced by an angular displacement.
   - `q1`: The initial rotation.
   - `deltaAngle`: The angular displacement, in radians.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 
   The result is normalized.
@@ -3362,29 +3362,29 @@ static macro function copyWasm(directory:String):Void
   - returns: The squared distance.
 - `b2MakeRot`: Returns the rotation for an angle.
   - `radians`: The angle, in radians.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2MakeRotFromUnitVector`: Returns the rotation whose x-axis is a unit vector.
   - `unitVector`: The unit vector, which must be normalized.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2ComputeRotationBetweenUnitVectors`: Returns the rotation from one unit vector to another.
   - `v1`: The first unit vector.
   - `v2`: The second unit vector.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2IsNormalizedRot`: Returns whether a rotation has unit magnitude, within a small tolerance.
   - `q`: The rotation.
   - returns: True when the rotation is normalized.
 - `b2InvertRot`: Returns the inverse of a rotation.
   - `a`: The rotation.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2NLerp`: Returns the normalized linear interpolation between two rotations.
   - `q1`: The rotation at `t` of 0.
   - `q2`: The rotation at `t` of 1.
   - `t`: The fraction, 0 to 1.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2ComputeAngularVelocity`: Returns the angular velocity that rotates from one rotation to another over a time step.
   - `q1`: The initial rotation.
@@ -3396,21 +3396,21 @@ static macro function copyWasm(directory:String):Void
   - returns: The angle, in radians.
 - `b2Rot_GetXAxis`: Returns the x-axis of a rotation.
   - `q`: The rotation.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2Rot_GetYAxis`: Returns the y-axis of a rotation.
   - `q`: The rotation.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2MulRot`: Returns the product `q * r` of two rotations.
   - `q`: The left rotation.
   - `r`: The right rotation.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 - `b2InvMulRot`: Returns the product `inv(a) * b` of two rotations.
   - `a`: The rotation to invert.
   - `b`: The rotation to multiply by.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Rot`, which is `out` when provided.
 
   The result rotates a vector in frame `b` into a vector in frame `a`.
@@ -3418,7 +3418,7 @@ static macro function copyWasm(directory:String):Void
   - `a`: The reference rotation.
   - `b`: The rotation to measure.
   - returns: The angle of `b` relative to `a`, in radians within [-pi, pi].
-- `b2UnwindAngle`: Returns an angle brought into the range [-pi, pi].
+- `b2UnwindAngle`: Returns an angle wrapped into the range [-pi, pi].
   - `radians`: The angle, in radians.
   - returns: The equivalent angle, in radians.
 
@@ -3426,46 +3426,46 @@ static macro function copyWasm(directory:String):Void
 - `b2RotateVector`: Returns a vector rotated by a rotation.
   - `q`: The rotation.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2InvRotateVector`: Returns a vector rotated by the inverse of a rotation.
   - `q`: The rotation to invert.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2TransformPoint`: Returns a point transformed by a transform, for example from local space to world space.
   - `t`: The transform.
   - `p`: The point.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2InvTransformPoint`: Returns a point transformed by the inverse of a transform, for example from world space to local space.
   - `t`: The transform to invert.
   - `p`: The point.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2MulTransforms`: Returns the product of two transforms.
   - `A`: The outer transform.
   - `B`: The inner transform.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Transform`, which is `out` when provided.
 
   Applied to a point local to frame `B`, the result converts the point to frame `A`'s space, then into the world. This equals `A.q.Rot(B.q.Rot(v1) + B.p) + A.p`.
 - `b2InvMulTransforms`: Returns the transform that converts a point local to frame `B` into a point local to frame `A`.
   - `A`: The transform of frame `A`.
   - `B`: The transform of frame `B`.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Transform`, which is `out` when provided.
 
   The result is `A.q' * B.q * v1 + A.q' * (B.p - A.p)`.
 - `b2ToPos`: Returns a vector as a world position.
   - `v`: The vector.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Pos`, which is `out` when provided.
 
   Returns a copy of the vector in single precision.
 - `b2ToVec2`: Returns a world position as a vector.
   - `p`: The world position.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 
   Returns a copy of the position in single precision.
@@ -3482,65 +3482,65 @@ static macro function copyWasm(directory:String):Void
 - `b2SubPos`: Returns the difference `a - b` of two world positions as a vector.
   - `a`: The position to subtract from.
   - `b`: The position to subtract.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2OffsetPos`: Returns a world position moved by a vector.
   - `p`: The world position.
   - `d`: The offset.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Pos`, which is `out` when provided.
 - `b2LerpPos`: Returns the world position between two positions at a fraction of the way from the first to the second.
   - `a`: The position at `t` of 0.
   - `b`: The position at `t` of 1.
   - `t`: The fraction, 0 to 1.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Pos`, which is `out` when provided.
 - `b2TransformWorldPoint`: Returns a local point transformed to a world position.
   - `t`: The world transform.
   - `p`: The local point.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Pos`, which is `out` when provided.
 - `b2InvTransformWorldPoint`: Returns a world position transformed to a point local to a world transform.
   - `t`: The world transform.
   - `p`: The world position.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2InvMulWorldTransforms`: Returns the transform of frame `B` relative to frame `A`.
   - `A`: The world transform of frame `A`.
   - `B`: The world transform of frame `B`.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Transform`, which is `out` when provided.
 - `b2MulWorldTransforms`: Returns a local transform converted into world space by a world transform.
   - `A`: The world transform.
   - `B`: The local transform.
-  - `out`: Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2WorldTransform`, which is `out` when provided.
 - `b2ToRelativeTransform`: Returns a world transform expressed relative to a base position.
   - `t`: The world transform.
   - `base`: The base world position.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Transform`, which is `out` when provided.
 - `b2MakeWorldTransform`: Returns a transform as a world transform.
   - `t`: The transform.
-  - `out`: Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2WorldTransform`, which is `out` when provided.
 
-  The conversion loses nothing.
+  The conversion doesn't lose anything.
 - `b2MulMV`: Returns a 2-by-2 matrix multiplied by a vector.
   - `A`: The matrix.
   - `v`: The vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2GetInverse22`: Returns the inverse of a 2-by-2 matrix.
   - `A`: The matrix.
-  - `out`: Optional. The `B2Mat22` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Mat22` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Mat22`, which is `out` when provided.
 
   Returns the zero matrix when the matrix is singular.
 - `b2Solve22`: Returns the solution `x` of `A * x = b`.
   - `A`: The matrix.
   - `b`: The right-hand side column vector.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 
   Cheaper than computing the inverse when solving once. Returns the zero vector when the matrix is singular.
@@ -3550,16 +3550,16 @@ static macro function copyWasm(directory:String):Void
   - returns: True when `a` contains `b`.
 - `b2AABB_Center`: Returns the center of a bounding box.
   - `a`: The bounding box.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2AABB_Extents`: Returns the half-widths of a bounding box.
   - `a`: The bounding box.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2Vec2`, which is `out` when provided.
 - `b2AABB_Union`: Returns the smallest bounding box that contains two bounding boxes.
   - `a`: The first bounding box.
   - `b`: The second bounding box.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2AABB`, which is `out` when provided.
 - `b2AABB_Overlaps`: Returns whether two bounding boxes overlap.
   - `a`: The first bounding box.
@@ -3569,7 +3569,7 @@ static macro function copyWasm(directory:String):Void
   - `points`: The circle centers, read from index 0 up to `count`.
   - `count`: The number of points. Must be greater than zero.
   - `radius`: The radius of every circle.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The `B2AABB`, which is `out` when provided.
 - `b2PlaneSeparation`: Returns the signed separation of a point from a plane.
   - `plane`: The plane.
@@ -3583,7 +3583,7 @@ static macro function copyWasm(directory:String):Void
   - `timeStep`: The time step, in seconds.
   - returns: The new velocity.
 
-  Compute the new position with `position += timeStep * newVelocity`. The solution is stable because it uses implicit integration, and needs no transcendental functions.
+  Compute the new position with `position += timeStep * newVelocity`. The solution is stable because it uses implicit integration, and doesn't require any transcendental functions.
 - `b2SetLengthUnitsPerMeter`: Sets the length units per meter, for applications whose units are not meters.
   - `lengthUnits`: The length units per meter. Must be finite and greater than zero.
 
@@ -3594,100 +3594,100 @@ static macro function copyWasm(directory:String):Void
   - returns: The length units per meter. The default is 1.
 - `b2IsValidRay`: Returns whether a ray cast input has finite values and a `maxFraction` from 0 up to `B2_HUGE`.
   - `input`: The ray cast input to check.
-  - returns: True when the input is valid, false when it holds a NaN, an infinity or an out of range `maxFraction`.
-- `b2MakePolygon`: Makes a convex polygon from a convex hull.
+  - returns: True when the input is valid, false when it contains a NaN, an infinity or an out of range `maxFraction`.
+- `b2MakePolygon`: Creates a convex polygon from a convex hull.
   - `hull`: The hull, computed by `b2ComputeHull`.
-  - `radius`: The rounding radius of the polygon, in length units. Zero makes sharp corners.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `radius`: The rounding radius of the polygon, in length units. Zero produces sharp corners.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
 
-  The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5. Do not fill in the hull's fields by hand.
-- `b2MakeOffsetPolygon`: Makes a convex polygon from a convex hull, moved and rotated by an offset.
+  The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5. Do not populate the hull's fields by hand.
+- `b2MakeOffsetPolygon`: Creates a convex polygon from a convex hull, moved and rotated by an offset.
   - `hull`: The hull, computed by `b2ComputeHull`.
   - `position`: The offset of the polygon, in length units.
   - `rotation`: The rotation of the polygon.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon, with sharp corners.
 
-  The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
-- `b2MakeOffsetRoundedPolygon`: Makes a rounded convex polygon from a convex hull, moved and rotated by an offset.
+  The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
+- `b2MakeOffsetRoundedPolygon`: Creates a rounded convex polygon from a convex hull, moved and rotated by an offset.
   - `hull`: The hull, computed by `b2ComputeHull`.
   - `position`: The offset of the polygon, in length units.
   - `rotation`: The rotation of the polygon.
   - `radius`: The rounding radius of the polygon, in length units.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
 
-  The hull must come directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
-- `b2MakeSquare`: Makes a square polygon centered on the origin, without a convex hull.
+  The hull must originate directly from `b2ComputeHull`. A hull that is not valid fails Box2D's assertion in a debug build, and a hull with fewer than 3 points produces a square with a half-width of 0.5.
+- `b2MakeSquare`: Creates a square polygon centered on the origin, without a convex hull.
   - `halfWidth`: The half-width of the square, in length units.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
-- `b2MakeBox`: Makes a box polygon centered on the origin, without a convex hull.
+- `b2MakeBox`: Creates a box polygon centered on the origin, without a convex hull.
   - `halfWidth`: The half-width along the x-axis, in length units.
   - `halfHeight`: The half-height along the y-axis, in length units.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
-- `b2MakeRoundedBox`: Makes a box polygon with rounded corners centered on the origin, without a convex hull.
+- `b2MakeRoundedBox`: Creates a box polygon with rounded corners centered on the origin, without a convex hull.
   - `halfWidth`: The half-width along the x-axis, in length units.
   - `halfHeight`: The half-height along the y-axis, in length units.
   - `radius`: The rounding radius, in length units. The rounding extends beyond the half-width and half-height.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
-- `b2MakeOffsetBox`: Makes a box polygon moved and rotated by an offset, without a convex hull.
+- `b2MakeOffsetBox`: Creates a box polygon moved and rotated by an offset, without a convex hull.
   - `halfWidth`: The half-width along the box's x-axis, in length units.
   - `halfHeight`: The half-height along the box's y-axis, in length units.
   - `center`: The local center of the box, in length units.
   - `rotation`: The local rotation of the box.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
-- `b2MakeOffsetRoundedBox`: Makes a box polygon with rounded corners, moved and rotated by an offset, without a convex hull.
+- `b2MakeOffsetRoundedBox`: Creates a box polygon with rounded corners, moved and rotated by an offset, without a convex hull.
   - `halfWidth`: The half-width along the box's x-axis, in length units.
   - `halfHeight`: The half-height along the box's y-axis, in length units.
   - `center`: The local center of the box, in length units.
   - `rotation`: The local rotation of the box.
   - `radius`: The rounding radius, in length units. The rounding extends beyond the half-width and half-height.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon.
 - `b2TransformPolygon`: Returns a polygon moved by a transform. Useful for moving a shape from one body to another.
   - `transform`: The transform to apply.
   - `polygon`: The polygon to transform.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The transformed polygon.
 - `b2ComputeCircleMass`: Computes the mass, center of mass and rotational inertia of a circle.
   - `shape`: The circle.
   - `density`: The density, in kilograms per square meter.
-  - `out`: Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The mass data.
 - `b2ComputeCapsuleMass`: Computes the mass, center of mass and rotational inertia of a capsule.
   - `shape`: The capsule.
   - `density`: The density, in kilograms per square meter.
-  - `out`: Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The mass data.
 - `b2ComputePolygonMass`: Computes the mass, center of mass and rotational inertia of a polygon.
   - `shape`: The polygon.
   - `density`: The density, in kilograms per square meter.
-  - `out`: Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The mass data.
 - `b2ComputeCircleBounds`: Computes the bounding box of a transformed circle.
   - `shape`: The circle, in its local space.
   - `transform`: The world transform of the shape.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The axis-aligned bounding box in world space.
 - `b2ComputeCapsuleBounds`: Computes the bounding box of a transformed capsule.
   - `shape`: The capsule, in its local space.
   - `transform`: The world transform of the shape.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The axis-aligned bounding box in world space.
 - `b2ComputePolygonBounds`: Computes the bounding box of a transformed polygon.
   - `shape`: The polygon, in its local space.
   - `transform`: The world transform of the shape.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The axis-aligned bounding box in world space.
 - `b2ComputeSegmentBounds`: Computes the bounding box of a transformed line segment.
   - `shape`: The line segment, in its local space.
   - `transform`: The world transform of the shape.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The axis-aligned bounding box in world space.
 - `b2PointInCircle`: Tests whether a point overlaps a circle, in the shape's local space.
   - `shape`: The circle.
@@ -3704,48 +3704,48 @@ static macro function copyWasm(directory:String):Void
 - `b2CastRayCircle`: Casts a ray against a circle, in the shape's local space.
   - `shape`: The circle.
   - `input`: The ray, in the shape's local space.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the ray misses.
 - `b2CastRayCapsule`: Casts a ray against a capsule, in the shape's local space.
   - `shape`: The capsule.
   - `input`: The ray, in the shape's local space.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the ray misses.
 - `b2CastRaySegment`: Casts a ray against a line segment, in the segment's local space. The segment may be one-sided.
   - `shape`: The line segment.
   - `input`: The ray, in the segment's local space.
   - `oneSided`: When true, a hit from the left side of the segment counts as a miss.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the ray misses.
 - `b2CastRayPolygon`: Casts a ray against a polygon, in the shape's local space.
   - `shape`: The polygon.
   - `input`: The ray, in the shape's local space.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the ray misses.
 - `b2CastShapeCircle`: Casts a moving shape against a circle, in the shape's local space.
   - `shape`: The shape that stays in place.
   - `input`: The moving shape, its translation and its `maxFraction`.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the moving shape misses.
 - `b2CastShapeCapsule`: Casts a moving shape against a capsule, in the shape's local space.
   - `shape`: The shape that stays in place.
   - `input`: The moving shape, its translation and its `maxFraction`.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the moving shape misses.
 - `b2CastShapeSegment`: Casts a moving shape against a line segment, in the shape's local space.
   - `shape`: The shape that stays in place.
   - `input`: The moving shape, its translation and its `maxFraction`.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the moving shape misses.
 - `b2CastShapePolygon`: Casts a moving shape against a convex polygon, in the shape's local space.
   - `shape`: The shape that stays in place.
   - `input`: The moving shape, its translation and its `maxFraction`.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output. `hit` is false when the moving shape misses.
 - `b2ComputeHull`: Computes the convex hull of a set of points.
   - `points`: The points. Read from index 0 up to `count`.
   - `count`: The number of points. Must be at least 3 and at most `B2_MAX_POLYGON_VERTICES`.
-  - `out`: Optional. The `B2Hull` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Hull` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The hull. Its `count` is 0 when the computation fails.
 
   Fails when all the points are very close together, when all the points lie on a line, or when `count` is outside that range. Points that are close together are welded and collinear points are removed. Do not modify a hull once it is computed.
@@ -3759,43 +3759,43 @@ static macro function copyWasm(directory:String):Void
   - `q1`: The second end point of the first segment.
   - `p2`: The first end point of the second segment.
   - `q2`: The second end point of the second segment.
-  - `out`: Optional. The `B2SegmentDistanceResult` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2SegmentDistanceResult` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The closest point on each segment, the fractions along each segment and the squared distance between the points.
 - `b2ComputeShapeDistance`: Computes the closest points between two shapes, each represented as a point cloud.
   - `input`: The two proxies, the transform of proxy B in proxy A's frame and whether the proxy radii count.
   - `cache`: The simplex cache. Updated by the call, so a later call with a nearby transform starts faster. Set its `count` to 0 on the first call.
-  - `simplexes`: Optional. Receives the algorithm's simplexes, for debugging, from index 0. Elements it holds are reused, and missing ones are made.
+  - `simplexes`: Optional. Receives the algorithm's simplexes, for debugging, from index 0. Elements it contains are reused, and missing ones are created.
   - `simplexCapacity`: Optional. The most simplexes to store; 0 when omitted.
-  - `out`: Optional. The `B2DistanceOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2DistanceOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The closest points on each proxy, the distance, and the iteration and simplex counts.
 - `b2CastShape`: Casts shape B, moving by a translation, against shape A, which stays in place.
   - `input`: The two proxies, the transform of proxy B in proxy A's frame, the translation of B, `maxFraction` and `canEncroach`.
-  - `out`: Optional. The `B2CastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2CastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast output, in shape A's frame. `hit` is false when B misses A.
 
   The hit point and normal are in shape A's frame. Shapes that already touch produce a `fraction` of 0.
-- `b2MakeProxy`: Makes a proxy for the overlap, shape cast and distance functions. The points are copied.
+- `b2MakeProxy`: Creates a proxy for the overlap, shape cast and distance functions. The points are copied.
   - `points`: The points. Read from index 0 up to `count`.
   - `count`: The number of points. At most `B2_MAX_POLYGON_VERTICES`, and a larger count is clamped to it.
   - `radius`: The radius around the points, in length units.
-  - `out`: Optional. The `B2ShapeProxy` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeProxy` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The proxy.
-- `b2MakeOffsetProxy`: Makes a proxy for the overlap, shape cast and distance functions, with its points moved and rotated by an offset. The points are copied.
+- `b2MakeOffsetProxy`: Creates a proxy for the overlap, shape cast and distance functions, with its points moved and rotated by an offset. The points are copied.
   - `points`: The points. Read from index 0 up to `count`.
   - `count`: The number of points. At most `B2_MAX_POLYGON_VERTICES`, and a larger count is clamped to it.
   - `radius`: The radius around the points, in length units.
   - `position`: The offset of the points, in length units.
   - `rotation`: The rotation of the points.
-  - `out`: Optional. The `B2ShapeProxy` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeProxy` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The proxy.
 - `b2GetSweepTransform`: Evaluates the transform of a sweep at a time.
-  - `sweep`: The sweep, holding the center of mass and rotation at the start and the end.
+  - `sweep`: The sweep, containing the center of mass and rotation at the start and the end.
   - `time`: The time as a fraction from 0 (the start) to 1 (the end).
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The transform of the body's origin at that time.
 - `b2ComputeTimeOfImpact`: Computes the upper bound on the time before two moving shapes penetrate.
   - `input`: The two proxies, their sweeps and the interval `maxFraction`.
-  - `out`: Optional. The `B2TOIOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2TOIOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The output state and the time fraction.
 
   Time is a fraction from 0 to `maxFraction`. The computation uses a swept separating axis and can miss intermediate collisions where the shapes pass without penetrating. Call it again when the time interval changes.
@@ -3803,186 +3803,186 @@ static macro function copyWasm(directory:String):Void
   - `circleA`: The first circle. Shape A, in its local space.
   - `circleB`: The second circle. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideCapsuleAndCircle`: Computes the contact manifold between a capsule and a circle.
   - `capsuleA`: The capsule. Shape A, in its local space.
   - `circleB`: The circle. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideSegmentAndCircle`: Computes the contact manifold between a segment and a circle.
   - `segmentA`: The segment. Shape A, in its local space.
   - `circleB`: The circle. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollidePolygonAndCircle`: Computes the contact manifold between a polygon and a circle.
   - `polygonA`: The polygon. Shape A, in its local space.
   - `circleB`: The circle. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideCapsules`: Computes the contact manifold between two capsules.
   - `capsuleA`: The first capsule. Shape A, in its local space.
   - `capsuleB`: The second capsule. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideSegmentAndCapsule`: Computes the contact manifold between a segment and a capsule.
   - `segmentA`: The segment. Shape A, in its local space.
   - `capsuleB`: The capsule. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollidePolygonAndCapsule`: Computes the contact manifold between a polygon and a capsule.
   - `polygonA`: The polygon. Shape A, in its local space.
   - `capsuleB`: The capsule. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollidePolygons`: Computes the contact manifold between two polygons.
   - `polygonA`: The first polygon. Shape A, in its local space.
   - `polygonB`: The second polygon. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideSegmentAndPolygon`: Computes the contact manifold between a segment and a polygon.
   - `segmentA`: The segment. Shape A, in its local space.
   - `polygonB`: The polygon. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideChainSegmentAndCircle`: Computes the contact manifold between a chain segment and a circle.
   - `segmentA`: The chain segment. Shape A, in its local space.
   - `circleB`: The circle. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideChainSegmentAndCapsule`: Computes the contact manifold between a chain segment and a capsule.
   - `segmentA`: The chain segment. Shape A, in its local space.
   - `capsuleB`: The capsule. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
   - `cache`: The simplex cache, updated by the call. Set its `count` to 0 on the first call.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
 - `b2CollideChainSegmentAndPolygon`: Computes the contact manifold between a chain segment and a polygon, which may be rounded.
   - `segmentA`: The chain segment. Shape A, in its local space.
   - `polygonB`: The polygon. Shape B, in its local space.
   - `xf`: The transform of shape B in shape A's frame.
   - `cache`: The simplex cache, updated by the call. Set its `count` to 0 on the first call.
-  - `out`: Optional. The `B2LocalManifold` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2LocalManifold` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact manifold in shape A's frame, with a `pointCount` of 0 when the shapes are too far apart to touch.
-- `b2SolvePlanes`: Solves where a mover goes when the collision planes hold it back.
-  - `targetDelta`: The translation wanted, from the position the collision planes were found at.
+- `b2SolvePlanes`: Solves where a mover arrives when the collision planes restrain it.
+  - `targetDelta`: The translation requested, from the position the collision planes were located at.
   - `planes`: The collision planes. Each one's `push` is set in place.
   - `count`: The number of planes to use, from the first.
-  - `out`: Optional. The `B2PlaneSolverResult` to fill in place; a new one when omitted.
-  - returns: The translation reached and the iterations it needed.
+  - `out`: Optional. The `B2PlaneSolverResult` to populate in place; a new one when omitted.
+  - returns: The translation reached and the iterations it required.
 
   It moves the mover by as much of `targetDelta` as the planes allow, setting each plane's `push`.
 - `b2ClipVector`: Clips a vector, such as a mover's velocity, against collision planes.
   - `vector`: The vector to clip.
   - `planes`: The collision planes, after `b2SolvePlanes`.
   - `count`: The number of planes to use, from the first.
-  - `out`: Optional. The `B2Vec2` to fill in place; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place; a new one when omitted.
   - returns: The clipped vector.
 
   A plane with a zero `push`, or with `clipVelocity` false, is skipped.
 - `b2DefaultWorldDef`: Returns a world definition set to Box2D's defaults.
-  - `out`: Optional. The `B2WorldDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The world definition.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultBodyDef`: Returns a body definition set to Box2D's defaults.
-  - `out`: Optional. The `B2BodyDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2BodyDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The body definition.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultFilter`: Returns a collision filter set to Box2D's defaults.
-  - `out`: Optional. The `B2Filter` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Filter` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The filter, with `categoryBits` 1, `maskBits` of all ones and `groupIndex` 0.
 - `b2DefaultQueryFilter`: Returns a query filter set to Box2D's defaults.
-  - `out`: Optional. The `B2QueryFilter` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2QueryFilter` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The query filter, with `categoryBits` 1 and `maskBits` of all ones.
 - `b2DefaultSurfaceMaterial`: Returns a surface material set to Box2D's defaults.
-  - `out`: Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The surface material.
 - `b2DefaultShapeDef`: Returns a shape definition set to Box2D's defaults.
-  - `out`: Optional. The `B2ShapeDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The shape definition.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultChainDef`: Returns a chain definition set to Box2D's defaults.
-  - `out`: Optional. The `B2ChainDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ChainDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The chain definition.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultDistanceJointDef`: Returns a distance joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2DistanceJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2DistanceJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The distance joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultFilterJointDef`: Returns a filter joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2FilterJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2FilterJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The filter joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultMotorJointDef`: Returns a motor joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2MotorJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MotorJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The motor joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultPrismaticJointDef`: Returns a prismatic joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2PrismaticJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2PrismaticJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The prismatic joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultRevoluteJointDef`: Returns a revolute joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2RevoluteJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2RevoluteJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The revolute joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultWeldJointDef`: Returns a weld joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2WeldJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WeldJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The weld joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultWheelJointDef`: Returns a wheel joint definition set to Box2D's defaults.
-  - `out`: Optional. The `B2WheelJointDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WheelJointDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The wheel joint definition.
 
   Joint definitions have `B2JointDef` as their `base`, with its own defaults.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2DefaultExplosionDef`: Returns a explosion definition set to Box2D's defaults.
-  - `out`: Optional. The `B2ExplosionDef` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ExplosionDef` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The explosion definition.
 
-  Make a definition with this call rather than with zeros, which are not its defaults.
+  Create a definition with this call rather than with zeros, which are not its defaults.
 - `b2GetGraphColor`: Returns the debug draw color of a constraint graph color slot.
   - `index`: The color slot, from 0 up to `B2_GRAPH_COLOR_COUNT` minus 1.
   - returns: The color, as a hex value.
 
   The last slot, `B2_GRAPH_COLOR_COUNT` minus 1, is the overflow color.
 - `b2DefaultDebugDraw`: Returns a debug draw interface set to Box2D's defaults, so an application can implement a subset of the drawing callbacks.
-  - `out`: Optional. The `B2DebugDraw` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2DebugDraw` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The debug draw interface. Each drawing callback is an empty function, `drawingBounds` covers the whole world, `forceScale` and `jointScale` are 1, and `drawShapes` is true.
 - `b2CreateWorld`: Creates a world for rigid body simulation.
-  - `def`: The world's definition. Make it with `b2DefaultWorldDef`. The definition is not retained.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `def`: The world's definition. Create it with `b2DefaultWorldDef`. The definition is not retained.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new world's id.
 
   A world contains bodies, shapes and constraints. Up to `B2_MAX_WORLDS` worlds can exist at once. Each world is independent of the others.
@@ -3994,7 +3994,7 @@ static macro function copyWasm(directory:String):Void
   - `id`: The world id to check.
   - returns: True when the world exists.
 
-  Detects an id left over from a world that was destroyed. A null world id is not valid.
+  Detects an id remaining from a world that was destroyed. A null world id is not valid.
 - `b2World_Step`: Simulates a world for one time step.
   - `worldId`: The world to simulate.
   - `timeStep`: The time to simulate, in seconds.
@@ -4010,32 +4010,32 @@ static macro function copyWasm(directory:String):Void
   The object's callbacks receive each primitive to draw, and its flags choose which kinds of data are drawn.
 - `b2World_GetBounds`: Returns the world bounds, the union of the bounds of all shapes.
   - `worldId`: The world.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The bounds, in world coordinates.
 - `b2World_GetBodyEvents`: Returns the body events from the most recent time step.
   - `worldId`: The world.
-  - `out`: Optional. The `B2BodyEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2BodyEvents` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The body events.
 
-  The event data is valid until the next step. Copy anything the application keeps after that.
+  The event data is valid until the next step. Copy anything the application retains after that.
 - `b2World_GetSensorEvents`: Returns the sensor events from the most recent time step.
   - `worldId`: The world.
-  - `out`: Optional. The `B2SensorEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2SensorEvents` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The sensor events.
 
-  The event data is valid until the next step. Copy anything the application keeps after that.
+  The event data is valid until the next step. Copy anything the application retains after that.
 - `b2World_GetContactEvents`: Returns the contact events from the most recent time step.
   - `worldId`: The world.
-  - `out`: Optional. The `B2ContactEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ContactEvents` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact events.
 
-  The event data is valid until the next step. Copy anything the application keeps after that.
+  The event data is valid until the next step. Copy anything the application retains after that.
 - `b2World_GetJointEvents`: Returns the joint events from the most recent time step.
   - `worldId`: The world.
-  - `out`: Optional. The `B2JointEvents` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointEvents` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The joint events.
 
-  The event data is valid until the next step. Copy anything the application keeps after that.
+  The event data is valid until the next step. Copy anything the application retains after that.
 - `b2World_OverlapAABB`: Calls a callback for each shape whose bounds may overlap a box.
   - `worldId`: The world.
   - `origin`: The origin the box is relative to.
@@ -4043,10 +4043,10 @@ static macro function copyWasm(directory:String):Void
   - `filter`: The filter that chooses which shapes are reported.
   - `fcn`: The callback, called for each shape found. Returning false stops the query.
   - `context`: A value passed to the callback.
-  - `out`: Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Counters of the tree traversal.
 
-  Shapes are reported when their bounds overlap the box. The shapes themselves may not overlap it. The box is relative to the origin, which keeps the test precise far from the world origin in large world mode. Near the world origin, provide `b2Pos_zero` and a box in world coordinates.
+  Shapes are reported when their bounds overlap the box. The shapes themselves may not overlap it. The box is relative to the origin, which maintains the test's precision far from the world origin in large world mode. Near the world origin, provide `b2Pos_zero` and a box in world coordinates.
 - `b2World_OverlapShape`: Calls a callback for each shape that overlaps a shape proxy.
   - `worldId`: The world.
   - `origin`: The origin the proxy's points are relative to.
@@ -4054,7 +4054,7 @@ static macro function copyWasm(directory:String):Void
   - `filter`: The filter that chooses which shapes are reported.
   - `fcn`: The callback, called for each shape found. Returning false stops the query.
   - `context`: A value passed to the callback.
-  - `out`: Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Counters of the tree traversal.
 
   The proxy points are relative to the origin. Near the world origin, provide `b2Pos_zero` and points in world coordinates.
@@ -4065,19 +4065,19 @@ static macro function copyWasm(directory:String):Void
   - `filter`: The filter that chooses which shapes the ray can hit.
   - `fcn`: The callback, called for each hit. It returns -1 to ignore the shape, 0 to stop, the hit's fraction to clip the cast to the closest hit, or 1 to continue.
   - `context`: A value passed to the callback.
-  - `out`: Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Counters of the tree traversal.
 
-  The callback chooses whether the cast finds the closest hit, any hit or several hits, by the value it returns. The callback may receive shapes in any order. See `b2World_CastRayClosest` for finding the closest hit alone.
+  The callback chooses whether the cast locates the closest hit, any hit or several hits, by the value it returns. The callback may receive shapes in any order. See `b2World_CastRayClosest` for locating the closest hit alone.
 - `b2World_CastRayClosest`: Casts a ray into the world and returns the closest hit.
   - `worldId`: The world.
   - `origin`: The start point of the ray.
   - `translation`: The vector from the ray's start point to its end point.
   - `filter`: The filter that chooses which shapes the ray can hit.
-  - `out`: Optional. The `B2RayResult` to fill in place, its objects and arrays reused; a new one when omitted.
-  - returns: The hit, with its `hit` field false when the ray hit no shape.
+  - `out`: Optional. The `B2RayResult` to populate in place, its objects and arrays reused; a new one when omitted.
+  - returns: The hit, with its `hit` field false when the ray didn't hit a shape.
 
-  Ignores shapes that contain the ray's start point. Allows no custom filtering. See `b2World_CastRay` for a callback that chooses what to keep.
+  Ignores shapes that contain the ray's start point. Doesn't allow any custom filtering. See `b2World_CastRay` for a callback that chooses what to retain.
 - `b2World_CastShape`: Casts a shape proxy through the world and calls a callback for each shape in its path.
   - `worldId`: The world.
   - `origin`: The origin the proxy's points are relative to.
@@ -4086,19 +4086,19 @@ static macro function copyWasm(directory:String):Void
   - `filter`: The filter that chooses which shapes the proxy can hit.
   - `fcn`: The callback, called for each hit. It returns -1 to ignore the shape, 0 to stop, the hit's fraction to clip the cast to the closest hit, or 1 to continue.
   - `context`: A value passed to the callback.
-  - `out`: Optional. The `B2TreeStats` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2TreeStats` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Counters of the tree traversal.
 
   Works as `b2World_CastRay` does, with a shape in place of a point. The proxy points are relative to the origin. The points the callback receives are world positions.
-- `b2World_CastMover`: Casts a capsule mover through the world and returns how far it gets.
+- `b2World_CastMover`: Casts a capsule mover through the world and returns how far it travels.
   - `worldId`: The world to cast the mover in.
   - `origin`: The point the mover capsule is relative to.
   - `mover`: The mover capsule.
   - `translation`: How far the mover is meant to move.
   - `filter`: The filter that chooses which shapes the mover can hit.
-  - returns: The fraction of the translation reached before the first hit, 1 when nothing is hit.
+  - returns: The fraction of the translation reached before the first hit, 1 when the mover doesn't hit any shape.
 
-  This is a shape cast made for character movement: it slides along shapes and keeps the mover from sinking into them. The mover capsule is relative to the origin. Near the origin, pass a zero origin and a capsule in world coordinates.
+  This is a shape cast designed for character movement: it slides along shapes and prevents the mover from sinking into them. The mover capsule is relative to the origin. Near the origin, pass a zero origin and a capsule in world coordinates.
 - `b2World_CollideMover`: Collides a capsule mover with the world and calls a callback for each collision plane found.
   - `worldId`: The world to collide the mover with.
   - `origin`: The point the mover capsule and the planes are relative to.
@@ -4107,12 +4107,12 @@ static macro function copyWasm(directory:String):Void
   - `fcn`: The callback, called for each collision plane. Returning false stops the query.
   - `context`: A value passed to the callback.
 
-  The planes, made into `B2CollisionPlane`s, go to `b2SolvePlanes`, for kinematic character movement. The mover capsule and the planes are relative to the origin.
+  The planes, converted to `B2CollisionPlane`s, are passed to `b2SolvePlanes`, for kinematic character movement. The mover capsule and the planes are relative to the origin.
 - `b2World_EnableSleeping`: Sets whether bodies in the world can fall asleep.
   - `worldId`: The world.
-  - `flag`: True to let bodies sleep.
+  - `flag`: True to allow bodies to sleep.
 
-  An application that doesn't need sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
+  An application that doesn't require sleeping gains some performance by disabling it for the whole world. The default is set by `B2WorldDef.enableSleep`.
 - `b2World_IsSleepingEnabled`: Returns whether bodies in the world can fall asleep.
   - `worldId`: The world.
   - returns: True when sleeping is enabled.
@@ -4120,7 +4120,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `flag`: True to enable continuous collision.
 
-  Continuous collision keeps fast bodies from passing through static ones. The performance gain from disabling it is small. The default is set by `B2WorldDef.enableContinuous`.
+  Continuous collision prevents fast bodies from passing through static ones. The performance gain from disabling it is small. The default is set by `B2WorldDef.enableContinuous`.
 - `b2World_IsContinuousEnabled`: Returns whether continuous collision is on.
   - `worldId`: The world.
   - returns: True when continuous collision is enabled.
@@ -4128,7 +4128,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `value`: The threshold, usually in meters per second.
 
-  A very small value keeps bodies from sleeping. The default is set by `B2WorldDef.restitutionThreshold`.
+  A very small value prevents bodies from sleeping. The default is set by `B2WorldDef.restitutionThreshold`.
 - `b2World_GetRestitutionThreshold`: Returns the speed below which a collision doesn't bounce.
   - `worldId`: The world.
   - returns: The threshold, usually in meters per second.
@@ -4161,22 +4161,22 @@ static macro function copyWasm(directory:String):Void
   - `fcn`: The callback. When null, the callback is removed.
   - `context`: A value passed to the callback.
 
-  Optional. The callback is called when the broad phase finds a pair of shapes that may collide. It adds to the shapes' filters.
+  Optional. The callback is called when the broad phase detects a pair of shapes that may collide. It adds to the shapes' filters.
 - `b2World_SetPreSolveCallback`: Registers the callbacks called before a contact is solved and before continuous collision.
   - `worldId`: The world.
   - `preSolveFcn`: The pre-solve callback. When null, it is removed.
   - `preContinuousFcn`: The pre-continuous callback. When null, it is removed.
   - `context`: A value passed to the callbacks.
 
-  Optional. The pre-solve callback can disable a contact for a step. The callbacks run during the step, so they must not change the world.
+  Optional. The pre-solve callback can disable a contact for a step. The callbacks execute during the step, so they must not change the world.
 - `b2World_SetGravity`: Sets the gravity vector of the world.
   - `worldId`: The world.
   - `gravity`: The gravity, usually in meters per second squared.
 
-  Box2D has no up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
+  Box2D doesn't have an up direction. The application chooses one. The default is set by `B2WorldDef.gravity`.
 - `b2World_GetGravity`: Returns the gravity vector of the world.
   - `worldId`: The world.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The gravity, usually in meters per second squared.
 - `b2World_Explode`: Applies a radial explosion to the bodies around a point.
   - `worldId`: The world.
@@ -4213,7 +4213,7 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `flag`: True to enable warm starting.
 
-  Meant for testing. Disabling warm starting greatly reduces stability and gains no performance.
+  Meant for testing. Disabling warm starting greatly reduces stability and doesn't gain any performance.
 - `b2World_IsWarmStartingEnabled`: Returns whether constraints are warm started.
   - `worldId`: The world.
   - returns: True when warm starting is enabled.
@@ -4227,18 +4227,18 @@ static macro function copyWasm(directory:String):Void
   - returns: The count of awake bodies.
 - `b2World_GetProfile`: Returns the timings of the most recent step.
   - `worldId`: The world.
-  - `out`: Optional. The `B2Profile` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Profile` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The profile, with times in milliseconds.
 - `b2World_GetCounters`: Returns the world's counters and sizes.
   - `worldId`: The world.
-  - `out`: Optional. The `B2Counters` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Counters` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The counters.
 - `b2World_GetMaxCapacity`: Returns the largest sizes the world has reached.
   - `worldId`: The world.
-  - `out`: Optional. The `B2Capacity` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Capacity` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The capacities.
 
-  Provide the result in a `B2WorldDef` to avoid allocations and copies while the application runs.
+  Provide the result in a `B2WorldDef` to avoid allocations and copies while the application is running.
 - `b2World_SetUserData`: Sets the value stored in the world.
   - `worldId`: The world.
   - `userData`: Any value.
@@ -4259,16 +4259,16 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world.
   - `count`: The number of workers.
 
-  The count is clamped to the range [1, `B2_MAX_WORKERS`]. A count above 1 runs Box2D's own threads, and a count of 1 runs the step on the calling thread. The call is refused while the world is locked.
+  The count is clamped to the range [1, `B2_MAX_WORKERS`]. A count above 1 uses Box2D's own threads, and a count of 1 executes the step on the calling thread. The call is refused while the world is locked.
 
-  _Note that in a page the module runs one worker, whatever the count._
+  _Note that in a page the module uses one worker, whatever the count._
 - `b2World_GetWorkerCount`: Returns the number of workers a step spreads its work across.
   - `worldId`: The world.
   - returns: The number of workers.
 
   Returns 0 when the world id is not valid.
 
-  _Note that in a page the module runs one worker, whatever the count._
+  _Note that in a page the module uses one worker, whatever the count._
 - `b2World_RebuildStaticTree`: Rebuilds the broad phase tree of static shapes.
   - `worldId`: The world.
 
@@ -4282,31 +4282,31 @@ static macro function copyWasm(directory:String):Void
   - `worldId`: The world to snapshot.
   - `image`: The buffer to write into.
   - `capacity`: The size of the buffer, in bytes.
-  - returns: The number of bytes the snapshot needs. Nothing is written when that exceeds the capacity. 0 when the world is in the middle of a step.
+  - returns: The number of bytes the snapshot requires. The snapshot isn't written when that exceeds the capacity. 0 when the world is in the middle of a step.
 
-  Call with an image whose capacity is 0 to learn the size needed, then again with a buffer of at least that size. Call between steps. Callbacks and user data are not part of a snapshot.
+  Call with an image whose capacity is 0 to learn the size required, then again with a buffer of at least that size. Call between steps. Callbacks and user data are not part of a snapshot.
 - `b2World_RestoreFromSnapshot`: Restores a world's simulation state from a snapshot.
   - `worldId`: The world to restore.
   - `image`: A snapshot written by `b2World_GetSnapshot`.
   - `size`: The size of the snapshot, in bytes.
   - returns: True on success. When the image is rejected, for a bad magic number, version or layout, the world is unchanged. When a corrupt image is found after the rebuild starts, false is returned and the world is unusable, so the application must destroy it.
 
-  Ids from this world stay valid for objects that existed when the snapshot was written. Callbacks and the worker count are kept. User data on shapes, bodies and joints is cleared.
+  Ids from this world stay valid for objects that existed when the snapshot was written. Callbacks and the worker count are retained. User data on shapes, bodies and joints is cleared.
 - `b2CreateWorldFromSnapshot`: Creates a world from a snapshot.
   - `image`: A snapshot written by `b2World_GetSnapshot`.
   - `size`: The size of the snapshot, in bytes.
-  - `workerCount`: The new world's number of workers. 0 runs one worker. In a page the module runs one worker, whatever the count.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `workerCount`: The new world's number of workers. 0 uses one worker. In a page the module uses one worker, whatever the count.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new world's id, or `b2_nullWorldId` on failure.
 
   Mainly useful for replay. The callbacks are the defaults.
 - `b2CreateBody`: Creates a rigid body in a world.
   - `worldId`: The world.
-  - `def`: The body's definition. Make it with `b2DefaultBodyDef`.
-  - `out`: Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `def`: The body's definition. Create it with `b2DefaultBodyDef`.
+  - `out`: Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new body's id.
 
-  The definition is not retained. A body has no shapes until `b2CreateCircleShape` and the other shape calls add them. Refused and logged during a callback.
+  The definition is not retained. A body doesn't have any shapes until `b2CreateCircleShape` and the other shape calls add them. Refused and logged during a callback.
 
   ```haxe
   var bodyDef = Box2D.b2DefaultBodyDef();
@@ -4320,7 +4320,7 @@ static macro function copyWasm(directory:String):Void
   - `id`: The body id to check.
   - returns: True when the body exists.
 
-  Detects an id left over from a body that was destroyed. A null body id is not valid.
+  Detects an id remaining from a body that was destroyed. A null body id is not valid.
 - `b2Body_GetType`: Returns the body's type: static, kinematic or dynamic.
   - `bodyId`: The body.
   - returns: The type.
@@ -4336,7 +4336,7 @@ static macro function copyWasm(directory:String):Void
   A name longer than `B2_NAME_LENGTH` characters is cut. A null name clears it.
 - `b2Body_GetName`: Returns the body's name.
   - `bodyId`: The body.
-  - returns: The name, empty when none was set.
+  - returns: The name, empty when a name wasn't set.
 - `b2Body_SetUserData`: Sets the value stored in the body.
   - `bodyId`: The body.
   - `userData`: Any value.
@@ -4345,15 +4345,15 @@ static macro function copyWasm(directory:String):Void
   - returns: The value, as it was set.
 - `b2Body_GetPosition`: Returns the position of the body's origin in the world.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The position.
 - `b2Body_GetRotation`: Returns the body's rotation in the world.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2Rot` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Rot` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The rotation, a cosine and sine pair.
 - `b2Body_GetTransform`: Returns the body's transform in the world.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2WorldTransform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldTransform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The transform.
 - `b2Body_SetTransform`: Moves the body to a position and rotation in the world.
   - `bodyId`: The body.
@@ -4364,26 +4364,26 @@ static macro function copyWasm(directory:String):Void
 - `b2Body_GetLocalPoint`: Returns a world point in the body's local space.
   - `bodyId`: The body.
   - `worldPoint`: The point in world coordinates.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The point in the body's local space.
 - `b2Body_GetWorldPoint`: Returns a point of the body's local space in the world.
   - `bodyId`: The body.
   - `localPoint`: The point in the body's local space.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The point in world coordinates.
 - `b2Body_GetLocalVector`: Returns a world vector in the body's local space.
   - `bodyId`: The body.
   - `worldVector`: The vector in world coordinates.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The vector in the body's local space.
 - `b2Body_GetWorldVector`: Returns a vector of the body's local space in the world.
   - `bodyId`: The body.
   - `localVector`: The vector in the body's local space.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The vector in world coordinates.
 - `b2Body_GetLinearVelocity`: Returns the linear velocity of the body's center of mass.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The velocity, usually in meters per second.
 - `b2Body_GetAngularVelocity`: Returns the body's angular velocity.
   - `bodyId`: The body.
@@ -4400,16 +4400,16 @@ static macro function copyWasm(directory:String):Void
   - `timeStep`: The time step of the next call to `b2World_Step`, in seconds.
   - `wake`: True to wake the body.
 
-  The result is close to the target but may not be exact. Meant for kinematic bodies. The target is not applied when the needed velocity is below the sleep threshold and the body is asleep.
+  The result is close to the target but may not be exact. Meant for kinematic bodies. The target is not applied when the required velocity is below the sleep threshold and the body is asleep.
 - `b2Body_GetLocalPointVelocity`: Returns the velocity of a point fixed to the body, in the body's local space.
   - `bodyId`: The body.
   - `localPoint`: The point in the body's local space.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The velocity, usually in meters per second.
 - `b2Body_GetWorldPointVelocity`: Returns the velocity of a point fixed to the body, in world coordinates.
   - `bodyId`: The body.
   - `worldPoint`: The point in world coordinates.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The velocity, usually in meters per second.
 - `b2Body_ApplyForce`: Applies a force at a point in the world.
   - `bodyId`: The body.
@@ -4467,11 +4467,11 @@ static macro function copyWasm(directory:String):Void
   - returns: The inertia, usually in kilogram meters squared.
 - `b2Body_GetLocalCenter`: Returns the body's center of mass in its local space.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The center of mass.
 - `b2Body_GetWorldCenter`: Returns the body's center of mass in the world.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The center of mass, in world coordinates.
 - `b2Body_SetMassData`: Overrides the body's mass properties.
   - `bodyId`: The body.
@@ -4480,12 +4480,12 @@ static macro function copyWasm(directory:String):Void
   Box2D normally computes them from the shapes and their density. Adding or removing a shape, or changing the body's type, discards the override. When motion locks fix rotation, the rotational inertia stays zero and the value provided is ignored.
 - `b2Body_GetMassData`: Returns the body's mass data.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The mass, center of mass and rotational inertia.
 - `b2Body_UpdateMassFromShapes`: Recomputes the body's mass properties from its shapes.
   - `bodyId`: The body.
 
-  Needed to undo an override from `b2Body_SetMassData`, or when automatic mass computation is off. Call it for a body of any type. Sensor shapes may have mass.
+  Required to undo an override from `b2Body_SetMassData`, or when automatic mass computation is off. Call it for a body of any type. Sensor shapes may have mass.
 - `b2Body_SetLinearDamping`: Sets the body's linear damping.
   - `bodyId`: The body.
   - `linearDamping`: The damping, non-negative.
@@ -4524,7 +4524,7 @@ static macro function copyWasm(directory:String):Void
   Works for static bodies.
 - `b2Body_EnableSleeping`: Sets whether the body can fall asleep.
   - `bodyId`: The body.
-  - `enableSleep`: True to let the body sleep.
+  - `enableSleep`: True to allow the body to sleep.
 
   Disabling sleep wakes the body and its island.
 - `b2Body_IsSleepingEnabled`: Returns whether the body can fall asleep.
@@ -4550,7 +4550,7 @@ static macro function copyWasm(directory:String):Void
 - `b2Body_Disable`: Removes the body from the simulation.
   - `bodyId`: The body.
 
-  Expensive. The body keeps its shapes and joints, and `b2Body_Enable` adds it back.
+  Expensive. The body retains its shapes and joints, and `b2Body_Enable` adds it back.
 - `b2Body_Enable`: Adds a disabled body back to the simulation.
   - `bodyId`: The body.
 
@@ -4562,13 +4562,13 @@ static macro function copyWasm(directory:String):Void
   The mass properties are recomputed, since a locked rotation sets the rotational inertia to zero.
 - `b2Body_GetMotionLocks`: Returns which motions of the body are locked.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2MotionLocks` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MotionLocks` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The locks.
 - `b2Body_SetBullet`: Sets whether the body is a bullet.
   - `bodyId`: The body.
-  - `flag`: True to make the body a bullet.
+  - `flag`: True to set the body as a bullet.
 
-  A bullet gets continuous collision against dynamic and kinematic bodies, but not against other bullets. Only dynamic bodies can be bullets.
+  A bullet receives continuous collision against dynamic and kinematic bodies, but not against other bullets. Only dynamic bodies can be bullets.
 - `b2Body_IsBullet`: Returns whether the body is a bullet.
   - `bodyId`: The body.
   - returns: True when the body is a bullet.
@@ -4576,7 +4576,7 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body.
   - `flag`: True to enable contact recycling.
 
-  Recycling saves work. Disabling it can avoid ghost collisions on characters, at the cost of more work each step. Contacts that exist keep their setting. Contacts created after the call use the new one. The default is set by `B2BodyDef.enableContactRecycling`.
+  Recycling saves work. Disabling it can avoid ghost collisions on characters, at the cost of more work each step. Contacts that exist retain their setting. Contacts created after the call use the new one. The default is set by `B2BodyDef.enableContactRecycling`.
 - `b2Body_IsContactRecyclingEnabled`: Returns whether the body's contacts reuse their manifolds.
   - `bodyId`: The body.
   - returns: True when contact recycling is enabled.
@@ -4584,42 +4584,42 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body.
   - `flag`: True to enable contact events.
 
-  Each shape's setting is `B2ShapeDef.enableContactEvents`. _Note that changing this while the world runs can leave begin and end touch events unpaired._
+  Each shape's setting is `B2ShapeDef.enableContactEvents`. _Note that changing this while the world steps can cause begin and end touch events to remain unpaired._
 - `b2Body_EnableHitEvents`: Sets whether all the body's shapes generate hit events.
   - `bodyId`: The body.
   - `flag`: True to enable hit events.
 
   Each shape's setting is `B2ShapeDef.enableHitEvents`.
-- `b2Body_GetWorld`: Returns the world that holds the body.
+- `b2Body_GetWorld`: Returns the world that contains the body.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The world's id.
 - `b2Body_GetShapeCount`: Returns the number of shapes on the body.
   - `bodyId`: The body.
   - returns: The count of shapes.
-- `b2Body_GetShapes`: Fills an array with the ids of the body's shapes, up to a capacity.
+- `b2Body_GetShapes`: Populates an array with the ids of the body's shapes, up to a capacity.
   - `bodyId`: The body.
-  - `shapeArray`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `shapeArray`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
   - returns: The number of ids stored in the array.
 
-  A capacity of `b2Body_GetShapeCount` holds them all.
+  A capacity of `b2Body_GetShapeCount` accommodates them all.
 - `b2Body_GetJointCount`: Returns the number of joints on the body.
   - `bodyId`: The body.
   - returns: The count of joints.
-- `b2Body_GetJoints`: Fills an array with the ids of the body's joints, up to a capacity.
+- `b2Body_GetJoints`: Populates an array with the ids of the body's joints, up to a capacity.
   - `bodyId`: The body.
-  - `jointArray`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `jointArray`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
   - returns: The number of ids stored in the array.
 
-  A capacity of `b2Body_GetJointCount` holds them all.
-- `b2Body_GetContactCapacity`: Returns the capacity needed to read all the touching contacts of the body.
+  A capacity of `b2Body_GetJointCount` accommodates them all.
+- `b2Body_GetContactCapacity`: Returns the capacity required to read all the touching contacts of the body.
   - `bodyId`: The body.
   - returns: The capacity.
-- `b2Body_GetContactData`: Fills an array with the body's touching contacts, up to a capacity.
+- `b2Body_GetContactData`: Populates an array with the body's touching contacts, up to a capacity.
   - `bodyId`: The body.
-  - `contactData`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `contactData`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
   - returns: The number of contacts stored in the array.
 
@@ -4628,10 +4628,10 @@ static macro function copyWasm(directory:String):Void
   _Note that only the elements below the returned count are valid._
 - `b2Body_ComputeBounds`: Returns the world bounds of all the body's shapes.
   - `bodyId`: The body.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The bounds, in world coordinates.
 
-  The bounds may not contain the body's origin. When the body has no shapes, the bounds are empty and centered on the origin.
+  The bounds may not contain the body's origin. When the body doesn't have any shapes, the bounds are empty and centered on the origin.
 - `b2Body_GetMinExtent`: Returns the smallest distance from any point on the body's shapes to its center of mass.
   - `bodyId`: The body.
   - returns: The distance.
@@ -4645,7 +4645,7 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body to attach the shape to.
   - `def`: The shape's definition.
   - `circle`: The circle, in the body's local space.
-  - `out`: Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new shape's id, or `b2_nullShapeId` when the circle is invalid.
 
   The shape definition and the circle are copied. Contacts are created at the next step.
@@ -4655,7 +4655,7 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body to attach the shape to.
   - `def`: The shape's definition.
   - `segment`: The segment, in the body's local space.
-  - `out`: Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new shape's id, or `b2_nullShapeId` when the segment is too short.
 
   The shape definition and the segment are copied. Contacts are created at the next step.
@@ -4663,19 +4663,19 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body to attach the shape to.
   - `def`: The shape's definition.
   - `chainSegment`: The chain segment, in the body's local space.
-  - `out`: Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new shape's id, or `b2_nullShapeId` when the segment is too short.
 
   The shape definition and the chain segment are copied. Contacts are created at the next step.
 
-  The segment belongs to no chain, so `b2Shape_GetParentChain` returns `b2_nullChainId` for it. Its `chainId` field is ignored.
+  The segment doesn't belong to a chain, so `b2Shape_GetParentChain` returns `b2_nullChainId` for it. Its `chainId` field is ignored.
 
-  A loose chain segment uses more memory than the segments of a chain made by `b2CreateChain`, which is preferred.
+  A loose chain segment uses more memory than the segments of a chain created by `b2CreateChain`, which is preferred.
 - `b2CreateCapsuleShape`: Creates a capsule shape and attaches it to a body.
   - `bodyId`: The body to attach the shape to.
   - `def`: The shape's definition.
   - `capsule`: The capsule, in the body's local space.
-  - `out`: Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new shape's id, or `b2_nullShapeId` when the capsule's length is too small.
 
   The shape definition and the capsule are copied. Contacts are created at the next step.
@@ -4683,7 +4683,7 @@ static macro function copyWasm(directory:String):Void
   - `bodyId`: The body to attach the shape to.
   - `def`: The shape's definition.
   - `polygon`: The polygon, in the body's local space.
-  - `out`: Optional. The `B2ShapeId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ShapeId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new shape's id, or `b2_nullShapeId` when the polygon is invalid.
 
   The shape definition and the polygon are copied. Contacts are created at the next step.
@@ -4706,11 +4706,11 @@ static macro function copyWasm(directory:String):Void
   - returns: The shape's type.
 - `b2Shape_GetBody`: Returns the id of the body a shape is attached to.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The body's id.
 - `b2Shape_GetWorld`: Returns the id of the world that owns a shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The world's id.
 - `b2Shape_IsSensor`: Returns whether a shape is a sensor.
   - `shapeId`: The shape.
@@ -4722,9 +4722,9 @@ static macro function copyWasm(directory:String):Void
   - `userData`: Any Haxe value, returned as set by `b2Shape_GetUserData`.
 - `b2Shape_GetUserData`: Returns the user data of a shape.
   - `shapeId`: The shape.
-  - returns: The value set by `b2Shape_SetUserData`, or null when none was set.
+  - returns: The value set by `b2Shape_SetUserData`, or null when a value wasn't set.
 
-  Useful for finding the application's object from a shape id received in an event or a query.
+  Useful for locating the application's object from a shape id received in an event or a query.
 - `b2Shape_SetDensity`: Sets the mass density of a shape, in kg/m^2.
   - `shapeId`: The shape.
   - `density`: The density in kg/m^2, zero or more.
@@ -4767,17 +4767,17 @@ static macro function copyWasm(directory:String):Void
   Refused while the world is stepping, such as from a callback.
 - `b2Shape_GetSurfaceMaterial`: Returns the surface material of a shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The surface material.
 - `b2Shape_GetFilter`: Returns the collision filter of a shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2Filter` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Filter` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The filter.
 - `b2Shape_SetFilter`: Sets the collision filter of a shape.
   - `shapeId`: The shape.
   - `filter`: The new filter.
 
-  Costs almost as much as recreating the shape. Contacts that no longer pass the filter are destroyed at once. New contacts are created at the next step, and the sensor overlaps are updated then too.
+  Costs almost as much as recreating the shape. Contacts that don't pass the filter any longer are destroyed at once. New contacts are created at the next step, and the sensor overlaps are updated then too.
 
   See `B2ShapeDef` for the filter.
 
@@ -4832,37 +4832,37 @@ static macro function copyWasm(directory:String):Void
   - `shapeId`: The shape.
   - `origin`: The ray's start, in world space.
   - `translation`: The ray's displacement, in meters.
-  - `out`: Optional. The `B2WorldCastOutput` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldCastOutput` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The cast result.
 
   The ray starts at the origin and extends by the translation. The output point is a world position.
 - `b2Shape_GetCircle`: Returns a copy of the circle of a circle shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2Circle` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Circle` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The circle, in the body's local space.
 
   Asserts that the shape is a circle.
 - `b2Shape_GetSegment`: Returns a copy of the segment of a segment shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2Segment` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Segment` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The segment, in the body's local space.
 
   Asserts that the shape is a segment.
 - `b2Shape_GetChainSegment`: Returns a copy of the chain segment of a chain segment shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2ChainSegment` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ChainSegment` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The chain segment, in the body's local space.
 
-  Chain segment shapes come from chains and from `b2CreateChainSegmentShape`. Asserts that the shape is a chain segment.
+  Chain segment shapes originate from chains and from `b2CreateChainSegmentShape`. Asserts that the shape is a chain segment.
 - `b2Shape_GetCapsule`: Returns a copy of the capsule of a capsule shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2Capsule` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Capsule` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The capsule, in the body's local space.
 
   Asserts that the shape is a capsule.
 - `b2Shape_GetPolygon`: Returns a copy of the convex polygon of a polygon shape.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2Polygon` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Polygon` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The polygon, in the body's local space.
 
   Asserts that the shape is a polygon.
@@ -4898,27 +4898,27 @@ static macro function copyWasm(directory:String):Void
   - `shapeId`: The shape.
   - `chainSegment`: The chain segment, in the body's local space.
 
-  The shape then belongs to no chain. Asserts when the shape is a chain segment owned by a chain.
+  The shape then doesn't belong to a chain. Asserts when the shape is a chain segment owned by a chain.
 
   The body's mass data is not updated. See `b2Body_UpdateMassFromShapes`.
 
   Refused while the world is stepping, such as from a callback.
 - `b2Shape_GetParentChain`: Returns the chain a chain segment shape belongs to.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2ChainId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ChainId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The chain's id, or `b2_nullChainId` when the shape isn't a chain segment of a chain.
-- `b2Shape_GetContactCapacity`: Returns the capacity needed to retrieve all the touching contacts of a shape.
+- `b2Shape_GetContactCapacity`: Returns the capacity required to retrieve all the touching contacts of a shape.
   - `shapeId`: The shape.
   - returns: The number of contacts on the shape's body, which is at least the number of touching contacts of the shape. Returns 0 for a sensor shape.
 
   Pass the result as the capacity of `b2Shape_GetContactData`.
 
   Refused while the world is stepping, such as from a callback.
-- `b2Shape_GetContactData`: Fills an array with the touching contacts of a shape.
+- `b2Shape_GetContactData`: Populates an array with the touching contacts of a shape.
   - `shapeId`: The shape.
-  - `contactData`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `contactData`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
-  - returns: The number of elements filled.
+  - returns: The number of elements populated.
 
   The shape is `shapeIdA` or `shapeIdB` in each contact. Box2D collides speculatively, so some contact points may be separated.
 
@@ -4927,18 +4927,18 @@ static macro function copyWasm(directory:String):Void
   _Note that only the elements before the returned count are valid._
 
   Refused while the world is stepping, such as from a callback.
-- `b2Shape_GetSensorCapacity`: Returns the capacity needed to retrieve all the shapes overlapping a sensor shape.
+- `b2Shape_GetSensorCapacity`: Returns the capacity required to retrieve all the shapes overlapping a sensor shape.
   - `shapeId`: The sensor shape.
-  - returns: The capacity `b2Shape_GetSensorData` needs to return every overlap.
+  - returns: The capacity `b2Shape_GetSensorData` requires to return every overlap.
 
   Returns 0 when the shape isn't a sensor.
 
   Refused while the world is stepping, such as from a callback.
-- `b2Shape_GetSensorData`: Fills an array with the shapes that overlapped a sensor shape at the previous step.
+- `b2Shape_GetSensorData`: Populates an array with the shapes that overlapped a sensor shape at the previous step.
   - `shapeId`: The sensor shape.
-  - `visitorIds`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `visitorIds`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
-  - returns: The number of elements filled.
+  - returns: The number of elements populated.
 
   Returns 0 when the shape isn't a sensor.
 
@@ -4947,16 +4947,16 @@ static macro function copyWasm(directory:String):Void
   Refused while the world is stepping, such as from a callback.
 - `b2Shape_GetBounds`: Returns the current bounding box of a shape, in world space.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2AABB` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2AABB` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The bounding box.
 - `b2Shape_ComputeMassData`: Computes the mass data of a shape from its geometry and density.
   - `shapeId`: The shape.
-  - `out`: Optional. The `B2MassData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2MassData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The mass data, in the body's local space.
 - `b2Shape_GetClosestPoint`: Returns the point on a shape closest to a target point.
   - `shapeId`: The shape.
   - `target`: The target point, in world space.
-  - `out`: Optional. The `B2Pos` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Pos` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The closest point, in world space.
 
   The target and the result are world positions.
@@ -4971,10 +4971,10 @@ static macro function copyWasm(directory:String):Void
 - `b2CreateChain`: Creates a chain shape and attaches it to a body.
   - `bodyId`: The body to attach the chain to.
   - `def`: The chain's definition.
-  - `out`: Optional. The `B2ChainId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ChainId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new chain's id.
 
-  The chain makes one chain segment shape for each segment, with ghost vertices at its ends and at the seam of a loop. See `B2ChainDef` for the points and the materials.
+  The chain creates one chain segment shape for each segment, with ghost vertices at its ends and at the seam of a loop. See `B2ChainDef` for the points and the materials.
 
   Refused while the world is stepping, such as from a callback.
 - `b2DestroyChain`: Destroys a chain shape and its segment shapes.
@@ -4983,16 +4983,16 @@ static macro function copyWasm(directory:String):Void
   Refused while the world is stepping, such as from a callback.
 - `b2Chain_GetWorld`: Returns the id of the world that owns a chain shape.
   - `chainId`: The chain.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The world's id.
 - `b2Chain_GetSegmentCount`: Returns the number of segments of a chain shape.
   - `chainId`: The chain.
   - returns: The segment count.
-- `b2Chain_GetSegments`: Fills an array with the segment shape ids of a chain shape.
+- `b2Chain_GetSegments`: Populates an array with the segment shape ids of a chain shape.
   - `chainId`: The chain.
-  - `segmentArray`: The array to fill from index 0. Elements it holds are reused, and missing ones are made, so an empty array serves.
+  - `segmentArray`: The array to populate from index 0. Elements it contains are reused, and missing ones are created, so an empty array serves.
   - `capacity`: The most to store.
-  - returns: The number of elements filled.
+  - returns: The number of elements populated.
 
   Refused while the world is stepping, such as from a callback.
 - `b2Chain_SetAllSurfaceMaterials`: Sets the surface material of every segment of a chain shape.
@@ -5009,7 +5009,7 @@ static macro function copyWasm(directory:String):Void
 - `b2Chain_GetSurfaceMaterial`: Returns the surface material of one segment of a chain shape.
   - `chainId`: The chain.
   - `segmentIndex`: The index of the segment, from 0 up to the segment count.
-  - `out`: Optional. The `B2SurfaceMaterial` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2SurfaceMaterial` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The surface material.
 - `b2Chain_IsValid`: Returns whether a chain id refers to a chain shape that exists.
   - `id`: The chain id.
@@ -5030,15 +5030,15 @@ static macro function copyWasm(directory:String):Void
   - returns: The joint's type.
 - `b2Joint_GetBodyA`: Returns the id of body A of a joint.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Body A's id.
 - `b2Joint_GetBodyB`: Returns the id of body B of a joint.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2BodyId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2BodyId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: Body B's id.
 - `b2Joint_GetWorld`: Returns the id of the world that owns a joint.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2WorldId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2WorldId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The world's id.
 - `b2Joint_SetLocalFrameA`: Sets the frame of a joint on body A.
   - `jointId`: The joint.
@@ -5047,7 +5047,7 @@ static macro function copyWasm(directory:String):Void
   The frame is a position and rotation in body A's local space.
 - `b2Joint_GetLocalFrameA`: Returns the frame of a joint on body A.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The frame, in body A's local space.
 - `b2Joint_SetLocalFrameB`: Sets the frame of a joint on body B.
   - `jointId`: The joint.
@@ -5056,11 +5056,11 @@ static macro function copyWasm(directory:String):Void
   The frame is a position and rotation in body B's local space.
 - `b2Joint_GetLocalFrameB`: Returns the frame of a joint on body B.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2Transform` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Transform` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The frame, in body B's local space.
 - `b2Joint_SetCollideConnected`: Sets whether the bodies of a joint collide with each other.
   - `jointId`: The joint.
-  - `shouldCollide`: True to let the connected bodies collide.
+  - `shouldCollide`: True to allow the connected bodies to collide.
 
   Refused while the world is stepping, such as from a callback.
 - `b2Joint_GetCollideConnected`: Returns whether the bodies of a joint collide with each other.
@@ -5071,12 +5071,12 @@ static macro function copyWasm(directory:String):Void
   - `userData`: Any Haxe value, returned as set by `b2Joint_GetUserData`.
 - `b2Joint_GetUserData`: Returns the user data of a joint.
   - `jointId`: The joint.
-  - returns: The value set by `b2Joint_SetUserData`, or null when none was set.
+  - returns: The value set by `b2Joint_SetUserData`, or null when a value wasn't set.
 - `b2Joint_WakeBodies`: Wakes the bodies of a joint.
   - `jointId`: The joint.
 - `b2Joint_GetConstraintForce`: Returns the constraint force of a joint, in newtons.
   - `jointId`: The joint.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The force.
 
   The force is the one applied at the last step.
@@ -5126,10 +5126,10 @@ static macro function copyWasm(directory:String):Void
 - `b2CreateDistanceJoint`: Creates a distance joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
-  The joint keeps a point on body A and a point on body B a set distance apart, and works as a rope or a spring. See `B2DistanceJointDef` for the settings.
+  The joint maintains a point on body A and a point on body B a set distance apart, and works as a rope or a spring. See `B2DistanceJointDef` for the settings.
 
   Wakes both bodies when either is asleep. When the joint's `collideConnected` is false, the contacts that already exist between the two bodies are destroyed. Returns a null joint id when the world is locked, as during a step, or when the definition is invalid.
 - `b2DistanceJoint_SetRestLength`: Sets the distance joint's rest length, in meters.
@@ -5142,7 +5142,7 @@ static macro function copyWasm(directory:String):Void
   - returns: The rest length.
 - `b2DistanceJoint_EnableSpring`: Sets whether the distance joint works as a spring.
   - `jointId`: The distance joint.
-  - `enableSpring`: True to enable the spring, false to make the joint rigid.
+  - `enableSpring`: True to enable the spring, false to set the joint rigid.
 
   When disabled, the joint is rigid at its rest length.
 - `b2DistanceJoint_IsSpringEnabled`: Returns whether the distance joint works as a spring.
@@ -5161,7 +5161,7 @@ static macro function copyWasm(directory:String):Void
 - `b2DistanceJoint_SetSpringHertz`: Sets the distance joint's spring stiffness, in hertz (cycles per second).
   - `jointId`: The distance joint.
   - `hertz`: The spring stiffness, in hertz.
-- `b2DistanceJoint_SetSpringDampingRatio`: Sets the distance joint's spring damping ratio, which has no unit.
+- `b2DistanceJoint_SetSpringDampingRatio`: Sets the distance joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The distance joint.
   - `dampingRatio`: The spring damping ratio.
 
@@ -5169,7 +5169,7 @@ static macro function copyWasm(directory:String):Void
 - `b2DistanceJoint_GetSpringHertz`: Returns the distance joint's spring stiffness, in hertz (cycles per second).
   - `jointId`: The distance joint.
   - returns: The spring stiffness, in hertz.
-- `b2DistanceJoint_GetSpringDampingRatio`: Returns the distance joint's spring damping ratio, which has no unit.
+- `b2DistanceJoint_GetSpringDampingRatio`: Returns the distance joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The distance joint.
   - returns: The spring damping ratio.
 - `b2DistanceJoint_GetSpringForce`: Returns the force the distance joint's spring applied in the last step, in newtons.
@@ -5228,16 +5228,16 @@ static macro function copyWasm(directory:String):Void
 - `b2CreateFilterJoint`: Creates a filter joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
-  The joint disables collision between the two bodies and keeps them in the same simulation island. See `B2FilterJointDef` for the settings.
+  The joint disables collision between the two bodies and maintains them in the same simulation island. See `B2FilterJointDef` for the settings.
 
   Wakes both bodies when either is asleep. When the joint's `collideConnected` is false, the contacts that already exist between the two bodies are destroyed. Returns a null joint id when the world is locked, as during a step, or when the definition is invalid.
 - `b2CreateMotorJoint`: Creates a motor joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
   The joint drives the relative velocity or the relative transform of the two bodies. With a velocity of zero it acts like top-down friction. See `B2MotorJointDef` for the settings.
@@ -5248,7 +5248,7 @@ static macro function copyWasm(directory:String):Void
   - `velocity`: The desired relative linear velocity, in meters per second.
 - `b2MotorJoint_GetLinearVelocity`: Returns the relative linear velocity the motor joint drives toward, in meters per second.
   - `jointId`: The motor joint.
-  - `out`: Optional. The `B2Vec2` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2Vec2` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The desired relative linear velocity.
 - `b2MotorJoint_SetAngularVelocity`: Sets the relative angular velocity the motor joint drives toward, in radians per second.
   - `jointId`: The motor joint.
@@ -5276,12 +5276,12 @@ static macro function copyWasm(directory:String):Void
 - `b2MotorJoint_GetLinearHertz`: Returns the stiffness of the motor joint's linear spring, in hertz.
   - `jointId`: The motor joint.
   - returns: The linear spring stiffness, in hertz.
-- `b2MotorJoint_SetLinearDampingRatio`: Sets the damping ratio of the motor joint's linear spring, which has no unit.
+- `b2MotorJoint_SetLinearDampingRatio`: Sets the damping ratio of the motor joint's linear spring, which doesn't have a unit.
   - `jointId`: The motor joint.
   - `damping`: The linear spring damping ratio.
 
   A ratio of 1 is critical damping.
-- `b2MotorJoint_GetLinearDampingRatio`: Returns the damping ratio of the motor joint's linear spring, which has no unit.
+- `b2MotorJoint_GetLinearDampingRatio`: Returns the damping ratio of the motor joint's linear spring, which doesn't have a unit.
   - `jointId`: The motor joint.
   - returns: The linear spring damping ratio.
 - `b2MotorJoint_SetAngularHertz`: Sets the stiffness of the motor joint's angular spring, in hertz.
@@ -5292,12 +5292,12 @@ static macro function copyWasm(directory:String):Void
 - `b2MotorJoint_GetAngularHertz`: Returns the stiffness of the motor joint's angular spring, in hertz.
   - `jointId`: The motor joint.
   - returns: The angular spring stiffness, in hertz.
-- `b2MotorJoint_SetAngularDampingRatio`: Sets the damping ratio of the motor joint's angular spring, which has no unit.
+- `b2MotorJoint_SetAngularDampingRatio`: Sets the damping ratio of the motor joint's angular spring, which doesn't have a unit.
   - `jointId`: The motor joint.
   - `damping`: The angular spring damping ratio.
 
   A ratio of 1 is critical damping.
-- `b2MotorJoint_GetAngularDampingRatio`: Returns the damping ratio of the motor joint's angular spring, which has no unit.
+- `b2MotorJoint_GetAngularDampingRatio`: Returns the damping ratio of the motor joint's angular spring, which doesn't have a unit.
   - `jointId`: The motor joint.
   - returns: The angular spring damping ratio.
 - `b2MotorJoint_SetMaxSpringForce`: Sets the largest force the motor joint's linear spring applies, in newtons.
@@ -5319,7 +5319,7 @@ static macro function copyWasm(directory:String):Void
 - `b2CreatePrismaticJoint`: Creates a prismatic (slider) joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
   Body B slides along the x-axis of frame A and can not rotate relative to body A. See `B2PrismaticJointDef` for the settings.
@@ -5341,12 +5341,12 @@ static macro function copyWasm(directory:String):Void
 - `b2PrismaticJoint_GetSpringHertz`: Returns the prismatic joint's spring stiffness, in hertz (cycles per second).
   - `jointId`: The prismatic joint.
   - returns: The spring stiffness, in hertz.
-- `b2PrismaticJoint_SetSpringDampingRatio`: Sets the prismatic joint's spring damping ratio, which has no unit.
+- `b2PrismaticJoint_SetSpringDampingRatio`: Sets the prismatic joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The prismatic joint.
   - `dampingRatio`: The spring damping ratio.
 
   A ratio of 1 is critical damping.
-- `b2PrismaticJoint_GetSpringDampingRatio`: Returns the prismatic joint's spring damping ratio, which has no unit.
+- `b2PrismaticJoint_GetSpringDampingRatio`: Returns the prismatic joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The prismatic joint.
   - returns: The spring damping ratio.
 - `b2PrismaticJoint_SetTargetTranslation`: Sets the translation the prismatic joint's spring drives toward, usually in meters.
@@ -5409,7 +5409,7 @@ static macro function copyWasm(directory:String):Void
 - `b2CreateRevoluteJoint`: Creates a revolute joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
   A point on body B is fixed to a point on body A, and the bodies rotate freely relative to each other. See `B2RevoluteJointDef` for the settings.
@@ -5429,12 +5429,12 @@ static macro function copyWasm(directory:String):Void
 - `b2RevoluteJoint_GetSpringHertz`: Returns the revolute joint's spring stiffness, in hertz (cycles per second).
   - `jointId`: The revolute joint.
   - returns: The spring stiffness, in hertz.
-- `b2RevoluteJoint_SetSpringDampingRatio`: Sets the revolute joint's spring damping ratio, which has no unit.
+- `b2RevoluteJoint_SetSpringDampingRatio`: Sets the revolute joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The revolute joint.
   - `dampingRatio`: The spring damping ratio.
 
   A ratio of 1 is critical damping.
-- `b2RevoluteJoint_GetSpringDampingRatio`: Returns the revolute joint's spring damping ratio, which has no unit.
+- `b2RevoluteJoint_GetSpringDampingRatio`: Returns the revolute joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The revolute joint.
   - returns: The spring damping ratio.
 - `b2RevoluteJoint_SetTargetAngle`: Sets the angle the revolute joint's spring drives toward, in radians.
@@ -5497,7 +5497,7 @@ static macro function copyWasm(directory:String):Void
 - `b2CreateWeldJoint`: Creates a weld joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
   The joint connects the two bodies rigidly, and its springs mimic soft-body simulation. See `B2WeldJointDef` for the settings.
@@ -5507,34 +5507,34 @@ static macro function copyWasm(directory:String):Void
   - `jointId`: The weld joint.
   - `hertz`: The linear stiffness, in hertz.
 
-  A stiffness of 0 makes the linear constraint rigid.
+  A stiffness of 0 causes the linear constraint to be rigid.
 - `b2WeldJoint_GetLinearHertz`: Returns the weld joint's linear stiffness, in hertz.
   - `jointId`: The weld joint.
   - returns: The linear stiffness, in hertz.
-- `b2WeldJoint_SetLinearDampingRatio`: Sets the weld joint's linear damping ratio, which has no unit.
+- `b2WeldJoint_SetLinearDampingRatio`: Sets the weld joint's linear damping ratio, which doesn't have a unit.
   - `jointId`: The weld joint.
   - `dampingRatio`: The linear damping ratio.
-- `b2WeldJoint_GetLinearDampingRatio`: Returns the weld joint's linear damping ratio, which has no unit.
+- `b2WeldJoint_GetLinearDampingRatio`: Returns the weld joint's linear damping ratio, which doesn't have a unit.
   - `jointId`: The weld joint.
   - returns: The linear damping ratio.
 - `b2WeldJoint_SetAngularHertz`: Sets the weld joint's angular stiffness, in hertz.
   - `jointId`: The weld joint.
   - `hertz`: The angular stiffness, in hertz.
 
-  A stiffness of 0 makes the angular constraint rigid.
+  A stiffness of 0 causes the angular constraint to be rigid.
 - `b2WeldJoint_GetAngularHertz`: Returns the weld joint's angular stiffness, in hertz.
   - `jointId`: The weld joint.
   - returns: The angular stiffness, in hertz.
-- `b2WeldJoint_SetAngularDampingRatio`: Sets the weld joint's angular damping ratio, which has no unit.
+- `b2WeldJoint_SetAngularDampingRatio`: Sets the weld joint's angular damping ratio, which doesn't have a unit.
   - `jointId`: The weld joint.
   - `dampingRatio`: The angular damping ratio.
-- `b2WeldJoint_GetAngularDampingRatio`: Returns the weld joint's angular damping ratio, which has no unit.
+- `b2WeldJoint_GetAngularDampingRatio`: Returns the weld joint's angular damping ratio, which doesn't have a unit.
   - `jointId`: The weld joint.
   - returns: The angular damping ratio.
 - `b2CreateWheelJoint`: Creates a wheel joint between two bodies and returns its id.
   - `worldId`: The world.
   - `def`: The joint's definition, read during the call.
-  - `out`: Optional. The `B2JointId` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2JointId` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The new joint's id.
 
   Body B is a wheel that rotates freely and slides along the x-axis of frame A. See `B2WheelJointDef` for the settings.
@@ -5554,12 +5554,12 @@ static macro function copyWasm(directory:String):Void
 - `b2WheelJoint_GetSpringHertz`: Returns the wheel joint's spring stiffness, in hertz (cycles per second).
   - `jointId`: The wheel joint.
   - returns: The spring stiffness, in hertz.
-- `b2WheelJoint_SetSpringDampingRatio`: Sets the wheel joint's spring damping ratio, which has no unit.
+- `b2WheelJoint_SetSpringDampingRatio`: Sets the wheel joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The wheel joint.
   - `dampingRatio`: The spring damping ratio.
 
   A ratio of 1 is critical damping.
-- `b2WheelJoint_GetSpringDampingRatio`: Returns the wheel joint's spring damping ratio, which has no unit.
+- `b2WheelJoint_GetSpringDampingRatio`: Returns the wheel joint's spring damping ratio, which doesn't have a unit.
   - `jointId`: The wheel joint.
   - returns: The spring damping ratio.
 - `b2WheelJoint_EnableLimit`: Sets whether the wheel joint enforces its translation limits.
@@ -5592,7 +5592,7 @@ static macro function copyWasm(directory:String):Void
   - returns: True when the motor is enabled.
 - `b2WheelJoint_SetTargetMotorSpeed`: Sets the speed the wheel joint's motor drives the wheel's rotation at, in radians per second.
   - `jointId`: The wheel joint.
-  - `motorSpeed`: The target speed, in radians per second. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground needs a negative speed.
+  - `motorSpeed`: The target speed, in radians per second. Positive turns body B counterclockwise relative to body A, so a wheel rolling toward +x on level ground requires a negative speed.
 - `b2WheelJoint_GetTargetMotorSpeed`: Returns the speed the wheel joint's motor drives the wheel's rotation at, in radians per second.
   - `jointId`: The wheel joint.
   - returns: The target speed.
@@ -5612,9 +5612,9 @@ static macro function copyWasm(directory:String):Void
   A contact id can become orphaned when its contact ends. Check it with this call before using it in other contact calls.
 - `b2Contact_GetData`: Returns the data of a contact: its id, its two shapes and its manifold.
   - `contactId`: The contact.
-  - `out`: Optional. The `B2ContactData` to fill in place, its objects and arrays reused; a new one when omitted.
+  - `out`: Optional. The `B2ContactData` to populate in place, its objects and arrays reused; a new one when omitted.
   - returns: The contact's data.
 
-  The manifold is a copy of the contact's and may have no points when the shapes are not touching. The contact id must be valid.
+  The manifold is a copy of the contact's and may not have any points when the shapes are not touching. The contact id must be valid.
 - `copyWasm`: Copies `box2d.wasm` into a JavaScript build's output directory, from a line in the build's hxml.
   - `directory`: The directory, relative to the build's working directory.

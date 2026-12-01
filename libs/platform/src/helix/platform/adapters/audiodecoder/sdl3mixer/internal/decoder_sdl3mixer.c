@@ -2,14 +2,14 @@
 #include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
-/* What a decode made: count floats of channels interleaved. */
+/* What a decode produced: count floats of channels interleaved. */
 typedef struct { int count, channels; float *samples; } result_t;
 
 int helix_decoder_init(void) { return MIX_Init(); }
 
 void *helix_decoder_decode(const void *data, int bytes, int rate) {
     SDL_IOStream *io = data && bytes > 0 ? SDL_IOFromConstMem(data, (size_t)bytes) : NULL;
-    if (!io) { SDL_SetError("No audio to decode"); return NULL; }
+    if (!io) { SDL_SetError("There isn't any audio to decode"); return NULL; }
     MIX_AudioDecoder *decoder = MIX_CreateAudioDecoder_IO(io, true, 0);
     if (!decoder) return NULL;
     /* The file's channels, more mixed down to stereo by SDL's channel conversion, at rate, resampled to it. */

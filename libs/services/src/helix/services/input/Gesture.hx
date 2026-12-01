@@ -1,20 +1,21 @@
 package helix.services.input;
 
-/** Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to say which gestures are detected (`Gestures.enabled`). */
+/** Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to specify which gestures are detected
+	(`Gestures.enabled`). */
 enum abstract Gesture(Int) from Int to Int {
-	/** No gesture. */
+	/** The absence of a gesture. */
 	var None = 0;
 
-	/** A finger, or a mouse button, went down. It lasts a frame, then is a hold. */
+	/** A finger, or a mouse button, was pressed. It lasts a frame, then is a hold. */
 	var Tap = 1;
 
 	/** A second tap soon after the first and near it. It lasts a frame, then is a hold. */
 	var DoubleTap = 2;
 
-	/** A finger or button kept down. */
+	/** A finger or button that remains down. */
 	var Hold = 4;
 
-	/** A finger or button held a moment and then moved. */
+	/** A finger or button pressed for a moment and then moved. */
 	var Drag = 8;
 
 	/** A quick move to the right as the finger lifted. It lasts a frame. */

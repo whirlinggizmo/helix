@@ -5,19 +5,19 @@ import helix.platform.adapters.shared.sdl3.Sdl3EventsBridge;
 
 /** Provides `IKeyboard` on SDL3, natively: keys by their physical position, and typed text through SDL's text input.
 
-	SDL lets go of each key still down as the window loses the keyboard, so its `KeyUp` arrives. */
+	SDL releases each key still down as the window loses the keyboard, so its `KeyUp` arrives. */
 class Sdl3KeyboardAdapter implements IKeyboard {
 	var typing = false;
 
-	/** Turns SDL's keyboard events on.
+	/** Enables SDL's keyboard events.
 
 		@param options  The events adapter its events are delivered by. */
 	public function new(options:Sdl3KeyboardAdapterOptions) {
 		Sdl3EventsBridge.want(Sdl3EventsBridge.KEYBOARD, 1);
 	}
 
-	/** Gets or sets whether typed text arrives. While it is on, SDL's text input is started on the window: a phone shows its keyboard, and
-		Windows with a gamepad plugged in may show its touch keyboard. */
+	/** Gets or sets whether typed text arrives. While it is on, SDL's text input is started on the window: a phone displays its
+		keyboard, and Windows with a gamepad plugged in may display its touch keyboard. */
 	public var textInput(get, set):Bool;
 
 	function get_textInput():Bool

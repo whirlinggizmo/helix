@@ -30,7 +30,7 @@ import helix.raylib.modules.RModelsAsync.*;
 import helix.raylib.modules.RAudioAsync.*;
 #end
 
-/** Holds the async versions of rtextures' image and texture loads and writes, replacing raylib's calls that wait for a file, the
+/** Contains the async versions of rtextures' image and texture loads and writes, replacing raylib's calls that wait for a file, the
 	GPU or a write.
 
 	`helix.raylib.Raylib` forwards to each (`tools/gen_raylib.py`). */
@@ -39,7 +39,7 @@ import helix.raylib.modules.RAudioAsync.*;
 class RTexturesAsync {
 	#if !macro
 	// LoadImageAsync's call where its file's name isn't known as the application builds (Raylib.LoadImageAsync): a GIF file's first frame
-	// or the other decodes, picked by its extension as it runs, so both are in the application.
+	// or the other decodes, selected by its extension as it executes, so both are in the application.
 	static function loadImage(fileName:String, loaded:Image->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifImage(fileName, loaded, failed);
@@ -47,7 +47,7 @@ class RTexturesAsync {
 			loadPlainImage(fileName, loaded, failed);
 	}
 
-	// LoadImageAsync's call for a GIF file: its first frame, kept as the file's image.
+	// LoadImageAsync's call for a GIF file: its first frame, retained as the file's image.
 	static function loadGifImage(fileName:String, loaded:Image->Void, ?failed:String->Void):Void {
 		var path = keyOf(fileName);
 		gifFile("LoadImageAsync", fileName, () -> {
@@ -56,8 +56,8 @@ class RTexturesAsync {
 		}, failed);
 	}
 
-	// Brings a GIF file into memory, its first frame composited as raylib 5.5's LoadImage reads it (gifFrames) and kept as the file's
-	// image (Runtime.images), then calls done; a file that can't be read or is no GIF is refused for the load named.
+	// Loads a GIF file into memory, its first frame composited as raylib 5.5's LoadImage reads it (gifFrames) and retained as the file's
+	// image (Runtime.images), then calls done; a file that can't be read or isn't a GIF is refused for the load named.
 	static function gifFile(name:String, path:String, done:Void->Void, failed:Null<String->Void>):Void {
 		var key = keyOf(path);
 		Runtime.fetch(path, error -> {
@@ -115,7 +115,7 @@ class RTexturesAsync {
 		@param width  The width, in pixels.
 		@param height  The height, in pixels.
 		@param format  The pixel format (`PIXELFORMAT_*`).
-		@param headerSize  The bytes before the pixels, skipped when the file holds them and the pixels.
+		@param headerSize  The bytes before the pixels, skipped when the file contains them and the pixels.
 		@param loaded  Receives the image.
 		@param failed  Optional. Receives why it couldn't be loaded; when omitted, it is logged. */
 	static function LoadImageRawAsync(fileName:String, width:Int, height:Int, format:Int, headerSize:Int, loaded:Image->Void, ?failed:String->Void):Void {
@@ -165,7 +165,7 @@ class RTexturesAsync {
 	}
 
 	// LoadImageAnimAsync's call where its file's name isn't known as the application builds (Raylib.LoadImageAnimAsync): the GIF reader or
-	// the image load picked by its extension as it runs, so both are in the application.
+	// the image load selected by its extension as it executes, so both are in the application.
 	static function loadImageAnim(fileName:String, frames:Array<Int>, loaded:Image->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifAnim(fileName, frames, loaded, failed);
@@ -228,7 +228,7 @@ class RTexturesAsync {
 		loaded(all);
 	}
 
-	// A broken GIF file's frames before its break, as stb_image keeps them: the most frames that read (GifFile.read's limit), or null
+	// A broken GIF file's frames before its break, as stb_image retains them: the most frames that read (GifFile.read's limit), or null
 	// when not even the first does.
 	static function gifBefore(data:haxe.io.Bytes):Null<helix.formats.gif.GifFile> {
 		var read:Null<helix.formats.gif.GifFile> = null;
@@ -242,14 +242,14 @@ class RTexturesAsync {
 	}
 
 	// A GIF file's frames as one image, the screen's size, each frame after the last, composited as raylib 5.5 composites them
-	// (stb_image's GIF reader): every frame (LoadImageAnim) or the first alone (LoadImage). As stb, the first alone is read with
-	// nothing after it, and every frame of a file broken after some are those before the break (gifBefore), so a file broken after its
-	// first frame loads it. helix-formats reads the file; the frames are drawn here by stb's rules. The screen starts transparent. Before each frame, a last frame disposed of to the background or the
-	// previous frame has its rectangle put back as it was before it was drawn (stb restores both so, and for Previous from the third
-	// frame on reads before its own buffer: docs/DECISIONS.md 24). After the first frame, when the background index isn't 0, the
-	// pixels outside its rectangle are set to the global table's color there, opaque, its bytes in stb's palette order (blue, green,
-	// red), or opaque black where the table has none. A file that can't be read, or has no frames, is refused for the load named,
-	// returning null.
+	// (stb_image's GIF reader): every frame (LoadImageAnim) or the first alone (LoadImage). As stb, the first alone is read with the
+	// frames after it omitted, and every frame of a file broken after some are those before the break (gifBefore), so a file broken
+	// after its first frame loads it. helix-formats reads the file; the frames are drawn here by stb's rules. The screen starts
+	// transparent. Before each frame, a last frame disposed of to the background or the previous frame has its rectangle restored as it
+	// was before it was drawn (stb restores both so, and for Previous from the third frame on reads before its own buffer:
+	// docs/DECISIONS.md 24). After the first frame, when the background index isn't 0, the pixels outside its rectangle are set to the
+	// global table's color there, opaque, its bytes in stb's palette order (blue, green, red), or opaque black where the table doesn't
+	// have one. A file that can't be read, or doesn't have any frames, is refused for the load named, returning null.
 	static function gifFrames(name:String, what:String, data:haxe.io.Bytes, all:Bool, failed:Null<String->Void>):Null<Image> {
 		var gif = try helix.formats.gif.GifFile.read(data, all ? null : 1) catch (e:String) {
 			var before = all ? gifBefore(data) : null;
@@ -264,7 +264,7 @@ class RTexturesAsync {
 			size = width * height * 4,
 			count = gif.frames.length;
 		if (count == 0 || size * 1.0 * count > 0x7FFFFFFF) {
-			refuse(name, count == 0 ? '$what: a GIF file with no frames' : '$what: $count frames of $width x $height pixels, over 2 GB', failed);
+			refuse(name, count == 0 ? '$what: a GIF file without frames' : '$what: $count frames of $width x $height pixels, over 2 GB', failed);
 			return null;
 		}
 		var pixels = haxe.io.Bytes.alloc(size * count),
@@ -312,7 +312,7 @@ class RTexturesAsync {
 	}
 
 	// LoadTextureAsync's call where its file's name isn't known as the application builds (Raylib.LoadTextureAsync): a GIF file's first
-	// frame or the platform's decode, picked by its extension as it runs, so both are in the application.
+	// frame or the platform's decode, selected by its extension as it executes, so both are in the application.
 	static function loadTextureFile(fileName:String, loaded:Texture2D->Void, ?failed:String->Void):Void {
 		if (isGif(fileName))
 			loadGifTexture(fileName, loaded, failed);
@@ -320,7 +320,7 @@ class RTexturesAsync {
 			loadPlainTexture(fileName, loaded, failed);
 	}
 
-	// LoadTextureAsync's call for a GIF file: its first frame, kept as the file's image so later loads share its texture.
+	// LoadTextureAsync's call for a GIF file: its first frame, retained as the file's image so later loads share its texture.
 	static function loadGifTexture(fileName:String, loaded:Texture2D->Void, ?failed:String->Void):Void {
 		var path = keyOf(fileName);
 		gifFile("LoadTextureAsync", fileName, () -> loaded(RTextures.loadTexture(path)), failed);
@@ -341,11 +341,11 @@ class RTexturesAsync {
 
 		A render texture's rows come bottom first, as raylib's do, so its image is upside down.
 
-		A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update shows.
+		A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update is included.
 
 		A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-		A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+		A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 
 		@param texture  The texture.
 		@param loaded  Receives the image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`.
@@ -355,7 +355,7 @@ class RTexturesAsync {
 	}
 
 	// Reads a texture's pixels for LoadImageFromTexture (now: the frame's passes so far drawn first, the batch with them) and LoadImageFromTextureAsync (as the
-	// frames before left them, after this frame when it updates the texture). Answered at a later poll.
+	// frames before left them, after this frame when it updates the texture). Returned at a later poll.
 	static function readTexture(name:String, texture:Texture2D, now:Bool, loaded:Image->Void, failed:Null<String->Void>):Void {
 		var gpu = Textures.isCube(texture.id) ? 0 : Textures.onGpu(texture.id);
 		if (gpu == 0) {
@@ -402,7 +402,7 @@ class RTexturesAsync {
 				error -> refuse("LoadImageFromScreenAsync", error, failed));
 	}
 
-	// Reads the screen for LoadImageFromScreen: the frame as drawn so far (FrameReads.readScreen), the batch drawn first, answered at a
+	// Reads the screen for LoadImageFromScreen: the frame as drawn so far (FrameReads.readScreen), the batch drawn first, returned at a
 	// later poll.
 	static function readScreen(name:String, loaded:Image->Void, failed:String->Void):Void {
 		if (Runtime.frame == null) {
@@ -431,7 +431,7 @@ class RTexturesAsync {
 		- ".qoi": RGB or RGBA alone.
 		- ".raw": the pixels as they are.
 
-		The file is kept as `SaveFileDataAsync` keeps it. `TakeScreenshot` writes a real file.
+		The file is stored as `SaveFileDataAsync` stores it. `TakeScreenshot` writes a real file.
 
 		@param image  The image.
 		@param fileName  The file; its extension chooses the format.
@@ -444,7 +444,7 @@ class RTexturesAsync {
 
 	/** Asynchronously writes an image as a C header through `SaveFileTextAsync`, replacing raylib's `ExportImageAsCode`. See `ExportImageAsync` for writing a PNG, QOI or raw file.
 
-		The header holds:
+		The header contains:
 
 		- the image's size and format, as defines.
 		- its first level's pixels, as an array of bytes, 20 a line.
@@ -467,7 +467,7 @@ class RTexturesAsync {
 		return type == "png" || type == "jpg" || type == "jpeg" || type == "bmp" || type == "tga";
 	}
 
-	// An image of RGBA pixels, which it keeps.
+	// An image of RGBA pixels, which it retains.
 	static function rgba(pixels:haxe.io.Bytes, width:Int, height:Int):Image {
 		return new Image(pixels, width, height, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 	}

@@ -7,11 +7,12 @@ import helix.platform.GrowingSource;
 import helix.platform.IPollable;
 import helix.platform.StreamSource;
 
-/** Provides files by path, from file systems on this machine and from HTTP servers whose files it keeps copies of, and writes files
+/** Provides files by path, from file systems on this machine and from HTTP servers whose files it stores copies of, and writes files
 	to the file systems that accept them.
 
-	It asks its sources in order, and the first that has the path answers. A file missing from one source is looked for in the next: a
-	read of a file the application hasn't written yet asks the server after the data directory, and the server answers that it has none.
+	It queries its sources in order, and the first that has the path responds. A file missing from one source is looked for in the next:
+	a read of a file the application hasn't written yet queries the server after the data directory, and the server reports that it
+	doesn't have the file.
 	A game whose files never change lists its file system alone (`FileSystemSource`). A game that writes files of its own lists a
 	writable file system over its data directory first, so a file it writes is the one it reads back. A game patched from a server lists
 	the server first, with a `ManifestCache` provided the shipped files, and its shipped files after it. A shipped file that the server's
@@ -21,23 +22,24 @@ import helix.platform.StreamSource;
 	A path is passed to each source unchanged: a name (`levels/1.json`), a relative path (`./a.png`, `../b.png`), an absolute directory
 	path, or a URL. Each source reads it by its own root's rules and resolves it against that root (`AssetSource.resolve`). A source the
 	path isn't under is passed over. A relative path is under every root it doesn't climb above, and an absolute path or a URL is under
-	the roots it is under. A source follows a path's `.` and `..`: `levels/../custom/1.json` reads `custom/1.json`. A path one file
-	names relative to itself is made with `join`. A path not under any asset source's root is refused with "Invalid file path: <path> is
-	outside every asset source's root", or the reason a subclass words (`outside`). The name a path resolves to under a root is the kind `IFileSystem` accepts (`FilePath`), from
-	every source, so a name is refused alike on every target.
+	the roots it is under. A source follows a path's `.` and `..`: `levels/../custom/1.json` reads `custom/1.json`. A path one file names
+	relative to itself is constructed with `join`. A path not under any asset source's root is refused with "Invalid file path: <path> is
+	outside every asset source's root", or the reason a subclass words (`outside`). The name a path resolves to under a root is the kind
+	`IFileSystem` accepts (`FilePath`), from every source, so a name is refused alike on every target.
 
 	A failure names the path as passed. A file not found in any asset source fails with "<path>: file not found in any of the asset
-	sources". Each call answers once, on the main thread, in a later poll, never during the call. The failure callback is optional;
-	when it is omitted, the failure is logged with the path.
+	sources". Each call delivers its result once, on the main thread, in a later poll, never during the call. The failure callback is
+	optional; when it is omitted, the failure is logged with the path.
 
 	The application polls the assets once a frame, with the HTTP client and file systems it was provided. Downloads and copies finish in their
-	polls, and what Assets answers with nothing of theirs to wait on (a file held in memory, a refused path) in its own. Assets that
-	are never polled answer nothing.
+	polls, and a result of Assets that doesn't wait on anything of theirs (a file stored in memory, a refused path) is delivered in its
+	own. Assets that are never polled don't deliver any result.
 
-	A file can change while the application runs, as a development server's do. Assets doesn't watch for it: whoever knows a file changed
-	calls `notifyChanged` with its path or the URL it was served at, and each `watch` of that file receives the new bytes. A page's
-	development build wires hotreload-hx in one line, `reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`.
-	Natively nothing calls it, and there is no watcher.
+	A file can change while the application runs, as a development server's do. Assets doesn't watch for it: whatever detects a file's
+	change calls `notifyChanged` with its path or the URL it was served at, and each `watch` of that file receives the new bytes.
+	A page's development build wires hotreload-hx in one line,
+	`reloader.assetsChanged = urls -> for (url in urls) assets.notifyChanged(url);`. Natively `notifyChanged` isn't called by anything,
+	and there isn't a watcher.
 
 	```haxe
 	var httpClient:IHttp = new HaxeHttpAdapter();
@@ -71,30 +73,30 @@ import helix.platform.StreamSource;
 class Assets implements IPollable {
 	var sources:Array<AssetSource>;
 	final requests:Array<AssetRequest> = [];
-	// What answers at the next poll.
+	// What is delivered at the next poll.
 	final queue:Array<Void->Void> = [];
 	// The functions watching each path, as passed, in the order added.
 	final watches = new Map<String, Array<Bytes->Void>>();
 	// The source each download still read was located in, whatever the sources are now.
 	final downloads = new Map<GrowingSource, AssetSource>();
 
-	/** Creates the assets over their sources, asked in order.
+	/** Creates the assets over their sources, queried in order.
 
 		@param sources  The places files are found. A file missing from one source is looked for in the next. */
 	public function new(sources:Array<AssetSource>) {
 		this.sources = sources.copy();
 	}
 
-	/** Sets the sources, as an application does when a player turns a mod on. Every call made from now on asks them.
+	/** Sets the sources, as an application does when a player enables a mod. Every call issued from now on queries them.
 
-		A call in flight is answered by the sources it was made over. Poll their HTTP clients and file systems until it is.
+		A call in flight completes from the sources it was issued over. Poll their HTTP clients and file systems until it is.
 
-		@param sources  The places files are found, asked in order. */
+		@param sources  The places files are found, queried in order. */
 	public function setSources(sources:Array<AssetSource>):Void
 		this.sources = sources.copy();
 
 	/** Returns the path a file names relative to itself, as a link in a page does: the path joined to the directory of the file
-		naming it. Its `.` and `..` are kept, for the sources to follow.
+		naming it. Its `.` and `..` are retained, for the sources to follow.
 
 		`join("levels/1.json", "../custom/1.json")` returns `"levels/../custom/1.json"`, which reads `custom/1.json`.
 
@@ -118,9 +120,9 @@ class Assets implements IPollable {
 		@param read  Receives the file's bytes.
 		@param missing  Optional. Called when the file is not found in any asset source, or the path is invalid, and the reason is logged.
 			When omitted, either is a failure.
-		@param failed  Optional. Receives why the file can't be read: the last source asked failed, or, when `missing` is omitted, the file
+		@param failed  Optional. Receives why the file can't be read: the last source queried failed, or, when `missing` is omitted, the file
 			is not found in any asset source or the path is invalid.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function read(path:String, read:Bytes->Void, ?missing:Void->Void, ?failed:String->Void):Void->Void {
 		var request = start(path, missing, failed);
 		ask(request, (source, name, next) -> source.read(name, request, bytes -> request.answer(() -> read(bytes)), next, message -> {
@@ -130,7 +132,7 @@ class Assets implements IPollable {
 		return request.abort;
 	}
 
-	/** Writes a whole file, to the first source that resolves the path and is writable, and hands the bytes to each `watch` of it.
+	/** Writes a whole file, to the first source that resolves the path and is writable, and passes the bytes to each `watch` of it.
 
 		A file written is read back from that source, unless a source before it has the path too.
 
@@ -139,7 +141,7 @@ class Assets implements IPollable {
 		@param written  Optional. Called once the file is written.
 		@param failed  Optional. Receives why it wasn't: the path is not under any asset source's root, "<path>: not under any writable
 			asset source's root", or the file system's failure.
-		@return  The abort: nothing is called after it, though the write may still finish. */
+		@return  The abort: the call's callbacks aren't called after it, though the write may still finish. */
 	public function write(path:String, bytes:Bytes, ?written:Void->Void, ?failed:String->Void):Void->Void {
 		var request = start(path, null, failed);
 		request.reason = outside(path);
@@ -173,7 +175,7 @@ class Assets implements IPollable {
 			once. A directory not found in any file system source is listed as `[]`.
 		@param failed  Optional. Receives why the directory can't be listed: the path is not under any asset source's root, or a file
 			system's failure.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function list(path:String, listed:Array<String>->Void, ?failed:String->Void):Void->Void {
 		var request = start(path, null, failed);
 		var names = new Map<String, Bool>();
@@ -195,7 +197,7 @@ class Assets implements IPollable {
 		@param listed  Receives the copies, sorted by path. Each has its path from its server source's root, the form `read` accepts
 			(`levels/1.json` for `listCache("levels")`), and the URL it was downloaded from.
 		@param failed  Optional. Receives why a cache can't be listed.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function listCache(path:String, listed:Array<{path:String, url:String}>->Void, ?failed:String->Void):Void->Void {
 		var request = start(path, null, failed);
 		var copies:Array<{path:String, url:String}> = [];
@@ -210,17 +212,17 @@ class Assets implements IPollable {
 		return request.abort;
 	}
 
-	/** Calls a function with a file's new bytes each time a change of it is brought in (`notifyChanged`) or written (`write`), until the
+	/** Calls a function with a file's new bytes each time a change of it is retrieved (`notifyChanged`) or written (`write`), until the
 		returned function is called.
 
 		Two paths are the same file when a source resolves them to the same location, so a change notified or written by one reaches a
 		watch of the other: a watch of `levels/../custom/1.json` receives a change of `custom/1.json`, and the other way round.
 
-		Nothing is read now: a path watched and never changed is never read by the watch.
+		The file isn't read now: a path watched and never changed is never read by the watch.
 
 		@param path  The file's path: a name, a relative or absolute directory path, or a URL.
-		@param changed  Receives the file's bytes, each time a change brings a new copy.
-		@return  A function that stops the watch; nothing is called after it. */
+		@param changed  Receives the file's bytes, each time a change delivers a new copy.
+		@return  A function that stops the watch; changed isn't called after it. */
 	public function watch(path:String, changed:Bytes->Void):Void->Void {
 		var list = watches.get(path);
 		if (list == null)
@@ -235,14 +237,15 @@ class Assets implements IPollable {
 		};
 	}
 
-	/** Brings a file in again because it changed, past every cache, and hands the new bytes to each `watch` of it.
+	/** Retrieves a file again because it changed, past every cache, and passes the new bytes to each `watch` of it.
 
-		The file is asked of the sources in order, as `read` asks: a server's past the browser's HTTP cache (no-store) and past the copy
-		its cache keeps, the new copy then kept in its place, so a later `read` gets it. A file that can't be brought in keeps the old
-		copy, and no watch is called; the failure is logged with the path. Nothing is called during the call.
+		The file is requested from the sources in order, as `read` requests it: a server's past the browser's HTTP cache (no-store) and
+		past the copy its cache stores, the new copy then stored in its place, so a later `read` receives it. A file that can't be
+		retrieved retains the old copy, and the file's watches aren't called; the failure is logged with the path. The watches aren't
+		called during the call.
 
-		A file a file system source has is read again from it, and a written file's watches already received it from `write`. A file no
-		source has is logged with its path, and no watch receives anything.
+		A file a file system source has is read again from it, and a written file's watches already received it from `write`. A file that
+		isn't in any source is logged with its path, and the file's watches don't receive anything.
 
 		In a page at `https://example.com/game/` with a `ServerSource` at "", `notifyChanged("https://example.com/game/levels/2.json")`,
 		`notifyChanged("/game/levels/2.json")` and `notifyChanged("levels/2.json")` each reach a watch of `levels/2.json`.
@@ -257,7 +260,7 @@ class Assets implements IPollable {
 		}));
 	}
 
-	// Hands a file's new bytes to each watch of a path the source resolves to the same location.
+	// Passes a file's new bytes to each watch of a path the source resolves to the same location.
 	function changed(source:AssetSource, name:String, bytes:Bytes):Void {
 		var location = source.locationOf(name);
 		for (path => list in [for (path => list in watches) path => list])
@@ -267,17 +270,17 @@ class Assets implements IPollable {
 						watch(bytes);
 	}
 
-	/** Finds a file to be played as it is read, without loading it whole, in the form `IAudio.openStream` accepts.
+	/** Locates a file to be played as it is read, without loading it whole, in the form `IAudio.openStream` accepts.
 
 		A file system's file is located where it is. A server's file is its kept copy when there is one. Otherwise, natively, it plays as
-		it downloads, and the copy is kept; in a page it is located once it is kept. A native download asks for the file's last 64 KiB
-		first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A
+		it downloads, and the copy is stored; in a page it is located once it is stored. A native download requests the file's last
+		64 KiB first and then the rest, so the stream's length can be read before it has all arrived, as a browser's media element does. A
 		server that doesn't accept range requests sends the whole file at the first request.
 
 		@param path  The file's path: a name, a relative or absolute directory path, or a URL.
-		@param located  Receives the source, and a release function to call once when the source is no longer read.
+		@param located  Receives the source, and a release function to call once when the source isn't read any longer.
 		@param failed  Optional. Receives why the file can't be found.
-		@return  The abort: nothing is called after it. */
+		@return  The abort: the call's callbacks aren't called after it. */
 	public function locate(path:String, located:(source:StreamSource, release:Void->Void) -> Void, ?failed:String->Void):Void->Void {
 		var request = start(path, null, failed);
 		ask(request, (source, name, next) -> source.locate(name, request, (stream, release) -> request.answer(() -> switch stream {
@@ -305,9 +308,9 @@ class Assets implements IPollable {
 
 	/** Deletes every server source's kept copy of a file, and its record, so the next load downloads it.
 
-		A file system source's file is left alone. A copy that isn't there is already deleted.
+		A file system source's file remains unchanged. A copy that isn't there is already deleted.
 		@param path  The file's path: a name, a relative or absolute directory path, or a URL.
-		@param deleted  Optional. Called once the copies are gone.
+		@param deleted  Optional. Called once the copies are deleted.
 		@param failed  Optional. Receives why a copy can't be deleted. When omitted, the failure is logged with the path. */
 	public function deleteCopy(path:String, ?deleted:Void->Void, ?failed:String->Void):Void
 		each((source, done, fail) -> {
@@ -321,7 +324,7 @@ class Assets implements IPollable {
 				source.deleteCopy(name, done, fail);
 		}, deleted, failed, '$path: its copy can\'t be deleted');
 
-	// Asks every source, then answers at a poll once each has: the first failure, or done.
+	// Queries every source, then delivers the result at a poll once each has responded: the first failure, or done.
 	function each(ask:(AssetSource, Void->Void, String->Void) -> Void, done:Null<Void->Void>, failed:Null<String->Void>, what:String):Void {
 		var left = sources.length + 1, failure:Null<String> = null;
 		function one()
@@ -339,7 +342,8 @@ class Assets implements IPollable {
 		one();
 	}
 
-	/** Answers what finished with nothing of the platform's to wait on: a file held in memory, a refused path, a clearCache or deleteCopy.
+	/** Delivers the results of calls that finished without waiting on anything of the platform's: a file stored in memory, a refused
+		path, a clearCache or deleteCopy.
 
 		The application calls it once a frame, with the HTTP client's and file systems' polls. */
 	public function poll():Void {
@@ -373,8 +377,8 @@ class Assets implements IPollable {
 		return request;
 	}
 
-	// Asks each source the request's path is under, in order, until one answers: one receives the source, the path's name under its root,
-	// and the function that asks the next. A name the file systems refuse is passed over, and is why the file is missing. Past the last
+	// Queries each source the request's path is under, in order, until one responds: one receives the source, the path's name under its
+	// root, and the function that queries the next. A name the file systems refuse is passed over, and is why the file is missing. Past the last
 	// source, the request fails, or is missing.
 	function ask(request:AssetRequest, one:(source:AssetSource, name:String, next:Void->Void) -> Void):Void {
 		var under = [];
@@ -402,8 +406,8 @@ class Assets implements IPollable {
 		} from(0);
 	}
 
-	// Asks every source the request's path is under, then answers at a poll once each has: the first failure, or done. A path not under
-	// any source's root fails when outsideFails, and is done otherwise.
+	// Queries every source the request's path is under, then delivers the result at a poll once each has responded: the first failure,
+	// or done. A path not under any source's root fails when outsideFails, and is done otherwise.
 	function gather(request:AssetRequest, one:(source:AssetSource, name:String, found:Void->Void, failed:String->Void) -> Void, outsideFails:Bool,
 			done:Void->Void):Void {
 		var left = 1, any = false;

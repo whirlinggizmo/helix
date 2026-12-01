@@ -10,7 +10,7 @@ import helix.platform.tools.ShaderTools;
 	their types and whether they're read, a matrix's columns too, blocks at their size with their members at std140 offsets, structs
 	and arrays of structs, floats and integers together, textures and their kinds, a texture only fetched never filtered, what's
 	declared whether read or not), GL's form and its loose uniforms gathered, a block both stages declare as one, gathered blocks, the
-	clip-scale wrap, the fragment stage's wrap for `gl_FragCoord` and `dFdy`, includes without an extension line, what it refuses and how it says so, its dialects, and SDL_GPU's bindings. Run
+	clip-scale wrap, the fragment stage's wrap for `gl_FragCoord` and `dFdy`, includes without an extension line, what it refuses and how it reports it, its dialects, and SDL_GPU's bindings. Executed
 	by helix.py test; fetches glslang and builds SPIRV-Cross into the user's cache the first time. */
 class ShaderCompilerTests {
 	static var checks = 0;
@@ -101,11 +101,11 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 		check(byName["sky"].cube, "A cube's kind from samplerCube");
 		check(byName["shadows"].shadow, "A shadow map's from sampler2DArrayShadow");
 		check(byName["table"].data, "A texture only read by texelFetch is never filtered");
-		check(!byName["unread"].data && byName["unread"].slot == 4 && !byName["unread"].active, "A texture declared and not read keeps its binding");
+		check(!byName["unread"].data && byName["unread"].slot == 4 && !byName["unread"].active, "A texture declared and not read retains its binding");
 		check([for (t in source.textures) t.slot].join(",") == "0,1,2,3,4", "Textures by slot");
 		// The dialects: WebGL2 a std140 block, GL its members as uniforms of a struct.
-		check(source.glsl300es.fragment.indexOf("layout(std140) uniform params") >= 0, "GLSL ES keeps the block: " + source.glsl300es.fragment);
-		check(~/uniform params \w+;/.match(source.glsl410.fragment), "GL 410 holds it as a struct's uniforms: " + source.glsl410.fragment);
+		check(source.glsl300es.fragment.indexOf("layout(std140) uniform params") >= 0, "GLSL ES retains the block: " + source.glsl300es.fragment);
+		check(~/uniform params \w+;/.match(source.glsl410.fragment), "GL 410 represents it as a struct's uniforms: " + source.glsl410.fragment);
 		check(source.sdlGpu.msl.vertex.indexOf("helix_gpu_main") >= 0, "SDL_GPU's vertex stage moves GL's clip depth after the program's main");
 		// SDL_GPU's bindings: fragment textures in set 2, numbered from 0 by slot, and blocks in set 3 at their slots.
 		var reflected = reflectSpirv(source.sdlGpu.spirv.fragment);
@@ -152,7 +152,7 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 		linkage();
 		floats();
 		includes();
-		// Refusals, each saying what's wrong.
+		// Refusals, each stating what's wrong.
 		message = refusal("#version 450\nlayout(location = 0) in mat3 turn;\nlayout(location = 4) in vec3 position;\n"
 			+ "void main() { gl_Position = vec4(turn * position, 1.0); }\n",
 			"#version 450\nlayout(location = 0) out vec4 color;\nvoid main() { color = vec4(1.0); }\n");
@@ -198,7 +198,8 @@ void main() { color = scene.ambient + scene.lights[1].color * scene.surface.roug
 		Sys.println(haxe.Json.stringify({passed: true, checks: checks}));
 	}
 
-	// GL's form: nothing placed in the source, loose uniforms in both stages gathered into helix_uniforms, the vertex stage's first.
+	// GL's form: a source that doesn't place anything, loose uniforms in both stages gathered into helix_uniforms, the vertex stage's
+	// first.
 	static function glForm():Void {
 		var loose:ShaderCompileOptions = {glsl410: true, sdlGpu: true, looseUniforms: true};
 		var source = compile("#version 330
@@ -298,7 +299,7 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 				looseUniforms: true,
 				gatheredBlocks: [{name: "Lights", uniforms: ["lights"]}]
 			});
-		check(message.indexOf("neither stage") >= 0, "A gathered name nothing declares refused: " + message);
+		check(message.indexOf("in either stage") >= 0, "A gathered name that isn't declared in either stage refused: " + message);
 	}
 
 	// The clip-scale wrap: a loose helix_clipScale the vertex stage's gl_Position is multiplied by after its main.
@@ -317,8 +318,8 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 			"The vertex stage wrapped: " + source.glsl300es.vertex);
 	}
 
-	// The fragment wrap: a stage reading gl_FragCoord or dFdy reads them through a loose helix_fragCoordY; one reading neither is
-	// compiled as written.
+	// The fragment wrap: a stage reading gl_FragCoord or dFdy reads them through a loose helix_fragCoordY; one that doesn't read
+	// either is compiled as written.
 	static function fragmentRows():Void {
 		var vertex = "#version 450\nlayout(location = 0) in vec2 p;\nlayout(location = 0) out vec2 uv;\nvoid main() { gl_Position = vec4(p, 0.0, 1.0); uv = p; }\n";
 		function fragment(version:String, body:String):String
@@ -358,23 +359,23 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 			&& describe(member(both, "helix_fragCoordY")) == "helix_fragCoordY vec2 @16 x1 /16 read",
 			"The clip scale, then the rows' uniform: "
 			+ haxe.Json.stringify(both));
-		// A stage reading neither has no uniform of the compiler's.
+		// A stage that doesn't read either doesn't have a uniform of the compiler's.
 		var plain = compile(vertex,
 			"#version 450\nlayout(location = 0) in vec2 uv;\nlayout(location = 0) out vec4 color;\nvoid main() { color = vec4(dFdx(uv), fwidth(uv)); }\n");
 		check(block(plain, "helix_uniforms") == null && plain.glsl300es.fragment.indexOf("helix_") < 0,
-			"A stage reading neither is unwrapped: " + plain.glsl300es.fragment);
+			"A stage that doesn't read either is unwrapped: " + plain.glsl300es.fragment);
 		// An error's line is the stage's own.
 		var message = refusal(vertex, fragment("450", "gl_FragCoord.xy, nothing, 1.0"));
 		check(message.indexOf("test.frag:5:") >= 0, "An error at the stage's line: " + message);
-		// Four blocks in the fragment stage leave none for the uniform.
+		// Four blocks in the fragment stage occupy every binding the uniform could use.
 		var full = refusal(vertex,
 			"#version 450\nlayout(location = 0) out vec4 color;\nlayout(binding = 0) uniform A { float a; };\nlayout(binding = 1) uniform B { float b; };\n" +
 			"layout(binding = 2) uniform C { float c; };\nlayout(binding = 3) uniform D { float d; };\nvoid main() { color = vec4(a + b + c + d + gl_FragCoord.y); }\n");
-		check(full.indexOf("helix_uniforms has no binding left") >= 0, "No slot left for the uniform: " + full);
+		check(full.indexOf("helix_uniforms doesn't have a binding left") >= 0, "Every slot used before the uniform: " + full);
 	}
 
 	// GLSL's float literals in the fewest digits that read back as their 32-bit values, plain or with an exponent, in both GL forms; a
-	// value with a short form written so, 1.0 kept.
+	// value with a short form written so, 1.0 retained.
 	static function floats():Void {
 		var source = compile("#version 450\nlayout(location = 0) in vec2 p;\nvoid main() { gl_Position = vec4(p * 0.055, 1e-7, 1.0); }\n",
 			"#version 450\nlayout(location = 0) out vec4 color;\nlayout(binding = 0) uniform B { float k; };\n" +
@@ -393,7 +394,7 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 	}
 
 	// The point size: written after main in every dialect, with the clip scale or without it, the result marked; HLSL in its compatibility
-	// mode, which accepts it; none without the option.
+	// mode, which accepts it; not written without the option.
 	static function points():Void {
 		var vertex = "#version 450\nlayout(location = 0) in vec2 p;\nvoid main() { gl_Position = vec4(p, 0.0, 1.0); gl_PointSize = 4.0; }\n",
 			fragment = "#version 450\nlayout(location = 0) out vec4 color;\nvoid main() { color = vec4(1.0); }\n";
@@ -412,14 +413,14 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 				'The point size written after main (clip scale $clipScale): ${source.glsl300es.vertex}');
 			check(source.glsl300es.vertex.lastIndexOf("gl_PointSize = 1.0") > source.glsl300es.vertex.lastIndexOf("gl_PointSize = 4.0"),
 				'The program\'s own size replaced (clip scale $clipScale)');
-			check(source.sdlGpu.hlsl.vertex.indexOf("gl_PointSize") >= 0, 'HLSL keeps the size (clip scale $clipScale)');
-			check((source.glsl300es.vertex.indexOf("helix_clipScale") >= 0) == clipScale, 'The clip scale as asked (clip scale $clipScale)');
+			check(source.sdlGpu.hlsl.vertex.indexOf("gl_PointSize") >= 0, 'HLSL retains the size (clip scale $clipScale)');
+			check((source.glsl300es.vertex.indexOf("helix_clipScale") >= 0) == clipScale, 'The clip scale as requested (clip scale $clipScale)');
 		}
 		var plain = compile("#version 450\nlayout(location = 0) in vec2 p;\nvoid main() { gl_Position = vec4(p, 0.0, 1.0); }\n", fragment, {
 			glsl410: false,
 			sdlGpu: false
 		});
-		check(plain.points != true && plain.glsl300es.vertex.indexOf("gl_PointSize") < 0, "No point size without the option");
+		check(plain.points != true && plain.glsl300es.vertex.indexOf("gl_PointSize") < 0, "The point size omitted without the option");
 	}
 
 	// SDL_GPU's Direct3D 12 input layout names the attribute at location n TEXCOORDn: the HLSL reads each input by that name, a matrix's
@@ -465,7 +466,7 @@ void main() { finalColor = texture(texture0, fragTexCoord) * colDiffuse * fragCo
 			"The GL dialects' fragment stage reads only what it declares");
 	}
 
-	// A quoted include resolves beside the file and in the include directories, with no extension line.
+	// A quoted include resolves beside the file and in the include directories, without an extension line.
 	static function includes():Void {
 		var scratch = helix.platform.tools.Scratch.make("helix-shader-include-");
 		sys.io.File.saveContent(haxe.io.Path.join([scratch, "common.glsl"]), "#ifdef HELIX_VERTEX\nvec4 twice(vec4 v) { return v * 2.0; }\n#endif\n");

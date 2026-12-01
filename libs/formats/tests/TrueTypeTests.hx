@@ -1,11 +1,11 @@
 import helix.formats.truetype.TrueTypeTables;
 
-/** Checks TrueTypeTables with the library alone, on a real font (JetBrains Mono, `tests/assets`, SIL Open Font License 1.1, embedded
-	as the test compiles): its units per em and
-	vertical metrics, a glyph found for a codepoint it has and none for one it lacks, an advance, a box and an empty glyph's, the scale
-	for a pixel height, and what isn't a font; and kerning, on fonts the test makes (three glyphs, for A, B and C): `kern`'s pairs, and
-	`GPOS`'s pair adjustments by pair and by class overriding `kern`, as stb_truetype reads them. (On DejaVu Sans, Liberation
-	Sans, FreeSans and FreeSerif, every pair of U+0020 to U+017E kerned the same as stb_truetype's `GetGlyphKernAdvance`, checked apart.) */
+/** Checks TrueTypeTables with the library alone, on a real font (JetBrains Mono, `tests/assets`, SIL Open Font License 1.1, embedded as
+	the test compiles): its units per em and vertical metrics, a glyph located for a codepoint it has and glyph 0 for one it lacks, an
+	advance, a box and an empty glyph's, the scale for a pixel height, and what isn't a font; and kerning, on fonts the test constructs
+	(three glyphs, for A, B and C): `kern`'s pairs, and `GPOS`'s pair adjustments by pair and by class overriding `kern`, as stb_truetype
+	reads them. (On DejaVu Sans, Liberation Sans, FreeSans and FreeSerif, every pair of U+0020 to U+017E kerned the same as
+	stb_truetype's `GetGlyphKernAdvance`, checked separately.) */
 class TrueTypeTests {
 	static var checks = 0;
 
@@ -56,7 +56,7 @@ class TrueTypeTests {
 		var kern = words([0, 1, 0, 30, 1, 2, 0, 0, 0, 1, 2, 0x10000 - 50, 2, 1, 30]);
 		var kerned = new TrueTypeTables(made(["kern" => kern]));
 		check(kerned.hasKerning && kerned.kerning(1, 2) == -50 && kerned.kerning(2, 1) == 30 && kerned.kerning(1, 3) == 0,
-			"kern: a pair's adjustment, none for a pair it doesn't list");
+			"kern: a pair's adjustment, 0 for a pair it doesn't list");
 		check(kerned.canKern(1) && kerned.canKern(2) && !kerned.canKern(3), "kern: which glyphs start a pair");
 		// GPOS: two pair adjustment lookups. The first by pairs: A then B by -40, A then C by -10. The second by classes: B and C (class 1
 		// of the first) then A (class 1 of the second) by 25.
@@ -76,7 +76,7 @@ class TrueTypeTests {
 		]));
 		check(gpos.kerning(1, 2) == -40 && gpos.kerning(1, 3) == -10, 'GPOS: by pairs, ahead of the kern table: ${gpos.kerning(1, 2)}');
 		check(gpos.kerning(2, 1) == 25 && gpos.kerning(3, 1) == 25 && gpos.kerning(2, 3) == 0 && gpos.kerning(1, 1) == 0,
-			"GPOS: by classes; a class pair of none, and a glyph no lookup covers, 0");
+			"GPOS: by classes; a class pair adjusted by 0, and a glyph that isn't covered by any lookup, 0");
 		check(gpos.canKern(1) && gpos.canKern(2) && gpos.canKern(3), "GPOS: the glyphs its lookups cover start a pair");
 	}
 
@@ -95,11 +95,11 @@ class TrueTypeTests {
 		check(tables.hasGlyf, "it has TrueType outlines");
 		var a = tables.glyphIndex("A".code);
 		check(a != 0, "cmap: A has a glyph");
-		check(tables.glyphIndex(0x4E00) == 0, "cmap: U+4E00 has none");
+		check(tables.glyphIndex(0x4E00) == 0, "cmap: U+4E00 doesn't have a glyph");
 		check(tables.advance(a) == 600, "hmtx: a monospace advance of 600");
 		var box = tables.box(a);
 		check(box != null && box[0] >= 0 && box[2] <= 600 && box[1] == 0 && box[3] > 0 && box[3] <= tables.ascent, "glyf: A's box, on the baseline");
-		check(tables.box(tables.glyphIndex(" ".code)) == null, "glyf: a space has no outline");
+		check(tables.box(tables.glyphIndex(" ".code)) == null, "glyf: a space doesn't have an outline");
 		check(tables.scaleFor(32) == 32 / 1320, "scaleFor: a pixel height over ascent less descent");
 		var refused = try {
 			new TrueTypeTables(haxe.io.Bytes.ofString("not a font at all"));
@@ -120,7 +120,7 @@ class TrueTypeTests {
 		} catch (e:String)
 			e;
 		check(why != null && why.indexOf("missing") >= 0, "a table tag that isn't text throws a String: the tables are missing");
-		// A table count running past the file's end.
+		// A table count extending past the file's end.
 		var short = haxe.io.Bytes.alloc(12);
 		short.set(1, 1);
 		short.set(4, 0xFF);
@@ -130,7 +130,7 @@ class TrueTypeTests {
 		} catch (e:String)
 			e;
 		check(shortWhy != null, "a table directory past the file's end throws a String");
-		check(!tables.hasKerning || tables.kerning(a, tables.glyphIndex("V".code)) == 0, "a monospace font kerns nothing");
+		check(!tables.hasKerning || tables.kerning(a, tables.glyphIndex("V".code)) == 0, "a monospace font doesn't kern any pair");
 		kerning();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

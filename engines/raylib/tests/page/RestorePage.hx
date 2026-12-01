@@ -4,10 +4,10 @@ import helix.raylib.extras.Screen.*;
 import js.Browser;
 
 /** Checks a page drawing again once the browser loses its WebGL2 context and restores it (tools/test_raylib_pages.py), each frame the
-	same scene under a screen fit: a file's texture, a texture made from pixels, a render texture drawn into each frame, a mesh, shapes and
-	text. The context is lost and restored by `WEBGL_lose_context` between frames, as a browser does, and the screen read once the page
-	has drawn again matches the one read before, pixel for pixel; the tool checks the scene's colors on the page's screenshot
-	(RestorePage.check.json). Leaves {passed, checks, failures} in `window.helixResult`. */
+	same scene under a screen fit: a file's texture, a texture created from pixels, a render texture drawn into each frame, a mesh,
+	shapes and text. The context is lost and restored by `WEBGL_lose_context` between frames, as a browser does, and the screen read once
+	the page has drawn again matches the one read before, pixel for pixel; the tool checks the scene's colors on the page's screenshot
+	(RestorePage.check.json). Stores {passed, checks, failures} in `window.helixResult`. */
 class RestorePage {
 	static var checks = 0;
 	static final failures:Array<String> = [];

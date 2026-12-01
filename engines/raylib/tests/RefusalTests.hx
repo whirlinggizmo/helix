@@ -6,7 +6,7 @@ import helix.services.screen.Screen;
 
 /** Checks helix-raylib's warnings when the platform refuses a request: `SetMousePosition` where the cursor can't be moved (a page) and where
 	the system refuses, and `SetGamepadVibration` on a gamepad that can't shake. Each warns once a run for each reason, however often it is
-	called; the position asked for is still recorded, as raylib's; an empty gamepad slot and a request granted warn of nothing. On devices the
+	called; the position requested is still recorded, as raylib's; an empty gamepad slot and a request granted don't warn. On devices the
 	test sets (services' `FakeDevices`), the application's log read by the test. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.modules.RCore)
@@ -31,7 +31,7 @@ class RefusalTests {
 		use(granting);
 		SetMousePosition(10, 20);
 		SetGamepadVibration(0, 1, 1, 1);
-		check(warnings.length == 0, 'a request granted warns of nothing: $warnings');
+		check(warnings.length == 0, 'a request granted doesn\'t warn: $warnings');
 
 		var refusing = new RefusingDevices();
 		use(refusing);
@@ -40,7 +40,7 @@ class RefusalTests {
 			SetMousePosition(30, 40);
 		check(warnings.length == 1 && warnings[0].indexOf("page") >= 0, 'a page refusing warns once, naming it: $warnings');
 		check(helix.raylib.modules.RCore.lastPointerX == 30
-			&& helix.raylib.modules.RCore.lastPointerY == 40, "the position asked for is recorded");
+			&& helix.raylib.modules.RCore.lastPointerY == 40, "the position requested is recorded");
 		refusing.movable = true;
 		for (_ in 0...3)
 			SetMousePosition(50, 60);
@@ -75,7 +75,7 @@ class RefusalTests {
 
 /** The fake's devices refusing: the cursor doesn't move, the gamepad doesn't shake. */
 class RefusingDevices extends FakeDevices {
-	/** Gets or sets what `canSetPosition` answers: false as a page has it, true where the system refuses. */
+	/** Gets or sets what `canSetPosition` returns: false as a page has it, true where the system refuses. */
 	public var movable = false;
 
 	override public function canSetPosition():Bool

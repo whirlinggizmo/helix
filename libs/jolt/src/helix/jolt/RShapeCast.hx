@@ -30,7 +30,7 @@ class RShapeCast {
 	/** Returns where the shape's center of mass is a fraction of the way along the cast.
 
 		@param inFraction  The fraction, from a result's `mFraction`.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The point, in meters. */
 	public function GetPointOnRay(inFraction:Float, ?out:RVec3):RVec3 {
 		var start = mCenterOfMassStart.GetTranslation(out);

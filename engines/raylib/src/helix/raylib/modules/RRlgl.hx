@@ -39,7 +39,7 @@ class RRlgl {
 
 		`RL_PROJECTION` is the projection.
 
-		@param mode  The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` changes nothing. */
+		@param mode  The matrix, `RL_MODELVIEW` or `RL_PROJECTION`. `RL_TEXTURE` doesn't change anything. */
 	static function rlMatrixMode(mode:Int):Void {
 		matrixMode = mode;
 	}
@@ -48,7 +48,7 @@ class RRlgl {
 
 		In `RL_MODELVIEW`, the matrix calls until `rlPopMatrix` move the vertices drawn after them.
 
-		At most 32 are saved at once. A push past them saves nothing, changes nothing and logs an error. */
+		At most 32 are saved at once. A push past them doesn't save or change anything, and logs an error. */
 	static function rlPushMatrix():Void {
 		if (stack.length >= RL_MAX_MATRIX_STACK_SIZE) {
 			Runtime.log(LOG_ERROR, "RLGL: Matrix stack overflow (RL_MAX_MATRIX_STACK_SIZE)");
@@ -59,7 +59,7 @@ class RRlgl {
 		stack.push(new Matrix4().copyFrom(current()));
 	}
 
-	/** Goes back to the matrix last saved by `rlPushMatrix`. */
+	/** Reverts to the matrix last saved by `rlPushMatrix`. */
 	static function rlPopMatrix():Void {
 		if (stack.length > 0)
 			set(stack.pop());
@@ -69,7 +69,7 @@ class RRlgl {
 		}
 	}
 
-	/** Makes the current matrix the identity. */
+	/** Sets the current matrix to the identity. */
 	static function rlLoadIdentity():Void {
 		set(new Matrix4());
 	}
@@ -135,7 +135,7 @@ class RRlgl {
 
 	/** Returns the view, which is the screen's, `BeginMode2D`'s or `BeginMode3D`'s.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	static function rlGetMatrixModelview(?out:Matrix):Matrix {
 		return (out == null ? new Matrix4() : out).copyFrom(Runtime.frame.view);
@@ -143,15 +143,15 @@ class RRlgl {
 
 	/** Returns the projection.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	static function rlGetMatrixProjection(?out:Matrix):Matrix {
 		return (out == null ? new Matrix4() : out).copyFrom(Runtime.frame.projection);
 	}
 
-	/** Returns the transform `rlPushMatrix` started, or the identity when none is pushed.
+	/** Returns the transform `rlPushMatrix` started, or the identity when there isn't one.
 
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	static function rlGetMatrixTransform(?out:Matrix):Matrix {
 		if (out == null)
@@ -175,14 +175,14 @@ class RRlgl {
 		Runtime.frame.projection = proj.copy();
 	}
 
-	/** Returns the near distance cameras see from, 0.01 until `rlSetClipPlanes` sets it.
+	/** Returns the near distance cameras view from, 0.01 until `rlSetClipPlanes` sets it.
 
 		@return  The distance. */
 	static function rlGetCullDistanceNear():Float {
 		return cullNear;
 	}
 
-	/** Returns the far distance cameras see to, 1000 until `rlSetClipPlanes` sets it.
+	/** Returns the far distance cameras view to, 1000 until `rlSetClipPlanes` sets it.
 
 		@return  The distance. */
 	static function rlGetCullDistanceFar():Float {
@@ -196,7 +196,7 @@ class RRlgl {
 		A mode other than the last one's starts a new draw call, which uses the texture `rlSetTexture` last set and sets the white
 		texture for the next. A second change of mode without another `rlSetTexture` then draws untextured.
 
-		The same mode again keeps the draw call and its texture.
+		The same mode again retains the draw call and its texture.
 
 		@param mode  `RL_LINES`, `RL_TRIANGLES` or `RL_QUADS`. */
 	static function rlBegin(mode:Int):Void {
@@ -261,7 +261,7 @@ class RRlgl {
 		v = y;
 	}
 
-	/** Sets the next vertices' normal, made length 1.
+	/** Sets the next vertices' normal, normalized.
 
 		The transform `rlPushMatrix` started, when there is one, turns the normal.
 
@@ -321,9 +321,9 @@ class RRlgl {
 
 		The draw call the next change of mode (`rlBegin`) starts also draws with the texture.
 
-		0 keeps the texture the next vertices have, and the next change of mode starts with the white texture.
+		0 retains the texture the next vertices have, and the next change of mode starts with the white texture.
 
-		@param id  The texture's id (`Texture2D.id`), or 0 to keep the texture the next vertices have. */
+		@param id  The texture's id (`Texture2D.id`), or 0 to retain the texture the next vertices have. */
 	static function rlSetTexture(id:Int):Void {
 		textureId = id;
 		if (id != 0)
@@ -344,9 +344,9 @@ class RRlgl {
 
 		The factors apply at the next `rlSetBlendMode(RL_BLEND_CUSTOM)`, even in that mode already.
 
-		A value GL doesn't have leaves the factors, or the equation, unchanged.
+		For a value GL doesn't have, the factors, or the equation, remain unchanged.
 
-		raylib sets no blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
+		raylib doesn't set a blend color, so `RL_CONSTANT_COLOR` and `RL_CONSTANT_ALPHA` are 0 and their `RL_ONE_MINUS_` forms 1.
 
 		@param glSrcFactor  The source's factor (`RL_ZERO`, `RL_ONE`, `RL_SRC_COLOR`, ...).
 		@param glDstFactor  The destination's factor.
@@ -409,7 +409,7 @@ class RRlgl {
 
 	/** Returns whether the next vertices would overflow rlgl's batch, which is never.
 
-		The batch has no such limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
+		The batch doesn't have such a limit and is drawn only as it is flushed (`rlDrawRenderBatchActive`).
 
 		@param vCount  The vertices.
 		@return  False. */
@@ -433,7 +433,7 @@ class RRlgl {
 		state().colorBlend = false;
 	}
 
-	/** Tests the next draws' depth, keeping only what is as near as or nearer than what is drawn there.
+	/** Tests the next draws' depth, retaining only what is as near as or nearer than what is drawn there.
 
 		`BeginMode3D` turns the test on.
 
@@ -451,7 +451,7 @@ class RRlgl {
 		state().depthTest = false;
 	}
 
-	/** Lets the next draws that test depth write it.
+	/** Allows the next draws that test depth to write it.
 
 		On when raylib starts.
 
@@ -487,7 +487,7 @@ class RRlgl {
 		state().cull = false;
 	}
 
-	/** Chooses which side of triangles culling leaves out.
+	/** Chooses which side of triangles culling omits.
 
 		The batch isn't drawn first, so the vertices waiting in it change too. See `rlDrawRenderBatchActive` for drawing them first.
 
@@ -501,7 +501,7 @@ class RRlgl {
 		A model drawn after the call is drawn so at once, and the shapes in rlgl's batch when the batch is next drawn
 		(`rlDrawRenderBatchActive`).
 
-		Culling still leaves out the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves
+		Culling still omits the triangles GL would cull, by their facing on the screen. That facing ignores a shader that moves
 		the vertices.
 
 		Ends point mode.
@@ -524,7 +524,7 @@ class RRlgl {
 
 		Lines are still drawn as lines.
 
-		Culling still leaves out the triangles GL would cull, by their facing on the screen.
+		Culling still omits the triangles GL would cull, by their facing on the screen.
 
 		A shader's own `gl_PointSize` is ignored. Every point is one pixel, the size every graphics adapter draws.
 
@@ -582,9 +582,9 @@ class RRlgl {
 			rlEnableScissorTest();
 	}
 
-	/** Sets the rectangle the next draws fill, as GL accepts it, until the next pass begins.
+	/** Sets the rectangle the next draws occupy, as GL accepts it, until the next pass begins.
 
-		The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) fills the whole framebuffer again.
+		The next pass (`BeginDrawing`, `BeginTextureMode`, `EndTextureMode`) occupies the whole framebuffer again.
 
 		The projection is unchanged, so what is drawn is squeezed into the rectangle.
 
@@ -637,12 +637,12 @@ class RRlgl {
 		return lineWidth;
 	}
 
-	/** Asks for smoothed lines, which changes nothing. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
+	/** Requests smoothed lines, which doesn't change anything. See `FLAG_MSAA_4X_HINT` for smoothing every edge.
 
 		GL 3.3's core profile and WebGL don't smooth lines. */
 	static function rlEnableSmoothLines():Void {}
 
-	/** Stops asking for smoothed lines, which changes nothing. */
+	/** Stops requesting smoothed lines, which doesn't change anything. */
 	static function rlDisableSmoothLines():Void {}
 
 	/** Sets the width rlgl records for the framebuffer drawn into, until the next pass begins.
@@ -752,7 +752,7 @@ class RRlgl {
 		Zero until set, and for an eye other than 0 or 1.
 
 		@param eye  The eye: 0, drawn in the left half, or 1.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	static function rlGetMatrixProjectionStereo(eye:Int, ?out:Matrix):Matrix {
 		if (out == null)
@@ -765,7 +765,7 @@ class RRlgl {
 		Zero until set, and for an eye other than 0 or 1.
 
 		@param eye  The eye: 0, drawn in the left half, or 1.
-		@param out  Optional. The matrix to fill; a new one when omitted.
+		@param out  Optional. The matrix to populate; a new one when omitted.
 		@return  The matrix. */
 	static function rlGetMatrixViewOffsetStereo(eye:Int, ?out:Matrix):Matrix {
 		if (out == null)
@@ -793,21 +793,21 @@ class RRlgl {
 		helix.raylib.internal.Stereo.offsets[1].copyFrom(left);
 	}
 
-	// ---- rlgl's GL objects and GL itself, which helix-raylib draws without: each refuses to compile, saying what to use ----
+	// ---- rlgl's GL objects and GL itself, which helix-raylib draws without: each refuses to compile, stating what to use ----
 
 	/** Unsupported: rlgl's `rlEnableVertexArray` (enabling a vertex array). See `UploadMesh` for
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@param vaoId  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlEnableVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlEnableVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlEnableVertexArray(vaoId:Int):Bool {
 		throw "rlEnableVertexArray is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableVertexArray` (disabling a vertex array). See `UploadMesh` for
 		uploading a mesh and `DrawMesh` for drawing one. */
-	@:unsupported("rlDisableVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDisableVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDisableVertexArray():Void {
 		throw "rlDisableVertexArray is unsupported";
 	}
@@ -816,14 +816,14 @@ class RRlgl {
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlEnableVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlEnableVertexBuffer(id:Int):Void {
 		throw "rlEnableVertexBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableVertexBuffer` (disabling a vertex buffer). See `UploadMesh` for
 		uploading a mesh and `DrawMesh` for drawing one. */
-	@:unsupported("rlDisableVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDisableVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDisableVertexBuffer():Void {
 		throw "rlDisableVertexBuffer is unsupported";
 	}
@@ -832,14 +832,14 @@ class RRlgl {
 		`UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlEnableVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlEnableVertexBufferElement(id:Int):Void {
 		throw "rlEnableVertexBufferElement is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableVertexBufferElement` (disabling an element buffer). See
 		`UploadMesh` for uploading a mesh and `DrawMesh` for drawing one. */
-	@:unsupported("rlDisableVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDisableVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDisableVertexBufferElement():Void {
 		throw "rlDisableVertexBufferElement is unsupported";
 	}
@@ -848,7 +848,7 @@ class RRlgl {
 		for uploading a mesh and `DrawMesh` for drawing one.
 
 		@param index  As rlgl accepts it. */
-	@:unsupported("rlEnableVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlEnableVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlEnableVertexAttribute(index:Int):Void {
 		throw "rlEnableVertexAttribute is unsupported";
 	}
@@ -857,7 +857,7 @@ class RRlgl {
 		`UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 
 		@param index  As rlgl accepts it. */
-	@:unsupported("rlDisableVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDisableVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDisableVertexAttribute(index:Int):Void {
 		throw "rlDisableVertexAttribute is unsupported";
 	}
@@ -867,7 +867,7 @@ class RRlgl {
 
 		@param vertexAttribType  As rlgl accepts it.
 		@param buffer  As rlgl accepts it. */
-	@:unsupported("rlEnableStatePointer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlEnableStatePointer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlEnableStatePointer(vertexAttribType:Int, buffer:Dynamic):Void {
 		throw "rlEnableStatePointer is unsupported";
 	}
@@ -876,126 +876,126 @@ class RRlgl {
 		`UploadMesh` for uploading a mesh and `DrawMesh` for drawing one.
 
 		@param vertexAttribType  As rlgl accepts it. */
-	@:unsupported("rlDisableStatePointer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDisableStatePointer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDisableStatePointer(vertexAttribType:Int):Void {
 		throw "rlDisableStatePointer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlActiveTextureSlot` (choosing a texture slot). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param slot  As rlgl accepts it. */
-	@:unsupported("rlActiveTextureSlot: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlActiveTextureSlot: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlActiveTextureSlot(slot:Int):Void {
 		throw "rlActiveTextureSlot is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlEnableTexture` (binding a texture). See `LoadTextureFromImage` for
-		making a texture and `rlSetTexture` for drawing vertices with one.
+		creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlEnableTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlEnableTexture(id:Int):Void {
 		throw "rlEnableTexture is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableTexture` (unbinding the texture). See `LoadTextureFromImage` for
-		making a texture and `rlSetTexture` for drawing vertices with one. */
-	@:unsupported("rlDisableTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+		creating a texture and `rlSetTexture` for drawing vertices with one. */
+	@:unsupported("rlDisableTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlDisableTexture():Void {
 		throw "rlDisableTexture is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlEnableTextureCubemap` (binding a cubemap). See `LoadTextureFromImage`
-		for making a texture and `rlSetTexture` for drawing vertices with one.
+		for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlEnableTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlEnableTextureCubemap(id:Int):Void {
 		throw "rlEnableTextureCubemap is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableTextureCubemap` (unbinding the cubemap). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one. */
-	@:unsupported("rlDisableTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one. */
+	@:unsupported("rlDisableTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlDisableTextureCubemap():Void {
 		throw "rlDisableTextureCubemap is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlTextureParameters` (setting a texture's filter or wrap). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param param  As rlgl accepts it.
 		@param value  As rlgl accepts it. */
-	@:unsupported("rlTextureParameters: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlTextureParameters: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlTextureParameters(id:Int, param:Int, value:Int):Void {
 		throw "rlTextureParameters is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlCubemapParameters` (setting a cubemap's filter or wrap). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param param  As rlgl accepts it.
 		@param value  As rlgl accepts it. */
-	@:unsupported("rlCubemapParameters: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlCubemapParameters: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlCubemapParameters(id:Int, param:Int, value:Int):Void {
 		throw "rlCubemapParameters is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for making a
+	/** Unsupported: rlgl's `rlEnableShader` (binding a shader program). See `LoadCompiledShader` for creating a
 		shader and `BeginShaderMode` for drawing with one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlEnableShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlEnableShader(id:Int):Void {
 		throw "rlEnableShader is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlDisableShader` (unbinding the shader program). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one. */
-	@:unsupported("rlDisableShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+		creating a shader and `BeginShaderMode` for drawing with one. */
+	@:unsupported("rlDisableShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlDisableShader():Void {
 		throw "rlDisableShader is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlEnableFramebuffer` (binding a framebuffer). See `LoadRenderTexture` for
-		making a render texture and `BeginTextureMode` for drawing into one.
+		creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlEnableFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlEnableFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlEnableFramebuffer(id:Int):Void {
 		throw "rlEnableFramebuffer is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlDisableFramebuffer` (going back to the default framebuffer). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one. */
-	@:unsupported("rlDisableFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	/** Unsupported: rlgl's `rlDisableFramebuffer` (reverting to the default framebuffer). See
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one. */
+	@:unsupported("rlDisableFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlDisableFramebuffer():Void {
 		throw "rlDisableFramebuffer is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetActiveFramebuffer` (getting the bound framebuffer). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+	/** Unsupported: rlgl's `rlGetActiveFramebuffer` (retrieving the bound framebuffer). See
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@return  Never returns. */
-	@:unsupported("rlGetActiveFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlGetActiveFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlGetActiveFramebuffer():Int {
 		throw "rlGetActiveFramebuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlActiveDrawBuffers` (choosing several color buffers to draw into). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlActiveDrawBuffers: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlActiveDrawBuffers: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlActiveDrawBuffers(count:Int):Void {
 		throw "rlActiveDrawBuffers is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlBlitFramebuffer` (copying the bound framebuffer to the main one). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param srcX  As rlgl accepts it.
 		@param srcY  As rlgl accepts it.
@@ -1006,24 +1006,24 @@ class RRlgl {
 		@param dstWidth  As rlgl accepts it.
 		@param dstHeight  As rlgl accepts it.
 		@param bufferMask  As rlgl accepts it. */
-	@:unsupported("rlBlitFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlBlitFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlBlitFramebuffer(srcX:Int, srcY:Int, srcWidth:Int, srcHeight:Int, dstX:Int, dstY:Int, dstWidth:Int, dstHeight:Int, bufferMask:Int):Void {
 		throw "rlBlitFramebuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlBindFramebuffer` (binding a framebuffer to a target). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param target  As rlgl accepts it.
 		@param framebuffer  As rlgl accepts it. */
-	@:unsupported("rlBindFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlBindFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlBindFramebuffer(target:Int, framebuffer:Int):Void {
 		throw "rlBindFramebuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlCheckErrors` (logging OpenGL's error codes). See `InitWindow` for
 		setting up what helix-raylib draws with. */
-	@:unsupported("rlCheckErrors: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlCheckErrors: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlCheckErrors():Void {
 		throw "rlCheckErrors is unsupported";
 	}
@@ -1033,14 +1033,14 @@ class RRlgl {
 
 		@param width  As rlgl accepts it.
 		@param height  As rlgl accepts it. */
-	@:unsupported("rlglInit: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlglInit: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlglInit(width:Int, height:Int):Void {
 		throw "rlglInit is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlglClose` (closing rlgl's buffers, shaders and textures). See
 		`InitWindow` for setting up what helix-raylib draws with. */
-	@:unsupported("rlglClose: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlglClose: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlglClose():Void {
 		throw "rlglClose is unsupported";
 	}
@@ -1049,54 +1049,54 @@ class RRlgl {
 		setting up what helix-raylib draws with.
 
 		@param loader  As rlgl accepts it. */
-	@:unsupported("rlLoadExtensions: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlLoadExtensions: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlLoadExtensions(loader:Dynamic):Void {
 		throw "rlLoadExtensions is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetVersion` (getting the OpenGL version). See `InitWindow` for setting
+	/** Unsupported: rlgl's `rlGetVersion` (retrieving the OpenGL version). See `InitWindow` for setting
 		up what helix-raylib draws with.
 
 		@return  Never returns. */
-	@:unsupported("rlGetVersion: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlGetVersion: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlGetVersion():Int {
 		throw "rlGetVersion is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetTextureIdDefault` (getting the default texture's id). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+	/** Unsupported: rlgl's `rlGetTextureIdDefault` (retrieving the default texture's id). See
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@return  Never returns. */
-	@:unsupported("rlGetTextureIdDefault: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlGetTextureIdDefault: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlGetTextureIdDefault():Int {
 		throw "rlGetTextureIdDefault is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetShaderIdDefault` (getting the default shader's id). See `LoadCompiledShader`
-		for making a shader and `BeginShaderMode` for drawing with one.
+	/** Unsupported: rlgl's `rlGetShaderIdDefault` (retrieving the default shader's id). See `LoadCompiledShader`
+		for creating a shader and `BeginShaderMode` for drawing with one.
 
 		@return  Never returns. */
-	@:unsupported("rlGetShaderIdDefault: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlGetShaderIdDefault: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlGetShaderIdDefault():Int {
 		throw "rlGetShaderIdDefault is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetShaderLocsDefault` (getting the default shader's locations). See
-		`LoadShader` for making a shader and `BeginShaderMode` for drawing with one.
+	/** Unsupported: rlgl's `rlGetShaderLocsDefault` (retrieving the default shader's locations). See
+		`LoadShader` for creating a shader and `BeginShaderMode` for drawing with one.
 
 		@return  Never returns. */
-	@:unsupported("rlGetShaderLocsDefault: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlGetShaderLocsDefault: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlGetShaderLocsDefault():Array<Int> {
 		throw "rlGetShaderLocsDefault is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadRenderBatch` (making a render batch). See `rlDrawRenderBatchActive`
+	/** Unsupported: rlgl's `rlLoadRenderBatch` (creating a render batch). See `rlDrawRenderBatchActive`
 		for drawing the frame's one batch.
 
 		@param numBuffers  As rlgl accepts it.
 		@param bufferElements  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
+	@:unsupported("rlLoadRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
 	static function rlLoadRenderBatch(numBuffers:Int, bufferElements:Int):Dynamic {
 		throw "rlLoadRenderBatch is unsupported";
 	}
@@ -1105,7 +1105,7 @@ class RRlgl {
 		`rlDrawRenderBatchActive` for drawing the frame's one batch.
 
 		@param batch  As rlgl accepts it. */
-	@:unsupported("rlUnloadRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
+	@:unsupported("rlUnloadRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
 	static function rlUnloadRenderBatch(batch:Dynamic):Void {
 		throw "rlUnloadRenderBatch is unsupported";
 	}
@@ -1114,7 +1114,7 @@ class RRlgl {
 		`rlDrawRenderBatchActive` for drawing the frame's one batch.
 
 		@param batch  As rlgl accepts it. */
-	@:unsupported("rlDrawRenderBatch: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
+	@:unsupported("rlDrawRenderBatch: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
 	static function rlDrawRenderBatch(batch:Dynamic):Void {
 		throw "rlDrawRenderBatch is unsupported";
 	}
@@ -1123,40 +1123,40 @@ class RRlgl {
 		`rlDrawRenderBatchActive` for drawing the frame's one batch.
 
 		@param batch  As rlgl accepts it. */
-	@:unsupported("rlSetRenderBatchActive: Unsupported: helix-raylib has no render batches of rlgl's; its frame keeps one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
+	@:unsupported("rlSetRenderBatchActive: Unsupported: helix-raylib doesn't have render batches of rlgl's; its frame maintains one batch, as rlgl's default one, drawn by rlDrawRenderBatchActive.")
 	static function rlSetRenderBatchActive(batch:Dynamic):Void {
 		throw "rlSetRenderBatchActive is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadVertexArray` (making a vertex array). See `UploadMesh` for
+	/** Unsupported: rlgl's `rlLoadVertexArray` (creating a vertex array). See `UploadMesh` for
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@return  Never returns. */
-	@:unsupported("rlLoadVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlLoadVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlLoadVertexArray():Int {
 		throw "rlLoadVertexArray is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadVertexBuffer` (making a vertex buffer). See `UploadMesh` for
+	/** Unsupported: rlgl's `rlLoadVertexBuffer` (creating a vertex buffer). See `UploadMesh` for
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@param buffer  As rlgl accepts it.
 		@param size  As rlgl accepts it.
 		@param isDynamic  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlLoadVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlLoadVertexBuffer(buffer:Dynamic, size:Int, isDynamic:Bool):Int {
 		throw "rlLoadVertexBuffer is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadVertexBufferElement` (making an element buffer). See `UploadMesh`
+	/** Unsupported: rlgl's `rlLoadVertexBufferElement` (creating an element buffer). See `UploadMesh`
 		for uploading a mesh and `DrawMesh` for drawing one.
 
 		@param buffer  As rlgl accepts it.
 		@param size  As rlgl accepts it.
 		@param isDynamic  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadVertexBufferElement: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlLoadVertexBufferElement: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlLoadVertexBufferElement(buffer:Dynamic, size:Int, isDynamic:Bool):Int {
 		throw "rlLoadVertexBufferElement is unsupported";
 	}
@@ -1168,7 +1168,7 @@ class RRlgl {
 		@param data  As rlgl accepts it.
 		@param dataSize  As rlgl accepts it.
 		@param offset  As rlgl accepts it. */
-	@:unsupported("rlUpdateVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlUpdateVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlUpdateVertexBuffer(bufferId:Int, data:Dynamic, dataSize:Int, offset:Int):Void {
 		throw "rlUpdateVertexBuffer is unsupported";
 	}
@@ -1180,7 +1180,7 @@ class RRlgl {
 		@param data  As rlgl accepts it.
 		@param dataSize  As rlgl accepts it.
 		@param offset  As rlgl accepts it. */
-	@:unsupported("rlUpdateVertexBufferElements: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlUpdateVertexBufferElements: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlUpdateVertexBufferElements(id:Int, data:Dynamic, dataSize:Int, offset:Int):Void {
 		throw "rlUpdateVertexBufferElements is unsupported";
 	}
@@ -1189,7 +1189,7 @@ class RRlgl {
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@param vaoId  As rlgl accepts it. */
-	@:unsupported("rlUnloadVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlUnloadVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlUnloadVertexArray(vaoId:Int):Void {
 		throw "rlUnloadVertexArray is unsupported";
 	}
@@ -1198,7 +1198,7 @@ class RRlgl {
 		uploading a mesh and `DrawMesh` for drawing one.
 
 		@param vboId  As rlgl accepts it. */
-	@:unsupported("rlUnloadVertexBuffer: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlUnloadVertexBuffer: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlUnloadVertexBuffer(vboId:Int):Void {
 		throw "rlUnloadVertexBuffer is unsupported";
 	}
@@ -1212,7 +1212,7 @@ class RRlgl {
 		@param normalized  As rlgl accepts it.
 		@param stride  As rlgl accepts it.
 		@param offset  As rlgl accepts it. */
-	@:unsupported("rlSetVertexAttribute: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlSetVertexAttribute: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlSetVertexAttribute(index:Int, compSize:Int, type:Int, normalized:Bool, stride:Int, offset:Int):Void {
 		throw "rlSetVertexAttribute is unsupported";
 	}
@@ -1222,7 +1222,7 @@ class RRlgl {
 
 		@param index  As rlgl accepts it.
 		@param divisor  As rlgl accepts it. */
-	@:unsupported("rlSetVertexAttributeDivisor: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlSetVertexAttributeDivisor: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlSetVertexAttributeDivisor(index:Int, divisor:Int):Void {
 		throw "rlSetVertexAttributeDivisor is unsupported";
 	}
@@ -1234,7 +1234,7 @@ class RRlgl {
 		@param value  As rlgl accepts it.
 		@param attribType  As rlgl accepts it.
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlSetVertexAttributeDefault: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlSetVertexAttributeDefault: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlSetVertexAttributeDefault(locIndex:Int, value:Dynamic, attribType:Int, count:Int):Void {
 		throw "rlSetVertexAttributeDefault is unsupported";
 	}
@@ -1244,7 +1244,7 @@ class RRlgl {
 
 		@param offset  As rlgl accepts it.
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlDrawVertexArray: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDrawVertexArray: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDrawVertexArray(offset:Int, count:Int):Void {
 		throw "rlDrawVertexArray is unsupported";
 	}
@@ -1255,7 +1255,7 @@ class RRlgl {
 		@param offset  As rlgl accepts it.
 		@param count  As rlgl accepts it.
 		@param buffer  As rlgl accepts it. */
-	@:unsupported("rlDrawVertexArrayElements: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDrawVertexArrayElements: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDrawVertexArrayElements(offset:Int, count:Int, buffer:Dynamic):Void {
 		throw "rlDrawVertexArrayElements is unsupported";
 	}
@@ -1266,7 +1266,7 @@ class RRlgl {
 		@param offset  As rlgl accepts it.
 		@param count  As rlgl accepts it.
 		@param instances  As rlgl accepts it. */
-	@:unsupported("rlDrawVertexArrayInstanced: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDrawVertexArrayInstanced: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDrawVertexArrayInstanced(offset:Int, count:Int, instances:Int):Void {
 		throw "rlDrawVertexArrayInstanced is unsupported";
 	}
@@ -1278,13 +1278,13 @@ class RRlgl {
 		@param count  As rlgl accepts it.
 		@param buffer  As rlgl accepts it.
 		@param instances  As rlgl accepts it. */
-	@:unsupported("rlDrawVertexArrayElementsInstanced: Unsupported: helix-raylib has no vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
+	@:unsupported("rlDrawVertexArrayElementsInstanced: Unsupported: helix-raylib doesn't have vertex arrays or buffers of GL's; a Mesh is uploaded with UploadMesh and drawn with DrawMesh.")
 	static function rlDrawVertexArrayElementsInstanced(offset:Int, count:Int, buffer:Dynamic, instances:Int):Void {
 		throw "rlDrawVertexArrayElementsInstanced is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadTexture` (making a texture from data). See `LoadTextureFromImage`
-		for making a texture and `rlSetTexture` for drawing vertices with one.
+	/** Unsupported: rlgl's `rlLoadTexture` (creating a texture from data). See `LoadTextureFromImage`
+		for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param data  As rlgl accepts it.
 		@param width  As rlgl accepts it.
@@ -1292,38 +1292,38 @@ class RRlgl {
 		@param format  As rlgl accepts it.
 		@param mipmapCount  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlLoadTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlLoadTexture(data:Dynamic, width:Int, height:Int, format:Int, mipmapCount:Int):Int {
 		throw "rlLoadTexture is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadTextureDepth` (making a depth texture or renderbuffer). See
-		`LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for making a render texture whose depth a shader samples.
+	/** Unsupported: rlgl's `rlLoadTextureDepth` (creating a depth texture or renderbuffer). See
+		`LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for creating a render texture whose depth a shader samples.
 
 		@param width  As rlgl accepts it.
 		@param height  As rlgl accepts it.
 		@param useRenderBuffer  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadTextureDepth: Unsupported: helix-raylib has no GL texture ids; a render texture whose depth a shader samples is made with LoadShadowmapRenderTexture (import helix.raylib.extras.Shadowmaps.*;), its depth bound with SetShaderValueTexture.")
+	@:unsupported("rlLoadTextureDepth: Unsupported: helix-raylib doesn't have GL texture ids; a render texture whose depth a shader samples is created with LoadShadowmapRenderTexture (import helix.raylib.extras.Shadowmaps.*;), its depth bound with SetShaderValueTexture.")
 	static function rlLoadTextureDepth(width:Int, height:Int, useRenderBuffer:Bool):Int {
 		throw "rlLoadTextureDepth is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadTextureCubemap` (making a cubemap from data). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+	/** Unsupported: rlgl's `rlLoadTextureCubemap` (creating a cubemap from data). See
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param data  As rlgl accepts it.
 		@param size  As rlgl accepts it.
 		@param format  As rlgl accepts it.
 		@param mipmapCount  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadTextureCubemap: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlLoadTextureCubemap: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlLoadTextureCubemap(data:Dynamic, size:Int, format:Int, mipmapCount:Int):Int {
 		throw "rlLoadTextureCubemap is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUpdateTexture` (updating a texture's pixels). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param offsetX  As rlgl accepts it.
@@ -1332,357 +1332,357 @@ class RRlgl {
 		@param height  As rlgl accepts it.
 		@param format  As rlgl accepts it.
 		@param data  As rlgl accepts it. */
-	@:unsupported("rlUpdateTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlUpdateTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlUpdateTexture(id:Int, offsetX:Int, offsetY:Int, width:Int, height:Int, format:Int, data:Dynamic):Void {
 		throw "rlUpdateTexture is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetGlTextureFormats` (getting a format's OpenGL formats). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+	/** Unsupported: rlgl's `rlGetGlTextureFormats` (retrieving a format's OpenGL formats). See
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param format  As rlgl accepts it.
 		@param glInternalFormat  As rlgl accepts it.
 		@param glFormat  As rlgl accepts it.
 		@param glType  As rlgl accepts it. */
-	@:unsupported("rlGetGlTextureFormats: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlGetGlTextureFormats: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlGetGlTextureFormats(format:Int, glInternalFormat:Array<Int>, glFormat:Array<Int>, glType:Array<Int>):Void {
 		throw "rlGetGlTextureFormats is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUnloadTexture` (unloading a texture). See `LoadTextureFromImage` for
-		making a texture and `rlSetTexture` for drawing vertices with one.
+		creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlUnloadTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlUnloadTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlUnloadTexture(id:Int):Void {
 		throw "rlUnloadTexture is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGenTextureMipmaps` (making a texture's mipmaps). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+	/** Unsupported: rlgl's `rlGenTextureMipmaps` (creating a texture's mipmaps). See
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param width  As rlgl accepts it.
 		@param height  As rlgl accepts it.
 		@param format  As rlgl accepts it.
 		@param mipmaps  As rlgl accepts it. */
-	@:unsupported("rlGenTextureMipmaps: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlGenTextureMipmaps: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlGenTextureMipmaps(id:Int, width:Int, height:Int, format:Int, mipmaps:Array<Int>):Void {
 		throw "rlGenTextureMipmaps is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlReadTexturePixels` (reading a texture's pixels). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param width  As rlgl accepts it.
 		@param height  As rlgl accepts it.
 		@param format  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlReadTexturePixels: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlReadTexturePixels: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlReadTexturePixels(id:Int, width:Int, height:Int, format:Int):Dynamic {
 		throw "rlReadTexturePixels is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlReadScreenPixels` (reading the screen's pixels). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param width  As rlgl accepts it.
 		@param height  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlReadScreenPixels: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlReadScreenPixels: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlReadScreenPixels(width:Int, height:Int):haxe.io.Bytes {
 		throw "rlReadScreenPixels is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadFramebuffer` (making an empty framebuffer). See `LoadRenderTexture`
-		for making a render texture and `BeginTextureMode` for drawing into one.
+	/** Unsupported: rlgl's `rlLoadFramebuffer` (creating an empty framebuffer). See `LoadRenderTexture`
+		for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@return  Never returns. */
-	@:unsupported("rlLoadFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlLoadFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlLoadFramebuffer():Int {
 		throw "rlLoadFramebuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlFramebufferAttach` (attaching a texture or renderbuffer to a
-		framebuffer). See `LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		framebuffer). See `LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param fboId  As rlgl accepts it.
 		@param texId  As rlgl accepts it.
 		@param attachType  As rlgl accepts it.
 		@param texType  As rlgl accepts it.
 		@param mipLevel  As rlgl accepts it. */
-	@:unsupported("rlFramebufferAttach: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlFramebufferAttach: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlFramebufferAttach(fboId:Int, texId:Int, attachType:Int, texType:Int, mipLevel:Int):Void {
 		throw "rlFramebufferAttach is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlFramebufferComplete` (checking whether a framebuffer is complete). See
-		`LoadRenderTexture` for making a render texture and `BeginTextureMode` for drawing into one.
+		`LoadRenderTexture` for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param id  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlFramebufferComplete: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlFramebufferComplete: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlFramebufferComplete(id:Int):Bool {
 		throw "rlFramebufferComplete is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUnloadFramebuffer` (unloading a framebuffer). See `LoadRenderTexture`
-		for making a render texture and `BeginTextureMode` for drawing into one.
+		for creating a render texture and `BeginTextureMode` for drawing into one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlUnloadFramebuffer: Unsupported: helix-raylib has no GL framebuffers; a RenderTexture2D is made with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
+	@:unsupported("rlUnloadFramebuffer: Unsupported: helix-raylib doesn't have GL framebuffers; a RenderTexture2D is created with LoadRenderTexture and drawn into between BeginTextureMode and EndTextureMode.")
 	static function rlUnloadFramebuffer(id:Int):Void {
 		throw "rlUnloadFramebuffer is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadShaderCode` (making a shader from source). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+	/** Unsupported: rlgl's `rlLoadShaderCode` (creating a shader from source). See `LoadCompiledShader` for
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param vsCode  As rlgl accepts it.
 		@param fsCode  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadShaderCode: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlLoadShaderCode: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlLoadShaderCode(vsCode:String, fsCode:String):Int {
 		throw "rlLoadShaderCode is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlCompileShader` (compiling one stage of a shader). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param shaderCode  As rlgl accepts it.
 		@param type  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlCompileShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlCompileShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlCompileShader(shaderCode:String, type:Int):Int {
 		throw "rlCompileShader is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlLoadShaderProgram` (linking a shader program). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param vShaderId  As rlgl accepts it.
 		@param fShaderId  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadShaderProgram: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlLoadShaderProgram: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlLoadShaderProgram(vShaderId:Int, fShaderId:Int):Int {
 		throw "rlLoadShaderProgram is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUnloadShaderProgram` (unloading a shader program). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param id  As rlgl accepts it. */
-	@:unsupported("rlUnloadShaderProgram: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlUnloadShaderProgram: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlUnloadShaderProgram(id:Int):Void {
 		throw "rlUnloadShaderProgram is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetLocationUniform` (finding a uniform's location). See `LoadCompiledShader`
-		for making a shader and `BeginShaderMode` for drawing with one.
+	/** Unsupported: rlgl's `rlGetLocationUniform` (locating a uniform's location). See `LoadCompiledShader`
+		for creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param shaderId  As rlgl accepts it.
 		@param uniformName  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlGetLocationUniform: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlGetLocationUniform: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlGetLocationUniform(shaderId:Int, uniformName:String):Int {
 		throw "rlGetLocationUniform is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetLocationAttrib` (finding an attribute's location). See `LoadCompiledShader`
-		for making a shader and `BeginShaderMode` for drawing with one.
+	/** Unsupported: rlgl's `rlGetLocationAttrib` (locating an attribute's location). See `LoadCompiledShader`
+		for creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param shaderId  As rlgl accepts it.
 		@param attribName  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlGetLocationAttrib: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlGetLocationAttrib: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlGetLocationAttrib(shaderId:Int, attribName:String):Int {
 		throw "rlGetLocationAttrib is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for making a
+	/** Unsupported: rlgl's `rlSetUniform` (setting a uniform's value). See `LoadCompiledShader` for creating a
 		shader and `BeginShaderMode` for drawing with one.
 
 		@param locIndex  As rlgl accepts it.
 		@param value  As rlgl accepts it.
 		@param uniformType  As rlgl accepts it.
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlSetUniform: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlSetUniform: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlSetUniform(locIndex:Int, value:Dynamic, uniformType:Int, count:Int):Void {
 		throw "rlSetUniform is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlSetUniformMatrix` (setting a matrix uniform). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param locIndex  As rlgl accepts it.
 		@param mat  As rlgl accepts it. */
-	@:unsupported("rlSetUniformMatrix: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlSetUniformMatrix: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlSetUniformMatrix(locIndex:Int, mat:Matrix):Void {
 		throw "rlSetUniformMatrix is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlSetUniformMatrices` (setting an array of matrix uniforms). See
-		`LoadShader` for making a shader and `BeginShaderMode` for drawing with one.
+		`LoadShader` for creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param locIndex  As rlgl accepts it.
 		@param mat  As rlgl accepts it.
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlSetUniformMatrices: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlSetUniformMatrices: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlSetUniformMatrices(locIndex:Int, mat:Array<Matrix>, count:Int):Void {
 		throw "rlSetUniformMatrices is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlSetUniformSampler` (setting a sampler uniform). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param locIndex  As rlgl accepts it.
 		@param textureId  As rlgl accepts it. */
-	@:unsupported("rlSetUniformSampler: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlSetUniformSampler: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlSetUniformSampler(locIndex:Int, textureId:Int):Void {
 		throw "rlSetUniformSampler is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlSetShader` (choosing the shader rlgl draws with). See `LoadCompiledShader` for
-		making a shader and `BeginShaderMode` for drawing with one.
+		creating a shader and `BeginShaderMode` for drawing with one.
 
 		@param id  As rlgl accepts it.
 		@param locs  As rlgl accepts it. */
-	@:unsupported("rlSetShader: Unsupported: helix-raylib has no GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
+	@:unsupported("rlSetShader: Unsupported: helix-raylib doesn't have GL shader ids; a Shader is compiled ahead of time and loaded by LoadCompiledShader, set with SetShaderValue, and used between BeginShaderMode and EndShaderMode.")
 	static function rlSetShader(id:Int, locs:Array<Int>):Void {
 		throw "rlSetShader is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadComputeShaderProgram` (making a compute shader program).
+	/** Unsupported: rlgl's `rlLoadComputeShaderProgram` (creating a compute shader program).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param shaderId  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadComputeShaderProgram: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlLoadComputeShaderProgram: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlLoadComputeShaderProgram(shaderId:Int):Int {
 		throw "rlLoadComputeShaderProgram is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlComputeShaderDispatch` (running a compute shader).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param groupX  As rlgl accepts it.
 		@param groupY  As rlgl accepts it.
 		@param groupZ  As rlgl accepts it. */
-	@:unsupported("rlComputeShaderDispatch: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlComputeShaderDispatch: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlComputeShaderDispatch(groupX:Int, groupY:Int, groupZ:Int):Void {
 		throw "rlComputeShaderDispatch is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlLoadShaderBuffer` (making a shader storage buffer).
+	/** Unsupported: rlgl's `rlLoadShaderBuffer` (creating a shader storage buffer).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param size  As rlgl accepts it.
 		@param data  As rlgl accepts it.
 		@param usageHint  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlLoadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlLoadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlLoadShaderBuffer(size:Int, data:Dynamic, usageHint:Int):Int {
 		throw "rlLoadShaderBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUnloadShaderBuffer` (unloading a shader storage buffer).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param ssboId  As rlgl accepts it. */
-	@:unsupported("rlUnloadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlUnloadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlUnloadShaderBuffer(ssboId:Int):Void {
 		throw "rlUnloadShaderBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlUpdateShaderBuffer` (updating a shader storage buffer's data).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param id  As rlgl accepts it.
 		@param data  As rlgl accepts it.
 		@param dataSize  As rlgl accepts it.
 		@param offset  As rlgl accepts it. */
-	@:unsupported("rlUpdateShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlUpdateShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlUpdateShaderBuffer(id:Int, data:Dynamic, dataSize:Int, offset:Int):Void {
 		throw "rlUpdateShaderBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlBindShaderBuffer` (binding a shader storage buffer).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param id  As rlgl accepts it.
 		@param index  As rlgl accepts it. */
-	@:unsupported("rlBindShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlBindShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlBindShaderBuffer(id:Int, index:Int):Void {
 		throw "rlBindShaderBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlReadShaderBuffer` (reading a shader storage buffer's data).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param id  As rlgl accepts it.
 		@param dest  As rlgl accepts it.
 		@param count  As rlgl accepts it.
 		@param offset  As rlgl accepts it. */
-	@:unsupported("rlReadShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlReadShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlReadShaderBuffer(id:Int, dest:Dynamic, count:Int, offset:Int):Void {
 		throw "rlReadShaderBuffer is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlCopyShaderBuffer` (copying between shader storage buffers).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param destId  As rlgl accepts it.
 		@param srcId  As rlgl accepts it.
 		@param destOffset  As rlgl accepts it.
 		@param srcOffset  As rlgl accepts it.
 		@param count  As rlgl accepts it. */
-	@:unsupported("rlCopyShaderBuffer: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlCopyShaderBuffer: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlCopyShaderBuffer(destId:Int, srcId:Int, destOffset:Int, srcOffset:Int, count:Int):Void {
 		throw "rlCopyShaderBuffer is unsupported";
 	}
 
-	/** Unsupported: rlgl's `rlGetShaderBufferSize` (getting a shader storage buffer's size).
+	/** Unsupported: rlgl's `rlGetShaderBufferSize` (retrieving a shader storage buffer's size).
 
-		No target has compute shaders or shader storage buffers, as WebGL2 has none.
+		Targets don't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.
 
 		@param id  As rlgl accepts it.
 		@return  Never returns. */
-	@:unsupported("rlGetShaderBufferSize: Unsupported: helix-raylib has no compute shaders or shader storage buffers, as WebGL2 has none.")
+	@:unsupported("rlGetShaderBufferSize: Unsupported: helix-raylib doesn't have compute shaders or shader storage buffers, as WebGL2 doesn't have them.")
 	static function rlGetShaderBufferSize(id:Int):Int {
 		throw "rlGetShaderBufferSize is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlBindImageTexture` (binding an image texture). See
-		`LoadTextureFromImage` for making a texture and `rlSetTexture` for drawing vertices with one.
+		`LoadTextureFromImage` for creating a texture and `rlSetTexture` for drawing vertices with one.
 
 		@param id  As rlgl accepts it.
 		@param index  As rlgl accepts it.
 		@param format  As rlgl accepts it.
 		@param readonly  As rlgl accepts it. */
-	@:unsupported("rlBindImageTexture: Unsupported: helix-raylib has no GL texture ids; a Texture2D is made with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
+	@:unsupported("rlBindImageTexture: Unsupported: helix-raylib doesn't have GL texture ids; a Texture2D is created with LoadTexture or LoadTextureFromImage, set up with SetTextureFilter, and drawn with rlSetTexture or the drawing functions.")
 	static function rlBindImageTexture(id:Int, index:Int, format:Int, readonly:Bool):Void {
 		throw "rlBindImageTexture is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlLoadDrawCube` (drawing a cube). See `InitWindow` for setting up what
 		helix-raylib draws with. */
-	@:unsupported("rlLoadDrawCube: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlLoadDrawCube: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlLoadDrawCube():Void {
 		throw "rlLoadDrawCube is unsupported";
 	}
 
 	/** Unsupported: rlgl's `rlLoadDrawQuad` (drawing a quad). See `InitWindow` for setting up what
 		helix-raylib draws with. */
-	@:unsupported("rlLoadDrawQuad: Unsupported: helix-raylib has no GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
+	@:unsupported("rlLoadDrawQuad: Unsupported: helix-raylib doesn't have a GL of its own: InitWindow and CloseWindow set up and close what it draws with.")
 	static function rlLoadDrawQuad():Void {
 		throw "rlLoadDrawQuad is unsupported";
 	}
@@ -1720,7 +1720,7 @@ class RRlgl {
 		return matrixMode == RL_PROJECTION ? Runtime.frame.projection : pushed ? transform : Runtime.frame.view;
 	}
 
-	// Replaces the current matrix: the view or projection after the draws asked for so far, the transform at the next vertex.
+	// Replaces the current matrix: the view or projection after the draws requested so far, the transform at the next vertex.
 	static function set(m:Matrix4):Void {
 		if (matrixMode == RL_PROJECTION) {
 			Runtime.frame.cut();
@@ -1739,7 +1739,7 @@ class RRlgl {
 		set(Matrix4.compose(m, current()));
 	}
 
-	// The draw call's texture, the white one for none.
+	// The draw call's texture, the white texture when there isn't one.
 	static function texture():Int {
 		var id = Runtime.frame.drawTexture;
 		var handle = id == 0 ? 0 : Textures.handle(id);

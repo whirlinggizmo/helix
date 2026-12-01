@@ -4,10 +4,10 @@ import haxe.io.FPHelper;
 
 /** Provides trigonometry that returns the same bits on every target.
 
-	A simulation that must play alike on every target (a recorded run's replay, a lockstep game, physics) uses these in place
-	of `Math`'s, whose last bit differs between targets for some angles. Drawing doesn't need them. Results are within a few ulp of
-	`Math`'s. Angles are in radians, of any size: an angle that keeps growing stays as accurate however large it gets. An infinite or NaN
-	angle returns NaN, as do `asin` and `acos` outside -1 to 1.
+	A simulation that must play alike on every target (a recorded run's replay, a lockstep game, physics) uses these in place of
+	`Math`'s, whose last bit differs between targets for some angles. Drawing doesn't require them. Results are within a few ulp of
+	`Math`'s. Angles are in radians, of any size: an angle that continues growing remains as accurate however large it grows. An infinite
+	or NaN angle returns NaN, as do `asin` and `acos` outside -1 to 1.
 
 	With `-D helix-math-standard-trig` each function is the standard library's (`Math.sin` and the others), which is faster in a
 	browser. A result's last bit may then differ between targets.
@@ -26,7 +26,7 @@ class Trig {
 	static inline var PIO2_2 = 6.07710050630396597660e-11;
 	static inline var PIO2_3 = 2.02226624879595063154e-21;
 
-	// pi/2 and what its double leaves out, and pi/4 (fdlibm's pio2_hi, pio2_lo and pio4_hi).
+	// pi/2 and what its double omits, and pi/4 (fdlibm's pio2_hi, pio2_lo and pio4_hi).
 	static inline var PIO2_HI = 1.57079632679489655800e+00;
 	static inline var PIO2_LO = 6.12323399573676603587e-17;
 	static inline var PIO4_HI = 7.85398163397448278999e-01;
@@ -55,8 +55,9 @@ class Trig {
 		FPHelper.i64ToDouble(0x80000000, 0x39F01B83)
 	];
 
-	// reduceLarge's working space, kept so a reduction allocates nothing. What goes into the Float arrays must be a Float: the interpreter keeps
-	// an Int stored in an Array<Float> an Int, and two of them multiply in 32 bits. Truncations are Math.ffloor (their values aren't negative).
+	// reduceLarge's working space, retained so a reduction doesn't allocate. What is stored in the Float arrays must be a Float: the
+	// interpreter retains an Int stored in an Array<Float> as an Int, and two of them multiply in 32 bits. Truncations are Math.ffloor
+	// (their values aren't negative).
 	static final tx:Array<Float> = [0., 0., 0.];
 	static final f:Array<Float> = [for (_ in 0...20) 0.];
 	static final q:Array<Float> = [for (_ in 0...20) 0.];
@@ -66,8 +67,8 @@ class Trig {
 	// reduceLarge's remainder.
 	static var largeR = 0.;
 
-	// Adding this and subtracting it rounds a number below 2^51 to the nearest whole number (1.5 * 2^52: a double that size holds no
-	// fraction), with no call.
+	// Adding this and subtracting it rounds a number below 2^51 to the nearest whole number (1.5 * 2^52: a double that size can't
+	// contain a fraction), without a call.
 	static inline var ROUND = 6755399441055744.;
 
 	// remainderLarge's quarter turns mod 4.
@@ -82,7 +83,7 @@ class Trig {
 		return Math.sin(x);
 		#else
 		if (x == 0)
-			return x; // a zero keeps its sign, as Math's
+			return x; // a zero retains its sign, as Math's
 		var k = quarterTurns(x), r = remainder(x, k), quadrant = quadrant(k);
 		return quadrant == 0 ? sinReduced(r) : quadrant == 1 ? cosReduced(r) : quadrant == 2 ? -sinReduced(r) : -cosReduced(r);
 		#end
@@ -110,7 +111,7 @@ class Trig {
 		return Math.tan(x);
 		#else
 		if (x == 0)
-			return x; // a zero keeps its sign, as Math's
+			return x; // a zero retains its sign, as Math's
 		var k = quarterTurns(x), r = remainder(x, k), quadrant = quadrant(k);
 		var s = sinReduced(r), c = cosReduced(r);
 		return quadrant == 0 ? s / c : quadrant == 1 ? c / -s : quadrant == 2 ? -s / -c : -c / s;
@@ -120,14 +121,14 @@ class Trig {
 	/** Returns the cosine and the sine of an angle together, each as `cos` and `sin` return it, for less than the two calls cost.
 
 		@param x  The angle, in radians.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The cosine in x and the sine in y: the point at the angle on a circle of radius 1. */
 	public static function cosSin(x:Float, ?out:Vector2):Vector2 {
 		var turn = turn(x);
 		return out == null ? new Vector2(turn.cos, turn.sin) : out.set(turn.cos, turn.sin);
 	}
 
-	// cosSin's cosine and sine for the library's own, inlined where called, so the two are locals there and nothing is built.
+	// cosSin's cosine and sine for the library's own, inlined where called, so the two are locals there and an object isn't constructed.
 
 	@:allow(helix.math)
 	static inline function turn(x:Float):Turn {
@@ -136,7 +137,7 @@ class Trig {
 		#else
 		var k = quarterTurns(x), r = remainder(x, k), quadrant = quadrant(k);
 		var s = sinReduced(r), c = cosReduced(r);
-		// A zero keeps its sign, as sin's.
+		// A zero retains its sign, as sin's.
 		return new Turn(quadrant == 0 ? c : quadrant == 1 ? -s : quadrant == 2 ? -c : s,
 			x == 0 ? x : quadrant == 0 ? s : quadrant == 1 ? c : quadrant == 2 ? -s : -c);
 		#end
@@ -270,8 +271,8 @@ class Trig {
 		return x < 0 || x == 0 && 1 / x < 0;
 
 	// An angle x is k quarter turns and a remainder r, |r| <= pi/4: x = k * pi/2 + r. sin, cos and tan are sinReduced's and cosReduced's
-	// of r, by k mod 4. These three are inline and keep nothing, so an angle within MAX_K quarter turns is reduced without a call.
-	// k: the whole number nearest x / (pi/2). Past MAX_K, or NaN, for an x that remainderLarge reduces.
+	// of r, by k mod 4. These three are inline and don't retain anything, so an angle within MAX_K quarter turns is reduced without a
+	// call. k: the whole number nearest x / (pi/2). Past MAX_K, or NaN, for an x that remainderLarge reduces.
 	static inline function quarterTurns(x:Float):Float
 		return (x * QUARTER_TURNS + ROUND) - ROUND;
 
@@ -301,7 +302,7 @@ class Trig {
 
 	// x = n * pi/2 + r for a large |x|, by Payne and Hanek's method as fdlibm has it (__ieee754_rem_pio2's last case and __kernel_rem_pio2
 	// at double precision): x in three 24-bit parts times 2/pi's bits, 24 a time, only those that reach the fraction. Returns n mod 4, and r
-	// in largeR. The products of 24-bit parts are exact, so every target gets the same bits.
+	// in largeR. The products of 24-bit parts are exact, so every target produces the same bits.
 	static function reduceLarge(x:Float):Int {
 		var bits = FPHelper.doubleToI64(x);
 		var hx = bits.high;
@@ -326,7 +327,7 @@ class Trig {
 		return n & 3;
 	}
 
-	// The sum of tx[0..nx-1] times the bits of 2/pi it needs, shifted by e0, into q[0..i].
+	// The sum of tx[0..nx-1] times the bits of 2/pi it requires, shifted by e0, into q[0..i].
 	static function product(i:Int, jx:Int):Void {
 		var fw = 0.;
 		for (j in 0...jx + 1) {
@@ -407,7 +408,7 @@ class Trig {
 						z = z - pow2(q0);
 				}
 			}
-			// A fraction that cancelled to zero needs more of 2/pi's bits.
+			// A fraction that cancelled to zero requires more of 2/pi's bits.
 			if (z == 0) {
 				j = 0;
 				var k = jz - 1;
@@ -492,7 +493,7 @@ class Trig {
 		var z = r * r, w = z * z;
 		var p = z * (4.16666666666666019037e-02 + z * (-1.38888888888741095749e-03 + z * 2.48015872894767294178e-05))
 			+ w * w * (-2.75573143513906633035e-07 + z * (2.08757232129817482790e-09 + z * -1.13596475577881948265e-11));
-		// 1 - z / 2 rounded, and what the rounding dropped added back with the small terms.
+		// 1 - z / 2 rounded, and what the rounding discarded added back with the small terms.
 		var half = 0.5 * z, c = 1 - half;
 		return c + (((1 - c) - half) + z * p);
 	}
@@ -512,7 +513,7 @@ class Trig {
 	// atan of any finite x: reduced by atan(x) = pi/4 + atan((x - 1) / (x + 1)) and atan(x) = pi/2 - atan(1 / x).
 	static function atanOf(x:Float):Float {
 		if (x == 0)
-			return x; // keeps a zero's sign: -0 + 0 would be +0
+			return x; // retains a zero's sign: -0 + 0 would be +0
 		var t = x < 0 ? -x : x;
 		var a:Float;
 		if (t <= 0.41421356237309504880)
@@ -525,7 +526,7 @@ class Trig {
 	}
 }
 
-/** Holds an angle's cosine and sine, as `Trig.turn` returns them. Its constructor is inline, so one read where it was made is two
+/** Contains an angle's cosine and sine, as `Trig.turn` returns them. Its constructor is inline, so one read where it was created is two
 	locals. */
 private class Turn {
 	/** Gets the cosine. */

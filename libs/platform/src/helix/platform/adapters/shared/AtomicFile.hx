@@ -3,8 +3,8 @@ package helix.platform.adapters.shared;
 import haxe.io.Bytes;
 import haxe.io.Path;
 
-/** Provides writing a file whole or not at all, for the adapters that write files: the bytes go to a temporary file beside it, which then
-	replaces it in one step, so a reader never sees half a file and a failure leaves the old one.
+/** Provides writing a file whole or not at all, for the adapters that write files: the bytes are written to a temporary file beside it,
+	which then replaces it in one step, so a reader never observes half a file and the old one remains unchanged after a failure.
 
 	Natively the replacing is `atomic_file.c`'s, since Windows' rename (and so `FileSystem.rename`) refuses a file that exists. Safe to
 	call on several threads at once. */
@@ -13,11 +13,12 @@ class AtomicFile {
 	static var serial = 0;
 	static var lock = new sys.thread.Mutex();
 
-	/** Writes a file, making its directory and the directories above it first.
+	/** Writes a file, creating its directory and the directories above it first.
 
 		@param path  The file's path.
 		@param bytes  Its contents.
-		@throws String  The directory can't be made, or the file can't be written or replaced; the old file, if any, is left. */
+		@throws String  The directory can't be created, or the file can't be written or replaced; the old file, if any, remains
+			unchanged. */
 	public static function write(path:String, bytes:Bytes):Void {
 		makeDirectory(Path.directory(path));
 		lock.acquire();
@@ -34,8 +35,8 @@ class AtomicFile {
 		}
 	}
 
-	// Makes dir and its parents. Two threads may make the same directories at once. Making one that another thread made first fails, so
-	// it's tried again, each try getting at least one directory further, until dir exists.
+	// Creates dir and its parents. Two threads may create the same directories at once. Creating one that another thread created first
+	// fails, so it's tried again, each try proceeding at least one directory further, until dir exists.
 	static function makeDirectory(dir:String):Void {
 		if (dir == "")
 			return;

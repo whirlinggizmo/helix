@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
     if (incrementCount) count = startCount > 0 ? startCount : incrementCount;
     InitWindow(800, 450, "raylib [textures] example - bunnymark");
     texBunny = LoadTexture("resources/wabbit_alpha.png");
-    // No SetTargetFPS and no FLAG_VSYNC_HINT: unpaced natively.
+    // Without SetTargetFPS or FLAG_VSYNC_HINT: unpaced natively.
 #if defined(PLATFORM_WEB)
     emscripten_set_main_loop(UpdateDrawFrame, 0, 1);
 #else

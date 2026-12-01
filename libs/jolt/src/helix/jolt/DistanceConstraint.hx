@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Hj;
 
-/** Represents a distance constraint, made by `DistanceConstraintSettings`. */
+/** Represents a distance constraint, created by `DistanceConstraintSettings`. */
 class DistanceConstraint extends TwoBodyConstraint {
 	@:allow(helix.jolt) function new(world:Int, handle:Int) {
 		super(world, handle);

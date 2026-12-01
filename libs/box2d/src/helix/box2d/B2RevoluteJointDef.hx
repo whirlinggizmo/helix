@@ -35,7 +35,7 @@ class B2RevoluteJointDef {
 	/** The speed the motor aims for, in radians per second: body B's angular velocity relative to body A's. Positive turns body B counterclockwise relative to body A. Defaults to 0. */
 	public var motorSpeed:Float;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultRevoluteJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultRevoluteJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2RevoluteJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultRevoluteJointDef(this);

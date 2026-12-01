@@ -2,10 +2,10 @@ package helix.geometry;
 
 /** Represents an axis-aligned box in 2 dimensions: its least and greatest coordinate on each axis.
 
-	A new box is empty (its least coordinates past its greatest), so expanding it by a first point makes it that point. `set`,
+	A new box is empty (its least coordinates past its greatest), so expanding it by a first point sets it to that point. `set`,
 	`copyFrom`, `makeEmpty` and `expand` change this box and return it. `union` and `intersection` write their result into an optional
-	out, the last argument, and return it: a new box when it is omitted, this one left unchanged; the out may be this box or the other.
-	Its space is its maker's. */
+	out, the last argument, and return it: a new box when it is omitted, this one remaining unchanged; the out may be this box or the
+	other. Its space is its maker's. */
 class Aabb2D {
 	/** Gets or sets the least x coordinate; infinity while empty. */
 	public var minX:Float = Math.POSITIVE_INFINITY;
@@ -37,7 +37,7 @@ class Aabb2D {
 		return this;
 	}
 
-	/** Makes the box empty, holding nothing.
+	/** Sets the box to empty: it doesn't contain any point.
 
 		@return  This box. */
 	public function makeEmpty():Aabb2D {
@@ -60,7 +60,8 @@ class Aabb2D {
 		return this;
 	}
 
-	/** Gets a value indicating whether the box holds nothing: its least coordinate is past its greatest on an axis, as when made or made empty (`makeEmpty`). */
+	/** Gets a value indicating whether the box doesn't contain anything: its least coordinate is past its greatest on an axis, as when
+		created or emptied (`makeEmpty`). */
 	public var isEmpty(get, never):Bool;
 
 	function get_isEmpty():Bool
@@ -90,7 +91,7 @@ class Aabb2D {
 	function get_centerY():Float
 		return isEmpty ? Math.NaN : (minY + maxY) / 2;
 
-	/** Grows the box to hold a point.
+	/** Grows the box to contain a point.
 
 		@param x  The point's x coordinate.
 		@param y  The point's y coordinate.
@@ -107,11 +108,11 @@ class Aabb2D {
 		return this;
 	}
 
-	/** Returns the smallest box holding this box and another.
+	/** Returns the smallest box containing this box and another.
 
-		An empty box adds nothing: the union with one is the other box.
+		An empty box doesn't add anything: the union with one is the other box.
 		@param other  The other box.
-		@param out  Optional. The box to fill; a new one when omitted. It may be this box or the other.
+		@param out  Optional. The box to populate; a new one when omitted. It may be this box or the other.
 		@return  The union. */
 	public function union(other:Aabb2D, ?out:Aabb2D):Aabb2D {
 		if (out == null)
@@ -130,10 +131,10 @@ class Aabb2D {
 	public function contains(x:Float, y:Float):Bool
 		return x >= minX && x <= maxX && y >= minY && y <= maxY;
 
-	/** Returns where this box and another overlap: a box with no width or height where they only touch, an empty one where they don't.
+	/** Returns where this box and another overlap: a box without width or height where they only touch, an empty one where they don't.
 
 		@param other  The other box.
-		@param out  Optional. The box to fill; a new one when omitted. It may be this box or the other.
+		@param out  Optional. The box to populate; a new one when omitted. It may be this box or the other.
 		@return  The overlap. */
 	public function intersection(other:Aabb2D, ?out:Aabb2D):Aabb2D {
 		if (out == null)

@@ -1,7 +1,7 @@
-/* SDL3's events adapters' C (platform: shared/sdl3/events_sdl3.c) against SDL's own events, with SDL's dummy video driver: with no device
-   wanted, the first press alone arrives, then SDL drops the devices' events; with them wanted, events pushed through SDL come out of a poll
-   as records in order, with the platform's codes; the window's focus, visibility and close arrive as events; and an SDL virtual gamepad,
-   attached and detached while running, connects in a slot and reads as the W3C standard layout. A virtual
+/* SDL3's events adapters' C (platform: shared/sdl3/events_sdl3.c) against SDL's own events, with SDL's dummy video driver: without a
+   device requested, the first press alone arrives, then SDL discards the devices' events; with them requested, events pushed through SDL
+   are returned by a poll as records in order, with the platform's codes; the window's focus, visibility and close arrive as events; and
+   an SDL virtual gamepad, attached and detached while running, connects in a slot and reads as the W3C standard layout. A virtual
    gamepad uses SDL's identity mapping, so this checks the adapter's translation, not SDL's controller database or a real gamepad. */
 #include "events_sdl3.h"
 #include "sdl3.h"
@@ -35,8 +35,8 @@ int main(void) {
     helix_events_poll();
     while (helix_events_next()) {}
 
-    /* No device wanted: SDL delivers only what the first press needs, a key's or a mouse button's press or a finger's lift; a key's press
-       is the first press, alone, once, and then SDL delivers none of them. */
+    /* Without a device requested: SDL delivers only what the first press requires, a key's or a mouse button's press or a finger's lift;
+       a key's press is the first press, alone, once, and then SDL doesn't deliver any of them. */
     CHECK(SDL_EventEnabled(SDL_EVENT_KEY_DOWN) && SDL_EventEnabled(SDL_EVENT_MOUSE_BUTTON_DOWN) && SDL_EventEnabled(SDL_EVENT_FINGER_UP));
     CHECK(!SDL_EventEnabled(SDL_EVENT_KEY_UP) && !SDL_EventEnabled(SDL_EVENT_MOUSE_MOTION) && !SDL_EventEnabled(SDL_EVENT_FINGER_DOWN));
     key(SDL_SCANCODE_A, 1, 0); key(SDL_SCANCODE_A, 0, 0);
@@ -51,8 +51,8 @@ int main(void) {
     CHECK(SDL_EventEnabled(SDL_EVENT_KEY_UP) && SDL_EventEnabled(SDL_EVENT_MOUSE_MOTION) && SDL_EventEnabled(SDL_EVENT_FINGER_DOWN));
     SDL_Event e = {0};
 
-    /* Keys by physical position, as Key's numbers; right-hand modifiers as the left-hand ones; a repeat says so; a key `Key` doesn't name
-       isn't reported. */
+    /* Keys by physical position, as Key's numbers; right-hand modifiers as the left-hand ones; a repeat is marked as one; a key `Key`
+       doesn't name isn't reported. */
     key(SDL_SCANCODE_A, 1, 0); key(SDL_SCANCODE_A, 1, 1); key(SDL_SCANCODE_A, 0, 0); key(SDL_SCANCODE_RCTRL, 1, 0); key(SDL_SCANCODE_MUTE, 1, 0);
     key(SDL_SCANCODE_KP_ENTER, 1, 0); key(SDL_SCANCODE_NONUSBACKSLASH, 1, 0); key(SDL_SCANCODE_APPLICATION, 1, 0);
     helix_events_poll();
@@ -67,7 +67,7 @@ int main(void) {
     CHECK(next(HELIX_EVENTS_TEXT, 'a', 0)); CHECK(next(HELIX_EVENTS_TEXT, 0xe9, 0)); CHECK(next(HELIX_EVENTS_TEXT, 0x20ac, 0));
     CHECK(!helix_events_next());
 
-    /* Mouse buttons (left 0, right 1, middle 2), where they happened; a pointer made of touch is dropped. */
+    /* Mouse buttons (left 0, right 1, middle 2), where they happened; a pointer synthesized from touch is discarded. */
     e = (SDL_Event){0}; e.type = SDL_EVENT_MOUSE_BUTTON_DOWN; e.button.button = SDL_BUTTON_RIGHT; e.button.down = true; e.button.x = 20; e.button.y = 30;
     SDL_PushEvent(&e);
     e.button.button = SDL_BUTTON_MIDDLE; SDL_PushEvent(&e);
@@ -91,7 +91,7 @@ int main(void) {
     CHECK(next(HELIX_EVENTS_TOUCH_DOWN, 0, 0)); CHECK(next(HELIX_EVENTS_TOUCH_DOWN, 1, 0)); CHECK(next(HELIX_EVENTS_TOUCH_MOVE, 1, 0));
     CHECK(next(HELIX_EVENTS_TOUCH_UP, 0, 0)); CHECK(!helix_events_next());
 
-    /* The window: focus (kept where the window adapter reads it), visibility, size, a close asked for; the application decides about
+    /* The window: focus (stored where the window adapter reads it), visibility, size, a close requested; the application decides about
        it. */
     e = (SDL_Event){0}; e.type = SDL_EVENT_WINDOW_FOCUS_LOST; SDL_PushEvent(&e);
     e.type = SDL_EVENT_WINDOW_MINIMIZED; SDL_PushEvent(&e);
@@ -104,7 +104,7 @@ int main(void) {
     e = (SDL_Event){0}; e.type = SDL_EVENT_WINDOW_FOCUS_GAINED; SDL_PushEvent(&e);
     helix_events_poll(); CHECK(next(HELIX_EVENTS_FOCUS_GAINED, 0, 0) && helix_sdl3_focused());
 
-    /* A virtual gamepad, attached while running: it connects in a free slot at the next poll, once the gamepads are wanted. */
+    /* A virtual gamepad, attached while running: it connects in a free slot at the next poll, once the gamepads are requested. */
     helix_events_want(HELIX_EVENTS_GAMEPADS, 1);
     helix_events_poll(); CHECK(virtual_slot() < 0);
     SDL_VirtualJoystickDesc desc; SDL_INIT_INTERFACE(&desc);
@@ -121,18 +121,18 @@ int main(void) {
         SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
         SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
         SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_GUIDE};
-    /* Each read as state, and arriving as a record going down and another going up. */
+    /* Each read as state, and arriving as a record for the press and another for the release. */
     for (int i = 0; i < 15; i++) {
         SDL_SetJoystickVirtualButton(stick, sdl[i], true); SDL_UpdateJoysticks(); helix_events_poll();
         for (int b = 0; b < 17; b++) CHECK(helix_gamepad_button(gamepad, b) == (b == w3c[i]));
         CHECK(next(HELIX_EVENTS_GAMEPAD_BUTTON_DOWN, gamepad, w3c[i]));
         SDL_SetJoystickVirtualButton(stick, sdl[i], false); SDL_UpdateJoysticks();
-        /* SDL holds back Guide's release until a quarter second after its press, then sends it at a later update. */
+        /* SDL delays Guide's release until a quarter second after its press, then sends it at a later update. */
         if (sdl[i] == SDL_GAMEPAD_BUTTON_GUIDE) { SDL_Delay(300); SDL_UpdateJoysticks(); }
         helix_events_poll();
         CHECK(next(HELIX_EVENTS_GAMEPAD_BUTTON_UP, gamepad, w3c[i]));
     }
-    /* Pressed and let go between two polls: both records, in order, though the state reads up. */
+    /* Pressed and released between two polls: both records, in order, though the state reads up. */
     SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_SOUTH, true); SDL_UpdateJoysticks();
     SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_SOUTH, false); SDL_UpdateJoysticks(); helix_events_poll();
     CHECK(next(HELIX_EVENTS_GAMEPAD_BUTTON_DOWN, gamepad, 0) && next(HELIX_EVENTS_GAMEPAD_BUTTON_UP, gamepad, 0) && !helix_gamepad_button(gamepad, 0));
@@ -148,7 +148,7 @@ int main(void) {
     CHECK(helix_gamepad_axis(gamepad, 5) == 0 && !helix_gamepad_button(gamepad, 7));
     helix_events_poll();
     CHECK(next(HELIX_EVENTS_GAMEPAD_BUTTON_UP, gamepad, 7));
-    /* Detached while running: its slot empties, and says so, at the next poll. */
+    /* Detached while running: its slot empties, and reports it, at the next poll. */
     SDL_CloseJoystick(stick); SDL_DetachVirtualJoystick(id); helix_events_poll();
     int disconnected = 0; while (helix_events_next()) if (helix_events_kind() == HELIX_EVENTS_GAMEPAD_DISCONNECTED && helix_events_code() == gamepad) disconnected = 1;
     CHECK(disconnected);
@@ -160,7 +160,7 @@ int main(void) {
     helix_events_set_text(1); CHECK(SDL_TextInputActive(window));
     helix_events_set_text(0); CHECK(!SDL_TextInputActive(window));
     helix_events_set_text(1); CHECK(SDL_TextInputActive(window));
-    /* The keyboard no longer wanted stops text input; its keys are dropped again. */
+    /* The keyboard not requested any longer stops text input; its keys are discarded again. */
     helix_events_want(HELIX_EVENTS_KEYBOARD, 0); CHECK(!SDL_TextInputActive(window));
     helix_events_poll(); CHECK(!SDL_EventEnabled(SDL_EVENT_KEY_DOWN) && SDL_EventEnabled(SDL_EVENT_MOUSE_BUTTON_DOWN));
 

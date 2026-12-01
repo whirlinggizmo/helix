@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import helix.formats.deflate.Deflate;
 
 /** Checks Deflate with the library alone: its streams byte for byte as raylib 5.5's sdefl writes them (each output's length and
-	CRC-32, produced by sdefl compiled with gcc, on the same made-up inputs), at several levels, over raw blocks, a block of each kind,
+	CRC-32, produced by sdefl compiled with gcc, on the same synthetic inputs), at several levels, over raw blocks, a block of each kind,
 	and a second 256 KiB block; each stream read back by `haxe.zip.InflateImpl`; empty input; and a level out of range. */
 class DeflateTests {
 	static var checks = 0;
@@ -23,7 +23,7 @@ class DeflateTests {
 		return state >>> 24;
 	}
 
-	// A made-up image's bytes, as the C side made them: 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise, 5 flat
+	// A synthetic image's bytes, as the C side generated them: 1 a gradient, 2 noise, 3 blocks of flat color and coarse noise, 5 flat
 	// squares with specks and a mostly opaque alpha.
 	static function pixels(pattern:Int, width:Int, height:Int, channels:Int):Bytes {
 		var bytes = Bytes.alloc(width * height * channels);
@@ -47,7 +47,7 @@ class DeflateTests {
 	static function crc(bytes:Bytes):Int
 		return haxe.crypto.Crc32.make(bytes);
 
-	// The bytes a raw DEFLATE stream holds, up to max of them.
+	// The bytes a raw DEFLATE stream contains, up to max of them.
 	static function inflate(stream:Bytes, max:Int):Bytes {
 		var inflater = new haxe.zip.InflateImpl(new haxe.io.BytesInput(stream), false, false);
 		var out = Bytes.alloc(max);
@@ -81,7 +81,7 @@ class DeflateTests {
 		same(pixels(1, 262145, 1, 1), 0, 2298, 0x01893b75, "256 KiB and a byte of gradient, two blocks");
 		same(pixels(1, 1, 1, 1), 8, 6, 0x6b80f81e, "a byte");
 		for (level in 0...9)
-			check(Deflate.compress(Bytes.alloc(0), level).length == 0, 'empty input at level $level: no bytes, as sdefl writes');
+			check(Deflate.compress(Bytes.alloc(0), level).length == 0, 'empty input at level $level: zero bytes, as sdefl writes');
 		for (level in [-1, 9])
 			check(try {
 				Deflate.compress(blocks, level);

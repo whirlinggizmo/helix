@@ -37,7 +37,7 @@ class Camera3D {
 
 	/** Returns a separate copy. Its position, target and up are copied too.
 
-		@param out  Optional. The Camera3D to copy into, so nothing is made; a new one when omitted.
+		@param out  Optional. The Camera3D to copy into instead of creating one; a new one when omitted.
 		@return  The copy: out, when provided. */
 	public function copy(?out:Camera3D):Camera3D {
 		if (out == null)

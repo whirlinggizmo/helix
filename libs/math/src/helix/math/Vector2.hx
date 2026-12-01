@@ -2,14 +2,14 @@ package helix.math;
 
 /** Represents a vector in 2 dimensions: a position or a direction, as its user means it.
 
-	Each operation writes its result into an optional out, the last argument, and returns it. Without one it makes a new vector and
-	leaves this one unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any other
-	argument, as every input is read before anything is written, and calls chain through what each returns (`a.add(b, a).scale(2, a)`).
-	`set` and `copyFrom` change this vector and return it. A number made from vectors (`dot`, `cross`, `distance`) is a method, a number
-	of one (`length`, `angle`) a property.
+	Each operation writes its result into an optional out, the last argument, and returns it. Without one it creates a new vector, and
+	this one remains unchanged; with this vector as the out, it works in place (`v.normalize(v)`). The out may be this vector or any
+	other argument, as every input is read before anything is written, and calls chain through what each returns
+	(`a.add(b, a).scale(2, a)`). `set` and `copyFrom` change this vector and return it. A number computed from vectors (`dot`, `cross`,
+	`distance`) is a method, a number of one (`length`, `angle`) a property.
 
 	It uses only addition, subtraction, multiplication, division and square roots, which agree on every target, and `Trig` for angles,
-	so a vector comes out the same everywhere. Angles are radians, turning from +x toward +y. Its space is its user's.
+	so a vector is computed identically everywhere. Angles are radians, turning from +x toward +y. Its space is its user's.
 
 	```haxe
 	var velocity = Vector2.fromAngle(heading, speed);
@@ -37,7 +37,7 @@ class Vector2 {
 
 		@param radians  The angle from +x toward +y.
 		@param length  Optional. The length; defaults to 1.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function fromAngle(radians:Float, length = 1., ?out:Vector2):Vector2 {
 		var unit = Trig.cosSin(radians, out);
@@ -46,25 +46,26 @@ class Vector2 {
 
 	/** Returns the vector a fraction of the way from one vector to another.
 
-		A fraction outside 0 to 1 goes past the ends.
+		A fraction outside 0 to 1 extends past the ends.
 		@param from  The vector at 0.
 		@param to  The vector at 1.
 		@param amount  The fraction.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be from or to.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be from or to.
 		@return  The vector. */
 	public static function lerp(from:Vector2, to:Vector2, amount:Float, ?out:Vector2):Vector2 {
 		var fromX = real(from.x), fromY = real(from.y);
 		return result(out, fromX + (to.x - fromX) * amount, fromY + (to.y - fromY) * amount);
 	}
 
-	/** Returns the point on a curve from one point to another, the curve leaving and arriving along two tangents (a cubic Hermite curve).
+	/** Returns the point on a curve from one point to another, the curve departing and arriving along two tangents (a cubic Hermite
+		curve).
 
 		@param from  The point at 0.
-		@param fromTangent  The curve's direction and speed leaving `from`.
+		@param fromTangent  The curve's direction and speed departing `from`.
 		@param to  The point at 1.
 		@param toTangent  The curve's direction and speed arriving at `to`.
 		@param amount  How far along, 0 to 1.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be any of the four.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be any of the four.
 		@return  The point. */
 	public static function hermite(from:Vector2, fromTangent:Vector2, to:Vector2, toTangent:Vector2, amount:Float, ?out:Vector2):Vector2 {
 		return result(out, Interpolate.hermite(from.x, fromTangent.x, to.x, toTangent.x, amount),
@@ -92,7 +93,7 @@ class Vector2 {
 
 	/** Returns a separate vector with this one's coordinates.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The copy. */
 	public function copy(?out:Vector2):Vector2 {
 		return result(out, x, y);
@@ -101,7 +102,7 @@ class Vector2 {
 	/** Returns this vector plus another.
 
 		@param other  The vector to add.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The sum. */
 	public function add(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, x + other.x, y + other.y);
@@ -110,7 +111,7 @@ class Vector2 {
 	/** Returns this vector minus another.
 
 		@param other  The vector to subtract.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The difference. */
 	public function subtract(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, x - other.x, y - other.y);
@@ -119,7 +120,7 @@ class Vector2 {
 	/** Returns this vector with both coordinates multiplied by a number.
 
 		@param factor  The number.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The scaled vector. */
 	public function scale(factor:Float, ?out:Vector2):Vector2 {
 		return result(out, real(x) * factor, real(y) * factor);
@@ -129,7 +130,7 @@ class Vector2 {
 
 		@param other  The vector to add.
 		@param factor  The number it is multiplied by first.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The sum. */
 	public function addScaled(other:Vector2, factor:Float, ?out:Vector2):Vector2 {
 		return result(out, x + real(other.x) * factor, y + real(other.y) * factor);
@@ -137,7 +138,7 @@ class Vector2 {
 
 	/** Returns this vector turned the other way: both coordinates negated.
 
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The negated vector. */
 	public function negate(?out:Vector2):Vector2 {
 		return result(out, -x, -y);
@@ -145,16 +146,16 @@ class Vector2 {
 
 	/** Returns 1 divided by each of this vector's coordinates.
 
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The inverted vector. A coordinate of 0 becomes an infinite one. */
 	public function inverse(?out:Vector2):Vector2 {
 		return result(out, 1 / x, 1 / y);
 	}
 
-	/** Returns this vector scaled to length 1, its direction kept.
+	/** Returns this vector scaled to length 1, its direction preserved.
 
 		A vector of length 0 stays 0.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The vector of length 1, or of length 0. */
 	public function normalize(?out:Vector2):Vector2 {
 		var length = this.length;
@@ -164,7 +165,7 @@ class Vector2 {
 	/** Returns this vector turned around the origin.
 
 		@param radians  The angle; more than 0 turns from +x toward +y.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The turned vector. */
 	public function rotate(radians:Float, ?out:Vector2):Vector2 {
 		return rotated(real(x), real(y), radians, out);
@@ -173,7 +174,7 @@ class Vector2 {
 	/** Returns this vector times another, coordinate by coordinate.
 
 		@param other  The vector to multiply by.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The product. */
 	public function multiply(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, real(x) * other.x, real(y) * other.y);
@@ -182,7 +183,7 @@ class Vector2 {
 	/** Returns this vector divided by another, coordinate by coordinate.
 
 		@param other  The vector to divide by.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The quotient. */
 	public function divide(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, x / other.x, y / other.y);
@@ -191,7 +192,7 @@ class Vector2 {
 	/** Returns the lesser of this vector's and another's coordinates, each coordinate on its own.
 
 		@param other  The other vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The least coordinates. */
 	public function min(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, x < other.x ? x : other.x, y < other.y ? y : other.y);
@@ -200,29 +201,29 @@ class Vector2 {
 	/** Returns the greater of this vector's and another's coordinates, each coordinate on its own.
 
 		@param other  The other vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the other.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the other.
 		@return  The greatest coordinates. */
 	public function max(other:Vector2, ?out:Vector2):Vector2 {
 		return result(out, x > other.x ? x : other.x, y > other.y ? y : other.y);
 	}
 
-	/** Returns this vector with each coordinate kept between two other vectors' coordinates.
+	/** Returns this vector with each coordinate clamped between two other vectors' coordinates.
 
 		A coordinate's two bounds in the wrong order are swapped.
 		@param min  The least coordinates.
 		@param max  The greatest coordinates.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or either bound.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or either bound.
 		@return  The clamped vector. */
 	public function clamp(min:Vector2, max:Vector2, ?out:Vector2):Vector2 {
 		return result(out, between(x, min.x, max.x), between(y, min.y, max.y));
 	}
 
-	/** Returns this vector with its length kept between two lengths, its direction unchanged.
+	/** Returns this vector with its length clamped between two lengths, its direction unchanged.
 
 		A vector of length 0 stays 0. Bounds in the wrong order are swapped.
 		@param min  The least length.
 		@param max  The greatest length.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The clamped vector. */
 	public function clampLength(min:Float, max:Float, ?out:Vector2):Vector2 {
 		var length = this.length;
@@ -234,10 +235,10 @@ class Vector2 {
 
 	/** Returns this point moved toward a target by at most a step.
 
-		The point reaches the target exactly. A step of 0 or less leaves the point where it is.
+		The point reaches the target exactly. With a step of 0 or less, the point remains where it is.
 		@param target  The point to move toward.
 		@param step  The most distance to move.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the target.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the target.
 		@return  The moved point. */
 	public function moveToward(target:Vector2, step:Float, ?out:Vector2):Vector2 {
 		var dx = real(target.x) - x, dy = real(target.y) - y;
@@ -253,7 +254,7 @@ class Vector2 {
 	/** Returns this direction bounced off a surface.
 
 		@param normal  The surface's normal, of length 1.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
 		@return  The reflected direction. */
 	public function reflect(normal:Vector2, ?out:Vector2):Vector2 {
 		var twice = 2 * dot(normal);
@@ -263,8 +264,8 @@ class Vector2 {
 	/** Returns this direction bent as light bends entering a surface.
 
 		@param normal  The surface's normal, of length 1.
-		@param ratio  The refractive index of what the direction leaves, over the index of what the direction enters.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector or the normal.
+		@param ratio  The refractive index of what the direction exits, over the index of what the direction enters.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector or the normal.
 		@return  The bent direction, or all 0 when the surface reflects the direction wholly. */
 	public function refract(normal:Vector2, ratio:Float, ?out:Vector2):Vector2 {
 		var along = dot(normal), ratio = real(ratio);
@@ -288,7 +289,7 @@ class Vector2 {
 	function get_length():Float
 		return sqrt(lengthSquared);
 
-	/** Gets the length squared, which is quicker to find than the length and orders vectors alike. */
+	/** Gets the length squared, which is quicker to compute than the length and orders vectors alike. */
 	public var lengthSquared(get, never):Float;
 
 	function get_lengthSquared():Float {
@@ -324,7 +325,7 @@ class Vector2 {
 	public function distance(other:Vector2):Float
 		return sqrt(distanceSquared(other));
 
-	/** Returns the distance to another vector squared, which is quicker to find than the distance and orders distances alike.
+	/** Returns the distance to another vector squared, which is quicker to compute than the distance and orders distances alike.
 
 		@param other  The other vector.
 		@return  The distance squared. */
@@ -342,7 +343,7 @@ class Vector2 {
 	public function equals(other:Vector2, tolerance = 0.):Bool
 		return near(x, other.x, tolerance) && near(y, other.y, tolerance);
 
-	// hxcpp builds a Vector2 in place only while no instance method names another class, so each reaches these through a static,
+	// hxcpp builds a Vector2 in place only while its instance methods don't name another class, so each reaches these through a static,
 	// inlined on the other targets.
 	static #if !cpp inline #end function sqrt(value:Float):Float
 		return Math.sqrt(value);
@@ -358,16 +359,17 @@ class Vector2 {
 	static #if !cpp inline #end function near(a:Float, b:Float, tolerance:Float):Bool
 		return MathTools.equals(a, b, tolerance);
 
-	// A value kept between two bounds, the bounds swapped when they are in the wrong order (as Interpolate.clamp).
+	// A value clamped between two bounds, the bounds swapped when they are in the wrong order (as Interpolate.clamp).
 	static inline function between(value:Float, min:Float, max:Float):Float {
 		return min <= max ? (value < min ? min : value > max ? max : value) : (value < max ? max : value > min ? min : value);
 	}
 
-	// The out filled with a result its inputs were read for first: a new vector when there is none.
+	// The out populated with a result its inputs were read for first: a new vector when there isn't one.
 	static inline function result(out:Null<Vector2>, x:Float, y:Float):Vector2
 		return out == null ? new Vector2(x, y) : out.set(x, y);
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

@@ -130,21 +130,21 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `fileName`: The file.
   - returns: The texture, the application's until `UnloadTexture`.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns a texture of id 0, as raylib's load of a missing file does. See `LoadTextureAsync` for loading it asynchronously.
-- `UnloadTexture`: Lets go of the application's hold on a texture from its load, and sets the texture's id to 0.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns a texture of id 0, as raylib's load of a missing file does. See `LoadTextureAsync` for loading it asynchronously.
+- `UnloadTexture`: Releases the application's reference to a texture from its load, and sets the texture's id to 0.
   - `texture`: The texture.
 
-  The texture and its GPU copy are freed once nothing else holds them. Another load of its file, or a material map set to it, keeps it until that lets go.
+  The texture and its GPU copy are freed once they aren't referenced by anything else. Another load of its file, or a material map set to it, retains it until that releases it.
 
-  For a map's texture (`map.texture`), lets go of one hold and leaves the map's id. The map draws the texture while anything holds it, and lets go in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an application set on a map without keeping it.
+  For a map's texture (`map.texture`), releases one reference, and the map's id remains unchanged. The map draws the texture while anything references it, and releases it in turn when its material is freed. So `UnloadTexture(model.materials[0].maps[0].texture)` frees a texture an application set on a map without retaining it.
 - `IsTextureValid`: Returns whether a texture was loaded.
   - `texture`: The texture.
-  - returns: True when it holds an image.
+  - returns: True when it contains an image.
 - `DrawTexture`: Draws a texture, its top-left corner at a point.
   - `texture`: The texture.
   - `posX`: The x.
   - `posY`: The y.
-  - `tint`: The color it is multiplied by; `WHITE` keeps it as it is.
+  - `tint`: The color it is multiplied by; with `WHITE` it remains unchanged.
 - `DrawTextureV`: Draws a texture, its top-left corner at a point.
   - `texture`: The texture.
   - `position`: The point.
@@ -158,14 +158,14 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 - `DrawTextureRec`: Draws part of a texture.
   - `texture`: The texture.
   - `source`: The part, in the texture's pixels.
-  - `position`: Where its top-left corner goes.
+  - `position`: Where its top-left corner is placed.
   - `tint`: The color it is multiplied by.
 
   A negative source width or height flips the part.
 - `DrawTexturePro`: Draws part of a texture into a rectangle, turned about an origin.
   - `texture`: The texture.
   - `source`: The part, in the texture's pixels.
-  - `dest`: Where it goes; its x and y are where the origin lands.
+  - `dest`: Where it is placed; its x and y are where the origin lands.
   - `origin`: The point it turns about, from dest's top-left corner.
   - `rotation`: Clockwise, in degrees.
   - `tint`: The color it is multiplied by.
@@ -173,7 +173,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   A negative source width or height flips the part.
 - `ColorNormalize`: Returns a color as four numbers, 0 to 1 each.
   - `color`: The color.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: Red, green, blue and alpha as x, y, z and w.
 - `ColorFromNormalized`: Returns a color from four numbers, 0 to 1 each.
   - `normalized`: Red, green, blue and alpha as x, y, z and w.
@@ -192,10 +192,10 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - returns: True when red, green, blue and alpha are each equal.
 - `ColorToInt`: Returns a color as one number, 0xRRGGBBAA.
   - `color`: The color.
-  - returns: Red in the top byte, alpha in the bottom; a red of 128 or more makes it negative.
+  - returns: Red in the top byte, alpha in the bottom; a red of 128 or more produces a negative number.
 - `ColorToHSV`: Returns a color's hue, saturation and value.
   - `color`: The color; its alpha is ignored.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The hue in degrees, 0 to 360, as x; the saturation and value, 0 to 1 each, as y and z. A gray's hue and saturation are 0.
 - `ColorFromHSV`: Returns the color of a hue, saturation and value, its alpha 255.
   - `hue`: The hue, in degrees, 0 to 360.
@@ -204,20 +204,20 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - returns: The color.
 - `ColorTint`: Returns a color multiplied by another, channel by channel.
   - `color`: The color.
-  - `tint`: The color it is multiplied by; `WHITE` keeps it as it is.
+  - `tint`: The color it is multiplied by; with `WHITE` it remains unchanged.
   - returns: The new color.
-- `ColorBrightness`: Returns a color made darker or lighter, its alpha kept.
+- `ColorBrightness`: Returns a color darkened or lightened, its alpha retained.
   - `color`: The color.
-  - `factor`: -1 (black) to 1 (white); 0 keeps it as it is.
+  - `factor`: -1 (black) to 1 (white); at 0 it remains unchanged.
   - returns: The new color.
-- `ColorContrast`: Returns a color with more or less contrast about the middle gray, its alpha kept.
+- `ColorContrast`: Returns a color with more or less contrast about the middle gray, its alpha retained.
   - `color`: The color.
-  - `contrast`: -1 (all middle gray) to 1; 0 keeps it as it is.
+  - `contrast`: -1 (all middle gray) to 1; at 0 it remains unchanged.
   - returns: The new color.
 - `ColorAlphaBlend`: Returns a color drawn over another: the source, multiplied by a tint, blended into the destination by its alpha.
   - `dst`: The color underneath.
   - `src`: The color drawn over it.
-  - `tint`: The color the source is multiplied by; `WHITE` keeps it as it is.
+  - `tint`: The color the source is multiplied by; with `WHITE` the source remains unchanged.
   - returns: The blend.
 - `ColorLerp`: Returns a color part way from one color to another.
   - `color1`: The color at 0.
@@ -232,7 +232,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `height`: The height.
   - `format`: The format (`PIXELFORMAT_*`).
   - returns: The bytes; a compressed format smaller than 4 by 4 pixels occupies a whole block, 8 or 16 bytes. An unknown format, a width or height of 0 or less, and a size of 2 GB or more (with a warning) return 0.
-- `LoadRenderTexture`: Makes a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for making one whose depth a shader samples.
+- `LoadRenderTexture`: Creates a texture to draw into, with depth, 8-bit RGBA. See `LoadShadowmapRenderTexture` (`helix.raylib.extras.Shadowmaps`) for creating one whose depth a shader samples.
   - `width`: Its width, in pixels.
   - `height`: Its height.
   - returns: The render texture.
@@ -240,19 +240,19 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   What is drawn into the render texture stays from frame to frame.
 
   After a lost GPU context, the render texture is cleared and stays empty until drawn into again.
-- `IsRenderTextureValid`: Returns whether a render texture was made.
+- `IsRenderTextureValid`: Returns whether a render texture was created.
   - `target`: The render texture.
   - returns: True when it was.
 - `UnloadRenderTexture`: Frees a render texture, a shadowmap one's depth with it (`LoadShadowmapRenderTexture`, `helix.raylib.extras.Shadowmaps`).
   - `target`: The render texture.
-- `BeginTextureMode`: Draws into a render texture until `EndTextureMode`, over what it holds.
+- `BeginTextureMode`: Draws into a render texture until `EndTextureMode`, over what it contains.
   - `target`: The render texture.
 
   What was drawn into the render texture before, in this frame or an earlier one, stays until `ClearBackground` clears it.
 
-  A render texture never drawn into holds transparent black.
-- `EndTextureMode`: Goes back to drawing on the screen.
-- `SetTextureFilter`: Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it says).
+  A render texture never drawn into contains transparent black.
+- `EndTextureMode`: Reverts to drawing on the screen.
+- `SetTextureFilter`: Sets how a texture is sampled when drawn larger or smaller, by whether it has mipmaps (`texture.mipmaps`, as this copy of it states).
   - `texture`: The texture.
   - `filter`: The filter (`TEXTURE_FILTER_*`).
 
@@ -264,37 +264,37 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `TEXTURE_FILTER_ANISOTROPIC_4X`, `8X` and `16X`: up to that many texels read along a surface seen at a slant, the filter left as it was. The GPU uses the anisotropy only with `TEXTURE_FILTER_TRILINEAR` on a mipmapped texture.
 
   A cubemap (`LoadTextureCubemap`) is left unchanged.
-- `GenTextureMipmaps`: Makes a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
+- `GenTextureMipmaps`: Generates a texture's mipmaps, down to 1 by 1, and sets `texture.mipmaps` to their count.
   - `texture`: The texture.
 
   The texture's filter is unchanged. A `SetTextureFilter` after the call reads the mipmaps.
 
-  Each level is the rounded average of the 2 by 2 above it, made on the CPU, so the same on every target.
+  Each level is the rounded average of the 2 by 2 above it, generated on the CPU, so the same on every target.
 
-  A texture already drawn gets its mipmaps from its pixels read back from the GPU. Draws asked for before the call this frame don't use them.
+  A texture already drawn obtains its mipmaps from its pixels read back from the GPU. Draws requested before the call this frame don't use them.
 
   Skipped for a render texture or a cubemap, with a warning.
 - `LoadImage`: Loads an image from a file: PNG, JPEG, BMP, TGA, QOI or GIF (its first frame), in RGBA, a QOI file's in its own channels.
   - `fileName`: The file.
   - returns: The image.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAsync` for loading it asynchronously.
-- `LoadImageRaw`: Loads an image's raw pixels from a file. A file with fewer bytes than the pixels need produces an empty image, and one too small for the header and the pixels is read from its first byte.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAsync` for loading it asynchronously.
+- `LoadImageRaw`: Loads an image's raw pixels from a file. A file with fewer bytes than the pixels require produces an empty image, and one too small for the header and the pixels is read from its first byte.
   - `fileName`: The file.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
   - `format`: The pixel format (`PIXELFORMAT_*`).
-  - `headerSize`: The bytes before the pixels, skipped when the file holds them and the pixels.
+  - `headerSize`: The bytes before the pixels, skipped when the file contains them and the pixels.
   - returns: The image.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once. Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageRawAsync` for loading it asynchronously.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once. Natively any other file is read during the call. In a page it can't be, as the browser reads its cache only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageRawAsync` for loading it asynchronously.
 - `LoadImageAnim`: Loads an animated image's frames from a file: a GIF's every frame, one under the next, their count in `frames[0]`; any other image one frame.
   - `fileName`: The file.
   - `frames`: Receives the frames' count, in its first element.
   - returns: The image, the frames one under the next.
 
-  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or brought in by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAnimAsync` for loading it asynchronously.
-- `IsImageValid`: Returns whether an image holds pixels: data, a size, a format and a mipmap level.
+  A file ensured (`EnsureAssetAsync`, `helix.raylib.extras.Assets`), or retrieved by an async load this run, loads at once. Natively any other file is read and decoded during the call. In a page it can't be, as the browser decodes only asynchronously: the load logs why and returns an empty image, as raylib's load of a missing file does. See `LoadImageAnimAsync` for loading it asynchronously.
+- `IsImageValid`: Returns whether an image contains pixels: data, a size, a format and a mipmap level.
   - `image`: The image.
   - returns: True when it does.
 - `UnloadImage`: Frees an image's pixels.
@@ -302,7 +302,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 - `ExportImageToMemory`: Returns an image encoded as a PNG file in memory.
   - `image`: The image.
   - `fileType`: ".png" or ".PNG".
-  - `fileSize`: Its first element is set to the file's size, 0 for none.
+  - `fileSize`: Its first element is set to the file's size, 0 when there isn't one.
   - returns: The file, or null for another type or an empty image.
 
   An image's bytes are read by its format as 8-bit gray, gray and alpha, RGB or RGBA.
@@ -323,14 +323,14 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 - `GenImageGradientRadial`: Returns a round gradient out from the middle, RGBA.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - `density`: How far the inner color holds, 0 (the middle alone) to 1 (out to the nearer edge).
+  - `density`: How far the inner color extends, 0 (the middle alone) to 1 (out to the nearer edge).
   - `inner`: The color in the middle.
   - `outer`: The color at the edge and beyond.
   - returns: The image.
 - `GenImageGradientSquare`: Returns a square gradient out from the middle, RGBA.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - `density`: How far the inner color holds, 0 (the middle alone) to 1 (out to the edges).
+  - `density`: How far the inner color extends, 0 (the middle alone) to 1 (out to the edges).
   - `inner`: The color in the middle.
   - `outer`: The color at the edges.
   - returns: The image.
@@ -356,7 +356,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `height`: The height, in pixels.
   - `offsetX`: How far it is moved left, in pixels.
   - `offsetY`: How far it is moved up, in pixels.
-  - `scale`: How much of the noise it shows: larger is finer.
+  - `scale`: How much of the noise it displays: larger is finer.
   - returns: The image.
 - `GenImageCellular`: Returns cellular noise in gray, RGBA, each pixel its distance to the nearest of points scattered one a tile.
   - `width`: The width, in pixels.
@@ -380,7 +380,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `rec`: The rectangle, in pixels, cut to whole pixels.
   - returns: The image.
 
-  A rectangle not wholly inside the image, of no size, or of a compressed image produces an empty image, with a warning.
+  A rectangle not wholly inside the image, of zero size, or of a compressed image produces an empty image, with a warning.
 - `ImageFromChannel`: Returns one channel of an image as grayscale: 0 red, 1 green, 2 blue, 3 alpha.
   - `image`: The image.
   - `selectedChannel`: The channel.
@@ -415,19 +415,19 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `image`: The image.
   - `newFormat`: The format (`PIXELFORMAT_UNCOMPRESSED_*`); a compressed one is refused, with a warning.
 
-  The conversion runs through floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their luminance, and 16-bit channels are rounded.
+  The conversion uses floats. Grayscale is by luminance (0.299 red, 0.587 green, 0.114 blue), R32 and R16 become their luminance, and 16-bit channels are rounded.
 
-  An image with mipmaps has them made again.
-- `ImageToPOT`: Puts an image on the smallest canvas whose sides are powers of two, at its top-left.
+  An image with mipmaps has them generated again.
+- `ImageToPOT`: Places an image on the smallest canvas whose sides are powers of two, at its top-left.
   - `image`: The image.
   - `fill`: The color of the canvas around it.
 - `ImageCrop`: Crops an image to a rectangle, cut to the image.
   - `image`: The image.
   - `crop`: The rectangle, in pixels.
 
-  A rectangle whose corner is past the image's right or bottom edge leaves the image unchanged, with a warning.
+  For a rectangle whose corner is past the image's right or bottom edge, the image remains unchanged, with a warning.
 
-  The image's mipmaps are dropped, though its mipmap count is kept.
+  The image's mipmaps are discarded, though its mipmap count is retained.
 - `ImageAlphaCrop`: Crops an image to the pixels whose alpha is over a threshold, when any is.
   - `image`: The image.
   - `threshold`: The threshold, 0 to 1.
@@ -450,14 +450,14 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   A grayscale image becomes gray and alpha, any other RGBA.
 
-  A mask of another size changes nothing, with a warning.
+  A mask of another size doesn't change the image, with a warning.
 - `ImageAlphaPremultiply`: Multiplies each pixel's red, green and blue by its alpha, rounding down, in the image's format.
   - `image`: The image.
 - `ImageBlurGaussian`: Blurs an image with an approximate Gaussian, four passes of a box blur across and down.
   - `image`: The image.
   - `blurSize`: How far each box reaches either side of a pixel, in pixels.
 
-  The blur runs over premultiplied alpha, and each channel converted back from it is no higher than 255.
+  The blur is computed over premultiplied alpha, and each channel converted back from it is at most 255.
 
   A box reaching past the image's last pixel reads 0 there.
 - `ImageKernelConvolution`: Applies a square kernel to an image, each channel, alpha too, the sum of the pixels around it times the weights.
@@ -469,7 +469,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   A pixel past an edge is read from the edge.
 
-  A count that isn't square changes nothing, with a warning.
+  A count that isn't square doesn't change the image, with a warning.
 - `ImageResize`: Resizes an image with helix-services' `Bicubic` (Catmull-Rom, alpha-weighted).
   - `image`: The image.
   - `newWidth`: The width, in pixels.
@@ -478,27 +478,27 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   The pixels differ from raylib's, which come from `stb_image_resize2`.
 
   An 8-bit format is resized in its channels, any other through RGBA.
-- `ImageResizeNN`: Resizes an image to the nearest pixels, through RGBA, keeping its format.
+- `ImageResizeNN`: Resizes an image to the nearest pixels, through RGBA, retaining its format.
   - `image`: The image.
   - `newWidth`: The width, in pixels.
   - `newHeight`: The height, in pixels.
-- `ImageResizeCanvas`: Puts an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
+- `ImageResizeCanvas`: Places an image on a canvas of another size, in its format, at an offset, cropping what falls outside.
   - `image`: The image.
   - `newWidth`: The canvas's width, in pixels.
   - `newHeight`: The canvas's height, in pixels.
-  - `offsetX`: Where the image's left edge goes; negative crops its left.
-  - `offsetY`: Where its top edge goes.
+  - `offsetX`: Where the image's left edge is placed; negative crops its left.
+  - `offsetY`: Where its top edge is placed.
   - `fill`: The canvas's color.
 
   The canvas is filled with a color as `SetPixelColor` writes it, so a float format's canvas stays zero.
 
-  A canvas the image's size leaves the image unchanged.
-- `ImageMipmaps`: Makes an image's mipmaps, down to 1 by 1, after its pixels, in its format.
+  With a canvas the image's size, the image remains unchanged.
+- `ImageMipmaps`: Generates an image's mipmaps, down to 1 by 1, after its pixels, in its format.
   - `image`: The image.
 
-  Levels the image has are kept.
+  Levels the image has are retained.
 
-  Each level is made by `ImageResize` from the last, so the levels differ from raylib's.
+  Each level is generated by `ImageResize` from the last, so the levels differ from raylib's.
 - `ImageDither`: Dithers an image to 16 bits a pixel or fewer (Floyd-Steinberg).
   - `image`: The image.
   - `rBpp`: Red's bits.
@@ -508,16 +508,16 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   The image becomes R5G6B5, R5G5B5A1 or R4G4B4A4 when the bits are one of those. Other bits produce format 0 with the bits packed in 16, and a warning.
 
-  More than 16 bits changes nothing, with a warning.
+  More than 16 bits doesn't change the image, with a warning.
 - `ImageFlipVertical`: Turns an image upside down, in its format.
   - `image`: The image.
 
-  The image's mipmaps are dropped, though its mipmap count is kept.
+  The image's mipmaps are discarded, though its mipmap count is retained.
 - `ImageFlipHorizontal`: Mirrors an image left to right, in its format.
   - `image`: The image.
 
-  The image's mipmaps are dropped, though its mipmap count is kept.
-- `ImageRotate`: Turns an image by an angle, on a canvas big enough to hold it, clear around it.
+  The image's mipmaps are discarded, though its mipmap count is retained.
+- `ImageRotate`: Turns an image by an angle, on a canvas big enough to contain it, clear around it.
   - `image`: The image.
   - `degrees`: The angle, in degrees clockwise.
 
@@ -528,14 +528,14 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `image`: The image.
 - `ImageColorTint`: Multiplies each pixel by a color, channel by channel, alpha too, in the image's format.
   - `image`: The image.
-  - `color`: The color; `WHITE` keeps it unchanged.
+  - `color`: The color; with `WHITE` it remains unchanged.
 - `ImageColorInvert`: Inverts each pixel's red, green and blue, in the image's format.
   - `image`: The image.
-- `ImageColorGrayscale`: Makes an image `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha dropped.
+- `ImageColorGrayscale`: Converts an image to `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`, its alpha discarded.
   - `image`: The image.
 - `ImageColorContrast`: Changes an image's contrast, in its format.
   - `image`: The image.
-  - `contrast`: -100 (all mid-gray) to 100; 0 leaves it unchanged.
+  - `contrast`: -100 (all mid-gray) to 100; at 0 it remains unchanged.
 - `ImageColorBrightness`: Changes an image's brightness by adding to red, green and blue, in its format.
   - `image`: The image.
   - `brightness`: -255 to 255.
@@ -560,16 +560,16 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 - `UnloadImageColors`: Frees colors `LoadImageColors` returned.
   - `colors`: The colors.
 
-  Does nothing, as the colors need no freeing.
+  Doesn't do anything, as the colors don't require freeing.
 - `UnloadImagePalette`: Frees colors `LoadImagePalette` returned.
   - `colors`: The colors.
 
-  Does nothing, as the colors need no freeing.
-- `GetImageAlphaBorder`: Returns the smallest rectangle holding every pixel whose alpha is over a threshold.
+  Doesn't do anything, as the colors don't require freeing.
+- `GetImageAlphaBorder`: Returns the smallest rectangle containing every pixel whose alpha is over a threshold.
   - `image`: The image.
   - `threshold`: The threshold, 0 to 1.
-  - `out`: Optional. The rectangle to fill; a new one when omitted.
-  - returns: The rectangle, in pixels; all zero when no pixel is over it.
+  - `out`: Optional. The rectangle to populate; a new one when omitted.
+  - returns: The rectangle, in pixels; all zero when there isn't a pixel over it.
 - `GetImageColor`: Returns a pixel's color, as `LoadImageColors` reads it.
   - `image`: The image.
   - `x`: The pixel's column.
@@ -612,9 +612,9 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `thick`: The thickness, in pixels; less than 1 draws the line alone.
   - `color`: The color.
 
-  A line more across than down gets its lines below and above it, any other right and left of it, the odd one out below or right.
+  A line more across than down receives its lines below and above it, any other right and left of it, the odd one out below or right.
 
-  The ends are rounded to whole pixels. A line from a pixel to itself draws nothing.
+  The ends are rounded to whole pixels. A line from a pixel to itself doesn't draw anything.
 - `ImageDrawCircle`: Fills a circle, each row as wide either side of the middle.
   - `dst`: The image.
   - `centerX`: The middle's column.
@@ -685,23 +685,23 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 - `ImageDrawTriangleFan`: Fills a fan of triangles, each from the first point to the next two.
   - `dst`: The image.
   - `points`: The points, the first the fan's middle.
-  - `pointCount`: How many; under 3 draws nothing.
+  - `pointCount`: How many; under 3 doesn't draw anything.
   - `color`: The color.
 - `ImageDrawTriangleStrip`: Fills a strip of triangles, each of three points in a row.
   - `dst`: The image.
   - `points`: The points.
-  - `pointCount`: How many; under 3 draws nothing.
+  - `pointCount`: How many; under 3 doesn't draw anything.
   - `color`: The color.
 - `ImageDraw`: Draws a rectangle of one image into a rectangle of another, tinted and blended over (`ColorAlphaBlend`), in their formats.
   - `dst`: The image drawn into.
   - `src`: The image drawn from.
   - `srcRec`: The source rectangle, in its pixels, cut to it.
   - `dstRec`: The destination rectangle.
-  - `tint`: The color the source is multiplied by; `WHITE` keeps it unchanged.
+  - `tint`: The color the source is multiplied by; with `WHITE` it remains unchanged.
 
-  A source with no alpha under an opaque tint is copied, the tint's color ignored.
+  A source without alpha under an opaque tint is copied, the tint's color ignored.
 
-  A float destination is unchanged, as `SetPixelColor` writes none.
+  A float destination is unchanged, as `SetPixelColor` doesn't write one.
 
   A source rectangle of another whole-pixel size than the destination's is first resized by `ImageResize`, whose pixels differ from raylib's.
 
@@ -721,7 +721,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `fontSize`: The height of a line, in pixels.
   - `spacing`: The space between letters, at the font's size.
   - `tint`: The color.
-- `LoadTextureFromImage`: Makes a texture of an image in any uncompressed format.
+- `LoadTextureFromImage`: Creates a texture of an image in any uncompressed format.
   - `image`: The image.
   - returns: The texture.
 
@@ -729,11 +729,11 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   The texture's format is the image's, so a grayscale image's texture has `PIXELFORMAT_UNCOMPRESSED_GRAYSCALE`.
 
-  A compressed format produces no texture, with a warning.
-- `LoadTextureCubemap`: Makes a cubemap of an image, its six faces laid out by a layout.
+  A compressed format doesn't produce a texture, with a warning.
+- `LoadTextureCubemap`: Creates a cubemap of an image, its six faces laid out by a layout.
   - `image`: The image.
   - `layout`: The layout (`CUBEMAP_LAYOUT_*`).
-  - returns: The cubemap; id 0 for none.
+  - returns: The cubemap; id 0 when there isn't one.
 
   The layouts:
 
@@ -741,7 +741,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `CUBEMAP_LAYOUT_LINE_HORIZONTAL`: a row, in that order from the left. A face is the image's width over 6.
   - `CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR`: 3 faces wide, 4 high, +Y, +X, -Y and -X down the middle column, +Z left of +X and -Z right of it. A face is the image's width over 3.
   - `CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE`: 4 faces wide, 3 high, +Y at the top of the second column, then -X, +Z, +X, -Z across, then -Y below +Z. A face is the image's width over 4.
-  - `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't know produces no cubemap, with a warning.
+  - `CUBEMAP_LAYOUT_AUTO_DETECT`: the layout matching the image's shape. A shape it doesn't recognize doesn't produce a cubemap, with a warning.
 
   Each face's rows run top first, as GL's cube faces accept them.
 
@@ -751,28 +751,28 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   The cubemap's format is the image's. Its pixels are RGBA on the GPU, sampled linearly.
 
-  An image with mipmaps produces a cubemap with mipmaps, sampled through them. A column's come from the image's levels, read as its first is. The other layouts' are made from each face, as GL's `glGenerateMipmap` makes them.
+  An image with mipmaps produces a cubemap with mipmaps, sampled through them. A column's come from the image's levels, read as its first is. The other layouts' are generated from each face, as GL's `glGenerateMipmap` generates them.
 
-  No cubemap comes back, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't have), a compressed format, or an image too small for the column it is read as.
+  A cubemap isn't returned, with a warning, for a face size of 0 (an image too small for its layout, or a layout raylib doesn't have), a compressed format, or an image too small for the column it is read as.
 
-  The cubemap is a `Texture2D`'s record. A material's `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` or `MATERIAL_MAP_PREFILTER` binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap draws nothing.
+  The cubemap is a `Texture2D`'s record. A material's `MATERIAL_MAP_CUBEMAP`, `MATERIAL_MAP_IRRADIANCE` or `MATERIAL_MAP_PREFILTER` binds it to a shader's `samplerCube` (`DrawMesh`), as `SetShaderValueTexture` does. Drawn as a 2D texture, the cubemap doesn't draw anything.
 
-  `UnloadTexture` lets go of the cubemap, which is counted as any texture is.
+  `UnloadTexture` releases the cubemap, which is counted as any texture is.
 - `UpdateTexture`: Replaces a texture's pixels on the GPU.
   - `texture`: The texture.
   - `pixels`: The pixels: their bytes (`haxe.io.Bytes`), or an array of `Color` (R8G8B8A8's bytes, as raylib's `Color *` is).
 
   The pixels are in the texture's format (`texture.format`), rows top first, its width by its height.
 
-  Draws asked for before the call this frame show the new pixels too when they are on the screen or in a render texture drawn into since. Those in render textures drawn into before the call keep the old.
+  Draws requested before the call this frame display the new pixels too when they are on the screen or in a render texture drawn into since. Those in render textures drawn into before the call retain the old.
 
-  Changes nothing, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
+  Doesn't change the texture, with a warning, for a render texture, a cubemap, a compressed format or too few pixels.
 - `UpdateTextureRec`: Replaces a rectangle of a texture's pixels, as `UpdateTexture` does the whole.
   - `texture`: The texture.
   - `rec`: The rectangle, in pixels from the texture's top-left corner; its numbers are cut to whole pixels.
   - `pixels`: The rectangle's pixels, rows top first, in the texture's format: bytes, or an array of `Color`.
 
-  A rectangle not inside the texture changes nothing.
+  A rectangle not inside the texture doesn't change the texture.
 - `SetTextureWrap`: Sets how a texture wraps past its edges: `TEXTURE_WRAP_REPEAT` (the default), `TEXTURE_WRAP_CLAMP` or `TEXTURE_WRAP_MIRROR_REPEAT`.
   - `texture`: The texture.
   - `wrap`: The wrap (`TEXTURE_WRAP_*`).
@@ -780,15 +780,15 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   `TEXTURE_WRAP_MIRROR_CLAMP` leaves the texture unchanged, with a warning.
 
   A cubemap is left unchanged.
-- `DrawTextureNPatch`: Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners kept and its edges and middle stretched.
+- `DrawTextureNPatch`: Draws a texture as a nine-patch or a three-patch into a rectangle, turned about an origin, its corners retained and its edges and middle stretched.
   - `texture`: The texture.
   - `nPatchInfo`: The patch: its rectangle on the texture, its borders and its layout (`NPATCH_*`).
-  - `dest`: Where it goes; its x and y are where the origin lands.
+  - `dest`: Where it is placed; its x and y are where the origin lands.
   - `origin`: The point it turns about, from dest's top-left corner.
   - `rotation`: Clockwise, in degrees.
   - `tint`: The color it is multiplied by.
 
-  A rectangle smaller than the borders shrinks them and drops the middle.
+  A rectangle smaller than the borders shrinks them and omits the middle.
 - `GetPixelColor`: Returns one pixel's color from pixels in a format.
   - `srcPtr`: The pixels.
   - `format`: Their format (`PIXELFORMAT_UNCOMPRESSED_*`).
@@ -811,7 +811,7 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `texture`: The texture.
   - returns: The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when it can't be read. Why it couldn't is logged.
 
-  What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its updates (`UpdateTexture`) made. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image leaves out the draws waiting in the batch.
+  What was drawn into the texture so far is read: the frame's render texture passes up to the call are drawn first, and its updates (`UpdateTexture`) applied. Inside `BeginTextureMode`, the draws waiting in rlgl's batch are drawn first too. raylib's image omits the draws waiting in the batch.
 
   The image is RGBA, whatever the texture's format.
 
@@ -819,13 +819,13 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
 
   A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-  A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+  A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 - `LoadImageFromScreen`: Reads the screen into an image as the frame has drawn it so far, and returns once it is read. See `TakeScreenshot` for saving the frame to a file.
   - returns: The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when it can't be read, as before `InitWindow`. Why it couldn't is logged.
 
-  The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame goes on from there: the draws after the call are drawn over what the image holds. raylib's image leaves out the draws waiting in the batch.
+  The frame's drawing up to the call is drawn first, the draws waiting in rlgl's batch with it, and the frame proceeds from there: the draws after the call are drawn over what the image contains. raylib's image omits the draws waiting in the batch.
 
-  Called between `EndDrawing` and `BeginDrawing`, the image is the frame last shown, as in raylib. Frames are kept from the first call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
+  Called between `EndDrawing` and `BeginDrawing`, the image is the frame last displayed, as in raylib. Frames are retained from the first call on, so a first call there may be black. So may a call there after the framebuffer's size changed.
 
   From the first call on, every frame is drawn into a texture of the framebuffer's size and copied to the screen as it ends: one more full-screen draw a frame.
 
@@ -838,15 +838,15 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `image`: The image.
   - `fileName`: The file; its name, upper case, names the defines and the array.
   - returns: Whether it was written. Why it wasn't is logged.
-- `LoadImageAsync`: Loads an image file, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImage`, as the file is read later. A PNG, JPEG, BMP or TGA file is decoded by the platform, so it produces `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` whatever its channels, where raylib's keeps a grayscale file grayscale; a QOI file keeps its own channels, RGB or RGBA, as raylib's. A GIF file produces its first frame, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, and nothing after it is read; one with no frames, or broken before its first frame ends, fails to load.
+- `LoadImageAsync`: Loads an image file, reporting when it is decoded: helix-raylib's own, in place of raylib's `LoadImage`, as the file is read later. A PNG, JPEG, BMP or TGA file is decoded by the platform, so it produces `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` whatever its channels, where raylib's preserves a grayscale file as grayscale; a QOI file retains its own channels, RGB or RGBA, as raylib's. A GIF file produces its first frame, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, and the frames after it aren't read; one without frames, or broken before its first frame ends, fails to load.
   - `fileName`: The file, as the application names it.
   - `loaded`: Receives the image, its pixels its own.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
-  The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its extension then. The answer comes at a later frame, never during the call.
+  The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application that doesn't name a GIF file doesn't include a GIF reader; a name known only while the application is running includes both, the reader chosen by its extension then. The result arrives at a later frame, never during the call.
 
   An asynchronously loaded image is invalid until `loaded` is called.
-- `LoadImageFromMemoryAsync`: Decodes an image file's bytes, answering when it is decoded: helix-raylib's own, in place of raylib's `LoadImageFromMemory`, as images are decoded asynchronously. The formats and channels are `LoadImageAsync`'s, a GIF file's when the type is ".gif" or ".GIF". The reader is chosen as the application builds when the type is a constant, as `LoadImageAsync`'s is by the name.
+- `LoadImageFromMemoryAsync`: Decodes an image file's bytes, reporting when it is decoded: helix-raylib's own, in place of raylib's `LoadImageFromMemory`, as images are decoded asynchronously. The formats and channels are `LoadImageAsync`'s, a GIF file's when the type is ".gif" or ".GIF". The reader is chosen as the application builds when the type is a constant, as `LoadImageAsync`'s is by the name.
   - `fileType`: The file's extension: ".png", ".jpg", ".jpeg", ".bmp", ".tga", ".qoi", ".gif" or ".GIF".
   - `fileData`: The file's bytes.
   - `dataSize`: How many of them.
@@ -854,24 +854,24 @@ static macro function LoadImageAnimFromMemoryAsync(fileType:String, fileData:hax
   - `failed`: Optional. Receives why it couldn't be decoded; when omitted, it is logged.
 
   An asynchronously loaded image is invalid until `loaded` is called.
-- `LoadTextureAsync`: Loads an image file as a texture, answering when it is ready: helix-raylib's own, in place of raylib's `LoadTexture`, as the file is read later. The file is read as `LoadImageAsync` reads it, a GIF file's first frame among them, its reader chosen as the application builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image goes to the GPU when first drawn. The answer comes at a later frame, never during the call.
+- `LoadTextureAsync`: Loads an image file as a texture, reporting when it is ready: helix-raylib's own, in place of raylib's `LoadTexture`, as the file is read later. The file is read as `LoadImageAsync` reads it, a GIF file's first frame among them, its reader chosen as the application builds as `LoadImageAsync`'s is. A file loaded again shares its first load's texture, and the image is uploaded to the GPU when first drawn. The result arrives at a later frame, never during the call.
   - `fileName`: The file, as the application names it.
   - `loaded`: Receives the texture.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
   An asynchronously loaded texture is invalid until `loaded` is called.
-- `LoadImageAnimAsync`: Loads an animated image's frames, answering when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnim`. The frames are one image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, the file's screen size, each frame's pixels after the last's (`GetPixelDataSize(width, height, format)` bytes each), and `frames[0]` is set to how many before `loaded` is called. Their delays and loop count aren't kept.
+- `LoadImageAnimAsync`: Loads an animated image's frames, reporting when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnim`. The frames are one image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, the file's screen size, each frame's pixels after the last's (`GetPixelDataSize(width, height, format)` bytes each), and `frames[0]` is set to how many before `loaded` is called. Their delays and loop count aren't retained.
   - `fileName`: The file, as the application names it.
   - `frames`: Receives the frame count, in its first element.
   - `loaded`: Receives the frames.
   - `failed`: Optional. Receives why they couldn't be loaded; when omitted, it is logged.
 
-  A GIF file's frames are composited as raylib 5.5's are: the screen starts transparent; each frame is drawn over the last, its transparent pixels not drawn; a frame disposed of to the background, or to the previous frame, has its rectangle put back as it was before it was drawn; and when the file's background index isn't 0, what the first frame doesn't cover is the global table's background color, opaque, its red and blue swapped (black with no such color). A GIF file broken after some frames produces the frames before the break, as raylib's does; one with no frames, or broken before its first frame ends, fails to load. Any other file loads as `LoadImageAsync` loads it, as one frame.
+  A GIF file's frames are composited as raylib 5.5's are: the screen starts transparent; each frame is drawn over the last, its transparent pixels not drawn; a frame disposed of to the background, or to the previous frame, has its rectangle restored to what it was before it was drawn; and when the file's background index isn't 0, what the first frame doesn't cover is the global table's background color, opaque, its red and blue swapped (black without such a color). A GIF file broken after some frames produces the frames before the break, as raylib's does; one without frames, or broken before its first frame ends, fails to load. Any other file loads as `LoadImageAsync` loads it, as one frame.
 
-  The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application naming no GIF file carries no GIF reader; a name known only as the application runs brings both, the reader chosen by its extension then. The answer comes at a later frame, never during the call.
+  The file's reader is chosen as the application builds when its name is a constant (a string, or constants joined with +), so an application that doesn't name a GIF file doesn't include a GIF reader; a name known only while the application is running includes both, the reader chosen by its extension then. The result arrives at a later frame, never during the call.
 
   An asynchronously loaded image is invalid until `loaded` is called.
-- `LoadImageAnimFromMemoryAsync`: Decodes an animated image file's bytes, answering when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnimFromMemory`. The frames and their count are `LoadImageAnimAsync`'s, of a GIF file when the type is ".gif" or ".GIF"; any other type is decoded as `LoadImageFromMemoryAsync` decodes it, as one frame. The reader is chosen as the application builds when the type is a constant, as `LoadImageAnimAsync`'s is by the name.
+- `LoadImageAnimFromMemoryAsync`: Decodes an animated image file's bytes, reporting when they are decoded: helix-raylib's own, in place of raylib's `LoadImageAnimFromMemory`. The frames and their count are `LoadImageAnimAsync`'s, of a GIF file when the type is ".gif" or ".GIF"; any other type is decoded as `LoadImageFromMemoryAsync` decodes it, as one frame. The reader is chosen as the application builds when the type is a constant, as `LoadImageAnimAsync`'s is by the name.
   - `fileType`: The file's extension: ".gif", or one `LoadImageFromMemoryAsync` accepts.
   - `fileData`: The file's bytes.
   - `dataSize`: How many of them.
@@ -895,7 +895,7 @@ static function ExportImageAsCodeAsync(image:Image, fileName:String, ?done:() ->
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
   - `format`: The pixel format (`PIXELFORMAT_*`).
-  - `headerSize`: The bytes before the pixels, skipped when the file holds them and the pixels.
+  - `headerSize`: The bytes before the pixels, skipped when the file contains them and the pixels.
   - `loaded`: Receives the image.
   - `failed`: Optional. Receives why it couldn't be loaded; when omitted, it is logged.
 
@@ -915,11 +915,11 @@ static function ExportImageAsCodeAsync(image:Image, fileName:String, ?done:() ->
 
   A render texture's rows come bottom first, as raylib's do, so its image is upside down.
 
-  A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update shows.
+  A texture updated this frame (`UpdateTexture`) is read once the frame is drawn, so the update is included.
 
   A texture not drawn yet is read from memory. raylib's default texture is its white pixel.
 
-  A cubemap is read from the image it was made from while that is kept in memory. Its faces on the GPU aren't read.
+  A cubemap is read from the image it was created from while that is retained in memory. Its faces on the GPU aren't read.
 - `LoadImageFromScreenAsync`: Asynchronously reads the screen into an RGBA image as the next frame ends. See `LoadImageFromScreen` for reading the frame as drawn so far, and `TakeScreenshot` for saving the screen to a file.
   - `loaded`: Receives the image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`.
   - `failed`: Optional. Receives why it couldn't be read; when omitted, it is logged.
@@ -939,14 +939,14 @@ static function ExportImageAsCodeAsync(image:Image, fileName:String, ?done:() ->
   - ".qoi": RGB or RGBA alone.
   - ".raw": the pixels as they are.
 
-  The file is kept as `SaveFileDataAsync` keeps it. `TakeScreenshot` writes a real file.
+  The file is stored as `SaveFileDataAsync` stores it. `TakeScreenshot` writes a real file.
 - `ExportImageAsCodeAsync`: Asynchronously writes an image as a C header through `SaveFileTextAsync`, replacing raylib's `ExportImageAsCode`. See `ExportImageAsync` for writing a PNG, QOI or raw file.
   - `image`: The image.
   - `fileName`: The file; its name, upper case, names the defines and the array.
   - `done`: Optional. Called once the file is written, or once it is refused, at a later poll.
   - `failed`: Optional. Receives why it wasn't; when omitted, it is logged.
 
-  The header holds:
+  The header contains:
 
   - the image's size and format, as defines.
   - its first level's pixels, as an array of bytes, 20 a line.

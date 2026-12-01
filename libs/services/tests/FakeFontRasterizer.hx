@@ -4,13 +4,13 @@ import helix.platform.RasterFont;
 import helix.platform.RasterGlyph;
 
 /** Rasterizes "font" bytes into glyphs of known shapes, at its next poll: each codepoint a box as wide as its order (1, 2, 3...) and as
-	tall as the size, its coverage 100 but its last pixel's 50, offset 1 right and the size up, advancing its width plus 1; a codepoint of
-	0x4E00 isn't in it. A TrueType file's bytes rasterize so too, its glyphs not read. Any other bytes fail. A font opened answers at its
-	next poll, and rasterizes during the call. */
+	tall as the size, its coverage 100 but its last pixel's 50, offset 1 right and the size up, advancing its width plus 1; a codepoint
+	of 0x4E00 isn't in it. A TrueType file's bytes rasterize so too, its glyphs not read. Any other bytes fail. A font opened calls back
+	at its next poll, and rasterizes during the call. */
 class FakeFontRasterizer implements IFontRasterizer {
 	final pending:Array<Void->Void> = [];
 
-	/** Whether the last rasterize asked for signed distances. */
+	/** Whether the last rasterize requested signed distances. */
 	public var sdf(default, null) = false;
 
 	/** The fonts open, by id. */
@@ -100,6 +100,6 @@ class FakeFontRasterizer implements IFontRasterizer {
 			f();
 	}
 
-	/** Does nothing. */
+	/** Doesn't do anything. */
 	public function dispose():Void {}
 }

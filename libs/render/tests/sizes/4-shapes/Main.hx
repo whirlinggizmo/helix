@@ -18,7 +18,7 @@ import helix.services.fonts.Fonts;
 import helix.services.images.Image;
 import helix.services.images.Images;
 
-/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.render.Tessellator2D")
 class Main {
 	static var window:DomWindowAdapter;

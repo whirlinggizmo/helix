@@ -8,7 +8,8 @@ import js.Browser;
 
 /** Provides `IGamepads` in a browser page, read at each `IEvents.poll` in the W3C standard layout.
 
-	A page sees a gamepad only after a button press on it. The Gamepad API has no button events, so a change between two polls is one. */
+	A page detects a gamepad only after a button press on it. The Gamepad API doesn't have button events, so a change between two polls
+	is one. */
 class DomGamepadsAdapter implements IGamepads {
 	final stream:EventStream;
 	// The gamepads in slots 0 to 3 as of the last poll: the browser's gamepad, or null.

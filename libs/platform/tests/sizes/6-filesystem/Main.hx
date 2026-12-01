@@ -80,7 +80,7 @@ class Main {
 		js.Browser.window.requestAnimationFrame(frame);
 	}
 
-	/** Downloads a whole file, then hands it to `loaded`. */
+	/** Downloads a whole file, then passes it to `loaded`. */
 	static function download(url:String, loaded:Bytes->Void):Void {
 		var parts = new BytesBuffer();
 		http.get(url, false, new Map(), (status, headers) -> {}, part -> parts.add(part), () -> loaded(parts.getBytes()), why -> trace(why));

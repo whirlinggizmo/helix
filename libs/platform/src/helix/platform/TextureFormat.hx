@@ -2,8 +2,8 @@ package helix.platform;
 
 /** Specifies the format of a texture's texels.
 
-	The 8-bit and compressed formats hold sRGB values. The compressed formats store 4x4 blocks of 16 bytes, and only some GPUs sample them
-	(`IGraphics.canSample`). */
+	The 8-bit and compressed formats contain sRGB values. The compressed formats store 4x4 blocks of 16 bytes, and only some GPUs sample
+	them (`IGraphics.canSample`). */
 @:build(helix.platform.macros.EnumNames.build())
 enum abstract TextureFormat(Int) to Int {
 	/** Four bytes a texel, rows top first. */
@@ -20,7 +20,7 @@ enum abstract TextureFormat(Int) to Int {
 
 	/** RGBA half floats (IEEE binary16, little-endian), 8 bytes a texel, rows top first.
 
-		It holds linear light that can exceed 1. It is filtered linearly where `IGraphics.canSample` is true for it. */
+		It stores linear light that can exceed 1. It is filtered linearly where `IGraphics.canSample` is true for it. */
 	var Rgba16f = 4;
 
 	/** Returns the byte size of one level of a texture in this format.

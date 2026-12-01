@@ -1,7 +1,7 @@
 """raymath: raylib 5.5's raymath.h against helix-raylib's Raymath, every function over three inputs (shared/gen.py's syntax). Its
 signatures are raymath.h's, written here; each case draws its arguments from SAMPLES by type, the k-th case shifting each argument's
-pick by k, so zero vectors, opposite directions and a singular matrix meet each function somewhere. Functions with outs are written out
-below. QuaternionFromVector3ToVector3 and MatrixDecompose are 6.2's, in core_62 and raymath_62."""
+selection by k, so zero vectors, opposite directions and a singular matrix meet each function somewhere. Functions with outs are written
+out below. QuaternionFromVector3ToVector3 and MatrixDecompose are 6.2's, in core_62 and raymath_62."""
 
 SIGNATURES = """
 float Clamp(float value, float min, float max)
@@ -159,12 +159,12 @@ SAMPLES = {
 }
 SAMPLES['Quaternion'] = [v.replace('NEW(Vector4, ', 'NEW(Quaternion, ') for v in SAMPLES['Vector4']]
 PRINT = {'float': 'num', 'int': 'num', 'Vector2': 'vec2', 'Vector3': 'v3', 'Vector4': 'v4', 'Quaternion': 'quat', 'Matrix': 'mat'}
-# Arguments kept to values that mean something: a refraction's ratio; an unprojection's view invertible, as a singular one's inverse is
-# float rounding's alone.
+# Arguments restricted to values that mean something: a refraction's ratio; an unprojection's view invertible, as a singular one's
+# inverse is float rounding's alone.
 FIXED = {('Vector3Unproject', 'view'): ['NEW(Matrix, 0.8, -0.6, 0, 3, 0.6, 0.8, 0, -1, 0, 0, 2, 0.5, 0, 0, 0, 1)', 'NEW(Matrix, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 2, 3, 1)'],
          ('Vector2Refract', 'r'): ['0.66', '1.5', '1'], ('Vector3Refract', 'r'): ['0.66', '1.5', '1']}
 # Ordinary input where helix-raylib gives helix-math's answer on the rest (DECISIONS 79): a clamp's bounds in order, a quaternion of
-# length 1 away from gimbal lock where a rotation is asked for, a quaternion with a length to normalize, and a matrix with an inverse
+# length 1 away from gimbal lock where a rotation is requested, a quaternion with a length to normalize, and a matrix with an inverse
 # to invert.
 ROTATIONS = ['NEW(Quaternion, 0.5, 0.5, 0.5, 0.5)', 'NEW(Quaternion, -0.5, -0.5, 0.5, 0.5)', 'NEW(Quaternion, 0.6, 0, 0, 0.8)',
              'NEW(Quaternion, 0.1, 0.5, 0.7, 0.5)', 'NEW(Quaternion, 0, 0, 0, 1)']

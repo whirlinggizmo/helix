@@ -10,7 +10,7 @@ class CollideShapeResult {
 	/** Gets or sets the deepest point on the body's shape, in the world, in meters. */
 	public var mContactPointOn2:Vec3;
 
-	/** Gets or sets the direction the query's shape moves to leave the body, its length any. */
+	/** Gets or sets the direction the query's shape moves to exit the body, its length any. */
 	public var mPenetrationAxis:Vec3;
 
 	/** Gets or sets how deep the shapes overlap, in meters. */

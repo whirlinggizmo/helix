@@ -6,10 +6,10 @@ import helix.platform.adapters.shared.PollAnswers;
 import helix.platform.adapters.shared.sdl3.Sdl3EventsBridge;
 
 /** Provides `IMouse` on SDL3, natively: the mouse's and a pen's buttons, moves and wheel over the window, in framebuffer pixels. SDL's
-	mouse made of a touch is passed over. The cursor is SDL's system cursor of each shape, and the lock is SDL's relative mouse mode,
-	answered at the next `Sdl3EventsAdapter` poll. */
+	mouse generated from a touch is passed over. The cursor is SDL's system cursor of each shape, and the lock is SDL's relative mouse
+	mode, resolved at the next `Sdl3EventsAdapter` poll. */
 class Sdl3MouseAdapter implements IMouse {
-	/** Turns SDL's mouse events on.
+	/** Enables SDL's mouse events.
 
 		@param options  The events adapter its events are delivered by. */
 	public function new(options:Sdl3MouseAdapterOptions) {
@@ -52,7 +52,7 @@ class Sdl3MouseAdapter implements IMouse {
 				if (done != null)
 					done();
 			} else if (failed != null)
-				failed("SDL couldn't " + (locked ? "lock" : "let go of") + " the mouse");
+				failed("SDL couldn't " + (locked ? "lock" : "release") + " the mouse");
 			return true;
 		});
 		return true;

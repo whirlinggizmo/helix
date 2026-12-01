@@ -28,10 +28,10 @@ class Raylib6 {
 
 		Moves the bones and the vertices on the GPU or the CPU as `UpdateModelAnimation` does.
 
-		Wraps a frame to its animation's frames before using its fraction, as raylib's does, so a frame past the last holds the frame it
-		wrapped to.
+		Wraps a frame to its animation's frames before using its fraction, as raylib's does, so a frame past the last remains at the
+		frame it wrapped to.
 
-		Does nothing for a blend outside 0 to 1.
+		Doesn't do anything for a blend outside 0 to 1.
 
 		@param model  The model.
 		@param animA  The first animation.

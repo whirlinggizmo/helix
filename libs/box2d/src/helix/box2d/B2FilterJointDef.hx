@@ -5,7 +5,7 @@ class B2FilterJointDef {
 	/** Base joint definition. Its bodies, frames and thresholds are set here. */
 	public var base:B2JointDef;
 
-	/** Creates one holding Box2D's defaults, as `b2DefaultFilterJointDef()` returns. The structs it holds are made with it. */
+	/** Creates one containing Box2D's defaults, as `b2DefaultFilterJointDef()` returns. The structs it contains are created with it. */
 	public function new() {
 		helix.box2d.internal.Init.initB2FilterJointDef(this);
 		helix.box2d.internal.Calls.b2DefaultFilterJointDef(this);

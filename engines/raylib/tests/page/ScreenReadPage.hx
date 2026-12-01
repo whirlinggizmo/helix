@@ -3,11 +3,11 @@ import helix.raylib.Raylib.*;
 import js.Browser;
 
 /** Checks the screen reads that wait in a page on WebGL2 (tools/test_raylib_pages.py): a render texture cleared blue with its left half
-	drawn red, read by `LoadImageFromTexture` inside `BeginTextureMode` with the red still in rlgl's batch, holds both; the screen read part
-	way through each frame, its left half drawn red over a green clear and still in rlgl's batch, holds both at the framebuffer's size, opaque;
-	the frame goes on, its top left quarter drawn blue on top, which the tool checks on the page's screenshot (ScreenReadPage.check.json) with
-	the red and the green kept. The screen read after the last frame, between frames, holds that frame: the blue over the red, and the green.
-	Leaves {passed, checks, failures} in `window.helixResult`. */
+	drawn red, read by `LoadImageFromTexture` inside `BeginTextureMode` with the red still in rlgl's batch, contains both; the screen
+	read part way through each frame, its left half drawn red over a green clear and still in rlgl's batch, contains both at the
+	framebuffer's size, opaque; the frame continues, its top left quarter drawn blue on top, which the tool checks on the page's
+	screenshot (ScreenReadPage.check.json) with the red and the green retained. The screen read after the last frame, between frames,
+	contains that frame: the blue over the red, and the green. Stores {passed, checks, failures} in `window.helixResult`. */
 class ScreenReadPage {
 	static var checks = 0;
 	static final failures:Array<String> = [];
@@ -60,7 +60,7 @@ class ScreenReadPage {
 		check(pixel(last, Std.int(w / 4), Std.int(h / 4)) == "0 121 241 255"
 			&& pixel(last, Std.int(w / 4), Std.int(h * 3 / 4)) == "230 41 55 255"
 			&& pixel(last, Std.int(w * 3 / 4), Std.int(h / 2)) == "0 228 48 255",
-			'between frames, the frame last shown, blue and red over green: ${pixel(last, Std.int(w / 4), Std.int(h / 4))}, ${pixel(last, Std.int(w / 4), Std.int(h * 3 / 4))}, ${pixel(last, Std.int(w * 3 / 4), Std.int(h / 2))}');
+			'between frames, the frame last displayed, blue and red over green: ${pixel(last, Std.int(w / 4), Std.int(h / 4))}, ${pixel(last, Std.int(w / 4), Std.int(h * 3 / 4))}, ${pixel(last, Std.int(w * 3 / 4), Std.int(h / 2))}');
 		var result:Dynamic = {passed: failures.length == 0, checks: checks, failures: failures};
 		Reflect.setField(Browser.window, "helixResult", result);
 	}

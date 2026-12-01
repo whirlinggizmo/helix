@@ -133,5 +133,5 @@ svg { font: 12px system-ui, -apple-system, 'Segoe UI', sans-serif; }
 <line class="grid" x1="897.0" y1="517.0" x2="903.0" y2="499.0" stroke-width="3"/>
 <text class="text" x="926.0" y="512.0" font-size="11">287.3 →</text>
 </g>
-<text class="muted" x="16" y="546" font-size="11">Blue: helix-raylib. Orange: raylib C, the control. A broken bar runs past the axis, its value beside it. Each row as measured on its date; the tables below have every count.</text>
+<text class="muted" x="16" y="546" font-size="11">Blue: helix-raylib. Orange: raylib C, the control. A broken bar runs past the axis, its value beside it. Each row as measured on its date; the tables below contain every count.</text>
 </svg>

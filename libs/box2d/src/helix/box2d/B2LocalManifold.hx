@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** Describes the contact points between two shapes in local coordinates, the frame of shape A. Box2D fills it. */
+/** Describes the contact points between two shapes in local coordinates, the frame of shape A. Box2D populates it. */
 class B2LocalManifold {
 	/** The unit normal in frame A, pointing from shape A to shape B. */
 	public var normal:B2Vec2;

@@ -3,12 +3,13 @@ package helix.raylib.internal;
 import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 
-/** Holds the files `LoadMusicStreamFromMemory` plays and the files dropped on the window, as a file system read first, so `Assets` and
-	`Audio.stream` find them by path as any file.
+/** Contains the files `LoadMusicStreamFromMemory` plays and the files dropped on the window, as a file system read first, so `Assets`
+	and `Audio.stream` locate them by path as any file.
 
-	A file located for a stream is a Blob's URL in a page, which the media element reads; natively it is written to the application's cache
-	directory (`ISystem.getCacheDirectory`) and read from there, as a native stream reads a file. Releasing it lets go of the URL or
-	deletes the file, and forgets a stream's bytes; a dropped file's are kept until `remove`. It answers at the next poll, as every file system does, and can't be written. */
+	A file located for a stream is a Blob's URL in a page, which the media element reads; natively it is written to the application's
+	cache directory (`ISystem.getCacheDirectory`) and read from there, as a native stream reads a file. Releasing it revokes the URL or
+	deletes the file, and forgets a stream's bytes; a dropped file's are retained until `remove`. It completes at the next poll, as every
+	file system does, and can't be written. */
 @:noCompletion
 class MemoryFiles implements IFileSystem {
 	final files = new Map<String, Bytes>();
@@ -18,10 +19,10 @@ class MemoryFiles implements IFileSystem {
 	var cache:Null<helix.platform.adapters.filesystem.native.NativeFileSystemAdapter> = null;
 	#end
 
-	/** Creates the file system, holding nothing. */
+	/** Creates the file system, empty. */
 	public function new() {}
 
-	/** Holds a file's bytes under a new path, until a stream located from it is released.
+	/** Stores a file's bytes under a new path, until a stream located from it is released.
 
 		@param bytes  The file.
 		@param extension  Its extension with its dot, such as ".ogg", ending the path.
@@ -33,9 +34,9 @@ class MemoryFiles implements IFileSystem {
 		return path;
 	}
 
-	/** Holds a dropped file's bytes under a path of its own, until removed.
+	/** Stores a dropped file's bytes under a path of its own, until removed.
 
-		@param name  The file's name, its characters a path can't hold made `_`.
+		@param name  The file's name, its characters a path can't contain replaced by `_`.
 		@param bytes  The file.
 		@return  The path, `helix-raylib-dropped/<n>/<name>`. */
 	public function addDropped(name:String, bytes:Bytes):String {
@@ -47,7 +48,7 @@ class MemoryFiles implements IFileSystem {
 		return path;
 	}
 
-	/** Forgets a file it holds.
+	/** Forgets a file it stores.
 
 		@param path  The file's path. */
 	public function remove(path:String):Void

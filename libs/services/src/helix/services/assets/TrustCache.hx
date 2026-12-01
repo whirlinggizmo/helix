@@ -3,16 +3,16 @@ package helix.services.assets;
 import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 
-/** Uses a copy without asking, however old it is. It suits files that never change, or a game that plays offline.
+/** Uses a copy without querying the server, however old it is. It suits files that never change, or a game that plays offline.
 
-	A file not kept yet is downloaded and kept; a file the server says is gone (4xx) when it is downloaded removes its copy. Nothing is
-	hashed. */
+	A file not stored yet is downloaded and stored; a file the server reports as missing (4xx) when it is downloaded removes its copy.
+	Files aren't hashed. */
 class TrustCache extends AssetCache {
 	final copies:KeptCopies;
 
-	/** Creates the cache over a file system used for nothing else, which `Assets.clearCache` empties.
+	/** Creates the cache over a file system used for this cache alone, which `Assets.clearCache` empties.
 
-		@param fileSystem  Where copies are kept: natively a `NativeFileSystemAdapter` over `ISystem.getCacheDirectory()`, in a page a
+		@param fileSystem  Where copies are stored: natively a `NativeFileSystemAdapter` over `ISystem.getCacheDirectory()`, in a page a
 			`BrowserFileSystemAdapter` named by it. */
 	public function new(fileSystem:IFileSystem) {
 		super();

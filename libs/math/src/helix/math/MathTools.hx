@@ -56,7 +56,7 @@ class MathTools {
 
 	/** Returns a whole number wrapped around into a range, as a column wraps around a row.
 
-		Bounds provided in the wrong order are swapped. A range of no size returns `min`.
+		Bounds provided in the wrong order are swapped. A range without size returns `min`.
 		@param value  The number.
 		@param min  The range's start.
 		@param max  The range's end.
@@ -74,7 +74,7 @@ class MathTools {
 
 	/** Returns a value wrapped around into a range, as an angle wraps around a turn.
 
-		Bounds provided in the wrong order are swapped. A range of no size returns `min`.
+		Bounds provided in the wrong order are swapped. A range without size returns `min`.
 		@param value  The value.
 		@param min  The range's start.
 		@param max  The range's end.
@@ -106,7 +106,7 @@ class MathTools {
 
 		A number halfway between two multiples moves to the greater.
 		@param value  The number.
-		@param step  The step. 0 or less leaves the number as it is.
+		@param step  The step. With 0 or less, the number remains as it is.
 		@return  The snapped number. */
 	public static extern inline overload function snap(value:Int, step:Int):Int {
 		var over = step > 0 ? value % step : 0;
@@ -119,7 +119,7 @@ class MathTools {
 
 		A value halfway between two multiples moves to the greater.
 		@param value  The value.
-		@param step  The step. 0 or less leaves the value as it is.
+		@param step  The step. With 0 or less, the value remains as it is.
 		@return  The snapped value. */
 	public static extern inline overload function snap(value:Float, step:Float):Float
 		return step > 0 ? Math.ffloor(value / step + .5) * step : value;

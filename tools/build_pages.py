@@ -1,11 +1,11 @@
 """Build the repository's GitHub Pages site into build/site: the API reference from the doc comments (tools/gen_apidoc.py's HTML) at
-api/, its tree and first page grouped into libraries and engines, with tools/site/explorer.js opening it to the page shown and filtering it by library, and an index at the root that opens it; and the libraries' and engines' examples at
+api/, its tree and first page grouped into libraries and engines, with tools/site/explorer.js opening it to the page displayed and filtering it by library, and an index at the root that opens it; and the libraries' and engines' examples at
 examples/, each built from its build-web.hxml and served from its web/ directory, with a page listing them by library and linking
-each to its source (EXAMPLES; CONSOLE's pages show what they print; UNLISTED's are left out). The pages workflow (.github/workflows/pages.yml) deploys build/site.
+each to its source (EXAMPLES; CONSOLE's pages display what they print; UNLISTED's are omitted). The pages workflow (.github/workflows/pages.yml) deploys build/site.
 
     python3 tools/build_pages.py
 
-Open build/site/index.html to see the site as it's served. Standard library only, beside gen_apidoc's dox."""
+Open build/site/index.html to view the site as it's served. Standard library only, beside gen_apidoc's dox."""
 from pathlib import Path
 import re
 import shutil
@@ -32,10 +32,10 @@ INDEX = '''<!doctype html>
 # web/), each under its library, as the README orders them, and each linked to its source.
 EXAMPLES = SITE / 'examples'
 SOURCE = 'https://github.com/whirlinggizmo/helix/blob/main/'
-# The libraries whose examples say what they did in the console rather than on the screen (helix-services': the screen turns green
-# once the service worked): their published pages show the console's lines in a panel over the canvas.
+# The libraries whose examples report what they did in the console rather than on the screen (helix-services': the screen becomes
+# green once the service worked): their published pages display the console's lines in a panel over the canvas.
 CONSOLE = {'helix-services'}
-# The options an example's link starts it with, by its path: config's shows an option read, so its link sets one.
+# The options an example's link starts it with, by its path: config's displays an option read, so its link sets one.
 OPTIONS = {'helix-services/config': 'quit_after_frame=36000'}
 # The libraries whose examples aren't published: helix-render's, set aside while helix-raylib draws through Frame (DECISIONS 53).
 UNLISTED = {'helix-render'}
@@ -89,8 +89,8 @@ def build_examples():
     listing them by library, each linked and described by its first sentence."""
     import html
     body = ['<h1>HeliX examples</h1>', '<p>The libraries\' and engines\' examples, each built for the browser from its <code>build-web.hxml</code>. '
-            'Some wait for a click or a key before they start sound or take input. helix-services\' examples turn the screen green once '
-            'their service worked, and show what they did in a panel. The <a href="../api/index.html">API reference</a> '
+            'Some wait for a click or a key before they start sound or take input. helix-services\' examples set the screen to green once '
+            'their service worked, and display what they did in a panel. The <a href="../api/index.html">API reference</a> '
             'describes what they call.</p>']
     library = None
     for name, example, directory in examples():
@@ -119,7 +119,7 @@ def build_examples():
 
 
 def top_items(html):
-    """The items of a nav list's own level, each <li> with what it holds."""
+    """The items of a nav list's own level, each <li> with what it contains."""
     items, depth, start = [], 0, 0
     for tag in re.finditer(r'<li\b|</li>', html):
         if tag.group(0) == '<li':
@@ -135,7 +135,7 @@ def top_items(html):
 
 def grouped(nav):
     """dox's tree (nav.js) as the README lays the libraries out: Libraries, then Engines, each library bottom to top
-    (tools/check_layers.py) and under its own name (helix-services), holding its packages."""
+    (tools/check_layers.py) and under its own name (helix-services), containing its packages."""
     import check_layers
     content = re.search(r"var navContent='(.*)';", nav, re.S)
     by_package = {}
@@ -151,17 +151,17 @@ def grouped(nav):
         groups.append(f'<li class="expando"><a class="nav-header" href="#" onclick="return toggleCollapsed(this)"><i class="fa fa-folder"></i>{title}</a>'
                       f'<ul class="nav nav-list">{"".join(items)}</ul></li>')
     if by_package:
-        sys.exit('pages: packages no layer owns: ' + ', '.join(sorted(by_package)))
+        sys.exit('pages: packages that aren\'t any layer\'s: ' + ', '.join(sorted(by_package)))
     return nav[:content.start(1)] + '<ul class="nav nav-list">' + ''.join(groups) + '</ul>' + nav[content.end(1):]
 
 
 def raylib_folder(nav):
-    """Raylib's place in the tree: an item that opens Raylib's page and holds its sections, its constants and each of raylib's modules
+    """Raylib's place in the tree: an item that opens Raylib's page and contains its sections, its constants and each of raylib's modules
     (gen_apidoc's RAYLIB_SECTIONS), each linked to its place on the page."""
     import gen_apidoc
     raylib = re.search(r'<li data_path="helix\.raylib\.Raylib">.*?</li>', nav)
     href = '::rootPath::helix/raylib/Raylib.html'
-    # nav.js holds the tree in a string quoted with ', so the titles have none.
+    # nav.js stores the tree in a string quoted with ', so the titles don't contain one.
     sections = [('constants', 'Raylib: constants and colors')] + [(module, f'Raylib: {module} functions') for module, _ in gen_apidoc.RAYLIB_SECTIONS]
     items = ''.join(f'<li data_path="helix.raylib.Raylib.{name}"><a class="treeLink" href="{href}#{name}" title="{title}">{name}</a></li>'
                     for name, title in sections)
@@ -191,7 +191,7 @@ def raylib_sections(page):
     contents.append('</div>')
     variables = '<h3 class="section">Static variables</h3>'
     if variables not in page:
-        sys.exit('pages: Raylib\'s page has no constants')
+        sys.exit('pages: Raylib\'s page doesn\'t have any constants')
     return page.replace(variables, ''.join(contents) + '<a name="constants"></a>' + top + variables, 1)
 
 

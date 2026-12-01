@@ -41,7 +41,7 @@ class QoiFile {
 
 	/** Reads a QOI file.
 
-		A file whose data ends early leaves its last pixels the color it ended on, as qoi.h does.
+		A file whose data ends early sets its last pixels to the color it ended on, as qoi.h does.
 
 		@param data  The file.
 		@return  The image, with the channels the file has.
@@ -111,7 +111,7 @@ class QoiFile {
 
 	/** Writes pixels as a QOI file.
 
-		The file says its color channels are sRGB with a linear alpha, as raylib's `ExportImage` writes it. Bytes past the image's are
+		The file states its color channels are sRGB with a linear alpha, as raylib's `ExportImage` writes it. Bytes past the image's are
 		ignored.
 
 		@param width  The image's width, in pixels.
@@ -119,8 +119,8 @@ class QoiFile {
 		@param channelCount  The channels a pixel has: 3 (RGB) or 4 (RGBA), a byte each.
 		@param pixels  The pixels, rows top first, each `width * channelCount` bytes.
 		@return  The QOI file.
-		@throws String  The width or height is under 1, the size is over 400 million pixels, the channels are neither 3 nor 4, or there
-			are fewer pixels than the size needs. */
+		@throws String  The width or height is under 1, the size is over 400 million pixels, the channels are not 3 or 4, or there
+			are fewer pixels than the size requires. */
 	public static function write(width:Int, height:Int, channelCount:Int, pixels:Bytes):Bytes {
 		if (width < 1 || height < 1 || !fits(width, height))
 			throw 'A QOI of $width x $height pixels: both must be 1 or more, and 400 million pixels at most';
@@ -128,7 +128,7 @@ class QoiFile {
 			throw 'A QOI of $channelCount channels: QOI accepts 3 or 4';
 		var pxLen = width * height * channelCount;
 		if (pixels.length < pxLen)
-			throw 'A QOI of $width x $height x $channelCount needs $pxLen bytes, provided ${pixels.length}';
+			throw 'A QOI of $width x $height x $channelCount requires $pxLen bytes, provided ${pixels.length}';
 
 		var bytes = Bytes.alloc(width * height * (channelCount + 1) + HEADER_SIZE + PADDING.length);
 		var p = 0;
@@ -243,7 +243,7 @@ class QoiFile {
 	static inline function pack(r:Int, g:Int, b:Int, a:Int):Int
 		return (r << 24) | (g << 16) | (b << 8) | a;
 
-	// A byte's difference as a signed char holds it.
+	// A byte's difference, as a signed char stores it.
 	static inline function signed(v:Int):Int {
 		v &= 0xFF;
 		return v < 128 ? v : v - 256;

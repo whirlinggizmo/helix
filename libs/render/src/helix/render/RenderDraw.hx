@@ -6,12 +6,13 @@ import helix.services.shaders.ShaderPipelineState;
 import helix.services.shaders.ShaderSnapshot;
 import helix.services.shaders.ShaderVertexLayout;
 
-/** One GPU draw recorded in a pass: its pipeline, buffers, range and the values captured as it was made, submitted at the frame's end. */
+/** One GPU draw recorded in a pass: its pipeline, buffers, range and the values captured as it was created, submitted at the frame's
+	end. */
 @:noCompletion
 @:allow(helix.render)
 class RenderDraw {
 	var pipeline:RenderPipeline;
-	// Each buffer by its index in the pipeline's layout, a stream's when streams holds one there.
+	// Each buffer by its index in the pipeline's layout, a stream's when streams contains one there.
 	final buffers:Array<Int> = [];
 	final streams:Array<Null<RenderStream>> = [];
 	var indexBuffer = 0;
@@ -23,7 +24,7 @@ class RenderDraw {
 
 	function new() {}
 
-	/** Forgets the buffers, for a draw made again from the pool. */
+	/** Forgets the buffers, for a draw created again from the pool. */
 	function resetBuffers():Void {
 		buffers.resize(0);
 		streams.resize(0);
@@ -59,7 +60,7 @@ class RenderDraw {
 	}
 }
 
-/** A shader, a state and a layout a draw is made with, its pipeline built at the frame's end, before the first pass. */
+/** A shader, a state and a layout a draw is created with, its pipeline built at the frame's end, before the first pass. */
 @:noCompletion
 @:allow(helix.render)
 class RenderPipeline {

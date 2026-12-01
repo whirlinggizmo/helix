@@ -2,9 +2,9 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents a constraint holding two bodies together, as if welded. */
+/** Represents a constraint attaching two bodies together, as if welded. */
 class FixedConstraintSettings extends TwoBodyConstraintSettings<TwoBodyConstraint> {
-	/** Gets or sets a value indicating whether the weld is where the bodies are when the constraint is made, the points and axes
+	/** Gets or sets a value indicating whether the weld is where the bodies are when the constraint is created, the points and axes
 		ignored. Defaults to false. */
 	public var mAutoDetectPoint:Bool = false;
 

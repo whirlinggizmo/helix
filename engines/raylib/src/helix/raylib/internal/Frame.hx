@@ -13,12 +13,13 @@ import helix.raylib.modules.RDebug;
 
 	Shapes, text and textures are immediate vertices, collected in one buffer, uploaded once in each pass; a mesh draws from its own
 	buffers. A run of quads of one texture through the default shader, flat in z and each quad one color over a rectangle of the texture
-	(every `DrawTexture*`, `DrawRectangle*` and glyph), is kept as sprites instead: a 52-byte record a quad, drawn as instances of one
-	quad through the sprite shader, a third of the bytes and a quarter of the writes of its four vertices. Anything else keeps its
-	vertices, and runs stay in order, so mixing them costs nothing. As in rlgl, immediate vertices wait in a batch until it is flushed (`flush`: a change of mode, matrices, shader, blending,
-	scissor or pass, and the pass's end), and are drawn then with the state and the program's values as they are at that moment: rlgl's
-	state calls (wire and point mode, culling, depth) don't flush, so they reach what is in the batch. A mesh is drawn as it is asked for, with the
-	state then, ahead of the batch's vertices still waiting. */
+	(every `DrawTexture*`, `DrawRectangle*` and glyph), is stored as sprites instead: a 52-byte record a quad, drawn as instances of one
+	quad through the sprite shader, a third of the bytes and a quarter of the writes of its four vertices. Anything else retains its
+	vertices, and runs stay in order, so mixing them doesn't cost anything. As in rlgl, immediate vertices wait in a batch until it is
+	flushed (`flush`: a change of mode, matrices, shader, blending, scissor or pass, and the pass's end), and are drawn then with the
+	state and the program's values as they are at that moment: rlgl's state calls (wire and point mode, culling, depth) don't flush, so
+	they reach what is in the batch. A mesh is drawn as it is requested, with the state then, ahead of the batch's vertices still
+	waiting. */
 @:noCompletion
 class Frame {
 	/** The bytes of an immediate vertex, raylib's batch vertex: a position, a texture coordinate and a normal as floats, and a color as
@@ -60,14 +61,14 @@ class Frame {
 		"vertexBoneWeights" => 8
 	];
 
-	/** rlgl's modes, as `rlBegin` accepts them and a run of the batch keeps its vertices in: lines, triangles, and quads of four
+	/** rlgl's modes, as `rlBegin` accepts them and a run of the batch stores its vertices in: lines, triangles, and quads of four
 		vertices each, drawn as two triangles through `quadIndices`. */
 	public static inline final LINES = 1;
 
 	public static inline final TRIANGLES = 4;
 	public static inline final QUADS = 7;
 
-	/** A run of sprites: quads kept as one record each, drawn as instances (`sprite.vs`). Never rlgl's mode, only a run's. */
+	/** A run of sprites: quads stored as one record each, drawn as instances (`sprite.vs`). Never rlgl's mode, only a run's. */
 	public static inline final SPRITES = 8;
 
 	/** The bytes of a sprite's record: its four corners' x and y, its texture rectangle's u0, v0, u1 and v1 as floats, and its color as four
@@ -78,11 +79,11 @@ class Frame {
 	static inline final CONSTANT_BYTES = 120;
 
 	/** Where a matrix attribute's columns are in the one record of `constants`, in floats: each column 0, 0, 0, 1, GL's value for an
-		attribute no buffer feeds. A matrix is a program's instance transforms (`DrawMeshInstanced`), fed only there. */
+		attribute not fed by any buffer. A matrix is a program's instance transforms (`DrawMeshInstanced`), fed only there. */
 	static inline final MATRIX_CONSTANT = 14;
 
-	/** The attributes immediate vertices don't carry, and where each is in the one record of `constants`, in floats: raylib's batch has
-		none, so a shader reads raylib's defaults, 0. */
+	/** The attributes immediate vertices don't include, and where each is in the one record of `constants`, in floats: raylib's batch
+		doesn't have them, so a shader reads raylib's defaults, 0. */
 	static final CONSTANTS = [
 		"vertexTangent" => 0,
 		"vertexTexCoord2" => 4,
@@ -106,19 +107,19 @@ class Frame {
 	var spriteIndices = 0;
 
 	/** Returns the sprite shader (`Defaults.spriteShader`): set by `Sprites.register` as a module adding quads starts, null in an
-		application adding none, which then links neither the shader nor the sprite path. It has no initial value, so Frame's own start
-		(hxcpp boots the classes in its order) never resets what the module set. */
+		application that doesn't add any, which then doesn't link the shader or the sprite path. It doesn't have an initial value, so
+		Frame's own start (hxcpp boots the classes in its order) never resets what the module set. */
 	public static var spriteShader:Null<Void->helix.services.shaders.Shader>;
 
-	/** Lights a run of immediate vertices drawn through a program (`SceneLights`), set by the first `CreateLight`, null in an application
-		making no light. Receives the program, the batch's bytes, the run's first vertex, its vertex count and a vertex's bytes. It has no
-		initial value, as `spriteShader` has none. */
+	/** Lights a run of immediate vertices drawn through a program (`SceneLights`), set by the first `CreateLight`, null in an
+		application that doesn't create any light. Receives the program, the batch's bytes, the run's first vertex, its vertex count and a
+		vertex's bytes. It doesn't have an initial value, as `spriteShader` doesn't. */
 	public static var lighting:Null<(p:Program, data:Bytes, first:Int, count:Int, stride:Int) -> Void>;
 
-	// The sprite shader's program, made when first drawn through.
+	// The sprite shader's program, created when first drawn through.
 	var spriteProgram:Null<Program> = null;
-	// A quad's corners as they arrive through `vertex`, kept until the fourth decides whether they are a sprite: how many so far, and
-	// each one's texture, position, texture coordinate and color.
+	// A quad's corners as they arrive through `vertex`, retained until the fourth decides whether they are a sprite: how many so far,
+	// and each one's texture, position, texture coordinate and color.
 	var pending = 0;
 	final pendingTexture = [0, 0, 0, 0];
 	final pendingX = [0., 0, 0, 0];
@@ -146,7 +147,7 @@ class Frame {
 	public var white(default, null):Int;
 
 	// The index buffer quads are drawn through, each quad's first, second and third corners then its first, third and fourth; 0 until a
-	// quad is drawn. It holds quadCapacity quads, from the batch's first vertex.
+	// quad is drawn. It contains quadCapacity quads, from the batch's first vertex.
 	var quadIndices = 0;
 
 	var quadCapacity = 0;
@@ -154,7 +155,7 @@ class Frame {
 	// One record of zeros, for the attributes in CONSTANTS, read as an instance's so every vertex has it.
 	var constants:Int;
 
-	// The buffers replaced while the frame was asked for, freed once it is drawn.
+	// The buffers replaced while the frame was requested, freed once it is drawn.
 	final retired:Array<Int> = [];
 
 	/** The program drawn with outside a material, `BeginShaderMode`'s or the default. */
@@ -166,7 +167,7 @@ class Frame {
 	public var projection:Matrix4;
 
 	/** Whether the next draws test depth, as rlgl's `rlEnableDepthTest` sets it (`BeginMode3D` does, `EndMode3D` stops it); raylib's
-		GL state, kept from frame to frame. */
+		GL state, retained from frame to frame. */
 	public var depthTest = false;
 
 	/** Whether the next draws that test depth write it, rlgl's `rlEnableDepthMask`. */
@@ -176,23 +177,23 @@ class Frame {
 		starts. */
 	public var cull = true;
 
-	/** Whether culling drops the fronts rather than the backs, rlgl's `rlSetCullFace`. */
+	/** Whether culling discards the fronts rather than the backs, rlgl's `rlSetCullFace`. */
 	public var cullFront = false;
 
 	/** Whether the next triangles are drawn as their edges, rlgl's `rlEnableWireMode`. */
 	public var wire = false;
 
-	/** Returns the points a run of the batch's triangles is drawn as, in rlgl's point mode (`rlEnablePointMode`): null while it is
-		off. `rlEnablePointMode` sets it to `pointsOfRun`, so an application drawing no points links none of it. It receives the run's first
-		vertex, its vertex count and whether they are quads, and returns the first vertex and the count of the points. */
+	/** Returns the points a run of the batch's triangles is drawn as, in rlgl's point mode (`rlEnablePointMode`): null while it is off.
+		`rlEnablePointMode` sets it to `pointsOfRun`, so an application that doesn't draw points doesn't link any of it. It receives the
+		run's first vertex, its vertex count and whether they are quads, and returns the first vertex and the count of the points. */
 	public var pointRun:Null<(first:Int, count:Int, quads:Bool) -> Array<Int>> = null;
 
 	/** Returns the points a mesh's triangles are drawn as, in rlgl's point mode: null while it is off. `rlEnablePointMode` sets it
 		to `pointsOfMesh`. It receives the mesh, its transform and whether it is drawn as instances, and returns the index buffer of the
-		points (0 for none: the vertices in order) and their count. */
+		points (0 when there isn't one: the vertices in order) and their count. */
 	public var pointMesh:Null<(mesh:helix.raylib.Mesh, model:Matrix4, instanced:Bool) -> Array<Int>> = null;
 
-	/** Whether the next draws blend as `blend` says, rlgl's `rlEnableColorBlend`; when not, they draw over what is there. */
+	/** Whether the next draws blend as `blend` specifies, rlgl's `rlEnableColorBlend`; when not, they draw over what is there. */
 	public var colorBlend = true;
 
 	/** The screen's top left, in the pixels drawing is in: the visible area's (`helix.services.screen.Screen.visibleX`), negative where a
@@ -204,17 +205,17 @@ class Frame {
 	/** How many passes have begun, counting each `begin`, `toTarget` and `toScreen`. */
 	public var passCount(default, null) = 0;
 
-	/** The rectangle the next draws fill, rlgl's `rlViewport`: x, y, width and height in framebuffer pixels from the bottom left; null
+	/** The rectangle the next draws occupy, rlgl's `rlViewport`: x, y, width and height in framebuffer pixels from the bottom left; null
 		for the whole pass, as each pass starts. */
 	public var viewport:Null<Array<Int>> = null;
 
-	/** The normal the next immediate vertices carry, as raylib's `rlNormal3f` sets it: none, 0, 0, 0, until it is set. */
+	/** The normal the next immediate vertices include, as raylib's `rlNormal3f` sets it: 0, 0, 0 until it is set. */
 	public var nx = 0.;
 
 	public var ny = 0.;
 	public var nz = 0.;
 
-	/** The matrix the next immediate vertices are moved by, rlgl's pushed one (`rlPushMatrix`); null for none. */
+	/** The matrix the next immediate vertices are moved by, rlgl's pushed one (`rlPushMatrix`); null when there isn't one. */
 	public var transform:Null<Matrix4> = null;
 
 	/** The mode of the draw call rlgl's next vertices join (`RL_LINES`, `RL_TRIANGLES` or `RL_QUADS`), as `rlBegin` sets it; each flush
@@ -225,7 +226,7 @@ class Frame {
 		each flush starts. */
 	public var drawTexture = 0;
 
-	// Where a vertex goes under the transform.
+	// Where a vertex moves under the transform.
 	final moved = new helix.math.Vector3();
 
 	/** raylib's `BLEND_ALPHA` as rlgl sets it, `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)`: alpha blended by the same factors as
@@ -238,7 +239,7 @@ class Frame {
 	/** The blend mode rlgl's `rlSetBlendMode` last set (`BLEND_*`), `BLEND_ALPHA` as raylib starts. */
 	public var blendMode = 0;
 
-	/** The GL factors and equations `BLEND_CUSTOM` and `BLEND_CUSTOM_SEPARATE` blend by, as rlgl keeps them: `rlSetBlendFactors`'
+	/** The GL factors and equations `BLEND_CUSTOM` and `BLEND_CUSTOM_SEPARATE` blend by, as rlgl stores them: `rlSetBlendFactors`'
 		source, destination and equation, then `rlSetBlendFactorsSeparate`'s six; 0 as raylib starts. */
 	public final customBlend = [for (_ in 0...9) 0];
 
@@ -249,25 +250,26 @@ class Frame {
 	public var colorMask:ColorChannels = All;
 
 	/** The rectangle the next draws are clipped to, `BeginScissorMode`'s: x, y, width and height in the pass's pixels from its top left;
-		null for none. */
+		null when there isn't one. */
 	public var scissor:Null<Array<Float>> = null;
 
-	/** What runs each frame as the screen's pass ends, before the frame is shown, in the order added: what reads the frame back, as the
-		screenshots do once an application asks for one (`Runtime.screenshots`). An application asking for none links none. */
+	/** What executes each frame as the screen's pass ends, before the frame is presented, in the order added: what reads the frame back,
+		as the screenshots do once an application requests one (`Runtime.screenshots`). An application that doesn't request any doesn't
+		link any. */
 	public final ended:Array<() -> Void> = [];
 
 	/** Leads the screen's pass into the fit's render target and adds the pass copying it to the screen (`FrameFit`): set by the first
-		`SetScreenFit`, null before, so an application setting no fit links none of it. Runs as the frame's passes are drawn, and part way
-		through a frame when the screen is read. */
+		`SetScreenFit`, null before, so an application that doesn't set a fit doesn't link any of it. Executes as the frame's passes are
+		drawn, and part way through a frame when the screen is read. */
 	public var fitScreen:Null<() -> Void> = null;
 
-	/** What runs each frame before its passes are drawn, in the order added: what the passes read and only an application asking for it
-		writes, as the bone palette once an application poses a model (`Skinning`). */
+	/** What executes each frame before its passes are drawn, in the order added: what the passes read and only an application requesting
+		it writes, as the bone palette once an application poses a model (`Skinning`). */
 	public final drawing:Array<() -> Void> = [];
 
-	/** Draws a mesh `UpdateModelAnimation` posed, skinned: set by the first call (`Skinning`), null before, so an application without one
-		links none of it. Receives the mesh, the shader, the material, the transform, the diffuse color, and the instances' buffer and count;
-		returns false for a draw it leaves to be drawn as it is. */
+	/** Draws a mesh `UpdateModelAnimation` posed, skinned: set by the first call (`Skinning`), null before, so an application without
+		one doesn't link any of it. Receives the mesh, the shader, the material, the transform, the diffuse color, and the instances'
+		buffer and count; returns false for a draw it declines, to be drawn as it is. */
 	public var skinned:Null<(mesh:helix.raylib.Mesh, shader:helix.raylib.Shader, material:helix.raylib.Material, model:Matrix4, diffuse:Array<Float>,
 			instances:Int, instanceCount:Int) -> Bool> = null;
 
@@ -296,7 +298,7 @@ class Frame {
 		reset();
 	}
 
-	/** Starts the frame's drawing on the screen, at its size now. Render textures drawn into before it, as raylib allows, are kept.
+	/** Starts the frame's drawing on the screen, at its size now. Render textures drawn into before it, as raylib allows, are retained.
 
 		@param width  The screen's width, in the pixels drawing is in.
 		@param height  The screen's height.
@@ -316,12 +318,12 @@ class Frame {
 		screen2D();
 	}
 
-	// The snapshots of the frame's draws' blocks, one a draw, kept from frame to frame so a draw allocates nothing once a frame's worth
-	// exist: each is reused after the frame is drawn.
+	// The snapshots of the frame's draws' blocks, one a draw, retained from frame to frame so a draw doesn't allocate anything once a
+	// frame's worth exist: each is reused after the frame is drawn.
 	final snapshots:Array<helix.services.shaders.ShaderSnapshot> = [];
 	var snapshotCount = 0;
 
-	// After a frame is drawn: nothing recorded, the screen's pass alone.
+	// After a frame is drawn: the recorded draws discarded, the screen's pass alone.
 	function reset():Void {
 		snapshotCount = 0;
 		drawCount = 0;
@@ -438,8 +440,8 @@ class Frame {
 		projection = Matrix4.fromOrthographic(x, x + pass.width, y + pass.height, y, 0, 1);
 	}
 
-	/** Starts drawing into a render target, as its own pass, until `toScreen`: over what it holds, as raylib's render textures keep it,
-		unless `clear` clears it.
+	/** Starts drawing into a render target, as its own pass, until `toScreen`: over what it contains, as raylib's render textures retain
+		it, unless `clear` clears it.
 
 		@param target  The render target's handle.
 		@param width  Its width.
@@ -461,12 +463,12 @@ class Frame {
 	}
 
 	/** Begins a shadow pass, depth alone into a layer of a shadow map: set by the first `BeginShadowMode` (`Shadows`), null in an
-		application casting no shadow, so it links none of it. Receives the pass's target, -2 less its number (`addShadowPass`). It has no
-		initial value, as `spriteShader` has none. */
+		application that doesn't cast any shadow, so it doesn't link any of it. Receives the pass's target, -2 less its number
+		(`addShadowPass`). It doesn't have an initial value, as `spriteShader` doesn't. */
 	public static var beginShadow:Null<Int->Void>;
 
-	/** Adds a pass drawing depth alone (`beginShadow`), after the render texture passes begun so far and before the screen's; the draws go
-		on into the pass they went into.
+	/** Adds a pass drawing depth alone (`beginShadow`), after the render texture passes begun so far and before the screen's; the draws
+		continue into the pass they were in.
 
 		@param number  The pass's number, from 0, which `beginShadow` receives.
 		@param size  Its width and height, in texels.
@@ -484,19 +486,19 @@ class Frame {
 		return shadow;
 	}
 
-	/** Makes the next draws go into a pass, one `addShadowPass` returned or `currentPass` read, without flushing the batch.
+	/** Directs the next draws into a pass, one `addShadowPass` returned or `currentPass` read, without flushing the batch.
 
 		@param target  The pass. */
 	public function drawInto(target:Any):Void
 		pass = target;
 
-	/** Gets the pass the draws go into now, for `drawInto`. */
+	/** Gets the pass the draws are directed into now, for `drawInto`. */
 	public var currentPass(get, never):Any;
 
 	function get_currentPass():Any
 		return pass;
 
-	/** Goes back to drawing on the screen. */
+	/** Returns to drawing on the screen. */
 	public function toScreen():Void {
 		flush();
 		pass = passes[passes.length - 1];
@@ -515,7 +517,7 @@ class Frame {
 
 	/** Replaces a rectangle of a texture on the GPU in the frame's order, as rlgl's `rlUpdateTexture` does at once: in a render
 		texture's pass, between its draws so far and those after (and the batch waiting); drawing on the screen, after the render texture
-		passes so far and before those begun later. The screen's draws all see it, as rlgl's batch drawn after it does.
+		passes so far and before those begun later. The screen's draws all observe it, as rlgl's batch drawn after it does.
 
 		@param texture  The texture's GPU handle.
 		@param x  The rectangle's left edge, in texels.
@@ -537,8 +539,8 @@ class Frame {
 				pass.updates.push(update);
 				return;
 			}
-			// Drawn into already: those draws keep the old texels, and the pass goes on after the update, keeping what they drew. The
-			// batch waiting moves on with it, as rlgl's draws after the update.
+			// Drawn into already: those draws retain the old texels, and the pass proceeds after the update, retaining what they drew.
+			// The batch waiting moves on with it, as rlgl's draws after the update.
 			var next:Pass = {
 				target: pass.target,
 				clear: null,
@@ -603,7 +605,7 @@ class Frame {
 	public function flush():Void {
 		drawMode = QUADS;
 		drawTexture = 0;
-		// A quad left short of its corners isn't drawn, as rlgl's batch leaves one.
+		// A quad left short of its corners isn't drawn, as rlgl's batch omits one.
 		pending = 0;
 		if (eyes != null)
 			eyes(() -> drawBatch(), false);
@@ -614,14 +616,14 @@ class Frame {
 	}
 
 	/** Draws what is added once for each eye, as rlgl's stereo rendering does: null while it is off, set by `rlEnableStereoRender`
-		(`Stereo`), so an application not drawing in stereo links none of it. It receives what adds the draws, called once an eye, and whether
-		they are a mesh's (raylib's `DrawMesh` moves only its mvp to each eye, through `meshView` and `meshProjection`). */
+		(`Stereo`), so an application not drawing in stereo doesn't link any of it. It receives what adds the draws, called once an eye,
+		and whether they are a mesh's (raylib's `DrawMesh` moves only its mvp to each eye, through `meshView` and `meshProjection`). */
 	public var eyes:Null<(add:() -> Void, mesh:Bool)->Void> = null;
 
-	/** The view a mesh's mvp is made with in place of `view`, an eye's in stereo; null otherwise. */
+	/** The view a mesh's mvp is computed with in place of `view`, an eye's in stereo; null otherwise. */
 	public var meshView:Null<Matrix4> = null;
 
-	/** The projection a mesh's mvp is made with in place of `projection`, an eye's in stereo; null otherwise. */
+	/** The projection a mesh's mvp is computed with in place of `projection`, an eye's in stereo; null otherwise. */
 	public var meshProjection:Null<Matrix4> = null;
 
 	// The batch's runs as draws in the pass, through the current program, matrices and state.
@@ -665,7 +667,7 @@ class Frame {
 				pass.draws.push(d);
 				continue;
 			}
-			// GL's line mode: each triangle's edges, written after the batch's vertices, unless culling drops it.
+			// GL's line mode: each triangle's edges, written after the batch's vertices, unless culling discards it.
 			var d = immediate(run.texture, Lines, vertices, false);
 			for (k in 0...Std.int(corners(count, quads) / 3)) {
 				var a = corner(run.first, quads, k * 3) * STRIDE,
@@ -699,7 +701,7 @@ class Frame {
 		return first + Std.int(k / 6) * 4 + (j < 3 ? j : j == 3 ? 0 : j - 1);
 	}
 
-	// The quads' index buffer, made to hold the quads up to a vertex, the batch's vertices all at most.
+	// The quads' index buffer, created to contain the quads up to a vertex, the batch's vertices all at most.
 	function quadIndexBuffer(end:Int):Int {
 		var needed = Std.int((end + 3) / 4);
 		if (needed <= quadCapacity)
@@ -815,14 +817,14 @@ class Frame {
 
 	/** Adds a draw of instances of one quad through a program of its own (the Particles extra's 3D emitters), after the batch, which is
 		flushed first: the quad's two triangles, its corners 0, 1, 2 then 0, 2, 3, numbered 0 to 3 in its first buffer, drawn once an
-		instance with the current matrices and state. Through `eyes` while they're on, as a mesh is: once an eye in stereo, and nothing
-		in a shadow pass, as the quads cast no shadow.
+		instance with the current matrices and state. Through `eyes` while they're on, as a mesh is: once an eye in stereo, and not drawn
+		in a shadow pass, as the quads don't cast a shadow.
 
 		@param p  The program.
 		@param layout  Its buffers' layouts, the corner numbers' first: one float each, not instanced.
 		@param buffers  The buffers, in the layout's order, read when the frame is drawn; the first is set here to the quad's corners.
 		@param instanceCount  How many instances.
-		@param textures  The texture at each of the program's slots, a GPU handle, 0 for none. Copied.
+		@param textures  The texture at each of the program's slots, a GPU handle, 0 when there isn't one. Copied.
 		@param model  The model's matrix.
 		@param diffuse  The diffuse color, 0 to 1 each. */
 	public function quads(p:Program, layout:Array<helix.platform.VertexBuffer>, buffers:Array<Int>, instanceCount:Int, textures:Array<Int>, model:Matrix4,
@@ -867,11 +869,12 @@ class Frame {
 			addMesh(pipeline, buffers, spriteIndices, 6, Triangles, bound, p, model, diffuse, instanceCount);
 	}
 
-	// A draw of quads once for each eye, as a mesh's (meshEyes); none in a shadow pass, as the quads cast no shadow.
+	// A draw of quads once for each eye, as a mesh's (meshEyes); not drawn in a shadow pass, as the quads don't cast a shadow.
 	function quadsEyes(pipeline:Int, buffers:Array<Int>, bound:Array<Int>, p:Program, model:Matrix4, diffuse:Array<Float>, instanceCount:Int):Void
 		eyes(() -> if (pass.target > -2) addMesh(pipeline, buffers, spriteIndices, 6, Triangles, bound, p, model, diffuse, instanceCount), true);
 
-	// The frame's own GPU things: the white texture and the constants' record (an identity matrix for the attributes no buffer feeds).
+	// The frame's own GPU things: the white texture and the constants' record (an identity matrix for the attributes that aren't fed
+	// by any buffer).
 	function makeOwn():Void {
 		var texel = Bytes.alloc(4);
 		texel.fill(0, 4, 255);
@@ -883,9 +886,9 @@ class Frame {
 		constants = graphics.createStaticBuffer(record, CONSTANT_BYTES, false);
 	}
 
-	/** Makes the frame's own GPU things again after the GPU's context was lost and restored (`Event.GraphicsRestored`): the white
-		texture and the constants, gone with the context; the quads' indices, made again when next needed. The vertex buffer, the programs
-		and the pipelines keep their handles, remade by the platform. */
+	/** Creates the frame's own GPU things again after the GPU's context was lost and restored (`Event.GraphicsRestored`): the white
+		texture and the constants, lost with the context; the quads' indices, created again when next required. The vertex buffer, the
+		programs and the pipelines retain their handles, recreated by the platform. */
 	public function graphicsRestored():Void {
 		makeOwn();
 		quadIndices = 0;
@@ -901,7 +904,7 @@ class Frame {
 	/** Adds an immediate vertex.
 
 		@param texture  The texture.
-		@param mode  What it makes, with the vertices before it in its run: `LINES`, `TRIANGLES` or `QUADS`.
+		@param mode  What it produces, with the vertices before it in its run: `LINES`, `TRIANGLES` or `QUADS`.
 		@param x  Position.
 		@param y  Position.
 		@param z  Position.
@@ -989,7 +992,7 @@ class Frame {
 		putSpriteByte(at + 51, color.a);
 	}
 
-	// Whether the four corners waiting make a sprite: one texture, one color, z 0, and texture coordinates u0, v0, then u0, v1, then u1,
+	// Whether the four corners waiting form a sprite: one texture, one color, z 0, and texture coordinates u0, v0, then u0, v1, then u1,
 	// v1, then u1, v0.
 	function isSprite():Bool {
 		return pendingTexture[1] == pendingTexture[0]
@@ -1008,7 +1011,7 @@ class Frame {
 			&& pendingV[3] == pendingV[0];
 	}
 
-	// Where the next sprite's record goes, in a run of sprites of its texture, the buffer grown to hold it.
+	// Where the next sprite's record is placed, in a run of sprites of its texture, the buffer grown to contain it.
 	function spriteRoom(texture:Int):Int {
 		if (open == null || open.texture != texture || open.mode != SPRITES) {
 			open = {
@@ -1100,8 +1103,8 @@ class Frame {
 		vertices++;
 	}
 
-	// Writes a float into the buffer where room made room for it: natively without Bytes.setFloat's bounds check and call, in a page
-	// through the buffer's float view.
+	// Writes a float into the buffer where room reserved space for it: natively without Bytes.setFloat's bounds check and call, in a
+	// page through the buffer's float view.
 	inline function put(at:Int, value:Float):Void {
 		#if cpp
 		untyped __global__.__hxcpp_memory_set_float(data.getData(), at, value);
@@ -1135,7 +1138,7 @@ class Frame {
 		vertices -= n;
 	}
 
-	// Where the next vertex goes in the buffer, grown to hold it.
+	// Where the next vertex is placed in the buffer, grown to contain it.
 	function room():Int {
 		var at = vertices * STRIDE;
 		if (at + STRIDE > data.length) {
@@ -1185,14 +1188,14 @@ class Frame {
 	}
 
 	/** Returns the points a mesh's triangles are drawn as in point mode, `pointMesh` while it is on: each index of its triangles, or
-		each vertex of its whole triangles when it has no indices, as GL draws them; with culling, the corners of the triangles it
-		leaves, from an index buffer made for the frame.
+		each vertex of its whole triangles when it doesn't have indices, as GL draws them; with culling, the corners of the triangles it
+		retains, from an index buffer created for the frame.
 
-		Instances are drawn whole, culling not found for them, as in wire mode.
+		Instances are drawn whole, culling not determined for them, as in wire mode.
 		@param mesh  The mesh, uploaded.
 		@param model  Its transform.
 		@param instanced  Whether it is drawn as instances.
-		@return  The index buffer of the points (0 for none) and their count. */
+		@return  The index buffer of the points (0 when there isn't one) and their count. */
 	public function pointsOfMesh(mesh:helix.raylib.Mesh, model:Matrix4, instanced:Bool):Array<Int> {
 		var indices = mesh.indices;
 		if (!cull || instanced)
@@ -1273,7 +1276,7 @@ class Frame {
 		};
 	}
 
-	// The attributes the constants' one record feeds: those immediate vertices don't carry, and each matrix's columns.
+	// The attributes the constants' one record feeds: those immediate vertices don't include, and each matrix's columns.
 	static function constantAttributes(names:Array<String>):Array<helix.platform.VertexAttribute> {
 		var attributes:Array<helix.platform.VertexAttribute> = [];
 		for (i => name in names)
@@ -1303,16 +1306,16 @@ class Frame {
 	public function mesh(mesh:helix.raylib.Mesh, p:Program, model:Matrix4, diffuse:Array<Float>, textures:Array<Int>, instances:Int = 0,
 			instanceCount:Int = 1):Void {
 		meshBuffers = null;
-		// In point mode, the mesh's triangles drawn as their corners: those culling leaves, found here, as GL's point mode culls the
-		// triangles whose corners it draws.
+		// In point mode, the mesh's triangles drawn as their corners: those culling retains, determined here, as GL's point mode culls
+		// the triangles whose corners it draws.
 		var points:Null<Array<Int>> = null;
 		if (pointMesh != null) {
 			points = pointMesh(mesh, model, instances != 0);
 			if (points[1] == 0)
 				return;
 		}
-		// In wire mode, the mesh's triangles drawn as their edges, from an index buffer of them: those culling leaves, found here, as GL's
-		// line mode culls the triangles it outlines.
+		// In wire mode, the mesh's triangles drawn as their edges, from an index buffer of them: those culling retains, determined here,
+		// as GL's line mode culls the triangles it outlines.
 		var edges = 0, edgeCount = mesh.triangleCount * 6;
 		if (wire && cull && instances == 0) {
 			var front = frontEdges(mesh, Matrix4.compose(Matrix4.compose(model, view, viewProjection), projection, viewProjection));
@@ -1401,7 +1404,7 @@ class Frame {
 			diffuse:Array<Float>, instanceCount:Int):Void
 		eyes(() -> addMesh(pipeline, buffers, indices, count, primitive, bound, p, model, diffuse, instanceCount), true);
 
-	// Makes the pipeline drawing a mesh through a program in a way, under its key.
+	// Creates the pipeline drawing a mesh through a program in a way, under its key.
 	function meshPipeline(p:Program, key:String, primitive:Primitive, indexed:Bool, instances:Int):Int {
 		var names = p.attributes;
 		return p.pipeline(key, () -> {
@@ -1440,7 +1443,8 @@ class Frame {
 		});
 	}
 
-	// The key of a mesh's pipeline: how it is drawn and the render state (states), kept for the state last found, so a draw builds none.
+	// The key of a mesh's pipeline: how it is drawn and the render state (states), stored for the state last determined, so a draw
+	// doesn't build any.
 	function meshKey(indexed:Bool, primitive:Primitive, instanced:Bool):String {
 		var state = states();
 		if (state != meshKeysState) {
@@ -1458,17 +1462,17 @@ class Frame {
 		return key;
 	}
 
-	// The mesh keys made for meshKeysState, by meshKey's index.
+	// The mesh keys created for meshKeysState, by meshKey's index.
 	final meshKeys:Array<Null<String>> = [];
 	var meshKeysState:Null<String> = null;
 
-	// The frame's mesh draws, and the arrays its draws hold, kept from frame to frame and reused after the frame is drawn.
+	// The frame's mesh draws, and the arrays its draws contain, retained from frame to frame and reused after the frame is drawn.
 	final drawPool:Array<Draw> = [];
 	var drawCount = 0;
 	final intPool:Array<Array<Int>> = [];
 	var intCount = 0;
 
-	// An empty array of the frame's, held by a draw until the frame is drawn.
+	// An empty array of the frame's, retained by a draw until the frame is drawn.
 	function ints():Array<Int> {
 		var a = intCount < intPool.length ? intPool[intCount] : null;
 		if (a == null)
@@ -1480,14 +1484,14 @@ class Frame {
 	}
 
 	/** The buffers, by the program's slot, of the draws the last `mesh` added, which a caller may change before the frame is drawn (a
-		mesh posed on the CPU, `Skinning`); null when it added none. */
+		mesh posed on the CPU, `Skinning`); null when it didn't add any. */
 	public var meshBuffers:Null<Array<Int>> = null;
 
 	// The view and projection together, reused.
 	final viewProjection = new Matrix4();
 
-	// Whether culling drops a triangle, its corners moved by a matrix to clip space: by the sign of its area on the screen, GL's rule,
-	// counterclockwise its front, one of no area its back. One with a corner behind the eye is kept.
+	// Whether culling discards a triangle, its corners moved by a matrix to clip space: by the sign of its area on the screen, GL's
+	// rule, counterclockwise its front, one of zero area its back. One with a corner behind the eye is retained.
 	function culled(m:Matrix4, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float):Bool {
 		var aw = m.m3 * ax + m.m7 * ay + m.m11 * az + m.m15,
 			bw = m.m3 * bx + m.m7 * by + m.m11 * bz + m.m15,
@@ -1501,7 +1505,7 @@ class Frame {
 		var x2 = (m.m0 * cx + m.m4 * cy + m.m8 * cz + m.m12) / cw,
 			y2 = (m.m1 * cx + m.m5 * cy + m.m9 * cz + m.m13) / cw;
 		// In window coordinates, snapped to a 256th of a pixel as GL rasterizers snap them, so a triangle seen almost edge-on has the area
-		// GL finds for it.
+		// GL computes for it.
 		var w = pass.width * 128, h = pass.height * 128;
 		x0 = Math.round(x0 * w);
 		y0 = Math.round(y0 * h);
@@ -1514,8 +1518,8 @@ class Frame {
 		return cullFront ? area > 0 : area <= 0;
 	}
 
-	// The edges, two indices each, of a mesh's triangles culling leaves, its positions (an animation's, when one moved it) moved to clip
-	// space by a matrix.
+	// The edges, two indices each, of a mesh's triangles culling retains, its positions (an animation's, when one moved it) moved to
+	// clip space by a matrix.
 	function frontEdges(mesh:helix.raylib.Mesh, m:Matrix4):Array<Int> {
 		var p = mesh.animVertices != null ? mesh.animVertices : mesh.vertices, indices = mesh.indices, edges = [];
 		for (k in 0...mesh.triangleCount) {
@@ -1530,7 +1534,7 @@ class Frame {
 		return edges;
 	}
 
-	// The render state a pipeline is made for, as part of its key: made again only when the state changes.
+	// The render state a pipeline is created for, as part of its key: created again only when the state changes.
 	function states():String {
 		var text = stateText;
 		if (text == null
@@ -1552,7 +1556,7 @@ class Frame {
 		return text;
 	}
 
-	// The state stateText was made for.
+	// The state stateText was created for.
 	var stateText:Null<String> = null;
 	var stateDepthTest = false;
 	var stateDepthMask = false;
@@ -1574,12 +1578,12 @@ class Frame {
 		return p.capture(snapshot, model, view, projection, diffuse, meshView, meshProjection);
 	}
 
-	/** Draws the frame: each render texture's pass, then the screen's, then shows it unless told to wait for `present`. A frame ended
-		and not shown yet is shown first.
+	/** Draws the frame: each render texture's pass, then the screen's, then presents it unless instructed to wait for `present`. A frame
+		ended and not presented yet is presented first.
 
 		@param framebufferWidth  The screen's framebuffer width.
 		@param framebufferHeight  Its height.
-		@param show  Whether the screen's pass is shown as it ends; when false, `present` shows it. */
+		@param show  Whether the screen's pass is presented as it ends; when false, `present` presents it. */
 	public function draw(framebufferWidth:Int, framebufferHeight:Int, show:Bool):Void {
 		flush();
 		present();
@@ -1598,7 +1602,7 @@ class Frame {
 	}
 
 	// Draws the frame's passes: each one's updates, then its draws into its target, the screen's into screen (0 for the screen itself).
-	// The frame's vertices and sprites go up once, in the first pass drawn: every pass draws from the same buffers.
+	// The frame's vertices and sprites are uploaded once, in the first pass drawn: every pass draws from the same buffers.
 	inline function drawPasses(framebufferWidth:Int, framebufferHeight:Int, show:Bool, screen:Int):Void {
 		var uploaded = false;
 		for (p in passes) {
@@ -1676,19 +1680,19 @@ class Frame {
 	static inline function targetOf(target:Int, screen:Int):Int
 		return screen != 0 && target == 0 ? screen : target;
 
-	// What draw hands the graphics adapter a draw's textures, samplings and the frame's own buffers in.
+	// What draw passes the graphics adapter a draw's textures, samplings and the frame's own buffers in.
 	final drawTextures:Array<Int> = [];
 	final drawSamplings:Array<helix.platform.Sampling> = [];
 	final ownBuffers:Array<Int> = [0, 0];
 
-	/** Frees a buffer once the frame is drawn, as draws asked for already may read it.
+	/** Frees a buffer once the frame is drawn, as draws requested already may read it.
 
 		@param buffer  The buffer. */
 	public function retire(buffer:Int):Void {
 		retired.push(buffer);
 	}
 
-	/** Shows the frame `draw` ended and didn't show; nothing when there is none. */
+	/** Presents the frame `draw` ended and didn't present; ignored when there isn't one. */
 	public function present():Void {
 		if (!unshown)
 			return;
@@ -1696,7 +1700,7 @@ class Frame {
 		graphics.present();
 	}
 
-	// Whether the screen's pass ended without being shown.
+	// Whether the screen's pass ended without being presented.
 	var unshown = false;
 
 	// A scissor in the pass's pixels from its top left, as the framebuffer's from its bottom left, within it.
@@ -1751,10 +1755,10 @@ class Frame {
 
 @:structInit
 private class Pass {
-	// The render target, 0 for the screen, or -1 for no pass: updates alone, between passes; for a shadow pass, -2 less its number
+	// The render target, 0 for the screen, or -1 without a pass: updates alone, between passes; for a shadow pass, -2 less its number
 	// (beginShadow).
 	public final target:Int;
-	// The color the pass is cleared to, 0xAARRGGBB, or null to keep what a render texture holds (the screen's black).
+	// The color the pass is cleared to, 0xAARRGGBB, or null to retain what a render texture contains (the screen's black).
 	public var clear:Null<Int>;
 	public var width:Float;
 	public var height:Float;
@@ -1807,16 +1811,17 @@ private class Run {
 	public var count:Int;
 }
 
-/** Reads what a frame has drawn part way through it, for `LoadImageFromTexture`, `LoadImageFromScreen` and `TakeScreenshot`: the
-	passes recorded so far drawn (`submit`), and the screen's passes kept in a render target from the first screen read on
-	(`readScreen`), so a read between frames finds the frame last shown. Only those calls reach it, so an application calling neither links none of it. */
+/** Reads what a frame has drawn part way through it, for `LoadImageFromTexture`, `LoadImageFromScreen` and `TakeScreenshot`: the passes
+	recorded so far drawn (`submit`), and the screen's passes retained in a render target from the first screen read on (`readScreen`),
+	so a read between frames locates the frame last presented. Only those calls reach it, so an application that doesn't call any of
+	them doesn't link any of it. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Skinning)
 @:access(helix.raylib.modules.RDebug)
 class FrameReads {
-	// The frame the kept target and the counts are for, null before the first read.
+	// The frame the retained target and the counts are for, null before the first read.
 	static var owner:Null<Frame>;
 
 	// drawHeld as a hook of the frame's drawing, one object, so it can be moved to the end of the hooks.
@@ -1841,7 +1846,7 @@ class FrameReads {
 
 	/** Draws the passes recorded so far part way through a frame, as rlgl draws into its framebuffers at once: each render texture's
 		pass and the textures' updates, and the screen's pass once the screen is read (`readScreen`). The draws waiting in the batch are
-		drawn with their pass. The pass drawn into goes on from where it stopped, keeping what it drew.
+		drawn with their pass. The pass drawn into proceeds from where it stopped, retaining what it drew.
 
 		@param frame  The frame.
 		@param framebufferWidth  The screen's framebuffer width.
@@ -1851,8 +1856,8 @@ class FrameReads {
 		frame.cut();
 		var passes = frame.passes;
 		var screen = passes[passes.length - 1];
-		// The screen's pass is drawn only while the screen is held, so the frame's passes are those drawn while they are; under a fit,
-		// into the fit's target, copied into the held one.
+		// The screen's pass is drawn only while the screen is retained, so the frame's passes are those drawn while they are; under a
+		// fit, into the fit's target, copied into the retained one.
 		if (!holding)
 			passes.pop();
 		else if (frame.fitScreen != null)
@@ -1883,9 +1888,9 @@ class FrameReads {
 		passes.push(screen);
 	}
 
-	/** Reads the screen as the frame has drawn it so far: the passes recorded so far drawn (`submit`), the screen's into the kept
+	/** Reads the screen as the frame has drawn it so far: the passes recorded so far drawn (`submit`), the screen's into the retained
 		render target, and that target read back. From the first read on, every frame draws into the target, which is copied to the
-		screen as the frame ends, so between frames it holds the frame last shown.
+		screen as the frame ends, so between frames it contains the frame last presented.
 
 		@param frame  The frame.
 		@param framebufferWidth  The screen's framebuffer width.
@@ -1904,8 +1909,8 @@ class FrameReads {
 		frame.graphics.readPixels(held, read, failed);
 	}
 
-	/** Returns whether the screen has a frame to read now: a frame kept since the first read, or one cleared or drawn into on the
-		screen so far. Before the first read, between frames and before a frame draws on the screen, there is none.
+	/** Returns whether the screen has a frame to read now: a frame retained since the first read, or one cleared or drawn into on the
+		screen so far. Before the first read, between frames and before a frame draws on the screen, there isn't one.
 
 		@param frame  The frame.
 		@return  True when there is one. */
@@ -1916,8 +1921,8 @@ class FrameReads {
 		return screen.draws.length > 0 || screen.clear != 0xff000000;
 	}
 
-	/** Reads the screen once the next frame is drawn: the frames are kept from then on, as after `readScreen`, and the kept target read
-		as the frame is shown.
+	/** Reads the screen once the next frame is drawn: the frames are retained from then on, as after `readScreen`, and the retained
+		target read as the frame is presented.
 
 		@param frame  The frame.
 		@param read  Receives the pixels, rows top first, and their width and height.
@@ -1933,7 +1938,7 @@ class FrameReads {
 		});
 	}
 
-	// Keeps the frames from now on: each frame's screen pass drawn into the kept target (drawHeld), copied to the screen.
+	// Retains the frames from now on: each frame's screen pass drawn into the retained target (drawHeld), copied to the screen.
 	static function keep(frame:Frame):Void {
 		if (keeping)
 			return;
@@ -1943,7 +1948,7 @@ class FrameReads {
 		frame.drawing.push(hook);
 	}
 
-	// Starts again for a frame of a window made again (CloseWindow, InitWindow), whose graphics are its own.
+	// Starts again for a frame of a window created again (CloseWindow, InitWindow), whose graphics are its own.
 	static function own(frame:Frame):Void {
 		if (owner == frame)
 			return;
@@ -1953,8 +1958,8 @@ class FrameReads {
 		partDraws = partTriangles = partChanges = 0;
 	}
 
-	// Makes the kept target the framebuffer's size, before the screen's pass draws into it from its start. A target made again holds
-	// nothing, so a screen pass keeping what the screen holds (a clear of null) is cleared black.
+	// Sets the retained target to the framebuffer's size, before the screen's pass draws into it from its start. A target created again
+	// is empty, so a screen pass retaining what the screen contains (a clear of null) is cleared black.
 	static function fit(frame:Frame, framebufferWidth:Int, framebufferHeight:Int):Void {
 		var screen = frame.passes[frame.passes.length - 1];
 		if (held != 0 && heldWidth == framebufferWidth && heldHeight == framebufferHeight)
@@ -1977,9 +1982,9 @@ class FrameReads {
 			screen.clear = 0xff000000;
 	}
 
-	// Leads each frame's screen pass into the kept target as its drawing starts (a hook of Frame.drawing): the screen's pass made a pass
-	// of the target, at the framebuffer's size, and a pass after it copying the target to the screen. A frame not cleared and not read is
-	// cleared black, as the screen is.
+	// Leads each frame's screen pass into the retained target as its drawing starts (a hook of Frame.drawing): the screen's pass
+	// converted to a pass of the target, at the framebuffer's size, and a pass after it copying the target to the screen. A frame not
+	// cleared and not read is cleared black, as the screen is.
 	static function drawHeld():Void {
 		var frame = owner;
 		if (!keeping || frame == null)
@@ -2028,8 +2033,8 @@ class FrameReads {
 		frame.afterDraw(after);
 	}
 
-	// After a frame is drawn into the kept target: the next screen pass keeps what the target holds (a clear of null) until it is
-	// cleared, so a read before then finds the frame last shown, and the held frame's hook is moved after any added since.
+	// After a frame is drawn into the retained target: the next screen pass retains what the target contains (a clear of null) until it
+	// is cleared, so a read before then locates the frame last presented, and the retained frame's hook is moved after any added since.
 	static function keptFrame():Void {
 		var frame = owner;
 		if (frame == null)
@@ -2039,8 +2044,8 @@ class FrameReads {
 		frame.drawing.push(hook);
 	}
 
-	// The frame's buffers, which the passes drawn part way read, freed once the frame is drawn and made again as the frame next uploads,
-	// so a buffer grown later in the frame isn't freed while they read it.
+	// The frame's buffers, which the passes drawn part way read, freed once the frame is drawn and created again as the frame next
+	// uploads, so a buffer grown later in the frame isn't freed while they read it.
 	static function freeBuffers(frame:Frame):Void {
 		if (frame.buffer != 0) {
 			frame.retire(frame.buffer);
@@ -2079,16 +2084,16 @@ class FrameReads {
 
 /** Fits the screen to the window under a design size (`helix.raylib.extras.Screen`): each frame, the screen's pass is drawn into a
 	render target and copied into the screen's viewport (`helix.services.screen.Screen.viewportX`), the bars around it in `barColor`. Only
-	`SetScreenFit` reaches it, so an application setting no fit links none of it. */
+	`SetScreenFit` reaches it, so an application that doesn't set a fit doesn't link any of it. */
 @:noCompletion
 @:allow(helix.raylib)
 @:access(helix.raylib.internal.Frame)
 class FrameFit {
-	/** Whether the screen is drawn at the visible area's size in design pixels and shown scaled (`SCREEN_STRETCH_VIEWPORT`), rather
+	/** Whether the screen is drawn at the visible area's size in design pixels and presented scaled (`SCREEN_STRETCH_VIEWPORT`), rather
 		than at the viewport's size. */
 	public static var atDesignSize = false;
 
-	/** The bars' color, 0xAARRGGBB: black until set. Its alpha shows through a transparent window alone. */
+	/** The bars' color, 0xAARRGGBB: black until set. Its alpha is visible through a transparent window alone. */
 	public static var barColor = 0xff000000;
 
 	// The frame fitted, the render target the screen's pass draws into and its size, 0 before the first fitted frame; and fit as a hook
@@ -2109,7 +2114,7 @@ class FrameFit {
 		target = targetWidth = targetHeight = 0;
 		if (hook == null)
 			hook = fit;
-		// Before the kept target's hook (FrameReads.drawHeld), which then keeps the fitted frame, bars and all.
+		// Before the retained target's hook (FrameReads.drawHeld), which then retains the fitted frame, bars and all.
 		frame.drawing.insert(0, hook);
 		frame.fitScreen = hook;
 		Runtime.closing.push(() -> {
@@ -2144,7 +2149,7 @@ class FrameFit {
 			target = frame.graphics.createRenderTarget(width, height);
 			targetWidth = width;
 			targetHeight = height;
-			// A target made again holds nothing, so a pass keeping what the screen holds is cleared black.
+			// A target created again is empty, so a pass retaining what the screen contains is cleared black.
 			if (pass.clear == null)
 				pass.clear = 0xff000000;
 		}

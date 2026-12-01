@@ -2,7 +2,7 @@ package helix.raylib.extras;
 
 import helix.raylib.*;
 
-/** Holds an atlas loaded by `Textures.LoadTextureAtlasAsync`: its texture and each image's rectangle in it, by name. */
+/** Represents an atlas loaded by `Textures.LoadTextureAtlasAsync`: its texture and each image's rectangle in it, by name. */
 @:allow(helix.raylib.modules.RTextureAtlases)
 class TextureAtlas {
 	/** Gets the atlas's texture. */

@@ -4,7 +4,7 @@ import helix.math.Trig;
 
 /** The part of par_shapes (Philip Rideout's, MIT, `vendor/par_shapes/LICENSE`) raylib's `GenMesh*` functions use, ported: its parametric
 	surfaces, its disk, and its moves, merge and welded normals, step for step, so a generated mesh has raylib's vertices in raylib's order.
-	Its trigonometry is `Trig`'s, so a mesh comes out the same on every target. */
+	Its trigonometry is `Trig`'s, so a mesh is generated the same on every target. */
 @:noCompletion
 class ParShapes {
 	static inline final PI = 3.14159265359;
@@ -12,8 +12,8 @@ class ParShapes {
 	/** The distance squared under which two points share a normal, `par_shapes__epsilon_welded_normals`. */
 	static final epsilonWeldedNormals = 0.001;
 
-	/** The area under which a sphere's triangles are dropped, set by `setEpsilonDegenerateSphere` and kept, as par_shapes keeps it, until
-		it is set again. */
+	/** The area under which a sphere's triangles are discarded, set by `setEpsilonDegenerateSphere` and retained, as par_shapes retains
+		it, until it is set again. */
 	static var epsilonDegenerateSphere = 0.0001;
 
 	/** Sets the area under which a sphere's or a hemisphere's triangles are dropped, from then on.
@@ -142,7 +142,7 @@ class ParShapes {
 		}, slices, stacks);
 	}
 
-	/** Returns a disk, its normal on each point and no texture coordinates.
+	/** Returns a disk, its normal on each point and without texture coordinates.
 
 		@param radius  Its radius.
 		@param slices  Around.
@@ -324,7 +324,7 @@ class ParShapes {
 		}
 	}
 
-	// Each point's normal, the sum of its triangles' cross products, made length 1.
+	// Each point's normal, the sum of its triangles' cross products, normalized.
 	static function computeNormals(m:ParMesh):Void {
 		var n = [for (_ in 0...m.npoints * 3) 0.], p = m.points, t = m.triangles;
 		for (f in 0...m.ntriangles) {
@@ -347,8 +347,8 @@ class ParShapes {
 		m.normals = n;
 	}
 
-	// par_shapes_weld: a copy with the points nearer than epsilon (squared, as par_shapes compares) made one, found in a 20-cell grid
-	// over the mesh's bounds; weldmap gets each point's index in it.
+	// par_shapes_weld: a copy with the points nearer than epsilon (squared, as par_shapes compares) merged, located in a 20-cell grid
+	// over the mesh's bounds; weldmap receives each point's index in it.
 	static function weld(mesh:ParMesh, epsilon:Float, weldmap:Array<Int>):ParMesh {
 		var clone = new ParMesh(mesh.points.copy(), mesh.triangles.copy(), null, null);
 		var gridsize = 20, maxcell = gridsize - 1.;
@@ -412,7 +412,7 @@ class ParShapes {
 	}
 
 	static function weldPoints(mesh:ParMesh, gridsize:Int, epsilon:Float, weldmap:Array<Int>):Void {
-		// Each cell's first point, plus 1, 0 for none; the points are sorted by cell.
+		// Each cell's first point, plus 1, 0 when there isn't one; the points are sorted by cell.
 		var bins = [for (_ in 0...gridsize * gridsize * gridsize) 0];
 		var pts = mesh.points;
 		var prev = -1;
@@ -515,8 +515,8 @@ class ParShapes {
 	}
 }
 
-/** A mesh as par_shapes holds it: points, three numbers each; triangles, three indices each; and normals and texture coordinates a
-	point, either null for none. */
+/** A mesh as par_shapes stores it: points, three numbers each; triangles, three indices each; and normals and texture coordinates a
+	point, either null when there aren't any. */
 @:noCompletion
 class ParMesh {
 	/** The points, x, y and z each. */

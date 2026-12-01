@@ -3,9 +3,9 @@ package helix.math;
 /** Represents where an object is in 3 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
 	Its own axes are its rotation's: -z is forward, +x right and +y up, as a camera looks down -z. Moving and turning are along and
-	around those axes unless a method says otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it
+	around those axes unless a method states otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it
 	scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix4.compose`). It uses
-	`Trig`, so a transform comes out the same on every target.
+	`Trig`, so a transform is computed identically on every target.
 
 	```haxe
 	var ship = new Transform3D();
@@ -39,7 +39,7 @@ class Transform3D {
 		return this;
 	}
 
-	/** Puts it back at the origin, facing -z, at scale 1.
+	/** Resets it to the origin, facing -z, at scale 1.
 
 		@return  This transform. */
 	public function makeIdentity():Transform3D {
@@ -52,9 +52,9 @@ class Transform3D {
 	/** Returns the transform of a matrix: its position, rotation and scale.
 
 		A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the
-		shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are kept.
+		shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are preserved.
 		@param matrix  The matrix.
-		@param out  Optional. The transform to fill; a new one when omitted.
+		@param out  Optional. The transform to populate; a new one when omitted.
 		@return  The transform. */
 	public static function fromMatrix(matrix:Matrix4, ?out:Transform3D):Transform3D {
 		if (out == null)
@@ -133,7 +133,7 @@ class Transform3D {
 		@param y  The point's y.
 		@param z  The point's z.
 		@param distance  How far nearer, in its parent's units; less than 0 moves it away.
-		@param nearest  Optional. The least distance it keeps from the point; defaults to 0.001.
+		@param nearest  Optional. The least distance it maintains from the point; defaults to 0.001.
 		@return  This transform. */
 	public function moveToward(x:Float, y:Float, z:Float, distance:Float, nearest = .001):Transform3D {
 		var dx = real(x) - position.x,
@@ -184,11 +184,11 @@ class Transform3D {
 
 	/** Turns it to face a point.
 
-		A point at its position leaves it as it is.
+		With a point at its position, the transform remains as it is.
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param upX  Optional. Which way up it is kept, x; defaults to 0.
+		@param upX  Optional. Which way up it is maintained, x; defaults to 0.
 		@param upY  Optional. Up's y; defaults to 1.
 		@param upZ  Optional. Up's z; defaults to 0.
 		@return  This transform. */
@@ -203,13 +203,13 @@ class Transform3D {
 
 	/** Turns it toward facing a point by at most a step, the short way round, as a turret follows what it aims at.
 
-		It faces the point exactly once within a step of facing the point. A point at its position, or a step of 0 or less, leaves it
-		as it is.
+		It faces the point exactly once within a step of facing the point. With a point at its position, or a step of 0 or
+		less, the transform remains as it is.
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
 		@param step  The most to turn by, in radians.
-		@param upX  Optional. Which way up it is kept once it faces the point, x; defaults to 0.
+		@param upX  Optional. Which way up it is maintained once it faces the point, x; defaults to 0.
 		@param upY  Optional. Up's y; defaults to 1.
 		@param upZ  Optional. Up's z; defaults to 0.
 		@return  This transform. */
@@ -229,8 +229,8 @@ class Transform3D {
 		@param x  The point's x.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param yaw  The swing left or right, in radians; more than 0 turns it to the left, as `yaw` does, which carries it to its right
-			around the point: counterclockwise seen from above.
+		@param yaw  The swing left or right, in radians; more than 0 turns it to the left, as `yaw` does, which moves it to its right
+			around the point: counterclockwise viewed from above.
 		@param pitch  The swing up or down, in radians; more than 0 swings it upward.
 		@param lock  Optional. True to stop 0.001 radians short of straight above or below the point, along the world's +y or -y, so it
 			never turns over; defaults to false.
@@ -255,7 +255,7 @@ class Transform3D {
 		return this;
 	}
 
-	/** Returns a point in its own space put into its parent's: scaled, rotated, then moved.
+	/** Returns a point in its own space converted to its parent's: scaled, rotated, then moved.
 
 		@param x  The point's x, in its own units.
 		@param y  The point's y.
@@ -300,9 +300,9 @@ class Transform3D {
 		return this;
 	}
 
-	// How far a turn of a vector around an axis of length 1 may go before its y passes a limit either way: the angle, or less. The
-	// vector's y as it turns is base + a cos t + b sin t; where it crosses the limit going outward, the turn stops. One already past the
-	// limit and going further doesn't turn.
+	// How far a turn of a vector around an axis of length 1 may extend before its y passes a limit either way: the angle, or less. The
+	// vector's y as it turns is base + a cos t + b sin t; where it crosses the limit moving outward, the turn stops. One already past
+	// the limit and moving further doesn't turn.
 	static function lockedTurn(vector:Vector3, axis:Vector3, angle:Float, limit:Float):Float {
 		if (angle == 0)
 			return 0;
@@ -333,7 +333,7 @@ class Transform3D {
 		return most * sign;
 	}
 
-	// An angle put in 0 to 2 pi.
+	// An angle wrapped into 0 to 2 pi.
 	static function wrapped(angle:Float):Float
 		return angle - Math.floor(angle / (Math.PI * 2)) * Math.PI * 2;
 
@@ -362,7 +362,8 @@ class Transform3D {
 		return scratchAxis;
 	}
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

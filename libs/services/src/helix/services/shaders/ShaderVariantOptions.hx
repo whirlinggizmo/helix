@@ -4,7 +4,7 @@ package helix.services.shaders;
 typedef ShaderVariantOptions = {
 	> ShaderOptions,
 
-	/** The combinations to compile, each a list of features (`[]` for none on). Optional; omitted, every combination of the features is
-		compiled, at most 8 features (256 variants), and a larger set must list its combinations. */
+	/** The combinations to compile, each a list of features (`[]` when every feature is off). Optional; omitted, every combination of
+		the features is compiled, at most 8 features (256 variants), and a larger set must list its combinations. */
 	@:optional var combinations:Array<Array<String>>;
 }

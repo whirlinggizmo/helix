@@ -25,14 +25,14 @@ typedef Step = {
 
 	The steps: a mono and a stereo WAV decoded to their own channels; a 22050 Hz WAV decoded at 22050 Hz and resampled to 44100; a stereo clip played, its position advancing with time, moved, and
 	ended; a stream of a WAV opened, its length read, played, moved, ended and played again; in a page, a stream whose play() the browser
-	refuses (as a phone does outside a gesture) waiting, not ended, and played by the next gesture, and a stream asked for while audio
+	refuses (as a phone does outside a gesture) waiting, not ended, and played by the next gesture, and a stream requested while audio
 	is suspended started in the gesture that resumes it; a queue fed half a second, its queued frames falling as it
-	plays, run dry while still playing, and resuming when fed again. The WAVs are made here. Times are checked within a tenth of a second
-	or so, as a frame's timing and the output's buffering allow.
+	plays, run dry while still playing, and resuming when fed again. The WAVs are generated here. Times are checked within a tenth of a
+	second or so, as a frame's timing and the output's buffering allow.
 
 	Built from the hxml files beside it: in a page over Web Audio, natively over SDL3_mixer (with `SDL_AUDIO_DRIVER=dummy`, which still
 	mixes in time). It ends with `{passed, checks, failures}` as JSON: printed natively, exiting 1 on a failure, and in a page in
-	`window.helixResult`, null until then. Run by `tools/test_platform.py`. */
+	`window.helixResult`, null until then. Executed by `tools/test_platform.py`. */
 class AudioTests {
 	static inline final RATE = 44100;
 	// How long a step may wait for what it waits on, in seconds.
@@ -52,7 +52,7 @@ class AudioTests {
 		js.Syntax.code("window.helixResult = null");
 		audio = new helix.platform.adapters.audio.webaudio.WebAudioAdapter();
 		decoder = new helix.platform.adapters.audiodecoder.webaudio.WebAudioDecoderAdapter();
-		// The adapter starts audio at a key press; the page check's browser lets it start without a real one.
+		// The adapter starts audio at a key press; the page check's browser allows it to start without a real one.
 		js.Browser.window.dispatchEvent(new js.html.KeyboardEvent("keydown"));
 		setup();
 		var frame:Float->Void = null;
@@ -154,7 +154,7 @@ class AudioTests {
 		#end
 	}
 
-	/** Makes the steps. */
+	/** Creates the steps. */
 	static function setup():Void {
 		var mono:Null<{samples:Bytes, channels:Int}> = null,
 			stereo:Null<{samples:Bytes, channels:Int}> = null,
@@ -167,7 +167,7 @@ class AudioTests {
 		function elapsed():Float
 			return haxe.Timer.stamp() - started;
 		steps = [
-			{name: "audio runs", ready: () -> audio.running, check: () -> check(audio.available, "no output")},
+			{name: "audio runs", ready: () -> audio.running, check: () -> check(audio.available, "the output isn't available")},
 			{
 				name: "a mono WAV decodes to mono",
 				enter: () -> decode(wav(RATE >> 2, 1, .5, 0), (samples, channels) -> mono = {samples: samples, channels: channels}),
@@ -308,7 +308,7 @@ class AudioTests {
 					check(audio.isPlaying(voice), "a refused voice ended");
 					check(audio.getPosition(voice) == 0, 'position: ${audio.getPosition(voice)}');
 					var plays:Int = js.Syntax.code("window.helixPlays");
-					check(plays == 1, 'play() asked $plays times, not once, before a gesture');
+					check(plays == 1, 'play() called $plays times, not once, before a gesture');
 					js.Syntax.code("HTMLMediaElement.prototype.play = window.helixRealPlay");
 					js.Browser.window.dispatchEvent(new js.html.KeyboardEvent("keydown"));
 					started = haxe.Timer.stamp();
@@ -326,9 +326,9 @@ class AudioTests {
 				enter: () -> js.Browser.window.dispatchEvent(new js.html.Event("blur")),
 				ready: () -> !audio.running
 			}, {
-				// A phone plays a media element only in a gesture: a stream's voice asked for while audio waits starts in the gesture itself,
+				// A phone plays a media element only in a gesture: a stream's voice requested while audio waits starts in the gesture itself,
 				// not at a poll after it.
-				name: "a stream asked for while audio waits starts in the gesture",
+				name: "a stream requested while audio waits starts in the gesture",
 				enter: () -> {
 					voice = audio.playStream(stream, false, 1);
 					js.Syntax.code("window.helixRealPlay = HTMLMediaElement.prototype.play; window.helixPlays = 0");
@@ -336,7 +336,7 @@ class AudioTests {
 					js.Browser.window.dispatchEvent(new js.html.KeyboardEvent("keydown"));
 					var plays:Int = js.Syntax.code("window.helixPlays");
 					js.Syntax.code("HTMLMediaElement.prototype.play = window.helixRealPlay");
-					check(plays == 1, 'play() asked $plays times in the gesture, not once');
+					check(plays == 1, 'play() called $plays times in the gesture, not once');
 					started = haxe.Timer.stamp();
 				},
 				wait: .3,
@@ -365,7 +365,7 @@ class AudioTests {
 				}
 			},
 			{
-				name: "a queue run dry keeps playing",
+				name: "a queue run dry continues playing",
 				wait: .5,
 				check: () -> {
 					check(audio.getQueuedFrameCount(queue) == 0, 'queued: ${audio.getQueuedFrameCount(queue)}');
@@ -387,10 +387,10 @@ class AudioTests {
 				}
 			},
 			{
-				name: "a queue's voice stopped drops what it held",
+				name: "a queue's voice stopped discards its queued samples",
 				enter: () -> audio.stop(voice),
 				check: () -> {
-					check(!audio.isPlaying(voice) && audio.getQueuedFrameCount(queue) == 0, "still holds samples");
+					check(!audio.isPlaying(voice) && audio.getQueuedFrameCount(queue) == 0, "still contains samples");
 					audio.disposeQueue(queue);
 					audio.disposeStream(stream);
 					var refused = 0;

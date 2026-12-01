@@ -41,10 +41,10 @@ class Grid2DTests {
 				placed = placed && (x + w <= ox || ox + sizes[j * 2] <= x || y + h <= oy || oy + sizes[j * 2 + 1] <= y);
 			}
 		}
-		check(placed, "packed: every rectangle inside the area, none overlapping");
+		check(placed, "packed: every rectangle inside the area, without overlapping");
 		check(places[0] == 0 && places[1] == 0 && places[12] == 0 && places[13] == 0 && places[14] == 1, "the tallest at the corner; an empty one at 0, 0");
 		var full = RectanglePacker.pack(10, 10, [10, 10, 1, 1]);
-		check(full[2] == 1 && full[5] == 0, "one too many doesn't fit, and says so");
+		check(full[2] == 1 && full[5] == 0, "one too many doesn't fit, and reports so");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

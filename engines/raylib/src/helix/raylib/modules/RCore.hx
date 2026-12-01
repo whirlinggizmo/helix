@@ -41,19 +41,20 @@ class RCore {
 	static function InitWindow(width:Int, height:Int, title:String):Void {
 		Runtime.open(width, height, title);
 		start = Runtime.system.getTime();
-		// raylib seeds its random numbers from the time, unless SetRandomSeed says otherwise.
+		// raylib seeds its random numbers from the time, unless SetRandomSeed specifies otherwise.
 		if (!seeded)
 			SetRandomSeed(Std.int(Date.now().getTime() % 0x7fffffff));
 	}
 
-	/** Closes the window, after keeping what `SaveFileTextAsync` wrote. The application goes on after it: the code after the call runs.
+	/** Closes the window, after preserving what `SaveFileTextAsync` wrote. The application proceeds after it: the code after the call
+		executes.
 
-		The window shows nothing after it, and its keys, mouse, touch and gamepads are no longer read. */
+		The window doesn't display anything after it, and its keys, mouse, touch and gamepads aren't read any longer. */
 	static function CloseWindow():Void {
 		Runtime.close();
 	}
 
-	/** Returns whether the window should close, after the exit key is pressed or the window is asked to close.
+	/** Returns whether the window should close, after the exit key is pressed or the window is requested to close.
 
 		The exit key is Escape unless `SetExitKey` changed it.
 
@@ -87,7 +88,7 @@ class RCore {
 		Runtime.window.title = title;
 	}
 
-	/** Asks for the window's size, and returns at once. See `SetWindowMinSize` and `SetWindowMaxSize` for limiting how small or large it
+	/** Requests the window's size, and returns at once. See `SetWindowMinSize` and `SetWindowMaxSize` for limiting how small or large it
 		can be.
 
 		The window manager may set another size. `GetScreenWidth` and `GetScreenHeight` report it once it has.
@@ -129,22 +130,22 @@ class RCore {
 		return Runtime.window.maximized;
 	}
 
-	/** Asks for the window maximized, and returns at once. See `RestoreWindow` for bringing it back.
+	/** Requests that the window be maximized, and returns at once. See `RestoreWindow` for restoring it.
 
 		`IsWindowMaximized` reports it once the window is. Refused where the system can't maximize the window. A refusal is logged. */
 	static function MaximizeWindow():Void {
 		Answers.ask("MaximizeWindow", (granted, refused) -> Runtime.window.requestMaximized(true, granted, refused), "", null, null);
 	}
 
-	/** Asks for the window minimized, and returns at once. See `RestoreWindow` for bringing it back.
+	/** Requests that the window be minimized, and returns at once. See `RestoreWindow` for restoring it.
 
 		`IsWindowMinimized` reports it once the window is. Refused where the system can't minimize the window. A refusal is logged. */
 	static function MinimizeWindow():Void {
 		Answers.ask("MinimizeWindow", (granted, refused) -> Runtime.window.requestMinimized(true, granted, refused), "", null, null);
 	}
 
-	/** Asks for the window back to its size from minimized or maximized, and returns at once. See `MaximizeWindow` and `MinimizeWindow` for
-		changing it.
+	/** Requests that the window be restored to its size from minimized or maximized, and returns at once. See `MaximizeWindow` and
+		`MinimizeWindow` for changing it.
 
 		A minimized window is restored from minimized, any other from maximized. A refusal is logged. */
 	static function RestoreWindow():Void {
@@ -154,7 +155,7 @@ class RCore {
 			null, null);
 	}
 
-	/** Asks for the window brought to the front with the keyboard, and returns at once.
+	/** Requests that the window be raised to the front with the keyboard, and returns at once.
 
 		`IsWindowFocused` reports it once the window has the keyboard. A window manager may only flash it. A refusal is logged. */
 	static function SetWindowFocused():Void {
@@ -163,9 +164,9 @@ class RCore {
 
 	/** Sets the window's icon. See `SetWindowIcons` for setting several sizes.
 
-		The image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. Another format logs a warning and changes nothing.
+		The image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. Another format logs a warning and doesn't change the icon.
 
-		An image with no data is ignored.
+		An image without data is ignored.
 
 		@param image  The icon. */
 	static function SetWindowIcon(image:Image):Void {
@@ -180,7 +181,7 @@ class RCore {
 
 	/** Sets the window's icon from several sizes, using the largest.
 
-		Each image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. One in another format logs a warning and changes nothing.
+		Each image must be `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`. One in another format logs a warning and doesn't change the icon.
 
 		@param images  The icons.
 		@param count  How many of them. */
@@ -199,7 +200,7 @@ class RCore {
 			Runtime.window.setIcon(largest.width, largest.height, largest.data);
 	}
 
-	/** Asks for the window's opacity, and returns at once.
+	/** Requests the window's opacity, and returns at once.
 
 		A desktop without a compositor refuses it. A refusal is logged.
 
@@ -208,7 +209,7 @@ class RCore {
 		Answers.ask("SetWindowOpacity", (granted, refused) -> Runtime.window.requestOpacity(opacity, granted, refused), "", null, null);
 	}
 
-	/** Asks for the smallest size the window may have, and returns at once. See `SetWindowMaxSize` for setting the largest.
+	/** Requests the smallest size the window may have, and returns at once. See `SetWindowMaxSize` for setting the largest.
 
 		Refused where the system doesn't allow it, and under 0 pixels. A refusal is logged.
 
@@ -219,7 +220,7 @@ class RCore {
 			'$width x $height is under 0 pixels', null, null);
 	}
 
-	/** Asks for the largest size the window may have, and returns at once. See `SetWindowMinSize` for setting the smallest.
+	/** Requests the largest size the window may have, and returns at once. See `SetWindowMinSize` for setting the smallest.
 
 		Refused where the system doesn't allow it, and under 0 pixels. A refusal is logged.
 
@@ -230,7 +231,7 @@ class RCore {
 			'$width x $height is under 0 pixels', null, null);
 	}
 
-	/** Returns how many times a second a monitor shows a new picture.
+	/** Returns how many times a second a monitor displays a new picture.
 
 		@param monitor  The monitor.
 		@return  The refresh rate in hertz, or 0 when it isn't known. */
@@ -258,16 +259,16 @@ class RCore {
 		`LoadImageFromScreen` for the screen as an `Image`.
 
 		Called while drawing a frame, the screenshot is of the frame drawn so far, as `LoadImageFromScreen` reads it, the draws
-		waiting in rlgl's batch in it. raylib's screenshot leaves those out. Called between frames, it is of the frame last shown.
+		waiting in rlgl's batch in it. raylib's screenshot omits those. Called between frames, it is of the frame last displayed.
 
-		The first call, if nothing is drawn on the screen yet (between frames, or before the frame clears or draws), has no frame to save.
-		It returns at once, and its screenshot is of the next frame, written before that frame's `EndDrawing` returns. `CloseWindow`
-		refuses it when no `EndDrawing` is called after it.
+		The first call, before anything is drawn on the screen (between frames, or before the frame clears or draws), doesn't have a
+		frame to save. It returns at once, and its screenshot is of the next frame, written before that frame's `EndDrawing` returns.
+		`CloseWindow` refuses it when `EndDrawing` isn't called after it.
 
 		From the first call on, every frame is drawn into a texture of the framebuffer's size and copied to the screen as it ends: one
 		more full-screen draw a frame.
 
-		The name's extension picks the format, as `ExportImageAsync` does: ".png", ".qoi" or ".raw". Any other is refused.
+		The name's extension selects the format, as `ExportImageAsync` does: ".png", ".qoi" or ".raw". Any other is refused.
 
 		Natively it is written to the data directory, as `ExportImage` writes, and `LoadImage` reads it back. In a page it is
 		downloaded, named by the name's last part.
@@ -282,9 +283,9 @@ class RCore {
 		RWindowAsync.takeScreenshot(fileName, answer);
 	}
 
-	/** Puts text on the system's clipboard, and returns once it is there. See `GetClipboardText` for reading it.
+	/** Places text on the system's clipboard, and returns once it is there. See `GetClipboardText` for reading it.
 
-		A page may refuse it unless it comes soon after a key press. A refusal is logged.
+		A page may refuse it unless it arrives soon after a key press. A refusal is logged.
 
 		@param text  The text. */
 	@:waits
@@ -294,9 +295,9 @@ class RCore {
 
 	/** Reads the clipboard's text. See `GetClipboardImage` for reading an image.
 
-		A page may need permission, which the browser may ask the user for.
+		A page may require permission, which the browser may request from the user.
 
-		@return  The text, or "" when the clipboard holds none or can't be read. Why it couldn't is logged. */
+		@return  The text, or "" when the clipboard doesn't contain text or can't be read. Why it couldn't is logged. */
 	@:waits
 	static function GetClipboardText(answer:String->Void):Void {
 		RWindowAsync.GetClipboardTextAsync(answer, Answers.failing("GetClipboardText", answer, ""));
@@ -304,10 +305,10 @@ class RCore {
 
 	/** Reads the clipboard's image. See `GetClipboardText` for reading text.
 
-		A page may need permission, which the browser may ask the user for.
+		A page may require permission, which the browser may request from the user.
 
-		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when the clipboard holds none or can't be read. Why it
-			couldn't is logged. */
+		@return  The image, `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8`, or an empty one when the clipboard doesn't contain an image or can't be
+			read. Why it couldn't is logged. */
 	@:waits
 	static function GetClipboardImage(answer:Image->Void):Void {
 		RWindowAsync.GetClipboardImageAsync(answer, Answers.failing("GetClipboardImage", answer, new Image()));
@@ -346,9 +347,9 @@ class RCore {
 		return Runtime.window.focused;
 	}
 
-	/** Asks for fullscreen, or for the window back at the size and place it had, and returns at once.
+	/** Requests fullscreen, or the window restored to the size and place it had, and returns at once.
 
-		In a page, the browser grants fullscreen only after a key press, click or tap: asked for outside one, it waits for the next. A
+		In a page, the browser grants fullscreen only after a key press, click or tap: requested outside one, it waits for the next. A
 		refusal is logged.
 
 		`IsWindowFullscreen` reports the new state once the window has changed, not when the call returns. */
@@ -356,18 +357,18 @@ class RCore {
 		RWindowAsync.toggleFullscreen("ToggleFullscreen", false, null, null);
 	}
 
-	/** Asks for the window to fill the screen without borders, or back to the window, and returns at once. See `ToggleFullscreen` for
+	/** Requests that the window fill the screen without borders, or revert to a window, and returns at once. See `ToggleFullscreen` for
 		fullscreen.
 
 		Called while fullscreen, it only switches to borderless. In a page, the browser grants it only after a key press, click or tap:
-		asked for outside one, it waits for the next. A refusal is logged.
+		requested outside one, it waits for the next. A refusal is logged.
 
 		As in raylib, `IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)` is true while it is, and `IsWindowFullscreen` false. */
 	static function ToggleBorderlessWindowed():Void {
 		RWindowAsync.toggleFullscreen("ToggleBorderlessWindowed", true, null, null);
 	}
 
-	/** Asks for the window's place on the desktop, and returns at once. See `SetWindowMonitor` for moving it to another monitor.
+	/** Requests the window's place on the desktop, and returns at once. See `SetWindowMonitor` for moving it to another monitor.
 
 		`GetWindowPosition` reports it once the window has moved. Refused while the window is fullscreen or maximized, and where the system
 		doesn't allow it, as Wayland doesn't. A refusal is logged.
@@ -378,15 +379,15 @@ class RCore {
 		Answers.ask("SetWindowPosition", (granted, refused) -> Runtime.window.requestPosition(x, y, granted, refused), "", null, null);
 	}
 
-	/** Asks for the window on another monitor, and returns at once. See `SetWindowPosition` for placing it on the desktop.
+	/** Requests that the window be moved to another monitor, and returns at once. See `SetWindowPosition` for placing it on the desktop.
 
 		`GetCurrentMonitor` reports it once the window is there. Where the window can't be moved, a monitor other than its own is refused.
 		A refusal is logged.
 
 		@param monitor  The monitor, 0 to `GetMonitorCount() - 1`. */
 	static function SetWindowMonitor(monitor:Int):Void {
-		Answers.ask("SetWindowMonitor", (granted, refused) -> Runtime.window.requestMonitorIndex(monitor, granted, refused), 'there is no monitor $monitor',
-			null, null);
+		Answers.ask("SetWindowMonitor", (granted, refused) -> Runtime.window.requestMonitorIndex(monitor, granted, refused),
+			'there isn\'t a monitor $monitor', null, null);
 	}
 
 	/** Returns the window's place on the desktop.
@@ -414,7 +415,7 @@ class RCore {
 		return Runtime.window.monitorCount;
 	}
 
-	/** Returns the monitor holding the window.
+	/** Returns the monitor containing the window.
 
 		@return  Its index. */
 	static function GetCurrentMonitor():Int {
@@ -490,13 +491,13 @@ class RCore {
 
 	/** Sets flags for the window before `InitWindow` (`FLAG_*`).
 
-		`FLAG_MSAA_4X_HINT` asks for 4 samples a pixel.
+		`FLAG_MSAA_4X_HINT` requests 4 samples a pixel.
 
-		`FLAG_VSYNC_HINT` shows frames at the display's refresh. Without it, frames show as soon as they are drawn.
+		`FLAG_VSYNC_HINT` presents frames at the display's refresh. Without it, frames are presented as soon as they are drawn.
 
-		`FLAG_WINDOW_TRANSPARENT` makes the window see-through where drawing leaves alpha below 1: the page under the canvas, or the
-		desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application clears and
-		draws opaquely where it wants no see-through.
+		`FLAG_WINDOW_TRANSPARENT` causes the window to be see-through where drawing results in alpha below 1: the page under the canvas, or
+		the desktop where the window system allows it. raylib's blending lowers the alpha under a translucent draw, so the application
+		clears and draws opaquely where it doesn't require the window to be see-through.
 
 		The window is resizable whatever the flags.
 
@@ -507,7 +508,7 @@ class RCore {
 
 	/** Sets flags on the open window (`FLAG_*`).
 
-		Changes nothing on the window itself, which stays resizable. `IsWindowState` reads the flags back.
+		Doesn't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
 
 		@param flags  The flags, or'd together. */
 	static function SetWindowState(flags:Int):Void {
@@ -538,7 +539,7 @@ class RCore {
 
 	/** Sets the most frames a second, for `EndDrawing` to wait out the rest of each frame.
 
-		@param fps  The frames a second, or 0 for no limit. */
+		@param fps  The frames a second, or 0 for unlimited. */
 	static function SetTargetFPS(fps:Int):Void {
 		Runtime.time.targetDelta = fps < 1 ? 0 : 1 / fps;
 	}
@@ -557,7 +558,7 @@ class RCore {
 		return Runtime.time == null ? 0 : Runtime.time.realDelta;
 	}
 
-	/** Stops the application for a time, drawing nothing and reading no input until it ends.
+	/** Stops the application for a time, without drawing anything or reading input until it ends.
 
 		@param seconds  How long. */
 	@:waits
@@ -577,7 +578,7 @@ class RCore {
 		return Runtime.system.getTime() - start;
 	}
 
-	/** Sets the key that closes the window, or `KEY_NULL` for none.
+	/** Sets the key that closes the window, or `KEY_NULL` to disable closing by key.
 
 		Escape until set.
 
@@ -596,32 +597,32 @@ class RCore {
 			Runtime.frame.begin(GetScreenWidth(), GetScreenHeight());
 	}
 
-	/** Ends a frame's drawing and shows it, then waits out the rest of the frame (`SetTargetFPS`) and reads the next frame's input.
+	/** Ends a frame's drawing and presents it, then waits out the rest of the frame (`SetTargetFPS`) and reads the next frame's input.
 
-		A screenshot the first `TakeScreenshot` left for the next frame, with none to save yet, is of this frame, and its file is
+		A screenshot the first `TakeScreenshot` left for the next frame, without a frame to save yet, is of this frame, and its file is
 		written before `EndDrawing` returns.
 
 		Built with `-D helix-raylib-custom-frame-control`, raylib's `SUPPORT_CUSTOM_FRAME_CONTROL`, only ends the drawing. The application then
-		calls `SwapScreenBuffer` to show the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
+		calls `SwapScreenBuffer` to present the frame, `WaitTime` to wait and `PollInputEvents` to read the input. */
 	static function EndDrawing():Void {
 		Runtime.endFrame();
 	}
 
-	/** Shows the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
+	/** Presents the frame `EndDrawing` ended, for an application built with `-D helix-raylib-custom-frame-control`.
 
-		Does nothing without the define, as `EndDrawing` has shown the frame already.
+		Doesn't do anything without the define, as `EndDrawing` has presented the frame already.
 
-		A frame not shown by the next `EndDrawing` is shown then. */
+		A frame not presented by the next `EndDrawing` is presented then. */
 	static function SwapScreenBuffer():Void {
 		if (Runtime.frame != null)
 			Runtime.frame.present();
 	}
 
-	/** Reads the input that came since the last read: each key's, button's and finger's state, and the window's events.
+	/** Reads the input that arrived since the last read: each key's, button's and finger's state, and the window's events.
 
 		`EndDrawing` reads the input already, unless the application is built with `-D helix-raylib-custom-frame-control`.
 
-		A second read starts a new frame of input, so a key pressed before it reads as held.
+		A second read starts a new frame of input, so a key pressed before it reads as down.
 
 		With `EnableEventWaiting`, waits for an event first. */
 	static function PollInputEvents():Void {
@@ -629,24 +630,25 @@ class RCore {
 			Runtime.poll();
 	}
 
-	/** Makes each frame wait for an event before the next is read. See `DisableEventWaiting` for going back to reading the events
+	/** Causes each frame to wait for an event before the next is read. See `DisableEventWaiting` for reverting to reading the events
 		there are.
 
 		An event is a key, a mouse button, the mouse moving or the window changing, from a device the application reads.
 
-		The application draws nothing while waiting, and uses little time.
+		The application doesn't draw anything while waiting, and uses little time.
 
-		The platform and helix-raylib's async loads are still served, so a load answers while waiting and is drawn after the next event. */
+		The platform and helix-raylib's async loads are still served, so a load completes while waiting and is drawn after the next
+		event. */
 	static function EnableEventWaiting():Void {
 		Runtime.eventWaiting = true;
 	}
 
-	/** Makes each frame read the events there are and go on, the default until `EnableEventWaiting`. */
+	/** Causes each frame to read the events there are and proceed, the default until `EnableEventWaiting`. */
 	static function DisableEventWaiting():Void {
 		Runtime.eventWaiting = false;
 	}
 
-	/** Clears the frame to a color, dropping what was drawn before it.
+	/** Clears the frame to a color, discarding what was drawn before it.
 
 		@param color  The color. */
 	static function ClearBackground(color:Color):Void {
@@ -654,7 +656,7 @@ class RCore {
 	}
 
 	/** Returns a random whole number from min to max, both included, from raylib's generator. See `LoadRandomSequence` for drawing several
-		numbers with none twice.
+		numbers without repeating one.
 
 		The generator is xoshiro128** (helix-math's `Random`), so a seed produces the numbers raylib's produces.
 
@@ -690,7 +692,7 @@ class RCore {
 		return low >= 2147483648.0 ? Std.int(low - 4294967296.0) : Std.int(low);
 	}
 
-	/** Returns numbers from min to max, both included, none twice, from `GetRandomValue`'s generator.
+	/** Returns numbers from min to max, both included, each at most once, from `GetRandomValue`'s generator.
 
 		A seed produces the numbers raylib's produces.
 
@@ -715,7 +717,7 @@ class RCore {
 
 	/** Frees numbers `LoadRandomSequence` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param sequence  The numbers. */
 	static function UnloadRandomSequence(sequence:Null<Array<Int>>):Void {}
@@ -745,7 +747,7 @@ class RCore {
 
 	// ---- Keyboard ----
 
-	/** Returns whether a key went down this frame.
+	/** Returns whether a key was pressed this frame.
 
 		@param key  The key (`KEY_*`).
 		@return  True for that frame alone. */
@@ -756,7 +758,7 @@ class RCore {
 		return k >= 0 && Runtime.keyboard().isKeyPressed(cast k);
 	}
 
-	/** Returns whether a key is held.
+	/** Returns whether a key is down.
 
 		@param key  The key (`KEY_*`).
 		@return  True while it is down. */
@@ -767,7 +769,7 @@ class RCore {
 		return k >= 0 && Runtime.keyboard().isKeyDown(cast k);
 	}
 
-	/** Returns whether a key went up this frame.
+	/** Returns whether a key was released this frame.
 
 		@param key  The key (`KEY_*`).
 		@return  True for that frame alone. */
@@ -778,7 +780,7 @@ class RCore {
 		return k >= 0 && Runtime.keyboard().isKeyReleased(cast k);
 	}
 
-	/** Returns whether a key isn't held.
+	/** Returns whether a key isn't down.
 
 		@param key  The key (`KEY_*`).
 		@return  True while it is up. */
@@ -790,13 +792,13 @@ class RCore {
 
 		A loop calling it until it returns `KEY_NULL` reads every key pressed.
 
-		@return  The key (`KEY_*`), or `KEY_NULL` when no more were pressed. */
+		@return  The key (`KEY_*`), or `KEY_NULL` when there aren't any more. */
 	static function GetKeyPressed():Int {
 		Runtime.keyboard();
 		return Runtime.keysPressed.length == 0 ? KEY_NULL : Runtime.keysPressed.shift();
 	}
 
-	/** Returns whether the system repeated a held key this frame.
+	/** Returns whether the system repeated a key that is down this frame.
 
 		The system starts repeating a key after a moment, at its own rate.
 
@@ -812,9 +814,9 @@ class RCore {
 
 		A loop calling it until it returns 0 reads every character typed.
 
-		Typed text is read from the first call on, so a phone's keyboard shows from then.
+		Typed text is read from the first call on, so a phone's keyboard is displayed from then.
 
-		@return  The character's codepoint, or 0 when no more were typed. */
+		@return  The character's codepoint, or 0 when there aren't any more. */
 	static function GetCharPressed():Int {
 		Runtime.typing();
 		return Runtime.charsPressed.length == 0 ? 0 : Runtime.charsPressed.shift();
@@ -822,7 +824,7 @@ class RCore {
 
 	// ---- Mouse and touch ----
 
-	/** Returns whether a mouse button went down this frame.
+	/** Returns whether a mouse button was pressed this frame.
 
 		A free finger (`EnableVirtualGamepad`) touching counts as the left button.
 
@@ -835,11 +837,11 @@ class RCore {
 		return realButtonPressed(button);
 	}
 
-	// Whether a mouse button went down this frame, as the devices have it.
+	// Whether a mouse button was pressed this frame, as the devices have it.
 	static function realButtonPressed(button:Int):Bool {
 		var mouse = Runtime.mouse();
 		var pressed = Runtime.touch().pressed;
-		// Pressed when no finger now down was down before this frame, so a finger that landed and lifted within the frame counts.
+		// Pressed when every finger now down landed this frame, so a finger that landed and lifted within the frame counts.
 		if (button == MOUSE_BUTTON_LEFT
 			&& pressed.length > 0
 			&& [for (id in Runtime.touch().fingers) if (pressed.indexOf(id) < 0) id].length == 0)
@@ -847,7 +849,7 @@ class RCore {
 		return button >= 0 && button <= 2 && !emulatedButton(button) && mouse.isButtonPressed(cast button);
 	}
 
-	/** Returns whether a mouse button is held.
+	/** Returns whether a mouse button is down.
 
 		A finger down counts as the left button.
 
@@ -860,7 +862,7 @@ class RCore {
 		return realButtonDown(button);
 	}
 
-	// Whether a mouse button is held, as the devices have it.
+	// Whether a mouse button is down, as the devices have it.
 	static function realButtonDown(button:Int):Bool {
 		var mouse = Runtime.mouse();
 		if (button == MOUSE_BUTTON_LEFT && Runtime.touch().fingers.length > 0)
@@ -868,7 +870,7 @@ class RCore {
 		return button >= 0 && button <= 2 && !emulatedButton(button) && mouse.isButtonDown(cast button);
 	}
 
-	/** Returns whether a mouse button went up this frame.
+	/** Returns whether a mouse button was released this frame.
 
 		The last finger lifting counts as the left button.
 
@@ -881,7 +883,7 @@ class RCore {
 		return realButtonReleased(button);
 	}
 
-	// Whether a mouse button went up this frame, as the devices have it.
+	// Whether a mouse button was released this frame, as the devices have it.
 	static function realButtonReleased(button:Int):Bool {
 		var mouse = Runtime.mouse();
 		if (button == MOUSE_BUTTON_LEFT && Runtime.touch().released.length > 0 && Runtime.touch().fingers.length == 0)
@@ -894,7 +896,7 @@ class RCore {
 		return button == MOUSE_BUTTON_LEFT && Runtime.touch().emulated;
 	}
 
-	/** Returns whether a mouse button isn't held.
+	/** Returns whether a mouse button isn't down.
 
 		@param button  The button (`MOUSE_BUTTON_*`).
 		@return  True while it is up. */
@@ -944,7 +946,7 @@ class RCore {
 		return out == null ? new Vector2(lastPointerX, lastPointerY) : out.set(lastPointerX, lastPointerY);
 	}
 
-	// Brings the pointer's position up to date: the first finger's while one is down, else the mouse's once it moves, in the screen's pixels.
+	// Updates the pointer's position: the first finger's while one is down, else the mouse's once it moves, in the screen's pixels.
 	static function pointer():Void {
 		var mouse = Runtime.mouse(),
 			touch = Runtime.touch(),
@@ -967,7 +969,7 @@ class RCore {
 		`GetMouseDelta` this frame includes the move.
 
 		Where the system refuses, as Wayland does, the cursor stays. The position reads the place provided until the
-		mouse moves, and a warning says why, once a run for each reason.
+		mouse moves, and a warning states why, once a run for each reason.
 
 		@param x  The place across, in the screen's pixels.
 		@param y  The place down. */
@@ -976,7 +978,7 @@ class RCore {
 		if (!adapter.setPosition(Runtime.screen.toScreenX(x), Runtime.screen.toScreenY(y))) {
 			if (!adapter.canSetPosition()) {
 				if (!warnedMousePage)
-					Runtime.log(LOG_WARNING, "INPUT: SetMousePosition can't move the cursor: a page doesn't let an application move it");
+					Runtime.log(LOG_WARNING, "INPUT: SetMousePosition can't move the cursor: a page doesn't allow an application to move it");
 				warnedMousePage = true;
 			} else {
 				if (!warnedMouseRefused)
@@ -1031,7 +1033,7 @@ class RCore {
 		return out == null ? new Vector2(mouse.wheelX, mouse.wheelY) : out.set(mouse.wheelX, mouse.wheelY);
 	}
 
-	/** Shows the cursor. */
+	/** Displays the cursor. */
 	static function ShowCursor():Void {
 		Runtime.mouse();
 		Runtime.mouseAdapter.cursorVisible = true;
@@ -1052,22 +1054,22 @@ class RCore {
 		return cursorHidden;
 	}
 
-	/** Lets go of the mouse that `DisableCursor` locked and shows the cursor, and returns at once.
+	/** Releases the mouse that `DisableCursor` locked and displays the cursor, and returns at once.
 
 		`IsCursorHidden` is false from the call. */
 	static function EnableCursor():Void {
 		Runtime.mouse();
 		var mouse = Runtime.mouseAdapter;
-		Answers.ask("EnableCursor", (granted, refused) -> mouse.requestLock(false, granted, refused), "the mouse can't be let go here", null, null);
+		Answers.ask("EnableCursor", (granted, refused) -> mouse.requestLock(false, granted, refused), "the mouse can't be released here", null, null);
 		mouse.cursorVisible = true;
 		cursorHidden = false;
 	}
 
-	/** Locks the mouse to the window and hides the cursor, for looking around, and returns at once. See `EnableCursor` for letting it go.
+	/** Locks the mouse to the window and hides the cursor, for looking around, and returns at once. See `EnableCursor` for releasing it.
 
-		`GetMouseDelta` keeps coming while the position goes on past the window's edges. `IsCursorHidden` is true from the call.
+		`GetMouseDelta` continues while the position moves on past the window's edges. `IsCursorHidden` is true from the call.
 
-		In a page, the browser grants the lock only after a click or key press: asked for outside one, it waits for the next. A refusal
+		In a page, the browser grants the lock only after a click or key press: requested outside one, it waits for the next. A refusal
 		is logged. */
 	static function DisableCursor():Void {
 		Runtime.mouse();
@@ -1078,7 +1080,7 @@ class RCore {
 
 	/** Returns whether the mouse is over the window.
 
-		@return  True from its first move over the window until it leaves. */
+		@return  True from its first move over the window until it exits. */
 	static function IsCursorOnScreen():Bool {
 		Runtime.mouse();
 		return Runtime.cursorOnScreen;
@@ -1127,8 +1129,8 @@ class RCore {
 		return index < Runtime.touch().fingers.length;
 	}
 
-	// Where a finger is, by its place, as the touch has it, in the screen's pixels, into out or a new vector. The first, while none is
-	// down, is the pointer.
+	// Where a finger is, by its place, as the touch has it, in the screen's pixels, into out or a new vector. The first, while a finger
+	// isn't down, is the pointer.
 	static function realTouchPosition(index:Int, ?out:Vector2):Vector2 {
 		var touch = Runtime.touch();
 		if (index == 0 && touch.fingers.length == 0)
@@ -1144,7 +1146,7 @@ class RCore {
 
 	/** Returns a finger's position, in the screen's pixels.
 
-		While no finger is down, the first is where the mouse is. See `EnableVirtualGamepad`
+		While there isn't a finger down, the first is where the mouse is. See `EnableVirtualGamepad`
 		(`import helix.raylib.extras.VirtualGamepad.*;`) for on-screen sticks read as a gamepad's.
 
 		@param index  Which finger, 0 for the first down.
@@ -1170,14 +1172,14 @@ class RCore {
 		return index >= 0 && index < touch.fingers.length ? touch.fingers[index] : -1;
 	}
 
-	/** Returns the first finger's x, in the screen's pixels, the mouse's while no finger is down.
+	/** Returns the first finger's x, in the screen's pixels, the mouse's while there isn't a finger down.
 
 		@return  The x. */
 	static function GetTouchX():Int {
 		return Std.int(GetTouchPosition(0, scratch2D).x);
 	}
 
-	/** Returns the first finger's y, in the screen's pixels, the mouse's while no finger is down.
+	/** Returns the first finger's y, in the screen's pixels, the mouse's while there isn't a finger down.
 
 		@return  The y. */
 	static function GetTouchY():Int {
@@ -1280,7 +1282,7 @@ class RCore {
 			if (!warnedVibration)
 				Runtime.log(LOG_WARNING,
 					'GAMEPAD: [ID $gamepad] SetGamepadVibration can\'t shake it: ' +
-					#if js "it has no motors, or the browser has no vibration" #else "it has no motors" #end);
+					#if js "it doesn't have any motors, or the browser doesn't have vibration" #else "it doesn't have any motors" #end);
 			warnedVibration = true;
 		}
 	}
@@ -1296,7 +1298,7 @@ class RCore {
 
 	/** Returns whether a gamepad is connected.
 
-		A virtual gamepad (`EnableVirtualGamepad`) counts. `IsGamepadVirtual` tells it from a physical one.
+		A virtual gamepad (`EnableVirtualGamepad`) counts. `IsGamepadVirtual` distinguishes it from a physical one.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@return  True while one is connected there. */
@@ -1312,7 +1314,7 @@ class RCore {
 		return gamepad >= 0 && gamepad < 4 && Runtime.gamepads().isConnected(gamepad);
 	}
 
-	// Whether a gamepad's button is held, as the gamepads have it.
+	// Whether a gamepad's button is down, as the gamepads have it.
 	static function realGamepadButtonDown(gamepad:Int, button:Int):Bool {
 		var b = toGamepadButton(button);
 		return b >= 0 && realGamepadReady(gamepad) && Runtime.gamepads().isButtonDown(gamepad, cast b);
@@ -1326,7 +1328,7 @@ class RCore {
 		return axis >= GAMEPAD_AXIS_LEFT_TRIGGER ? value * 2 - 1 : value;
 	}
 
-	// A played gamepad button's state, now or the last frame, or null while nothing is played.
+	// A played gamepad button's state, now or the last frame, or null while events aren't played.
 	static function playedGamepadButton(gamepad:Int, button:Int, previous:Bool):Null<Bool> {
 		var played = Runtime.played;
 		if (played == null)
@@ -1339,12 +1341,12 @@ class RCore {
 	/** Returns a gamepad's name.
 
 		@param gamepad  The gamepad, 0 to 3.
-		@return  Its name, or "" when none is connected. */
+		@return  Its name, or "" when a gamepad isn't connected. */
 	static function GetGamepadName(gamepad:Int):String {
 		return IsGamepadAvailable(gamepad) ? Runtime.gamepads().getName(gamepad) : "";
 	}
 
-	/** Returns whether a gamepad's button went down this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button was pressed this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1357,7 +1359,7 @@ class RCore {
 		return b >= 0 && IsGamepadAvailable(gamepad) && Runtime.gamepads().isButtonPressed(gamepad, cast b);
 	}
 
-	/** Returns whether a gamepad's button is held. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button is down. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1370,7 +1372,7 @@ class RCore {
 		return b >= 0 && IsGamepadAvailable(gamepad) && Runtime.gamepads().isButtonDown(gamepad, cast b);
 	}
 
-	/** Returns whether a gamepad's button went up this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
+	/** Returns whether a gamepad's button was released this frame. A virtual gamepad's buttons (`EnableVirtualGamepad`) count.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1383,7 +1385,7 @@ class RCore {
 		return b >= 0 && IsGamepadAvailable(gamepad) && Runtime.gamepads().isButtonReleased(gamepad, cast b);
 	}
 
-	/** Returns whether a gamepad's button isn't held.
+	/** Returns whether a gamepad's button isn't down.
 
 		@param gamepad  The gamepad, 0 to 3.
 		@param button  The button (`GAMEPAD_BUTTON_*`).
@@ -1392,11 +1394,11 @@ class RCore {
 		return !IsGamepadButtonDown(gamepad, button);
 	}
 
-	/** Returns the last button held, polling the buttons as raylib does.
+	/** Returns the last button down, polling the buttons as raylib does.
 
-		The poll runs over gamepads 0 to 3, each's buttons in the platform's order.
+		The poll covers gamepads 0 to 3, each's buttons in the platform's order.
 
-		@return  The button (`GAMEPAD_BUTTON_*`), or `GAMEPAD_BUTTON_UNKNOWN` when none is held. */
+		@return  The button (`GAMEPAD_BUTTON_*`), or `GAMEPAD_BUTTON_UNKNOWN` when there isn't a button down. */
 	static function GetGamepadButtonPressed():Int {
 		var last = GAMEPAD_BUTTON_UNKNOWN;
 		for (gamepad in 0...4)
@@ -1405,7 +1407,7 @@ class RCore {
 					if (IsGamepadButtonDown(gamepad, button))
 						last = button;
 				#if !js
-				// GLFW has the second triggers as axes alone; raylib 6.2 counts each as held past 0.1.
+				// GLFW has the second triggers as axes alone; raylib 6.2 counts each as down past 0.1.
 				if (GetGamepadAxisMovement(gamepad, GAMEPAD_AXIS_LEFT_TRIGGER) > 0.1)
 					last = GAMEPAD_BUTTON_LEFT_TRIGGER_2;
 				if (GetGamepadAxisMovement(gamepad, GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.1)
@@ -1470,7 +1472,7 @@ class RCore {
 
 	/** Frees text `LoadFileText` or `LoadFileTextAsync` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param text  The text. */
 	static function UnloadFileText(text:Null<String>):Void {}
@@ -1487,8 +1489,8 @@ class RCore {
 		RFilesAsync.SaveFileTextAsync(fileName, text, answer.bind(true), Answers.failing("SaveFileText", answer, false));
 	}
 
-	// Writes a text file as SaveFileTextAsync does: through the application's SetSaveFileTextCallback when it has one, answered at a later
-	// poll by what it returned; else to the data directory, answered once it is written.
+	// Writes a text file as SaveFileTextAsync does: through the application's SetSaveFileTextCallback when it has one, completed at a
+	// later poll by what it returned; else to the data directory, completed once it is written.
 	static function writeText(fileName:String, text:String, written:Void->Void, failed:String->Void):Void {
 		if (saveText != null) {
 			var wrote = saveText(keyOf(fileName), text);
@@ -1502,7 +1504,7 @@ class RCore {
 	// directory.
 	static function writeData(fileName:String, data:Null<haxe.io.Bytes>, dataSize:Int, written:Void->Void, failed:String->Void):Void {
 		if (data == null || dataSize < 0 || dataSize > data.length) {
-			Runtime.later(() -> failed('$fileName: there are no $dataSize bytes to write'));
+			Runtime.later(() -> failed('$fileName: there aren\'t $dataSize bytes to write'));
 			return;
 		}
 		if (saveData != null) {
@@ -1524,7 +1526,7 @@ class RCore {
 
 	/** Frees bytes `LoadFileData` or `LoadFileDataAsync` returned.
 
-		Has nothing to free.
+		Doesn't have anything to free.
 
 		@param data  The bytes. */
 	static function UnloadFileData(data:Null<haxe.io.Bytes>):Void {}
@@ -1586,7 +1588,7 @@ class RCore {
 
 	// ---- Directories ----
 
-	/** Returns the working directory. See `GetApplicationDirectory` for finding
+	/** Returns the working directory. See `GetApplicationDirectory` for locating
 		the application's files.
 
 		helix-raylib doesn't read or write files in it. A load reads the application's files, and a save, an export or a screenshot is
@@ -1613,7 +1615,7 @@ class RCore {
 
 	/** Changes the working directory.
 
-		helix-raylib's loads, saves, exports and screenshots are unchanged, as none of them uses the working directory.
+		helix-raylib's loads, saves, exports and screenshots are unchanged, as they don't use the working directory.
 
 		A failure logs a warning.
 
@@ -1668,7 +1670,7 @@ class RCore {
 	/** Returns a file name's extension, from its last dot: ".gz" for "file.tar.gz".
 
 		@param fileName  The file name, or a path.
-		@return  The extension with its dot, or null when there is no dot or the name starts with its only one. */
+		@return  The extension with its dot, or null when there isn't a dot or the name starts with its only one. */
 	static function GetFileExtension(fileName:String):String {
 		var dot = fileName.lastIndexOf(".");
 		return dot <= 0 ? null : fileName.substr(dot);
@@ -1677,7 +1679,7 @@ class RCore {
 	/** Returns a path's file name, what follows its last `/` or `\`.
 
 		@param filePath  The path.
-		@return  The file name with its extension, or the path itself when it has no slash. */
+		@return  The file name with its extension, or the path itself when it doesn't have a slash. */
 	static function GetFileName(filePath:String):String {
 		if (filePath == null)
 			return null;
@@ -1714,14 +1716,14 @@ class RCore {
 		return (relative ? "./" : "") + filePath.substr(0, slash);
 	}
 
-	/** Returns the directory a path is in, up to its last `/` or `\` but one at its end, keeping a root's ("/", "C:\").
+	/** Returns the directory a path is in, up to its last `/` or `\` but one at its end, retaining a root's ("/", "C:\").
 
 		"/a" for "/a/b/", "/" for "/a" and "" for "abc".
 
 		Every path is read as a directory's, so a path naming a file returns the file's directory.
 
 		@param dirPath  The path.
-		@return  The directory above it, or "" when there is none. */
+		@return  The directory above it, or "" when there isn't one. */
 	static function GetPrevDirectoryPath(dirPath:String):String {
 		var lastIndex = dirPath.length - 1;
 		var i = lastIndex;
@@ -1742,7 +1744,7 @@ class RCore {
 		return "";
 	}
 
-	/** Returns whether a file name could name a file on any system: none of `< > : " / \ | ? *` or a control character, and not
+	/** Returns whether a file name could name a file on any system: without any of `< > : " / \ | ? *` or a control character, and not
 		only dots.
 
 		@param fileName  The file name, without a directory.
@@ -1780,15 +1782,15 @@ class RCore {
 	/** Returns a file's size.
 
 		@param fileName  The file.
-		@return  Its size in bytes; 0 when there is no file, as raylib's. */
+		@return  Its size in bytes; 0 when the file doesn't exist, as raylib's. */
 	@:waits
 	static function GetFileLength(fileName:String, answer:Int->Void):Void {
 		RFilesAsync.GetFileLengthAsync(fileName, answer);
 	}
 
-	/** Makes a directory, succeeding for any path that could name one.
+	/** Creates a directory, succeeding for any path that could name one.
 
-		Nothing is made, as a directory is there once a file is written under it.
+		A directory isn't created, as one exists once a file is written under it.
 
 		@param dirPath  The directory.
 		@return  0 for success, 1 for null or "", and -1 for a path that can't name a directory. */
@@ -1801,8 +1803,8 @@ class RCore {
 		return path == "" || path == "." || path == "/" || helix.platform.FilePath.isValid(path) ? 0 : -1;
 	}
 
-	// Whether a path is absolute, as raylib 6.2's TakeScreenshot finds it: natively on Windows one starting with `\\` or a drive letter,
-	// a colon and a slash ("C:\", "D:/"); elsewhere, and in a page, one starting with `/`. False for null or "".
+	// Whether a path is absolute, as raylib 6.2's TakeScreenshot determines it: natively on Windows one starting with `\\` or a drive
+	// letter, a colon and a slash ("C:\", "D:/"); elsewhere, and in a page, one starting with `/`. False for null or "".
 	static function isPathAbsolute(path:String):Bool {
 		if (path == null || path == "")
 			return false;
@@ -1822,7 +1824,7 @@ class RCore {
 	/** Returns whether a path is a file, not a directory. See `DirectoryExists` for a directory.
 
 		@param path  The path.
-		@return  True for a file; false for a directory or nothing there. */
+		@return  True for a file; false for a directory or a missing path. */
 	@:waits
 	static function IsPathFile(path:String, answer:Bool->Void):Void {
 		RFilesAsync.IsPathFileAsync(path, answer);
@@ -1841,9 +1843,9 @@ class RCore {
 	/** Lists a directory's files with some extensions, and with `scanSubdirs` its subdirectories' too. See `LoadDirectoryFiles` for listing one directory's every file and subdirectory.
 
 		@param basePath  The directory.
-		@param filter  The extensions kept, such as ".png;.jpg;DIR", or null for every file.
+		@param filter  The extensions listed, such as ".png;.jpg;DIR", or null for every file.
 		@param scanSubdirs  Whether the subdirectories' files are listed too.
-		@return  The list, its `capacity` 8192; a directory that can't be listed adds nothing, with a warning. */
+		@return  The list, its `capacity` 8192; a directory that can't be listed doesn't add anything, with a warning. */
 	@:waits
 	static function LoadDirectoryFilesEx(basePath:String, filter:String, scanSubdirs:Bool, answer:FilePathList->Void):Void {
 		RFilesAsync.LoadDirectoryFilesExAsync(basePath, filter, scanSubdirs, answer);
@@ -1851,7 +1853,7 @@ class RCore {
 
 	/** Frees a listing `LoadDirectoryFilesAsync` or `LoadDirectoryFilesExAsync` returned.
 
-		Has nothing to free, and the list is unchanged.
+		Doesn't have anything to free, and the list is unchanged.
 
 		@param files  The listing. */
 	static function UnloadDirectoryFiles(files:FilePathList):Void {}
@@ -1865,7 +1867,7 @@ class RCore {
 
 		A dropped file counts once its bytes are read, a frame or so after the drop.
 
-		@return  True while dropped files are held. */
+		@return  True while dropped files are retained. */
 	static function IsFileDropped():Bool {
 		return DroppedFiles.paths().length > 0;
 	}
@@ -1874,7 +1876,7 @@ class RCore {
 
 		Each path is helix-raylib's own, `helix-raylib-dropped/<n>/<name>`, which every load reads, as `LoadTextureAsync(path)` does.
 
-		The file's name is the path's last part, with `_` for a character a path can't hold.
+		The file's name is the path's last part, with `_` for a character a path can't contain.
 
 		A directory dropped isn't listed.
 
@@ -1886,11 +1888,11 @@ class RCore {
 		return list;
 	}
 
-	/** Lets go of the list of files last dropped, so `IsFileDropped` is false until the next drop.
+	/** Releases the list of files last dropped, so `IsFileDropped` is false until the next drop.
 
 		The files stay. A load of one of their paths, started before or after, reads the file until the next drop's files replace them.
 
-		@param files  The list `LoadDroppedFiles` returned. A list of no files changes nothing. */
+		@param files  The list `LoadDroppedFiles` returned. An empty list is ignored. */
 	static function UnloadDroppedFiles(files:FilePathList):Void {
 		if (files == null || files.count <= 0)
 			return;
@@ -1900,7 +1902,7 @@ class RCore {
 	/** Returns when a file was last written.
 
 		@param fileName  The file.
-		@return  The time, in whole seconds since the Unix epoch; 0 when there is no file or no time, as raylib's. */
+		@return  The time, in whole seconds since the Unix epoch; 0 when the file doesn't exist or doesn't have a time, as raylib's. */
 	@:waits
 	static function GetFileModTime(fileName:String, answer:Int->Void):Void {
 		RFilesAsync.GetFileModTimeAsync(fileName, answer);
@@ -1908,7 +1910,7 @@ class RCore {
 
 	// ---- Encoding and hashes ----
 
-	/** Compresses bytes as raylib's `CompressData` does, byte for byte, raw DEFLATE with no zlib header at sdefl's level 8. See
+	/** Compresses bytes as raylib's `CompressData` does, byte for byte, raw DEFLATE without a zlib header at sdefl's level 8. See
 		`DecompressData` for reading them back.
 
 		@param data  The bytes.
@@ -1923,11 +1925,11 @@ class RCore {
 		return compressed;
 	}
 
-	/** Returns DEFLATE data decompressed, a raw stream with no zlib header as `CompressData` makes.
+	/** Returns DEFLATE data decompressed, a raw stream without a zlib header as `CompressData` produces.
 
 		Returns at most 64 MB.
 
-		Data that isn't DEFLATE, or stops short, produces the bytes read before it, perhaps none, and logs a warning.
+		Data that isn't DEFLATE, or stops short, produces the bytes read before it, which may be empty, and logs a warning.
 
 		@param compData  The compressed bytes.
 		@param compDataSize  How many of them.
@@ -2174,34 +2176,34 @@ class RCore {
 
 	/** Reads files through the application from now on.
 
-		Every load raylib makes of a file (textures, models, sounds, music, data) asks the callback first. A null answer reads the file as
-		it would be read without the callback.
+		Every load raylib performs of a file (textures, models, sounds, music, data) queries the callback first. A null answer reads the
+		file as it would be read without the callback.
 
 		A texture's or model's images decode asynchronously, so `LoadTextureAsync` and `LoadModelAsync` load the ones
 		the callback returns.
 
-		@param callback  Returns a file's bytes or null, or is null for none. */
+		@param callback  Returns a file's bytes or null, or is null to clear the callback. */
 	static function SetLoadFileDataCallback(callback:Null<(fileName:String) -> Null<haxe.io.Bytes>>):Void {
 		CallbackFiles.load = callback;
 	}
 
 	/** Writes files through the application from now on (`SaveFileDataAsync`).
 
-		@param callback  Writes a file's bytes, returning whether it did, or is null for none. */
+		@param callback  Writes a file's bytes, returning whether it did, or is null to clear the callback. */
 	static function SetSaveFileDataCallback(callback:Null<(fileName:String, data:haxe.io.Bytes, dataSize:Int) -> Bool>):Void {
 		saveData = callback;
 	}
 
 	/** Reads text files through the application from now on (`LoadFileTextAsync`).
 
-		@param callback  Returns a file's text or null, or is null for none. */
+		@param callback  Returns a file's text or null, or is null to clear the callback. */
 	static function SetLoadFileTextCallback(callback:Null<(fileName:String) -> Null<String>>):Void {
 		loadText = callback;
 	}
 
 	/** Writes text files through the application from now on (`SaveFileTextAsync`).
 
-		@param callback  Writes a file's text, returning whether it did, or is null for none. */
+		@param callback  Writes a file's text, returning whether it did, or is null to clear the callback. */
 	static function SetSaveFileTextCallback(callback:Null<(fileName:String, text:String) -> Bool>):Void {
 		saveText = callback;
 	}
@@ -2210,7 +2212,7 @@ class RCore {
 	// raylib's LoadAutomationEventList(NULL): an empty list to record into, its capacity raylib's. Raylib.LoadAutomationEventList, a
 	// macro, calls it; a file is read by LoadAutomationEventListAsync.
 	// raylib's LoadAutomationEventList with a file, in answer form (Raylib.LoadAutomationEventList waits for it): a file that can't be
-	// read is logged, and answers an empty list.
+	// read is logged, and returns an empty list.
 	static function loadAutomationEventList(fileName:String, answer:AutomationEventList->Void):Void {
 		RFilesAsync.LoadAutomationEventListAsync(fileName, answer, error -> {
 			Answers.refuse("LoadAutomationEventList", error, null);
@@ -2227,7 +2229,7 @@ class RCore {
 
 	/** Frees a list's events.
 
-		Has nothing to free, and the list is unchanged.
+		Doesn't have anything to free, and the list is unchanged.
 
 		@param list  The list. */
 	static function UnloadAutomationEventList(list:AutomationEventList):Void {}
@@ -2269,10 +2271,10 @@ class RCore {
 
 	/** Sets the list `StartAutomationEventRecording` records into.
 
-		From the first call, the input functions read the input as automation keeps it, so an event `PlayAutomationEvent` plays reads as
+		From the first call, the input functions read the input as automation stores it, so an event `PlayAutomationEvent` plays reads as
 		real input.
 
-		@param list  The list, made by `LoadAutomationEventList(null)` or `LoadAutomationEventListAsync`. */
+		@param list  The list, created by `LoadAutomationEventList(null)` or `LoadAutomationEventListAsync`. */
 	static function SetAutomationEventList(list:AutomationEventList):Void {
 		Automation.use().list = list;
 	}
@@ -2292,12 +2294,12 @@ class RCore {
 
 		Records:
 
-		- every key, mouse button and finger held.
+		- every key, mouse button and finger down.
 		- the mouse's moves, the wheel's and the fingers'.
-		- the gamepads' buttons held and axes off rest.
+		- the gamepads' buttons down and axes off rest.
 		- the gesture.
 
-		A full list (16384 events) records no more. */
+		A full list (16384 events) doesn't record any more. */
 	static function StartAutomationEventRecording():Void {
 		Automation.use().recording = true;
 	}
@@ -2307,16 +2309,16 @@ class RCore {
 		Automation.use().recording = false;
 	}
 
-	/** Plays an event, making its input the input the functions read now.
+	/** Plays an event, setting the input the functions read now to its input.
 
 		The input stays until the devices change it or another event does.
 
-		A window event or an action is done. raylib's `WINDOW_CLOSE` event makes `WindowShouldClose` true.
+		A window event or an action is performed. raylib's `WINDOW_CLOSE` event sets `WindowShouldClose` to true.
 
-		Plays nothing while recording.
+		Doesn't play anything while recording.
 
-		An application plays each event in its frame, after the frame's input is read. A key held is an event every frame, so a frame's events
-		are played together.
+		An application plays each event in its frame, after the frame's input is read. A key down is an event every frame, so a frame's
+		events are played together.
 
 		@param event  The event. */
 	static function PlayAutomationEvent(event:AutomationEvent):Void {
@@ -2325,7 +2327,7 @@ class RCore {
 
 	// ---- Memory ----
 
-	/** Unsupported. See `haxe.io.Bytes.alloc` for making bytes.
+	/** Unsupported. See `haxe.io.Bytes.alloc` for creating bytes.
 
 		@param size  The bytes.
 		@return  Never returns. */
@@ -2356,7 +2358,7 @@ class RCore {
 
 	/** Writes a message to the log when its level is at least `SetTraceLogLevel`'s.
 
-		The text is written as it is, with no printf formatting. Haxe's string interpolation builds it.
+		The text is written as it is, without printf formatting. Haxe's string interpolation builds it.
 
 		@param logLevel  The level (`LOG_*`).
 		@param text  The message. */
@@ -2380,7 +2382,7 @@ class RCore {
 		Runtime.logCallback = callback;
 	}
 
-	// ---- emscripten's calls, which raylib's web applications make: each refuses, saying what to write instead ----
+	// ---- emscripten's calls, which raylib's web applications call: each refuses, stating what to write instead ----
 
 	/** Unsupported. See `WindowShouldClose` for writing the loop.
 
@@ -2409,8 +2411,8 @@ class RCore {
 		throw "emscripten_cancel_main_loop is unsupported";
 	}
 
-	/** Unsupported. See `GetWindowSafeArea` for the part of the window nothing covers, and `SetScreenOrientationAsync` for holding
-		the screen one way up.
+	/** Unsupported. See `GetWindowSafeArea` for the part of the window that isn't covered, and `SetScreenOrientationAsync` for locking
+		the screen's orientation.
 
 		@param script  The JavaScript. */
 	@:unsupported("emscripten_run_script: Unsupported. See GetWindowSafeArea(?out:Rectangle) for the safe area, SetScreenOrientationAsync(orientation:Int, ?done:Void->Void, ?failed:String->Void) for the screen's orientation and EnableTiltAsync(?done:Void->Void, ?failed:String->Void) for the tilt in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)")
@@ -2418,11 +2420,11 @@ class RCore {
 		throw "emscripten_run_script is unsupported";
 	}
 
-	/** Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for how the screen is held.
+	/** Unsupported. See `IsTouchAvailable` for whether the device has touch, and `GetScreenOrientation` for the screen's orientation.
 
 		@param script  The JavaScript.
 		@return  Never returns. */
-	@:unsupported("emscripten_run_script_int: Unsupported. See IsTouchAvailable() and IsFinePointerAvailable() for the device's touch and pointer, and GetScreenOrientation() for how the screen is held in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)")
+	@:unsupported("emscripten_run_script_int: Unsupported. See IsTouchAvailable() and IsFinePointerAvailable() for the device's touch and pointer, and GetScreenOrientation() for the screen's orientation in helix.raylib.extras.Device (import helix.raylib.extras.Device.*;)")
 	static function emscripten_run_script_int(script:String):Int {
 		throw "emscripten_run_script_int is unsupported";
 	}
@@ -2457,8 +2459,8 @@ class RCore {
 	static var saveText:Null<(String, String) -> Bool> = null;
 	static var saveData:Null<(String, haxe.io.Bytes, Int) -> Bool> = null;
 
-	// A file's bytes as they are at hand, without logging: the application's load callback's, then those an async load or a write brought
-	// in.
+	// A file's bytes as they are at hand, without logging: the application's load callback's, then those an async load or a write stored
+	// in memory.
 
 	static function dataNow(path:String):Null<haxe.io.Bytes> {
 		if (CallbackFiles.load != null) {
@@ -2496,7 +2498,7 @@ class RCore {
 		return slash > back ? slash : back;
 	}
 
-	// Text with A to Z made lower case, as raylib's TextToLower does, and nothing else.
+	// Text with A to Z converted to lower case, as raylib's TextToLower does, and every other character unchanged.
 	static function asciiLower(text:String):String {
 		var lower = new StringBuf();
 		for (i in 0...text.length) {
@@ -2523,22 +2525,22 @@ class RCore {
 	static var warnedMouseRefused = false;
 	static var warnedVibration = false;
 
-	// The key a file is kept in memory by (`Runtime.keyOf`).
+	// The key a file is stored in memory by (`Runtime.keyOf`).
 	static function keyOf(path:String):String {
 		return Runtime.keyOf(path);
 	}
 
-	// Whether a key is held, as the keyboard has it: false for a key that isn't the platform's own number (a right-hand modifier).
+	// Whether a key is down, as the keyboard has it: false for a key that isn't the platform's own number (a right-hand modifier).
 	static function realKeyDown(key:Int):Bool {
 		return toKey(key) == key && Runtime.keyboard().isKeyDown(cast key);
 	}
 
-	// Whether a key went down this frame, as the keyboard has it.
+	// Whether a key was pressed this frame, as the keyboard has it.
 	static function realKeyPressed(key:Int):Bool {
 		return toKey(key) == key && Runtime.keyboard().isKeyPressed(cast key);
 	}
 
-	// Whether a key went up this frame, as the keyboard has it.
+	// Whether a key was released this frame, as the keyboard has it.
 	static function realKeyReleased(key:Int):Bool {
 		return toKey(key) == key && Runtime.keyboard().isKeyReleased(cast key);
 	}
@@ -2598,7 +2600,7 @@ class RCore {
 		Runtime.frame.view = camera2D(camera).computeViewMatrix(viewMatrix2D).toMatrix4();
 	}
 
-	/** Goes back to drawing in the screen's pixels. */
+	/** Reverts to drawing in the screen's pixels. */
 	static function EndMode2D():Void {
 		Runtime.frame.screen2D();
 	}
@@ -2665,7 +2667,7 @@ class RCore {
 		f.projection = view.computeProjectionMatrix(f.width / f.height);
 	}
 
-	/** Goes back to drawing in 2D, in the screen's pixels, without testing depth. */
+	/** Reverts to drawing in 2D, in the screen's pixels, without testing depth. */
 	static function EndMode3D():Void {
 		Runtime.frame.screen2D();
 		Runtime.frame.depthTest = false;
@@ -2684,11 +2686,11 @@ class RCore {
 
 		`CAMERA_FIRST_PERSON` and `CAMERA_THIRD_PERSON` move along the ground, and `CAMERA_THIRD_PERSON` turns about its target.
 
-		`CAMERA_FREE` also moves up and down by space and left control, and pans while the middle button is held.
+		`CAMERA_FREE` also moves up and down by space and left control, and pans while the middle button is down.
 
 		`CAMERA_FREE`, `CAMERA_ORBITAL` and `CAMERA_THIRD_PERSON` move toward the target by the wheel and the keypad's plus and minus.
 
-		`CAMERA_CUSTOM` leaves the camera unchanged.
+		With `CAMERA_CUSTOM`, the camera remains unchanged.
 
 		@param camera  The camera, changed.
 		@param mode  The mode (`CAMERA_*`). */
@@ -2774,9 +2776,10 @@ class RCore {
 
 	/** Moves and turns a camera by amounts, as rcamera does. See `UpdateCamera` for moving it by input.
 
-		Pitches first, no further up or down than straight, then yaws and rolls about the camera's own position.
+		Pitches first, at most straight up or down, then yaws and rolls about the camera's own position.
 
-		Then moves forward and right along the ground and up along the camera's up, then toward its target, the distance kept above 0.
+		Then moves forward and right along the ground and up along the camera's up, then toward its target, the distance maintained above
+		0.
 
 		@param camera  The camera, changed.
 		@param movement  The distances it moves: forward (x), right (y) and up (z), in world units.
@@ -2830,7 +2833,7 @@ class RCore {
 		camera.target = new Vector3(t.x + by.x, t.y + by.y, t.z + by.z);
 	}
 
-	// A direction in the world's plane, as raylib 6.2's: the part along the axis the camera's up is mostly along dropped (z when its
+	// A direction in the world's plane, as raylib 6.2's: the part along the axis the camera's up is mostly along discarded (z when its
 	// up's z is over 0.7071, else x when its x is, else y), then of length 1.
 	static function inWorldPlane(camera:Camera, v:helix.math.Vector3):helix.math.Vector3 {
 		var up = camera.up;
@@ -2873,7 +2876,7 @@ class RCore {
 		camera.position = new Vector3(t.x - forward.x * distance, t.y - forward.y * distance, t.z - forward.z * distance);
 	}
 
-	// A vector turned around an axis, which needn't be of length 1 (one of length 0 turns nothing), in place.
+	// A vector turned around an axis, which needn't be of length 1 (one of length 0 doesn't turn the vector), in place.
 	static function turnAround(vector:helix.math.Vector3, axis:helix.math.Vector3, angle:Float):helix.math.Vector3 {
 		return helix.math.Quaternion.fromAxisAngle(axis.x, axis.y, axis.z, angle, turn3D).transformPoint(vector.x, vector.y, vector.z, vector);
 	}
@@ -2882,7 +2885,7 @@ class RCore {
 		placeAlong(camera, turnAround(cameraView(camera), cameraUp(camera), angle), rotateAroundTarget);
 	}
 
-	// Pitches the camera; locked, no further than 0.001 radians short of straight up or down, its up's way.
+	// Pitches the camera; locked, stopping 0.001 radians short of straight up or down, its up's way.
 	static function cameraPitch(camera:Camera, angle:Float, lockView:Bool, rotateAroundTarget:Bool, rotateUp:Bool):Void {
 		if (lockView) {
 			var up = cameraUp(camera), view = cameraView(camera);
@@ -3016,9 +3019,9 @@ class RCore {
 		return out == null ? new Vector2(x, y) : out.set(x, y);
 	}
 
-	// raylib's Camera3D as helix-math's, reused: its position, turned to face its target with its up kept as near as it can be (an up
-	// along the view, or a target at its position, as helix.math.Quaternion.fromLookRotation replaces them), its fovy in radians or, orthographic,
-	// the height it shows, and raylib's near and far planes, 0.01 and 1000.
+	// raylib's Camera3D as helix-math's, reused: its position, turned to face its target with its up retained as near as it can be (an
+	// up along the view, or a target at its position, as helix.math.Quaternion.fromLookRotation replaces them), its fovy in radians or,
+	// orthographic, the height it displays, and raylib's near and far planes, 0.01 and 1000.
 	static final view3D = new helix.geometry.Camera3D();
 
 	static final point3D = new helix.math.Vector3();
@@ -3094,7 +3097,7 @@ class RCore {
 
 	/** Returns the stereo config of a head-mounted display, as raylib 5.5 computes it.
 
-		The config holds:
+		The config contains:
 
 		- each eye's projection, from the field of view the lenses' distortion widens, shifted by the lenses' offset from the eyes'
 		  halves of the screen, between the clip planes (`rlSetClipPlanes`).
@@ -3138,7 +3141,7 @@ class RCore {
 
 	/** Frees a stereo config.
 
-		Has nothing to free, and logs that, as raylib 5.5 does.
+		Doesn't have anything to free, and logs that, as raylib 5.5 does.
 
 		@param config  The config. */
 	static function UnloadVrStereoConfig(config:VrStereoConfig):Void {
@@ -3168,7 +3171,7 @@ class RCore {
 		throw "LoadShaderFromMemory is unimplemented";
 	}
 
-	/** Returns whether a shader was made.
+	/** Returns whether a shader was created.
 
 		@param shader  The shader.
 		@return  True when it was. */
@@ -3176,11 +3179,11 @@ class RCore {
 		return shader.id != 0;
 	}
 
-	/** Lets go of the application's hold on a shader, setting its id to 0.
+	/** Releases the application's reference to a shader, setting its id to 0.
 
-		The shader is freed when no material holds it too, else when the last material holding it lets go.
+		The shader is freed when materials don't reference it either, else when the last material referencing it releases it.
 
-		For a material's shader (`material.shader`), lets go of one hold and leaves the material drawing with it while anything holds it.
+		For a material's shader (`material.shader`), releases one reference, and the material draws with it while anything references it.
 
 		The default shader stays.
 
@@ -3189,7 +3192,7 @@ class RCore {
 		helix.raylib.internal.Models.unloadShader(shader);
 	}
 
-	/** Returns the location of a shader's uniform or texture, by its name. See `GetShaderLocationAttrib` for finding an attribute.
+	/** Returns the location of a shader's uniform or texture, by its name. See `GetShaderLocationAttrib` for locating an attribute.
 
 		@param shader  The shader.
 		@param uniformName  The name.
@@ -3219,7 +3222,7 @@ class RCore {
 		@param shader  The shader.
 		@param locIndex  The uniform's location.
 		@param value  The value: a number, an array of numbers, a `Vector2`, `Vector3`, `Vector4` or `Color`, or a `haxe.io` typed array or
-			`haxe.io.Bytes`, read as `uniformType` says.
+			`haxe.io.Bytes`, read as `uniformType` specifies.
 		@param uniformType  Its type (`SHADER_UNIFORM_*`). */
 	static function SetShaderValue(shader:Shader, locIndex:Int, value:Dynamic, uniformType:Int):Void {
 		SetShaderValueV(shader, locIndex, value, uniformType, 1);
@@ -3229,7 +3232,8 @@ class RCore {
 
 		@param shader  The shader.
 		@param locIndex  The uniform's location.
-		@param value  The values, in order: an array of numbers, or a `haxe.io` typed array or `haxe.io.Bytes`, read as `uniformType` says.
+		@param value  The values, in order: an array of numbers, or a `haxe.io` typed array or `haxe.io.Bytes`, read as `uniformType`
+			specifies.
 		@param uniformType  Each element's type (`SHADER_UNIFORM_*`).
 		@param count  The elements set. */
 	static function SetShaderValueV(shader:Shader, locIndex:Int, value:Dynamic, uniformType:Int, count:Int):Void {
@@ -3264,7 +3268,7 @@ class RCore {
 	/** Sets a shader's texture for the draws after the call, a `Texture2D` at a `sampler2D` or a cubemap (`LoadTextureCubemap`) at a
 		`samplerCube`.
 
-		A texture at a sampler of the other kind binds nothing.
+		A texture at a sampler of the other kind doesn't bind anything.
 
 		@param shader  The shader.
 		@param locIndex  The texture's location.
@@ -3291,7 +3295,7 @@ class RCore {
 		Runtime.frame.program = shader.program;
 	}
 
-	/** Goes back to the default shader. */
+	/** Reverts to the default shader. */
 	static function EndShaderMode():Void {
 		Runtime.frame.cut();
 		Runtime.frame.program = Runtime.frame.defaultProgram;
@@ -3306,9 +3310,9 @@ class RCore {
 		- `BLEND_CUSTOM` and `BLEND_CUSTOM_SEPARATE`, with the factors `rlSetBlendFactors` and `rlSetBlendFactorsSeparate` last set.
 
 		Changing the mode draws the batch first, as does setting a custom mode again after its factors changed. Setting the mode already set
-		changes nothing.
+		doesn't change anything.
 
-		A mode raylib doesn't have changes nothing but the mode remembered.
+		A mode raylib doesn't have changes only the mode remembered.
 
 		@param mode  The mode (`BLEND_*`). */
 	static function BeginBlendMode(mode:Int):Void {
@@ -3332,14 +3336,14 @@ class RCore {
 		frame.customBlendChanged = false;
 	}
 
-	/** Goes back to blending by alpha, as `BeginBlendMode(BLEND_ALPHA)` does. */
+	/** Reverts to blending by alpha, as `BeginBlendMode(BLEND_ALPHA)` does. */
 	static function EndBlendMode():Void {
 		BeginBlendMode(BLEND_ALPHA);
 	}
 
-	// A blend from GL's factors and equations, as glBlendFuncSeparate and glBlendEquationSeparate set them over the current one: the factors
-	// only when all four are GL's, the equations only when both are (GL refuses the call otherwise, changing nothing). The constant color
-	// raylib never sets is GL's 0, 0, 0, 0, so its factors are 0 and its 1 - factors 1.
+	// A blend from GL's factors and equations, as glBlendFuncSeparate and glBlendEquationSeparate set them over the current one: the
+	// factors only when all four are GL's, the equations only when both are (GL refuses the call otherwise, without changing anything).
+	// The constant color raylib never sets is GL's 0, 0, 0, 0, so its factors are 0 and its 1 - factors 1.
 	static function glBlend(current:helix.platform.Blend, colorSource:Int, colorDestination:Int, alphaSource:Int, alphaDestination:Int, colorEquation:Int,
 			alphaEquation:Int):helix.platform.Blend {
 		var factors = [

@@ -2,10 +2,10 @@ package helix.math;
 
 /** Represents a 2D affine matrix: moving, turning, scaling and shearing points in 2 dimensions.
 
-	It is the 3 x 3 matrix whose last row is 0, 0, 1, kept as its six other numbers as a canvas's `setTransform` and Flash's `Matrix` keep
-	them: a point (x, y) goes to (a x + c y + tx, b x + d y + ty). Its operations follow helix-math's out rule: each writes into an
-	optional out, last, and returns it; omitted, it makes a new matrix; provided the matrix itself, it works in place. Rotations use
-	`Trig`, so a matrix comes out the same on every target. Angles are radians, a positive one turning from +x toward +y, clockwise
+	It is the 3 x 3 matrix whose last row is 0, 0, 1, stored as its six other numbers as a canvas's `setTransform` and Flash's `Matrix`
+	store them: a point (x, y) maps to (a x + c y + tx, b x + d y + ty). Its operations follow helix-math's out rule: each writes into an
+	optional out, last, and returns it; omitted, it creates a new matrix; provided the matrix itself, it works in place. Rotations use
+	`Trig`, so a matrix is computed identically on every target. Angles are radians, a positive one turning from +x toward +y, clockwise
 	on screen where y grows downward.
 
 	```haxe
@@ -64,7 +64,7 @@ class Matrix3 {
 		return set(other.a, other.b, other.c, other.d, other.tx, other.ty);
 	}
 
-	/** Makes this the identity.
+	/** Sets this to the identity.
 
 		@return  This matrix. */
 	public function makeIdentity():Matrix3 {
@@ -196,7 +196,7 @@ class Matrix3 {
 	/** Returns the matrix that undoes this one.
 
 		@param out  Optional. The matrix to write into, which may be this one; a new one when omitted.
-		@return  The inverse, or null when there is none (a matrix that flattens points onto a line), the out unchanged. */
+		@return  The inverse, or null when there isn't one (a matrix that flattens points onto a line), the out unchanged. */
 	public function invert(?out:Matrix3):Null<Matrix3> {
 		var a = real(this.a),
 			b = real(this.b),
@@ -261,14 +261,15 @@ class Matrix3 {
 		return out;
 	}
 
-	// The out filled with a result its inputs were read for first: a new matrix when there is none.
+	// The out populated with a result its inputs were read for first: a new matrix when there isn't one.
 	static inline function result(out:Null<Matrix3>, a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Matrix3 {
 		if (out == null)
 			out = new Matrix3();
 		return out.set(a, b, c, d, tx, ty);
 	}
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

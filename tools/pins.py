@@ -18,7 +18,7 @@ def check_hxcpp():
     subprocess.run(['haxelib','--always','set','hxcpp',version],check=True)
     if not active(version):raise RuntimeError(f'Could not install hxcpp {version} into {HAXELIB}')
 
-# The libraries, each a dev link in the repository's haxelib to this checkout's directory holding its haxelib.json.
+# The libraries, each a dev link in the repository's haxelib to this checkout's directory containing its haxelib.json.
 LIBRARIES={**{f'helix-{name}':ROOT/'libs'/name for name in ('platform','log','math','geometry','tweens','formats','services','render','jolt','box2d')},'helix-raylib':ROOT/'engines/raylib'}
 
 def link(name,path):
@@ -26,8 +26,8 @@ def link(name,path):
     (HAXELIB/name).mkdir(parents=True,exist_ok=True);(HAXELIB/name/'.dev').write_text(str(path)+'\n',encoding='utf-8')
 
 def use_haxelib():
-    """Makes this process and what it starts build with the repository's haxelib (build/haxelib): each library a dev link to this
-    checkout's (a worktree builds its own), as an application's -lib finds them. Returns the environment."""
+    """Sets this process and what it starts to build with the repository's haxelib (build/haxelib): each library a dev link to this
+    checkout's (a worktree builds its own), as an application's -lib locates them. Returns the environment."""
     HAXELIB.mkdir(parents=True,exist_ok=True)
     for name,path in LIBRARIES.items():link(name,path)
     os.environ['HAXELIB_PATH']=str(HAXELIB)

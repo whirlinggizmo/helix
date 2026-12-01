@@ -1,5 +1,5 @@
 /* The native audio adapter's C on the default playback device: a tenth of a second of silence played, and ended by the device's thread
-   mixing it through. Silence only; no audible-output claim. Exits 2 where there's no device. */
+   mixing it through. Silence only; the check doesn't claim audible output. Exits 2 where there isn't a device. */
 #include "audio_sdl3mixer.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>

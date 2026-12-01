@@ -1,17 +1,17 @@
-/* The graphics calls of shared/graphics.h on SDL_GPU (Vulkan, Direct3D 12 or Metal, whichever SDL picks for the system), presenting to the
+/* The graphics calls of shared/graphics.h on SDL_GPU (Vulkan, Direct3D 12 or Metal, whichever SDL selects for the system), presenting to the
    SDL3 host's window (surface.h).
 
    SDL_GPU differs from GL in ways this file absorbs:
    - Copies can't happen inside a render pass, and an application writes stream buffers and data textures between draws. So a pass's
      draws are recorded, its writes staged; when the pass ends, one copy pass uploads what was staged and the render pass replays the
      draws.
-   - A stream buffer's every write is a new range of one frame-wide vertex buffer (the arena), so a draw keeps the range it was given; a
-     data texture written after a draw read it this frame goes to a spare, as under sokol.
+   - A stream buffer's every write is a new range of one frame-wide vertex buffer (the arena), so a draw retains the range it was given; a
+     spare receives a data texture written after a draw read it this frame, as under sokol.
    - Its origin is the top left, as every texture's rows are stored: the screen and render targets are drawn unflipped, and shadow maps,
      whose lookups expect their rows bottom first, are drawn flipped (the pipeline's flip uniform, and pipelines' twins with the front faces
      the other way round). A clip scale is written (1, 1, 1, 1) in every other pass. Clip depth is 0..1, which the shaders' translation already gives (tools/gpu_shaders.py).
    - The swapchain can't be read back: frames are drawn into a texture of the screen's size, copied to the swapchain at the frame's end.
-   - Direct3D 12 takes the HLSL as DXBC, compiled when the program is made by the system's d3dcompiler_47.dll (as sokol_gfx does for
+   - Direct3D 12 takes the HLSL as DXBC, compiled when the program is created by the system's d3dcompiler_47.dll (as sokol_gfx does for
      Direct3D 11); Metal compiles the MSL itself. */
 #include "graphics.h"
 #include "graphics_sdl3gpu.h"
@@ -50,38 +50,39 @@ static int slot_of(uint32_t handle){return (int)(handle&0xffff)-1;}
    arena: the latest range's buffer, offset and bytes. */
 static struct{uint32_t generation;int live,stream,index,appended,capacity,used;SDL_GPUBuffer *buffer;Uint32 offset;}buffers[SLOTS];
 
-/* Programs: their shaders, their attribute slots, each block by its index in a draw's uniforms (its size, 0 for none, and whether it is the
-   fragment copy of a block both stages read, pushed from the vertex copy), and where each texture slot lands in SDL_GPU's numbering (per
-   stage, from 0 by slot). A block is pushed at its slot in its stage. rows_index and rows_offset: the block holding the fragment rows'
-   uniform (helix_fragCoordY) and its place there, -1 for none. */
+/* Programs: their shaders, their attribute slots, each block by its index in a draw's uniforms (its size, 0 when there isn't one, and
+   whether it is the fragment copy of a block both stages read, pushed from the vertex copy), and where each texture slot lands in
+   SDL_GPU's numbering (per stage, from 0 by slot). A block is pushed at its slot in its stage. rows_index and rows_offset: the block
+   containing the fragment rows' uniform (helix_fragCoordY) and its place there, -1 when there isn't one. */
 static struct{uint32_t generation;int live;SDL_GPUShader *vertex,*fragment;int attributes,block_size[MAX_BLOCK_INDICES],block_both[MAX_BLOCK_INDICES],rows_index,rows_offset;
  int texture_mask,unfiltered_mask;char texture_kind[MAX_TEXTURES];int texture_stage[MAX_TEXTURES],texture_index[MAX_TEXTURES],vertex_samplers,fragment_samplers;}programs[SLOTS];
 
 /* Pipelines: SDL's, a twin with the front faces the other way round for flipped passes (depth alone, into shadow maps), and what a draw
-   through one checks and binds. An SDL_GPU pipeline is made for one kind of pass (its color format, depth and samples): its variants for
-   the others, made from its description (kept, with what it points to) the first time a draw needs one. A variant is the pass's kind: bit 0
-   half floats, bit 1 no depth, bits 2-3 the samples' power of two exclusive-or the screen's (0: the screen's samples), bit 4 drawn flipped
-   (a target stored bottom row first), its front faces the other way round; variant 0 (the screen's) is the pipeline itself. */
+   through one checks and binds. An SDL_GPU pipeline is created for one kind of pass (its color format, depth and samples): its variants
+   for the others, created from its description (retained, with what it points to) the first time a draw requires one. A variant is the
+   pass's kind: bit 0 half floats, bit 1 without depth, bits 2-3 the samples' power of two exclusive-or the screen's (0: the screen's
+   samples), bit 4 drawn flipped (a target stored bottom row first), its front faces the other way round; variant 0 (the screen's) is the
+   pipeline itself. */
 #define VARIANTS 32
-/* The attributes no buffer feeds read constants (theirs, or (0, 0, 0, 1)) from a buffer of the pipeline's own stepped per instance, as
-   SDL_GPU steps an instance buffer one record an instance and no slower: its record (constants, 16 bytes an attribute) repeated
-   constant_count times, made again larger when a draw has more instances. */
+/* The attributes not fed by any buffer read constants (theirs, or (0, 0, 0, 1)) from a buffer of the pipeline's own stepped per
+   instance, as SDL_GPU steps an instance buffer one record an instance and not slower: its record (constants, 16 bytes an attribute)
+   repeated constant_count times, created again larger when a draw has more instances. */
 static struct{uint32_t generation;int live;SDL_GPUGraphicsPipeline *pipeline,*flipped,*variants[VARIANTS];uint32_t program;int buffer_count,stride[HELIX_MAX_VERTEX_BUFFERS],
  instanced[HELIX_MAX_VERTEX_BUFFERS],read[HELIX_MAX_VERTEX_BUFFERS],indexed,group,flip,flip_slot,flip_offset,depth_only;SDL_GPUGraphicsPipelineCreateInfo info;
  SDL_GPUVertexBufferDescription described[HELIX_MAX_VERTEX_BUFFERS+1];SDL_GPUVertexAttribute attrs[HELIX_MAX_VERTEX_ATTRIBUTES];SDL_GPUColorTargetDescription color;
  float constants[HELIX_MAX_VERTEX_ATTRIBUTES*4];int constant_attributes,constant_count;SDL_GPUBuffer *constant_buffer;}pipelines[SLOTS];
 
 /* Textures by kind: sampled (a 2D image or a cube), a data texture (RGBA32F, its versions for writes after a read in a frame), a render
-   target (a color texture sampled, drawn through a multisampled one when it has more than one sample, its depth or none, the pipelines'
-   variant drawing into it, and the handle its depth is sampled through, RenderTargetDepth.Texture's, else 0), a shadow map (a depth array),
-   or a target's depth (its texture the target's depth, which goes with the target). */
+   target (a color texture sampled, drawn through a multisampled one when it has more than one sample, its depth if it has one, the
+   pipelines' variant drawing into it, and the handle its depth is sampled through, RenderTargetDepth.Texture's, else 0), a shadow map (a
+   depth array), or a target's depth (its texture the target's depth, which belongs to the target). */
 enum{PLAIN,DATA,TARGET,SHADOW,DEPTH};
 static struct{uint32_t generation,sampled;int live,kind,width,height,layers,variant,format,cleared,sample_count;SDL_GPUTexture *texture,*samples,*depth;
  SDL_GPUTexture **versions;int *bound;int version_count,current;double bytes;}textures[SLOTS];
 static int more_versions(int slot);
 
 /* Samplers by Sampling value (helix.platform.Sampling: bit 0 linear, bits 1-2 wrap u, bits 3-4 wrap v, bits 5-6 the mipmap filter, bits
-   7-9 the anisotropy's power of two), made when first used, and the comparison sampler shadow maps are read through. */
+   7-9 the anisotropy's power of two), created when first used, and the comparison sampler shadow maps are read through. */
 #define SAMPLINGS 1024
 static SDL_GPUSampler *samplers[SAMPLINGS],*comparison;
 
@@ -95,17 +96,18 @@ static int screen_width,screen_height,frame_ended;
    at the frame's end). cycled: whether its first upload this frame has cycled it, so last frame's ranges stay with the GPU still drawing them. */
 static SDL_GPUBuffer *arena,*retired[16];static int arena_size,arena_used,arena_cycled,retired_count;
 
-/* The pass being recorded: 0 none, 1 the screen's, 2 a target's or shadow map's; whether it's drawn flipped; the pipelines' variant it
-   draws with; its size; its targets. */
+/* The pass being recorded: 0 when there isn't one, 1 the screen's, 2 a target's or shadow map's; whether it's drawn flipped; the
+   pipelines' variant it draws with; its size; its targets. */
 static int active,flipped,pass_variant,pass_width,pass_height;
-/* The texture the open target or shadow pass draws into, and the target's depth texture, which its draws may not sample; 0 for none. */
+/* The texture the open target or shadow pass draws into, and the target's depth texture, which its draws may not sample; 0 when there
+   isn't one. */
 static uint32_t pass_texture,pass_depth_texture;
 static SDL_GPUColorTargetInfo pass_color;static SDL_GPUDepthStencilTargetInfo pass_depth;static int pass_has_color,pass_has_depth;
 
 /* What the pass stages: bytes to upload (staging), each to a buffer range or a texture region; and its commands, replayed in order. */
 static unsigned char *staging;static size_t staging_used,staging_size;
-/* cycle: a data texture's whole rewrite, cycled so a frame still on the GPU keeps what it read (a new texture's levels mustn't be: each
-   cycle would drop the levels before it). */
+/* cycle: a data texture's whole rewrite, cycled so a frame still on the GPU retains what it read (a new texture's levels mustn't be:
+   each cycle would discard the levels before it). */
 typedef struct{size_t at;Uint32 bytes;SDL_GPUBuffer *buffer;Uint32 offset;SDL_GPUTexture *texture;Uint32 level,layer,x,y,width,height;bool cycle;}Upload;
 static Upload *uploads;static int upload_count,upload_size;
 enum{DRAW,VIEWPORT,SCISSOR};
@@ -116,7 +118,7 @@ typedef struct{int kind;SDL_GPUGraphicsPipeline *pipeline;SDL_GPUBufferBinding v
 static Command *commands;static int command_count,command_size;
 static unsigned char *uniform_bytes;static size_t uniform_used,uniform_size;
 
-/* Grows *buffer (of *size bytes) to hold at least need, doubling; 0 when out of memory. */
+/* Grows *buffer (of *size bytes) to contain at least need, doubling; 0 when out of memory. */
 static int grow(void **buffer,size_t *size,size_t need,size_t unit){
  if(need<=*size)return 1;
  size_t n=*size?*size:64;while(n<need)n*=2;
@@ -139,8 +141,8 @@ static Command *add_command(int kind){
  command_size=(int)size;Command *c=&commands[command_count++];memset(c,0,sizeof *c);c->kind=kind;return c;
 }
 
-/* The transfer buffer uploads go through, kept for the device's life and grown when an upload needs more; each use maps it cycled, so SDL
-   gives a free one of its own while the GPU still reads the last (making a buffer every pass cost Direct3D 12 most). */
+/* The transfer buffer uploads pass through, retained for the device's life and grown when an upload requires more; each use maps it
+   cycled, so SDL gives a free one of its own while the GPU still reads the last (creating a buffer every pass cost Direct3D 12 most). */
 static SDL_GPUTransferBuffer *transfer;static Uint32 transfer_size;
 /* Copies staged uploads into their destinations through the transfer buffer and one copy pass, on cmd. 0 when SDL refused. */
 static int upload_staged(SDL_GPUCommandBuffer *cmd,const unsigned char *bytes,size_t total,const Upload *list,int count){
@@ -160,7 +162,8 @@ static int upload_staged(SDL_GPUCommandBuffer *cmd,const unsigned char *bytes,si
  for(int i=0;i<count;i++){
   const Upload *u=&list[i];
   if(u->buffer){
-   /* The arena cycles at its first upload of a frame (see arena_cycled); nothing else here is written while the GPU may read it. */
+   /* The arena cycles at its first upload of a frame (see arena_cycled); other buffers here are never written while the GPU may read
+      them. */
    const bool cycle=u->buffer==arena&&!arena_cycled;if(cycle)arena_cycled=1;
    SDL_UploadToGPUBuffer(copy,&(SDL_GPUTransferBufferLocation){transfer,(Uint32)u->at},&(SDL_GPUBufferRegion){u->buffer,u->offset,u->bytes},cycle);
   }else SDL_UploadToGPUTexture(copy,&(SDL_GPUTextureTransferInfo){.transfer_buffer=transfer,.offset=(Uint32)u->at},
@@ -189,7 +192,8 @@ static ID3DBlob *dxbc(const char *hlsl,const char *target){
  if(!d3d_compile){fprintf(stderr,"HeliX SDL_GPU: d3dcompiler_47.dll can't be loaded\n");return NULL;}
  ID3DBlob *code=NULL,*errors=NULL;
  HRESULT result=d3d_compile(hlsl,strlen(hlsl),NULL,NULL,NULL,"main",target,D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&code,&errors);
- /* Its messages only when it fails: its warnings (loops unrolled, say) are about code SPIRV-Cross wrote, nothing to act on. */
+ /* Its messages only when it fails: its warnings (loops unrolled, for example) are about code SPIRV-Cross wrote, and don't require any
+    action. */
  if(FAILED(result)&&errors)fprintf(stderr,"HeliX SDL_GPU: %s\n",(const char*)ID3D10Blob_GetBufferPointer(errors));
  if(errors)ID3D10Blob_Release(errors);
  if(FAILED(result)){if(code)ID3D10Blob_Release(code);return NULL;}
@@ -200,11 +204,11 @@ static ID3DBlob *dxbc(const char *hlsl,const char *target){
 int helix_sdl3gpu_setup(void){
  window=(SDL_Window*)helix_surface_window();
  device=SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV|SDL_GPU_SHADERFORMAT_MSL|SDL_GPU_SHADERFORMAT_DXBC,SDL_GetHintBoolean("HELIX_GPU_DEBUG",false),NULL);
- if(!device){fprintf(stderr,"HeliX SDL_GPU: no device: %s\n",SDL_GetError());return 0;}
+ if(!device){fprintf(stderr,"HeliX SDL_GPU: a device can't be created: %s\n",SDL_GetError());return 0;}
  if(!window||!SDL_ClaimWindowForGPUDevice(device,window)){fprintf(stderr,"HeliX SDL_GPU: the window can't be claimed: %s\n",SDL_GetError());
   SDL_DestroyGPUDevice(device);device=NULL;return 0;}
- /* Without vsync, presenting doesn't wait: IMMEDIATE where the window has it, else MAILBOX (waits for nothing, but doesn't tear), else
-    SDL's VSYNC, which every window has. */
+ /* Without vsync, presenting doesn't wait: IMMEDIATE where the window has it, else MAILBOX (doesn't wait for anything, but doesn't
+    tear), else SDL's VSYNC, which every window has. */
  if(!helix_surface_vsync()){
   const SDL_GPUPresentMode mode=SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_IMMEDIATE)?SDL_GPU_PRESENTMODE_IMMEDIATE:
    SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_MAILBOX)?SDL_GPU_PRESENTMODE_MAILBOX:SDL_GPU_PRESENTMODE_VSYNC;
@@ -215,11 +219,12 @@ int helix_sdl3gpu_setup(void){
  /* Depth: 32-bit float where it can be drawn into and sampled, else 24-bit; both are depth alone. */
  const SDL_GPUTextureUsageFlags depth_use=SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET|SDL_GPU_TEXTUREUSAGE_SAMPLER;
  depth_format=SDL_GPUTextureSupportsFormat(device,SDL_GPU_TEXTUREFORMAT_D32_FLOAT,SDL_GPU_TEXTURETYPE_2D_ARRAY,depth_use)?SDL_GPU_TEXTUREFORMAT_D32_FLOAT:SDL_GPU_TEXTUREFORMAT_D24_UNORM;
- /* Samples: the most both color and depth can take, at most 8; the screen's what the window asked for, or fewer. */
+ /* Samples: the most both color and depth can take, at most 8; the screen's what the window requested, or fewer. */
  max_samples=1;
  for(int n=8;n>=2;n/=2)if(SDL_GPUTextureSupportsSampleCount(device,SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,sample_count_of(n))&&
   SDL_GPUTextureSupportsSampleCount(device,depth_format,sample_count_of(n))){max_samples=n;break;}
- /* Which graphics API and GPU run, as SDL may choose any (a machine may have two GPUs): said once, for logs and checks (the autopilot repeats it). */
+ /* Which graphics API and GPU are in use, as SDL may choose any (a machine may have two GPUs): reported once, for logs and checks (the
+    autopilot repeats it). */
  const char *gpu=SDL_GetStringProperty(SDL_GetGPUDeviceProperties(device),SDL_PROP_GPU_DEVICE_NAME_STRING,"an unnamed GPU");
  fprintf(stderr,"HeliX SDL_GPU: %s on %s\n",SDL_GetGPUDeviceDriver(device),gpu);
  const int asked=helix_surface_samples();
@@ -245,7 +250,7 @@ const char *helix_device_info(int field){
 /* The power of two of a sample count (1, 2, 4 or 8). */
 static int power_of(int samples){return samples>=8?3:samples>=4?2:samples>=2?1:0;}
 
-/* helix.platform.TextureFormat's values as SDL_GPU's: RGBA8, BC7, ASTC 4x4, ETC2 RGBA8 (none: SDL_GPU has no ETC2), RGBA16F. */
+/* helix.platform.TextureFormat's values as SDL_GPU's: RGBA8, BC7, ASTC 4x4, ETC2 RGBA8 (invalid: SDL_GPU doesn't have ETC2), RGBA16F. */
 static SDL_GPUTextureFormat format_of(int format){
  switch(format){case 0:return SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;case 1:return SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM;
   case 2:return SDL_GPU_TEXTUREFORMAT_ASTC_4x4_UNORM;case 4:return SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;default:return SDL_GPU_TEXTUREFORMAT_INVALID;}
@@ -321,8 +326,8 @@ static int more_versions(int slot){
  memset(versions+had,0,(size_t)(n-had)*sizeof *versions);memset(bound+had,0,(size_t)(n-had)*sizeof *bound);
  textures[slot].version_count=n;return 1;
 }
-/* Rewrites a data texture whole. Its current version, unless a draw read it this frame: then the next it hasn't, made when first needed.
-   Staged for the pass's copy, or uploaded at once outside a pass. */
+/* Rewrites a data texture whole. Its current version, unless a draw read it this frame: then the next it hasn't, created when first
+   required. Staged for the pass's copy, or uploaded at once outside a pass. */
 static int update_data(int slot,const void *data,int bytes){
  const size_t size=(size_t)textures[slot].width*(size_t)textures[slot].height*16;
  if((size_t)bytes<size)return 0;
@@ -343,8 +348,8 @@ static int update_data(int slot,const void *data,int bytes){
  *staged=u;staged->at=at;return 1;
 }
 /* Replaces a rectangle of a texture's texels: a data texture's whole (x and y 0, its size), inside a pass or outside; a 2D texture's top
-   level, RGBA8 or half floats, outside a pass, not cycled (the texels outside the rectangle are kept): a copy in the frame's command buffer
-   when a frame is being recorded, after its passes so far, else uploaded at once. 0 for anything else. */
+   level, RGBA8 or half floats, outside a pass, not cycled (the texels outside the rectangle are retained): a copy in the frame's command
+   buffer when a frame is being recorded, after its passes so far, else uploaded at once. 0 for anything else. */
 int helix_update_texture(uint32_t handle,int x,int y,int w,int h,const void *data,int bytes){
  if(!texture_live(handle)||!data||x<0||y<0||w<=0||h<=0)return 0;
  const int slot=slot_of(handle);
@@ -367,7 +372,7 @@ uint32_t helix_buffer(int capacity){
  buffers[slot].stream=1;buffers[slot].index=0;buffers[slot].appended=0;buffers[slot].capacity=capacity;buffers[slot].used=0;buffers[slot].buffer=NULL;buffers[slot].offset=0;
  return take_buffer(slot);
 }
-/* An immutable vertex buffer, or an index buffer of uint32 indices, holding the bytes of data. */
+/* An immutable vertex buffer, or an index buffer of uint32 indices, containing the bytes of data. */
 uint32_t helix_static_buffer(const void *data,int bytes,int index){
  const int slot=free_buffer_slot();
  if(slot<0||!data||bytes<=0||bytes%4)return 0;
@@ -487,7 +492,7 @@ static int program_live(uint32_t handle){const int s=slot_of(handle);return s>=0
 
 /* A helix.platform.Blend (bits 0-3 the color's source factor, 4-7 its destination's, 8-11 and 12-15 the alpha's, 16-18 the color's
    operation, 19-21 the alpha's) and ColorChannels (bit 0 red, 1 green, 2 blue, 3 alpha) as SDL_GPU's blend state: BlendFactor's and
-   BlendOperation's values in order; no blending for One, Zero and Add on both. 0 in *ok for a value outside the enums. */
+   BlendOperation's values in order; blending is disabled for One, Zero and Add on both. 0 in *ok for a value outside the enums. */
 static SDL_GPUColorTargetBlendState blend_of(int blend,int channels,int *ok){
  static const SDL_GPUBlendFactor factors[11]={SDL_GPU_BLENDFACTOR_ZERO,SDL_GPU_BLENDFACTOR_ONE,SDL_GPU_BLENDFACTOR_SRC_COLOR,SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_COLOR,
   SDL_GPU_BLENDFACTOR_DST_COLOR,SDL_GPU_BLENDFACTOR_ONE_MINUS_DST_COLOR,SDL_GPU_BLENDFACTOR_SRC_ALPHA,SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
@@ -506,7 +511,7 @@ static SDL_GPUColorTargetBlendState blend_of(int blend,int channels,int *ok){
    clockwise, depth only, clip flip (0 none, 1 clip scale, 2 view-projection), the color channels written (blend_of), the flip uniform's
    block slot (the vertex stage's) and byte offset, the buffer count, then each buffer's stride, instanced and attribute count, each
    attribute's slot, format (graphics.h) and offset, then the constants' count and each one's slot and four floats' bits, then the depth bias
-   and the slope bias as floats' bits (the depth test: 0 off, with no write, 1 less or equal, 2 greater, 3 always, 4 less). */
+   and the slope bias as floats' bits (the depth test: 0 off, without a write, 1 less or equal, 2 greater, 3 always, 4 less). */
 uint32_t helix_pipeline(const int *desc,int count){
  int slot=-1;for(int i=0;i<SLOTS;i++)if(!pipelines[i].live){slot=i;break;}
  if(slot<0||!desc||count<15||!program_live((uint32_t)desc[0]))return 0;
@@ -533,7 +538,7 @@ uint32_t helix_pipeline(const int *desc,int count){
   read[b]=n>0;
  }
  if(flip_slot<0||flip_slot>=MAX_BLOCKS||flip_offset<0||flip_offset%4)return 0;
- /* The constants: each slot no buffer feeds, its four floats. */
+ /* The constants: each slot not fed by any buffer, its four floats. */
  float given[HELIX_MAX_VERTEX_ATTRIBUTES][4];int has_constant[HELIX_MAX_VERTEX_ATTRIBUTES]={0},fed[HELIX_MAX_VERTEX_ATTRIBUTES]={0};
  for(int a=0;a<nattrs;a++)fed[attrs[a].location]=1;
  if(at>=count)return 0;
@@ -547,8 +552,8 @@ uint32_t helix_pipeline(const int *desc,int count){
  /* The depth biases: the constant in resolvable units, the slope's factor. */
  float depth_bias=0,slope_bias=0;
  if(at+2<=count){union{int i;float f;}b1={desc[at]},b2={desc[at+1]};depth_bias=b1.f;slope_bias=b2.f;at+=2;}
- /* Buffers no attribute reads aren't described: SDL_GPU wants none it isn't given. The rest are numbered in order, as a draw binds them;
-    the constants' buffer after them. */
+ /* Buffers that aren't read by any attribute aren't described: SDL_GPU doesn't expect any it isn't given. The rest are numbered in
+    order, as a draw binds them; the constants' buffer after them. */
  SDL_GPUVertexBufferDescription described[HELIX_MAX_VERTEX_BUFFERS+1];int ndescribed=0,renumbered[HELIX_MAX_VERTEX_BUFFERS]={0};
  for(int b=0;b<nbuffers;b++)if(read[b]){renumbered[b]=ndescribed;described[ndescribed]=vbs[b];described[ndescribed].slot=(Uint32)ndescribed;ndescribed++;}
  for(int a=0;a<nattrs;a++)attrs[a].buffer_slot=(Uint32)renumbered[attrs[a].buffer_slot];
@@ -573,12 +578,12 @@ uint32_t helix_pipeline(const int *desc,int count){
   .target_info={.color_target_descriptions=depth_only?NULL:&color,.num_color_targets=depth_only?0:1,.depth_stencil_format=depth_format,.has_depth_stencil_target=true}};
  SDL_GPUGraphicsPipeline *pipeline=SDL_CreateGPUGraphicsPipeline(device,&info),*twin=NULL;
  if(!pipeline){fprintf(stderr,"HeliX SDL_GPU: a pipeline didn't build: %s\n",SDL_GetError());return 0;}
- /* The description kept for the variants, pointing at copies of its arrays. */
+ /* The description retained for the variants, pointing at copies of its arrays. */
  memcpy(pipelines[slot].described,described,sizeof described);memcpy(pipelines[slot].attrs,attrs,sizeof attrs);pipelines[slot].color=color;
  pipelines[slot].info=info;pipelines[slot].info.vertex_input_state.vertex_buffer_descriptions=pipelines[slot].described;
  pipelines[slot].info.vertex_input_state.vertex_attributes=pipelines[slot].attrs;
  memset(pipelines[slot].variants,0,sizeof pipelines[slot].variants);pipelines[slot].variants[0]=pipeline;
- /* Depth alone (shadow maps, drawn flipped) gets a twin, its front faces the other way round. */
+ /* Depth alone (shadow maps, drawn flipped) receives a twin, its front faces the other way round. */
  if(depth_only&&group==3){
   SDL_GPUGraphicsPipelineCreateInfo flipped_info=info;
   flipped_info.rasterizer_state.front_face=clockwise?SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE:SDL_GPU_FRONTFACE_CLOCKWISE;
@@ -610,7 +615,8 @@ static SDL_GPUTexture *depth_texture(int w,int h,int layers,int samples){
   .usage=SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET|(samples>1?0:SDL_GPU_TEXTUREUSAGE_SAMPLER),.width=(Uint32)w,.height=(Uint32)h,
   .layer_count_or_depth=(Uint32)layers,.num_levels=1,.sample_count=sample_count_of(samples)});
 }
-/* The most samples a render target of format takes, at most 8: the most both it and the depth format take, so it holds with depth or without. */
+/* The most samples a render target of format takes, at most 8: the most both it and the depth format take, so it is valid with depth or
+   without. */
 int helix_max_target_samples(int format){
  if(!helix_can_render(format))return 1;
  const SDL_GPUTextureFormat pixels=format_of(format);
@@ -622,7 +628,7 @@ static void release_texture(int slot);
 /* A render target: a color texture of format sampled through the handle, drawn through a multisampled texture resolved into it, or with one
    sample into it directly; with depth (1, or 2 to sample it, which takes 1 sample), a depth texture of the same samples for its passes,
    at 2 sampled through a handle of its own (helix_target_depth). Its samples are the most the device takes for both the format and depth
-   (as helix_max_target_samples) up to the samples asked for (at least 1), which a device need not take for every power of two (lavapipe
+   (as helix_max_target_samples) up to the samples requested (at least 1), which a device need not take for every power of two (lavapipe
    takes 1 and 4). */
 uint32_t helix_target(int w,int h,int format,int depth,int asked,int bottom){
  const int slot=free_texture_slot();
@@ -650,7 +656,7 @@ uint32_t helix_target(int w,int h,int format,int depth,int asked,int bottom){
  }
  return handle;
 }
-/* A render target's depth texture, 0 for a target made without one. */
+/* A render target's depth texture, 0 for a target created without one. */
 uint32_t helix_target_depth(uint32_t target){
  return texture_live(target)&&textures[slot_of(target)].kind==TARGET?textures[slot_of(target)].sampled:0;
 }
@@ -669,14 +675,14 @@ uint32_t helix_shadow_map(int size,int layers){
 }
 
 /* The frame's command buffer, acquired by its first pass, for a pass drawn with samples samples. A pass of fewer samples than one
-   already recorded in it goes in a new one, the recorded passes submitted first: NVIDIA's Vulkan driver (595) loses the device on a
-   multisampled pass followed by one of fewer samples in a command buffer, which the validation layers find nothing wrong with and Mesa's
-   lavapipe draws. command_samples is the most samples a pass recorded in the command buffer has. */
+   already recorded in it proceeds in a new one, the recorded passes submitted first: NVIDIA's Vulkan driver (595) loses the device on a
+   multisampled pass followed by one of fewer samples in a command buffer, which the validation layers don't detect anything wrong with
+   and Mesa's lavapipe draws. command_samples is the most samples a pass recorded in the command buffer has. */
 static int command_samples;
 static int frame_command(int samples){
  if(command&&samples<command_samples){SDL_SubmitGPUCommandBuffer(command);command=NULL;}
  if(!command){command=SDL_AcquireGPUCommandBuffer(device);command_samples=1;}
- if(!command){fprintf(stderr,"HeliX SDL_GPU: no command buffer: %s\n",SDL_GetError());return 0;}
+ if(!command){fprintf(stderr,"HeliX SDL_GPU: a command buffer can't be acquired: %s\n",SDL_GetError());return 0;}
  if(samples>command_samples)command_samples=samples;
  return 1;
 }
@@ -685,8 +691,8 @@ static void begin_recording(int kind,int flip,int w,int h){
 }
 static SDL_FColor color_of(uint32_t color){return (SDL_FColor){((color>>16)&255)/255.f,((color>>8)&255)/255.f,(color&255)/255.f,(color>>24)/255.f};}
 
-/* A depth-only pass into layer of map, cleared to the farthest and kept. Drawn flipped: a shadow map's rows run bottom first, as its lookups
-   expect. */
+/* A depth-only pass into layer of map, cleared to the farthest and retained. Drawn flipped: a shadow map's rows run bottom first, as its
+   lookups expect. */
 int helix_begin_shadow(uint32_t map,int layer){
  if(active||!texture_live(map))return 0;
  const int slot=slot_of(map);
@@ -697,8 +703,9 @@ int helix_begin_shadow(uint32_t map,int layer){
  begin_recording(2,1,textures[slot].width,textures[slot].height);pass_texture=map;
  return 1;
 }
-/* Color and depth targets for a pass cleared to color, or (keep) loading what they hold: drawn into color, or into samples resolved into
-   color at the pass's end; depth, or none. A kept target's samples and depth are stored, so a later pass can load them. */
+/* Color and depth targets for a pass cleared to color, or (keep) loading what they contain: drawn into color, or into samples resolved
+   into color at the pass's end; depth, if there is one. A kept target's samples and depth are stored, so a later pass can load
+   them. */
 static void color_pass(SDL_GPUTexture *color,SDL_GPUTexture *samples,SDL_GPUTexture *depth,SDL_FColor clear,int keep){
  pass_has_color=1;pass_has_depth=depth!=NULL;
  const SDL_GPULoadOp load=keep?SDL_GPU_LOADOP_LOAD:SDL_GPU_LOADOP_CLEAR;
@@ -707,9 +714,9 @@ static void color_pass(SDL_GPUTexture *color,SDL_GPUTexture *samples,SDL_GPUText
  pass_depth=(SDL_GPUDepthStencilTargetInfo){.texture=depth,.clear_depth=1,.load_op=load,.store_op=keep?SDL_GPU_STOREOP_STORE:SDL_GPU_STOREOP_DONT_CARE,
   .stencil_load_op=SDL_GPU_LOADOP_DONT_CARE,.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE};
 }
-/* A pass into target, before the screen's: cleared to red, green, blue, alpha as its texels store them (clear), or loading what it holds,
-   cleared to transparent black the first time. Its samples and depth are stored, so a later pass can load them. Not flipped, as SDL_GPU's
-   rows are stored top first, unless the target is stored bottom row first. */
+/* A pass into target, before the screen's: cleared to red, green, blue, alpha as its texels store them (clear), or loading what it
+   contains, cleared to transparent black the first time. Its samples and depth are stored, so a later pass can load them. Not flipped,
+   as SDL_GPU's rows are stored top first, unless the target is stored bottom row first. */
 static int begin_target(uint32_t target,int clear,SDL_FColor color){
  if(active||!texture_live(target))return 0;
  const int slot=slot_of(target);
@@ -724,7 +731,7 @@ static int begin_target(uint32_t target,int clear,SDL_FColor color){
 }
 int helix_begin_target(uint32_t target,float red,float green,float blue,float alpha){return begin_target(target,1,(SDL_FColor){red,green,blue,alpha});}
 int helix_resume_target(uint32_t target){return begin_target(target,0,(SDL_FColor){0,0,0,0});}
-/* The screen's pass: into the screen texture (made again when the size changes), copied to the swapchain when the frame ends. */
+/* The screen's pass: into the screen texture (created again when the size changes), copied to the swapchain when the frame ends. */
 int helix_begin(int width,int height,uint32_t color){
  if(active||width<=0||height<=0||!frame_command(window_samples))return 0;
  if(!screen||width!=screen_width||height!=screen_height){
@@ -777,7 +784,7 @@ int helix_scissor(int x,int y,int w,int h,int on){
  else{c->x=0;c->y=0;c->w=(float)pass_width;c->h=(float)pass_height;}
  return 1;
 }
-/* The viewport, from the bottom left as asked: SDL_GPU's top-left origin turns it over, unless the pass is drawn flipped. */
+/* The viewport, from the bottom left as requested: SDL_GPU's top-left origin inverts it, unless the pass is drawn flipped. */
 int helix_viewport(int x,int y,int w,int h){
  if(!active||w<=0||h<=0)return 0;
  Command *c=add_command(VIEWPORT);if(!c)return 0;
@@ -805,8 +812,8 @@ static size_t stage_uniform(const void *data,size_t bytes){
  if(!grow((void**)&uniform_bytes,&uniform_size,at+bytes,1))return (size_t)-1;
  memcpy(uniform_bytes+at,data,bytes);uniform_used=at+bytes;return at;
 }
-/* The variant of the pipeline in slot that draws in the open pass, made the first time (NULL when SDL refuses it): depth alone has none (it
-   draws only into shadow maps). */
+/* The variant of the pipeline in slot that draws in the open pass, created the first time (NULL when SDL refuses it): depth alone doesn't
+   have one (it draws only into shadow maps). */
 static SDL_GPUGraphicsPipeline *variant_of(int slot){
  const int v=pipelines[slot].depth_only?0:pass_variant;
  if(!pipelines[slot].variants[v]){
@@ -822,8 +829,8 @@ static SDL_GPUGraphicsPipeline *variant_of(int slot){
  }
  return pipelines[slot].variants[v];
 }
-/* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, made when first
-   needed. */
+/* What an unbound slot reads (a draw's texture 0 where the program declares one): a 1x1 texture of the slot's kind, clear, created when
+   first required. */
 static uint32_t placeholders[3];
 static uint32_t placeholder(char kind){
  static const unsigned char clear[24]={0};
@@ -831,8 +838,8 @@ static uint32_t placeholder(char kind){
  if(!placeholders[which])placeholders[which]=which==1?helix_cube_texture(1,clear,24,1,0):which==2?helix_shadow_map(1,1):helix_texture(1,1,clear,4,1,0);
  return placeholders[which];
 }
-/* The pipeline's constants' buffer, holding its record for at least instances instances, made again larger when it holds too few (the old
-   one released once the GPU is done with it). */
+/* The pipeline's constants' buffer, containing its record for at least instances instances, created again larger when it contains too few
+   (the old one released once the GPU is done with it). */
 static SDL_GPUBuffer *constant_buffer(int ps,int instances){
  if(pipelines[ps].constant_count<instances){
   int n=pipelines[ps].constant_count?pipelines[ps].constant_count:1;while(n<instances)n*=2;
@@ -848,11 +855,12 @@ static SDL_GPUBuffer *constant_buffer(int ps,int instances){
  }
  return pipelines[ps].constant_buffer;
 }
-/* A draw through pipeline p, recorded for the pass's replay, checked as sokol's adapter checks it: count vertices from first (or indices, for
-   an indexed pipeline, from first of `indices`) as instance_count instances from record first_instance of its instanced buffers; buffers[i]
-   its buffer i (0 for one it doesn't read); the program's textures and samplings by slot; its uniform blocks' bytes one after another by
-   their index (the vertex stage's slots 0 to 3, the fragment stage's 4 to 7, a block both read at both), the pipeline's flip uniform
-   written as its clip flip says. offsets[i]: bytes into buffers[i], a multiple of 4 within its used bytes. -1 for a texture that is the pass's own target; 0, drawing nothing, for anything else invalid. */
+/* A draw through pipeline p, recorded for the pass's replay, checked as sokol's adapter checks it: count vertices from first (or
+   indices, for an indexed pipeline, from first of `indices`) as instance_count instances from record first_instance of its instanced
+   buffers; buffers[i] its buffer i (0 for one it doesn't read); the program's textures and samplings by slot; its uniform blocks' bytes
+   one after another by their index (the vertex stage's slots 0 to 3, the fragment stage's 4 to 7, a block both read at both), the
+   pipeline's flip uniform written as its clip flip specifies. offsets[i]: bytes into buffers[i], a multiple of 4 within its used bytes.
+   -1 for a texture that is the pass's own target; 0, without drawing, for anything else invalid. */
 int helix_draw(uint32_t p,const uint32_t *buffer_handles,const int *offsets,int buffer_count,uint32_t indices,int first,int count,int first_instance,int instance_count,
                const uint32_t *texture_handles,const int *samplings,int texture_count,const void *uniforms,int uniform_total){
  if(!active||!pipeline_live(p))return 0;
@@ -890,7 +898,7 @@ int helix_draw(uint32_t p,const uint32_t *buffer_handles,const int *offsets,int 
  }
  for(int i=0;i<MAX_TEXTURES;i++){
   if(!(mask&1<<i))continue;
-  /* A slot the draw leaves unbound reads a placeholder of its kind. */
+  /* A slot the draw doesn't bind reads a placeholder of its kind. */
   const uint32_t handle=i<texture_count&&texture_handles[i]?texture_handles[i]:placeholder(programs[program].texture_kind[i]);
   const int sampling=i<texture_count?samplings[i]:0;
   if(!texture_live(handle))return 0;
@@ -899,7 +907,7 @@ int helix_draw(uint32_t p,const uint32_t *buffer_handles,const int *offsets,int 
   SDL_GPUTexture *texture=textures[ts].texture;
   if(kind==DATA){texture=textures[ts].versions[textures[ts].current];textures[ts].bound[textures[ts].current]=1;}
   /* A slot the program never filters (it only fetches texels) and a data texture are sampled nearest, whatever the draw's sampling; a
-     target's depth nearest, its wraps kept (Sampling's bits 1-4). */
+     target's depth nearest, its wraps retained (Sampling's bits 1-4). */
   const int unfiltered=kind==DATA||programs[program].unfiltered_mask&1<<i;
   const SDL_GPUTextureSamplerBinding binding={texture,kind==SHADOW?comparison:sampler_of(unfiltered?0:kind==DEPTH?sampling&30:sampling)};
   if(programs[program].texture_stage[i])c.fragment_samplers[programs[program].texture_index[i]]=binding;
@@ -937,7 +945,7 @@ int helix_draw(uint32_t p,const uint32_t *buffer_handles,const int *offsets,int 
  if(!recorded)return 0;
  *recorded=c;return 1;
 }
-/* Ends the screen's pass and the frame: the frame, drawn into the screen texture, submitted. present shows it. */
+/* Ends the screen's pass and the frame: the frame, drawn into the screen texture, submitted. present displays it. */
 void helix_end(void){
  if(active!=1)abort();
  end_pass();active=0;
@@ -988,8 +996,8 @@ int helix_read_pixels(uint32_t target,unsigned char *out){
  return ok;
 }
 
-/* Releases a texture's GPU textures and frees its slot, and a target's depth texture's slot with it (a target's depth texture holds its
-   target's). */
+/* Releases a texture's GPU textures and frees its slot, and a target's depth texture's slot with it (a target's depth texture contains
+   its target's). */
 static void release_texture(int slot){
  if(textures[slot].kind==TARGET&&textures[slot].sampled){
   const int dslot=slot_of(textures[slot].sampled);
@@ -1010,9 +1018,9 @@ static void release_pipeline(int slot){
  for(int v=1;v<VARIANTS;v++)if(pipelines[slot].variants[v])SDL_ReleaseGPUGraphicsPipeline(device,pipelines[slot].variants[v]);
  const uint32_t generation=pipelines[slot].generation;memset(&pipelines[slot],0,sizeof pipelines[slot]);pipelines[slot].generation=generation;
 }
-/* Shows the frame: the screen texture copied to the window's swapchain, acquired as the display allows (the wait that paces the loop,
+/* Displays the frame: the screen texture copied to the window's swapchain, acquired as the display allows (the wait that paces the loop,
    unless the window was opened without vsync),
-   when the window has one to give (none while minimized). */
+   when the window has one to give (it doesn't while minimized). */
 void helix_present(void){
  if(!device||!frame_ended)return;
  SDL_GPUCommandBuffer *present=SDL_AcquireGPUCommandBuffer(device);
@@ -1023,8 +1031,8 @@ void helix_present(void){
    .destination={.texture=swapchain,.w=w,.h=h},.load_op=SDL_GPU_LOADOP_DONT_CARE,.filter=SDL_GPU_FILTER_LINEAR});
  SDL_SubmitGPUCommandBuffer(present);
 }
-/* The bytes the buffers (kind 0) or textures (1) alive hold on the GPU: the static buffers' and the arena the stream buffers are written
-   in; each texture's levels, a data texture's versions, a render target's samples and depth, a shadow map's layers. */
+/* The bytes the buffers (kind 0) or textures (1) alive occupy on the GPU: the static buffers' and the arena the stream buffers are
+   written in; each texture's levels, a data texture's versions, a render target's samples and depth, a shadow map's layers. */
 double helix_gpu_bytes(int kind){
  double total=kind==0?arena_size:0;
  for(int i=0;i<SLOTS;i++)

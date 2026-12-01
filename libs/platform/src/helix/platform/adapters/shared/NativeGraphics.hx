@@ -16,9 +16,9 @@ abstract class NativeGraphics implements IGraphics {
 	/** Returns a program's layout as the C reads it, a line each: its attributes (`a <slot> <name>`), its uniform blocks
 		(`u <slot> <v|f|b> <size> <name>`, b for a block both stages read), each followed by its members (`m <type> <offset> <count>
 		<stride> <path>`), its textures (`t|s|c|d <slot> <v|f> <name>`), and where the fragment rows' uniform is, for a program with one
-		(`y <index> <offset>`, as `FragCoordUniform` finds it). */
+		(`y <index> <offset>`, as `FragCoordUniform` locates it). */
 	static function layout(source:helix.platform.ShaderSource):String {
-		// A matrix's later columns have no name: the C reads them by slot.
+		// A matrix's later columns don't have a name: the C reads them by slot.
 		var lines = [
 			for (i in 0...source.attributes.length)
 				if (source.attributes[i] != "") 'a $i ${source.attributes[i]}'
@@ -46,7 +46,7 @@ abstract class NativeGraphics implements IGraphics {
 		return GraphicsHandle.make(kind, number);
 	}
 
-	// The C's number in a texture handle, 0 for none: any other kind throws the message.
+	// The C's number in a texture handle, 0 when there isn't one: any other kind throws the message.
 	static inline function textureOrNone(handle:Int, message:String):Int
 		return handle == 0 ? 0 : GraphicsHandle.numberOf(handle, GraphicsHandle.TEXTURE, message);
 
@@ -132,10 +132,10 @@ abstract class NativeGraphics implements IGraphics {
 		return valid(GraphicsHandle.BUFFER, GraphicsDeviceBridge.staticBuffer(pointer(data), bytes, index ? 1 : 0));
 	}
 
-	// A draw's arguments as the bridge reads them, kept from draw to draw and grown as needed, so a draw allocates nothing: the texture
-	// handles and their samplings, the buffer handles and their offsets, and the uniform blocks' bytes one after another by their index in
-	// uniforms (stage and slot: the vertex stage's 0 to 3, the fragment stage's 4 to 7), a block both read at both. The bridge reads them
-	// during the call and keeps nothing of them.
+	// A draw's arguments as the bridge reads them, retained from draw to draw and grown as required, so a draw doesn't allocate
+	// anything: the texture handles and their samplings, the buffer handles and their offsets, and the uniform blocks' bytes one after
+	// another by their index in uniforms (stage and slot: the vertex stage's 0 to 3, the fragment stage's 4 to 7), a block both read at
+	// both. The bridge reads them during the call and doesn't retain any of them.
 	var textureHandles = new haxe.ds.Vector<cpp.UInt32>(16);
 	var textureModes = new haxe.ds.Vector<Int>(16);
 	var bufferHandles = new haxe.ds.Vector<cpp.UInt32>(8);
@@ -169,7 +169,7 @@ abstract class NativeGraphics implements IGraphics {
 	// The indexed pipelines, by handle: their program's handle. A draw reads it only to refuse an index buffer of another kind.
 	final indexedPipelines = new Map<Int, Int>();
 
-	/** Returns the handle of the program the C built, keeping its source, for a subclass's `createShader`.
+	/** Returns the handle of the program the C built, retaining its source, for a subclass's `createShader`.
 
 		@param number  The C's number for the program, 0 when it didn't build.
 		@param source  The program's source.
@@ -219,7 +219,8 @@ abstract class NativeGraphics implements IGraphics {
 				ints.push(a.offset);
 			}
 		}
-		// The constants no buffer feeds: each slot, then its four floats' bits, the missing ones 0, 0, 1 as (0, 0, 0, 1) has them.
+		// The constants for slots not fed by any buffer: each slot, then its four floats' bits, the missing ones 0, 0, 1 as
+		// (0, 0, 0, 1) has them.
 		var constants = desc.attributeConstants == null ? [] : desc.attributeConstants;
 		ints.push(constants.length);
 		for (c in constants) {
@@ -270,7 +271,7 @@ abstract class NativeGraphics implements IGraphics {
 			throw "Invalid native render target";
 		if (depth == Texture && msaaSampleCount != 1)
 			throw "Invalid native render target: a depth texture's target has 1 sample (msaaSampleCount 1)";
-		// The count asked (0: the screen's), which the C rounds down to one the GPU supports for the format.
+		// The count requested (0: the screen's), which the C rounds down to one the GPU supports for the format.
 		return valid(GraphicsHandle.TEXTURE,
 			GraphicsDeviceBridge.target(width, height, format, depth, msaaSampleCount == 0 ? GraphicsDeviceBridge.msaaSamples() : msaaSampleCount,
 				bottomRowFirst ? 1 : 0));
@@ -279,7 +280,7 @@ abstract class NativeGraphics implements IGraphics {
 	public function getRenderTargetDepth(target:Int):Int {
 		var depth = GraphicsDeviceBridge.targetDepth(GraphicsHandle.numberOf(target, GraphicsHandle.TEXTURE, "Invalid render target depth"));
 		if (depth == 0)
-			throw "Invalid render target depth: not a render target made with RenderTargetDepth.Texture";
+			throw "Invalid render target depth: not a render target created with RenderTargetDepth.Texture";
 		return GraphicsHandle.make(GraphicsHandle.TEXTURE, depth);
 	}
 
@@ -304,7 +305,7 @@ abstract class NativeGraphics implements IGraphics {
 
 	public function endTargetPass():Void
 		if (GraphicsDeviceBridge.endTarget() != 1)
-			throw "No native target pass open";
+			throw "A native target pass isn't open";
 
 	public function beginFrame(width:Int, height:Int, clearColor:Int):Void {
 		if (GraphicsDeviceBridge.begin(width, height, clearColor) != 1)
@@ -317,7 +318,7 @@ abstract class NativeGraphics implements IGraphics {
 
 	public function resetScissor():Void
 		if (GraphicsDeviceBridge.scissor(0, 0, 0, 0, 0) != 1)
-			throw "No native pass";
+			throw "A native pass isn't open";
 
 	public function applyViewport(x:Int, y:Int, w:Int, h:Int):Void {
 		if (GraphicsDeviceBridge.viewport(x, y, w, h) != 1)
@@ -372,7 +373,7 @@ abstract class NativeGraphics implements IGraphics {
 		if (handle != 0 && width == 0)
 			throw "Invalid texture to read";
 		if (width == 0) {
-			failed("No frame has ended");
+			failed("The frame hasn't ended");
 			return;
 		}
 		var rgba = Bytes.alloc(width * height * 4);

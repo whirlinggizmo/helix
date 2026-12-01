@@ -3,15 +3,15 @@ package helix.platform.adapters.audiodecoder.webaudio;
 import haxe.io.Bytes;
 import helix.platform.IAudioDecoder;
 
-/** Provides `IAudioDecoder` in a browser page: decodeAudioData on an OfflineAudioContext made at the rate asked, which needs no user
-	gesture and resamples to its rate, in the file's channels; a file of more than 2 is rendered through a stereo OfflineAudioContext,
-	which mixes it down by Web Audio's speaker rules. A rate a context can't accept fails the decode. */
+/** Provides `IAudioDecoder` in a browser page: decodeAudioData on an OfflineAudioContext created at the rate requested, which doesn't
+	require a user gesture and resamples to its rate, in the file's channels; a file of more than 2 is rendered through a stereo
+	OfflineAudioContext, which mixes it down by Web Audio's speaker rules. A rate a context can't accept fails the decode. */
 class WebAudioDecoderAdapter implements IAudioDecoder {
-	// A decoding context for each rate asked, made at its first decode.
+	// A decoding context for each rate requested, created at its first decode.
 	final contexts = new Map<Int, Dynamic>();
 	var closed = false;
 
-	/** Creates the decoder; the page's decoding contexts are made at the first decode at each rate. */
+	/** Creates the decoder; the page's decoding contexts are created at the first decode at each rate. */
 	public function new() {}
 
 	public function decode(encoded:Bytes, sampleRate:Int, decoded:(samples:Bytes, channelCount:Int) -> Void, failed:String->Void):Void {
@@ -21,13 +21,13 @@ class WebAudioDecoderAdapter implements IAudioDecoder {
 			try
 				context = js.Syntax.code("new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, {0})", rate)
 			catch (error:Dynamic) {
-				var why = 'Audio decode failed: no decoding at $rate Hz: ${Std.string(error)}';
+				var why = 'Audio decode failed: decoding isn\'t available at $rate Hz: ${Std.string(error)}';
 				js.Browser.window.setTimeout(() -> if (!closed) failed(why), 0);
 				return;
 			}
 			contexts.set(rate, context);
 		}
-		// decodeAudioData detaches its input: a copy, as the caller keeps its bytes.
+		// decodeAudioData detaches its input: a copy, as the caller retains its bytes.
 		var data:js.lib.ArrayBuffer = encoded.getData().slice(0, encoded.length);
 		function fail(error:Dynamic):Null<Dynamic> {
 			if (!closed)
@@ -53,7 +53,7 @@ class WebAudioDecoderAdapter implements IAudioDecoder {
 		}, fail);
 	}
 
-	// Interleaves a decoded buffer of 1 or 2 channels into samples held to -1 to 1, and hands them over.
+	// Interleaves a decoded buffer of 1 or 2 channels into samples clamped to -1 to 1, and delivers them.
 	function deliver(buffer:Dynamic, decoded:(samples:Bytes, channelCount:Int) -> Void, failed:String->Void):Void {
 		try {
 			var frames:Int = buffer.length,
@@ -74,7 +74,7 @@ class WebAudioDecoderAdapter implements IAudioDecoder {
 				failed(Std.string(error));
 	}
 
-	// Nothing to deliver: the page's promises already resolve on the main thread.
+	// Doesn't deliver anything: the page's promises already resolve on the main thread.
 	public function poll():Void {}
 
 	public function dispose():Void

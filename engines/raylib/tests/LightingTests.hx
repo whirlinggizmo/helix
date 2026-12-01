@@ -8,10 +8,10 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Program;
 import helix.raylib.internal.Runtime;
 
-/** Checks the scene's lights (the Lighting extra's `CreateLight`), on graphics that count what is live: each draw through a
-	shader declaring `lights` is lit by the lights reaching its bounds most, 8 of more than 8, best first, the rest off; a range keeps a
-	far lamp off a draw; a spot light's cone keeps it off what it points away from; more than 4 lights light one draw; `UnloadLight`
-	removes a light; a light moves by its fields alone; a shader of 4 lights gets the best 4; `DrawMeshInstanced` scores against all
+/** Checks the scene's lights (the Lighting extra's `CreateLight`), on graphics that count what is live: each draw through a shader
+	declaring `lights` is lit by the lights reaching its bounds most, 8 of more than 8, best first, the rest off; a range excludes a far
+	lamp from a draw; a spot light's cone excludes it from what it points away from; more than 4 lights light one draw; `UnloadLight`
+	removes a light; a light moves by its fields alone; a shader of 4 lights receives the best 4; `DrawMeshInstanced` scores against all
 	its instances, splits them by place when more lights than a draw's reach them, and draws the lit and PBR shaders through their
 	instanced twins; immediate shapes drawn through a lit shader are lit by their vertices' bounds; and the light's fields (intensity,
 	range, cone) reach the next draw once assigned, each clamped to its range there. */
@@ -93,24 +93,25 @@ class LightingTests {
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(lit(p)[0] == 19
 			&& lit(p).length == 8
-			&& drawnFloat(p, "lights.intensity", 0) == 10000, "a lamp made brighter reaches the cube most, first");
+			&& drawnFloat(p, "lights.intensity", 0) == 10000, "a lamp set brighter reaches the cube most, first");
 		lamps[9].intensity = 1;
 
-		// Out of range: a negative intensity lights nothing and a negative range is none, each clamped to 0 where read, the field kept.
+		// Out of range: a negative intensity doesn't light anything and a negative range doesn't limit the lamp, each clamped to 0 where
+		// read, the field retained.
 		lamps[0].intensity = -5;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
 		check(lit(p).join(",") == "3,5,7,9,11,13,15,17"
-			&& lamps[0].intensity == -5, "a negative intensity clamped to 0: the lamp lights nothing");
+			&& lamps[0].intensity == -5, "a negative intensity clamped to 0: the lamp doesn't light anything");
 		lamps[0].intensity = 1;
 		lamps[0].range = -3;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
-		check(lit(p)[0] == 1 && drawnFloat(p, "lights.range", 0) == 0 && lamps[0].range == -3, "a negative range clamped to 0: no limit");
+		check(lit(p)[0] == 1 && drawnFloat(p, "lights.range", 0) == 0 && lamps[0].range == -3, "a negative range clamped to 0: unlimited");
 
-		// A lamp's range keeps it off a draw past it.
+		// A lamp's range excludes it from a draw past it.
 		for (i in 0...10)
 			lamps[i].range = 3;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
-		check(lit(p).join(",") == "1,3", "a range keeps the far lamps off the cube");
+		check(lit(p).join(",") == "1,3", "a range excludes the far lamps from the cube");
 		DrawModel(cube, new Vector3(20, 0, 0), 1, WHITE);
 		check(lit(p).join(",") == "19,17", "the same lamps light a cube near the far ones");
 
@@ -121,12 +122,12 @@ class LightingTests {
 			&& drawnFloat(p, "lights.position", 1, 1) == 1.5, "a lamp moved by its position alone lights the draw from there");
 		lamps[9].enabled = false;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
-		check(lit(p).join(",") == "1,3", "a lamp turned off by its field lights nothing");
+		check(lit(p).join(",") == "1,3", "a lamp disabled by its field doesn't light anything");
 
 		// UnloadLight: out of the scene.
 		UnloadLight(lamps[0]);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
-		check(lit(p).join(",") == "3", "an unloaded lamp lights nothing");
+		check(lit(p).join(",") == "3", "an unloaded lamp doesn't light anything");
 		for (lamp in lamps)
 			UnloadLight(lamp);
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
@@ -145,7 +146,7 @@ class LightingTests {
 		six[5].range = 10;
 		six[5].intensity = 50;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
-		check(lit(four.program, 4).length == 4 && lit(four.program, 4)[0] == 5, "a shader of 4 lights gets the 4 reaching the draw most");
+		check(lit(four.program, 4).length == 4 && lit(four.program, 4)[0] == 5, "a shader of 4 lights receives the 4 reaching the draw most");
 		cube.materials[0].shader = shader;
 		for (light in six)
 			UnloadLight(light);
@@ -157,7 +158,7 @@ class LightingTests {
 		check(drawnInt(p, "lights.type", 1) == LIGHT_SPOT
 			&& Math.abs(drawnFloat(p, "lights.innerCosine", 1) - Math.cos(30 * DEG2RAD)) < 1e-6
 			&& Math.abs(drawnFloat(p, "lights.outerCosine", 1) - Math.cos(45 * DEG2RAD)) < 1e-6,
-			"a spot light with no cone set: its default cone, 30 and 45 degrees");
+			"a spot light without a cone set: its default cone, 30 and 45 degrees");
 		spot.innerAngle = 10;
 		spot.outerAngle = 20;
 		DrawModel(cube, Vector3Zero(), 1, WHITE);
@@ -196,10 +197,10 @@ class LightingTests {
 		check(lit(instanced.program).length == 2, "an instance by the lamp: the lamp lights the draw");
 
 		// The lit and PBR shaders drawn instanced: through their instanced twins, lit as the application's own instanced shader is. The default
-		// shader draws nothing.
+		// shader doesn't draw anything.
 		var draws = Runtime.frame.pass.draws.length;
 		DrawMeshInstanced(mesh, LoadMaterialDefault(), [MatrixTranslate(10, 0, 0)], 1);
-		check(Runtime.frame.pass.draws.length == draws, "the default shader drawn instanced: nothing drawn");
+		check(Runtime.frame.pass.draws.length == draws, "the default shader drawn instanced: not drawn");
 		for (made in [shader, LoadPbrShader()]) {
 			material.shader = made;
 			DrawMeshInstanced(mesh, material, [MatrixTranslate(-10, 0, 0), MatrixTranslate(10, 0, 0)], 2);
@@ -211,7 +212,7 @@ class LightingTests {
 			check(lit(twin.program).length == 2, 'shader ${made.id} drawn instanced: the lamp by an instance lights the draw');
 			SetShaderValue(made, GetShaderLocation(made, "ambient"), [0.25, 0.25, 0.25, 1.0], SHADER_UNIFORM_VEC4);
 			DrawMeshInstanced(mesh, material, [MatrixTranslate(-10, 0, 0)], 1);
-			check(drawnFloat(twin.program, "ambient", 0) == 0.25, 'shader ${made.id}\'s twin: the ambient set on the shader after it was made');
+			check(drawnFloat(twin.program, "ambient", 0) == 0.25, 'shader ${made.id}\'s twin: the ambient set on the shader after it was created');
 			check(made.program.instanced == twin && lit(twin.program).join(",") == "0", 'shader ${made.id} drawn again: the same twin, the sun alone');
 		}
 
@@ -234,7 +235,7 @@ class LightingTests {
 		for (light in row)
 			light.range = 0;
 		DrawMeshInstanced(mesh, material, [for (i in 0...10) MatrixTranslate(190 - i * 10, 0, 0)], 10);
-		check(Runtime.frame.pass.draws.length == before + 3, "every lamp reaching everything: one draw, as no part is reached by fewer");
+		check(Runtime.frame.pass.draws.length == before + 3, "every lamp reaching everything: one draw, as every part is reached by every lamp");
 		for (light in row)
 			UnloadLight(light);
 

@@ -9,10 +9,11 @@ import helix.platform.IPollable;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
 
-/** Shows Keyboard, Gamepads and Actions: one action, "jump", bound to Space and the first gamepad's bottom button, read each frame.
+/** Demonstrates Keyboard, Gamepads and Actions: one action, "jump", bound to Space and the first gamepad's bottom button, read each
+	frame.
 
 	The screen is grey until that happens, then green. The window, its events and the loop are the platform's, written out by hand, as an
-	application does them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
+	application manages them until the layer above the services does. The `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits it after that frame. */
 class Main {
 	static inline final WAITING = 0xff1a1d26;
@@ -65,7 +66,7 @@ class Main {
 		#end
 	}
 
-	/** Makes the keyboard and the gamepads over the events and the platform's devices, and the action over them. */
+	/** Creates the keyboard and the gamepads over the events and the platform's devices, and the action over them. */
 	static function setup():Void {
 		keyboard = new Keyboard(events, keyboardAdapter);
 		gamepads = new Gamepads(events, gamepadsAdapter);
@@ -73,10 +74,10 @@ class Main {
 		polled.push(gamepads);
 		actions = new Actions([keyboard, gamepads]);
 		actions.bind("jump", Keyboard(Space), Gamepad(0, South));
-		trace("hold Space or the gamepad's bottom button");
+		trace("press Space or the gamepad's bottom button");
 	}
 
-	/** Runs one frame: polls what answers later, then clears the screen to its color; false once the application should stop. */
+	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */
 	static function tick():Bool {
 		for (pollable in polled)
 			pollable.poll();
@@ -93,7 +94,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made, in the reverse order, and closes the window where the application owns one. */
+	/** Frees what was created, in the reverse order, and closes the window where the application owns one. */
 	static function dispose():Void {
 		graphics.dispose();
 		gamepadsAdapter.dispose();

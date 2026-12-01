@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The result of computing the distance between two line segments. Box2D fills it. */
+/** The result of computing the distance between two line segments. Box2D populates it. */
 class B2SegmentDistanceResult {
 	/** The closest point on the first segment. */
 	public var closest1:B2Vec2;

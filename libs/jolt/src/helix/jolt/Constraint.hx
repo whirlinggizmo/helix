@@ -4,11 +4,11 @@ import helix.jolt.internal.Hj;
 import helix.jolt.internal.Io;
 import helix.jolt.Jolt.*;
 
-/** Represents a constraint, made by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has
+/** Represents a constraint, created by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has
 	added it.
 
-	A constraint is counted by what holds it, as a shape is: the system holds it while added, and the application holds it with `AddRef`
-	and lets go with `Release`. `Jolt.destroy` frees every constraint, held or not. */
+	A constraint is counted by what references it, as a shape is: the system references it while added, and the application references
+	it with `AddRef` and releases it with `Release`. `Jolt.destroy` frees every constraint, referenced or not. */
 class Constraint {
 	@:allow(helix.jolt) var world:Int;
 	@:allow(helix.jolt) var handle:Int;
@@ -22,8 +22,8 @@ class Constraint {
 		this.handle = handle;
 	}
 
-	/** Returns the motor settings of an axis (-1 for a hinge's or slider's), kept and written to the module before each step, so a
-		change made in place applies at the next step. */
+	/** Returns the motor settings of an axis (-1 for a hinge's or slider's), retained and written to the module before each step, so a
+		change performed in place applies at the next step. */
 	function motor(axis:Int):MotorSettings {
 		var index = motorAxes.indexOf(axis);
 		if (index >= 0)
@@ -48,7 +48,7 @@ class Constraint {
 		return motor;
 	}
 
-	/** Writes every motor setting handed out in a world to the module, before a step. */
+	/** Writes every motor setting returned in a world to the module, before a step. */
 	@:allow(helix.jolt) static function writeMotors(world:Int):Void {
 		var list = watched.get(world);
 		if (list == null)
@@ -73,19 +73,19 @@ class Constraint {
 		watched.remove(world);
 	}
 
-	/** Returns how many hold the constraint.
+	/** Returns how many reference the constraint.
 
 		@return  The count. */
 	public function GetRefCount():Int {
 		return Hj.constraintGetRefCount(world, handle);
 	}
 
-	/** Holds the constraint: it stays until `Release` is called as often. */
+	/** References the constraint: it remains until `Release` is called as often. */
 	public function AddRef():Void {
 		Hj.constraintAddRef(world, handle);
 	}
 
-	/** Lets go of the constraint, freeing it when nothing else holds it. */
+	/** Releases the constraint, freeing it when it isn't referenced by anything else. */
 	public function Release():Void {
 		Hj.constraintRelease(world, handle);
 	}
@@ -104,7 +104,7 @@ class Constraint {
 		return cast Hj.constraintGetSubType(world, handle);
 	}
 
-	/** Turns the constraint on or off, keeping it added.
+	/** Enables or disables the constraint, which remains added.
 
 		@param inEnabled  Whether the constraint acts. */
 	public function SetEnabled(inEnabled:Bool):Void {
@@ -118,14 +118,14 @@ class Constraint {
 		return Hj.constraintGetEnabled(world, handle) != 0;
 	}
 
-	/** Returns the number the application keeps with the constraint.
+	/** Returns the number the application stores with the constraint.
 
 		@return  The number. */
 	public function GetUserData():Int {
 		return Hj.constraintGetUserData(world, handle);
 	}
 
-	/** Sets the number the application keeps with the constraint.
+	/** Sets the number the application stores with the constraint.
 
 		@param inUserData  The number. */
 	public function SetUserData(inUserData:Int):Void {

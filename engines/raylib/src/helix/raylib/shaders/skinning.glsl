@@ -10,8 +10,8 @@
 //
 // The stage declares raylib's attributes, its own uniforms and its outputs itself, as the example does.
 //
-// A mesh posed by UpdateModelAnimation or UpdateModelAnimationBones is drawn in that pose. A model drawn several times in a frame shows
-// each pose it was given. A mesh never posed, or without bones, is drawn in its bind pose.
+// A mesh posed by UpdateModelAnimation or UpdateModelAnimationBones is drawn in that pose. A model drawn several times in a frame
+// displays each pose it was given. A mesh never posed, or without bones, is drawn in its bind pose.
 //
 //     #version 330
 //     #include <helix/raylib/shaders/skinning.glsl>

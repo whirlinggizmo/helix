@@ -1,5 +1,5 @@
 {
-  "what": "The 60th frame at 800 x 600: the target as first drawn (its clear, and no ring on the left), then as its copy holds it (the ring), the viewport's strip, the scissored disc's kept half and its clipped one, and the cleared bar's place.",
+  "what": "The 60th frame at 800 x 600: the target as first drawn (its clear, without a ring on the left), then as its copy contains it (the ring), the viewport's strip, the scissored disc's retained half and its clipped one, and the cleared bar's place.",
   "points": [
     {
       "x": 100,

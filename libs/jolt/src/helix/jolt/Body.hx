@@ -87,7 +87,7 @@ class Body {
 
 	/** Returns the body's position.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The position, in meters. */
 	public function GetPosition(?out:RVec3):RVec3 {
 		Hj.bodyGetPositionAndRotation(world, id.GetIndexAndSequenceNumber());
@@ -96,7 +96,7 @@ class Body {
 
 	/** Returns the body's rotation.
 
-		@param out  Optional. The quaternion to fill; a new one when omitted.
+		@param out  Optional. The quaternion to populate; a new one when omitted.
 		@return  The rotation. */
 	public function GetRotation(?out:Quat):Quat {
 		Hj.bodyGetPositionAndRotation(world, id.GetIndexAndSequenceNumber());
@@ -105,7 +105,7 @@ class Body {
 
 	/** Returns the body's transform.
 
-		@param out  Optional. The transform to fill; a new one when omitted.
+		@param out  Optional. The transform to populate; a new one when omitted.
 		@return  The transform. */
 	public function GetWorldTransform(?out:RMat44):RMat44 {
 		Hj.bodyGetWorldTransform(world, id.GetIndexAndSequenceNumber());
@@ -114,7 +114,7 @@ class Body {
 
 	/** Returns the body's velocity.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The velocity, in meters a second. */
 	public function GetLinearVelocity(?out:Vec3):Vec3 {
 		Hj.bodyGetVelocities(world, id.GetIndexAndSequenceNumber());
@@ -123,7 +123,7 @@ class Body {
 
 	/** Returns the body's angular velocity.
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The angular velocity, in radians a second about each axis. */
 	public function GetAngularVelocity(?out:Vec3):Vec3 {
 		Hj.bodyGetVelocities(world, id.GetIndexAndSequenceNumber());
@@ -132,7 +132,7 @@ class Body {
 
 	/** Returns the body's bounds in the world.
 
-		@param out  Optional. The box to fill; a new one when omitted.
+		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The bounds. */
 	public function GetWorldSpaceBounds(?out:AABox):AABox {
 		Hj.bodyGetWorldSpaceBounds(world, id.GetIndexAndSequenceNumber());
@@ -150,14 +150,14 @@ class Body {
 
 		@param inSubShapeID  The part of the shape hit, from the query's result.
 		@param inPosition  The point, in the world, in meters.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The normal, of length 1. */
 	public function GetWorldSpaceSurfaceNormal(inSubShapeID:SubShapeID, inPosition:RVec3, ?out:Vec3):Vec3 {
 		Hj.bodyGetWorldSpaceSurfaceNormal(world, id.GetIndexAndSequenceNumber(), inSubShapeID.GetValue(), inPosition.x, inPosition.y, inPosition.z);
 		return Io.vec3(0, out);
 	}
 
-	/** Returns the number the application keeps with the body.
+	/** Returns the number the application stores with the body.
 
 		@return  The number. */
 	public function GetUserData():Int {

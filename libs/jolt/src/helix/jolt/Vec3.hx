@@ -7,7 +7,7 @@ import helix.math.Vector3;
 
 	Jolt reads each component as a 32-bit float, so a value set here is rounded to the nearest 32-bit float as Jolt reads it.
 
-	_Note that a `Vec3` is assigned by reference. An operation accepts an optional `out` that receives the result, and makes a new
+	_Note that a `Vec3` is assigned by reference. An operation accepts an optional `out` that receives the result, and creates a new
 	`Vec3` when `out` is omitted._ */
 @:forward
 abstract Vec3(Vector3) from Vector3 to Vector3 {
@@ -22,7 +22,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns (0, 0, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sZero(?out:Vec3):Vec3 {
 		return out == null ? new Vec3() : (out : Vector3).set(0, 0, 0);
@@ -30,7 +30,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns (1, 1, 1).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sOne(?out:Vec3):Vec3 {
 		return out == null ? new Vec3(1, 1, 1) : (out : Vector3).set(1, 1, 1);
@@ -38,7 +38,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns (1, 0, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sAxisX(?out:Vec3):Vec3 {
 		return out == null ? new Vec3(1, 0, 0) : (out : Vector3).set(1, 0, 0);
@@ -46,7 +46,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns (0, 1, 0).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sAxisY(?out:Vec3):Vec3 {
 		return out == null ? new Vec3(0, 1, 0) : (out : Vector3).set(0, 1, 0);
@@ -54,7 +54,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns (0, 0, 1).
 
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sAxisZ(?out:Vec3):Vec3 {
 		return out == null ? new Vec3(0, 0, 1) : (out : Vector3).set(0, 0, 1);
@@ -63,7 +63,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 	/** Returns a vector with one value in each component.
 
 		@param inValue  The value.
-		@param out  Optional. The vector to fill; a new one when omitted.
+		@param out  Optional. The vector to populate; a new one when omitted.
 		@return  The vector. */
 	public static function sReplicate(inValue:Float, ?out:Vec3):Vec3 {
 		return out == null ? new Vec3(inValue, inValue, inValue) : (out : Vector3).set(inValue, inValue, inValue);
@@ -136,7 +136,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 
 	/** Returns the vector scaled to a length of 1.
 
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The vector. */
 	public function Normalized(?out:Vec3):Vec3 {
 		return this.normalize(out);
@@ -153,7 +153,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 	/** Returns the cross product with another vector.
 
 		@param inRHS  The other vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be either vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be either vector.
 		@return  The cross product. */
 	public function Cross(inRHS:Vec3, ?out:Vec3):Vec3 {
 		return this.cross(inRHS, out);
@@ -162,7 +162,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 	/** Returns the sum with another vector.
 
 		@param inV  The other vector.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be either vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be either vector.
 		@return  The sum. */
 	public function AddVec3(inV:Vec3, ?out:Vec3):Vec3 {
 		return this.add(inV, out);
@@ -171,7 +171,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 	/** Returns the difference from another vector.
 
 		@param inV  The vector subtracted.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be either vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be either vector.
 		@return  The difference. */
 	public function SubVec3(inV:Vec3, ?out:Vec3):Vec3 {
 		return this.subtract(inV, out);
@@ -180,7 +180,7 @@ abstract Vec3(Vector3) from Vector3 to Vector3 {
 	/** Returns the vector multiplied by a number.
 
 		@param inV  The number.
-		@param out  Optional. The vector to fill; a new one when omitted. It may be this vector.
+		@param out  Optional. The vector to populate; a new one when omitted. It may be this vector.
 		@return  The product. */
 	public function MulFloat(inV:Float, ?out:Vec3):Vec3 {
 		return this.scale(inV, out);

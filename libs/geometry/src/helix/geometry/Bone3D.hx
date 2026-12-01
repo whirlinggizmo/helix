@@ -4,7 +4,7 @@ import helix.math.Transform3D;
 
 /** Represents a bone of a skeleton: its name, its parent, and where it is at rest. */
 class Bone3D {
-	/** Gets its name: empty for none. */
+	/** Gets its name: empty when it doesn't have one. */
 	public final name:String;
 
 	/** Gets the index of its parent in its skeleton's `bones`, before it; -1 for a root. */

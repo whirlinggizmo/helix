@@ -7,7 +7,8 @@ class ObjGroup {
 	public final objectName:String;
 
 	/** Gets the group the faces are in: the name the last `g` line in this object names, the whole rest of its line (a line naming
-		several groups keeps them as written), or "" when the object has none yet: an `o` line starts its object with no group. */
+		several groups retains them as written), or "" when the object doesn't have one yet: an `o` line starts its object without a
+		group. */
 	public final groupName:String;
 
 	/** Gets the index of its first face in the face arrays (`ObjFile.faceVertexCounts` and the others). */

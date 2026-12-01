@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents what collects the bodies a point is inside, passed to `NarrowPhaseQuery.CollidePoint`. Made as one of the collectors below it, and reused from one
+/** Represents what collects the bodies a point is inside, passed to `NarrowPhaseQuery.CollidePoint`. Created as one of the collectors below it, and reused from one
 	query to the next. */
 class CollidePointCollector {
 	function new() {}

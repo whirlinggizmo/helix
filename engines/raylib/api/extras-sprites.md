@@ -29,8 +29,8 @@ static function DrawTextureInstanced(texture:Texture2D, source:Rectangle, transf
 
   A copy is the part, `source.width` by `source.height` pixels with its top left at the origin, transformed by its matrix as `Vector2Transform` applies one. The fields read are `m0`, `m4` and `m12` across, and `m1`, `m5` and `m13` down.
 
-  `MatrixTranslate` places a copy, `MatrixRotateZ` turns it about its top left and `MatrixScale` sizes it. Their products do all three.
+  `MatrixTranslate` places a copy, `MatrixRotateZ` turns it about its top left and `MatrixScale` sizes it. Their products perform all three.
 
   A negative `source.width` or `source.height` flips the part.
 
-  Nothing is drawn when the texture's id, width or height is 0.
+  The texture isn't drawn when its id, width or height is 0.

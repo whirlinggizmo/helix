@@ -9,7 +9,8 @@ import helix.platform.adapters.shared.ApplicationName;
 import helix.platform.adapters.shared.sdl3.Sdl3Bridge;
 import helix.platform.adapters.shared.sdl3mixer.Sdl3MixerBridge;
 
-/** A download's copy in C (`id`), kept up with its source at each poll: how much of it has been copied, and whether its end was told. */
+/** A download's copy in C (`id`), updated from its source at each poll: how much of it has been copied, and whether its end was
+	reported. */
 @:structInit
 @:allow(helix.platform.adapters.audio.sdl3mixer.Sdl3MixerAudioAdapter)
 private class Copy {
@@ -19,7 +20,7 @@ private class Copy {
 	var ended:Bool;
 }
 
-/** A stream's file: a path, or a download's copy; its channels; and its length in seconds once asked for and known (`duration`,
+/** A stream's file: a path, or a download's copy; its channels; and its length in seconds once requested and known (`duration`,
 	`measured`). */
 @:structInit
 @:allow(helix.platform.adapters.audio.sdl3mixer.Sdl3MixerAudioAdapter)
@@ -60,8 +61,8 @@ class Sdl3MixerAudioAdapter implements IAudio {
 	var nextStream = 1;
 	var output:Bool;
 
-	/** Creates the output, opening the default playback device; with none, clips are still made, nothing plays and `available` is
-		false. */
+	/** Creates the output, opening the default playback device; without one, clips are still created, audio doesn't play and
+		`available` is false. */
 	public function new() {
 		Sdl3Bridge.nameApp(ApplicationName.product());
 		Sdl3MixerBridge.version();
@@ -153,7 +154,7 @@ class Sdl3MixerAudioAdapter implements IAudio {
 		if (file == null)
 			throw "Invalid audio stream";
 		if (!file.measured) {
-			// A file's length is asked for once; a download's once it has all arrived and been copied.
+			// A file's length is requested once; a download's once it has all arrived and been copied.
 			if (file.copy == null)
 				file.duration = AudioBridge.fileDuration(cpp.ConstCharStar.fromString(file.path));
 			else if (file.copy.copied == file.copy.source.total && file.copy.ended)
@@ -249,7 +250,8 @@ class Sdl3MixerAudioAdapter implements IAudio {
 	public function setPosition(voice:Int, seconds:Float):Bool
 		return Math.isFinite(seconds) && seconds >= 0 && AudioBridge.setPosition(voice, seconds) != 0;
 
-	// Copies what has arrived of a download since the last poll into its C copy, and tells it when nothing more will come.
+	// Copies what has arrived of a download since the last poll into its C copy, and reports to it when the download won't deliver any
+	// more.
 	static function update(copy:Copy):Void {
 		var source = copy.source;
 		if (source.received > copy.copied) {

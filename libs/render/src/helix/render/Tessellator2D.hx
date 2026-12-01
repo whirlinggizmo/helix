@@ -2,9 +2,9 @@ package helix.render;
 
 import helix.math.MathTools;
 
-/** Shapes made of triangles in a plane, for both batches: each triangle handed to `emit`, curves cut into as many segments as keep their
-	edge within a quarter of a pixel at `scale` pixels a unit. Strokes are centered on their edges; a polyline's ends are square, cut at
-	its points, and its corners mitered, or bevelled where the miter would reach past twice the thickness. */
+/** Shapes composed of triangles in a plane, for both batches: each triangle passed to `emit`, curves cut into as many segments as
+	maintain their edge within a quarter of a pixel at `scale` pixels a unit. Strokes are centered on their edges; a polyline's ends are
+	square, cut at its points, and its corners mitered, or bevelled where the miter would reach past twice the thickness. */
 @:noCompletion
 @:allow(helix.render)
 class Tessellator2D {
@@ -14,7 +14,7 @@ class Tessellator2D {
 	/** Pixels a unit, where the shapes are drawn: what a curve's segments are counted by. */
 	var scale = 1.;
 
-	// A path's distinct points, each segment's direction, and each point's offsets, kept between calls.
+	// A path's distinct points, each segment's direction, and each point's offsets, retained between calls.
 	final xs:Array<Float> = [];
 	final ys:Array<Float> = [];
 	final dxs:Array<Float> = [];
@@ -25,7 +25,7 @@ class Tessellator2D {
 		this.emit = emit;
 	}
 
-	/** The segments a whole circle of a radius needs, so its edge strays at most a quarter of a pixel from the curve. */
+	/** The segments a whole circle of a radius requires, so its edge strays at most a quarter of a pixel from the curve. */
 	function segments(radius:Float):Int {
 		var pixels = Math.abs(radius * scale);
 		if (pixels <= .25)
@@ -195,7 +195,7 @@ class Tessellator2D {
 		return out;
 	}
 
-	/** Fills a polygon; false, drawing nothing, when its edges cross. */
+	/** Fills a polygon; false, without drawing anything, when its edges cross. */
 	function fillPolygon(points:Array<Float>):Bool {
 		if (points.length < 6)
 			return true;

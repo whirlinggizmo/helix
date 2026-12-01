@@ -2,9 +2,9 @@ package helix.raylib.internal;
 
 import helix.math.Matrix4;
 
-/** Holds rlgl's stereo rendering: each eye's projection and view offset, and the frame's `eyes` while it is on, drawing what is added
-	once for each eye in its half of what is drawn into, as rlgl 5.5's `rlDrawRenderBatch` and raylib's `DrawMesh` do. An application naming
-	none of rlgl's stereo calls links none of it. */
+/** Stores rlgl's stereo rendering: each eye's projection and view offset, and the frame's `eyes` while it is on, drawing what is added
+	once for each eye in its half of what is drawn into, as rlgl 5.5's `rlDrawRenderBatch` and raylib's `DrawMesh` do. An application
+	that doesn't name any of rlgl's stereo calls doesn't link any of it. */
 @:noCompletion
 class Stereo {
 	/** Each eye's projection, rlgl's `projectionStereo`: zero until `rlSetMatrixProjectionStereo` sets them. */
@@ -31,8 +31,8 @@ class Stereo {
 	}
 
 	// What is added, once for each eye: in its half of what is drawn into (the left the first eye's), the batch through the view moved by
-	// the eye's offset and the eye's projection, after which the matrices are as they were and the viewport the whole again, as rlgl's
-	// batch leaves them; a mesh's mvp alone moved, its viewport left the second eye's, as raylib's DrawMesh leaves it.
+	// the eye's offset and the eye's projection, after which the matrices are as they were and the viewport the whole again, as after
+	// rlgl's batch; a mesh's mvp alone moved, its viewport remaining the second eye's, as after raylib's DrawMesh.
 	static function draw(add:() -> Void, mesh:Bool):Void {
 		var f = Runtime.frame;
 		var width = helix.raylib.modules.RRlgl.rlGetFramebufferWidth(),

@@ -5,6 +5,6 @@ enum abstract EActivation(Int) {
 	/** Wakes the body. */
 	var EActivation_Activate = 0;
 
-	/** Leaves the body asleep or awake as it is. */
+	/** Doesn't change whether the body is asleep or awake. */
 	var EActivation_DontActivate = 1;
 }

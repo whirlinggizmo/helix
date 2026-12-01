@@ -3,7 +3,7 @@ package helix.jolt;
 import helix.jolt.internal.Hj;
 import helix.jolt.internal.Io;
 
-/** Represents what a compound shape is built from: shapes put together, each moved and turned. */
+/** Represents what a compound shape is built from: shapes combined, each moved and turned. */
 class CompoundShapeSettings extends ShapeSettings {
 	function new() {
 		super();
@@ -14,7 +14,7 @@ class CompoundShapeSettings extends ShapeSettings {
 		@param inPosition  Where the part is, from the compound's origin, in meters.
 		@param inRotation  How the part is turned.
 		@param inShape  The part.
-		@param inUserData  Optional. A number the part keeps for the application; defaults to 0. */
+		@param inUserData  Optional. A number the part stores for the application; defaults to 0. */
 	public function AddShape(inPosition:Vec3, inRotation:Quat, inShape:Shape, inUserData = 0):Void {
 		parts.push({
 			position: inPosition,

@@ -15,14 +15,14 @@ import helix.platform.GamepadButton;
 	both through `Actions`, as any gamepad's do.
 
 	The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation
-	(`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot
-	replaces the virtual gamepad. Physical gamepads fill the slots from 0, whatever slot the virtual gamepad is in. The next touch after
-	the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and `GamepadDisconnected` come from physical
-	gamepads alone.
+	(`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged
+	into the virtual gamepad's slot replaces the virtual gamepad. Physical gamepads occupy the slots from 0, whatever slot the virtual
+	gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and
+	`GamepadDisconnected` originate from physical gamepads alone.
 
-	Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger holding a stick or a button
-	included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`, and each
-	stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and has no hint.
+	Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger pressing a stick or a
+	button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`,
+	and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and doesn't have a hint.
 
 	```haxe
 	var virtualGamepad = new VirtualGamepad(touch, window, gamepadsAdapter, 0);
@@ -39,7 +39,8 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	final window:IWindow;
 	final gamepads:IGamepads;
 	final slot:Int;
-	// Whether a touch has plugged it in since it was enabled or a physical gamepad left its slot; and the window's size when last polled.
+	// Whether a touch has plugged it in since it was enabled or a physical gamepad vacated its slot; and the window's size when last
+	// polled.
 	var touched = false;
 	var lastWidth = -1;
 	var lastHeight = -1;
@@ -53,8 +54,8 @@ class VirtualGamepad implements IPollable implements IGamepads {
 		@param window  The window, whose pixel ratio sets a stick's default radius.
 		@param gamepads  The gamepads it stands in front of. They stay the application's to dispose.
 		@param slot  The slot it's plugged into, 0 to 3.
-		@param options  Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when
-			omitted. */
+		@param options  Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and without
+			buttons, when omitted. */
 	public function new(touch:Touch, window:IWindow, gamepads:IGamepads, slot:Int, ?options:VirtualGamepadOptions) {
 		this.touch = touch;
 		this.window = window;
@@ -65,10 +66,10 @@ class VirtualGamepad implements IPollable implements IGamepads {
 		configure(options);
 	}
 
-	/** Applies options, as the constructor does. Each stick and the buttons keep the fingers they captured.
+	/** Applies options, as the constructor does. Each stick and the buttons retain the fingers they captured.
 
-		@param options  Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and no buttons, when
-			omitted. */
+		@param options  Optional. Its sticks and buttons. Two floating sticks, on the window's left and right halves, and without
+			buttons, when omitted. */
 	public function configure(?options:VirtualGamepadOptions):Void {
 		var all:VirtualGamepadOptions = options != null ? options : {};
 		blockedBounds = all.blockedBounds != null ? all.blockedBounds : [];
@@ -97,18 +98,18 @@ class VirtualGamepad implements IPollable implements IGamepads {
 		stick.deadZone = dead != null ? dead : .12;
 	}
 
-	/** Returns whether a stick or the buttons captured a finger, including a finger that lifted this frame. An engine that turns fingers
-		into a mouse leaves these out.
+	/** Returns whether a stick or the buttons captured a finger, including a finger that lifted this frame. An engine that converts
+		fingers to a mouse omits these.
 
-		@param id  The finger, as `Touch` knows it.
+		@param id  The finger, as `Touch` identifies it.
 		@return  True for a captured finger. */
 	public function capturesFinger(id:Int):Bool
 		return id >= 0
 			&& (left.finger == id || right.finger == id || left.lifted == id || right.lifted == id || buttonFingers.indexOf(id) >= 0
 				|| liftedButtonFingers.indexOf(id) >= 0);
 
-	/** Gets or sets whether it's enabled. Turned off, the virtual gamepad is unplugged, its sticks let go and its buttons are up. Defaults to
-		true. */
+	/** Gets or sets whether it's enabled. Disabled, the virtual gamepad is unplugged, its sticks are released and its buttons are up.
+		Defaults to true. */
 	public var enabled(default, set):Bool = true;
 
 	function set_enabled(value:Bool):Bool {
@@ -145,8 +146,9 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	function get_visible():Bool
 		return enabled && !gamepads.isConnected(slot) && (touch.available || touch.emulated);
 
-	/** Gets a value indicating whether an engine draws a hint at the base of each unheld stick read by fingers: enabled, untouched, its slot free of physical
-		gamepads, and on a device with touch (`Touch.available`) or with touch emulation (`Touch.emulated`). The first touch ends every stick's hint. */
+	/** Gets a value indicating whether an engine draws a hint at the base of each stick read by fingers that isn't `held`: enabled,
+		untouched, its slot free of physical gamepads, and on a device with touch (`Touch.available`) or with touch emulation
+		(`Touch.emulated`). The first touch ends every stick's hint. */
 	public var hintVisible(get, never):Bool;
 
 	function get_hintVisible():Bool
@@ -165,8 +167,9 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	/** Gets the buttons, as the options set them. */
 	public var buttons(default, null):Array<VirtualButton>;
 
-	/** Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these
-		bounds' fields. A finger holding a stick keeps the stick when the finger moves into a blocked bound. */
+	/** Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The
+		blocked bounds follow changes to these bounds' fields. A finger pressing a stick retains the stick when the finger moves into a
+		blocked bound. */
 	public var blockedBounds:Array<Aabb2D>;
 
 	/** Reads the fingers `Touch` read this frame, and moves each stick and button. Call it once a frame, after `Touch.poll`. */
@@ -181,7 +184,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 		left.lifted = right.lifted = -1;
 		liftedButtonFingers.resize(0);
 		var idle = !enabled || gamepads.isConnected(slot);
-		// A physical gamepad in its slot: the next touch after it leaves plugs the virtual gamepad in again.
+		// A physical gamepad in its slot: the next touch after it is unplugged plugs the virtual gamepad in again.
 		if (idle && enabled)
 			touched = false;
 		else if (touch.pressed.length > 0)
@@ -224,7 +227,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 			button.down = false;
 	}
 
-	// Moves a held stick with its finger, or hands it to a finger still down in its zone when its own lifts.
+	// Moves a pressed stick with its finger, or passes it to a finger still down in its zone when its own lifts.
 	function follow(stick:VirtualStick):Void {
 		var own = stick.finger;
 		if (touch.isFingerDown(own) && !touch.isFingerReleased(own)) {
@@ -264,7 +267,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	}
 
 	/** Returns whether a gamepad is in a slot. The virtual gamepad's slot is true while the virtual gamepad is plugged in or a physical
-		gamepad is there. See `physicalConnected` for telling them apart.
+		gamepad is there. See `physicalConnected` for distinguishing them.
 
 		@param slot  The slot, 0 to 3.
 		@return  True when one is there. */
@@ -327,7 +330,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	public function addMappings(mappings:String):Int
 		return gamepads.addMappings(mappings);
 
-	/** Lets go of its sticks and buttons. The gamepads it stands in front of stay the application's. */
+	/** Releases its sticks and buttons. The gamepads it stands in front of stay the application's. */
 	public function dispose():Void {
 		left.release();
 		right.release();

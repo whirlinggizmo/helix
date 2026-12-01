@@ -2,8 +2,8 @@ import helix.math.Matrix3;
 import helix.math.Matrix4;
 import helix.math.Vector2;
 
-/** Checks Matrix3 with the library alone: made as each kind of transform, combined in order, inverted (one that flattens refused,
-	unchanged), points and directions carried through it, and its 4 x 4 form; every operation into a new matrix, itself and its other
+/** Checks Matrix3 with the library alone: created as each kind of transform, combined in order, inverted (one that flattens refused,
+	unchanged), points and directions transformed by it, and its 4 x 4 form; every operation into a new matrix, itself and its other
 	argument, the same each way; values pinned to plain 3 x 3 algebra computed apart from Haxe; and whole numbers multiplied as floats on
 	the interpreter. */
 class Matrix3Tests {
@@ -44,9 +44,9 @@ class Matrix3Tests {
 
 	static function main():Void {
 		var m = new Matrix3(), p = new Vector2();
-		check(is(m, [1, 0, 0, 1, 0, 0]), "made as the identity");
+		check(is(m, [1, 0, 0, 1, 0, 0]), "created as the identity");
 		check(m.set(1, 2, 3, 4, 5, 6) == m && is(m, [1, 2, 3, 4, 5, 6]) && m.makeIdentity() == m && is(m, [1, 0, 0, 1, 0, 0]),
-			"set and made the identity, returning itself");
+			"set and set to the identity, returning itself");
 		check(at(Matrix3.fromTranslation(3, -4).transformPoint(1, 2, p), 4, -2)
 			&& Matrix3.fromTranslation(3, -4).transformPoint(1, 2, p) == p,
 			"a translation moves a point, into the vector provided");
@@ -60,7 +60,7 @@ class Matrix3Tests {
 			&& Matrix3.fromTranslation(1, 2, into) == into
 			&& into.a == 1
 			&& into.ty == 2,
-			"a builder fills the matrix provided and returns it");
+			"a builder populates the matrix provided and returns it");
 
 		// Pinned: plain 3 x 3 algebra in Python (math.sin and math.cos), apart from Haxe and Trig.
 		var m1 = Matrix3.fromScale(2, 3).appendRotation(.7).appendTranslation(5, -6),
@@ -97,8 +97,8 @@ class Matrix3Tests {
 			0.020547593501851757,
 			2.6033805199651288
 		]), "inverted: pinned");
-		check(at(m1.transformPoint(1.25, -2.5), 11.743738122493903, -10.125772186539436), "a point carried: pinned");
-		check(at(m1.transformDirection(1.25, -2.5), 6.7437381224939035, -4.125772186539436), "a direction carried: pinned");
+		check(at(m1.transformPoint(1.25, -2.5), 11.743738122493903, -10.125772186539436), "a point transformed: pinned");
+		check(at(m1.transformDirection(1.25, -2.5), 6.7437381224939035, -4.125772186539436), "a direction transformed: pinned");
 
 		// Order: append is this then the other, prepend the other then this, and the appends are appending those matrices.
 		check(identical(m1.append(m2), Matrix3.compose(m1, m2))
@@ -142,12 +142,13 @@ class Matrix3Tests {
 			unchanged = Matrix3.fromTranslation(1, 2),
 			previous = copy(unchanged);
 		check(flat.invert() == null && flat.invert(unchanged) == null && flat.invert(flat) == null && identical(flat, kept) && identical(unchanged, previous),
-			"a matrix that flattens has no inverse: null, it and the out left as they were");
+			"a matrix that flattens doesn't have an inverse: null, it and the out unchanged");
 
 		// As a 4 x 4 matrix, acting on x and y alone.
 		var big = m1.toMatrix4(), given = new Matrix4();
 		var q = big.transformPoint(1.25, -2.5, 7);
-		check(at(new Vector2(q.x, q.y), 11.743738122493903, -10.125772186539436) && q.z == 7, "as a 4 x 4 matrix: the same point, z kept");
+		check(at(new Vector2(q.x, q.y), 11.743738122493903, -10.125772186539436)
+			&& q.z == 7, "as a 4 x 4 matrix: the same point, z preserved");
 		check(m1.toMatrix4(given) == given && given.m12 == m1.tx && given.m4 == m1.c && given.m15 == 1, "into the one provided");
 
 		// The interpreter multiplies Ints passed for Floats as Ints; whole numbers this large must still multiply as floats.

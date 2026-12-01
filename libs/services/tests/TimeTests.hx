@@ -1,7 +1,7 @@
 import helix.services.time.Time;
 
 /** Checks Time over a fake system's clock: deltas real, scaled, paused and capped; elapsed as their sum; timers once and repeating, in
-	the order they fall due, cancelled, made inside a call, and every refusing an interval of 0. */
+	the order they fall due, cancelled, created inside a call, and every refusing an interval of 0. */
 class TimeTests {
 	static var checks = 0;
 
@@ -31,7 +31,7 @@ class TimeTests {
 		time.paused = true;
 		system.now = 100.3;
 		time.poll();
-		check(near(time.realDelta, .1) && time.delta == 0 && near(time.elapsed, .3), "paused: real seconds run, game seconds don't");
+		check(near(time.realDelta, .1) && time.delta == 0 && near(time.elapsed, .3), "paused: real seconds advance, game seconds don't");
 		time.paused = false;
 		system.now = 105;
 		time.poll();
@@ -41,13 +41,13 @@ class TimeTests {
 		time.maxDelta = .25;
 		system.now = 104;
 		time.poll();
-		check(time.realDelta == 0, "a clock going back counts 0");
+		check(time.realDelta == 0, "a clock moving backward counts 0");
 
 		var start = time.elapsed;
 		var calls = [];
 		var once = time.after(.1875, () -> calls.push("once"));
 		var repeat = time.every(.125, () -> calls.push("every"));
-		check(once.remaining == .1875 && once.interval == 0 && !once.done && repeat.interval == .125, "made: remaining and interval");
+		check(once.remaining == .1875 && once.interval == 0 && !once.done && repeat.interval == .125, "created: remaining and interval");
 		system.now = 104.125;
 		time.poll();
 		check(calls.join(",") == "every" && once.remaining == .0625, "every's first call; once not yet");
@@ -57,13 +57,13 @@ class TimeTests {
 		repeat.cancel();
 		system.now = 104.5;
 		time.poll();
-		check(calls.length == 4 && repeat.done, "cancelled: no more calls");
+		check(calls.length == 4 && repeat.done, "cancelled: calls stop");
 
 		var inner = 0;
 		time.after(0, () -> time.after(0, () -> inner++));
 		system.now = 104.6;
 		time.poll();
-		check(inner == 0, "a timer made inside a call waits for the next poll");
+		check(inner == 0, "a timer created inside a call waits for the next poll");
 		system.now = 104.7;
 		time.poll();
 		check(inner == 1, "and is called then");
@@ -77,7 +77,7 @@ class TimeTests {
 		time.paused = false;
 		system.now = 105;
 		time.poll();
-		check(paused == 1, "and run after");
+		check(paused == 1, "and execute after");
 
 		var refused = try {
 			time.every(0, () -> {});
@@ -91,7 +91,7 @@ class TimeTests {
 		check(left.done, "dispose cancels every timer");
 		check(time.elapsed > start, "elapsed sums the deltas");
 		var paced = new Time(system);
-		check(paced.fps == 0 && paced.getRemaining() == 0, "fps 0 before a frame; no target, nothing left");
+		check(paced.fps == 0 && paced.getRemaining() == 0, "fps 0 before a frame; without a target, 0 remaining");
 		for (_ in 0...40) {
 			system.now += .02;
 			paced.poll();
@@ -99,11 +99,11 @@ class TimeTests {
 		check(Math.abs(paced.fps - 50) < 1e-6, "fps: 50 from frames of a fiftieth of a second");
 		paced.targetDelta = 1 / 30;
 		system.now += .01;
-		check(Math.abs(paced.getRemaining() - (1 / 30 - .01)) < 1e-9, "what's left of the frame aimed for");
+		check(Math.abs(paced.getRemaining() - (1 / 30 - .01)) < 1e-9, "the rest of the frame aimed for");
 		system.now += .05;
-		check(paced.getRemaining() == 0, "none past it");
+		check(paced.getRemaining() == 0, "0 past it");
 		paced.targetDelta = -1;
-		check(paced.targetDelta == 0, "a negative target is none");
+		check(paced.targetDelta == 0, "a negative target clears the target");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

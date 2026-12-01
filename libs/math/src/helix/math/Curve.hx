@@ -4,9 +4,10 @@ import helix.math.CurveKind;
 
 /** Represents a curve through or near points in 2 or 3 dimensions: a camera rail, a patrol path, a projectile's arc.
 
-	A curve is made by `through`, `bezier` or `polyline`, and its points are fixed once made. It is asked where it is and which way it heads
-	at a parameter t, from 0 at its start to 1 at its end, and how long it is. Equal steps of t are not equal distances along it:
-	`getParameterAtDistance` finds the t at a distance, for moving along it at a steady speed. Points are passed flat, x, y or x, y, z each.
+	A curve is created by `through`, `bezier` or `polyline`, and its points are fixed once created. It is queried for where it is and
+	which way it heads at a parameter t, from 0 at its start to 1 at its end, and how long it is. Equal steps of t are not equal
+	distances along it: `getParameterAtDistance` determines the t at a distance, for moving along it at a steady speed. Points are passed
+	flat, x, y or x, y, z each.
 	```haxe
 	var rail = Curve.through([0, 0, 100, 50, 200, 0]);
 	var t = rail.getParameterAtDistance(speed * time);
@@ -35,7 +36,7 @@ class Curve {
 		switch kind {
 			case Through | Polyline:
 				if (count < 2)
-					throw 'A curve needs at least 2 points, not $count';
+					throw 'A curve requires at least 2 points, not $count';
 				this.closed = closed;
 				segments = closed ? count : count - 1;
 			case Bezier:
@@ -48,10 +49,10 @@ class Curve {
 
 	/** Returns a curve that passes smoothly through every point in order.
 
-		It is a centripetal Catmull-Rom spline, which makes no loops or kinks between unevenly spaced points.
+		It is a centripetal Catmull-Rom spline, which doesn't produce loops or kinks between unevenly spaced points.
 		@param points  The points, flat: x, y or x, y, z each.
 		@param dimensionCount  Optional. 2 or 3; defaults to 2.
-		@param closed  Optional. Whether it comes back to the first point; defaults to false.
+		@param closed  Optional. Whether it returns to the first point; defaults to false.
 		@return  The curve.
 		@throws String  Fewer than 2 points, or a count of numbers that dimensions doesn't divide. */
 	public static function through(points:Array<Float>, dimensionCount = 2, closed = false):Curve
@@ -70,7 +71,7 @@ class Curve {
 
 		@param points  The points, flat: x, y or x, y, z each.
 		@param dimensionCount  Optional. 2 or 3; defaults to 2.
-		@param closed  Optional. Whether it comes back to the first point; defaults to false.
+		@param closed  Optional. Whether it returns to the first point; defaults to false.
 		@return  The curve.
 		@throws String  Fewer than 2 points, or a count of numbers that dimensions doesn't divide. */
 	public static function polyline(points:Array<Float>, dimensionCount = 2, closed = false):Curve
@@ -82,16 +83,16 @@ class Curve {
 	/** Gets the number of dimensions: 2 or 3. */
 	public var dimensionCount(default, null):Int;
 
-	/** Gets a value indicating whether the curve comes back to its start. */
+	/** Gets a value indicating whether the curve returns to its start. */
 	public var closed(default, null):Bool;
 
-	/** Gets the number of points the curve was made with. */
+	/** Gets the number of points the curve was created with. */
 	public var pointCount(get, never):Int;
 
 	function get_pointCount():Int
 		return count;
 
-	/** Returns one coordinate of one of the points the curve was made with.
+	/** Returns one coordinate of one of the points the curve was created with.
 
 		@param pointIndex  The point's index.
 		@param axis  The axis: 0 for x, 1 for y, 2 for z.
@@ -127,7 +128,7 @@ class Curve {
 	/** Returns the position at a parameter, every coordinate at once.
 
 		@param t  The parameter: 0 at the start, 1 at the end.
-		@param out  Optional. The array to fill with x and y, and z in 3 dimensions; a new one when omitted.
+		@param out  Optional. The array to populate with x and y, and z in 3 dimensions; a new one when omitted.
 		@return  The position. */
 	public function computePosition(t:Float, ?out:Array<Float>):Array<Float> {
 		if (out == null)
@@ -140,8 +141,8 @@ class Curve {
 	/** Returns the direction the curve heads at a parameter.
 
 		@param t  The parameter: 0 at the start, 1 at the end.
-		@param out  Optional. The array to fill with the direction as a unit vector, x and y, and z in 3 dimensions; zeros where the curve
-			doesn't move. A new one when omitted.
+		@param out  Optional. The array to populate with the direction as a unit vector, x and y, and z in 3 dimensions; zeros where the
+			curve doesn't move. A new one when omitted.
 		@return  The direction. */
 	public function computeTangent(t:Float, ?out:Array<Float>):Array<Float> {
 		if (out == null)
@@ -220,7 +221,7 @@ class Curve {
 		}
 	}
 
-	// Point index's coordinate, wrapped around a closed curve and held at an open one's ends (Catmull-Rom's ghost points).
+	// Point index's coordinate, wrapped around a closed curve and clamped at an open one's ends (Catmull-Rom's ghost points).
 	function coordinate(index:Int, axis:Int):Float {
 		if (closed)
 			index = ((index % count) + count) % count;

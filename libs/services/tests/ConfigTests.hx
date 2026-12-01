@@ -27,7 +27,7 @@ class ConfigTests {
 			check(!config.getBool("b", true), 'false: "$word"');
 		}
 		system.options.set("b", "maybe");
-		check(config.getBool("b", true) && !config.getBool("b", false), "neither: the fallback");
+		check(config.getBool("b", true) && !config.getBool("b", false), "a word that isn't true or false: the fallback");
 
 		for (pair in [
 			{text: "42", value: 42},

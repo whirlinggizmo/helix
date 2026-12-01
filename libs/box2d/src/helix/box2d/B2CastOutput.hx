@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The output of a low level ray cast or shape cast. Box2D fills it. */
+/** The output of a low level ray cast or shape cast. Box2D populates it. */
 class B2CastOutput {
 	/** The surface normal at the hit point. */
 	public var normal:B2Vec2;

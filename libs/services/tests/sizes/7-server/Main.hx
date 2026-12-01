@@ -18,7 +18,7 @@ import helix.services.input.Keyboard;
 import helix.services.saves.Saves;
 import helix.services.time.Time;
 
-/** An application on helix-services and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-services and the libraries it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform.adapters.http.fetchapi", "helix.services.assets.AssetCache", "helix.services.assets.CacheDecision", "helix.services.assets.KeptCopies",
 	"helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource")
 class Main {

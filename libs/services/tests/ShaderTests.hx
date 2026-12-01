@@ -6,7 +6,7 @@ import helix.services.assets.FileSystemSource;
 import helix.services.shaders.*;
 import helix.services.tools.ShaderBlockCompiler;
 
-/** Typed values for the quad, as `ShaderValueClasses.build` makes them. */
+/** Typed values for the quad, as `ShaderValueClasses.build` generates them. */
 @:build(helix.services.tools.ShaderValueClasses.build("shaders/quad.vert", "shaders/quad.frag"))
 class QuadValues extends ShaderValues {}
 
@@ -37,7 +37,7 @@ class CameraValues extends ShaderBlockValues {}
 /** Checks helix-services' shaders over fake graphics and assets: compiled shaders' reflection and handles; values packed by std140
 	(struct arrays, floats and integers together, colors, packed floats, refusals); layering over a base by reference and copy on write,
 	scenes and snapshots; shared blocks and textures; variants and their features; typed classes; a reload through an asset change, values
-	and handles following; pipelines held, built outside frames only, rebuilt after a reload; vertex layouts. */
+	and handles following; pipelines retained, built outside frames only, rebuilt after a reload; vertex layouts. */
 @:access(helix.services.shaders)
 class ShaderTests {
 	static var checks = 0;
@@ -54,7 +54,7 @@ class ShaderTests {
 			f()
 		catch (e:Dynamic)
 			thrown = Std.string(e);
-		check(thrown != null && thrown.indexOf(part) >= 0, '$message: ' + (thrown == null ? "nothing thrown" : thrown));
+		check(thrown != null && thrown.indexOf(part) >= 0, '$message: ' + (thrown == null ? "not thrown" : thrown));
 	}
 
 	static function near(a:Float, b:Float):Bool
@@ -97,7 +97,7 @@ class ShaderTests {
 		var path = s.getUniformPath("lights[1].color");
 		check(path.uniform == lights && path.elementIndex == 1 && s.getUniformPath("lights[1].color") == path, "a path, once");
 		check(s.findUniformPath("lights[2].color") == null && s.findUniformPath("lights[1]") == null && s.findUniformPath("image") == null,
-			"no path past the end, to a struct, or to a sampler");
+			"a path isn't found past the end, to a struct, or to a sampler");
 		var place = s.findUniformPlace(s.getUniform("offsetScale"));
 		check(place.blockSlot == 0 && place.offset == 0, "a uniform's place");
 		check(s.getSampler("image").kind == Texture2D
@@ -152,25 +152,25 @@ class ShaderTests {
 			"packed floats into their elements, ints into an ivec2");
 		throws(() -> v.writeFloat(s.getUniform("tint"), 1), "writeFloat", "a value of the wrong kind refused");
 		throws(() -> v.writeFloats(s.getUniform("weights"), [1, 2, 3], 1), "past", "a write past the end refused");
-		check(b.getFloat(192 + 16) == .5, "writing nothing");
-		throws(() -> v.writeVector2(s.getUniform("offsets"), 0, 0, 4), "no element 4", "an element past the end refused");
+		check(b.getFloat(192 + 16) == .5, "the refused write doesn't write anything");
+		throws(() -> v.writeVector2(s.getUniform("offsets"), 0, 0, 4), "doesn't have an element 4", "an element past the end refused");
 		throws(() -> v.write(s.getUniform("tint"), Texture(1)), "sampler", "a texture value refused for a uniform");
 		v.writeRgb(s.getUniform("tint"), 0x00ff00);
-		check(near(b.getFloat(4), 1) && b.getFloat(0) == 0 && near(b.getFloat(12), 128 / 255), "writeRgb keeps a vec4's alpha");
+		check(near(b.getFloat(4), 1) && b.getFloat(0) == 0 && near(b.getFloat(12), 128 / 255), "writeRgb preserves a vec4's alpha");
 		v.writeLinearRgb(s.getUniform("tint"), 0x808080, 2);
 		check(near(b.getFloat(0), 2 * Math.pow((128 / 255 + .055) / 1.055, 2.4)), "writeLinearRgb decodes sRGB and scales");
 		v.write(s.getUniform("offsetScale"), Vector(1, 2, 3, 4));
-		check(v.uniforms[0].getFloat(12) == 4, "a value held as data");
+		check(v.uniforms[0].getFloat(12) == 4, "a value stored as data");
 		var m = new Matrix4();
 		check(m.toArray().length == 16, "a matrix's 16 numbers");
 		v.writeTexture(s.getSampler("image"), 42, Sampling.NEAREST);
 		check(v.textures.join(",") == "42,0,0" && v.samplings[0] == Sampling.NEAREST && v.samplings[1] == Sampling.LINEAR, "textures and samplings by slot");
 		v.writeSamplerValue(s.getSampler("sky"), Texture(7));
-		check(v.textures[1] == 7, "a sampler from a value held as data");
+		check(v.textures[1] == 7, "a sampler from a value stored as data");
 		var later = s.reserveUniform("later");
 		v.writeFloat(later, 3);
-		check(v.uniforms[5] == b, "a write through a handle not declared is kept, writing nothing");
-		check(v.uniforms == v.uniforms && v.textures == v.textures, "the arrays kept, not made again");
+		check(v.uniforms[5] == b, "a write through a handle not declared is retained, not writing anything");
+		check(v.uniforms == v.uniforms && v.textures == v.textures, "the arrays retained, not created again");
 	}
 
 	static function layering():Void {
@@ -197,7 +197,7 @@ class ShaderTests {
 		var other = new ShaderValues(s, defaults);
 		other.writeFloat(time, 4);
 		drawn.base = other;
-		check(drawn.uniforms[5].getFloat(16) == 4 && drawn.uniforms[0].getFloat(0) == 5, "a base set again, what the draw wrote kept");
+		check(drawn.uniforms[5].getFloat(16) == 4 && drawn.uniforms[0].getFloat(0) == 5, "a base set again, what the draw wrote retained");
 		throws(() -> drawn.base = new ShaderValues(Shader.compile("shaders/quad.vert", "shaders/quad.frag", {defines: ["OTHER"]})), "another shader",
 			"a base of another shader refused");
 		material.deleteValue(tint);
@@ -220,7 +220,7 @@ class ShaderTests {
 		var scene = new ShaderScene();
 		scene.shareTexture("sky", new ShaderSharedTexture(11));
 		material.scene = scene;
-		check(material.textures[1] == 11 && drawn.textures[1] == 0, "a scene's texture where nothing else provides one");
+		check(material.textures[1] == 11 && drawn.textures[1] == 0, "a scene's texture where a texture isn't provided otherwise");
 		drawn.base = material;
 		check(drawn.scene == scene && drawn.textures[1] == 11, "the scene through the base");
 		material.deleteValues();
@@ -237,7 +237,7 @@ class ShaderTests {
 		check([for (m in lights.members) m.glslName].join(",") == "pointLights.position,pointLights.range,pointLights.color,ambient",
 			"gathered in the order provided");
 		var values = new ShaderValues(plain);
-		throws(() -> values.uniforms, "Camera", "a shared block shared nowhere refused at the read");
+		throws(() -> values.uniforms, "Camera", "a shared block that isn't shared anywhere refused at the read");
 		throws(() -> values.writeMatrix(lit.getUniform("viewProjection"), new Matrix4()), "shared block", "a shared uniform written on values refused");
 		var block = new ShaderBlockValues(lit, "Camera");
 		var lightBlock = ShaderBlockCompiler.compile("shaders/lights.glsl", "Lights", ["pointLights", "ambient"]);
@@ -252,7 +252,7 @@ class ShaderTests {
 		check(scene.findSharedBlockOf(lit.getUniform("eye")) == block && scene.findSharedBlockOf(lit.getUniform("baseColor")) == null,
 			"a shared uniform's block through the scene");
 		lightBlock.writeColor(lit.getUniform("pointLights.color"), 0xffffffff, 2);
-		check(values.uniforms[lights.slot].getFloat(2 * 32 + 16) == 1, "a block made from its declaration alone, shared");
+		check(values.uniforms[lights.slot].getFloat(2 * 32 + 16) == 1, "a block created from its declaration alone, shared");
 		var lightCamera = new CameraValues();
 		lightCamera.setEye(9, 9, 9, 9);
 		var shadowScene = new ShaderScene();
@@ -263,8 +263,8 @@ class ShaderTests {
 		values.shareBlock(block);
 		check(values.uniforms[camera.slot] == block.bytes
 			&& values.findSharedBlock("Camera") == block, "a block shared on the values first");
-		throws(() -> values.shareBlock(new ShaderBlockValues(QUAD_SHARED, "Look")), "no shared block", "a block the shader doesn't share refused");
-		throws(() -> new ShaderBlockValues(QUAD, "Look"), "no shared block", "a block not shared can't be a shared block's");
+		throws(() -> values.shareBlock(new ShaderBlockValues(QUAD_SHARED, "Look")), "doesn't name a shared block", "a block the shader doesn't share refused");
+		throws(() -> new ShaderBlockValues(QUAD, "Look"), "doesn't name a shared block", "a block not shared can't be a shared block's");
 		throws(() -> block.writeFloat(lit.getUniform("roughness"), 1), "isn't in", "a handle outside the block refused");
 	}
 
@@ -300,13 +300,13 @@ class ShaderTests {
 		var bytes = plain.uniforms[block.slot];
 		var place = plain.shader.placesOf(lit.getUniform("baseColor"))[0],
 			rough = plain.shader.placesOf(lit.getUniform("roughness"))[0];
-		check(bytes.getFloat(place.offset) == 1 && bytes.getFloat(rough.offset) == .5, "what was written before, in a variant made after");
+		check(bytes.getFloat(place.offset) == 1 && bytes.getFloat(rough.offset) == .5, "what was written before, in a variant created after");
 		red.writeColor(lit.getUniform("baseColor"), 0xff00ff00);
-		check(plain.uniforms[block.slot].getFloat(place.offset) == 0, "a write after reaches the variant made");
+		check(plain.uniforms[block.slot].getFloat(place.offset) == 0, "a write after reaches the variant created");
 		var fog = red.getValues(LitValues.FOG);
 		var fogPlace = fog.shader.placesOf(lit.getUniform("fogColor"))[0];
-		check(fog.uniforms[fog.shader.blockNamed("helix_uniforms").slot].getFloat(fogPlace.offset) == 1, "a value a variant lacks, kept for one with it");
-		throws(() -> lit.getShader(1 << 3), "no variant", "a combination not compiled refused");
+		check(fog.uniforms[fog.shader.blockNamed("helix_uniforms").slot].getFloat(fogPlace.offset) == 1, "a value a variant lacks, retained for one with it");
+		throws(() -> lit.getShader(1 << 3), "wasn't compiled", "a combination not compiled refused");
 		check(lit.findShader(1 << 3) == null, "or not found");
 	}
 
@@ -362,10 +362,10 @@ class ShaderTests {
 		assets.notifyChanged("shaders/quad.shader");
 		for (_ in 0...4)
 			files.poll();
-		check(s.reloadCount == 0, "nothing replaced before the frame's start");
+		check(s.reloadCount == 0, "the shader isn't replaced before the frame's start");
 		shaders.prepareFrame();
 		check(s.reloadCount == 1 && heard == 1 && s.reloadError == null, "replaced at prepareFrame, its listeners called");
-		check(!time.declared && tint.declared && s.getUniform("tint") == tint, "handles follow: one gone, one kept");
+		check(!time.declared && tint.declared && s.getUniform("tint") == tint, "handles follow: one removed, one retained");
 		var place = s.placesOf(tint)[0];
 		check(values.uniforms[5].getFloat(place.offset) == 1 && place.offset != 0, "values packed again into the new layout");
 		values.writeFloat(time, 4);
@@ -374,18 +374,18 @@ class ShaderTests {
 		for (_ in 0...4)
 			files.poll();
 		shaders.prepareFrame();
-		check(time.declared && values.uniforms[5].getFloat(16) == 4, "a uniform brought back gets the value kept for it");
+		check(time.declared && values.uniforms[5].getFloat(16) == 4, "a uniform restored receives the value retained for it");
 		files.files.set("shaders/quad.shader", Bytes.ofString("not a shader"));
 		assets.notifyChanged("shaders/quad.shader");
 		for (_ in 0...4)
 			files.poll();
 		shaders.prepareFrame();
-		check(s.reloadCount == 2 && s.reloadError != null, "a file that doesn't read: the shader as it was, reloadError saying why");
+		check(s.reloadCount == 2 && s.reloadError != null, "a file that doesn't read: the shader as it was, reloadError stating why");
 		stop();
 		var loaded:Null<Shader> = null;
 		files.files.set("mods/quad.shader", Bytes.ofString(haxe.Json.stringify({kind: "shader", source: QUAD.source, shared: []})));
 		shaders.load("mods/quad.shader", shader -> loaded = shader);
-		check(loaded == null, "a load answers later");
+		check(loaded == null, "a load calls back later");
 		for (_ in 0...4)
 			files.poll();
 		check(loaded != null && loaded.hasUniform("tint") && loaded.filePath == "mods/quad.shader", "a shader that is only a file, loaded");
@@ -413,12 +413,12 @@ class ShaderTests {
 		check(desc.flip == ClipScale && desc.flipBlockSlot == place.blockSlot && desc.flipOffset == place.offset, "the flip at its place");
 		check(desc.attributeConstants.length == 0 && desc.buffers[0].attributes.length == 2, "the layout resolved");
 		var dots = Shader.compile("shaders/quad.vert", "shaders/quad.frag", {clipScale: true, points: true});
-		check(dots.source.points == true && s.source.points != true, "the point size written when asked, and only then");
+		check(dots.source.points == true && s.source.points != true, "the point size written when requested, and only then");
 		var dotted = programs.getPipeline(dots, state.with({primitive: Points}), ShaderVertexLayout.fromAttributes(dots, ["position", "texCoord"]));
 		check(graphics.pipelines.get(dotted.handle).primitive == Points, "a points pipeline over it");
 		throws(() -> programs.getPipeline(s, ShaderPipelineState.OPAQUE, layout), "viewProjection", "a flip uniform the shader lacks refused");
 		programs.prepareFrame();
-		throws(() -> programs.getPipeline(s, ShaderPipelineState.ALPHA.with({flip: None}), layout), "inside a frame", "no first build inside a frame");
+		throws(() -> programs.getPipeline(s, ShaderPipelineState.ALPHA.with({flip: None}), layout), "inside a frame", "a first build refused inside a frame");
 		check(programs.findPipeline(s, ShaderPipelineState.ALPHA, layout) == null && programs.getPipeline(s, state, layout) == pipeline,
 			"one built found inside a frame");
 		programs.finishFrame();
@@ -434,7 +434,7 @@ class ShaderTests {
 		programs.prepareFrame();
 		check(pipeline.buildError != null
 			&& s.reloadError != null
-			&& graphics.pipelines.exists(pipeline.handle), "a refused rebuild keeps the old");
+			&& graphics.pipelines.exists(pipeline.handle), "a refused rebuild retains the old");
 		programs.disposeShader(s);
 		check(pipeline.handle != 0, "a dispose inside a frame waits");
 		programs.finishFrame();
@@ -460,7 +460,7 @@ class ShaderTests {
 		var plainDesc = graphics.pipelines.get(made[0].handle),
 			skinnedDesc = graphics.pipelines.get(made[1].handle);
 		check(plainDesc.buffers[0].attributes.length == 2 && skinnedDesc.buffers[0].attributes.length == 4,
-			"optional placements a variant doesn't read left out");
+			"optional placements a variant doesn't read omitted");
 		check(plainDesc.attributeConstants.length == 1 && plainDesc.attributeConstants[0].values[3] == 1, "an unfed attribute's constant");
 		programs.dispose();
 		check(Lambda.count(graphics.shaders) == 0, "every program disposed");
@@ -482,22 +482,23 @@ class ShaderTests {
 		check(buffers[0].attributes.length == 2 && buffers[0].attributes[1].offset == 8, "by slot and by name, an optional one undeclared skipped");
 		throws(() -> new ShaderVertexLayout([{stride: 8, placements: [{name: "normal", offset: 0}]}]).computeBuffers(s), "normal",
 			"an undeclared placement not optional refused");
-		throws(() -> new ShaderVertexLayout([{stride: 12, placements: [{name: "texCoord", offset: 8}]}]).computeBuffers(s), "runs past",
+		throws(() -> new ShaderVertexLayout([{stride: 12, placements: [{name: "texCoord", offset: 8}]}]).computeBuffers(s), "extends past",
 			"one past its stride refused");
 		var short = new ShaderVertexLayout([{stride: 8, placements: [{name: "unread", offset: 0, format: Float2}]}]).computeBuffers(s);
 		check(short[0].attributes[0].format == Float2, "fewer floats than the attribute accepts");
-		check(layout.computeBuffers(s)[0].attributes[1].format == Float2, "an attribute's own floats when no format is provided");
+		check(layout.computeBuffers(s)[0].attributes[1].format == Float2, "an attribute's own floats when a format isn't provided");
 		var bytes = new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: UByte4Norm}]}]);
 		check(bytes.computeBuffers(s)[0].attributes[0].format == UByte4Norm, "more components than the attribute accepts, a format passed through");
-		throws(() -> new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: Short4Norm}]}]).computeBuffers(s), "runs past",
+		throws(() -> new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: Short4Norm}]}]).computeBuffers(s), "extends past",
 			"a format's bytes past its stride refused");
 		var signed = new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: Byte4Norm}]}]);
-		check(bytes.key != signed.key, "the key tells two formats apart");
-		check(new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: UByte4Norm}]}]).key == bytes.key, "and finds the same one");
+		check(bytes.key != signed.key, "the key distinguishes two formats");
+		check(new ShaderVertexLayout([{stride: 4, placements: [{name: "unread", offset: 0, format: UByte4Norm}]}]).key == bytes.key,
+			"and matches the same one");
 		var instanced = LitValues.VARIANTS.getShader(LitValues.SKINNED).computeVertexBuffer(["joints", "weights"], true);
 		check(instanced.instanced && instanced.stride == 32, "an instanced buffer");
 
-		// A matrix's constant spread over its columns' slots, four values apiece; none for a matrix a buffer feeds.
+		// A matrix's constant spread over its columns' slots, four values apiece; a matrix a buffer feeds doesn't have one.
 		var placed = Shader.compileText("#version 450
 in vec2 position;
 in mat4 placement;
@@ -518,6 +519,6 @@ void main() { result = vec4(1.0); }");
 			{stride: 72, placements: [{name: "position", offset: 0}, {name: "placement", offset: 8}]}
 		], [{name: "placement", values: identity}]);
 		var none = fed.computeConstants(placed, fed.computeBuffers(placed));
-		check(none.length == 0, 'a matrix a buffer feeds left to it: $none');
+		check(none.length == 0, 'a matrix a buffer feeds, without a constant: $none');
 	}
 }

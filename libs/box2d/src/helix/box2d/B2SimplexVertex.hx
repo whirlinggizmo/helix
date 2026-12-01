@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A vertex of the simplex of the GJK distance algorithm, for debugging. Box2D fills it. */
+/** A vertex of the simplex of the GJK distance algorithm, for debugging. Box2D populates it. */
 class B2SimplexVertex {
 	/** The support point in proxy A. */
 	public var wA:B2Vec2;

@@ -19,7 +19,7 @@ import helix.raylib.modules.RTextureDraws;
 @:allow(helix.raylib)
 class RGuiSkins {
 	#if !macro
-	// Each control's skin for each part, by control * 4 + part, made at the first skin set.
+	// Each control's skin for each part, by control * 4 + part, created at the first skin set.
 	static var skins:Null<Map<Int, GuiSkin>>;
 	// The skins GuiSetSkinOnce set, by control * 4 + part, a null skin drawing the part flat; used by the next call of the control.
 	static var onceSkins:Null<Map<Int, Null<GuiSkin>>>;
@@ -55,16 +55,16 @@ class RGuiSkins {
 
 		The cells are in raygui's order of states: normal, focused, pressed, disabled.
 
-		They run from the top down, or from the left across when the sheet is less than two cells high.
+		They proceed from the top down, or from the left across when the sheet is less than two cells high.
 
-		A sheet of fewer than four cells leaves the rest to their fallbacks (`GuiSkin`).
+		A sheet of fewer than four cells omits the rest, which use their fallbacks (`GuiSkin`).
 
 		Each cell is cut as a nine-patch by the same borders.
 
 		@param texture  The sheet.
 		@param cellWidth  A cell's width, in texels.
 		@param cellHeight  A cell's height, in texels.
-		@param left  The left border's width, in texels, kept unstretched.
+		@param left  The left border's width, in texels, drawn unstretched.
 		@param top  The top border's height.
 		@param right  The right border's width.
 		@param bottom  The bottom border's height, a lip under the face included.
@@ -125,7 +125,7 @@ class RGuiSkins {
 		onceTaken.remove(control * 4 + part);
 	}
 
-	/** Returns the skin a part of a control is drawn with, to put back after a change. See `GuiSetSkin` for setting it.
+	/** Returns the skin a part of a control is drawn with, to restore after a change. See `GuiSetSkin` for setting it.
 
 		@param control  The control.
 		@param part  The part.
@@ -138,13 +138,13 @@ class RGuiSkins {
 		texture drawn whole, stretched to `bounds`, faded by `GuiSetAlpha`'s alpha. See `GuiButton` for a button with text, and
 		`GuiSetIconTexture` for an image beside its text.
 
-		@param bounds  Where the button is drawn, and where it answers the pointer.
+		@param bounds  Where the button is drawn, and where it responds to the pointer.
 		@param normal  The texture drawn in `STATE_NORMAL`.
 		@param focused  Optional. The texture drawn in `STATE_FOCUSED`; `normal` when omitted.
 		@param pressed  Optional. The texture drawn in `STATE_PRESSED`; `focused` when omitted, or `normal` without it.
 		@param disabled  Optional. The texture drawn in `STATE_DISABLED`; `normal` when omitted.
-		@param clickMask  Optional. An image whose clear texels (alpha 0) don't answer the pointer, stretched to `bounds` as the
-			textures are: often the normal texture's image, so a round button's corners ignore it. The whole rectangle answers when
+		@param clickMask  Optional. An image whose clear texels (alpha 0) don't respond to the pointer, stretched to `bounds` as the
+			textures are: often the normal texture's image, so a round button's corners ignore it. The whole rectangle responds when
 			omitted.
 		@return  1 when it's clicked, else 0, as `GuiButton`: always 0 in `STATE_DISABLED`. */
 	static function GuiTextureButton(bounds:Rectangle, normal:Texture2D, ?focused:Texture2D, ?pressed:Texture2D, ?disabled:Texture2D, ?clickMask:Image):Int {
@@ -194,7 +194,7 @@ class RGuiSkins {
 	/** Removes every skin and icon texture. Every control is drawn flat in its style's colors again, with raygui's icons. See `GuiSetSkin` with null for
 		removing one skin.
 
-		Loading a style leaves the skins unchanged. */
+		The skins remain unchanged when a style is loaded. */
 	static function GuiClearSkins():Void {
 		if (skins == null)
 			return;
@@ -205,7 +205,7 @@ class RGuiSkins {
 		iconSources.clear();
 	}
 
-	// Makes the maps and puts the skins' draws in raygui's at the first skin, one-call skin or icon texture set.
+	// Creates the maps and inserts the skins' draws in raygui's at the first skin, one-call skin or icon texture set.
 	static function hook():Void {
 		if (skins != null)
 			return;
@@ -219,7 +219,7 @@ class RGuiSkins {
 		RGui.drawIcon = drawIcon;
 	}
 
-	// Whether the point is on a clear texel of the mask stretched over bounds: true, answering, with no mask.
+	// Whether the point is on a clear texel of the mask stretched over bounds: true, responding, without a mask.
 	static function masked(mask:Null<Image>, bounds:Rectangle, point:Vector2):Bool {
 		if (mask == null || mask.width <= 0 || mask.height <= 0 || bounds.width <= 0 || bounds.height <= 0)
 			return true;
@@ -270,7 +270,7 @@ class RGuiSkins {
 	}
 
 	// A control's fill, filled inside its whole track, from its fill skin in the skin's fill mode with its fill edge over it: false,
-	// drawing nothing, when it has no fill skin.
+	// without drawing anything, when it doesn't have a fill skin.
 	static function drawFill(control:Int, state:Int, filled:Rectangle, whole:Rectangle):Bool {
 		var skin = skinFor(control, 1);
 		if (skin == null)
@@ -295,8 +295,9 @@ class RGuiSkins {
 	// GuiSkins' GUI_SKIN_FILL_CLIPPED.
 	static inline final GUI_SKIN_FILL_CLIPPED = 1;
 
-	// A part of a control drawn from its skin, faded by the gui's alpha, a fill with its whole track drawn as drawFill: false, drawing
-	// nothing, when it has none. A base sets where the control's text moves: by its skin's text offset for the state, inside rec.
+	// A part of a control drawn from its skin, faded by the gui's alpha, a fill with its whole track drawn as drawFill: false, without
+	// drawing anything, when it doesn't have one. A base sets where the control's text moves: by its skin's text offset for the state,
+	// inside rec.
 	static function drawSkin(control:Int, part:Int, state:Int, rec:Rectangle, whole:Null<Rectangle>, color:Color):Bool {
 		if (whole != null)
 			return drawFill(control, state, rec, whole);

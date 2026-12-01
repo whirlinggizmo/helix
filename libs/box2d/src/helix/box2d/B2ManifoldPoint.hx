@@ -1,8 +1,8 @@
 package helix.box2d;
 
-/** One contact point of a manifold. Box2D fills it. */
+/** One contact point of a manifold. Box2D populates it. */
 class B2ManifoldPoint {
-	/** The contact point relative to body A's center of mass, in world orientation. Add it to `b2Body_GetWorldCenter` of body A to get the world point. */
+	/** The contact point relative to body A's center of mass, in world orientation. Add it to `b2Body_GetWorldCenter` of body A to obtain the world point. */
 	public var anchorA:B2Vec2;
 
 	/** The contact point relative to body B's center of mass, in world orientation. */
@@ -23,7 +23,7 @@ class B2ManifoldPoint {
 	/** The relative velocity along the normal before the solve. Negative when the shapes approach. It is reliable only when hit events are enabled. */
 	public var normalVelocity:Float;
 
-	/** The separation Box2D keeps to recycle the contact, in length units. */
+	/** The separation Box2D retains to recycle the contact, in length units. */
 	public var baseSeparation:Float;
 
 	/** Identifies the contact point between the two shapes. */

@@ -1,15 +1,17 @@
-"""SDL3 for the native adapters: the library a native build links, found or made into build/deps the first time. The headers are always
-libs/platform/vendor/sdl3's, SDL 3.4.18's (dependencies.json, sdl3), so a build never uses an API newer than the pin, whichever library it links.
+"""SDL3 for the native adapters: the library a native build links, located, or built into build/deps the first time. The headers are
+always libs/platform/vendor/sdl3's, SDL 3.4.18's (dependencies.json, sdl3), so a build never uses an API newer than the pin, whichever
+library it links.
 
-- Linux: the system's SDL3 when pkg-config finds one of 3.4.18 or newer (SDL keeps its ABI across 3.x); else the pinned source release,
-  checked, built once with CMake into build/deps as a static library. CMake is needed for that build alone.
-- Windows: the pinned official SDL3-devel VC release, checked, unpacked into build/deps; its DLL goes beside each application.
-- macOS: the pinned official disk image's SDL3.xcframework, checked, copied into build/deps; its framework goes beside each application.
+- Linux: the system's SDL3 when pkg-config locates one of 3.4.18 or newer (SDL preserves its ABI across 3.x); else the pinned source
+  release, checked, built once with CMake into build/deps as a static library. CMake is required for that build alone.
+- Windows: the pinned official SDL3-devel VC release, checked, unpacked into build/deps; its DLL is placed beside each application.
+- macOS: the pinned official disk image's SDL3.xcframework, checked, copied into build/deps; its framework is placed beside each
+  application.
 
-    python3 tools/sdl3.py      # finds or builds it, and says which
+    python3 tools/sdl3.py      # locates or builds it, and reports which
 
     import sdl3
-    sdl3.find()   # an Sdl3: the library to link, what goes beside the application, and where it came from
+    sdl3.find()   # an Sdl3: the library to link, what is placed beside the application, and its origin
 
 Standard library only."""
 import hashlib
@@ -29,8 +31,8 @@ DEPS = ROOT / 'build' / 'deps'
 
 
 class Sdl3:
-    """What a build needs of SDL3: the library to link (a path), the files an application needs beside it (none when the system provides them),
-    and where it came from, for the build to say."""
+    """What a build requires of SDL3: the library to link (a path), the files an application requires beside it (empty when the system
+    provides them), and its origin, for the build to report."""
 
     def __init__(self, library, runtime, origin):
         self.library = library
@@ -63,8 +65,8 @@ def check_headers():
 
 
 def fetch(entry):
-    """A pinned archive (SDL's, or another build/deps tool's), downloaded into build/deps and checked against its SHA-256; never kept when it
-    differs."""
+    """A pinned archive (SDL's, or another build/deps tool's), downloaded into build/deps and checked against its SHA-256; never retained
+    when it differs."""
     DEPS.mkdir(parents=True, exist_ok=True)
     archive = DEPS / entry['url'].rsplit('/', 1)[1]
     if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != entry['sha256']:
@@ -88,7 +90,7 @@ def version_at_least(found, minimum):
 
 
 def system_linux(minimum):
-    """The system's SDL3 when pkg-config finds one of minimum or newer, else None."""
+    """The system's SDL3 when pkg-config locates one of minimum or newer, else None."""
     try:
         version = subprocess.check_output(['pkg-config', '--modversion', 'sdl3'], text=True, stderr=subprocess.DEVNULL).strip()
         if not version_at_least(version, minimum):
@@ -102,9 +104,9 @@ def system_linux(minimum):
     return Sdl3(str(library), [], f'the system\'s SDL {version} ({library})')
 
 
-# What building SDL needs on Linux, beyond a C compiler: CMake and the development headers of the parts SDL loads at run time (X11, Wayland,
-# audio, D-Bus, udev). Debian/Ubuntu's is CI's list (SDL3_BUILD in .github/workflows/ci.yml); Fedora's the same parts, after SDL's
-# docs/README-linux.md, which lists other distributions'.
+# What building SDL requires on Linux, beyond a C compiler: CMake and the development headers of the parts SDL loads at run time (X11,
+# Wayland, audio, D-Bus, udev). Debian/Ubuntu's is CI's list (SDL3_BUILD in .github/workflows/ci.yml); Fedora's the same parts, after
+# SDL's docs/README-linux.md, which lists other distributions'.
 PACKAGES = {
     'Debian/Ubuntu': 'sudo apt-get install cmake libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev '
                      'libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev '
@@ -116,7 +118,7 @@ PACKAGES = {
 
 
 def install_hint():
-    """The commands that install what building SDL needs, a line each."""
+    """The commands that install what building SDL requires, a line each."""
     return '\n'.join(f'  {name}: {command}' for name, command in PACKAGES.items()) + '\n  (others: SDL\'s docs/README-linux.md)'
 
 
@@ -132,11 +134,11 @@ def drivers(configure_output):
 
 
 def check_drivers(found, prefix):
-    """Stops when SDL found no windowing system to build for (its application could open no window); warns, naming the packages, for the
-    optional parts it left out (prefix: where the build goes, deleted to build again)."""
+    """Stops when SDL didn't detect any windowing system to build for (its application couldn't open any window); warns, naming the
+    packages, for the optional parts it omitted (prefix: where the build is placed, deleted to build again)."""
     video, audio = found.get('Video drivers', set()), found.get('Audio drivers', set())
     if not video & {'x11', 'wayland'}:
-        raise RuntimeError('sdl3: SDL found neither X11\'s nor Wayland\'s development headers, so it could open no window. Install them and '
+        raise RuntimeError('sdl3: SDL didn\'t detect X11\'s or Wayland\'s development headers, so it couldn\'t open any window. Install them and '
                            'build again:\n' + install_hint())
     missing = [part for part, name in (('Wayland', 'wayland' in video), ('X11', 'x11' in video), ('PipeWire', 'pipewire' in audio),
                                        ('PulseAudio', 'pulseaudio' in audio), ('ALSA', 'alsa' in audio)) if not name]
@@ -152,7 +154,7 @@ def built_linux(entry, version):
     pc = prefix / 'lib' / 'pkgconfig' / 'sdl3.pc'
     if not pc.is_file():
         if shutil.which('cmake') is None:
-            raise RuntimeError(f'sdl3: no system SDL3 of {entry["systemMinimum"]} or newer, and building the pinned one (once) needs CMake and '
+            raise RuntimeError(f'sdl3: the system doesn\'t have an SDL3 of {entry["systemMinimum"]} or newer, and building the pinned one (once) requires CMake and '
                                'the development headers of what SDL uses:\n' + install_hint())
         archive = fetch(entry)
         source = DEPS / entry['directory']
@@ -189,7 +191,7 @@ def windows(entry, version):
 
 
 def macos(entry, version):
-    """The pinned disk image's SDL3.xcframework copied into build/deps: its macOS framework's library linked (found at run time through
+    """The pinned disk image's SDL3.xcframework copied into build/deps: its macOS framework's library linked (located at run time through
     the application's rpath, its own directory), and the framework beside the application."""
     directory = DEPS / entry['directory']
     xcframework = directory / 'SDL3.xcframework'
@@ -209,7 +211,7 @@ def macos(entry, version):
 
 
 def find():
-    """The SDL3 to link on this system, found or made into build/deps the first time."""
+    """The SDL3 to link on this system, located, or built into build/deps the first time."""
     check_headers()
     entries = pin()
     if sys.platform == 'win32':

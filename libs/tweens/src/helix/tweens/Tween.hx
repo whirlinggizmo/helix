@@ -12,20 +12,20 @@ class Tween {
 	/** Gets or sets the seconds the tween waits before its first play. Defaults to 0. */
 	public var delay = 0.;
 
-	/** Gets or sets how many more times the tween plays after the first: 0 for none, -1 for ever. Defaults to 0. */
+	/** Gets or sets how many more times the tween plays after the first: 0 when it doesn't repeat, -1 for ever. Defaults to 0. */
 	public var repeatCount = 0;
 
 	/** Gets or sets the seconds the tween waits before each repeat. Defaults to 0. */
 	public var repeatDelay = 0.;
 
-	/** Gets or sets whether each repeat plays back the way the play before it came, where otherwise each repeat jumps to the start.
+	/** Gets or sets whether each repeat plays back the way the play before it moved, where otherwise each repeat jumps to the start.
 		Defaults to false. */
 	public var yoyo = false;
 
 	/** Gets or sets how fast the tween plays: 1 as timed, 2 twice as fast, 0.5 half as fast; 0 or more. Defaults to 1. */
 	public var timeScale = 1.;
 
-	/** Gets or sets whether `update` leaves the tween where it is. Defaults to false. */
+	/** Gets or sets whether `update` doesn't move the tween. Defaults to false. */
 	public var paused = false;
 
 	/** Gets or sets the function called once, when the first play begins, after `delay`. */
@@ -50,8 +50,8 @@ class Tween {
 	/** Gets a value indicating whether the tween plays backwards (`reverse`). */
 	public var reversed(default, null) = false;
 
-	/** Gets a value indicating whether the tween has ended or was cancelled. `play`, `reverse`, `seek` and `restart` set a tween that
-		is done going again. */
+	/** Gets a value indicating whether the tween has ended or was cancelled. `play`, `reverse`, `seek` and `restart` start a done
+		tween again. */
 	public var done(default, null) = false;
 
 	// The seconds of delay waited so far.
@@ -60,10 +60,10 @@ class Tween {
 	// Whether the first play has begun.
 	var started = false;
 
-	// Whether cancel stopped the tween, which a sequence holding the tween then leaves alone.
+	// Whether cancel stopped the tween, which a sequence containing the tween then ignores.
 	var cancelled = false;
 
-	// Whether a sequence holds the tween and steps it.
+	// Whether a sequence contains the tween and steps it.
 	var owned = false;
 
 	function new() {}
@@ -73,8 +73,8 @@ class Tween {
 
 	/** Steps the tween by some seconds: through its delay, then its plays.
 
-		Each play ends exactly at its end. Seconds left over when a play ends go to the repeat after it. Does nothing when the tween
-		is paused or done, or is placed in a sequence, which steps it.
+		Each play ends exactly at its end. Seconds remaining when a play ends pass to the repeat after it. Doesn't do anything when the
+		tween is paused or done, or is placed in a sequence, which steps it.
 
 		@param dt  The seconds to step by, multiplied by `timeScale`. Less than 0 counts as 0. */
 	public function update(dt:Float):Void {
@@ -94,22 +94,22 @@ class Tween {
 		settle(reversed, true);
 	}
 
-	/** Plays the tween forwards from where it is. A paused tween is no longer paused. */
+	/** Plays the tween forwards from where it is. A paused tween isn't paused any longer. */
 	public function play():Void {
 		reversed = false;
 		resume();
 	}
 
 	/** Plays the tween backwards from where it is, back through its repeats to its start. The delay isn't waited again. A paused
-		tween is no longer paused. */
+		tween isn't paused any longer. */
 	public function reverse():Void {
 		reversed = true;
 		resume();
 	}
 
-	/** Jumps the tween to a time, forwards or backwards. No callback is made for what the jump passes.
+	/** Jumps the tween to a time, forwards or backwards. Callbacks aren't called for what the jump passes.
 
-		@param seconds  The time to jump to, as `time` counts it, kept between 0 and the tween's end. */
+		@param seconds  The time to jump to, as `time` counts it, clamped between 0 and the tween's end. */
 	public function seek(seconds:Float):Void {
 		if (Math.isNaN(seconds))
 			return;
@@ -120,16 +120,16 @@ class Tween {
 		started = time > 0;
 	}
 
-	/** Puts the tween back at its start, playing forwards, its delay and its repeats to come again. A paused tween is no longer
-		paused. */
+	/** Moves the tween back to its start, playing forwards, its delay and its repeats to come again. A paused tween isn't paused any
+		longer. */
 	public function restart():Void {
 		toStart();
 		reversed = false;
 		resume();
 	}
 
-	/** Jumps the tween to the end of its last play and calls `onComplete`, and no other callback for what the jump passes. A tween
-		that repeats for ever jumps to the end of its current play. Does nothing when the tween is done. */
+	/** Jumps the tween to the end of its last play and calls `onComplete`, but doesn't call the other callbacks for what the jump
+		passes. A tween that repeats for ever jumps to the end of its current play. Doesn't do anything when the tween is done. */
 	public function finish():Void {
 		if (done)
 			return;
@@ -167,7 +167,7 @@ class Tween {
 		return cycle <= 0 ? 0 : repeatCount < 0 ? Math.POSITIVE_INFINITY : length + repeatCount * cycle;
 
 	// The play a time falls in, the first being 0. The time a repeat begins at is still the play before it, at its end; but a play
-	// of no length is over at the time it begins.
+	// of length 0 is over at the time it begins.
 	function playAt(seconds:Float, length:Float, cycle:Float):Int {
 		if (seconds <= 0 || cycle <= 0 || !Math.isFinite(cycle))
 			return 0;
@@ -175,8 +175,8 @@ class Tween {
 		return play < 0 ? 0 : repeatCount >= 0 && play > repeatCount ? repeatCount : play;
 	}
 
-	// Moves the tween to a time, as `time` counts it, through each play on the way, and draws the tween there. Without calls no
-	// callback is made.
+	// Moves the tween to a time, as `time` counts it, through each play on the way, and draws the tween there. Without calls,
+	// callbacks aren't called.
 	function moveTo(target:Float, backward:Bool, calls:Bool):Void {
 		var length = duration,
 			cycle = getCycle(length),
@@ -217,9 +217,9 @@ class Tween {
 			onUpdate();
 	}
 
-	// Draws a play at some seconds into it: a yoyo's odd plays run back the way the play before came.
+	// Draws a play at some seconds into it: a yoyo's odd plays proceed back the way the play before moved.
 	function draw(play:Int, within:Float, length:Float, backward:Bool, calls:Bool):Void {
-		// A play of no length is at its end once played, and at its start once played backwards.
+		// A play of length 0 is at its end once played, and at its start once played backwards.
 		var fraction = length > 0 ? within / length : backward ? 0. : 1.;
 		progress = fraction;
 		if (yoyo && play & 1 == 1) {
@@ -230,7 +230,7 @@ class Tween {
 		render(within, fraction, backward, calls);
 	}
 
-	// Marks the tween done when a move brought it to its end, or to its start when moving backwards.
+	// Marks the tween done when a move reached its end, or its start when moving backwards.
 	function settle(backward:Bool, calls:Bool):Void {
 		var length = duration;
 		var ended = backward ? time <= 0 : time >= getTotal(length, getCycle(length));
@@ -242,7 +242,7 @@ class Tween {
 			done = false;
 	}
 
-	// Puts the tween at its start as when new, with no callback.
+	// Places the tween at its start as when new, without a callback.
 	function toStart():Void {
 		time = 0;
 		progress = 0;
@@ -253,7 +253,7 @@ class Tween {
 		render(0, 0, true, false);
 	}
 
-	// Puts the tween at the end of its last play, with no callback. A tween that repeats for ever has none, and stays.
+	// Places the tween at the end of its last play, without a callback. A tween that repeats for ever doesn't have one, and stays.
 	function toEnd():Void {
 		var length = duration, total = getTotal(length, getCycle(length));
 		if (!Math.isFinite(total))
@@ -263,10 +263,11 @@ class Tween {
 		done = true;
 	}
 
-	// Shows a play at some seconds into it, which are the fraction of its length. `backward` says which way the play was reached.
+	// Presents a play at some seconds into it, which are the fraction of its length. `backward` indicates which way the play was
+	// reached.
 	function render(seconds:Float, fraction:Float, backward:Bool, calls:Bool):Void {}
 
-	// Puts what the tween holds at the start of a play, with no callback, for a repeat that jumps there; or at the end of a play,
+	// Places what the tween contains at the start of a play, without a callback, for a repeat that jumps there; or at the end of a play,
 	// for one reached backwards.
 	function rewind(backward:Bool):Void {}
 }

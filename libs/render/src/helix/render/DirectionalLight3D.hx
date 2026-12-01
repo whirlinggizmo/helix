@@ -14,7 +14,7 @@ class DirectionalLight3D extends Light3D {
 		is treated as straight down. */
 	public final direction = new Vector3(0, -1, 0);
 
-	/** Creates a white directional light of intensity π shining straight down: a surface facing it shows its own color. */
+	/** Creates a white directional light of intensity π shining straight down: a surface facing it displays its own color. */
 	public function new() {
 		super();
 	}

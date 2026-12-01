@@ -18,7 +18,7 @@ class Vector2Tween extends EasedTween {
 		moves the end, as for a target that moves. */
 	public final to:Vector2;
 
-	/** Gets the vector each `update` writes: the `out` the tween was made with, or the tween's own. */
+	/** Gets the vector each `update` writes: the `out` the tween was created with, or the tween's own. */
 	public final value:Vector2;
 
 	// The values the legs after the first end at, in the order added.
@@ -26,8 +26,8 @@ class Vector2Tween extends EasedTween {
 
 	/** Creates a tween of a vector, at its start.
 
-		@param from  The vector at the start. The tween keeps a copy.
-		@param to  The vector at the end. The tween keeps a copy.
+		@param from  The vector at the start. The tween retains a copy.
+		@param to  The vector at the end. The tween retains a copy.
 		@param duration  The seconds one play lasts, 0 or more.
 		@param ease  Optional. The easing curve; a straight line when omitted.
 		@param out  Optional. The vector each `update` writes, which may be `from` or `to`; a new one when omitted. */
@@ -48,7 +48,7 @@ class Vector2Tween extends EasedTween {
 		var pass = new Vector2Tween(left, middle, 0.4, Ease.outCubic, banner.position).appendDelay(2).append(right, 0.4, Ease.inCubic);
 		```
 
-		@param to  The vector at the leg's end. The tween keeps a copy.
+		@param to  The vector at the leg's end. The tween retains a copy.
 		@param duration  The seconds the leg lasts, 0 or more.
 		@param ease  Optional. The leg's easing curve; a straight line when omitted.
 		@return  This tween.

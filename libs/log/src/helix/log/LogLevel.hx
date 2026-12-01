@@ -2,21 +2,21 @@ package helix.log;
 
 /** Specifies how much a log message matters.
 
-	`Log.level` and a tag's own level let through what's at or above them. A level reads as its name when traced or interpolated. */
+	`Log.level` and a tag's own level permit what's at or above them. A level reads as its name when traced or interpolated. */
 enum abstract LogLevel(Int) to Int {
-	/** Detail for finding a fault, written in debug builds and gone from a release build. */
+	/** Detail for locating a fault, written in debug builds and omitted from a release build. */
 	var Debug;
 
 	/** What happened, worth knowing. */
 	var Info;
 
-	/** Something went wrong and the application carried on. */
+	/** A problem occurred and the application continued. */
 	var Warning;
 
 	/** Something failed that the application may not recover from. */
 	var Error;
 
-	/** As a level to let through: nothing. */
+	/** Set as `Log.level` or a tag's level, doesn't permit any message. */
 	var Off;
 
 	/** Returns the level's name.

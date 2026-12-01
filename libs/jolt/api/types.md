@@ -22,10 +22,10 @@ function GetExtent(?out:Vec3):Vec3
 - `mMin`: Gets or sets the lowest corner.
 - `mMax`: Gets or sets the highest corner.
 - `GetCenter`: Returns the box's center.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The center.
 - `GetExtent`: Returns half the box's size along each axis.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The half extent.
 
 ## Body
@@ -77,38 +77,38 @@ function GetUserData():Int
 - `GetRestitution`: Returns the body's bounce.
   - returns: The bounce, 0 to 1.
 - `GetPosition`: Returns the body's position.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The position, in meters.
 - `GetRotation`: Returns the body's rotation.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The rotation.
 - `GetWorldTransform`: Returns the body's transform.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `GetLinearVelocity`: Returns the body's velocity.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The velocity, in meters a second.
 - `GetAngularVelocity`: Returns the body's angular velocity.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The angular velocity, in radians a second about each axis.
 - `GetWorldSpaceBounds`: Returns the body's bounds in the world.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The bounds.
 - `GetShape`: Returns the body's shape.
   - returns: The shape.
 - `GetWorldSpaceSurfaceNormal`: Returns the normal of the body's surface at a point a query hit.
   - `inSubShapeID`: The part of the shape hit, from the query's result.
   - `inPosition`: The point, in the world, in meters.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The normal, of length 1.
-- `GetUserData`: Returns the number the application keeps with the body.
+- `GetUserData`: Returns the number the application stores with the body.
   - returns: The number.
 
 ## BodyCreationSettings
 
 *class* in [`libs/jolt/src/helix/jolt/BodyCreationSettings.hx`](../src/helix/jolt/BodyCreationSettings.hx), `import helix.jolt.BodyCreationSettings;`
 
-Represents what a body is made from: its shape, where it starts and how it moves. Read once by `BodyInterface.CreateBody`, and may be changed and read again for another body.
+Represents what a body is created from: its shape, where it starts and how it moves. Read once by `BodyInterface.CreateBody`, and may be changed and read again for another body.
 
 ```haxe
 var settings = new BodyCreationSettings(new BoxShape(new Vec3(0.5, 0.5, 0.5)), new RVec3(0, 10, 0), Quat.sIdentity(),
@@ -147,7 +147,7 @@ function SetShape(inShape:Shape):Void
 ```
 
 - `new`: Creates settings for a body.
-  - `inShape`: Optional. The shape; when omitted, set with `SetShape` before the body is made.
+  - `inShape`: Optional. The shape; when omitted, set with `SetShape` before the body is created.
   - `inPosition`: Optional. The starting position; defaults to (0, 0, 0).
   - `inRotation`: Optional. The starting rotation; defaults to the identity.
   - `inMotionType`: Optional. How the body moves; defaults to `EMotionType_Dynamic`.
@@ -156,12 +156,12 @@ function SetShape(inShape:Shape):Void
 - `mRotation`: Gets or sets the starting rotation.
 - `mLinearVelocity`: Gets or sets the starting velocity, in meters a second.
 - `mAngularVelocity`: Gets or sets the starting angular velocity, in radians a second about each axis.
-- `mUserData`: Gets or sets a number the application keeps with the body, such as an index into its own list. Defaults to 0.
+- `mUserData`: Gets or sets a number the application stores with the body, such as an index into its own list. Defaults to 0.
 - `mObjectLayer`: Gets or sets the body's object layer.
 - `mMotionType`: Gets or sets how the body moves. Defaults to `EMotionType_Dynamic`.
 - `mAllowedDOFs`: Gets or sets the directions the body may move and turn in. Defaults to `EAllowedDOFs_All`.
 - `mAllowDynamicOrKinematic`: Gets or sets a value indicating whether a static body may later become kinematic or dynamic. Defaults to false.
-- `mIsSensor`: Gets or sets a value indicating whether the body is a sensor: it collides with nothing, and its contacts are reported. Defaults to false.
+- `mIsSensor`: Gets or sets a value indicating whether the body is a sensor: it doesn't collide with anything, and its contacts are reported. Defaults to false.
   A static sensor detects the awake dynamic and kinematic bodies in layers its own layer collides with. A body falling asleep inside a static sensor is reported as leaving it. A kinematic sensor detects sleeping bodies too.
 - `mMotionQuality`: Gets or sets how the body's motion is tested for collisions. Defaults to `EMotionQuality_Discrete`.
 - `mAllowSleeping`: Gets or sets a value indicating whether the body may sleep. Defaults to true.
@@ -173,9 +173,9 @@ function SetShape(inShape:Shape):Void
 - `mMaxAngularVelocity`: Gets or sets the fastest the body turns, in radians a second. Defaults to 0.25 pi times 60.
 - `mGravityFactor`: Gets or sets how much of the gravity the body falls by. Defaults to 1.
 - `mOverrideMassProperties`: Gets or sets how the mass and inertia are found. Defaults to `EOverrideMassProperties_CalculateMassAndInertia`.
-- `mMassPropertiesOverride`: Gets or sets the mass and inertia used as `mOverrideMassProperties` says.
+- `mMassPropertiesOverride`: Gets or sets the mass and inertia used as `mOverrideMassProperties` specifies.
 - `GetShape`: Returns the shape.
-  - returns: The shape, or null if there is none.
+  - returns: The shape, or null if there isn't one.
 - `SetShape`: Sets the shape.
   - `inShape`: The shape.
 
@@ -183,13 +183,13 @@ function SetShape(inShape:Shape):Void
 
 *class* in [`libs/jolt/src/helix/jolt/BodyFilter.hx`](../src/helix/jolt/BodyFilter.hx), `import helix.jolt.BodyFilter;`
 
-Represents which bodies a query tests. Made as an `IgnoreSingleBodyFilter` or an `IgnoreMultipleBodiesFilter`.
+Represents which bodies a query tests. Created as an `IgnoreSingleBodyFilter` or an `IgnoreMultipleBodiesFilter`.
 
 ## BodyID
 
 *abstract* in [`libs/jolt/src/helix/jolt/BodyID.hx`](../src/helix/jolt/BodyID.hx), `import helix.jolt.BodyID;`
 
-Represents a body's id: its index in the system and a sequence number, so a destroyed body's id is never another body's. Holds no object. Two ids are compared with `==` and `!=`, by value.
+Represents a body's id: its index in the system and a sequence number, so a destroyed body's id is never another body's. Doesn't retain a reference to any object. Two ids are compared with `==` and `!=`, by value.
 
 ```haxe
 function GetIndex():Int
@@ -201,14 +201,14 @@ function IsInvalid():Bool
   - returns: The index.
 - `GetIndexAndSequenceNumber`: Returns the id's whole value, the index and the sequence number together.
   - returns: The value.
-- `IsInvalid`: Returns whether the id names a body. A query that hits nothing leaves its result's body id invalid.
+- `IsInvalid`: Returns whether the id names a body. After a query that doesn't hit anything, its result's body id remains invalid.
   - returns: False for the invalid id.
 
 ## BodyIDVector
 
 *class* in [`libs/jolt/src/helix/jolt/BodyIDVector.hx`](../src/helix/jolt/BodyIDVector.hx), `import helix.jolt.BodyIDVector;`
 
-Represents a list of body ids, filled by `PhysicsSystem.GetActiveBodies` and read by the bulk reads of `BodyInterface`. Reused from one step to the next, it allocates only when it grows.
+Represents a list of body ids, populated by `PhysicsSystem.GetActiveBodies` and read by the bulk reads of `BodyInterface`. Reused from one step to the next, it allocates only when it grows.
 
 ```haxe
 function new()
@@ -226,13 +226,13 @@ function clear():Void
   - returns: The id.
 - `push_back`: Adds an id at the end.
   - `inBodyID`: The id.
-- `clear`: Removes every id, keeping the memory.
+- `clear`: Removes every id, retaining the memory.
 
 ## BodyInterface
 
 *class* in [`libs/jolt/src/helix/jolt/BodyInterface.hx`](../src/helix/jolt/BodyInterface.hx), `import helix.jolt.BodyInterface;`
 
-Provides the calls that make, change and read bodies, by their ids. Returned by `PhysicsSystem.GetBodyInterface`.
+Provides the calls that create, change and read bodies, by their ids. Returned by `PhysicsSystem.GetBodyInterface`.
 
 ```haxe
 var id = bodyInterface.CreateAndAddBody(settings, EActivation_Activate);
@@ -241,7 +241,7 @@ jolt.Step(1 / 60, 1);
 bodyInterface.GetPosition(id, position);
 ```
 
-A call on an id that names no body is skipped, and one returning a value returns zero, the identity or false.
+A call on an id that doesn't name a body is skipped, and one returning a value returns zero, the identity or false.
 
 ```haxe
 function CreateBody(inSettings:BodyCreationSettings):Body
@@ -295,32 +295,32 @@ function GetPositionsAndRotations(inBodyIDs:BodyIDVector, outValues:haxe.io.Floa
 function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):Int
 ```
 
-- `CreateBody`: Makes a body, not yet in the simulation.
-  - `inSettings`: What the body is made from, read once.
-  - returns: The body, or null when the system holds `JoltSettings.mMaxBodies` already.
+- `CreateBody`: Creates a body, not yet in the simulation.
+  - `inSettings`: What the body is created from, read once.
+  - returns: The body, or null when the system contains `JoltSettings.mMaxBodies` already.
 
-  `AddBody` puts the body in the simulation. See `CreateAndAddBody` for making and adding a body in one call.
-- `CreateAndAddBody`: Makes a body and adds it to the simulation.
-  - `inSettings`: What the body is made from, read once.
+  `AddBody` places the body in the simulation. See `CreateAndAddBody` for creating and adding a body in one call.
+- `CreateAndAddBody`: Creates a body and adds it to the simulation.
+  - `inSettings`: What the body is created from, read once.
   - `inActivationMode`: Whether the body wakes.
-  - returns: The body's id, invalid when the system holds `JoltSettings.mMaxBodies` already.
-- `DestroyBody`: Destroys a body, which must have been removed. Its id names no body after.
+  - returns: The body's id, invalid when the system contains `JoltSettings.mMaxBodies` already.
+- `DestroyBody`: Destroys a body, which must have been removed. Its id doesn't name a body after.
   - `inBodyID`: The body.
 - `AddBody`: Adds a body to the simulation.
   - `inBodyID`: The body.
   - `inActivationMode`: Whether the body wakes.
-- `RemoveBody`: Removes a body from the simulation, keeping it to add again.
+- `RemoveBody`: Removes a body from the simulation, retaining it to add again.
   - `inBodyID`: The body.
 - `IsAdded`: Returns whether a body is in the simulation.
   - `inBodyID`: The body.
   - returns: True after `AddBody` and before `RemoveBody`.
-- `CreateConstraint`: Makes a constraint between two bodies, not yet acting.
+- `CreateConstraint`: Creates a constraint between two bodies, not yet acting.
   - `inSettings`: The constraint's kind and settings, read once.
   - `inBodyID1`: The first body.
   - `inBodyID2`: The second body.
-  - returns: The constraint, of the kind the settings make (a `HingeConstraint` from `HingeConstraintSettings`), or null when both ids are invalid.
+  - returns: The constraint, of the kind the settings create (a `HingeConstraint` from `HingeConstraintSettings`), or null when both ids are invalid.
 
-  `PhysicsSystem.AddConstraint` makes it act. An invalid id for either body, such as `JoltInterface.sGetFixedToWorldBody().GetID()`, fixes the other body to the world.
+  `PhysicsSystem.AddConstraint` applies it. An invalid id for either body, such as `JoltInterface.sGetFixedToWorldBody().GetID()`, fixes the other body to the world.
 
   ```haxe
   var door = bodyInterface.CreateConstraint(hingeSettings, JoltInterface.sGetFixedToWorldBody().GetID(), doorID);
@@ -358,7 +358,7 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
   - `inActivationMode`: Whether the body wakes.
 - `GetPosition`: Returns a body's position.
   - `inBodyID`: The body.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The position, in meters.
 - `SetRotation`: Turns a body.
   - `inBodyID`: The body.
@@ -366,15 +366,15 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
   - `inActivationMode`: Whether the body wakes.
 - `GetRotation`: Returns a body's rotation.
   - `inBodyID`: The body.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The rotation.
 - `GetWorldTransform`: Returns a body's transform: its rotation and position, for drawing it.
   - `inBodyID`: The body.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `GetCenterOfMassTransform`: Returns the transform of a body's center of mass.
   - `inBodyID`: The body.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `MoveKinematic`: Moves a kinematic body to a place over a step, pushing the dynamic bodies it meets.
   - `inBodyID`: The body.
@@ -388,7 +388,7 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
   - `inLinearVelocity`: The velocity, in meters a second.
 - `GetLinearVelocity`: Returns a body's velocity.
   - `inBodyID`: The body.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The velocity, in meters a second.
 - `AddLinearVelocity`: Adds to a body's velocity.
   - `inBodyID`: The body.
@@ -398,12 +398,12 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
   - `inAngularVelocity`: The angular velocity, in radians a second about each axis.
 - `GetAngularVelocity`: Returns a body's angular velocity.
   - `inBodyID`: The body.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The angular velocity, in radians a second about each axis.
 - `GetPointVelocity`: Returns the velocity of a point on a body.
   - `inBodyID`: The body.
   - `inPoint`: The point, in the world, in meters.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The velocity, in meters a second.
 - `AddForce`: Adds a force through a body's center of mass, or at a point, for the next step.
   - `inBodyID`: The body.
@@ -433,7 +433,7 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
   - `inMotionType`: How the body moves.
   - `inActivationMode`: Whether the body wakes.
 
-  A body made static becomes kinematic or dynamic only when made with `BodyCreationSettings.mAllowDynamicOrKinematic`.
+  A body created static becomes kinematic or dynamic only when created with `BodyCreationSettings.mAllowDynamicOrKinematic`.
 - `GetMotionType`: Returns how a body moves.
   - `inBodyID`: The body.
   - returns: The motion type.
@@ -458,31 +458,31 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
 - `GetGravityFactor`: Returns how much of the gravity a body falls by.
   - `inBodyID`: The body.
   - returns: The factor.
-- `SetIsSensor`: Makes a body a sensor or a solid body. `BodyCreationSettings.mIsSensor` says what a sensor detects.
+- `SetIsSensor`: Sets a body as a sensor or a solid body. `BodyCreationSettings.mIsSensor` describes what a sensor detects.
   - `inBodyID`: The body.
   - `inIsSensor`: Whether the body is a sensor.
 - `IsSensor`: Returns whether a body is a sensor.
   - `inBodyID`: The body.
   - returns: True for a sensor.
-- `GetUserData`: Returns the number an application keeps with a body.
+- `GetUserData`: Returns the number an application stores with a body.
   - `inBodyID`: The body.
   - returns: The number.
-- `SetUserData`: Sets the number an application keeps with a body.
+- `SetUserData`: Sets the number an application stores with a body.
   - `inBodyID`: The body.
   - `inUserData`: The number.
-- `GetTransformedShape`: Returns a body's shape where the body is, for asking the shape about a query's hit.
+- `GetTransformedShape`: Returns a body's shape where the body is, for querying the shape about a query's hit.
   - `inBodyID`: The body.
-  - `out`: Optional. The transformed shape to fill; a new one when omitted.
+  - `out`: Optional. The transformed shape to populate; a new one when omitted.
   - returns: The transformed shape.
 - `GetPositionsAndRotations`: Reads where many bodies are, in one call: an extra of helix-jolt's, for drawing what moved.
-  - `inBodyIDs`: The bodies, such as `PhysicsSystem.GetActiveBodies` fills.
+  - `inBodyIDs`: The bodies, such as `PhysicsSystem.GetActiveBodies` populates.
   - `outValues`: Receives 7 floats a body: the floats from index `7 * i` are the body `inBodyIDs.at(i)`'s position x, y and z, then its rotation's x, y, z and w.
-  - returns: The number of bodies read: fewer than `inBodyIDs` lists when `outValues` holds fewer.
+  - returns: The number of bodies read: fewer than `inBodyIDs` lists when `outValues` accommodates fewer.
 
   The bodies cross from the module in one copy, where `GetPositionAndRotation` crosses once a body. Only the floats of the bodies listed are written.
 - `GetWorldTransforms`: Reads many bodies' transforms, in one call: an extra of helix-jolt's, for drawing them instanced.
   - `inBodyIDs`: The bodies.
-  - `outTransforms`: Receives a transform a body, in the order of `inBodyIDs`. Transforms in the array are filled in place, and ones are added when it is shorter.
+  - `outTransforms`: Receives a transform a body, in the order of `inBodyIDs`. Transforms in the array are populated in place, and ones are added when it is shorter.
   - returns: The number of bodies read.
 
   The transforms suit helix-raylib's `DrawMeshInstanced`.
@@ -491,7 +491,7 @@ function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):
 
 *class* in [`libs/jolt/src/helix/jolt/BodyLockInterfaceNoLock.hx`](../src/helix/jolt/BodyLockInterfaceNoLock.hx), `import helix.jolt.BodyLockInterfaceNoLock;`
 
-Provides the bodies by their ids, returned by `PhysicsSystem.GetBodyLockInterfaceNoLock`. The module runs on one thread, so a body is read without a lock.
+Provides the bodies by their ids, returned by `PhysicsSystem.GetBodyLockInterfaceNoLock`. The module executes on one thread, so a body is read without a lock.
 
 ```haxe
 function TryGetBody(inBodyID:BodyID):Null<Body>
@@ -499,9 +499,9 @@ function TryGetBody(inBodyID:BodyID):Null<Body>
 
 - `TryGetBody`: Returns a body by its id.
   - `inBodyID`: The body's id.
-  - returns: The body, or null when the id names no body.
+  - returns: The body, or null when the id doesn't name a body.
 
-  The `Body` returned for an id is the same object each time, so a call allocates nothing.
+  The `Body` returned for an id is the same object each time, so a call doesn't allocate anything.
 
 ## BoxShape
 
@@ -516,16 +516,16 @@ function GetHalfExtent(?out:Vec3):Vec3
 
 - `new`: Creates a box.
   - `inHalfExtent`: Half the box's size along each axis, in meters.
-  - `inConvexRadius`: Optional. The rounding of the box's edges, in meters, no more than the smallest half extent; defaults to 0.05.
+  - `inConvexRadius`: Optional. The rounding of the box's edges, in meters, at most the smallest half extent; defaults to 0.05.
 - `GetHalfExtent`: Returns half the box's size along each axis.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The half extent, in meters.
 
 ## BroadPhaseLayer
 
 *abstract* in [`libs/jolt/src/helix/jolt/BroadPhaseLayer.hx`](../src/helix/jolt/BroadPhaseLayer.hx), `import helix.jolt.BroadPhaseLayer;`
 
-Represents a broad phase layer: a group of object layers kept in a tree of their own, such as the bodies that never move. Holds no object.
+Represents a broad phase layer: a group of object layers stored in a tree of their own, such as the bodies that never move. Doesn't retain a reference to any object.
 
 ```haxe
 function GetValue():Int
@@ -538,13 +538,13 @@ function GetValue():Int
 
 *class* in [`libs/jolt/src/helix/jolt/BroadPhaseLayerFilter.hx`](../src/helix/jolt/BroadPhaseLayerFilter.hx), `import helix.jolt.BroadPhaseLayerFilter;`
 
-Represents which broad phase layers a query tests. Made as a `DefaultBroadPhaseLayerFilter` or a `SpecifiedBroadPhaseLayerFilter`.
+Represents which broad phase layers a query tests. Created as a `DefaultBroadPhaseLayerFilter` or a `SpecifiedBroadPhaseLayerFilter`.
 
 ## BroadPhaseLayerInterface
 
 *class* in [`libs/jolt/src/helix/jolt/BroadPhaseLayerInterface.hx`](../src/helix/jolt/BroadPhaseLayerInterface.hx), `import helix.jolt.BroadPhaseLayerInterface;`
 
-Represents a map from object layers to broad phase layers, set as `JoltSettings.mBroadPhaseLayerInterface`. Made as a `BroadPhaseLayerInterfaceTable`.
+Represents a map from object layers to broad phase layers, set as `JoltSettings.mBroadPhaseLayerInterface`. Created as a `BroadPhaseLayerInterfaceTable`.
 
 ## BroadPhaseLayerInterfaceTable
 
@@ -566,7 +566,7 @@ function MapObjectToBroadPhaseLayer(inObjectLayer:Int, inBroadPhaseLayer:BroadPh
 - `new`: Creates a map with every object layer in broad phase layer 0.
   - `inNumObjectLayers`: The number of object layers.
   - `inNumBroadPhaseLayers`: The number of broad phase layers.
-- `MapObjectToBroadPhaseLayer`: Puts an object layer in a broad phase layer.
+- `MapObjectToBroadPhaseLayer`: Places an object layer in a broad phase layer.
   - `inObjectLayer`: The object layer.
   - `inBroadPhaseLayer`: The broad phase layer.
 
@@ -594,7 +594,7 @@ function GetHalfHeightOfCylinder():Float
 
 *class* in [`libs/jolt/src/helix/jolt/CastRayAllHitCollisionCollector.hx`](../src/helix/jolt/CastRayAllHitCollisionCollector.hx), `import helix.jolt.CastRayAllHitCollisionCollector;`, extends `CastRayCollector`
 
-Represents a collector of every one of a ray cast's hits, in no order until `Sort` is called.
+Represents a collector of every one of a ray cast's hits, unordered until `Sort` is called.
 
 ```haxe
 function new()
@@ -607,7 +607,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHits`: Gets the hits. Their objects are reused by the next query after `Reset`.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHits` holds a hit.
+  - returns: True when `mHits` contains a hit.
 - `Sort`: Sorts the hits, nearest first.
 
 ## CastRayAnyHitCollisionCollector
@@ -626,7 +626,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CastRayClosestHitCollisionCollector
 
@@ -644,13 +644,13 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CastRayCollector
 
 *class* in [`libs/jolt/src/helix/jolt/CastRayCollector.hx`](../src/helix/jolt/CastRayCollector.hx), `import helix.jolt.CastRayCollector;`
 
-Represents what collects a ray cast's hits, passed to `NarrowPhaseQuery.CastRay`. Made as one of the collectors below it, and reused from one query to the next.
+Represents what collects a ray cast's hits, passed to `NarrowPhaseQuery.CastRay`. Created as one of the collectors below it, and reused from one query to the next.
 
 ```haxe
 function Reset():Void
@@ -662,7 +662,7 @@ function Reset():Void
 
 *class* in [`libs/jolt/src/helix/jolt/CastShapeAllHitCollisionCollector.hx`](../src/helix/jolt/CastShapeAllHitCollisionCollector.hx), `import helix.jolt.CastShapeAllHitCollisionCollector;`, extends `CastShapeCollector`
 
-Represents a collector of every one of a shape cast's hits, in no order until `Sort` is called.
+Represents a collector of every one of a shape cast's hits, unordered until `Sort` is called.
 
 ```haxe
 function new()
@@ -675,7 +675,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHits`: Gets the hits. Their objects are reused by the next query after `Reset`.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHits` holds a hit.
+  - returns: True when `mHits` contains a hit.
 - `Sort`: Sorts the hits, nearest first.
 
 ## CastShapeAnyHitCollisionCollector
@@ -694,7 +694,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CastShapeClosestHitCollisionCollector
 
@@ -712,13 +712,13 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CastShapeCollector
 
 *class* in [`libs/jolt/src/helix/jolt/CastShapeCollector.hx`](../src/helix/jolt/CastShapeCollector.hx), `import helix.jolt.CastShapeCollector;`
 
-Represents what collects a shape cast's hits, passed to `NarrowPhaseQuery.CastShape`. Made as one of the collectors below it, and reused from one query to the next.
+Represents what collects a shape cast's hits, passed to `NarrowPhaseQuery.CastShape`. Created as one of the collectors below it, and reused from one query to the next.
 
 ```haxe
 function Reset():Void
@@ -730,7 +730,7 @@ function Reset():Void
 
 *class* in [`libs/jolt/src/helix/jolt/CollidePointAllHitCollisionCollector.hx`](../src/helix/jolt/CollidePointAllHitCollisionCollector.hx), `import helix.jolt.CollidePointAllHitCollisionCollector;`, extends `CollidePointCollector`
 
-Represents a collector of every one of the bodies a point is inside, in no order until `Sort` is called.
+Represents a collector of every one of the bodies a point is inside, unordered until `Sort` is called.
 
 ```haxe
 function new()
@@ -742,7 +742,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHits`: Gets the hits. Their objects are reused by the next query after `Reset`.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHits` holds a hit.
+  - returns: True when `mHits` contains a hit.
 
 ## CollidePointAnyHitCollisionCollector
 
@@ -760,13 +760,13 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CollidePointCollector
 
 *class* in [`libs/jolt/src/helix/jolt/CollidePointCollector.hx`](../src/helix/jolt/CollidePointCollector.hx), `import helix.jolt.CollidePointCollector;`
 
-Represents what collects the bodies a point is inside, passed to `NarrowPhaseQuery.CollidePoint`. Made as one of the collectors below it, and reused from one query to the next.
+Represents what collects the bodies a point is inside, passed to `NarrowPhaseQuery.CollidePoint`. Created as one of the collectors below it, and reused from one query to the next.
 
 ```haxe
 function Reset():Void
@@ -794,7 +794,7 @@ var mSubShapeID2:SubShapeID
 
 *class* in [`libs/jolt/src/helix/jolt/CollideShapeAllHitCollisionCollector.hx`](../src/helix/jolt/CollideShapeAllHitCollisionCollector.hx), `import helix.jolt.CollideShapeAllHitCollisionCollector;`, extends `CollideShapeCollector`
 
-Represents a collector of every one of the bodies a shape overlaps, in no order until `Sort` is called.
+Represents a collector of every one of the bodies a shape overlaps, unordered until `Sort` is called.
 
 ```haxe
 function new()
@@ -807,7 +807,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHits`: Gets the hits. Their objects are reused by the next query after `Reset`.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHits` holds a hit.
+  - returns: True when `mHits` contains a hit.
 - `Sort`: Sorts the hits, nearest first.
 
 ## CollideShapeAnyHitCollisionCollector
@@ -826,7 +826,7 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CollideShapeClosestHitCollisionCollector
 
@@ -844,13 +844,13 @@ function Reset():Void
 - `new`: Creates an empty collector.
 - `mHit`: Gets the hit, read when `HadHit` is true.
 - `HadHit`: Returns whether the query hit anything.
-  - returns: True when `mHit` holds a hit.
+  - returns: True when `mHit` contains a hit.
 
 ## CollideShapeCollector
 
 *class* in [`libs/jolt/src/helix/jolt/CollideShapeCollector.hx`](../src/helix/jolt/CollideShapeCollector.hx), `import helix.jolt.CollideShapeCollector;`
 
-Represents what collects the bodies a shape overlaps, passed to `NarrowPhaseQuery.CollideShape`. Made as one of the collectors below it, and reused from one query to the next.
+Represents what collects the bodies a shape overlaps, passed to `NarrowPhaseQuery.CollideShape`. Created as one of the collectors below it, and reused from one query to the next.
 
 ```haxe
 function Reset():Void
@@ -878,7 +878,7 @@ var mBodyID2:BodyID
 - `new`: Creates an empty result.
 - `mContactPointOn1`: Gets or sets the deepest point on the query's shape, in the world, in meters.
 - `mContactPointOn2`: Gets or sets the deepest point on the body's shape, in the world, in meters.
-- `mPenetrationAxis`: Gets or sets the direction the query's shape moves to leave the body, its length any.
+- `mPenetrationAxis`: Gets or sets the direction the query's shape moves to exit the body, its length any.
 - `mPenetrationDepth`: Gets or sets how deep the shapes overlap, in meters.
 - `mSubShapeID1`: Gets or sets the part of the query's shape.
 - `mSubShapeID2`: Gets or sets the part of the body's shape.
@@ -904,7 +904,7 @@ var mBackFaceMode:EBackFaceMode
 
 *class* in [`libs/jolt/src/helix/jolt/CompoundShapeSettings.hx`](../src/helix/jolt/CompoundShapeSettings.hx), `import helix.jolt.CompoundShapeSettings;`, extends `ShapeSettings`
 
-Represents what a compound shape is built from: shapes put together, each moved and turned.
+Represents what a compound shape is built from: shapes combined, each moved and turned.
 
 ```haxe
 function AddShape(inPosition:Vec3, inRotation:Quat, inShape:Shape, ?inUserData:Int = 0):Void
@@ -914,13 +914,13 @@ function AddShape(inPosition:Vec3, inRotation:Quat, inShape:Shape, ?inUserData:I
   - `inPosition`: Where the part is, from the compound's origin, in meters.
   - `inRotation`: How the part is turned.
   - `inShape`: The part.
-  - `inUserData`: Optional. A number the part keeps for the application; defaults to 0.
+  - `inUserData`: Optional. A number the part stores for the application; defaults to 0.
 
 ## ConeConstraint
 
 *class* in [`libs/jolt/src/helix/jolt/ConeConstraint.hx`](../src/helix/jolt/ConeConstraint.hx), `import helix.jolt.ConeConstraint;`, extends `TwoBodyConstraint`
 
-Represents a cone constraint, made by `ConeConstraintSettings`.
+Represents a cone constraint, created by `ConeConstraintSettings`.
 
 ```haxe
 function SetHalfConeAngle(inHalfConeAngle:Float):Void
@@ -933,7 +933,7 @@ function SetHalfConeAngle(inHalfConeAngle:Float):Void
 
 *class* in [`libs/jolt/src/helix/jolt/ConeConstraintSettings.hx`](../src/helix/jolt/ConeConstraintSettings.hx), `import helix.jolt.ConeConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint holding a point of one body to another, the second body's axis kept within a cone about the first's: a shoulder.
+Represents a constraint attaching a point of one body to another, the second body's axis constrained within a cone about the first's: a shoulder.
 
 ```haxe
 function new()
@@ -948,16 +948,16 @@ var mHalfConeAngle:Float
 - `mPoint1`: Gets or sets the point on the first body, in meters. Defaults to (0, 0, 0).
 - `mTwistAxis1`: Gets or sets the cone's axis on the first body. Defaults to (1, 0, 0).
 - `mPoint2`: Gets or sets the point on the second body, in meters. Defaults to (0, 0, 0).
-- `mTwistAxis2`: Gets or sets the axis on the second body kept in the cone. Defaults to (1, 0, 0).
+- `mTwistAxis2`: Gets or sets the axis on the second body constrained in the cone. Defaults to (1, 0, 0).
 - `mHalfConeAngle`: Gets or sets half the cone's angle, in radians, 0 to pi. Defaults to 0.
 
 ## Constraint
 
 *class* in [`libs/jolt/src/helix/jolt/Constraint.hx`](../src/helix/jolt/Constraint.hx), `import helix.jolt.Constraint;`
 
-Represents a constraint, made by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has added it.
+Represents a constraint, created by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has added it.
 
-A constraint is counted by what holds it, as a shape is: the system holds it while added, and the application holds it with `AddRef` and lets go with `Release`. `Jolt.destroy` frees every constraint, held or not.
+A constraint is counted by what references it, as a shape is: the system references it while added, and the application references it with `AddRef` and releases it with `Release`. `Jolt.destroy` frees every constraint, referenced or not.
 
 ```haxe
 function GetRefCount():Int
@@ -971,28 +971,28 @@ function GetUserData():Int
 function SetUserData(inUserData:Int):Void
 ```
 
-- `GetRefCount`: Returns how many hold the constraint.
+- `GetRefCount`: Returns how many reference the constraint.
   - returns: The count.
-- `AddRef`: Holds the constraint: it stays until `Release` is called as often.
-- `Release`: Lets go of the constraint, freeing it when nothing else holds it.
+- `AddRef`: References the constraint: it remains until `Release` is called as often.
+- `Release`: Releases the constraint, freeing it when it isn't referenced by anything else.
 - `GetType`: Returns the constraint's family.
   - returns: The family.
 - `GetSubType`: Returns the constraint's kind.
   - returns: The kind.
-- `SetEnabled`: Turns the constraint on or off, keeping it added.
+- `SetEnabled`: Enables or disables the constraint, which remains added.
   - `inEnabled`: Whether the constraint acts.
 - `GetEnabled`: Returns whether the constraint is on.
   - returns: True when the constraint acts.
-- `GetUserData`: Returns the number the application keeps with the constraint.
+- `GetUserData`: Returns the number the application stores with the constraint.
   - returns: The number.
-- `SetUserData`: Sets the number the application keeps with the constraint.
+- `SetUserData`: Sets the number the application stores with the constraint.
   - `inUserData`: The number.
 
 ## ConstraintSettings
 
 *class* in [`libs/jolt/src/helix/jolt/ConstraintSettings.hx`](../src/helix/jolt/ConstraintSettings.hx), `import helix.jolt.ConstraintSettings;`
 
-Represents what a constraint is made from.
+Represents what a constraint is created from.
 
 ```haxe
 var mEnabled:Bool
@@ -1032,7 +1032,7 @@ var mPenetrationDepth:Float
 
 *class* in [`libs/jolt/src/helix/jolt/ContactEventQueue.hx`](../src/helix/jolt/ContactEventQueue.hx), `import helix.jolt.ContactEventQueue;`, extends `ContactListener`
 
-Represents a listener recording the contacts of a step, read after the step: an extra of helix-jolt's, in place of Jolt's `ContactListener` calls made during it.
+Represents a listener recording the contacts of a step, read after the step: an extra of helix-jolt's, in place of Jolt's `ContactListener` calls performed during it.
 
 ```haxe
 var contacts = new ContactEventQueue(1024);
@@ -1047,7 +1047,7 @@ collect(event.mBodyID2);
 }
 ```
 
-`JoltInterface.Step` empties the queue before the step, and the step fills it, in the order the contacts were found, which is the same natively and in a page. The events cross from the module in one copy after the step.
+`JoltInterface.Step` empties the queue before the step, and the step populates it, in the order the contacts were detected, which is the same natively and in a page. The events cross from the module in one copy after the step.
 
 ```haxe
 function new(inMaxEvents:Int, ?inRecordPersisted:Bool = false)
@@ -1063,7 +1063,7 @@ function GetNumDroppedEvents():Int
   - returns: The count.
 - `GetEvent`: Returns an event of the last step.
   - `inIndex`: The event's index, 0 to `GetNumEvents() - 1`.
-  - `out`: Optional. The event to fill; a new one when omitted.
+  - `out`: Optional. The event to populate; a new one when omitted.
   - returns: The event.
 - `GetNumDroppedEvents`: Returns the number of events of the last step past `inMaxEvents`, which were not recorded.
   - returns: The count.
@@ -1072,7 +1072,7 @@ function GetNumDroppedEvents():Int
 
 *class* in [`libs/jolt/src/helix/jolt/ContactListener.hx`](../src/helix/jolt/ContactListener.hx), `import helix.jolt.ContactListener;`
 
-Represents what hears of contacts between bodies during a step, set with `PhysicsSystem.SetContactListener`. Made as a `ContactEventQueue`.
+Represents what receives contacts between bodies during a step, set with `PhysicsSystem.SetContactListener`. Created as a `ContactEventQueue`.
 
 ## ConvexHullShapeSettings
 
@@ -1087,7 +1087,7 @@ var mMaxConvexRadius:Float
 var mHullTolerance:Float
 ```
 
-- `new`: Creates the settings with no points.
+- `new`: Creates the settings without any points.
 - `mPoints`: Gets or sets the points, in meters.
 - `mMaxConvexRadius`: Gets or sets the most the hull's edges are rounded, in meters. Defaults to 0.05.
 - `mHullTolerance`: Gets or sets how far a point may be from the hull built, in meters. Defaults to 0.001.
@@ -1096,7 +1096,7 @@ var mHullTolerance:Float
 
 *class* in [`libs/jolt/src/helix/jolt/ConvexShape.hx`](../src/helix/jolt/ConvexShape.hx), `import helix.jolt.ConvexShape;`, extends `Shape`
 
-Represents a convex shape: a box, sphere, capsule, cylinder or hull. Its mass comes from its volume and its density: at the default density of 1000 kilograms a cubic meter, a box of 1 meter weighs 1000 kilograms.
+Represents a convex shape: a box, sphere, capsule, cylinder or hull. Its mass originates from its volume and its density: at the default density of 1000 kilograms a cubic meter, a box of 1 meter weighs 1000 kilograms.
 
 ```haxe
 function GetDensity():Float
@@ -1105,7 +1105,7 @@ function SetDensity(inDensity:Float):Void
 
 - `GetDensity`: Returns the shape's density.
   - returns: The density, in kilograms a cubic meter.
-- `SetDensity`: Sets the shape's density, for bodies made from the shape after.
+- `SetDensity`: Sets the shape's density, for bodies created from the shape after.
   - `inDensity`: The density, in kilograms a cubic meter. Defaults to 1000.
 
 ## ConvexShapeSettings
@@ -1173,7 +1173,7 @@ function new(inObjectLayerPairFilter:ObjectLayerPairFilter, inObjectLayer:Int)
 
 *class* in [`libs/jolt/src/helix/jolt/DistanceConstraint.hx`](../src/helix/jolt/DistanceConstraint.hx), `import helix.jolt.DistanceConstraint;`, extends `TwoBodyConstraint`
 
-Represents a distance constraint, made by `DistanceConstraintSettings`.
+Represents a distance constraint, created by `DistanceConstraintSettings`.
 
 ```haxe
 function SetDistance(inMinDistance:Float, inMaxDistance:Float):Void
@@ -1193,7 +1193,7 @@ function GetMaxDistance():Float
 
 *class* in [`libs/jolt/src/helix/jolt/DistanceConstraintSettings.hx`](../src/helix/jolt/DistanceConstraintSettings.hx), `import helix.jolt.DistanceConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint keeping two points of two bodies within a range of distances: a rope, a rod, a spring.
+Represents a constraint maintaining two points of two bodies within a range of distances: a rope, a rod, a spring.
 
 ```haxe
 function new()
@@ -1207,8 +1207,8 @@ var mLimitsSpringSettings:SpringSettings
 - `new`: Creates the settings.
 - `mPoint1`: Gets or sets the point on the first body, in meters. Defaults to (0, 0, 0).
 - `mPoint2`: Gets or sets the point on the second body, in meters. Defaults to (0, 0, 0).
-- `mMinDistance`: Gets or sets the shortest distance, in meters, or -1 for the distance when the constraint is made. Defaults to -1.
-- `mMaxDistance`: Gets or sets the longest distance, in meters, or -1 for the distance when the constraint is made. Defaults to -1.
+- `mMinDistance`: Gets or sets the shortest distance, in meters, or -1 for the distance when the constraint is created. Defaults to -1.
+- `mMaxDistance`: Gets or sets the longest distance, in meters, or -1 for the distance when the constraint is created. Defaults to -1.
 - `mLimitsSpringSettings`: Gets or sets the spring at the distances' limits. Rigid by default.
 
 ## EActivation
@@ -1218,7 +1218,7 @@ var mLimitsSpringSettings:SpringSettings
 Specifies whether a call wakes a body.
 
 - `EActivation.EActivation_Activate`: Wakes the body.
-- `EActivation.EActivation_DontActivate`: Leaves the body asleep or awake as it is.
+- `EActivation.EActivation_DontActivate`: Doesn't change whether the body is asleep or awake.
 
 ## EAllowedDOFs
 
@@ -1251,7 +1251,7 @@ Specifies whether a query hits a face from behind.
 Specifies a kind of body.
 
 - `EBodyType.EBodyType_RigidBody`: A rigid body.
-- `EBodyType.EBodyType_SoftBody`: A soft body, which this module doesn't make.
+- `EBodyType.EBodyType_SoftBody`: A soft body, which this module doesn't create.
 
 ## EConstraintSpace
 
@@ -1260,7 +1260,7 @@ Specifies a kind of body.
 Specifies the space a constraint's points and axes are in.
 
 - `EConstraintSpace.EConstraintSpace_LocalToBodyCOM`: Each body's own, from its center of mass.
-- `EConstraintSpace.EConstraintSpace_WorldSpace`: The world's, as the bodies are placed when the constraint is made.
+- `EConstraintSpace.EConstraintSpace_WorldSpace`: The world's, as the bodies are placed when the constraint is created.
 
 ## EConstraintSubType
 
@@ -1268,14 +1268,14 @@ Specifies the space a constraint's points and axes are in.
 
 Specifies a constraint's kind.
 
-- `EConstraintSubType.EConstraintSubType_Fixed`: Made by `FixedConstraintSettings`.
-- `EConstraintSubType.EConstraintSubType_Point`: Made by `PointConstraintSettings`.
-- `EConstraintSubType.EConstraintSubType_Hinge`: Made by `HingeConstraintSettings`.
-- `EConstraintSubType.EConstraintSubType_Slider`: Made by `SliderConstraintSettings`.
-- `EConstraintSubType.EConstraintSubType_Distance`: Made by `DistanceConstraintSettings`.
-- `EConstraintSubType.EConstraintSubType_Cone`: Made by `ConeConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Fixed`: Created by `FixedConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Point`: Created by `PointConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Hinge`: Created by `HingeConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Slider`: Created by `SliderConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Distance`: Created by `DistanceConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_Cone`: Created by `ConeConstraintSettings`.
 - `EConstraintSubType.EConstraintSubType_SwingTwist`: A swing twist constraint, for a ragdoll's joints.
-- `EConstraintSubType.EConstraintSubType_SixDOF`: Made by `SixDOFConstraintSettings`.
+- `EConstraintSubType.EConstraintSubType_SixDOF`: Created by `SixDOFConstraintSettings`.
 
 ## EConstraintType
 
@@ -1321,7 +1321,7 @@ Specifies how a body moves.
 
 Specifies what a constraint's motor drives toward.
 
-- `EMotorState.EMotorState_Off`: Nothing: the motor is off.
+- `EMotorState.EMotorState_Off`: The motor is off.
 - `EMotorState.EMotorState_Velocity`: A target velocity.
 - `EMotorState.EMotorState_Position`: A target position or angle.
 - `EMotorState.EMotorState_PositionAndVelocity`: A target position or angle, at a target velocity.
@@ -1345,17 +1345,17 @@ Specifies a shape's kind.
 - `EShapeSubType.EShapeSubType_Sphere`: `SphereShape`.
 - `EShapeSubType.EShapeSubType_Box`: `BoxShape`.
 - `EShapeSubType.EShapeSubType_Capsule`: `CapsuleShape`.
-- `EShapeSubType.EShapeSubType_TaperedCapsule`: A shape made by `TaperedCapsuleShapeSettings`.
+- `EShapeSubType.EShapeSubType_TaperedCapsule`: A shape created by `TaperedCapsuleShapeSettings`.
 - `EShapeSubType.EShapeSubType_Cylinder`: `CylinderShape`.
-- `EShapeSubType.EShapeSubType_TaperedCylinder`: A tapered cylinder, which this module doesn't make.
-- `EShapeSubType.EShapeSubType_ConvexHull`: A shape made by `ConvexHullShapeSettings`.
-- `EShapeSubType.EShapeSubType_StaticCompound`: A shape made by `StaticCompoundShapeSettings`.
-- `EShapeSubType.EShapeSubType_MutableCompound`: A mutable compound, which this module doesn't make.
-- `EShapeSubType.EShapeSubType_RotatedTranslated`: A shape made by `RotatedTranslatedShapeSettings`.
+- `EShapeSubType.EShapeSubType_TaperedCylinder`: A tapered cylinder, which this module doesn't create.
+- `EShapeSubType.EShapeSubType_ConvexHull`: A shape created by `ConvexHullShapeSettings`.
+- `EShapeSubType.EShapeSubType_StaticCompound`: A shape created by `StaticCompoundShapeSettings`.
+- `EShapeSubType.EShapeSubType_MutableCompound`: A mutable compound, which this module doesn't create.
+- `EShapeSubType.EShapeSubType_RotatedTranslated`: A shape created by `RotatedTranslatedShapeSettings`.
 - `EShapeSubType.EShapeSubType_Scaled`: `ScaledShape`.
 - `EShapeSubType.EShapeSubType_OffsetCenterOfMass`: `OffsetCenterOfMassShape`.
-- `EShapeSubType.EShapeSubType_Mesh`: A shape made by `MeshShapeSettings`.
-- `EShapeSubType.EShapeSubType_HeightField`: A shape made by `HeightFieldShapeSettings`.
+- `EShapeSubType.EShapeSubType_Mesh`: A shape created by `MeshShapeSettings`.
+- `EShapeSubType.EShapeSubType_HeightField`: A shape created by `HeightFieldShapeSettings`.
 - `EShapeSubType.EShapeSubType_Plane`: `PlaneShape`.
 - `EShapeSubType.EShapeSubType_Empty`: `EmptyShape`.
 
@@ -1366,12 +1366,12 @@ Specifies a shape's kind.
 Specifies a shape's family.
 
 - `EShapeType.EShapeType_Convex`: A convex shape: box, sphere, capsule, cylinder, hull.
-- `EShapeType.EShapeType_Compound`: Shapes put together.
+- `EShapeType.EShapeType_Compound`: Shapes combined.
 - `EShapeType.EShapeType_Decorated`: A shape changed by another: scaled, moved, its center of mass offset.
 - `EShapeType.EShapeType_Mesh`: Triangles.
 - `EShapeType.EShapeType_HeightField`: A grid of heights.
 - `EShapeType.EShapeType_Plane`: A plane.
-- `EShapeType.EShapeType_Empty`: No shape.
+- `EShapeType.EShapeType_Empty`: An empty shape.
 
 ## ESpringMode
 
@@ -1387,7 +1387,7 @@ Specifies how a spring's strength is set.
 
 *class* in [`libs/jolt/src/helix/jolt/EmptyShape.hx`](../src/helix/jolt/EmptyShape.hx), `import helix.jolt.EmptyShape;`, extends `Shape`
 
-Represents no shape: a body that collides with nothing, such as one a constraint holds others to.
+Represents an empty shape: a body that doesn't collide with anything, such as one a constraint attaches others to.
 
 ```haxe
 function new(?inCenterOfMass:Vec3)
@@ -1400,7 +1400,7 @@ function new(?inCenterOfMass:Vec3)
 
 *class* in [`libs/jolt/src/helix/jolt/FixedConstraintSettings.hx`](../src/helix/jolt/FixedConstraintSettings.hx), `import helix.jolt.FixedConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint holding two bodies together, as if welded.
+Represents a constraint attaching two bodies together, as if welded.
 
 ```haxe
 function new()
@@ -1410,7 +1410,7 @@ var mPoint2:RVec3
 ```
 
 - `new`: Creates the settings.
-- `mAutoDetectPoint`: Gets or sets a value indicating whether the weld is where the bodies are when the constraint is made, the points and axes ignored. Defaults to false.
+- `mAutoDetectPoint`: Gets or sets a value indicating whether the weld is where the bodies are when the constraint is created, the points and axes ignored. Defaults to false.
 - `mPoint1`: Gets or sets the weld's point on the first body, in meters. Defaults to (0, 0, 0).
 - `mPoint2`: Gets or sets the weld's point on the second body, in meters. Defaults to (0, 0, 0).
 
@@ -1463,11 +1463,11 @@ var mBlockSize:Int
 var mBitsPerSample:Int
 ```
 
-- `new`: Creates the settings with no samples.
+- `new`: Creates the settings without any samples.
 - `mOffset`: Gets or sets where the grid's first sample is, in meters. Defaults to (0, 0, 0).
 - `mScale`: Gets or sets the size of a step between samples along x and z, and the scale of a height along y. Defaults to (1, 1, 1).
 - `mSampleCount`: Gets or sets the number of samples along each side of the grid.
-- `mHeightSamples`: Gets or sets the heights, row by row along x, `mSampleCount` squared of them. `HeightFieldShapeConstantValues.cNoCollisionValue` makes a hole.
+- `mHeightSamples`: Gets or sets the heights, row by row along x, `mSampleCount` squared of them. `HeightFieldShapeConstantValues.cNoCollisionValue` produces a hole.
 - `mBlockSize`: Gets or sets the size of a block of samples, 2 to 8. Defaults to 2.
 - `mBitsPerSample`: Gets or sets the bits a height is stored in, 1 to 8. Defaults to 8.
 
@@ -1475,7 +1475,7 @@ var mBitsPerSample:Int
 
 *class* in [`libs/jolt/src/helix/jolt/HingeConstraint.hx`](../src/helix/jolt/HingeConstraint.hx), `import helix.jolt.HingeConstraint;`, extends `TwoBodyConstraint`
 
-Represents a hinge, made by `HingeConstraintSettings`.
+Represents a hinge, created by `HingeConstraintSettings`.
 
 ```haxe
 function GetCurrentAngle():Float
@@ -1494,7 +1494,7 @@ function GetLimitsMax():Float
 function HasLimits():Bool
 ```
 
-- `GetCurrentAngle`: Returns the hinge's angle, 0 at the pose the bodies had when the constraint was made.
+- `GetCurrentAngle`: Returns the hinge's angle, 0 at the pose the bodies had when the constraint was created.
   - returns: The angle, in radians.
 - `SetMaxFrictionTorque`: Sets the friction torque that slows the hinge.
   - `inFrictionTorque`: The torque, in newton meters.
@@ -1528,7 +1528,7 @@ function HasLimits():Bool
 
 *class* in [`libs/jolt/src/helix/jolt/HingeConstraintSettings.hx`](../src/helix/jolt/HingeConstraintSettings.hx), `import helix.jolt.HingeConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint letting two bodies turn about one axis: a door, a wheel.
+Represents a constraint allowing two bodies to turn about one axis: a door, a wheel.
 
 ```haxe
 function new()
@@ -1552,11 +1552,11 @@ var mMotorSettings:MotorSettings
 - `mPoint2`: Gets or sets the hinge's point on the second body, in meters. Defaults to (0, 0, 0).
 - `mHingeAxis2`: Gets or sets the hinge's axis on the second body. Defaults to (0, 1, 0).
 - `mNormalAxis2`: Gets or sets an axis at right angles to the hinge's on the second body. Defaults to (1, 0, 0).
-- `mLimitsMin`: Gets or sets the smallest angle, in radians, -pi to 0. Defaults to -pi: no limit.
-- `mLimitsMax`: Gets or sets the largest angle, in radians, 0 to pi. Defaults to pi: no limit.
+- `mLimitsMin`: Gets or sets the smallest angle, in radians, -pi to 0. Defaults to -pi, which doesn't limit the angle.
+- `mLimitsMax`: Gets or sets the largest angle, in radians, 0 to pi. Defaults to pi, which doesn't limit the angle.
 - `mLimitsSpringSettings`: Gets or sets the spring at the angles' limits. Rigid by default.
 - `mMaxFrictionTorque`: Gets or sets the friction torque that slows the hinge, in newton meters. Defaults to 0.
-- `mMotorSettings`: Gets or sets the motor: by default with no force limit, and off until the constraint's `SetMotorState`.
+- `mMotorSettings`: Gets or sets the motor: by default without a force limit, and off until the constraint's `SetMotorState`.
 
 ## IgnoreMultipleBodiesFilter
 
@@ -1570,10 +1570,10 @@ function IgnoreBody(inBodyID:BodyID):Void
 function Clear():Void
 ```
 
-- `new`: Creates a filter that skips no body.
+- `new`: Creates a filter that doesn't skip any body.
 - `IgnoreBody`: Skips a body.
   - `inBodyID`: The body.
-- `Clear`: Removes every body from the list, so the filter skips no body.
+- `Clear`: Removes every body from the list, so the filter doesn't skip any body.
 
 ## IgnoreSingleBodyFilter
 
@@ -1621,7 +1621,7 @@ An alias of `Array<IndexedTriangle>`.
 
 *class* in [`libs/jolt/src/helix/jolt/Jolt.hx`](../src/helix/jolt/Jolt.hx), `import helix.jolt.Jolt;`
 
-Provides the Jolt Physics module: loading the module, and destroying what an application made in it.
+Provides the Jolt Physics module: loading the module, and destroying what an application created in it.
 
 An application loads the module once, before it constructs anything in this package:
 
@@ -1638,11 +1638,11 @@ jolt = new JoltInterface(settings);
 });
 ```
 
-Natively, Jolt is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`jolt.wasm`) and calls `loaded` once the module runs.
+Natively, Jolt is compiled into the application, and `loadAsync` calls `loaded` before returning. In a page, `loadAsync` fetches the module (`jolt.wasm`) and calls `loaded` once the module executes.
 
-The build of Jolt the module holds is single precision, single threaded, and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
+The build of Jolt the module contains is single precision, single threaded, and cross-platform deterministic: the same steps from the same state produce the same bits natively and in a page.
 
-Jolt's value types (`Vec3`, `Quat`, the settings, a query's results) are Haxe objects, which the garbage collector frees. What Jolt holds (a `JoltInterface`, a body, a shape, a constraint) lives in the module until it is destroyed or released.
+Jolt's value types (`Vec3`, `Quat`, the settings, a query's results) are Haxe objects, which the garbage collector frees. What Jolt stores (a `JoltInterface`, a body, a shape, a constraint) lives in the module until it is destroyed or released.
 
 Jolt's constants are on this class, as JoltPhysics.js has them on its module: `Jolt.EMotionType_Dynamic`, or `EMotionType_Dynamic` after `import helix.jolt.Jolt.*;`.
 
@@ -1727,7 +1727,7 @@ static macro function copyWasm(directory:String):Void
 ```
 
 - `EActivation_Activate`: The `EActivation` value EActivation_Activate: Wakes the body.
-- `EActivation_DontActivate`: The `EActivation` value EActivation_DontActivate: Leaves the body asleep or awake as it is.
+- `EActivation_DontActivate`: The `EActivation` value EActivation_DontActivate: Doesn't change whether the body is asleep or awake.
 - `EAllowedDOFs_TranslationX`: The `EAllowedDOFs` value EAllowedDOFs_TranslationX: Moving along x.
 - `EAllowedDOFs_TranslationY`: The `EAllowedDOFs` value EAllowedDOFs_TranslationY: Moving along y.
 - `EAllowedDOFs_TranslationZ`: The `EAllowedDOFs` value EAllowedDOFs_TranslationZ: Moving along z.
@@ -1739,17 +1739,17 @@ static macro function copyWasm(directory:String):Void
 - `EBackFaceMode_IgnoreBackFaces`: The `EBackFaceMode` value EBackFaceMode_IgnoreBackFaces: Only a face's front is hit.
 - `EBackFaceMode_CollideWithBackFaces`: The `EBackFaceMode` value EBackFaceMode_CollideWithBackFaces: Both sides of a face are hit.
 - `EBodyType_RigidBody`: The `EBodyType` value EBodyType_RigidBody: A rigid body.
-- `EBodyType_SoftBody`: The `EBodyType` value EBodyType_SoftBody: A soft body, which this module doesn't make.
+- `EBodyType_SoftBody`: The `EBodyType` value EBodyType_SoftBody: A soft body, which this module doesn't create.
 - `EConstraintSpace_LocalToBodyCOM`: The `EConstraintSpace` value EConstraintSpace_LocalToBodyCOM: Each body's own, from its center of mass.
-- `EConstraintSpace_WorldSpace`: The `EConstraintSpace` value EConstraintSpace_WorldSpace: The world's, as the bodies are placed when the constraint is made.
-- `EConstraintSubType_Fixed`: The `EConstraintSubType` value EConstraintSubType_Fixed: Made by `FixedConstraintSettings`.
-- `EConstraintSubType_Point`: The `EConstraintSubType` value EConstraintSubType_Point: Made by `PointConstraintSettings`.
-- `EConstraintSubType_Hinge`: The `EConstraintSubType` value EConstraintSubType_Hinge: Made by `HingeConstraintSettings`.
-- `EConstraintSubType_Slider`: The `EConstraintSubType` value EConstraintSubType_Slider: Made by `SliderConstraintSettings`.
-- `EConstraintSubType_Distance`: The `EConstraintSubType` value EConstraintSubType_Distance: Made by `DistanceConstraintSettings`.
-- `EConstraintSubType_Cone`: The `EConstraintSubType` value EConstraintSubType_Cone: Made by `ConeConstraintSettings`.
+- `EConstraintSpace_WorldSpace`: The `EConstraintSpace` value EConstraintSpace_WorldSpace: The world's, as the bodies are placed when the constraint is created.
+- `EConstraintSubType_Fixed`: The `EConstraintSubType` value EConstraintSubType_Fixed: Created by `FixedConstraintSettings`.
+- `EConstraintSubType_Point`: The `EConstraintSubType` value EConstraintSubType_Point: Created by `PointConstraintSettings`.
+- `EConstraintSubType_Hinge`: The `EConstraintSubType` value EConstraintSubType_Hinge: Created by `HingeConstraintSettings`.
+- `EConstraintSubType_Slider`: The `EConstraintSubType` value EConstraintSubType_Slider: Created by `SliderConstraintSettings`.
+- `EConstraintSubType_Distance`: The `EConstraintSubType` value EConstraintSubType_Distance: Created by `DistanceConstraintSettings`.
+- `EConstraintSubType_Cone`: The `EConstraintSubType` value EConstraintSubType_Cone: Created by `ConeConstraintSettings`.
 - `EConstraintSubType_SwingTwist`: The `EConstraintSubType` value EConstraintSubType_SwingTwist: A swing twist constraint, for a ragdoll's joints.
-- `EConstraintSubType_SixDOF`: The `EConstraintSubType` value EConstraintSubType_SixDOF: Made by `SixDOFConstraintSettings`.
+- `EConstraintSubType_SixDOF`: The `EConstraintSubType` value EConstraintSubType_SixDOF: Created by `SixDOFConstraintSettings`.
 - `EConstraintType_Constraint`: The `EConstraintType` value EConstraintType_Constraint: A constraint on one body.
 - `EConstraintType_TwoBodyConstraint`: The `EConstraintType` value EConstraintType_TwoBodyConstraint: A constraint between two bodies.
 - `EContactEventType_Added`: The `EContactEventType` value EContactEventType_Added: The bodies started touching, as Jolt's `ContactListener.OnContactAdded` reports. A sensor's body entering it.
@@ -1760,7 +1760,7 @@ static macro function copyWasm(directory:String):Void
 - `EMotionType_Static`: The `EMotionType` value EMotionType_Static: Never moves: the ground, a wall.
 - `EMotionType_Kinematic`: The `EMotionType` value EMotionType_Kinematic: Moved by the application (`BodyInterface.MoveKinematic`), pushing dynamic bodies aside.
 - `EMotionType_Dynamic`: The `EMotionType` value EMotionType_Dynamic: Moved by the simulation: falling, pushed, thrown.
-- `EMotorState_Off`: The `EMotorState` value EMotorState_Off: Nothing: the motor is off.
+- `EMotorState_Off`: The `EMotorState` value EMotorState_Off: The motor is off.
 - `EMotorState_Velocity`: The `EMotorState` value EMotorState_Velocity: A target velocity.
 - `EMotorState_Position`: The `EMotorState` value EMotorState_Position: A target position or angle.
 - `EMotorState_PositionAndVelocity`: The `EMotorState` value EMotorState_PositionAndVelocity: A target position or angle, at a target velocity.
@@ -1770,26 +1770,26 @@ static macro function copyWasm(directory:String):Void
 - `EShapeSubType_Sphere`: The `EShapeSubType` value EShapeSubType_Sphere: `SphereShape`.
 - `EShapeSubType_Box`: The `EShapeSubType` value EShapeSubType_Box: `BoxShape`.
 - `EShapeSubType_Capsule`: The `EShapeSubType` value EShapeSubType_Capsule: `CapsuleShape`.
-- `EShapeSubType_TaperedCapsule`: The `EShapeSubType` value EShapeSubType_TaperedCapsule: A shape made by `TaperedCapsuleShapeSettings`.
+- `EShapeSubType_TaperedCapsule`: The `EShapeSubType` value EShapeSubType_TaperedCapsule: A shape created by `TaperedCapsuleShapeSettings`.
 - `EShapeSubType_Cylinder`: The `EShapeSubType` value EShapeSubType_Cylinder: `CylinderShape`.
-- `EShapeSubType_TaperedCylinder`: The `EShapeSubType` value EShapeSubType_TaperedCylinder: A tapered cylinder, which this module doesn't make.
-- `EShapeSubType_ConvexHull`: The `EShapeSubType` value EShapeSubType_ConvexHull: A shape made by `ConvexHullShapeSettings`.
-- `EShapeSubType_StaticCompound`: The `EShapeSubType` value EShapeSubType_StaticCompound: A shape made by `StaticCompoundShapeSettings`.
-- `EShapeSubType_MutableCompound`: The `EShapeSubType` value EShapeSubType_MutableCompound: A mutable compound, which this module doesn't make.
-- `EShapeSubType_RotatedTranslated`: The `EShapeSubType` value EShapeSubType_RotatedTranslated: A shape made by `RotatedTranslatedShapeSettings`.
+- `EShapeSubType_TaperedCylinder`: The `EShapeSubType` value EShapeSubType_TaperedCylinder: A tapered cylinder, which this module doesn't create.
+- `EShapeSubType_ConvexHull`: The `EShapeSubType` value EShapeSubType_ConvexHull: A shape created by `ConvexHullShapeSettings`.
+- `EShapeSubType_StaticCompound`: The `EShapeSubType` value EShapeSubType_StaticCompound: A shape created by `StaticCompoundShapeSettings`.
+- `EShapeSubType_MutableCompound`: The `EShapeSubType` value EShapeSubType_MutableCompound: A mutable compound, which this module doesn't create.
+- `EShapeSubType_RotatedTranslated`: The `EShapeSubType` value EShapeSubType_RotatedTranslated: A shape created by `RotatedTranslatedShapeSettings`.
 - `EShapeSubType_Scaled`: The `EShapeSubType` value EShapeSubType_Scaled: `ScaledShape`.
 - `EShapeSubType_OffsetCenterOfMass`: The `EShapeSubType` value EShapeSubType_OffsetCenterOfMass: `OffsetCenterOfMassShape`.
-- `EShapeSubType_Mesh`: The `EShapeSubType` value EShapeSubType_Mesh: A shape made by `MeshShapeSettings`.
-- `EShapeSubType_HeightField`: The `EShapeSubType` value EShapeSubType_HeightField: A shape made by `HeightFieldShapeSettings`.
+- `EShapeSubType_Mesh`: The `EShapeSubType` value EShapeSubType_Mesh: A shape created by `MeshShapeSettings`.
+- `EShapeSubType_HeightField`: The `EShapeSubType` value EShapeSubType_HeightField: A shape created by `HeightFieldShapeSettings`.
 - `EShapeSubType_Plane`: The `EShapeSubType` value EShapeSubType_Plane: `PlaneShape`.
 - `EShapeSubType_Empty`: The `EShapeSubType` value EShapeSubType_Empty: `EmptyShape`.
 - `EShapeType_Convex`: The `EShapeType` value EShapeType_Convex: A convex shape: box, sphere, capsule, cylinder, hull.
-- `EShapeType_Compound`: The `EShapeType` value EShapeType_Compound: Shapes put together.
+- `EShapeType_Compound`: The `EShapeType` value EShapeType_Compound: Shapes combined.
 - `EShapeType_Decorated`: The `EShapeType` value EShapeType_Decorated: A shape changed by another: scaled, moved, its center of mass offset.
 - `EShapeType_Mesh`: The `EShapeType` value EShapeType_Mesh: Triangles.
 - `EShapeType_HeightField`: The `EShapeType` value EShapeType_HeightField: A grid of heights.
 - `EShapeType_Plane`: The `EShapeType` value EShapeType_Plane: A plane.
-- `EShapeType_Empty`: The `EShapeType` value EShapeType_Empty: No shape.
+- `EShapeType_Empty`: The `EShapeType` value EShapeType_Empty: An empty shape.
 - `ESpringMode_FrequencyAndDamping`: The `ESpringMode` value ESpringMode_FrequencyAndDamping: By `SpringSettings.mFrequency` and `mDamping`.
 - `ESpringMode_StiffnessAndDamping`: The `ESpringMode` value ESpringMode_StiffnessAndDamping: By `SpringSettings.mStiffness` and `mDamping`.
 - `ESpringMode_MassNormalizedStiffnessAndDamping`: The `ESpringMode` value ESpringMode_MassNormalizedStiffnessAndDamping: By `SpringSettings.mStiffness` divided by the mass, and `mDamping`.
@@ -1813,7 +1813,7 @@ static macro function copyWasm(directory:String):Void
   ```
 - `isLoaded`: Returns whether the module has loaded.
   - returns: True once `loaded` has been called.
-- `destroy`: Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint made in it, whether the application holds them or not.
+- `destroy`: Destroys a `JoltInterface`, its `PhysicsSystem`, and every body, shape and constraint created in it, whether the application references them or not.
   - `inJoltInterface`: The interface to destroy.
 
   A call on what was destroyed (`Release` among them) is skipped after.
@@ -1850,7 +1850,7 @@ function GetObjectVsBroadPhaseLayerFilter():ObjectVsBroadPhaseLayerFilter
 ```
 
 - `new`: Creates a world.
-  - `inSettings`: The limits and the layers. Read once. The layer objects are kept.
+  - `inSettings`: The limits and the layers. Read once. The layer objects are retained.
 - `sGetFixedToWorldBody`: Returns the body standing for the world, which a constraint fixes a body to.
   - returns: The body.
 
@@ -1864,7 +1864,7 @@ function GetObjectVsBroadPhaseLayerFilter():ObjectVsBroadPhaseLayerFilter
 
   Natively, 0, as Jolt allocates from the application's own memory.
 - `Step`: Advances the world.
-  - `inDeltaTime`: The seconds to advance. A fixed step (1 / 60) keeps the world deterministic.
+  - `inDeltaTime`: The seconds to advance. A fixed step (1 / 60) maintains the world's determinism.
   - `inCollisionSteps`: The collision steps the time is split into; 1 at 60 steps a second, more for a longer step.
 
   Contact events recorded by a `ContactEventQueue` set on the system are cleared, then refilled during the step.
@@ -1895,8 +1895,8 @@ var mBroadPhaseLayerInterface:BroadPhaseLayerInterface
 var mObjectVsBroadPhaseLayerFilter:ObjectVsBroadPhaseLayerFilter
 ```
 
-- `new`: Creates settings with the default limits and no layers.
-- `mMaxBodies`: Gets or sets the most bodies the system holds. Defaults to 10240.
+- `new`: Creates settings with the default limits and without any layers.
+- `mMaxBodies`: Gets or sets the most bodies the system contains. Defaults to 10240.
 - `mMaxBodyPairs`: Gets or sets the most pairs of bodies whose bounds overlap in one step. Defaults to 65536.
 - `mMaxContactConstraints`: Gets or sets the most contacts between bodies in one step. Defaults to 10240.
 - `mObjectLayerPairFilter`: Gets or sets which object layers collide. Must be set.
@@ -1917,7 +1917,7 @@ function SetMassAndInertiaOfSolidBox(inBoxSize:Vec3, inDensity:Float):Void
 function ScaleToMass(inMass:Float):Void
 ```
 
-- `new`: Creates mass properties of no mass.
+- `new`: Creates mass properties of zero mass.
 - `mMass`: Gets or sets the mass, in kilograms.
 - `mInertia`: Gets or sets the inertia tensor, about the center of mass.
 - `SetMassAndInertiaOfSolidBox`: Sets the mass and inertia of a solid box.
@@ -1932,7 +1932,7 @@ function ScaleToMass(inMass:Float):Void
 
 Represents Jolt's `Mat44`: a transform. Wraps helix-math's `Matrix4`, whose fields and methods it also has, and is passed as a `Matrix4` without a copy, as helix-raylib's `Matrix` and its `DrawMeshInstanced` accept it.
 
-_Note that a `Mat44` is assigned by reference. An operation accepts an optional `out` that receives the result, and makes a new `Mat44` when `out` is omitted._
+_Note that a `Mat44` is assigned by reference. An operation accepts an optional `out` that receives the result, and creates a new `Mat44` when `out` is omitted._
 
 ```haxe
 static function sRotationTranslation(inR:Quat, inT:Vec3, ?out:Mat44):Mat44
@@ -1944,17 +1944,17 @@ function GetQuaternion(?out:Quat):Quat
 - `sRotationTranslation`: Returns the transform that rotates, then moves.
   - `inR`: The rotation.
   - `inT`: The translation.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `sTranslation`: Returns the transform that moves.
   - `inV`: The translation.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `GetTranslation`: Returns the transform's translation.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The translation.
 - `GetQuaternion`: Returns the transform's rotation.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The rotation.
 
 ## MeshShapeSettings
@@ -1978,16 +1978,16 @@ function Sanitize():Void
 ```
 
 - `new`: Creates the settings.
-  - `inVertices`: Optional. The vertices; none when omitted.
-  - `inTriangles`: Optional. The triangles; none when omitted.
-- `sFromBuffers`: Returns settings for a mesh's vertices and indices as a renderer holds them, such as helix-raylib's `Mesh`: an extra of helix-jolt's.
+  - `inVertices`: Optional. The vertices; empty when omitted.
+  - `inTriangles`: Optional. The triangles; empty when omitted.
+- `sFromBuffers`: Returns settings for a mesh's vertices and indices as a renderer stores them, such as helix-raylib's `Mesh`: an extra of helix-jolt's.
   - `inVertices`: Three floats a vertex: x, y and z, in meters.
   - `inIndices`: Optional. Three indices a triangle, counterclockwise seen from the front. When omitted, every three vertices are a triangle.
   - returns: The settings.
 - `mTriangleVertices`: Gets or sets the vertices, in meters.
 - `mIndexedTriangles`: Gets or sets the triangles.
 - `mMaxTrianglesPerLeaf`: Gets or sets the most triangles in a leaf of the shape's tree, 1 to 8. Defaults to 8.
-- `Sanitize`: Removes the triangles of no area, and the ones repeated.
+- `Sanitize`: Removes the triangles of zero area, and the ones repeated.
 
 ## MotorSettings
 
@@ -2004,7 +2004,7 @@ var mMinTorqueLimit:Float
 var mMaxTorqueLimit:Float
 ```
 
-- `new`: Creates a motor with no limit.
+- `new`: Creates a motor without a limit.
 - `mSpringSettings`: Gets or sets the spring the motor drives to a position with. Defaults to 2 hertz, damping 1.
 - `mMinForceLimit`: Gets or sets the most force the motor pushes back with, in newtons, 0 or less. Defaults to minus the largest float.
 - `mMaxForceLimit`: Gets or sets the most force the motor pushes with, in newtons. Defaults to the largest float.
@@ -2044,19 +2044,19 @@ function CastShape(inShapeCast:RShapeCast, inShapeCastSettings:ShapeCastSettings
   - `inShapeFilter`: Optional. The parts of shapes tested; all when omitted.
 
   The ray reaches as far as its direction is long.
-- `CollidePoint`: Finds the bodies a point is inside.
+- `CollidePoint`: Locates the bodies a point is inside.
   - `inPoint`: The point, in meters.
   - `ioCollector`: Receives the bodies.
   - `inBroadPhaseLayerFilter`: Optional. The broad phase layers tested; all when omitted.
   - `inObjectLayerFilter`: Optional. The object layers tested; all when omitted.
   - `inBodyFilter`: Optional. The bodies tested; all when omitted.
   - `inShapeFilter`: Optional. The parts of shapes tested; all when omitted.
-- `CollideShape`: Finds the bodies a shape overlaps.
+- `CollideShape`: Locates the bodies a shape overlaps.
   - `inShape`: The shape.
   - `inShapeScale`: The shape's scale.
   - `inCenterOfMassTransform`: The transform of the shape's center of mass.
   - `inCollideShapeSettings`: How the overlap is tested.
-  - `inBaseOffset`: A point subtracted from every position to keep the numbers small: the shape's position, or (0, 0, 0).
+  - `inBaseOffset`: A point subtracted from every position to maintain small numbers: the shape's position, or (0, 0, 0).
   - `ioCollector`: Receives the bodies.
   - `inBroadPhaseLayerFilter`: Optional. The broad phase layers tested; all when omitted.
   - `inObjectLayerFilter`: Optional. The object layers tested; all when omitted.
@@ -2065,7 +2065,7 @@ function CastShape(inShapeCast:RShapeCast, inShapeCastSettings:ShapeCastSettings
 - `CastShape`: Sweeps a shape along a line, collecting the bodies it hits.
   - `inShapeCast`: The shape and its sweep.
   - `inShapeCastSettings`: How faces are treated.
-  - `inBaseOffset`: A point subtracted from every position to keep the numbers small: the cast's start, or (0, 0, 0).
+  - `inBaseOffset`: A point subtracted from every position to maintain small numbers: the cast's start, or (0, 0, 0).
   - `ioCollector`: Receives the hits.
   - `inBroadPhaseLayerFilter`: Optional. The broad phase layers tested; all when omitted.
   - `inObjectLayerFilter`: Optional. The object layers tested; all when omitted.
@@ -2076,13 +2076,13 @@ function CastShape(inShapeCast:RShapeCast, inShapeCastSettings:ShapeCastSettings
 
 *class* in [`libs/jolt/src/helix/jolt/ObjectLayerFilter.hx`](../src/helix/jolt/ObjectLayerFilter.hx), `import helix.jolt.ObjectLayerFilter;`
 
-Represents which object layers a query tests. Made as a `DefaultObjectLayerFilter` or a `SpecifiedObjectLayerFilter`.
+Represents which object layers a query tests. Created as a `DefaultObjectLayerFilter` or a `SpecifiedObjectLayerFilter`.
 
 ## ObjectLayerPairFilter
 
 *class* in [`libs/jolt/src/helix/jolt/ObjectLayerPairFilter.hx`](../src/helix/jolt/ObjectLayerPairFilter.hx), `import helix.jolt.ObjectLayerPairFilter;`
 
-Represents which object layers collide, set as `JoltSettings.mObjectLayerPairFilter`. Made as an `ObjectLayerPairFilterTable`.
+Represents which object layers collide, set as `JoltSettings.mObjectLayerPairFilter`. Created as an `ObjectLayerPairFilterTable`.
 
 ```haxe
 function ShouldCollide(inLayer1:Int, inLayer2:Int):Bool
@@ -2112,14 +2112,14 @@ function EnableCollision(inLayer1:Int, inLayer2:Int):Void
 function DisableCollision(inLayer1:Int, inLayer2:Int):Void
 ```
 
-- `new`: Creates a table where no layers collide.
+- `new`: Creates a table where layers don't collide.
   - `inNumObjectLayers`: The number of object layers.
 - `GetNumObjectLayers`: Returns the number of object layers.
   - returns: The count.
-- `EnableCollision`: Makes two object layers collide, each with the other.
+- `EnableCollision`: Sets two object layers to collide, each with the other.
   - `inLayer1`: One layer.
   - `inLayer2`: The other layer, or the same one.
-- `DisableCollision`: Makes two object layers pass through each other.
+- `DisableCollision`: Sets two object layers to pass through each other.
   - `inLayer1`: One layer.
   - `inLayer2`: The other layer, or the same one.
 
@@ -2127,7 +2127,7 @@ function DisableCollision(inLayer1:Int, inLayer2:Int):Void
 
 *class* in [`libs/jolt/src/helix/jolt/ObjectVsBroadPhaseLayerFilter.hx`](../src/helix/jolt/ObjectVsBroadPhaseLayerFilter.hx), `import helix.jolt.ObjectVsBroadPhaseLayerFilter;`
 
-Represents which broad phase layers each object layer meets, set as `JoltSettings.mObjectVsBroadPhaseLayerFilter`. Made as an `ObjectVsBroadPhaseLayerFilterTable`.
+Represents which broad phase layers each object layer meets, set as `JoltSettings.mObjectVsBroadPhaseLayerFilter`. Created as an `ObjectVsBroadPhaseLayerFilterTable`.
 
 ## ObjectVsBroadPhaseLayerFilterTable
 
@@ -2155,7 +2155,7 @@ Represents another shape with its center of mass moved: a car's, low, so it does
 function new(inShape:Shape, inOffset:Vec3)
 ```
 
-- `new`: Creates the shape, holding the shape it changes.
+- `new`: Creates the shape, referencing the shape it changes.
   - `inShape`: The shape.
   - `inOffset`: How far the center of mass moves, in meters.
 
@@ -2182,7 +2182,7 @@ var mCheckActiveEdges:Bool
 
 - `new`: Creates settings with Jolt's defaults.
 - `mBaumgarte`: Gets or sets the share of the penetration removed each step, 0 to 1. Defaults to 0.2.
-- `mSpeculativeContactDistance`: Gets or sets the distance at which contacts are made before shapes touch, in meters. Defaults to 0.02.
+- `mSpeculativeContactDistance`: Gets or sets the distance at which contacts are created before shapes touch, in meters. Defaults to 0.02.
 - `mPenetrationSlop`: Gets or sets the penetration allowed, in meters. Defaults to 0.02.
 - `mLinearCastThreshold`: Gets or sets the share of a body's inner radius it may move in a step before a `EMotionQuality_LinearCast` body is cast. Defaults to 0.75.
 - `mNumVelocitySteps`: Gets or sets the velocity steps of the solver each collision step. Defaults to 10.
@@ -2224,42 +2224,42 @@ function WereBodiesInContact(inBodyID1:BodyID, inBodyID2:BodyID):Bool
 - `SetGravity`: Sets the gravity every body falls by, scaled by each body's gravity factor.
   - `inGravity`: The acceleration, in meters a second squared. Defaults to (0, -9.81, 0).
 - `GetGravity`: Returns the gravity.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The acceleration, in meters a second squared.
 - `GetPhysicsSettings`: Returns the system's solver and sleep settings.
-  - `out`: Optional. The settings to fill; new ones when omitted.
+  - `out`: Optional. The settings to populate; new ones when omitted.
   - returns: A copy of the settings.
 - `SetPhysicsSettings`: Sets the system's solver and sleep settings.
   - `inPhysicsSettings`: The settings, read once.
-- `GetNumBodies`: Returns the number of bodies made, added or not.
+- `GetNumBodies`: Returns the number of bodies created, added or not.
   - returns: The count.
 - `GetNumActiveBodies`: Returns the number of bodies awake.
   - `inBodyType`: The kind of body counted.
   - returns: The count.
-- `GetMaxBodies`: Returns the most bodies the system holds, from `JoltSettings.mMaxBodies`.
+- `GetMaxBodies`: Returns the most bodies the system contains, from `JoltSettings.mMaxBodies`.
   - returns: The limit.
-- `GetBodies`: Fills a list with every body made.
+- `GetBodies`: Populates a list with every body created.
   - `outBodies`: The list, emptied first.
 - `GetActiveBodies`: Fills a list with every body awake, dynamic and kinematic: the bodies that moved in the last step, and the ones to read after it.
   - `inBodyType`: The kind of body listed.
   - `outBodies`: The list, emptied first.
 - `GetBounds`: Returns the bounds of every body in the system.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The bounds.
 - `AddConstraint`: Adds a constraint, which then acts at each step.
-  - `inConstraint`: The constraint, made by `BodyInterface.CreateConstraint`.
-- `RemoveConstraint`: Removes a constraint. The constraint is kept and may be added again.
+  - `inConstraint`: The constraint, created by `BodyInterface.CreateConstraint`.
+- `RemoveConstraint`: Removes a constraint. The constraint is retained and may be added again.
   - `inConstraint`: The constraint.
-- `SetContactListener`: Sets what hears of contacts between bodies during a step, or null for none.
+- `SetContactListener`: Sets what receives contacts between bodies during a step, or null to remove it.
   - `inListener`: The listener, a `ContactEventQueue`.
 - `GetContactListener`: Returns what hears of contacts between bodies.
-  - returns: The listener, or null if there is none.
-- `OptimizeBroadPhase`: Rebuilds the broad phase's tree for the bodies added. Called once after adding many bodies, before the first step, it makes the first queries and steps faster.
-- `GetBodyInterface`: Returns the interface that makes bodies and reads and changes them.
+  - returns: The listener, or null if there isn't one.
+- `OptimizeBroadPhase`: Rebuilds the broad phase's tree for the bodies added. Called once after adding many bodies, before the first step, it causes the first queries and steps to be faster.
+- `GetBodyInterface`: Returns the interface that creates bodies and reads and changes them.
   - returns: The interface.
 - `GetBodyLockInterfaceNoLock`: Returns the interface that returns a `Body` by its id.
   - returns: The interface.
-- `GetNarrowPhaseQuery`: Returns the interface that answers ray casts, shape casts and overlaps against the bodies.
+- `GetNarrowPhaseQuery`: Returns the interface that performs ray casts, shape casts and overlaps against the bodies.
   - returns: The interface.
 - `WereBodiesInContact`: Returns whether two bodies touched in the last step.
   - `inBodyID1`: One body.
@@ -2282,7 +2282,7 @@ function GetConstant():Float
   - `inNormal`: The normal, of length 1.
   - `inConstant`: The plane's signed distance from the origin, along the normal, negated.
 - `GetNormal`: Returns the normal.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The normal.
 - `GetConstant`: Returns the plane's constant.
   - returns: The constant.
@@ -2305,7 +2305,7 @@ function new(inPlane:Plane, ?inHalfExtent:Float = 1000.)
 
 *class* in [`libs/jolt/src/helix/jolt/PointConstraintSettings.hx`](../src/helix/jolt/PointConstraintSettings.hx), `import helix.jolt.PointConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint holding a point of one body to a point of another, the bodies free to turn: a ball joint.
+Represents a constraint attaching a point of one body to a point of another, the bodies free to turn: a ball joint.
 
 ```haxe
 function new()
@@ -2323,7 +2323,7 @@ var mPoint2:RVec3
 
 Represents Jolt's `Quat`: a rotation. Wraps helix-math's `Quaternion`, whose fields and methods it also has, and is passed as a `Quaternion` without a copy.
 
-_Note that a `Quat` is assigned by reference. An operation accepts an optional `out` that receives the result, and makes a new `Quat` when `out` is omitted._
+_Note that a `Quat` is assigned by reference. An operation accepts an optional `out` that receives the result, and creates a new `Quat` when `out` is omitted._
 
 ```haxe
 static function sIdentity(?out:Quat):Quat
@@ -2343,22 +2343,22 @@ function Conjugated(?out:Quat):Quat
 function SLERP(inDestination:Quat, inFraction:Float, ?out:Quat):Quat
 ```
 
-- `sIdentity`: Returns the rotation that turns nothing.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+- `sIdentity`: Returns the rotation that doesn't turn anything.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `sRotation`: Returns a rotation about an axis.
   - `inAxis`: The axis, of length 1.
   - `inAngle`: The angle, in radians.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `sFromTo`: Returns the shortest rotation turning one direction onto another.
   - `inFrom`: The first direction.
   - `inTo`: The second direction.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `sEulerAngles`: Returns the rotation of angles about x, then y, then z.
   - `inInput`: The angles, in radians.
-  - `out`: Optional. The quaternion to fill; a new one when omitted.
+  - `out`: Optional. The quaternion to populate; a new one when omitted.
   - returns: The quaternion.
 - `GetX`: Returns the x component.
   - returns: The component.
@@ -2373,27 +2373,27 @@ function SLERP(inDestination:Quat, inFraction:Float, ?out:Quat):Quat
   - `inY`: The y component.
   - `inZ`: The z component.
   - `inW`: The w component.
-- `GetEulerAngles`: Returns the angles about x, then y, then z, that make the rotation.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+- `GetEulerAngles`: Returns the angles about x, then y, then z, that produce the rotation.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The angles, in radians.
 - `MulQuat`: Returns another rotation followed by this one, as Jolt's `*` does.
   - `inQ`: The rotation applied first.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be either quaternion.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be either quaternion.
   - returns: The product.
 - `MulVec3`: Returns a vector turned by the rotation.
   - `inV`: The vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be inV.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be inV.
   - returns: The turned vector.
 - `Normalized`: Returns the rotation scaled to a length of 1.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be this quaternion.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be this quaternion.
   - returns: The quaternion.
 - `Conjugated`: Returns the opposite rotation.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be this quaternion.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be this quaternion.
   - returns: The quaternion.
 - `SLERP`: Returns the rotation a fraction of the way to another, along the sphere.
   - `inDestination`: The rotation at 1.
   - `inFraction`: The fraction, 0 to 1.
-  - `out`: Optional. The quaternion to fill; a new one when omitted. It may be either quaternion.
+  - `out`: Optional. The quaternion to populate; a new one when omitted. It may be either quaternion.
   - returns: The rotation.
 
 ## RMat44
@@ -2424,7 +2424,7 @@ function GetPointOnRay(inFraction:Float, ?out:RVec3):RVec3
 - `mDirection`: Gets or sets the direction, its length how far the ray reaches, in meters.
 - `GetPointOnRay`: Returns the point a fraction of the way along the ray, such as a hit's.
   - `inFraction`: The fraction, from a result's `mFraction`.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point, in meters.
 
 ## RShapeCast
@@ -2453,7 +2453,7 @@ function GetPointOnRay(inFraction:Float, ?out:RVec3):RVec3
 - `mDirection`: Gets the direction, its length how far the shape is swept, in meters.
 - `GetPointOnRay`: Returns where the shape's center of mass is a fraction of the way along the cast.
   - `inFraction`: The fraction, from a result's `mFraction`.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The point, in meters.
 
 ## RVec3
@@ -2477,7 +2477,7 @@ var mFraction:Float
 var mSubShapeID2:SubShapeID
 ```
 
-- `new`: Creates a result of no hit.
+- `new`: Creates a result without a hit.
 - `mBodyID`: Gets or sets the body hit.
 - `mFraction`: Gets or sets how far along the ray the hit is, 0 to 1: `RRayCast.GetPointOnRay` returns the point.
 - `mSubShapeID2`: Gets or sets the part of the body's shape hit, for the normal there: `physicsSystem.GetBodyLockInterfaceNoLock().TryGetBody(hit.mBodyID).GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, point)`.
@@ -2533,20 +2533,20 @@ function new(inShape:Shape, inScale:Vec3)
 function GetScale(?out:Vec3):Vec3
 ```
 
-- `new`: Creates a scaled shape, holding the shape it scales.
+- `new`: Creates a scaled shape, referencing the shape it scales.
   - `inShape`: The shape.
   - `inScale`: The scale along each axis. A sphere or capsule scales by the same amount along every axis.
 - `GetScale`: Returns the scale.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The scale along each axis.
 
 ## Shape
 
 *class* in [`libs/jolt/src/helix/jolt/Shape.hx`](../src/helix/jolt/Shape.hx), `import helix.jolt.Shape;`
 
-Represents a shape, which bodies share: made directly (`BoxShape`, `SphereShape`) or by a settings object's `Create`.
+Represents a shape, which bodies share: created directly (`BoxShape`, `SphereShape`) or by a settings object's `Create`.
 
-A shape is counted by what holds it. A body made from a shape holds it, and the shape is freed when the last body holding it is destroyed. A shape kept to make bodies later is held by the application with `AddRef`, and let go with `Release`. `Jolt.destroy` frees every shape, held or not, and a shape no body ever held.
+A shape is counted by what references it. A body created from a shape references it, and the shape is freed when the last body referencing it is destroyed. A shape retained to create bodies later is referenced by the application with `AddRef`, and released with `Release`. `Jolt.destroy` frees every shape, referenced or not, and a shape that was never referenced by any body.
 
 ```haxe
 function GetRefCount():Int
@@ -2563,10 +2563,10 @@ function GetUserData():Int
 function SetUserData(inUserData:Int):Void
 ```
 
-- `GetRefCount`: Returns how many hold the shape.
+- `GetRefCount`: Returns how many reference the shape.
   - returns: The count.
-- `AddRef`: Holds the shape: it stays until `Release` is called as often.
-- `Release`: Lets go of the shape, freeing it when nothing else holds it.
+- `AddRef`: References the shape: it remains until `Release` is called as often.
+- `Release`: Releases the shape, freeing it when it isn't referenced by anything else.
 - `GetType`: Returns the shape's family.
   - returns: The family.
 - `GetSubType`: Returns the shape's kind.
@@ -2574,19 +2574,19 @@ function SetUserData(inUserData:Int):Void
 - `MustBeStatic`: Returns whether only a static body may use the shape, as a mesh or a height field.
   - returns: True when the shape must be static.
 - `GetLocalBounds`: Returns the shape's bounds about its own center of mass.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The bounds.
 - `GetCenterOfMass`: Returns the shape's center of mass, from its own origin.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The center of mass, in meters.
 - `GetVolume`: Returns the shape's volume.
   - returns: The volume, in cubic meters.
 - `GetMassProperties`: Returns the shape's mass and inertia from its density.
-  - `out`: Optional. The mass properties to fill; new ones when omitted.
+  - `out`: Optional. The mass properties to populate; new ones when omitted.
   - returns: The mass properties.
-- `GetUserData`: Returns the number an application keeps with the shape.
+- `GetUserData`: Returns the number an application stores with the shape.
   - returns: The number.
-- `SetUserData`: Sets the number an application keeps with the shape.
+- `SetUserData`: Sets the number an application stores with the shape.
   - `inUserData`: The number.
 
 ## ShapeCastResult
@@ -2651,7 +2651,7 @@ function Get():Null<Shape>
 - `IsValid`: Returns whether the shape was built.
   - returns: True when `Get` returns the shape.
 - `HasError`: Returns whether the shape couldn't be built.
-  - returns: True when `GetError` says why.
+  - returns: True when `GetError` states why.
 - `GetError`: Returns why the shape couldn't be built.
   - returns: The reason, or an empty string when the shape was built.
 - `Get`: Returns the shape.
@@ -2677,7 +2677,7 @@ var mUserData:Int
 function Create():ShapeResult
 ```
 
-- `mUserData`: Gets or sets the number the shape keeps for the application. Defaults to 0.
+- `mUserData`: Gets or sets the number the shape stores for the application. Defaults to 0.
 - `Create`: Builds the shape.
   - returns: The result: the shape, or why it couldn't be built.
 
@@ -2685,7 +2685,7 @@ function Create():ShapeResult
 
 *class* in [`libs/jolt/src/helix/jolt/SixDOFConstraint.hx`](../src/helix/jolt/SixDOFConstraint.hx), `import helix.jolt.SixDOFConstraint;`, extends `TwoBodyConstraint`
 
-Represents a six degrees of freedom constraint, made by `SixDOFConstraintSettings`. Its targets are in the constraint's space, which `CS` ends their names with.
+Represents a six degrees of freedom constraint, created by `SixDOFConstraintSettings`. Its targets are in the constraint's space, which `CS` ends their names with.
 
 ```haxe
 function SetTranslationLimits(inLimitMin:Vec3, inLimitMax:Vec3):Void
@@ -2813,7 +2813,7 @@ Specifies one of a six degrees of freedom constraint's axes.
 
 *class* in [`libs/jolt/src/helix/jolt/SliderConstraint.hx`](../src/helix/jolt/SliderConstraint.hx), `import helix.jolt.SliderConstraint;`, extends `TwoBodyConstraint`
 
-Represents a slider, made by `SliderConstraintSettings`.
+Represents a slider, created by `SliderConstraintSettings`.
 
 ```haxe
 function GetCurrentPosition():Float
@@ -2832,7 +2832,7 @@ function GetLimitsMax():Float
 function HasLimits():Bool
 ```
 
-- `GetCurrentPosition`: Returns the slider's position, 0 at the pose the bodies had when the constraint was made.
+- `GetCurrentPosition`: Returns the slider's position, 0 at the pose the bodies had when the constraint was created.
   - returns: The position, in meters.
 - `SetMaxFrictionForce`: Sets the friction force that slows the slider.
   - `inFrictionForce`: The force, in newtons.
@@ -2866,7 +2866,7 @@ function HasLimits():Bool
 
 *class* in [`libs/jolt/src/helix/jolt/SliderConstraintSettings.hx`](../src/helix/jolt/SliderConstraintSettings.hx), `import helix.jolt.SliderConstraintSettings;`, extends `TwoBodyConstraintSettings`
 
-Represents a constraint letting two bodies move apart along one axis, without turning: a drawer, a piston.
+Represents a constraint allowing two bodies to move apart along one axis, without turning: a drawer, a piston.
 
 ```haxe
 function new()
@@ -2885,18 +2885,18 @@ var mMotorSettings:MotorSettings
 ```
 
 - `new`: Creates the settings.
-- `mAutoDetectPoint`: Gets or sets a value indicating whether the point is where the bodies are when the constraint is made. Defaults to false.
+- `mAutoDetectPoint`: Gets or sets a value indicating whether the point is where the bodies are when the constraint is created. Defaults to false.
 - `mPoint1`: Gets or sets the slider's point on the first body, in meters. Defaults to (0, 0, 0).
 - `mSliderAxis1`: Gets or sets the slider's axis on the first body. Defaults to (1, 0, 0).
 - `mNormalAxis1`: Gets or sets an axis at right angles to the slider's on the first body. Defaults to (0, 1, 0).
 - `mPoint2`: Gets or sets the slider's point on the second body, in meters. Defaults to (0, 0, 0).
 - `mSliderAxis2`: Gets or sets the slider's axis on the second body. Defaults to (1, 0, 0).
 - `mNormalAxis2`: Gets or sets an axis at right angles to the slider's on the second body. Defaults to (0, 1, 0).
-- `mLimitsMin`: Gets or sets the lowest position, in meters. Defaults to minus the largest float: no limit.
-- `mLimitsMax`: Gets or sets the highest position, in meters. Defaults to the largest float: no limit.
+- `mLimitsMin`: Gets or sets the lowest position, in meters. Defaults to minus the largest float, which doesn't limit the position.
+- `mLimitsMax`: Gets or sets the highest position, in meters. Defaults to the largest float, which doesn't limit the position.
 - `mLimitsSpringSettings`: Gets or sets the spring at the positions' limits. Rigid by default.
 - `mMaxFrictionForce`: Gets or sets the friction force that slows the slider, in newtons. Defaults to 0.
-- `mMotorSettings`: Gets or sets the motor: by default with no force limit, and off until the constraint's `SetMotorState`.
+- `mMotorSettings`: Gets or sets the motor: by default without a force limit, and off until the constraint's `SetMotorState`.
 
 ## SpecifiedBroadPhaseLayerFilter
 
@@ -2970,13 +2970,13 @@ Represents what a static compound shape is built from: parts that don't change a
 function new()
 ```
 
-- `new`: Creates the settings with no parts.
+- `new`: Creates the settings without any parts.
 
 ## SubShapeID
 
 *abstract* in [`libs/jolt/src/helix/jolt/SubShapeID.hx`](../src/helix/jolt/SubShapeID.hx), `import helix.jolt.SubShapeID;`
 
-Represents the part of a shape a query hit: a compound's child, a mesh's triangle. Holds no object, and compares by value.
+Represents the part of a shape a query hit: a compound's child, a mesh's triangle. Doesn't retain a reference to any object, and compares by value.
 
 ```haxe
 function GetValue():Int
@@ -3010,7 +3010,7 @@ var mBottomRadius:Float
 
 *class* in [`libs/jolt/src/helix/jolt/TransformedShape.hx`](../src/helix/jolt/TransformedShape.hx), `import helix.jolt.TransformedShape;`
 
-Represents a body's shape where the body is, returned by `BodyInterface.GetTransformedShape`, for asking about a query's hit. Read as the body was when returned.
+Represents a body's shape where the body is, returned by `BodyInterface.GetTransformedShape`, for querying a query's hit. Read as the body was when returned.
 
 ```haxe
 function new()
@@ -3021,26 +3021,26 @@ function GetWorldSpaceBounds(?out:AABox):AABox
 function GetWorldSpaceSurfaceNormal(inSubShapeID:SubShapeID, inPosition:RVec3, ?out:Vec3):Vec3
 ```
 
-- `new`: Creates an empty transformed shape, to fill with `BodyInterface.GetTransformedShape`.
+- `new`: Creates an empty transformed shape, to populate with `BodyInterface.GetTransformedShape`.
 - `mBodyID`: Gets the body.
 - `mShape`: Gets the shape.
 - `GetWorldTransform`: Returns the transform of the shape.
-  - `out`: Optional. The transform to fill; a new one when omitted.
+  - `out`: Optional. The transform to populate; a new one when omitted.
   - returns: The transform.
 - `GetWorldSpaceBounds`: Returns the shape's bounds in the world.
-  - `out`: Optional. The box to fill; a new one when omitted.
+  - `out`: Optional. The box to populate; a new one when omitted.
   - returns: The bounds.
 - `GetWorldSpaceSurfaceNormal`: Returns the normal of the shape's surface at a point a query hit.
   - `inSubShapeID`: The part of the shape hit, from the query's result.
   - `inPosition`: The point, in the world, in meters.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The normal, of length 1.
 
 ## TwoBodyConstraint
 
 *class* in [`libs/jolt/src/helix/jolt/TwoBodyConstraint.hx`](../src/helix/jolt/TwoBodyConstraint.hx), `import helix.jolt.TwoBodyConstraint;`, extends `Constraint`
 
-Represents a constraint between two bodies. `BodyInterface.CreateConstraint` returns the kind its settings make.
+Represents a constraint between two bodies. `BodyInterface.CreateConstraint` returns the kind its settings create.
 
 ```haxe
 function GetBody1():BodyID
@@ -3056,7 +3056,7 @@ function GetBody2():BodyID
 
 *class* in [`libs/jolt/src/helix/jolt/TwoBodyConstraintSettings.hx`](../src/helix/jolt/TwoBodyConstraintSettings.hx), `import helix.jolt.TwoBodyConstraintSettings;`, extends `ConstraintSettings`
 
-Represents what a constraint between two bodies is made from, passed to `BodyInterface.CreateConstraint`, which returns the constraint as `T`.
+Represents what a constraint between two bodies is created from, passed to `BodyInterface.CreateConstraint`, which returns the constraint as `T`.
 
 ```haxe
 var mSpace:EConstraintSpace
@@ -3072,7 +3072,7 @@ Represents Jolt's `Vec3`: a direction, a velocity or a size. Wraps helix-math's 
 
 Jolt reads each component as a 32-bit float, so a value set here is rounded to the nearest 32-bit float as Jolt reads it.
 
-_Note that a `Vec3` is assigned by reference. An operation accepts an optional `out` that receives the result, and makes a new `Vec3` when `out` is omitted._
+_Note that a `Vec3` is assigned by reference. An operation accepts an optional `out` that receives the result, and creates a new `Vec3` when `out` is omitted._
 
 ```haxe
 static function sZero(?out:Vec3):Vec3
@@ -3101,23 +3101,23 @@ function IsClose(inV:Vec3, ?inMaxDistSq:Float = 1e-12):Bool
 ```
 
 - `sZero`: Returns (0, 0, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `sOne`: Returns (1, 1, 1).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `sAxisX`: Returns (1, 0, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `sAxisY`: Returns (0, 1, 0).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `sAxisZ`: Returns (0, 0, 1).
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `sReplicate`: Returns a vector with one value in each component.
   - `inValue`: The value.
-  - `out`: Optional. The vector to fill; a new one when omitted.
+  - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The vector.
 - `GetX`: Returns the x component.
   - returns: The component.
@@ -3140,26 +3140,26 @@ function IsClose(inV:Vec3, ?inMaxDistSq:Float = 1e-12):Bool
 - `LengthSq`: Returns the square of the vector's length.
   - returns: The length squared.
 - `Normalized`: Returns the vector scaled to a length of 1.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The vector.
 - `Dot`: Returns the dot product with another vector.
   - `inRHS`: The other vector.
   - returns: The dot product.
 - `Cross`: Returns the cross product with another vector.
   - `inRHS`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be either vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be either vector.
   - returns: The cross product.
 - `AddVec3`: Returns the sum with another vector.
   - `inV`: The other vector.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be either vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be either vector.
   - returns: The sum.
 - `SubVec3`: Returns the difference from another vector.
   - `inV`: The vector subtracted.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be either vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be either vector.
   - returns: The difference.
 - `MulFloat`: Returns the vector multiplied by a number.
   - `inV`: The number.
-  - `out`: Optional. The vector to fill; a new one when omitted. It may be this vector.
+  - `out`: Optional. The vector to populate; a new one when omitted. It may be this vector.
   - returns: The product.
 - `IsNearZero`: Returns whether the vector is within a distance of (0, 0, 0).
   - `inMaxDistSq`: Optional. The square of the distance; defaults to 1e-12.

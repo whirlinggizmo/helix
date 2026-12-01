@@ -7,16 +7,16 @@ import helix.raylib.Raylib.*;
 import helix.raylib.modules.RText;
 import helix.raylib.modules.RTextures.*;
 
-/** Draws text sharp under a screen fit drawn at the window's resolution (`SCREEN_STRETCH_CANVAS`): each glyph made at the size it lands
-	on the screen, in framebuffer pixels, and drawn one texel to a pixel, where the font's own texture, made at its size, would be scaled
-	by the fit. A TrueType or OpenType font's glyphs are rasterized from the font again, and the default font's resampled from its bitmap,
-	each stroke covering the same share of the pixels it lands on. Fonts made otherwise (from an image, a BMFont, glyphs an application
-	made) draw from their own texture, as without a fit.
+/** Draws text sharp under a screen fit drawn at the window's resolution (`SCREEN_STRETCH_CANVAS`): each glyph generated at the size it
+	lands on the screen, in framebuffer pixels, and drawn one texel to a pixel, where the font's own texture, created at its size, would
+	be scaled by the fit. A TrueType or OpenType font's glyphs are rasterized from the font again, and the default font's resampled from
+	its bitmap, each stroke covering the same share of the pixels it lands on. Fonts created otherwise (from an image, a BMFont, glyphs
+	an application created) draw from their own texture, as without a fit.
 
-	Glyphs are made the first time they're drawn at a size, onto one texture shared by every font: 512 x 512, made twice as large each
-	time it's full up to 2048 x 2048, then emptied and filled again from what's drawn next. Sizes are rounded to steps (a whole pixel up to 64, 4 pixels past it) so
-	a window being resized makes a glyph at each step rather than every size between. The texture isn't kept in memory: once the GPU's
-	context is lost and restored, it's emptied, and glyphs are made again as they're drawn.
+	Glyphs are generated the first time they're drawn at a size, onto one texture shared by every font: 512 x 512, doubled in size each
+	time it's full up to 2048 x 2048, then emptied and populated again from what's drawn next. Sizes are rounded to steps (a whole pixel
+	up to 64, 4 pixels past it) so a window being resized generates a glyph at each step rather than every size between. The texture
+	isn't retained in memory: once the GPU's context is lost and restored, it's emptied, and glyphs are generated again as they're drawn.
 
 	Linked by `SetScreenFit`, whose application sets the hooks `RText` calls at its start. */
 @:noCompletion
@@ -35,10 +35,10 @@ class ScreenText {
 
 	static inline final LARGEST = 2048;
 
-	/** The largest size key: a glyph made past it is drawn from the font's own texture. */
+	/** The largest size key: a glyph generated past it is drawn from the font's own texture. */
 	static inline final MOST_SIZE = 1023;
 
-	// The atlas, its rows (each its top, height and the x its next glyph goes at), and the glyphs on it by font, then by size and
+	// The atlas, its rows (each its top, height and the x its next glyph is placed at), and the glyphs on it by font, then by size and
 	// codepoint. A texture emptied waits a frame to be unloaded, as the frame's draws so far read it.
 	static var atlas:Null<Texture2D>;
 	static var atlasSize = 0;
@@ -56,7 +56,7 @@ class ScreenText {
 	/** Links this class into an application setting a fit, so its start sets the hooks. */
 	public static function link():Void {}
 
-	// Opens a TrueType or OpenType font's bytes for its glyphs to be made at any size, once an application loads one.
+	// Opens a TrueType or OpenType font's bytes for its glyphs to be generated at any size, once an application loads one.
 	static function open(font:Font, bytes:haxe.io.Bytes):Void {
 		Runtime.fonts().openFont(bytes, opened -> {
 			font.opened = opened;
@@ -64,8 +64,8 @@ class ScreenText {
 		}, _ -> {});
 	}
 
-	// Draws a glyph from the atlas, made there first, when the screen's pass is fitted at the window's resolution; false, drawing nothing,
-	// otherwise, so the font's own texture draws it.
+	// Draws a glyph from the atlas, generated there first, when the screen's pass is fitted at the window's resolution; false, without
+	// drawing, otherwise, so the font's own texture draws it.
 	static function draw(font:Font, codepoint:Int, position:Vector2, fontSize:Float, tint:Color):Bool {
 		var screen = Runtime.screen, frame = Runtime.frame;
 		if (screen == null || frame == null || screen.designWidth == 0 || Frame.FrameFit.atDesignSize || frame.inTarget || screen.scaleX != screen.scaleY)
@@ -73,7 +73,7 @@ class ScreenText {
 		var bitmap = font.opened < 0;
 		if (bitmap && (RText.fontDefault == null || font.texture == null || font.texture.id != RText.fontDefault.texture.id))
 			return false;
-		// The glyph raylib draws: a character the font wasn't made with draws as its '?'.
+		// The glyph raylib draws: a character the font wasn't created with draws as its '?'.
 		codepoint = font.glyphs[RText.GetGlyphIndex(font, codepoint)].value;
 		// Framebuffer pixels to a unit drawn in: the fit's scale, and a 2D camera's zoom or DrawTextPro's turn in the view.
 		var view = frame.view, scale = screen.scaleX;
@@ -90,7 +90,7 @@ class ScreenText {
 			return false;
 		if (glyph.width == 0)
 			return true;
-		// Units drawn in a texel of the glyph: its size made over its size drawn, near a framebuffer pixel.
+		// Units drawn in a texel of the glyph: its size generated over its size drawn, near a framebuffer pixel.
 		var unit = (bitmap ? fontSize / font.baseSize / (key / 8) : fontSize / key);
 		var x = position.x + glyph.offsetX * unit,
 			y = position.y + glyph.offsetY * unit;
@@ -115,7 +115,7 @@ class ScreenText {
 	static function stepOf(size:Float):Int
 		return size <= 64 ? Math.round(size) : Math.round(size / 4) * 4;
 
-	// The glyph made at a size, made now when it hasn't been; null when it can't be, too large for the atlas.
+	// The glyph generated at a size, generated now when it hasn't been; null when it can't be, too large for the atlas.
 	static function glyphOf(font:Font, codepoint:Int, key:Int, bitmap:Bool):Null<Glyph> {
 		if (atlas == null)
 			start(FIRST);
@@ -132,7 +132,7 @@ class ScreenText {
 			return glyph;
 		glyph = bitmap ? resampled(font, codepoint, key / 8) : rasterized(font, codepoint, key);
 		if (glyph.width > 0 && !place(glyph)) {
-			// Full: a larger atlas, or this one emptied, every glyph made again as it's drawn.
+			// Full: a larger atlas, or this one emptied, every glyph generated again as it's drawn.
 			if (glyph.width + GAP > LARGEST || glyph.height + GAP > LARGEST)
 				return null;
 			retired = atlas;
@@ -163,7 +163,7 @@ class ScreenText {
 		}
 	}
 
-	// Empties the atlas once the GPU's context is restored, its GPU copy gone: the next glyph drawn starts another.
+	// Empties the atlas once the GPU's context is restored, its GPU copy lost: the next glyph drawn starts another.
 	static function restored():Void {
 		if (atlas != null)
 			UnloadTexture(atlas);
@@ -173,8 +173,8 @@ class ScreenText {
 		retired = null;
 	}
 
-	// Puts a glyph's coverage on the atlas: in the first row tall enough and not much taller, with room left, or a new row below the
-	// last. False when there's no room.
+	// Places a glyph's coverage on the atlas: in the first row tall enough and not much taller, with room remaining, or a new row below
+	// the last. False when there isn't room.
 	static function place(glyph:Glyph):Bool {
 		var w = glyph.width + GAP, h = glyph.height + GAP;
 		var at = -1, bottom = 0;

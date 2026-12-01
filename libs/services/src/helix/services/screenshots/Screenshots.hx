@@ -20,7 +20,7 @@ import helix.services.images.Image;
 	``` */
 class Screenshots {
 	final graphics:IGraphics;
-	// The captures asked for since the last frame ended.
+	// The captures requested since the last frame ended.
 	var pending:Array<{captured:Image->Void, failed:Null<String->Void>}> = [];
 
 	/** Creates the screenshots over the graphics whose frames they read.
@@ -39,7 +39,7 @@ class Screenshots {
 		pending.push({captured: captured, failed: failed});
 	}
 
-	/** Reads the frame that just ended for the captures asked for. Call it once a frame, between `IGraphics.endFrame` and `present`. */
+	/** Reads the frame that just ended for the captures requested. Call it once a frame, between `IGraphics.endFrame` and `present`. */
 	public function frameEnded():Void {
 		if (pending.length == 0)
 			return;
@@ -47,7 +47,7 @@ class Screenshots {
 		pending = [];
 		graphics.readPixels(0, (pixels, width, height) -> {
 			for (i in 0...captures.length)
-				// Each capture gets pixels of its own, as an image's pixels can be changed in place.
+				// Each capture receives pixels of its own, as an image's pixels can be changed in place.
 				captures[i].captured(new Image("", width, height, i == captures.length - 1 ? pixels : pixels.sub(0, pixels.length)));
 		}, message -> {
 			for (capture in captures)

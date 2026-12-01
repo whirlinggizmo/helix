@@ -20,7 +20,7 @@ class ObjBits {
 			for (f in now)
 				f();
 		}
-		throw "never answered";
+		throw "never completed";
 	}
 
 	// A texture as ref.c prints it, its pixels read back (LoadImageFromTextureAsync returns them RGBA).
@@ -52,7 +52,7 @@ class ObjBits {
 		}
 	}
 
-	// A model, or "failed" where LoadModelAsync fails: where raylib's LoadModel can't read the file and returns no meshes.
+	// A model, or "failed" where LoadModelAsync fails: where raylib's LoadModel can't read the file and doesn't return any meshes.
 	static function model(name:String, file:String) {
 		var model:Model = null, failed = false;
 		LoadModelAsync(file, m -> model = m, e -> failed = true);

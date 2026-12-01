@@ -1,4 +1,4 @@
-// helix-jolt's C ABI over Jolt Physics (hj.h): queries against the bodies, and what helix-jolt's Haxe asks of the module itself.
+// helix-jolt's C ABI over Jolt Physics (hj.h): queries against the bodies, and what helix-jolt's Haxe requests of the module itself.
 #include "hj_internal.h"
 
 #include <Jolt/Physics/Body/BodyFilter.h>
@@ -20,8 +20,8 @@ using namespace hj;
 
 namespace {
 
-// The filters a query reads from hj_io_i: broad phase kind and value, object layer kind and value, body kind and count (0 none, 1 the
-// default for an object layer or one body, 2 a specified layer or a list of bodies, read from the bulk buffer's first ints).
+// The filters a query reads from hj_io_i: broad phase kind and value, object layer kind and value, body kind and count (0 unfiltered, 1
+// the default for an object layer or one body, 2 a specified layer or a list of bodies, read from the bulk buffer's first ints).
 struct Filters {
 	BroadPhaseLayerFilter all_broad_phase;
 	ObjectLayerFilter all_layers;

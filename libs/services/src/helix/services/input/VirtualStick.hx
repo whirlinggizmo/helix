@@ -13,7 +13,7 @@ import helix.math.Vector2;
 	The stick releases its finger when the window changes size, when the stick is disabled, and when a physical gamepad replaces the
 	virtual gamepad. The next finger landing in its zone is captured again. Positions and sizes are framebuffer pixels.
 
-	A stick with `tilt` reads the tilt in place of a finger, and captures none. */
+	A stick with `tilt` reads the tilt in place of a finger, and doesn't capture a finger. */
 @:allow(helix.services.input.VirtualGamepad)
 class VirtualStick {
 	/** Gets or sets whether it's enabled. Disabled, the stick reads 0, ignores fingers and releases the finger it captured. */
@@ -28,7 +28,7 @@ class VirtualStick {
 		x and `Tilt.getAxis(Y)` as y, past the stick's dead zone. A tilt stick ignores fingers. Defaults to false. */
 	public var tilt(default, set):Bool = false;
 
-	/** Gets or sets where the base goes. */
+	/** Gets or sets where the base is placed. */
 	public var basePlacement:VirtualStickBase = Floating;
 
 	/** Gets or sets where the base stays with `Fixed` placement. The base follows changes to this vector's fields. Null for the touch
@@ -45,32 +45,34 @@ class VirtualStick {
 	/** Gets a value indicating whether it has captured a finger. */
 	public var held(get, never):Bool;
 
-	/** Gets the id of the finger holding it, as `Touch` knows the finger. -1 while not held. */
+	/** Gets the id of the finger pressing it, as `Touch` identifies the finger. -1 while not `held`. */
 	public var finger(default, null):Int = -1;
 
-	/** Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't held. */
+	/** Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't
+		`held`. */
 	public var x(default, null):Float = 0;
 
 	/** Gets where it's pushed up and down, -1 (up) to 1 (down), within a circle of radius 1. 0 while a stick read by fingers isn't
-		held. */
+		`held`. */
 	public var y(default, null):Float = 0;
 
-	/** Gets the base's distance from the window's left edge. While not held, and for a tilt stick, the base is at the stick's home: the fixed base, or centered one and a
-		half radii in from the touch zone's bottom outer corner. */
+	/** Gets the base's distance from the window's left edge. While not `held`, and for a tilt stick, the base is at the stick's home:
+		the fixed base, or centered one and a half radii in from the touch zone's bottom outer corner. */
 	public var baseX(default, null):Float = 0;
 
 	/** Gets the base's distance from the window's top edge. */
 	public var baseY(default, null):Float = 0;
 
-	/** Gets the knob's distance from the window's left edge. The knob is at the finger's position, held within the radius, and for a tilt
-		stick at the base moved by `x` and `y` times the radius. While a stick read by fingers isn't held, the knob is at the base. */
+	/** Gets the knob's distance from the window's left edge. The knob is at the finger's position, constrained within the radius, and
+		for a tilt stick at the base moved by `x` and `y` times the radius. While a stick read by fingers isn't `held`, the knob is at
+		the base. */
 	public var knobX(default, null):Float = 0;
 
 	/** Gets the knob's distance from the window's top edge. */
 	public var knobY(default, null):Float = 0;
 
 	// Which side of the screen its default zone and its home are on; its zone this frame, its own or its default; and the finger that
-	// lifted from it this frame, -1 for none.
+	// lifted from it this frame, -1 when there isn't one.
 	final right:Bool;
 	final zone = new Aabb2D();
 	var lifted = -1;
@@ -110,7 +112,7 @@ class VirtualStick {
 	function set_deadZone(value:Float):Float
 		return deadZone = value > 0 ? (value < 1 ? value : 1) : 0;
 
-	// Lets go of its finger, at rest at its home: the fixed base, or one and a half radii in from its zone's bottom outer corner.
+	// Releases its finger, at rest at its home: the fixed base, or one and a half radii in from its zone's bottom outer corner.
 	function release():Void {
 		if (finger >= 0)
 			lifted = finger;
@@ -126,8 +128,8 @@ class VirtualStick {
 		knobY = baseY;
 	}
 
-	// Assigns the stick a finger at a point. Landing, the base goes where its placement puts it; handed over, the knob stays where
-	// it was, the base moving by as much as the finger is from the knob.
+	// Assigns the stick a finger at a point. Landing, the base moves to where its placement positions it; transferred, the knob
+	// stays where it was, the base moving by as much as the finger is from the knob.
 	function take(id:Int, atX:Float, atY:Float, handed:Bool):Void {
 		finger = id;
 		if (basePlacement == Fixed)

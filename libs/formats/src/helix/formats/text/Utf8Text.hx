@@ -6,7 +6,7 @@ import haxe.io.Bytes;
 
 	Haxe's `Bytes.getString` and `toString` throw a `RangeError` in a browser for bytes that aren't UTF-8, which a `catch (e:String)`
 	misses, and end the text at a NUL byte there alone. These check the bytes first, so a file that isn't text fails the same way on
-	every target: `decode` throws a String, and `decodeReplacing` puts U+FFFD where the bytes aren't text.
+	every target: `decode` throws a String, and `decodeReplacing` inserts U+FFFD where the bytes aren't text.
 
 	```haxe
 	var text = Utf8Text.decode(bytes); // throws a String for bytes that aren't UTF-8 text
@@ -14,7 +14,8 @@ import haxe.io.Bytes;
 		readBinary(bytes);
 	``` */
 class Utf8Text {
-	/** Returns whether bytes are UTF-8 text: each sequence whole, none overlong, no surrogate, none past U+10FFFF, and no NUL byte.
+	/** Returns whether bytes are UTF-8 text: each sequence whole, not overlong, not a surrogate and not past U+10FFFF, and without a NUL
+		byte.
 
 		@param bytes  The bytes.
 		@param at  Optional. The first byte to check; defaults to 0.
@@ -54,7 +55,7 @@ class Utf8Text {
 	/** Returns bytes decoded as UTF-8 text, each byte that doesn't start a whole UTF-8 sequence, and each NUL byte, read as U+FFFD (the
 		replacement character).
 
-		For text that may hold anything, where a stand-in is better than a refusal.
+		For text that may contain anything, where a stand-in is better than a refusal.
 
 		@param bytes  The bytes.
 		@param at  Optional. The first byte to decode; defaults to 0.
@@ -100,12 +101,12 @@ class Utf8Text {
 		return true;
 	}
 
-	// The length of the whole UTF-8 sequence at `at`, ending by `end`, or 0 when there is none there or its byte is NUL.
+	// The length of the whole UTF-8 sequence at `at`, ending by `end`, or 0 when there isn't one there or its byte is NUL.
 	static function sequence(bytes:Bytes, at:Int, end:Int):Int {
 		var b = bytes.get(at);
 		if (b < 0x80)
 			return b == 0 ? 0 : 1;
-		// A lead byte, its count of continuation bytes, and the least code point it may encode (no overlong forms).
+		// A lead byte, its count of continuation bytes, and the least code point it may encode (excluding overlong forms).
 		var count = 0, least = 0, code = 0;
 		if (b >= 0xC2 && b <= 0xDF) {
 			count = 1;

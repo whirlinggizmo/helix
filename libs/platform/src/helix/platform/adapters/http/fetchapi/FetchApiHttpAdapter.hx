@@ -7,23 +7,23 @@ import js.html.Response;
 
 /** Provides `IHttp` in a page over `fetch`: the body read as it arrives, aborted through an `AbortController`.
 
-	Conditional headers (`If-None-Match`, `If-Modified-Since`) to another origin would need a CORS preflight the server may refuse, so there
-	they are left out and the browser revalidates its own copy instead (cache `no-cache`), answering 200.
+	Conditional headers (`If-None-Match`, `If-Modified-Since`) to another origin would require a CORS preflight the server may refuse, so
+	there they are omitted and the browser revalidates its own copy instead (cache `no-cache`), returning 200.
 
-	A body cut short of its `Content-Length` fails. Browsers fail most of those themselves, but not all: Chromium treats a connection closed
-	partway through the head as a whole head and an empty body, and Firefox a compressed body cut short as a whole one. So a body that ends
-	is checked against its `Content-Length`: by the bytes the browser's Resource Timing entry for the request says arrived, where the entry
-	can be read (from the page's origin, or a server that sends `Timing-Allow-Origin`); or else by the bytes read, where the response is from
-	the page's origin and isn't compressed. Where neither can be read, a response from another origin without `Timing-Allow-Origin`, `done`
-	is called unchecked. A 204 or 304 answer has no body to check. A status below 100, which Chromium makes of a status line cut short,
-	fails without `head`.
+	A body cut short of its `Content-Length` fails. Browsers fail most of those themselves, but not all: Chromium treats a connection
+	closed partway through the head as a whole head and an empty body, and Firefox a compressed body cut short as a whole one. So a body
+	that ends is checked against its `Content-Length`: by the bytes the browser's Resource Timing entry for the request reports as
+	arrived, where the entry can be read (from the page's origin, or a server that sends `Timing-Allow-Origin`); or else by the bytes
+	read, where the response is from the page's origin and isn't compressed. Where both checks are unavailable, a response from another
+	origin without `Timing-Allow-Origin`, `done` is called unchecked. A 204 or 304 response doesn't have a body to check. A status below
+	100, which Chromium produces from a status line cut short, fails without `head`.
 
 	A browser opens at most six connections to a server over HTTP/1.1 and queues the requests past them, so a request behind six others of
-	this adapter's to the same origin isn't timed until one of them ends; requests the page makes otherwise aren't counted.
+	this adapter's to the same origin isn't timed until one of them ends; the page's other requests aren't counted.
 
-	The page's Resource Timing buffer is raised whenever it fills, so each request's entry is kept, until `dispose`. */
+	The page's Resource Timing buffer is raised whenever it becomes full, so each request's entry is retained, until `dispose`. */
 class FetchApiHttpAdapter implements IHttp {
-	// How long a request may receive nothing, in seconds, when it isn't provided: IHttp.get's default.
+	// How long a request may wait without receiving anything, in seconds, when it isn't provided: IHttp.get's default.
 	static inline final IDLE_TIMEOUT = 30.;
 
 	// The most connections a browser opens to one server at once over HTTP/1.1, queueing the requests past them.
@@ -34,7 +34,7 @@ class FetchApiHttpAdapter implements IHttp {
 	// Each origin's requests not yet ended, oldest first, each with whether its idle timeout runs and the call that starts it. A request
 	// queued by the browser behind CONNECTIONS others isn't timed until one of them ends.
 	var lines:Map<String, Array<{timed:Bool, time:Void->Void}>> = [];
-	// Doubles the Resource Timing buffer when it fills: a full buffer drops each new entry.
+	// Doubles the Resource Timing buffer when it becomes full: a full buffer discards each new entry.
 	var grow:Dynamic->Void;
 
 	/** Creates the adapter. */
@@ -92,13 +92,13 @@ class FetchApiHttpAdapter implements IHttp {
 				failed(Std.string(error));
 			return null;
 		}
-		// Starts the wait for the next thing to arrive again, failing the request when nothing does in time.
+		// Starts the wait for the next thing to arrive again, failing the request when the next thing doesn't arrive in time.
 		function wait():Void {
 			quiet();
 			turn.timed = true;
 			timer = js.Browser.window.setTimeout(() -> if (stop()) {
 				controller.abort();
-				failed('Nothing arrived from the server for $timeout ${timeout == 1 ? "second" : "seconds"}');
+				failed('The server didn\'t send anything for $timeout ${timeout == 1 ? "second" : "seconds"}');
 			}, timeout * 1000);
 		}
 		abort = () -> if (stop()) controller.abort();
@@ -107,12 +107,12 @@ class FetchApiHttpAdapter implements IHttp {
 		line.push(turn);
 		if (line.length <= CONNECTIONS)
 			wait();
-		// Every entry for this request starts no earlier than now; an earlier request to the same URL has an earlier one.
+		// Every entry for this request starts now or later; an earlier request to the same URL has an earlier one.
 		var started = js.Browser.window.performance.now();
 		js.Browser.window.fetch(url, {signal: controller.signal, cache: cache, headers: sent}).then(response -> {
 			if (stopped)
 				return null;
-			// Chromium answers a status line cut short, "HTTP/1.1 20", as a response with status 20.
+			// Chromium reports a status line cut short, "HTTP/1.1 20", as a response with status 20.
 			if (response.status < 100) {
 				controller.abort();
 				return fail("The response doesn't start with an HTTP status line");
@@ -156,7 +156,7 @@ class FetchApiHttpAdapter implements IHttp {
 		return abort;
 	}
 
-	/** Does nothing: the page's callbacks already run on the main thread. */
+	/** Doesn't do anything: the page's callbacks already execute on the main thread. */
 	public function poll():Void {}
 
 	public function dispose():Void {
@@ -165,19 +165,20 @@ class FetchApiHttpAdapter implements IHttp {
 		js.Browser.window.performance.removeEventListener("resourcetimingbufferfull", grow);
 	}
 
-	// Calls whole with whether a body that ended, after bytes of it were read, was all there, as far as can be told: see the class's
-	// remarks. Chromium adds a request's Resource Timing entry a task after its body ends, so with neither check to be made yet it looks
-	// again once, retried, a task later.
+	// Calls whole with whether a body that ended, after bytes of it were read, was all there, as far as can be determined: see the
+	// class's remarks. Chromium adds a request's Resource Timing entry a task after its body ends, so while both checks are still
+	// unavailable it checks again once, retried, a task later.
 	static function check(response:Response, bytes:Float, name:String, started:Float, retried:Bool, whole:Bool->Void):Void {
 		var length = response.headers.get("content-length"),
 			size = length == null ? Math.NaN : Std.parseFloat(length);
 		if (Math.isNaN(size) || response.status == 204 || response.status == 304)
 			return whole(true);
 		var entry = timing(name, started);
-		// An entry the page may not read holds zeros; one it may read has its head's bytes at least, in transferSize, but for a cached copy.
+		// An entry the page may not read contains zeros; one it may read has its head's bytes at least, in transferSize, but for a
+		// cached copy.
 		if (entry != null && (entry.encodedBodySize > 0 || entry.transferSize > 0))
 			return whole(entry.encodedBodySize >= size);
-		// From another origin, a Content-Encoding the server doesn't expose reads as none.
+		// From another origin, a Content-Encoding the server doesn't expose reads as null.
 		var encoding = response.headers.get("content-encoding");
 		if (encoding == null ? response.type == js.html.ResponseType.BASIC : encoding.toLowerCase() == "identity")
 			return whole(bytes >= size);

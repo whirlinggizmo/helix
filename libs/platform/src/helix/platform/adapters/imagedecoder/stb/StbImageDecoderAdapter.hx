@@ -39,7 +39,7 @@ class StbImageDecoderAdapter implements IImageDecoder {
 		if (!closed)
 			mailbox.deliver();
 
-	/** Closes the decoder: a decode still running on its worker finishes, and its answer is dropped. */
+	/** Closes the decoder: a decode still running on its worker finishes, and its result is discarded. */
 	public function dispose():Void
 		closed = true;
 }

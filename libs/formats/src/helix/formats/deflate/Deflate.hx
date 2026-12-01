@@ -6,8 +6,8 @@ import haxe.io.Bytes;
 /** Provides DEFLATE compression (RFC 1951) as raylib 5.5's `CompressData` compresses, byte for byte.
 
 	It is sdefl 1.0 (`sdefl.h`, raylib 5.5's copy), ported: a hash chain matcher, its lazy match from level 5, and a dynamic Huffman
-	block for each 256 KiB of input, stored as raw blocks when that is smaller. The stream is raw DEFLATE, with no zlib header or
-	checksum; `haxe.zip.InflateImpl` reads it back with its header off. Empty input compresses to no bytes, as sdefl's does.
+	block for each 256 KiB of input, stored as raw blocks when that is smaller. The stream is raw DEFLATE, without a zlib header or
+	checksum; `haxe.zip.InflateImpl` reads it back with its header off. Empty input compresses to zero bytes, as sdefl's does.
 
 	```haxe
 	var compressed = Deflate.compress(bytes, 8);
@@ -114,7 +114,7 @@ private class SmallDeflate {
 	var bitcnt = 0;
 	final tbl = new Vector<Int>(HASH_SIZ, NIL);
 	final prv = new Vector<Int>(WIN_SIZ, 0);
-	// sdefl holds (BLK_MAX + 2) / 3 sequences and asserts it never needs more; a block can hold at most one per byte.
+	// sdefl stores (BLK_MAX + 2) / 3 sequences and asserts it never requires more; a block can contain at most one per byte.
 	final seqOff = new Vector<Int>(BLK_MAX + 1, 0);
 	final seqLen = new Vector<Int>(BLK_MAX + 1, 0);
 	var seqCnt = 0;
@@ -137,7 +137,7 @@ private class SmallDeflate {
 	var symLit = 0;
 	var symOff = 0;
 
-	/** Makes the state for compressing input at level lvl. */
+	/** Creates the state for compressing input at level lvl. */
 	public function new(input:Bytes, lvl:Int) {
 		this.input = input;
 		this.inLen = input.length;

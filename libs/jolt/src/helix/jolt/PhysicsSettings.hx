@@ -6,7 +6,7 @@ class PhysicsSettings {
 	/** Gets or sets the share of the penetration removed each step, 0 to 1. Defaults to 0.2. */
 	public var mBaumgarte:Float = 0.2;
 
-	/** Gets or sets the distance at which contacts are made before shapes touch, in meters. Defaults to 0.02. */
+	/** Gets or sets the distance at which contacts are created before shapes touch, in meters. Defaults to 0.02. */
 	public var mSpeculativeContactDistance:Float = 0.02;
 
 	/** Gets or sets the penetration allowed, in meters. Defaults to 0.02. */

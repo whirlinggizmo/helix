@@ -24,7 +24,7 @@ camera.lookAt(0, 1.5, 0);
 new GLTFLoader().load('robot.glb', gltf => {
 	const clip = gltf.animations[0];
 	const frameCount = Math.round(clip.duration * 60) + 1;
-	// Unlit, as helix-raylib's DrawModel draws there: each material's color (the robot has no maps) on a basic material, shared by every clone.
+	// Unlit, as helix-raylib's DrawModel draws there: each material's color (the robot doesn't have any maps) on a basic material, shared by every clone.
 	const materials = new Map();
 	let verts = 0, bones = 0;
 	gltf.scene.traverse(o => {

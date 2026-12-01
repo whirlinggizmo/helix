@@ -3,12 +3,12 @@ package helix.raylib.internal;
 import haxe.io.Bytes;
 import helix.platform.IFileSystem;
 
-/** Holds the files raylib's `SetLoadFileDataCallback` supplies, as a file system read first, before the application's own files: what
-	the callback answers is the file, and a file it doesn't answer (null) is missing here, so the next source is read. It answers at
+/** Contains the files raylib's `SetLoadFileDataCallback` supplies, as a file system read first, before the application's own files: what
+	the callback returns is the file, and a file it doesn't return (null) is missing here, so the next source is read. It completes at
 	the next poll, as every file system does, and can't be written. */
 @:noCompletion
 class CallbackFiles implements IFileSystem {
-	/** The application's callback, or null for none. */
+	/** The application's callback, or null when there isn't one. */
 	public static var load:Null<String->Null<Bytes>> = null;
 
 	final waiting:Array<Void->Void> = [];
@@ -57,7 +57,7 @@ class CallbackFiles implements IFileSystem {
 			bytes == null ? missing() : found(bytes.length, 0);
 		});
 
-	// The callback answers files by name; it has no directories.
+	// The callback returns files by name; it doesn't have directories.
 	public function list(directory:String, listed:Array<String>->Void, missing:Void->Void, failed:String->Void):Void
 		waiting.push(missing);
 

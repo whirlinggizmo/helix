@@ -7,7 +7,7 @@ import helix.raylib.*;
 	in a stick's or a button's own options replaces it for that stick or button.
 	Positions and sizes are in the screen's pixels. */
 @:structInit class VirtualGamepadOptions {
-	/** Gets or sets where each stick's base goes: `VIRTUAL_STICK_BASE_FLOATING`, `VIRTUAL_STICK_BASE_FOLLOWING` or `VIRTUAL_STICK_BASE_FIXED`.
+	/** Gets or sets where each stick's base is positioned: `VIRTUAL_STICK_BASE_FLOATING`, `VIRTUAL_STICK_BASE_FOLLOWING` or `VIRTUAL_STICK_BASE_FIXED`.
 		Defaults to `VIRTUAL_STICK_BASE_FLOATING`. */
 	@:optional public var basePlacement:Null<Int>;
 
@@ -45,8 +45,8 @@ import helix.raylib.*;
 	@:optional public var font:Null<Font>;
 
 	/** Gets or sets bounds where a landing finger stays a free finger, even within a stick's touch zone, such as a raygui button's bounds.
-		The blocked bounds follow changes to these rectangles' fields. A finger holding a stick keeps the stick when the finger moves into
-		a blocked bound. */
+		The blocked bounds follow changes to these rectangles' fields. A stick that has captured a finger retains the finger when the
+		finger moves into a blocked bound. */
 	@:optional public var blockedBounds:Null<Array<Rectangle>>;
 
 	/** Gets or sets the left stick, read as `GAMEPAD_AXIS_LEFT_X` and `GAMEPAD_AXIS_LEFT_Y`. */

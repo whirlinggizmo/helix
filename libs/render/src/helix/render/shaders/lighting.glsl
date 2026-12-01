@@ -83,7 +83,7 @@ vec3 helixToEye(vec3 position) {
 #ifdef HELIX_RENDER_SHADOWS
 #include <helix/render/shaders/shadows.glsl>
 #else
-// Built without shadows (-D helix_render_no_shadows): nothing is in shadow, and a light told to cast stops the application.
+// Built without shadows (-D helix_render_no_shadows): every point is out of shadow, and a light set to cast stops the application.
 vec3 helixShadow(int shadowIndex, vec3 position, vec3 normal, vec3 toLight) {
 	return vec3(1.0);
 }
@@ -145,12 +145,12 @@ vec3 computeAmbientLight(vec3 normal) {
 }
 
 vec3 computeEnvironmentLight(vec3 direction, float roughness) {
-	// The environment map is stage 4: until it is built, none.
+	// The environment map is stage 4: until it is built, the light returned is zero.
 	return vec3(0.0);
 }
 
-// The light a surface's diffuse color takes from what lights it from no one direction: the ambient light, the environment's irradiance,
-// the hemisphere lights and the baked light, darkened by its occlusion.
+// The light a surface's diffuse color takes from what doesn't light it from any one direction: the ambient light, the environment's
+// irradiance, the hemisphere lights and the baked light, darkened by its occlusion.
 vec3 helixIndirectIrradiance(Surface surface) {
 	vec3 irradiance = computeAmbientLight(surface.normal) + surface.bakedLight;
 	for (int i = 0; i < 8; i++) {

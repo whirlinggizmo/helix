@@ -2,7 +2,7 @@ package helix.jolt;
 
 import helix.jolt.internal.Io;
 
-/** Represents what a body is made from: its shape, where it starts and how it moves. Read once by `BodyInterface.CreateBody`, and may
+/** Represents what a body is created from: its shape, where it starts and how it moves. Read once by `BodyInterface.CreateBody`, and may
 	be changed and read again for another body.
 
 	```haxe
@@ -26,7 +26,7 @@ class BodyCreationSettings {
 	/** Gets or sets the starting angular velocity, in radians a second about each axis. */
 	public var mAngularVelocity:Vec3;
 
-	/** Gets or sets a number the application keeps with the body, such as an index into its own list. Defaults to 0. */
+	/** Gets or sets a number the application stores with the body, such as an index into its own list. Defaults to 0. */
 	public var mUserData:Int = 0;
 
 	/** Gets or sets the body's object layer. */
@@ -41,8 +41,8 @@ class BodyCreationSettings {
 	/** Gets or sets a value indicating whether a static body may later become kinematic or dynamic. Defaults to false. */
 	public var mAllowDynamicOrKinematic:Bool = false;
 
-	/** Gets or sets a value indicating whether the body is a sensor: it collides with nothing, and its contacts are reported. Defaults
-		to false.
+	/** Gets or sets a value indicating whether the body is a sensor: it doesn't collide with anything, and its contacts are reported.
+		Defaults to false.
 
 		A static sensor detects the awake dynamic and kinematic bodies in layers its own layer collides with. A body falling asleep
 		inside a static sensor is reported as leaving it. A kinematic sensor detects sleeping bodies too. */
@@ -78,12 +78,12 @@ class BodyCreationSettings {
 	/** Gets or sets how the mass and inertia are found. Defaults to `EOverrideMassProperties_CalculateMassAndInertia`. */
 	public var mOverrideMassProperties:EOverrideMassProperties = EOverrideMassProperties_CalculateMassAndInertia;
 
-	/** Gets or sets the mass and inertia used as `mOverrideMassProperties` says. */
+	/** Gets or sets the mass and inertia used as `mOverrideMassProperties` specifies. */
 	public var mMassPropertiesOverride:MassProperties;
 
 	/** Creates settings for a body.
 
-		@param inShape  Optional. The shape; when omitted, set with `SetShape` before the body is made.
+		@param inShape  Optional. The shape; when omitted, set with `SetShape` before the body is created.
 		@param inPosition  Optional. The starting position; defaults to (0, 0, 0).
 		@param inRotation  Optional. The starting rotation; defaults to the identity.
 		@param inMotionType  Optional. How the body moves; defaults to `EMotionType_Dynamic`.
@@ -101,7 +101,7 @@ class BodyCreationSettings {
 
 	/** Returns the shape.
 
-		@return  The shape, or null if there is none. */
+		@return  The shape, or null if there isn't one. */
 	public function GetShape():Null<Shape> {
 		return shape;
 	}

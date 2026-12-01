@@ -6,7 +6,7 @@ import helix.box2d.internal.Calls.*;
 private typedef F32 = #if cpp cpp.Float32 #else Float #end;
 
 /** Written by tools/gen_box2d.py: the Haxe end of each callback Box2D calls, reading its arguments and calling the function
-	its slot holds. A struct or an id a callback receives is reused between calls. */
+	its slot stores. A struct or an id a callback receives is reused between calls. */
 #if cpp
 @:cppInclude("hb.h")
 @:cppFileCode("#include <hx/Native.h>")
@@ -43,7 +43,7 @@ class Dispatch {
 	static var scratchB2PlaneResult = new B2PlaneResult();
 	static var scratchB2Vec2s:Array<B2Vec2> = [];
 
-	/** The callbacks, natively each handed to hb.c, in a page as the module's imports. */
+	/** The callbacks, natively each passed to hb.c, in a page as the module's imports. */
 	public static function hooks():Dynamic {
 		#if cpp
 		untyped __cpp__("hb_set_hb_cb_b2CastResultCallbackFcn((void *){0})", cpp.Callable.fromStaticFunction(b2CastResultCallbackFcn));

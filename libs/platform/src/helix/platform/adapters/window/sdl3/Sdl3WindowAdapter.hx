@@ -10,10 +10,10 @@ import helix.platform.adapters.window.sdl3.internal.WindowBridge;
 
 /** Provides `IWindow` on an SDL3 window, natively.
 
-	The window opens with the adapter, before the graphics adapter that draws in it. A request answers at a later `Sdl3EventsAdapter`
-	poll, as SDL reports the window's matching event, or fails after a second with none: SDL reports nothing when the window manager
-	ignores a request. Moves are refused where the compositor places windows (Wayland, XWayland); orientation is a page's alone. A
-	dropped file is read from its path at the next poll. */
+	The window opens with the adapter, before the graphics adapter that draws in it. A request completes at a later `Sdl3EventsAdapter`
+	poll, as SDL reports the window's matching event, or fails after a second without one: SDL doesn't report anything when the window
+	manager ignores a request. Moves are refused where the compositor places windows (Wayland, XWayland); orientation is a page's alone.
+	A dropped file is read from its path at the next poll. */
 class Sdl3WindowAdapter implements IWindow {
 	/** Opens the application's window.
 
@@ -27,13 +27,13 @@ class Sdl3WindowAdapter implements IWindow {
 		title = "helix-legacy";
 	}
 
-	// How long a request is waited for, in seconds, before it fails: SDL reports nothing when the window manager ignores one. SDL's own
-	// X11 sync waits as long, for a maximize, the slowest change it allows for.
+	// How long a request is waited for, in seconds, before it fails: SDL doesn't report anything when the window manager ignores one.
+	// SDL's own X11 sync waits as long, for a maximize, the slowest change it allows for.
 	static inline final PATIENCE = 1.0;
 
-	// Asks SDL, answering at a later events' poll: done once one of the window's events of the kinds provided has come since, or the window
-	// is already as reached says; failed with SDL's reason when it refused, or saying the window manager ignored it when neither has
-	// come within PATIENCE.
+	// Requests from SDL, resolving at a later events' poll: done once one of the window's events of the kinds provided has arrived
+	// since, or the window is already as reached reports; failed with SDL's reason when it refused, or stating that the window manager
+	// ignored it when, within PATIENCE, such an event hasn't arrived and the window isn't as reached reports.
 	function ask(asking:Void->Int, kinds:Array<Int>, reached:Void->Bool, ignored:String, done:Null<Void->Void>, failed:Null<String->Void>):Bool {
 		var counts = [for (kind in kinds) WindowBridge.eventCount(kind)];
 		if (asking() == 0)
@@ -58,7 +58,7 @@ class Sdl3WindowAdapter implements IWindow {
 		return true;
 	}
 
-	// Fails at the next events' poll, saying why; asked all the same.
+	// Fails at the next events' poll, stating why; requested all the same.
 	function refuse(reason:String, failed:Null<String->Void>):Bool {
 		PollAnswers.add(() -> {
 			if (failed != null)
@@ -175,10 +175,10 @@ class Sdl3WindowAdapter implements IWindow {
 	function get_fullscreen():Bool
 		return WindowBridge.fullscreen() != 0;
 
-	// SDL applies fullscreen later on most window systems: done comes with its enter or leave event.
+	// SDL applies fullscreen later on most window systems: done arrives with its enter or leave event.
 	public function requestFullscreen(enabled:Bool, ?done:Void->Void, ?failed:String->Void):Bool
 		return ask(() -> WindowBridge.setFullscreen(enabled ? 1 : 0), [enabled ? WindowBridge.ENTER_FULLSCREEN : WindowBridge.LEAVE_FULLSCREEN],
-			() -> fullscreen == enabled, enabled ? "the window manager didn't make the window fullscreen" : "the window manager didn't leave fullscreen",
+			() -> fullscreen == enabled, enabled ? "the window manager didn't set the window to fullscreen" : "the window manager didn't exit fullscreen",
 			done, failed);
 
 	public var orientation(get, never):Orientation;
@@ -196,7 +196,7 @@ class Sdl3WindowAdapter implements IWindow {
 
 	public function requestVisible(visible:Bool, ?done:Void->Void, ?failed:String->Void):Bool
 		return ask(() -> WindowBridge.setVisible(visible ? 1 : 0), [visible ? WindowBridge.SHOWN : WindowBridge.HIDDEN], () -> this.visible == visible,
-			visible ? "the window manager didn't show the window" : "the window manager didn't hide the window", done, failed);
+			visible ? "the window manager didn't display the window" : "the window manager didn't hide the window", done, failed);
 
 	public var maximized(get, never):Bool;
 
@@ -226,11 +226,11 @@ class Sdl3WindowAdapter implements IWindow {
 
 	public function requestFocus(?done:Void->Void, ?failed:String->Void):Bool
 		return ask(() -> WindowBridge.raise(), [WindowBridge.FOCUS_GAINED], () -> WindowBridge.hasFocus() != 0,
-			"the window manager kept the keyboard in another window", done, failed);
+			"the window manager retained the keyboard in another window", done, failed);
 
 	public function setIcon(width:Int, height:Int, pixels:Bytes):Void {
 		if (width <= 0 || height <= 0 || pixels.length < width * height * 4)
-			throw "The icon's size isn't positive or its pixels are fewer than it needs";
+			throw "The icon's size isn't positive or its pixels are fewer than it requires";
 		WindowBridge.setIcon(width, height, cast cpp.Pointer.arrayElem(pixels.getData(), 0).raw);
 	}
 
@@ -239,7 +239,7 @@ class Sdl3WindowAdapter implements IWindow {
 	function get_opacity():Float
 		return WindowBridge.opacity();
 
-	// SDL applies opacity and the size limits during the call, and has no event for them: they answer at the next poll.
+	// SDL applies opacity and the size limits during the call, and doesn't have an event for them: they complete at the next poll.
 	public function requestOpacity(opacity:Float, ?done:Void->Void, ?failed:String->Void):Bool
 		return ask(() -> WindowBridge.setOpacity(opacity), [], () -> true, "", done, failed);
 
@@ -303,7 +303,7 @@ class Sdl3WindowAdapter implements IWindow {
 			&& fileIndex < Sdl3Bridge.droppedCount() ? (Sdl3Bridge.droppedPath(fileIndex) : String) : null;
 		PollAnswers.add(() -> {
 			if (path == null) {
-				failed('No dropped file $fileIndex');
+				failed('Dropped file $fileIndex doesn\'t exist');
 				return true;
 			}
 			var bytes = try {

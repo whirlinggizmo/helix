@@ -1,7 +1,7 @@
 """Type-check every Haxe entry point of every library on the targets it supports, without building anything (haxe --no-output).
 
-For refactors: an API change is done when this passes, then the checks that run code. Takes seconds, no C++ compile. Each library's
-tests on the interpreter; the platform's examples, graphics, audio, window and HTTP tests and size ladder for the browser and (unless --web) native, with the
+For refactors: an API change is done when this passes, then the checks that run code. Takes seconds, without a C++ compile. Each
+library's tests on the interpreter; the platform's examples, graphics, audio, window and HTTP tests and size ladder for the browser and (unless --web) native, with the
 library alone, as their own hxml files build them. The adapter rule and the layers are checked first."""
 import os
 from pathlib import Path
@@ -52,7 +52,7 @@ def targets(web=False):
         name=f'box2d example {directory.name}' if main=='Main' else 'box2d tests'
         found.append((f'{name} js',['-lib','helix-box2d','-cp',str(directory.relative_to(ROOT)),'-main',main,'-js','build/check_types.js']))
         if not web:found.append((f'{name} cpp',['-lib','helix-box2d','-cp',str(directory.relative_to(ROOT)),'-main',main,'-cpp','build/check_types-cpp']))
-    # helix-raylib whole, on both targets: its modules, internals and extras, which no entry point above reaches.
+    # helix-raylib whole, on both targets: its modules, internals and extras, which the entry points above don't reach.
     found.append(('raylib js',['-lib','helix-raylib','--macro',"include('helix.raylib')",'-js','build/check_types.js']))
     if not web:found.append(('raylib cpp',['-lib','helix-raylib','--macro',"include('helix.raylib')",'-cpp','build/check_types-cpp']))
     # The size ladder's rungs, the browser's (tools/gen_sizes.py builds them so).
@@ -64,8 +64,8 @@ def targets(web=False):
 def main():
     import argparse
     parser=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--web',action='store_true',help="the browser's alone: no native target")
-    parser.add_argument('--no-output',action='store_true',help='accepted for the habit: nothing is ever built (haxe --no-output)')
+    parser.add_argument('--web',action='store_true',help="the browser's alone, without the native target")
+    parser.add_argument('--no-output',action='store_true',help='accepted for the habit: it never builds anything (haxe --no-output)')
     web=parser.parse_args().web
     # The adapter rule and the layers, checked first.
     failures=subprocess.run([sys.executable,'tools/check_adapters.py'],cwd=ROOT).returncode!=0

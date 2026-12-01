@@ -12,11 +12,12 @@ import helix.raylib.modules.RGui;
 import helix.raylib.modules.RTextureFills;
 import helix.services.screen.Screen;
 
-/** Checks `extras.Textures` and the fills `extras.GuiSkins` draws with it, on graphics that keep nothing: a stretched `DrawTextureNPatchEx`
-	drawing what `DrawTextureNPatch` draws, its tiles repeated or fitted; a fill across drawing `DrawTexturePro`'s quad for the part filled;
-	a radial fill's wedge cut from dest by its area, the origin anywhere; the fill's edge; a tiled draw's copies cut at dest's sides; a
-	polygon closed; both atlas readers and their refusals; the fitted render texture's rectangle and mouse; and a progress bar's fill
-	clipped to its value with its edge at the end. Run by helix.py test on the interpreter, Node and natively. */
+/** Checks `extras.Textures` and the fills `extras.GuiSkins` draws with it, on graphics that don't retain anything: a stretched
+	`DrawTextureNPatchEx` drawing what `DrawTextureNPatch` draws, its tiles repeated or fitted; a fill across drawing `DrawTexturePro`'s
+	quad for the part filled; a radial fill's wedge cut from dest by its area, the origin anywhere; the fill's edge; a tiled draw's
+	copies cut at dest's sides; a polygon closed; both atlas readers and their refusals; the fitted render texture's rectangle and mouse;
+	and a progress bar's fill clipped to its value with its edge at the end. Executed by helix.py test on the interpreter, Node and
+	natively. */
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.modules.RTextureFills)
 @:access(helix.raylib.modules.RTextureAtlases)
@@ -132,7 +133,7 @@ class TexturesTests {
 		DrawTexturePro(texture, new Rectangle(0, 16, 64, 16), new Rectangle(20, 62, 128, 32), zero, 0, BLUE);
 		check(fill == drawn(), "half bottom to top");
 		DrawTextureFill(texture, source, dest, 0, TEXTURE_FILL_LEFT_TO_RIGHT, BLUE);
-		check(drawn() == "", "empty draws nothing");
+		check(drawn() == "", "empty doesn't draw anything");
 		DrawTextureFill(texture, source, dest, 2, TEXTURE_FILL_RIGHT_TO_LEFT, BLUE);
 		fill = drawn();
 		DrawTexturePro(texture, source, dest, zero, 0, BLUE);
@@ -144,14 +145,14 @@ class TexturesTests {
 		near(wedge(50, 50, 0, 90), 2500, "a quarter about the middle");
 		near(wedge(50, 50, 45, 225), 5000, "half about the middle, from a corner");
 		near(wedge(0, 0, 90, 180), 10000, "right to down about the top-left is all of it");
-		near(wedge(0, 0, 0, 90), 0, "up to right about the top-left is none of it");
+		near(wedge(0, 0, 0, 90), 0, "up to right about the top-left isn't any of it");
 		near(wedge(50, 100, 270, 360), 5000, "a gauge's left half, about the bottom's middle");
 		near(wedge(50, 150, 330, 360), 50 * (150 - 50 * Math.sqrt(3)) + 5000 / (2 * Math.sqrt(3)), "about a point below");
 		// Drawn: the whole circle is two halves, each a fan.
 		DrawTextureFill(texture, source, dest, 1, TEXTURE_FILL_CLOCKWISE, WHITE);
 		check(vertices() > 0, "a radial fill draws");
 		DrawTextureFillEx(texture, source, dest, 0, TEXTURE_FILL_CLOCKWISE, zero, 0, 360, WHITE);
-		check(vertices() == 0, "an empty radial fill draws nothing");
+		check(vertices() == 0, "an empty radial fill doesn't draw anything");
 
 		// The edge: across, at the amount; radial, the origin and the angle.
 		var edge = GetTextureFillEdge(dest, 0.25, TEXTURE_FILL_LEFT_TO_RIGHT);
@@ -171,7 +172,7 @@ class TexturesTests {
 		check(copies.length == 28, 'seven by four copies, not ${copies.length}');
 		var last = copies[copies.length - 1];
 		near(last[4] - last[0], 4, "the last column cut to 4 pixels");
-		near(last[10] * 64, 8, "showing 8 texels");
+		near(last[10] * 64, 8, "displaying 8 texels");
 		near(last[3] - last[1], 2, "the last row cut to 2 pixels");
 
 		// A polygon of six points is six triangles, closed back to the first.
@@ -202,11 +203,11 @@ class TexturesTests {
 			var atlas = parse(text);
 			check(atlas == null && RTextureAtlases.refusal.indexOf(says) >= 0, 'refused with "$says", not "${RTextureAtlases.refusal}"');
 		}
-		refused(RTextureAtlases.parseJson, '{"frames": {}}', "names no texture");
+		refused(RTextureAtlases.parseJson, '{"frames": {}}', "doesn't name a texture");
 		refused(RTextureAtlases.parseJson, '{"frames": {"a": {"frame": {"x": 0, "y": 0, "w": 1, "h": 1}, "rotated": true}}, "meta": {"image": "s.png"}}',
 			"packed rotated");
 		refused(RTextureAtlases.parseJson, '{"frames": ', "isn't JSON");
-		refused(RTextureAtlases.parseXml, '<Atlas/>', "no TextureAtlas element");
+		refused(RTextureAtlases.parseXml, '<Atlas/>', "doesn't have a TextureAtlas element");
 		refused(RTextureAtlases.parseXml, '<TextureAtlas', "isn't XML");
 		var said = "";
 		RTextureAtlases.loadAtlas("icons.txt", a -> {}, why -> said = why);
@@ -237,7 +238,7 @@ class TexturesTests {
 		var cells = records();
 		check(cells.length == 3, 'the start cap, the middle up to the value and the edge, not ${cells.length} records');
 		near(cells[1][4], 100, "the middle cut at the value");
-		near(cells[1][10] * 64, 32, "showing the middle's first half");
+		near(cells[1][10] * 64, 32, "displaying the middle's first half");
 		check(cells[2][0] == 97 && cells[2][1] == 5 && cells[2][4] == 103, 'the edge centered at (100, 10): ${cells[2]}');
 		GuiClearSkins();
 		check(!RGui.drawSkin(PROGRESSBAR, 1, STATE_NORMAL, new Rectangle(0, 0, 100, 20), new Rectangle(0, 0, 200, 20), RED),

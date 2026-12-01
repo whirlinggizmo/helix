@@ -9,8 +9,8 @@ class Emitter {
 	/** Gets how many of its particles are alive. */
 	public var particleCount(default, null):Int = 0;
 
-	/** Gets or sets how many particles are born a second while it's updated, 0 or more: 10 by default. At 0 none are born, and those
-		alive live on. */
+	/** Gets or sets how many particles are born a second while it's updated, 0 or more: 10 by default. At 0 particles aren't born, and
+		those alive live on. */
 	public var rate:Float = 10;
 
 	/** Gets or sets the shortest a particle lives, in seconds: 1 by default. */
@@ -20,7 +20,7 @@ class Emitter {
 	public var maxLife:Float = 1;
 
 	/** Gets or sets whether particles are born on the spawn shape's surface rather than inside it: false by default. They are spread
-		evenly over the surface as it looks: a shape flattened by a half size of 0 is its outline, so an ellipsoid of height 0 makes a
+		evenly over the surface as it looks: a shape flattened by a half size of 0 is its outline, so an ellipsoid of height 0 produces a
 		ring. A `Point` ignores it. */
 	public var spawnShell:Bool = false;
 
@@ -39,9 +39,9 @@ class Emitter {
 		moves. Ignored with `localSpace`. */
 	public var inheritVelocity:Float = 0;
 
-	/** Gets or sets whether particles move with the emitter: false by default, each particle left on its own path as the emitter
+	/** Gets or sets whether particles move with the emitter: false by default, each particle remaining on its own path as the emitter
 		moves. True moves every particle alive by the emitter's motion, as an aura around a moving character does. The orbit then
-		circles where the emitter is now, and `inheritVelocity` does nothing. */
+		circles where the emitter is now, and `inheritVelocity` is ignored. */
 	public var localSpace:Bool = false;
 
 	/** Gets or sets how much the air slows particles, in proportion to their speed, a second: 0 by default. */
@@ -55,29 +55,30 @@ class Emitter {
 	public var wanderRate:Float = 1;
 
 	/** Gets or sets each particle's size over its life, the keys read in order of `at`: 0.25 for an `Emitter3D` and 16 for an
-		`Emitter2D` at 0 and at 1 by default. Before the first key the first key's size holds, and after the last the last's. One key is
-		a size for the whole life, and none is the default's. 8 at most; past that, ignored. */
+		`Emitter2D` at 0 and at 1 by default. Before the first key the first key's size applies, and after the last the last's. One key
+		is a size for the whole life, and an empty array uses the default's. 8 at most; past that, ignored. */
 	public var sizeKeys:Array<EmitterSizeKey>;
 
 	/** Gets or sets how much a particle's size varies at birth, 0 to 1 of itself: 0 by default. */
 	public var sizeVariance:Float = 0;
 
 	/** Gets or sets each particle's color over its life, the keys read in order of `at`: white at 0 and white of alpha 0 at 1 by
-		default, fading it out. Before the first key the first key's color holds, and after the last the last's. One key is a color for
-		the whole life, and none is the default's. 8 at most; past that, ignored. */
+		default, fading it out. Before the first key the first key's color applies, and after the last the last's. One key is a color
+		for the whole life, and an empty array uses the default's. 8 at most; past that, ignored. */
 	public var colorKeys:Array<EmitterColorKey> = [
 		{at: 0, color: new Color(255, 255, 255, 255)},
 		{at: 1, color: new Color(255, 255, 255, 0)}
 	];
 
-	/** Gets or sets how many times a second each particle's alpha beats, on a phase of its own picked at its birth: 0 by default, no
-		beat. */
+	/** Gets or sets how many times a second each particle's alpha beats, on a phase of its own selected at its birth: 0 by default,
+		without a beat. */
 	public var pulseRate:Float = 0;
 
 	/** Gets or sets how far a particle's alpha falls at a beat's low point, 0 to 1 of itself: 1 by default, to clear. */
 	public var pulseDepth:Float = 1;
 
-	/** Gets or sets colors a particle may be tinted by, one picked at its birth: none by default, untinted. 8 at most; past that, ignored. */
+	/** Gets or sets colors a particle may be tinted by, one selected at its birth: empty by default, untinted. 8 at most; past that,
+		ignored. */
 	public var palette:Array<Color> = [];
 
 	/** Gets or sets the texture each particle draws: a soft round dot when null, the default. */
@@ -128,7 +129,7 @@ class Emitter {
 	// The particles, a ring of `capacity` slots: SLOT floats each in `slots` (born, life, x, y, z, vx, vy, vz, size scale, spin in
 	// radians a second, a random 0 to 1, the pulse's phase 0 to 1, where the emitter was at its birth, its orbit in radians a second, and
 	// the axis it orbits) and each one's tint in `tints`. `head` is the next slot written, and the `span` slots before it
-	// run from the oldest that may be alive to the newest.
+	// extend from the oldest that may be alive to the newest.
 	var capacity = 1;
 	var slots:haxe.ds.Vector<Float>;
 	var tints:haxe.ds.Vector<Int>;

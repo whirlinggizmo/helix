@@ -5,10 +5,11 @@ import helix.formats.text.Utf8Text;
 
 /** Represents the tables of a TrueType or OpenType font, read as stb_truetype reads them.
 
-	It reads the vertical metrics (`hhea`), the units per em (`head`), each codepoint's glyph (`cmap`, the subtable stb_truetype picks),
-	its advance (`hmtx`), for TrueType outlines its box (`glyf`), and the kerning between two glyphs (`GPOS`'s pair adjustments, or
-	`kern`), so glyphs are found, measured, placed and kerned as a native build does. An OpenType font with CFF outlines has no `glyf`:
-	`hasGlyf` is false, and its boxes are not read. Nothing is drawn: outlines and font collections are not read.
+	It reads the vertical metrics (`hhea`), the units per em (`head`), each codepoint's glyph (`cmap`, the subtable stb_truetype
+	selects), its advance (`hmtx`), for TrueType outlines its box (`glyf`), and the kerning between two glyphs (`GPOS`'s pair
+	adjustments, or `kern`), so glyphs are located, measured, placed and kerned as a native build does. An OpenType font with CFF
+	outlines doesn't have a `glyf`: `hasGlyf` is false, and its boxes are not read. It doesn't draw anything: outlines and font
+	collections are not read.
 
 	```haxe
 	var tables = new TrueTypeTables(bytes);
@@ -23,7 +24,7 @@ class TrueTypeTables {
 	final loca:Int;
 	final glyf:Int;
 	final indexMap:Int;
-	// The kerning tables' places, found when kerning is first read, so an application never kerning carries nothing of it.
+	// The kerning tables' places, located when kerning is first read, so an application never kerning doesn't incur any of that cost.
 	var kernAt:Null<Int>;
 	var gposAt:Null<Int>;
 	var kern(get, never):Int;
@@ -55,10 +56,10 @@ class TrueTypeTables {
 
 	/** Reads a font's tables.
 
-		The bytes are kept, not copied: the glyph lookups read them.
+		The bytes are retained, not copied: the glyph lookups read them.
 
 		@param data  The font file.
-		@throws String  It isn't a TrueType or OpenType font, or lacks a table stb_truetype needs. */
+		@throws String  It isn't a TrueType or OpenType font, or lacks a table stb_truetype requires. */
 	public function new(data:Bytes) {
 		this.data = data;
 		if (data.length < 12)
@@ -71,7 +72,7 @@ class TrueTypeTables {
 		hmtx = find("hmtx");
 		var cmap = find("cmap");
 		if (head < 0 || hhea < 0 || hmtx < 0 || cmap < 0)
-			throw "not a TrueType or OpenType font: a table it needs is missing";
+			throw "not a TrueType or OpenType font: a table it requires is missing";
 		glyf = find("glyf");
 		loca = find("loca");
 		unitsPerEm = u16(head + 18);
@@ -88,7 +89,7 @@ class TrueTypeTables {
 				map = cmap + u32(record + 4);
 		}
 		if (map < 0)
-			throw "the font has no Unicode character map";
+			throw "the font doesn't have a Unicode character map";
 		indexMap = map;
 	}
 
@@ -105,7 +106,7 @@ class TrueTypeTables {
 	function get_hasGlyf():Bool
 		return glyf >= 0 && loca >= 0;
 
-	/** Returns a codepoint's glyph, as stb_truetype's `FindGlyphIndex` finds it, or 0 for none.
+	/** Returns a codepoint's glyph, as stb_truetype's `FindGlyphIndex` locates it, or 0 when there isn't one.
 
 		@param codepoint  The codepoint.
 		@return  The glyph index. */
@@ -131,7 +132,7 @@ class TrueTypeTables {
 					if (codepoint < start)
 						return 0;
 					var rangeOffset = u16(starts + segments * 4 + i * 2);
-					// stb_truetype adds the delta only where there is no range offset.
+					// stb_truetype adds the delta only where there isn't a range offset.
 					if (rangeOffset == 0)
 						return (codepoint + s16(starts + segments * 2 + i * 2)) & 0xffff;
 					return u16(starts + segments * 4 + i * 2 + rangeOffset + (codepoint - start) * 2);
@@ -163,7 +164,7 @@ class TrueTypeTables {
 		return u16(hmtx + 4 * (glyphIndex < metrics ? glyphIndex : metrics - 1));
 	}
 
-	/** Returns a TrueType glyph's box, in font units: x0, y0, x1, y1, y up; null for one with no outline.
+	/** Returns a TrueType glyph's box, in font units: x0, y0, x1, y1, y up; null for one without an outline.
 
 		Only a font with `hasGlyf` has boxes to read.
 
@@ -188,7 +189,7 @@ class TrueTypeTables {
 
 		@param firstGlyphIndex  The first glyph's index.
 		@param secondGlyphIndex  The index of the glyph following it.
-		@return  The adjustment: negative to close up, 0 for none. */
+		@return  The adjustment: negative to close up, 0 when there isn't one. */
 	public function kerning(firstGlyphIndex:Int, secondGlyphIndex:Int):Int {
 		if (gpos >= 0)
 			return gposKerning(firstGlyphIndex, secondGlyphIndex);
@@ -218,7 +219,7 @@ class TrueTypeTables {
 		kerned with what follows it at all.
 
 		@param glyphIndex  The glyph index.
-		@return  False when no pair starts with it. */
+		@return  False when there isn't a pair that starts with it. */
 	public function canKern(glyphIndex:Int):Bool {
 		if (gpos >= 0) {
 			var found = false;

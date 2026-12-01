@@ -2,7 +2,7 @@ package helix.platform;
 
 /** Represents a vertex buffer that a pipeline reads, by its index in a draw's buffers.
 
-	A buffer with no attributes is a gap that the draw skips. */
+	A buffer without attributes is a gap that the draw skips. */
 typedef VertexBuffer = {
 	/** The size of one record, in bytes: a multiple of 4, at most 255. */
 	final stride:Int;

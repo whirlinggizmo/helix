@@ -8,19 +8,20 @@ interface IActionDevice {
 	@:noCompletion
 	function reads(binding:Binding):Bool;
 
-	/** Returns how far a binding is worked now, 0 to 1: a key or button held is 1, a stick or tilt its distance past its dead zone. */
+	/** Returns how far a binding is worked now, 0 to 1: a key or button that is down is 1, a stick or tilt its distance past its dead
+		zone. */
 	@:noCompletion
 	function getValue(binding:Binding):Float;
 
-	/** Returns whether a binding was held before this frame. */
+	/** Returns whether a binding was down before this frame. */
 	@:noCompletion
 	function wasDown(binding:Binding):Bool;
 
-	/** Returns whether a binding went down this frame. */
+	/** Returns whether a binding was pressed this frame. */
 	@:noCompletion
 	function isPressed(binding:Binding):Bool;
 
-	/** Returns whether a binding went up this frame. */
+	/** Returns whether a binding was released this frame. */
 	@:noCompletion
 	function isReleased(binding:Binding):Bool;
 }

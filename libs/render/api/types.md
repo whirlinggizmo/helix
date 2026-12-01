@@ -10,19 +10,19 @@ Provides 2D drawing: sprites, shapes and text, in a camera's world units or the 
 
 An application constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` or `beginCamera` and `end`. Units are the viewport's pixels from its top left, y down, after `begin`, or a camera's world units after `beginCamera`. Angles are radians, a positive one turning clockwise on screen. Colors are 0xAARRGGBB, blended by their alpha.
 
-Colors and texels are sRGB values. Into an RGBA8 target or the screen they are drawn as they are stored: a tint multiplies them, and blending mixes them, as sRGB values, which is what 2D art is drawn expecting. Into an RGBA16F target, which holds linear light, they are decoded to linear as they are drawn, so they blend with the 3D drawn there and show as they would on the screen once the target is encoded. Nothing is tone mapped. An application's own shader (`shaderValues`) receives them as stored either way.
+Colors and texels are sRGB values. Into an RGBA8 target or the screen they are drawn as they are stored: a tint multiplies them, and blending mixes them, as sRGB values, which is what 2D art is drawn expecting. Into an RGBA16F target, which stores linear light, they are decoded to linear as they are drawn, so they blend with the 3D drawn there and appear as they would on the screen once the target is encoded. Colors aren't tone mapped. An application's own shader (`shaderValues`) receives them as stored either way.
 
-**Draw state.** `transform`, `blend`, `shaderValues` and `customData` are read as each draw is made, and kept across `begin`s and frames, as raylib's rlgl state is: a value set holds until the application sets another, and `resetState` puts all four back.
+**Draw state.** `transform`, `blend`, `shaderValues` and `customData` are read as each draw is issued, and retained across `begin`s and frames, as raylib's rlgl state is: a value set remains until the application sets another, and `resetState` restores all four.
 
-**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so what is drawn later is on top. Consecutive draws become one GPU draw while they share a texture, the shader values with nothing written to them between, a blend mode, the renderer's clip, and a kind. A quad of one color is one kind: a texture, a sprite, a glyph or a filled rectangle, kept as one record and drawn as an instance of one quad. Every other draw is the other kind, made of triangles: lines, outlines, the other shapes and `drawTriangles`. While `shaderValues` is set, every draw is made of triangles. A draw that differs in one of them starts the next GPU draw, and so do assigning `blend` or `shaderValues`, `Renderer.applyScissor`, and `end`. `transform` and `customData` split nothing: they are written into the records and vertices as each draw is made. Sprites, shapes and text of every kind of font are drawn by one fragment stage, so only their textures and kinds part them: shapes are drawn from `shapeRegion`, the batch's own white texture until set, so a white texel on a sheet (`Texture2D.writeWhiteTexel`) or a font's atlas lets its sprites or its text and the filled rectangles between them be one GPU draw.
+**Order and batching.** Draws are drawn in the order they are called; they aren't sorted, so what is drawn later is on top. Consecutive draws become one GPU draw while they share a texture, the shader values without a write to them between, a blend mode, the renderer's clip, and a kind. A quad of one color is one kind: a texture, a sprite, a glyph or a filled rectangle, stored as one record and drawn as an instance of one quad. Every other draw is the other kind, composed of triangles: lines, outlines, the other shapes and `drawTriangles`. While `shaderValues` is set, every draw is composed of triangles. A draw that differs in one of them starts the next GPU draw, and so do assigning `blend` or `shaderValues`, `Renderer.applyScissor`, and `end`. `transform` and `customData` don't split a GPU draw: they are written into the records and vertices as each draw is issued. Sprites, shapes and text of every kind of font are drawn by one fragment stage, so only their textures and kinds part them: shapes are drawn from `shapeRegion`, the batch's own white texture until set, so a white texel on a sheet (`Texture2D.writeWhiteTexel`) or a font's atlas allows its sprites or its text and the filled rectangles between them to be one GPU draw.
 
-**Culling.** With `culling` on, read at each draw, a draw wholly outside the view is skipped: the box of a quad's corners (a turned sprite's turned) moved by `transform`, or a shape's or a text's lines' box so moved, against the camera's visible rectangle (`Camera2D.computeBounds`) or the viewport. `drawTriangles`, and every draw while `shaderValues` is set, aren't culled, as their vertices may be moved where the batch can't know.
+**Culling.** With `culling` on, read at each draw, a draw wholly outside the view is skipped: the box of a quad's corners (a turned sprite's turned) moved by `transform`, or a shape's or a text's lines' box so moved, against the camera's visible rectangle (`Camera2D.computeBounds`) or the viewport. `drawTriangles`, and every draw while `shaderValues` is set, aren't culled, as their vertices may be moved where the batch can't determine.
 
-**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or `compileShaderStages`. The batch fills, by name, what it declares. Both batches fill the same names, so one shader serves `Batch2D` and `Batch3D` alike (raylib's `LoadShader`, through `Batch3D.makeShaderExpr` and `Shader.withNames`); for a 2D draw they are:
+**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or `compileShaderStages`. The batch populates, by name, what it declares. Both batches populate the same names, so one shader serves `Batch2D` and `Batch3D` alike (raylib's `LoadShader`, through `Batch3D.makeShaderExpr` and `Shader.withNames`); for a 2D draw they are:
 
-| Name | Type | What | |---|---|---| | `vertexPosition` | vec3 | The vertex, in the batch's units, moved by `transform`; z 0. | | `vertexTexCoord` | vec2 | The texture coordinates, 0 to 1 across the texture, v down. | | `vertexColor` | vec4 | The vertex's color times the tint, 0 to 1, as stored. | | `vertexCustomData` | vec4 | `customData` as the draw was made: its red, green, blue and alpha bytes, each 0 to 1. | | `vertexNormal` | vec3 | 0, 0, 1. | | `vertexCorner`, `vertexLineEnd` | vec2, vec3 | 0: the batch makes its lines and shapes as triangles itself. | | `baseColorTexture` | sampler2D | The sprite's texture, the font's atlas, the draw's texture, or `shapeRegion`'s for shapes. | | `fontKind` | int | The kind (helix-services' `FontKind`) of the font whose atlas the draw reads: 0 Coverage, 1 Bitmap, 2 Distance; 0 for any other texture. | | `model`, `normalMatrix` | mat4 | Identity: the batch moves the vertices itself. | | `modelViewProjection` | mat4 | The view's `viewProjection`. | | `baseColor` | vec4 | White: a 2D draw has no material. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | None: 0. | | `pointSize`, `pointSizeAttenuated` | float, int | 1 and 0. |
+| Name | Type | What | |---|---|---| | `vertexPosition` | vec3 | The vertex, in the batch's units, moved by `transform`; z 0. | | `vertexTexCoord` | vec2 | The texture coordinates, 0 to 1 across the texture, v down. | | `vertexColor` | vec4 | The vertex's color times the tint, 0 to 1, as stored. | | `vertexCustomData` | vec4 | `customData` as the draw was issued: its red, green, blue and alpha bytes, each 0 to 1. | | `vertexNormal` | vec3 | 0, 0, 1. | | `vertexCorner`, `vertexLineEnd` | vec2, vec3 | 0: the batch generates its lines and shapes as triangles itself. | | `baseColorTexture` | sampler2D | The sprite's texture, the font's atlas, the draw's texture, or `shapeRegion`'s for shapes. | | `fontKind` | int | The kind (helix-services' `FontKind`) of the font whose atlas the draw reads: 0 Coverage, 1 Bitmap, 2 Distance; 0 for any other texture. | | `model`, `normalMatrix` | mat4 | Identity: the batch moves the vertices itself. | | `modelViewProjection` | mat4 | The view's `viewProjection`. | | `baseColor` | vec4 | White: a 2D draw doesn't have a material. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | None: 0. | | `pointSize`, `pointSizeAttenuated` | float, int | 1 and 0. |
 
-With them the view's names (`View3D`: `viewProjection`, `linearTarget` and the rest), shared through `#include <helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the application writes on its values is overwritten by the batch's. A name `Shader.withNames` maps is filled exactly as the same name declared in the GLSL, and the batch shares the `View` block with each draw itself, so the application sets no `ShaderValues.scene` (`Batch3D` says how). Colors are passed as stored and nothing the shader writes is encoded after it, so it works in the space it chooses; `#include <helix/render/shaders/color.glsl>` provides the conversions (`View3D` lists them). The batch's vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3), read by name in a fragment stage, as `Batch3D`'s does.
+With them the view's names (`View3D`: `viewProjection`, `linearTarget` and the rest), shared through `#include <helix/render/shaders/view.glsl>` or written per draw when declared alone. A name the application writes on its values is overwritten by the batch's. A name `Shader.withNames` maps is populated exactly as the same name declared in the GLSL, and the batch shares the `View` block with each draw itself, so the application doesn't set `ShaderValues.scene` (`Batch3D` explains how). Colors are passed as stored and what the shader writes isn't encoded after it, so it works in the space it chooses; `#include <helix/render/shaders/color.glsl>` provides the conversions (`View3D` lists them). The batch's vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3), read by name in a fragment stage, as `Batch3D`'s does.
 
 ```glsl
 // flash.frag: the sprite's texel and tint, and a flash the application sets
@@ -51,7 +51,7 @@ batch.drawSprite(enemy, x, y);
 batch.shaderValues = null;
 ```
 
-Lines, outlines and shapes are made of triangles, as many as keep a curve's edge within a quarter of a pixel where it is drawn. A thickness is in the batch's units, centered on the edge or the line.
+Lines, outlines and shapes are composed of triangles, as many as maintain a curve's edge within a quarter of a pixel where it is drawn. A thickness is in the batch's units, centered on the edge or the line.
 
 ```haxe
 var batch = new Batch2D(renderer);
@@ -105,39 +105,39 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
 - `new`: Creates a batch over a renderer, with its default shader: textured and colored triangles, the texel times the color, which draw sprites, shapes and text.
   - `renderer`: The renderer it records into.
 - `compileShader`: Compiles a fragment stage over the batch's vertex stage, for a `Batch2D`'s draws (`shaderValues`).
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch, as `Shader.compile` accepts them.
   - returns: The shader, for a `ShaderValues` over it.
 
   It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the batch's vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer adapts it first. The vertex stage passes `texCoord` (vec2), `color` (vec4) and `customData` (vec4), read by name.
 - `compileShaderStages`: Compiles a vertex and a fragment stage, both the application's, for a `Batch2D`'s draws (`shaderValues`).
-  - `vertex`: The vertex stage's file, relative to the file holding the call.
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `vertex`: The vertex stage's file, relative to the file containing the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The batch makes its lines and shapes as triangles itself, so the vertex stage need only place each vertex and write what its fragment stage reads; `#include <helix/render/shaders/batch.glsl>` declares the names and outputs `Batch3D` lists, and its `placeBatchVertex(vertexPosition, vertexLineEnd)` does both, as for `Batch3D`.
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The batch generates its lines and shapes as triangles itself, so the vertex stage is only required to place each vertex and write what its fragment stage reads; `#include <helix/render/shaders/batch.glsl>` declares the names and outputs `Batch3D` lists, and its `placeBatchVertex(vertexPosition, vertexLineEnd)` performs both, as for `Batch3D`.
 - `transform`: Gets the matrix the following draws are moved by, before the camera: identity until changed.
-  It is changed in place (`batch.transform.makeIdentity().appendRotation(turn, batch.transform)`), and read as each draw is made.
+  It is changed in place (`batch.transform.makeIdentity().appendRotation(turn, batch.transform)`), and read as each draw is issued.
 - `blend`: Gets or sets how the following draws are combined with what is under them: `Blend.ALPHA` until set; any factors and operations the platform's `Blend` accepts (multiply, screen, premultiplied alpha).
-- `shaderValues`: Gets or sets the application's own shader the following draws are drawn with, as values over it carrying its own uniforms and textures, or null for the batch's default: null until set.
-  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as each draw is made.
+- `shaderValues`: Gets or sets the application's own shader the following draws are drawn with, as values over it containing its own uniforms and textures, or null for the batch's default: null until set.
+  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as each draw is issued.
 - `shapeRegion`: Gets or sets the region shapes, lines and outlines are drawn with: null until set, for the batch's own white texture.
-  Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` makes one on a sheet or an atlas, and its sprites and filled rectangles then share GPU draws, as raylib's `SetShapesTexture` lets them. Assigning it ends the open GPU draw. It is not draw state: `resetState` leaves it.
+  Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` creates one on a sheet or an atlas, and its sprites and filled rectangles then share GPU draws, as raylib's `SetShapesTexture` allows them. Assigning it ends the open GPU draw. It is not draw state: `resetState` doesn't change it.
 - `culling`: Gets or sets a value indicating whether draws out of view are skipped: true until set; read at each draw.
-- `customData`: Gets or sets four bytes each following vertex carries, for an application's shader to read as `customData`: a hit flash's amount, a palette row, a dissolve's threshold, a sprite's own value without a GPU draw of its own. 0xAARRGGBB, read as red, green, blue and alpha each 0 to 1; 0 until set. It is read as each draw is made and splits nothing; the batch's own shader ignores it.
+- `customData`: Gets or sets four bytes each following vertex stores, for an application's shader to read as `customData`: a hit flash's amount, a palette row, a dissolve's threshold, a sprite's own value without a GPU draw of its own. 0xAARRGGBB, read as red, green, blue and alpha each 0 to 1; 0 until set. It is read as each draw is issued and doesn't split a GPU draw; the batch's own shader ignores it.
 - `open`: Gets a value indicating whether it is open: from `begin` or `beginCamera` until `end`.
-- `resetState`: Puts the draw state back to its defaults: `transform` identity, `blend` Alpha, no `shaderValues`, `customData` 0.
-  It may be called at any time, open or not. `shapeRegion` and `culling` are left as they are.
+- `resetState`: Restores the draw state to its defaults: `transform` identity, `blend` Alpha, `shaderValues` null, `customData` 0.
+  It may be called at any time, open or not. `shapeRegion` and `culling` remain unchanged.
 - `begin`: Opens the batch for drawing in the renderer's current pass, in the viewport's pixels from its top left, y down.
-  - throws `String`: No frame being recorded, or a batch (this or another) already open.
+  - throws `String`: A frame isn't being recorded, or a batch (this or another) is already open.
 
-  The draw state is kept as the application left it. `beginCamera` draws in a camera's world units.
+  The draw state is retained as the application last set it. `beginCamera` draws in a camera's world units.
 - `beginCamera`: Opens the batch for drawing in the renderer's current pass, in a camera's world units.
   - `camera`: The camera, whose view units are the viewport's pixels.
-  - throws `String`: No frame being recorded, or a batch (this or another) already open.
+  - throws `String`: A frame isn't being recorded, or a batch (this or another) is already open.
 
-  The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is kept as the application left it.
+  The camera is read now: changing it after applies at the next `begin` or `beginCamera`. The draw state is retained as the application last set it.
 - `end`: Closes the batch, so another can open or the pass can end.
   - throws `String`: The batch isn't open.
 - `drawTexture`: Draws a whole texture at its size, its top left at a point.
@@ -145,14 +145,14 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   - `x`: The left edge.
   - `y`: The top edge.
   - `tint`: Optional. The color its texels are multiplied by; defaults to white.
-- `drawTextureRegion`: Draws a rectangle of a texture into a rectangle, turned about an origin, as raylib's `DrawTexturePro` draws it: no region is made for it.
+- `drawTextureRegion`: Draws a rectangle of a texture into a rectangle, turned about an origin, as raylib's `DrawTexturePro` draws it: a region isn't created for it.
   - `texture`: The texture.
   - `regionX`: The part's left edge, in texels from the texture's left.
   - `regionY`: The part's top edge, in texels from the texture's top.
   - `regionWidth`: The part's width, in texels; negative mirrors it left to right.
   - `regionHeight`: The part's height, in texels; negative mirrors it top to bottom.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down.
   - `width`: The width it is drawn at, in the batch's units.
   - `height`: The height it is drawn at, in the batch's units.
   - `rotation`: Optional. The turn about the origin, in radians; defaults to 0.
@@ -163,8 +163,8 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   A negative width or height of the part drawn mirrors it that way.
 - `drawSprite`: Draws a texture's region, turned and scaled about its origin, the origin at a point.
   - `region`: The region of the texture.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down.
   - `rotation`: Optional. The turn about the origin, in radians; defaults to 0.
   - `scaleX`: Optional. The scale across; defaults to 1, the region's size in texels.
   - `scaleY`: Optional. The scale down; defaults to 1.
@@ -183,7 +183,7 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   - `thickness`: The width, in the batch's units; its ends are square, cut at the points.
   - `color`: The color.
 - `drawPolyline`: Draws lines through points, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice the thickness.
-  - `points`: The points, x and y each; fewer than two draws nothing.
+  - `points`: The points, x and y each; fewer than two don't draw anything.
   - `thickness`: The width, in the batch's units.
   - `color`: The color.
 - `fillTriangle`: Fills a triangle.
@@ -247,14 +247,14 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   - `thickness`: The outline's width, centered on the ellipse.
   - `color`: The color.
 - `fillPolygon`: Fills a polygon, convex or not, whose edges don't cross.
-  - `points`: The corners in order, x and y each, either way round; fewer than three draws nothing.
+  - `points`: The corners in order, x and y each, either way round; fewer than three don't draw anything.
   - `color`: The color.
-  - returns: False when its edges cross, and nothing is drawn.
+  - returns: False when its edges cross, and the polygon isn't drawn.
 - `strokePolygon`: Draws a polygon's outline: lines through its corners and back to the first, joined as `drawPolyline` joins them.
-  - `points`: The corners in order, x and y each; fewer than two draws nothing.
+  - `points`: The corners in order, x and y each; fewer than two don't draw anything.
   - `thickness`: The outline's width, centered on the edges.
   - `color`: The color.
-- `drawTriangles`: Draws triangles as provided: textured, colored by vertex, or both, for what the shapes here don't make.
+- `drawTriangles`: Draws triangles as provided: textured, colored by vertex, or both, for what the shapes here don't produce.
   - `texture`: The texture, or null for white.
   - `positions`: The vertices' positions, x and y each.
   - `texCoords`: Optional. The texture coordinates, u and v each, 0 to 1 across the texture; 0, 0 for every vertex when omitted.
@@ -264,7 +264,7 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   The arrays are read during the call, so they may be reused for the next.
 - `drawText`: Draws text in a font, line by line at each line break, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` describes.
   - `x`: The left edge.
   - `y`: The top of the first line: its ascent above the baseline.
   - `color`: Optional. The color; defaults to white.
@@ -273,7 +273,7 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
   - `kerned`: Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's `DrawTextEx` doesn't kern.
 
   A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font specifies them, unless `kerned` is false.
-- `drawTextLayout`: Draws laid-out text, wrapped and aligned as its layout says, the layout's top left at a point.
+- `drawTextLayout`: Draws laid-out text, wrapped and aligned as its layout specifies, the layout's top left at a point.
   - `layout`: The layout.
   - `x`: The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest line when `maxWidth` is 0.
   - `y`: The top of the first line.
@@ -281,7 +281,7 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
 - `drawList`: Replays a draw list: its calls in the order recorded, in its own units placed by a transform, then by `transform` and the camera.
   - `list`: The list.
   - `placement`: Optional. Its place in the batch's units; identity when omitted.
-  - throws `String`: A texture it holds disposed.
+  - throws `String`: A texture it contains disposed.
 
   With `culling` on, a list whose box (`DrawList2D.bounds`), so placed, is wholly out of view is skipped whole; a list drawn while `shaderValues` is set isn't culled. Its calls are drawn with the batch's `blend`, `shaderValues` and `customData` as they are now.
 
@@ -289,59 +289,59 @@ function drawList(list:DrawList2D, ?placement:Matrix3):Void
 
 *class* in [`libs/render/src/helix/render/Batch3D.hx`](../src/helix/render/Batch3D.hx), `import helix.render.Batch3D;`
 
-Provides 3D drawing through a camera or through views: meshes and models with their materials, lit, shadowed and fogged, skinned, morphed and instanced; the environment's background; and the batch draws, for what has no mesh: lines, debug shapes, billboards, points, triangles, and sprites, shapes and text in a plane.
+Provides 3D drawing through a camera or through views: meshes and models with their materials, lit, shadowed and fogged, skinned, morphed and instanced; the environment's background; and the batch draws, for what doesn't have a mesh: lines, debug shapes, billboards, points, triangles, and sprites, shapes and text in a plane.
 
 An application constructs one over its `Renderer`, and between `Renderer.beginFrame` and `endFrame` draws between `begin` (or `beginViews`) and `end`. Units are world units, right-handed with +y up; colors are 0xAARRGGBB, sRGB.
 
-**What `begin` reads.** The camera or views, `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping` are read at `begin` and hold until `end`.
+**What `begin` reads.** The camera or views, `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping` are read at `begin` and remain in effect until `end`.
 
-**Draw state.** `blend`, `depthTest`, `depthWrite`, `cull`, `colorWrite`, `polygonMode`, `pointSize`, `pointSizeAttenuated`, `shaderValues`, `customData`, `castShadows`, `receiveShadows`, `clipPlanes`, `fogged` and `toneMapped` are read at each draw, as `culling` and `shapeRegion` are. They are kept across `begin`s, `beginViews` and frames, as raylib's rlgl state is: a value set holds until the application sets another. `resetState` puts the draw state back to its defaults.
+**Draw state.** `blend`, `depthTest`, `depthWrite`, `cull`, `colorWrite`, `polygonMode`, `pointSize`, `pointSizeAttenuated`, `shaderValues`, `customData`, `castShadows`, `receiveShadows`, `clipPlanes`, `fogged` and `toneMapped` are read at each draw, as `culling` and `shapeRegion` are. They are retained across `begin`s, `beginViews` and frames, as raylib's rlgl state is: a value set remains in effect until the application sets another. `resetState` restores the draw state to its defaults.
 
-**Views.** `begin(camera)` draws through one view, the camera's, filling the renderer's viewport. `beginViews` draws through several at once, each with its own matrices and rectangle: every draw is drawn once in each view, in the order provided, so the two eyes of a headset or two split screens see one scene drawn once by the application. Lights are chosen, shadows fitted and draws culled for all the views together: a draw is skipped only when it is out of every view.
+**Views.** `begin(camera)` draws through one view, the camera's, covering the renderer's viewport. `beginViews` draws through several at once, each with its own matrices and rectangle: every draw is drawn once in each view, in the order provided, so the two eyes of a headset or two split screens observe one scene drawn once by the application. Lights are chosen, shadows fitted and draws culled for all the views together: a draw is skipped only when it is out of every view.
 
-**Light.** A material is shaded as its `shading` says by the lights in `lights` (any number; each draw by the 8 that reach it most: each light's brightness through its falloff at the nearest point of the draw's box, and a spot's cone toward the box, widened by how far the box reaches from its center), the ambient light and environment map of `environment`, and its own maps, in linear light. A batch draw whose application's shader reads the lights is lit by the 8 that reach the first view's eye most.
+**Light.** A material is shaded as its `shading` specifies by the lights in `lights` (any number; each draw by the 8 that reach it most: each light's brightness through its falloff at the nearest point of the draw's box, and a spot's cone toward the box, widened by how far the box reaches from its center), the ambient light and environment map of `environment`, and its own maps, in linear light. A batch draw whose application's shader reads the lights is lit by the 8 that reach the first view's eye most.
 
-**Shadows.** At most 4 lights cast, on every target: each of the first 4 lights in `lights` that casts (`Light3D.castsShadow`) has its map drawn before the pass the batch draws in, at `Renderer.endFrame`, from the meshes this batch drew casting that its volume holds, and is read by those drawn receiving (`LightShadow3D` says how). A mesh casts when both the batch's `castShadows` and its material's are on, and receives when both `receiveShadows` are. A caster is drawn as it is drawn in color: skinned, morphed, instanced, cut by `alphaCutoff`. The batch draws neither cast nor receive. The shadow code is compiled into the lit stage (`shadows.glsl`), a few kilobytes of text that compress to near nothing; an application that never casts may build with `-D helix_render_no_shadows` to leave it out, and a light told to cast in such a build stops the application, naming the define.
+**Shadows.** At most 4 lights cast, on every target: each of the first 4 lights in `lights` that casts (`Light3D.castsShadow`) has its map drawn before the pass the batch draws in, at `Renderer.endFrame`, from the meshes this batch drew casting that its volume contains, and is read by those drawn receiving (`LightShadow3D` describes how). A mesh casts when both the batch's `castShadows` and its material's are on, and receives when both `receiveShadows` are. A caster is drawn as it is drawn in color: skinned, morphed, instanced, cut by `alphaCutoff`. The batch draws don't cast or receive. The shadow code is compiled into the lit stage (`shadows.glsl`), a few kilobytes of text that compress to very little; an application that never casts may build with `-D helix_render_no_shadows` to omit it, and a light set to cast in such a build stops the application, naming the define.
 
-**Targets.** What a target holds is its format's. Into an RGBA8 target or the screen, which hold sRGB, lit color and a material with `toneMapped` on are exposed and tone mapped by the renderer's `exposure` and `toneMapping`, everything is encoded, and the GPU blends the encoded values, so a blended surface mixes as sRGB colors do. Into an RGBA16F target, which holds linear light, everything is written linear, neither exposed, tone mapped nor encoded, and blends linearly: `PostProcess.draw` resolves it by the same pair.
+**Targets.** What a target contains is its format's. Into an RGBA8 target or the screen, which store sRGB, lit color and a material with `toneMapped` on are exposed and tone mapped by the renderer's `exposure` and `toneMapping`, everything is encoded, and the GPU blends the encoded values, so a blended surface mixes as sRGB colors do. Into an RGBA16F target, which stores linear light, everything is written linear, not exposed, tone mapped or encoded, and blends linearly: `PostProcess.draw` resolves it by the same pair.
 
-**The batch draws' colors are multiplied as stored.** A batch draw's vertex color, tint and texel are multiplied as the 0xAARRGGBB values and the texture store them, with no decode, as raylib and `Batch2D` multiply them: a 0x80 tint on a 0x80 texel produces 0x40. Into an sRGB target the product is written as it is, unless fog reaches it (`fogged`) or it is tone mapped (`toneMapped`): then it is decoded once, fogged, exposed and tone mapped as they say, and encoded. Into an RGBA16F target it is decoded once and written linear.
+**The batch draws' colors are multiplied as stored.** A batch draw's vertex color, tint and texel are multiplied as the 0xAARRGGBB values and the texture store them, without a decode, as raylib and `Batch2D` multiply them: a 0x80 tint on a 0x80 texel produces 0x40. Into an sRGB target the product is written as it is, unless fog reaches it (`fogged`) or it is tone mapped (`toneMapped`): then it is decoded once, fogged, exposed and tone mapped as they specify, and encoded. Into an RGBA16F target it is decoded once and written linear.
 
-**Points.** A point of `pointSize` 1, not attenuated, is the one pixel its position falls in, on every graphics adapter, shaded as its vertex; a larger one is a square facing the screen, made in the vertex stage, with its texture across it. A mesh's larger points (`polygonMode` Points) are each vertex's square, its records read one a GPU instance, so an instanced mesh's are a GPU draw for each copy; an application's own vertex stage that doesn't read `vertexCorner` draws them as one-pixel points.
+**Points.** A point of `pointSize` 1, not attenuated, is the one pixel its position falls in, on every graphics adapter, shaded as its vertex; a larger one is a square facing the screen, generated in the vertex stage, with its texture across it. A mesh's larger points (`polygonMode` Points) are each vertex's square, its records read one a GPU instance, so an instanced mesh's are a GPU draw for each copy; an application's own vertex stage that doesn't read `vertexCorner` draws them as one-pixel points.
 
-**Sprites, shapes and text in a plane** (`drawSprite`, `drawTextureRegion`, the shapes from `fillTriangle` to `strokePolygon`, `drawText`, `drawTextLayout`) are what a layer drawing all its 2D through this batch needs, as raylib's rlgl does: wire and point modes and views (stereo) then reach its 2D too. Each is drawn in the plane z 0 of its transform, x across and y down the texture, as `Batch2D` draws it, so under an orthographic view whose y runs down (`View3D.setFromScreen`, raylib's 2D) it is upright in pixels; in a world whose y runs up, a transform scaled by -1 in y stands it up. They make their corners on the CPU as `Batch2D` does, and join one GPU draw with the batch draws around them that share their texture; shapes are drawn from `shapeRegion`. Lines, outlines and curves are made of triangles, as many as keep a curve's edge within a quarter of a unit of the plane (a pixel under `View3D.setFromScreen`); a thickness is in the plane's units, centered on the edge or the line. An application drawing only 2D uses `Batch2D`.
+**Sprites, shapes and text in a plane** (`drawSprite`, `drawTextureRegion`, the shapes from `fillTriangle` to `strokePolygon`, `drawText`, `drawTextLayout`) are what a layer drawing all its 2D through this batch requires, as raylib's rlgl does: wire and point modes and views (stereo) then reach its 2D too. Each is drawn in the plane z 0 of its transform, x across and y down the texture, as `Batch2D` draws it, so under an orthographic view whose y runs down (`View3D.setFromScreen`, raylib's 2D) it is upright in pixels; in a world whose y runs up, a transform scaled by -1 in y stands it up. They generate their corners on the CPU as `Batch2D` does, and join one GPU draw with the batch draws around them that share their texture; shapes are drawn from `shapeRegion`. Lines, outlines and curves are constructed from triangles, as many as maintain a curve's edge within a quarter of a unit of the plane (a pixel under `View3D.setFromScreen`); a thickness is in the plane's units, centered on the edge or the line. An application drawing only 2D uses `Batch2D`.
 
-**An application's shader** for the batch draws (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or `compileShaderStages`; a mesh's is its material's (`Material3D`). The batch fills, by name, what it declares; both batches fill the same names, so one shader serves both (`makeShaderExpr`). For a batch draw, the attributes:
+**An application's shader** for the batch draws (`shaderValues`) is compiled by `compileShader` (a fragment stage over the batch's vertex stage) or `compileShaderStages`; a mesh's is its material's (`Material3D`). The batch populates, by name, what it declares; both batches populate the same names, so one shader serves both (`makeShaderExpr`). For a batch draw, the attributes:
 
-| Name | Type | What | |---|---|---| | `vertexPosition` | vec3 | The vertex, in world units, moved by the draw's transform. | | `vertexTexCoord` | vec2 | The texture coordinates, 0 to 1 across the texture, v down. | | `vertexNormal` | vec3 | `drawTriangles`' normal; 0, 0, 1 for the others. | | `vertexColor` | vec4 | The vertex's color times the tint, 0 to 1, as stored. | | `vertexCustomData` | vec4 | `customData` as the draw was made. | | `vertexCorner` | vec2 | A wide line's or a large point's corner, -1 to 1 (a line's x along it, start to end; y across it); 0, 0 for a vertex drawn where it is. | | `vertexLineEnd` | vec3 | The other end of a wide line's segment, in world units. |
+| Name | Type | What | |---|---|---| | `vertexPosition` | vec3 | The vertex, in world units, moved by the draw's transform. | | `vertexTexCoord` | vec2 | The texture coordinates, 0 to 1 across the texture, v down. | | `vertexNormal` | vec3 | `drawTriangles`' normal; 0, 0, 1 for the others. | | `vertexColor` | vec4 | The vertex's color times the tint, 0 to 1, as stored. | | `vertexCustomData` | vec4 | `customData` as the draw was issued. | | `vertexCorner` | vec2 | A wide line's or a large point's corner, -1 to 1 (a line's x along it, start to end; y across it); 0, 0 for a vertex drawn where it is. | | `vertexLineEnd` | vec3 | The other end of a wide line's segment, in world units. |
 
 And the uniforms:
 
-| Name | Type | What | |---|---|---| | `baseColorTexture` | sampler2D | The draw's texture, the region's, the font's atlas, `shapeRegion`'s, or white. | | `fontKind` | int | As `Batch2D` fills it. | | `model`, `normalMatrix` | mat4 | Identity: the batch moves the vertices itself. | | `modelViewProjection` | mat4 | The view's `viewProjection`. | | `baseColor` | vec4 | White: a batch draw has no material. | | `lineWidth` | float | The draw's line width, in framebuffer pixels. | | `pointSize`, `pointSizeAttenuated` | float, int | The draw state's. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | The draw state's planes. | | `fogged`, `toneMapped` | int | The draw state's, 1 for true. |
+| Name | Type | What | |---|---|---| | `baseColorTexture` | sampler2D | The draw's texture, the region's, the font's atlas, `shapeRegion`'s, or white. | | `fontKind` | int | As `Batch2D` populates it. | | `model`, `normalMatrix` | mat4 | Identity: the batch moves the vertices itself. | | `modelViewProjection` | mat4 | The view's `viewProjection`. | | `baseColor` | vec4 | White: a batch draw doesn't have a material. | | `lineWidth` | float | The draw's line width, in framebuffer pixels. | | `pointSize`, `pointSizeAttenuated` | float, int | The draw state's. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | The draw state's planes. | | `fogged`, `toneMapped` | int | The draw state's, 1 for true. |
 
 With them the view's names (`View3D`). A name the application writes on its values is overwritten by the batch's.
 
-**Names mapped by `Shader.withNames`** are filled exactly as names declared in the GLSL: a shader written for raylib's names, its `mvp`, `matView`, `colDiffuse` and `texture0` mapped to `modelViewProjection`, `viewMatrix`, `baseColor` and `baseColorTexture`, is filled as one declaring those names, a loose `viewMatrix` written per draw as `View3D` says. The batch shares the blocks itself: each draw reads the view's `View` block and the batch's `Lighting` (the `ShaderScene` written at `begin`) wherever the shader declares them, so the application sets no `ShaderValues.scene` and shares no block, and a scene it sets on its values is not read for them.
+**Names mapped by `Shader.withNames`** are populated exactly as names declared in the GLSL: a shader written for raylib's names, its `mvp`, `matView`, `colDiffuse` and `texture0` mapped to `modelViewProjection`, `viewMatrix`, `baseColor` and `baseColorTexture`, is populated as one declaring those names, a loose `viewMatrix` written per draw as `View3D` specifies. The batch shares the blocks itself: each draw reads the view's `View` block and the batch's `Lighting` (the `ShaderScene` written at `begin`) wherever the shader declares them, so the application doesn't set a `ShaderValues.scene` or share a block, and a scene it sets on its values is not read for them.
 
 **The batch's vertex stage** passes, read by name in a fragment stage: `texCoord` (vec2), `color` (vec4, as stored), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3, what the clip planes cut by).
 
-**An application's own vertex stage** (`compileShaderStages`, `makeShaderExpr`) may place its vertices itself, declaring the attributes, uniforms and outputs it uses, as raylib's GLSL 330 vertex stages do (`gl_Position = mvp * vec4(vertexPosition, 1.0)`). It then loses what the batch's stage makes from `vertexCorner`: wide lines are drawn as one-pixel lines and large points as one-pixel points, their middles, as the build sees the stage doesn't call `placeBatchVertex`; and the planes cut it only where it writes `worldPosition`. Or it includes `batch.glsl` (`#include <helix/render/shaders/batch.glsl>`), which includes `view.glsl` and declares the attributes and uniforms above and the five outputs, so the stage declares none of them, and provides one function:
+**An application's own vertex stage** (`compileShaderStages`, `makeShaderExpr`) may place its vertices itself, declaring the attributes, uniforms and outputs it uses, as raylib's GLSL 330 vertex stages do (`gl_Position = mvp * vec4(vertexPosition, 1.0)`). It then loses what the batch's stage generates from `vertexCorner`: wide lines are drawn as one-pixel lines and large points as one-pixel points, their middles, as the build detects that the stage doesn't call `placeBatchVertex`; and the planes cut it only where it writes `worldPosition`. Or it includes `batch.glsl` (`#include <helix/render/shaders/batch.glsl>`), which includes `view.glsl` and declares the attributes and uniforms above and the five outputs, so the stage doesn't declare any of them, and provides one function:
 
 ```glsl
 // Places a batch draw's vertex as the batch's own stage does, from a position and a wide line's other end the stage may have moved
-// (pass vertexPosition and vertexLineEnd to change nothing): a wide line's or a large point's corner pushed out across the screen by
-// vertexCorner, lineWidth and pointSize. Returns the clip position, and writes the five outputs: worldPosition from the provided
-// position, the others from their attributes. The stage may write any of them again after the call.
+// (passing vertexPosition and vertexLineEnd doesn't change anything): a wide line's or a large point's corner pushed out across the
+// screen by vertexCorner, lineWidth and pointSize. Returns the clip position, and writes the five outputs: worldPosition from the
+// provided position, the others from their attributes. The stage may write any of them again after the call.
 vec4 placeBatchVertex(vec3 position, vec3 lineEnd);
 ```
 
-A fragment stage is cut by `clipPlanes` before it runs, whichever compiled it: the macros wrap its `main`.
+A fragment stage is cut by `clipPlanes` before it executes, whichever compiled it: the macros wrap its `main`.
 
-**The lighting include.** `#include <helix/render/shaders/lighting.glsl>` (fragment stage) declares everything a lit shader reads, so the shader declares none of it: the shared block `Lighting`, written at each `begin` and shared with every draw; its shared textures; and the draw's own lights as loose uniforms (`lightCount`, `lightPositions`, `lightDirections`, `lightColors`, `lightCones` and `receiveShadows`, which `Material3D` lists), in the shader's own loose block. It includes `view.glsl` and `color.glsl`. A material's shader includes `material.glsl` instead, which includes this and reads the material's surface (`Material3D`).
+**The lighting include.** `#include <helix/render/shaders/lighting.glsl>` (fragment stage) declares everything a lit shader reads, so the shader doesn't declare any of it: the shared block `Lighting`, written at each `begin` and shared with every draw; its shared textures; and the draw's own lights as loose uniforms (`lightCount`, `lightPositions`, `lightDirections`, `lightColors`, `lightCones` and `receiveShadows`, which `Material3D` lists), in the shader's own loose block. It includes `view.glsl` and `color.glsl`. A material's shader includes `material.glsl` instead, which includes this and reads the material's surface (`Material3D`).
 
 | Name | Type | What | |---|---|---| | `ambientLight` | vec4 | `environment`'s ambient light, linear radiance. | | `environmentIrradiance` | vec4[9] | Its map's spherical-harmonic irradiance. | | `environmentParams` | vec4 | Its intensity, last mip, rotation, and 1 when it has a map. | | `shadowMatrices` | mat4[24] | Each casting light's maps' matrices: a cascade or a cube face each. | | `shadowParams`, `shadowColors` | vec4[4] | Each casting light's first matrix, map count, bias and filter radius; its strength and color. | | `shadowCascadeSplits` | vec4 | Where the directional cascades end, in world units from the eye. | | `environmentTexture`, `brdfTexture`, `shadowTexture` | samplerCube, sampler2D, sampler2DArrayShadow | The prefiltered cube, the split-sum table, the shadow maps: shared textures. |
 
-Its functions are helix-render's own shaders' shading, so an application's material shades as the built-in ones do. Every vector is in world space. The three shadings apply each of the draw's lights through its falloff, cone and shadow (when the draw receives), the ambient light, `bakedLight`, and the environment map's diffuse and reflected light, and return linear light toward the eye. They leave out what a material adds after shading: its emissive light (`emissive`), fog (`applyFog`), the alpha cutoff (a `discard`), and exposure, tone mapping and encoding (`writeColor`); `material.glsl`'s `readMaterialSurface` and `writeMaterialColor` do all four.
+Its functions are helix-render's own shaders' shading, so an application's material shades as the built-in ones do. Every vector is in world space. The three shadings apply each of the draw's lights through its falloff, cone and shadow (when the draw receives), the ambient light, `bakedLight`, and the environment map's diffuse and reflected light, and return linear light toward the eye. They omit what a material adds after shading: its emissive light (`emissive`), fog (`applyFog`), the alpha cutoff (a `discard`), and exposure, tone mapping and encoding (`writeColor`); `material.glsl`'s `readMaterialSurface` and `writeMaterialColor` perform all four.
 
 ```glsl
 struct Surface {
@@ -351,7 +351,7 @@ vec3 baseColor;            // linear
 float alpha;               // 0 to 1: what blend mixes by; the shadings ignore it
 float metallic;            // 0 to 1
 float roughness;           // 0 to 1, treated as at least 0.03
-float occlusion;           // 1 for none: scales the ambient, baked and environment light
+float occlusion;           // 1 when there isn't any occlusion: scales the ambient, baked and environment light
 vec3 specularColor;        // linear: MetallicRoughness's specular color times its intensity, Phong's specular color
 float ior;
 float shininess;           // Phong's exponent
@@ -361,8 +361,8 @@ vec3 clearcoatNormal;      // world space, unit length, turned as normal is
 vec3 sheenColor;           // linear
 float sheenRoughness;
 float environmentIntensity;
-vec3 bakedLight;           // linear irradiance from a light map, added as the ambient light is; 0 for none
-vec3 emissive;             // linear light it emits; the shadings leave it out
+vec3 bakedLight;           // linear irradiance from a light map, added as the ambient light is; 0 when there isn't a light map
+vec3 emissive;             // linear light it emits; the shadings omit it
 };
 // A surface at a point with a normal and a base color: alpha 1, bakedLight and emissive 0, its other fields Material3D's defaults.
 // The normal is used as provided: the shader turns it toward the viewer (gl_FrontFacing ? n : -n) for a face drawn from behind.
@@ -382,7 +382,7 @@ vec3 computeAmbientLight(vec3 normal);
 vec3 computeEnvironmentLight(vec3 direction, float roughness);
 ```
 
-**Order and batching.** Draws are drawn in the order they are called; nothing is sorted, so the application draws what is opaque first and what is blended after, farthest first. Each mesh is a GPU draw of its own a view, an instanced one one for all its copies. The batch draws join one GPU draw while they share a texture, the draw state and the shader values with nothing written to them between, and nothing else is drawn between them; a transform passed to one, and `customData`, split nothing, as they are applied to the vertices as each draw is made. `Renderer.clearTarget` may be called with the batch open, and is recorded where it is called.
+**Order and batching.** Draws are drawn in the order they are called; the draws aren't sorted, so the application draws what is opaque first and what is blended after, farthest first. Each mesh is a GPU draw of its own a view, an instanced one one for all its copies. The batch draws join one GPU draw while they share a texture, the draw state and the shader values without a write to them between, and while they aren't separated by any other draw; a transform passed to one, and `customData`, don't split anything, as they are applied to the vertices as each draw is issued. `Renderer.clearTarget` may be called with the batch open, and is recorded where it is called.
 
 **Culling.** With `culling` on, a draw whose box is out of every view's frustum (`View3D.isInView`) is skipped: a mesh's bounds moved by its transform, each instanced copy apart, a model mesh by mesh, a billboard by the sphere it can turn in, points, lines, shapes, sprites and text by the box around them, a draw list by its box. A skinned mesh's box is its joints': each joint's box of the vertices it moves, recorded at `Renderer.createMesh`, moved by the joint's skinning matrix, all joined; a morphed mesh's grows by its targets' reach. That box can be larger than the posed mesh; `GpuMesh3D.computeBounds` returns the exact one. A shadow pass culls its casters against the light's volume, not the views'.
 
@@ -461,72 +461,72 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
 function drawList(list:DrawList3D, transform:Matrix4):Void
 ```
 
-- `new`: Creates a batch over a renderer, with its default shaders: every shading (skinned, morphed and instanced too), the shadow casters, the background, and the batch draws' (lines, points, triangles, shapes, sprites and text). An application carries the shaders of the draws it calls: the meshes' with `drawMesh` or `drawModel`, the wide lines' and large points' with `drawLines` or `drawPoints`, the tone-mapped batch draws' once `toneMapped` is set.
+- `new`: Creates a batch over a renderer, with its default shaders: every shading (skinned, morphed and instanced too), the shadow casters, the background, and the batch draws' (lines, points, triangles, shapes, sprites and text). An application includes the shaders of the draws it calls: the meshes' with `drawMesh` or `drawModel`, the wide lines' and large points' with `drawLines` or `drawPoints`, the tone-mapped batch draws' once `toneMapped` is set.
   - `renderer`: The renderer it records into.
 - `compileShader`: Compiles a fragment stage over the batch's vertex stage, for a `Batch3D`'s batch draws (`shaderValues`).
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch, as `Shader.compile` accepts them.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the batch's vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer adapts it first. The vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3), read by name; the fragment stage is cut by `clipPlanes` before its `main` runs.
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes located (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the batch's vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer adapts it first. The vertex stage passes `texCoord` (vec2), `color` (vec4), `customData` (vec4), `normal` (vec3) and `worldPosition` (vec3), read by name; the fragment stage is cut by `clipPlanes` before its `main` runs.
 - `compileShaderStages`: Compiles a vertex and a fragment stage, both the application's, for a `Batch3D`'s batch draws (`shaderValues`).
-  - `vertex`: The vertex stage's file, relative to the file holding the call.
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `vertex`: The vertex stage's file, relative to the file containing the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage may place its vertices itself, declaring what it reads; wide lines and large points are then drawn as their one-pixel middles. Placed by `placeBatchVertex(position, lineEnd)` (`#include <helix/render/shaders/batch.glsl>`), they are drawn wide and large, as the class says.
-- `blend`: Gets or sets how the following batch draws are combined with what is under them: Alpha (`Blend.ALPHA`) until set; any factors and operations the platform's `Blend` accepts. A mesh is blended as its material says, or as its draw's `MeshState3D` says.
-- `depthTest`: Gets or sets the following batch draws' depth test: LessEqual until set; Off draws them over everything drawn before. A mesh is tested as its material says, or as its draw's `MeshState3D` says.
-- `depthWrite`: Gets or sets a value indicating whether the following batch draws write depth: true until set. A mesh writes depth as its material says, or as its draw's `MeshState3D` says.
-- `cull`: Gets or sets which faces of the following batch draws' triangles aren't drawn: None until set, so both sides are. A mesh is culled as its material says, or as its draw's `MeshState3D` says.
-- `colorWrite`: Gets or sets the color channels the following batch draws write: all four until set. A mesh writes what its material's `colorWrite` says, or what its draw's `MeshState3D` says.
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes located (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage may place its vertices itself, declaring what it reads; wide lines and large points are then drawn as their one-pixel middles. Placed by `placeBatchVertex(position, lineEnd)` (`#include <helix/render/shaders/batch.glsl>`), they are drawn wide and large, as the class describes.
+- `blend`: Gets or sets how the following batch draws are combined with what is under them: Alpha (`Blend.ALPHA`) until set; any factors and operations the platform's `Blend` accepts. A mesh is blended as its material specifies, or as its draw's `MeshState3D` specifies.
+- `depthTest`: Gets or sets the following batch draws' depth test: LessEqual until set; Off draws them over everything drawn before. A mesh is tested as its material specifies, or as its draw's `MeshState3D` specifies.
+- `depthWrite`: Gets or sets a value indicating whether the following batch draws write depth: true until set. A mesh writes depth as its material specifies, or as its draw's `MeshState3D` specifies.
+- `cull`: Gets or sets which faces of the following batch draws' triangles aren't drawn: None until set, so both sides are. A mesh is culled as its material specifies, or as its draw's `MeshState3D` specifies.
+- `colorWrite`: Gets or sets the color channels the following batch draws write: all four until set. A mesh writes what its material's `colorWrite` specifies, or what its draw's `MeshState3D` specifies.
 - `polygonMode`: Gets or sets how the following meshes' and batch draws' faces are drawn: filled, as their edges, or as their corners. Fill until set.
 - `pointSize`: Gets or sets the size of the following points (`drawPoints`, `PolygonMode3D.Points`), in framebuffer pixels: 1 until set. Below 0 is clamped to 0.
   With `pointSizeAttenuated` on, under a perspective projection, a point is `pointSize × (viewportHeight / 2) / -z` framebuffer pixels across, where `viewportHeight` is its view's rectangle's height in framebuffer pixels and `-z` its distance in front of the eye along the view's axis: three.js's `size` with `sizeAttenuation`, so a three.js layer passes a material's `size` as it is (and, not attenuated, `size` times the device pixel ratio, as three.js does). A point so drawn is `pointSize` world units across only where the projection's vertical field of view is 90°. Under an orthographic projection it is not attenuated.
 - `pointSizeAttenuated`: Gets or sets a value indicating whether the following points shrink with distance, with the formula `pointSize` states: false until set.
-- `shaderValues`: Gets or sets the application's own shader the following batch draws are drawn with, as values over it carrying its own uniforms and textures, or null for the batch's: null until set. A mesh is drawn with its material's.
-  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as each draw is made.
-- `customData`: Gets or sets four bytes each vertex of the following batch draws carries, for an application's shader to read as `customData`, as `Batch2D.customData` does: 0 until set. It splits nothing; the batch's own shader ignores it.
+- `shaderValues`: Gets or sets the application's own shader the following batch draws are drawn with, as values over it containing its own uniforms and textures, or null for the batch's: null until set. A mesh is drawn with its material's.
+  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists. Its values are read as each draw is issued.
+- `customData`: Gets or sets four bytes each vertex of the following batch draws includes, for an application's shader to read as `customData`, as `Batch2D.customData` does: 0 until set. It doesn't split anything; the batch's own shader ignores it.
 - `castShadows`: Gets or sets a value indicating whether the following meshes and models cast shadows, where their material's `castShadows` is on too: true until set.
 - `receiveShadows`: Gets or sets a value indicating whether the following meshes and models are darkened by shadows, where their material's `receiveShadows` is on too: true until set.
 - `clipPlanes`: Gets the planes the following draws are cut by, a, b, c and d each, at most 4 planes: a point where a x + b y + c z + d is below 0 isn't drawn. Empty until changed; changed in place, read at each draw.
-- `fogged`: Gets or sets a value indicating whether the following batch draws are faded by `fog`, as three.js's `PointsMaterial.fog` and `LineBasicMaterial.fog`: true until set. Nothing is faded while `fog` is null. A mesh is fogged as its material's `fog` says.
-- `toneMapped`: Gets or sets a value indicating whether the following batch draws are exposed and tone mapped into an sRGB target by the renderer's `exposure` and `toneMapping`, as lit color is: false until set, so their colors arrive as provided; three.js's `PointsMaterial.toneMapped`, true there, is set per draw by a three.js layer. Into an RGBA16F target nothing is tone mapped as it is drawn (`Material3D.toneMapped`). A mesh is tone mapped as its material's `toneMapped` says.
+- `fogged`: Gets or sets a value indicating whether the following batch draws are faded by `fog`, as three.js's `PointsMaterial.fog` and `LineBasicMaterial.fog`: true until set. Draws aren't faded while `fog` is null. A mesh is fogged as its material's `fog` specifies.
+- `toneMapped`: Gets or sets a value indicating whether the following batch draws are exposed and tone mapped into an sRGB target by the renderer's `exposure` and `toneMapping`, as lit color is: false until set, so their colors arrive as provided; three.js's `PointsMaterial.toneMapped`, true there, is set per draw by a three.js layer. Into an RGBA16F target draws aren't tone mapped as they are drawn (`Material3D.toneMapped`). A mesh is tone mapped as its material's `toneMapped` specifies.
 - `shapeRegion`: Gets or sets the region the shapes (`fillTriangle` to `strokePolygon`) are drawn with: null until set, for the batch's own white texture.
-  Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` makes one on a sheet or an atlas, and shapes then join one GPU draw with its sprites or text, as raylib's `SetShapesTexture` does. Assigning it ends the open GPU draw. It is not draw state: `resetState` leaves it.
+  Shapes read the texel at the region's center alone, so it must be white there: `Texture2D.writeWhiteTexel` creates one on a sheet or an atlas, and shapes then join one GPU draw with its sprites or text, as raylib's `SetShapesTexture` does. Assigning it ends the open GPU draw. It is not draw state: `resetState` doesn't change it.
 - `lights`: Gets the lights that light its lit materials, read at each `begin`: empty until the application adds some.
-- `environment`: Gets or sets the ambient light, the environment map and the background, read at each `begin`: until set, an environment of its own with no light, so a lit material is lit by what the application sets alone, black under none.
-- `fog`: Gets or sets the fog, read at each `begin`, or null for none: null until set.
+- `environment`: Gets or sets the ambient light, the environment map and the background, read at each `begin`: until set, an environment of its own without any light, so a lit material is lit by what the application sets alone, and is black when the application doesn't set any.
+- `fog`: Gets or sets the fog, read at each `begin`, or null when there isn't fog: null until set.
 - `culling`: Gets or sets a value indicating whether draws out of view are skipped: true until set; read at each draw.
 - `open`: Gets a value indicating whether it is open: from `begin` until `end`.
-- `resetState`: Puts the draw state back to its defaults: `blend` Alpha, `depthTest` LessEqual, `depthWrite` on, `cull` None, `colorWrite` all, `polygonMode` Fill, `pointSize` 1 not attenuated, no `shaderValues`, `customData` 0, `castShadows` and `receiveShadows` on, no `clipPlanes`, `fogged` on and `toneMapped` off.
-  It may be called at any time, open or not. `lights`, `environment`, `fog`, `culling` and `shapeRegion` are left as they are.
-- `begin`: Opens the batch for drawing in the renderer's current pass through a camera, filling the renderer's viewport.
+- `resetState`: Restores the draw state to its defaults: `blend` Alpha, `depthTest` LessEqual, `depthWrite` on, `cull` None, `colorWrite` all, `polygonMode` Fill, `pointSize` 1 not attenuated, `shaderValues` null, `customData` 0, `castShadows` and `receiveShadows` on, `clipPlanes` empty, `fogged` on and `toneMapped` off.
+  It may be called at any time, open or not. `lights`, `environment`, `fog`, `culling` and `shapeRegion` remain unchanged.
+- `begin`: Opens the batch for drawing in the renderer's current pass through a camera, covering the renderer's viewport.
   - `camera`: The camera.
-  - throws `String`: No frame being recorded, or a batch (this or another) already open.
+  - throws `String`: A frame isn't being recorded, or a batch (this or another) is already open.
 
-  The camera is read now, its aspect the viewport's, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping`: changing them after applies at the next `begin`. The draw state is kept as the application left it.
+  The camera is read now, its aspect the viewport's, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping`: changing them after applies at the next `begin`. The draw state remains as the application set it.
 - `beginViews`: Opens the batch for drawing in the renderer's current pass through views, each draw drawn once in each.
   - `views`: The views, in the order each draw is drawn in them; at least one.
-  - throws `String`: No frame being recorded, a batch (this or another) already open, no views, or a view's rectangle outside the renderer's viewport.
+  - throws `String`: A frame isn't being recorded, a batch (this or another) is already open, `views` is empty, or a view's rectangle is outside the renderer's viewport.
 
-  The views are read now, as `begin` reads a camera, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping`. The draw state is kept as the application left it.
+  The views are read now, as `begin` reads a camera, and so are `lights`, `environment`, `fog`, and the renderer's `exposure` and `toneMapping`. The draw state remains as the application set it.
 - `end`: Closes the batch, so another can open or the pass can end.
   - throws `String`: The batch isn't open.
-- `drawBackground`: Draws the environment's background behind everything: its map, turned, as bright and as blurred as `environment` says, at the far plane, depth-tested so it shows only where nothing nearer is drawn. Nothing when it has none.
-  It is drawn where it is called; first, it costs every pixel; after the opaque meshes, only the ones they leave.
-- `drawMesh`: Draws a mesh with a material, placed by a transform, its faces as `polygonMode` says.
+- `drawBackground`: Draws the environment's background behind everything: its map, turned, as bright and as blurred as `environment` specifies, at the far plane, depth-tested so it is displayed only where it isn't behind anything drawn. Doesn't draw anything when the environment doesn't have a background.
+  It is drawn where it is called; first, it costs every pixel; after the opaque meshes, only the ones they don't cover.
+- `drawMesh`: Draws a mesh with a material, placed by a transform, its faces as `polygonMode` specifies.
   - `mesh`: The mesh.
   - `material`: The material, read as it is now.
   - `transform`: The mesh's place in the world, read now.
   - `skinning`: Optional. Its skin's matrices (`Skin3D.computeSkinning`), read now, for a mesh with joints; the mesh is drawn unskinned when omitted.
-  - `morphWeights`: Optional. How much of each of its morph targets is added, read now, by target; none when omitted.
+  - `morphWeights`: Optional. How much of each of its morph targets is added, read now, by target; 0 for every target when omitted.
   - `tint`: Optional. A color, 0xAARRGGBB, multiplying the material's `baseColor` for this draw alone, as raylib's `DrawModel` tint does; white when omitted.
   - `state`: Optional. State this draw uses in place of the material's (`MeshState3D`), read now; the material's when omitted.
   - throws `String`: A disposed mesh, or a texture of the material disposed.
 
-  Its blend, depth test, depth write, cull and color channels are the material's, but for those `state` sets, which hold for this draw alone and change nothing in the material: a layer whose state is global, as raylib's rlgl is, keeps one `MeshState3D` and passes it each draw.
+  Its blend, depth test, depth write, cull and color channels are the material's, but for those `state` sets, which apply to this draw alone and don't change the material: a layer whose state is global, as raylib's rlgl is, maintains one `MeshState3D` and passes it each draw.
 - `drawMeshInstanced`: Draws a mesh many times with one material, each copy placed by its own transform and tinted by its own color, in one GPU draw.
   - `mesh`: The mesh.
   - `material`: The material, read as it is now.
@@ -534,10 +534,10 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `colors`: Optional. Each copy's color, 0xAARRGGBB, multiplying its base color, read now, indexed as `transforms`; white when omitted.
   - `transform`: Optional. The parent all the copies are placed in, as an InstancedMesh's own place: each copy is at it times its own; identity when omitted.
   - `firstInstanceIndex`: Optional. The index in `transforms` of the first copy drawn; defaults to 0.
-  - `instanceCount`: Optional. How many copies are drawn from it, as an InstancedMesh's `count`; every one to the end of `transforms` when omitted. None draws nothing.
+  - `instanceCount`: Optional. How many copies are drawn from it, as an InstancedMesh's `count`; every one to the end of `transforms` when omitted. 0 doesn't draw anything.
   - throws `String`: A disposed mesh, a texture of the material disposed, or copies past the end of `transforms`.
 
-  A shader for it reads each copy's transform as `instanceModel`, its color as `instanceColor`, and the parent transform as `model`; the default does. A mesh's joints are ignored here. With `culling` on, the copies out of view are left out of the draw.
+  A shader for it reads each copy's transform as `instanceModel`, its color as `instanceColor`, and the parent transform as `model`; the default does. A mesh's joints are ignored here. With `culling` on, the copies out of view are omitted from the draw.
 - `drawModel`: Draws a model: each of its meshes with its material, placed by a transform, each skinned mesh posed by its skin.
   - `model`: The model.
   - `transform`: The model's place in the world, read now.
@@ -563,7 +563,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `strip`: Optional. Whether the positions are one line through them all, rather than a segment each two; defaults to false.
   - `transform`: Optional. What the positions are moved by, as a Line's own place; identity when omitted.
 
-  A line wider than a pixel is a quad made in the vertex stage, facing the screen, the same on every graphics adapter.
+  A line wider than a pixel is a quad generated in the vertex stage, facing the screen, the same on every graphics adapter.
 - `strokeBox`: Draws a box's twelve edges.
   - `bounds`: The box, in world units.
   - `color`: The color.
@@ -597,7 +597,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `transform`: Optional. What the positions are moved by, as a Points object's own place; identity when omitted. A point's size is not scaled by it.
 
   A point of 1 pixel is the pixel its position falls in; a larger one is a square facing the screen, its center at the position, with the texture across it, as three.js's PointsMaterial's map is.
-- `drawTriangles`: Draws triangles as provided, in world units: textured, colored by vertex, or both, unlit, for what has no mesh; as their edges or corners in another `polygonMode`.
+- `drawTriangles`: Draws triangles as provided, in world units: textured, colored by vertex, or both, unlit, for what doesn't have a mesh; as their edges or corners in another `polygonMode`.
   - `texture`: The texture, or null for white.
   - `positions`: The vertices' positions, x, y and z each.
   - `texCoords`: Optional. The texture coordinates, u and v each; 0, 0 for every vertex when omitted.
@@ -608,7 +608,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
 
   The arrays are read during the call, so they may be reused for the next. Normals are for an application's own shader (`shaderValues`), which may light them; the batch's own ignores them.
 - `drawPolyline`: Draws lines through points in a plane, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice the thickness, as `Batch2D.drawPolyline` draws them; two points are one line, its ends square, cut at the points.
-  - `points`: The points, x and y each, in the plane's units; fewer than two draws nothing.
+  - `points`: The points, x and y each, in the plane's units; fewer than two doesn't draw anything.
   - `thickness`: The width, in the plane's units.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in; identity, the world's xy plane, when omitted.
@@ -682,19 +682,19 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
 - `fillPolygon`: Fills a polygon in a plane, convex or not, whose edges don't cross.
-  - `points`: The corners in order, x and y each, either way round; fewer than three draws nothing.
+  - `points`: The corners in order, x and y each, either way round; fewer than three doesn't draw anything.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
-  - returns: False when its edges cross, and nothing is drawn.
+  - returns: False when its edges cross, and the polygon isn't drawn.
 - `strokePolygon`: Draws a polygon's outline in a plane: lines through its corners and back to the first, joined as `drawPolyline` joins them.
-  - `points`: The corners in order, x and y each; fewer than two draws nothing.
+  - `points`: The corners in order, x and y each; fewer than two doesn't draw anything.
   - `thickness`: The outline's width, centered on the edges.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
 - `drawSprite`: Draws a texture's region in a plane, turned and scaled about its origin, the origin at a point, as `Batch2D.drawSprite` draws it.
   - `region`: The region of the texture.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down the texture.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down the texture.
   - `rotation`: Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
   - `scaleX`: Optional. The scale across; defaults to 1, a unit a texel.
   - `scaleY`: Optional. The scale down; defaults to 1.
@@ -706,14 +706,14 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `transform`: Optional. The plane it is drawn in; identity, the world's xy plane, when omitted.
 
   It lies in the plane z 0 of the transform, x across and y down the texture.
-- `drawTextureRegion`: Draws a rectangle of a texture into a rectangle in a plane, turned about an origin, as `Batch2D.drawTextureRegion` draws it (raylib's `DrawTexturePro`): no region is made for it.
+- `drawTextureRegion`: Draws a rectangle of a texture into a rectangle in a plane, turned about an origin, as `Batch2D.drawTextureRegion` draws it (raylib's `DrawTexturePro`): a region isn't created for it.
   - `texture`: The texture.
   - `regionX`: The part's left edge, in texels from the texture's left.
   - `regionY`: The part's top edge, in texels from the texture's top.
   - `regionWidth`: The part's width, in texels; negative mirrors it across.
   - `regionHeight`: The part's height, in texels; negative mirrors it down.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down the texture.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down the texture.
   - `width`: The width it is drawn at.
   - `height`: The height it is drawn at.
   - `rotation`: Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
@@ -723,7 +723,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
 - `drawText`: Draws text in a font in a plane, as `Batch2D.drawText` draws it: line by line, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` describes.
   - `x`: The left edge.
   - `y`: The top of the first line, lines following down the texture.
   - `color`: Optional. The color; defaults to white.
@@ -731,7 +731,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
   - `letterSpacing`: Optional. Space added after each character; defaults to 0.
   - `kerned`: Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's `DrawTextEx` doesn't kern.
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
-- `drawTextLayout`: Draws laid-out text in a plane, wrapped and aligned as its layout says, as `Batch2D.drawTextLayout` draws it.
+- `drawTextLayout`: Draws laid-out text in a plane, wrapped and aligned as its layout specifies, as `Batch2D.drawTextLayout` draws it.
   - `layout`: The layout.
   - `x`: The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest line when `maxWidth` is 0.
   - `y`: The top of the first line.
@@ -740,7 +740,7 @@ function drawList(list:DrawList3D, transform:Matrix4):Void
 - `drawList`: Replays a draw list: its calls in the order recorded, in its own units placed by a transform.
   - `list`: The list.
   - `transform`: Its place in the world, read now.
-  - throws `String`: A mesh, model or texture it holds disposed.
+  - throws `String`: A mesh, model or texture it contains disposed.
 
   With `culling` on, a list whose box (`DrawList3D.bounds`), so placed, is out of every view is skipped whole. Its calls are drawn with the draw state as it is now, `customData` among it.
 
@@ -766,7 +766,7 @@ function toString():String
 
 Represents a cube of six square images on the GPU, sampled by direction: a skybox an application's shader draws, or a reflection it reads (`samplerCube`).
 
-`Renderer.createCubeTexture` makes one; an application's shader reads it through `sharedTexture` (`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The application frees it with `dispose`. An environment that lights materials is an `EnvironmentMap3D`, baked from a picture of all around.
+`Renderer.createCubeTexture` creates one; an application's shader reads it through `sharedTexture` (`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The application frees it with `dispose`. An environment that lights materials is an `EnvironmentMap3D`, baked from a picture of all around.
 
 ```haxe
 final size:Int
@@ -778,9 +778,9 @@ function dispose():Void
 
 - `size`: Gets each face's width and height, in texels.
 - `sampling`: Gets or sets how its draws sample it: `Sampling.LINEAR` until set, its mipmaps blended when it has them. A change applies to the draws after it.
-- `sharedTexture`: Gets the cube as helix-services' shared texture, for an application's own shader's `samplerCube`: its handle and its `sampling`, kept current by helix-render; 0, no texture, once disposed.
-- `handle`: Gets the platform's handle, for what only `IGraphics` does with it; 0 once disposed.
-- `dispose`: Frees the cube on the GPU, after the frame being recorded when it holds a draw with it. A second call does nothing.
+- `sharedTexture`: Gets the cube as helix-services' shared texture, for an application's own shader's `samplerCube`: its handle and its `sampling`, updated by helix-render; 0, which doesn't name a texture, once disposed.
+- `handle`: Gets the platform's handle, for what only `IGraphics` performs with it; 0 once disposed.
+- `dispose`: Frees the cube on the GPU, after the frame being recorded when it contains a draw with it. A second call doesn't do anything.
 
 ## DirectionalLight3D
 
@@ -799,16 +799,16 @@ function new()
 final direction:Vector3
 ```
 
-- `new`: Creates a white directional light of intensity π shining straight down: a surface facing it shows its own color.
+- `new`: Creates a white directional light of intensity π shining straight down: a surface facing it displays its own color.
 - `direction`: Gets the direction it shines in, in world units; it needn't be of length 1. Straight down until changed; a direction of length 0 is treated as straight down.
 
 ## DrawList2D
 
 *class* in [`libs/render/src/helix/render/DrawList2D.hx`](../src/helix/render/DrawList2D.hx), `import helix.render.DrawList2D;`
 
-Represents 2D drawing recorded once and replayed by a `Batch2D` as often as wanted (`Batch2D.drawList`), under a transform: a HUD panel, a level's static decoration, a shape built of many calls.
+Represents 2D drawing recorded once and replayed by a `Batch2D` as often as required (`Batch2D.drawList`), under a transform: a HUD panel, a level's static decoration, a shape built of many calls.
 
-An application records into it with the calls `Batch2D` draws with, named alike, in the list's own units; `makeEmpty` empties it to record again. A replay draws the calls in the order recorded, batched as `Batch2D` batches them, with the batch's `blend`, `shaderValues` and `customData` at the replay; the list holds no state of its own. It holds references to the textures, regions, fonts and layouts recorded in it and owns none: a texture disposed after it was recorded makes a replay throw, and a layout is drawn as it is at each replay. Point and vertex arrays are copied. It may be recorded at any time, outside a frame too, as it draws nothing itself.
+An application records into it with the calls `Batch2D` draws with, named alike, in the list's own units; `makeEmpty` empties it to record again. A replay draws the calls in the order recorded, batched as `Batch2D` batches them, with the batch's `blend`, `shaderValues` and `customData` at the replay; the list doesn't store any state of its own. It stores references to the textures, regions, fonts and layouts recorded in it and doesn't own any of them: a texture disposed after it was recorded causes a replay to throw, and a layout is drawn as it is at each replay. Point and vertex arrays are copied. It may be recorded at any time, outside a frame too, as it doesn't draw anything itself.
 
 ```haxe
 var panel = new DrawList2D();
@@ -846,7 +846,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
 ```
 
 - `new`: Creates an empty list.
-- `bounds`: Gets the box around what it holds, in its own units: empty when it holds nothing. Text is measured as it is recorded.
+- `bounds`: Gets the box around what it contains, in its own units: empty when it doesn't contain anything. Text is measured as it is recorded.
 - `callCount`: Gets the number of calls recorded.
 - `makeEmpty`: Removes every call, to record again.
   - returns: This list.
@@ -861,8 +861,8 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `regionY`: The part's top edge, in texels from the texture's top.
   - `regionWidth`: The part's width, in texels; negative mirrors it left to right.
   - `regionHeight`: The part's height, in texels; negative mirrors it top to bottom.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down.
   - `width`: The width it is drawn at, in the list's units.
   - `height`: The height it is drawn at, in the list's units.
   - `rotation`: Optional. The turn about the origin, in radians; defaults to 0.
@@ -871,8 +871,8 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `tint`: Optional. The color its texels are multiplied by; defaults to white.
 - `drawSprite`: Records a texture's region, turned and scaled about its origin, the origin at a point.
   - `region`: The region of the texture.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down.
   - `rotation`: Optional. The turn about the origin, in radians; defaults to 0.
   - `scaleX`: Optional. The scale across; defaults to 1, the region's size in texels.
   - `scaleY`: Optional. The scale down; defaults to 1.
@@ -891,7 +891,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `thickness`: The width, in the list's units; its ends are square, cut at the points.
   - `color`: The color.
 - `drawPolyline`: Records lines through points, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice the thickness.
-  - `points`: The points, x and y each; fewer than two draws nothing.
+  - `points`: The points, x and y each; fewer than two doesn't draw anything.
   - `thickness`: The width, in the list's units.
   - `color`: The color.
 - `fillTriangle`: Records a filled triangle.
@@ -941,7 +941,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `radius`: The radius.
   - `thickness`: The outline's width, centered on the circle.
   - `color`: The color.
-- `fillEllipse`: Records a filled ellipse whose axes run across and down.
+- `fillEllipse`: Records a filled ellipse whose axes lie across and down.
   - `x`: The center, across.
   - `y`: The center, down.
   - `radiusX`: The radius across.
@@ -955,14 +955,14 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `thickness`: The outline's width, centered on the ellipse.
   - `color`: The color.
 - `fillPolygon`: Records a filled polygon, convex or not, whose edges don't cross.
-  - `points`: The corners in order, x and y each, either way round; fewer than three draws nothing.
+  - `points`: The corners in order, x and y each, either way round; fewer than three doesn't draw anything.
   - `color`: The color.
-  - returns: False when its edges cross, and nothing is recorded.
+  - returns: False when its edges cross, and the polygon isn't recorded.
 - `strokePolygon`: Records a polygon's outline: lines through its corners and back to the first, joined as `drawPolyline` joins them.
-  - `points`: The corners in order, x and y each; fewer than two draws nothing.
+  - `points`: The corners in order, x and y each; fewer than two doesn't draw anything.
   - `thickness`: The outline's width, centered on the edges.
   - `color`: The color.
-- `drawTriangles`: Records triangles as provided: textured, colored by vertex, or both, for what the shapes here don't make.
+- `drawTriangles`: Records triangles as provided: textured, colored by vertex, or both, for what the shapes here don't produce.
   - `texture`: The texture, or null for white.
   - `positions`: The vertices' positions, x and y each.
   - `texCoords`: Optional. The texture coordinates, u and v each, 0 to 1 across the texture; 0, 0 for every vertex when omitted.
@@ -972,7 +972,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   The arrays are copied, so they may be reused.
 - `drawText`: Records text in a font, line by line at each line break, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` specifies.
   - `x`: The left edge.
   - `y`: The top of the first line: its ascent above the baseline.
   - `color`: Optional. The color; defaults to white.
@@ -981,21 +981,21 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `kerned`: Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's `DrawTextEx` doesn't kern.
 
   A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font specifies them, unless `kerned` is false.
-- `drawTextLayout`: Records laid-out text, wrapped and aligned as its layout says, the layout's top left at a point.
+- `drawTextLayout`: Records laid-out text, wrapped and aligned as its layout specifies, the layout's top left at a point.
   - `layout`: The layout.
   - `x`: The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest line when `maxWidth` is 0.
   - `y`: The top of the first line.
   - `color`: Optional. The color; defaults to white.
 
-  The layout is held, not copied: it is drawn as it is at each replay.
+  The layout is retained, not copied: it is drawn as it is at each replay.
 
 ## DrawList3D
 
 *class* in [`libs/render/src/helix/render/DrawList3D.hx`](../src/helix/render/DrawList3D.hx), `import helix.render.DrawList3D;`
 
-Represents 3D drawing recorded once and replayed by a `Batch3D` as often as wanted (`Batch3D.drawList`), under a transform: a debug grid, a path, gizmos, a group of props placed together.
+Represents 3D drawing recorded once and replayed by a `Batch3D` as often as required (`Batch3D.drawList`), under a transform: a debug grid, a path, gizmos, a group of props placed together.
 
-An application records into it with `Batch3D`'s calls for meshes, models and the batch draws (lines, debug shapes, billboards, points, triangles, shapes, sprites and text), named alike, in the list's own units; `makeEmpty` empties it to record again. A replay draws the calls in the order recorded, batched as `Batch3D` batches them, with the batch's draw state, views, lights, environment and fog at the replay; the list holds no state of its own. It holds references to the meshes, models, materials, textures, regions, fonts and layouts recorded in it and owns none: one disposed after it was recorded makes a replay throw, and a material is drawn as it is at each replay. Arrays, boxes and matrices passed to it are copied. It may be recorded at any time, outside a frame too.
+An application records into it with `Batch3D`'s calls for meshes, models and the batch draws (lines, debug shapes, billboards, points, triangles, shapes, sprites and text), named alike, in the list's own units; `makeEmpty` empties it to record again. A replay draws the calls in the order recorded, batched as `Batch3D` batches them, with the batch's draw state, views, lights, environment and fog at the replay; the list doesn't store any state of its own. It stores references to the meshes, models, materials, textures, regions, fonts and layouts recorded in it and doesn't own any of them: one disposed after it was recorded causes a replay to throw, and a material is drawn as it is at each replay. Arrays, boxes and matrices passed to it are copied. It may be recorded at any time, outside a frame too.
 
 ```haxe
 var guides = new DrawList3D();
@@ -1041,31 +1041,31 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
 ```
 
 - `new`: Creates an empty list.
-- `bounds`: Gets the box around what it holds, in its own units: empty when it holds nothing. A model counts by its box at rest, posed by the bones passed; a billboard by the sphere it can turn in; text as it is measured when recorded.
+- `bounds`: Gets the box around what it contains, in its own units: empty when it doesn't contain anything. A model counts by its box at rest, posed by the bones passed; a billboard by the sphere it can turn in; text as it is measured when recorded.
 - `callCount`: Gets the number of calls recorded.
 - `makeEmpty`: Removes every call, to record again.
   - returns: This list.
 - `drawMesh`: Records a mesh with a material, placed by a transform.
-  - `mesh`: The mesh, held.
-  - `material`: The material, held, drawn as it is at each replay.
+  - `mesh`: The mesh, retained.
+  - `material`: The material, retained, drawn as it is at each replay.
   - `transform`: The mesh's place in the list's units, copied.
   - `skinning`: Optional. Its skin's matrices (`Skin3D.computeSkinning`), copied, for a mesh with joints; the mesh is drawn unskinned when omitted.
-  - `morphWeights`: Optional. How much of each of its morph targets is added, copied, by target; none when omitted.
+  - `morphWeights`: Optional. How much of each of its morph targets is added, copied, by target; the mesh isn't morphed when omitted.
   - `tint`: Optional. A color, 0xAARRGGBB, multiplying the material's `baseColor` for this draw alone; white when omitted.
   - `state`: Optional. State this draw uses in place of the material's (`MeshState3D`), copied; the material's when omitted.
 - `drawMeshInstanced`: Records a mesh many times with one material, each copy placed by its own transform and tinted by its own color, in one GPU draw.
-  - `mesh`: The mesh, held.
-  - `material`: The material, held, drawn as it is at each replay.
+  - `mesh`: The mesh, retained.
+  - `material`: The material, retained, drawn as it is at each replay.
   - `transforms`: Each copy's place in the list's units, copied.
   - `colors`: Optional. Each copy's color, 0xAARRGGBB, multiplying its base color, copied, indexed as `transforms`; white when omitted.
   - `transform`: Optional. The parent all the copies are placed in, in the list's units, copied; identity when omitted.
   - `firstInstanceIndex`: Optional. The index in `transforms` of the first copy recorded; defaults to 0.
-  - `instanceCount`: Optional. How many copies are recorded from it; every one to the end of `transforms` when omitted. None draws nothing.
+  - `instanceCount`: Optional. How many copies are recorded from it; every one to the end of `transforms` when omitted. 0 doesn't draw anything.
   - throws `String`: Copies past the end of `transforms`.
 
-  A shader for it reads each copy's transform as `instanceModel` and its color as `instanceColor`; the default does. A mesh's joints are ignored here.
+  A shader for it reads each copy's transform as `instanceModel` and its color as `instanceColor`; the default shader reads both. A mesh's joints are ignored here.
 - `drawModel`: Records a model: each of its meshes with its material, placed by a transform, each skinned mesh posed by its skin.
-  - `model`: The model, held.
+  - `model`: The model, retained.
   - `transform`: The model's place in the list's units, copied.
   - `boneMatrices`: Optional. Each of its skeleton's bones' place in the model (`Skeleton3D.computeWorld`), copied; the rest pose when omitted. Ignored for a model without a skeleton.
   - `tint`: Optional. A color, 0xAARRGGBB, multiplying each material's `baseColor` for this draw alone; white when omitted.
@@ -1086,7 +1086,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `strip`: Optional. Whether the positions are one line through them all, rather than a segment each two; defaults to false.
   - `transform`: Optional. What the positions are moved by, in the list's units, copied; identity when omitted.
 
-  A line wider than a pixel is a quad made in the vertex stage, facing the screen, the same on every graphics adapter.
+  A line wider than a pixel is a quad generated in the vertex stage, facing the screen, the same on every graphics adapter.
 - `strokeBox`: Records a box's twelve edges.
   - `bounds`: The box, in the list's units; copied.
   - `color`: The color.
@@ -1104,7 +1104,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `transform`: The transform, as a mesh would be placed by it, in the list's units; copied.
   - `length`: Each axis' length, before the transform's scale.
 - `drawBillboard`: Records a texture's region facing the camera, upright with the camera's up and turned about its center, its center at a point.
-  - `region`: The region of the texture, held.
+  - `region`: The region of the texture, retained.
   - `x`: The center's x.
   - `y`: The center's y.
   - `z`: The center's z.
@@ -1116,9 +1116,9 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `positions`: The points' positions, x, y and z each, in the list's units; copied.
   - `color`: The color of points without one of their own.
   - `colors`: Optional. Each point's own color, 0xAARRGGBB; `color` for every point when omitted.
-  - `texture`: Optional. The texture across each square, held; white when omitted.
+  - `texture`: Optional. The texture across each square, retained; white when omitted.
   - `transform`: Optional. What the positions are moved by, in the list's units, copied; identity when omitted.
-- `drawTriangles`: Records triangles as provided, in the list's units: textured, colored by vertex, or both, unlit, for what has no mesh.
+- `drawTriangles`: Records triangles as provided, in the list's units: textured, colored by vertex, or both, unlit, for what doesn't have a mesh.
   - `texture`: The texture, or null for white.
   - `positions`: The vertices' positions, x, y and z each.
   - `texCoords`: Optional. The texture coordinates, u and v each; 0, 0 for every vertex when omitted.
@@ -1129,7 +1129,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
 
   The arrays are copied, so they may be reused.
 - `drawPolyline`: Records lines through points in a plane, one after another, joined at each point with a miter, or a bevel where the miter would reach past twice the thickness, as `Batch3D.drawPolyline` draws them; two points are one line, its ends square, cut at the points.
-  - `points`: The points, x and y each, in the plane's units, copied; fewer than two draws nothing.
+  - `points`: The points, x and y each, in the plane's units, copied; fewer than two doesn't draw anything.
   - `thickness`: The width, in the plane's units.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
@@ -1203,19 +1203,19 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
 - `fillPolygon`: Records a filled polygon in a plane, convex or not, whose edges don't cross.
-  - `points`: The corners in order, x and y each, either way round, copied; fewer than three draws nothing.
+  - `points`: The corners in order, x and y each, either way round, copied; fewer than three doesn't draw anything.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
-  - returns: False when its edges cross, and nothing is recorded.
+  - returns: False when its edges cross, and the polygon isn't recorded.
 - `strokePolygon`: Records a polygon's outline in a plane: lines through its corners and back to the first, joined as `drawPolyline` joins them.
-  - `points`: The corners in order, x and y each, copied; fewer than two draws nothing.
+  - `points`: The corners in order, x and y each, copied; fewer than two doesn't draw anything.
   - `thickness`: The outline's width, centered on the edges.
   - `color`: The color.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
 - `drawSprite`: Records a texture's region in a plane, turned and scaled about its origin, as `Batch3D.drawSprite` draws it.
-  - `region`: The region of the texture, held.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down the texture.
+  - `region`: The region of the texture, retained.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down the texture.
   - `rotation`: Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
   - `scaleX`: Optional. The scale across; defaults to 1, a unit a texel.
   - `scaleY`: Optional. The scale down; defaults to 1.
@@ -1226,13 +1226,13 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `originY`: Optional. That point, in texels from the region's top; the region's `originY` when omitted.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
 - `drawTextureRegion`: Records a rectangle of a texture drawn into a rectangle in a plane, as `Batch3D.drawTextureRegion` draws it.
-  - `texture`: The texture, held.
+  - `texture`: The texture, retained.
   - `regionX`: The part's left edge, in texels from the texture's left.
   - `regionY`: The part's top edge, in texels from the texture's top.
   - `regionWidth`: The part's width, in texels; negative mirrors it across.
   - `regionHeight`: The part's height, in texels; negative mirrors it down.
-  - `x`: Where the origin goes, across.
-  - `y`: Where the origin goes, down the texture.
+  - `x`: Where the origin is placed, across.
+  - `y`: Where the origin is placed, down the texture.
   - `width`: The width it is drawn at.
   - `height`: The height it is drawn at.
   - `rotation`: Optional. The turn about the origin, in radians, from x toward y; defaults to 0.
@@ -1241,8 +1241,8 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `tint`: Optional. The color its texels are multiplied by; defaults to white.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
 - `drawText`: Records text in a font in a plane, as `Batch3D.drawText` draws it.
-  - `font`: The font, held.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` says.
+  - `font`: The font, retained.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2D` specifies.
   - `x`: The left edge.
   - `y`: The top of the first line, lines following down the texture.
   - `color`: Optional. The color; defaults to white.
@@ -1250,8 +1250,8 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
   - `letterSpacing`: Optional. Space added after each character; defaults to 0.
   - `kerned`: Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true.
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
-- `drawTextLayout`: Records laid-out text in a plane, as `Batch3D.drawTextLayout` draws it; the layout is held, and drawn as it is at each replay.
-  - `layout`: The layout, held.
+- `drawTextLayout`: Records laid-out text in a plane, as `Batch3D.drawTextLayout` draws it; the layout is retained, and drawn as it is at each replay.
+  - `layout`: The layout, retained.
   - `x`: The left edge of the layout's box, in which its lines are aligned: the box is `maxWidth` wide, or as wide as its widest line when `maxWidth` is 0.
   - `y`: The top of the first line.
   - `color`: Optional. The color; defaults to white.
@@ -1263,7 +1263,7 @@ function drawTextLayout(layout:TextLayout2D, x:Float, y:Float, ?color:Int = 0xff
 
 Represents a place's light apart from its lights: the ambient light reaching every surface evenly, an environment map lighting and reflecting the lit materials, and the background behind everything.
 
-A `Batch3D` lights by its `environment`, which several batches may share; each `begin` reads it as it is then. It starts with no light at all: lighting is what the application sets.
+A `Batch3D` lights by its `environment`, which several batches may share; each `begin` reads it as it is then. It starts without any light: lighting is what the application sets.
 
 ```haxe
 function new()
@@ -1280,35 +1280,35 @@ function setMapAndBackground(map:Null<EnvironmentMap3D>, ?intensity:Float = 1., 
 function setBackground(map:Null<EnvironmentMap3D>, ?blur:Float = 0.):Bool
 ```
 
-- `new`: Creates an environment of no light: no ambient light, no map, no background.
+- `new`: Creates an environment without any light: without an ambient light, a map or a background.
 - `ambientColor`: Gets the ambient light's color, 0xAARRGGBB, its alpha ignored: white until set.
-- `ambientIntensity`: Gets the ambient light's intensity: 0 until set, so there is none until the application sets it.
-- `map`: Gets the environment map lighting the lit materials, or null for none: null until set.
-- `mapIntensity`: Gets how strongly the map lights, and the background shows: 1, as its picture has it, until set.
+- `ambientIntensity`: Gets the ambient light's intensity: 0 until set, so there isn't any ambient light until the application sets it.
+- `map`: Gets the environment map lighting the lit materials, or null when there isn't one: null until set.
+- `mapIntensity`: Gets how strongly the map lights, and the background appears: 1, as its picture has it, until set.
 - `rotation`: Gets how far the map and the background are turned about +y, in radians: 0 until set.
-- `background`: Gets the environment map shown behind everything by `Batch3D.drawBackground`, or null for none.
+- `background`: Gets the environment map displayed behind everything by `Batch3D.drawBackground`, or null when there isn't one.
 - `backgroundBlur`: Gets how blurred the background is: 0 sharp, at the picture's own resolution, to 1, a few texels.
 - `setAmbient`: Sets the ambient light: its color decoded from sRGB, times its intensity, reaching every surface alike from every side.
   - `color`: The color, as 0xAARRGGBB; its alpha is ignored.
   - `intensity`: The intensity.
-  - returns: False, changing nothing, for an intensity below 0.
+  - returns: False, without changing anything, for an intensity below 0.
 
-  Its intensity is three.js's AmbientLight's: the light falling on a surface whatever way it faces, so at π a white surface shows white, as under a light of π (`Light3D`). It lights the diffuse part of a lit material, darkened by its occlusion map.
+  Its intensity is three.js's AmbientLight's: the light falling on a surface whatever way it faces, so at π a white surface appears white, as under a light of π (`Light3D`). It lights the diffuse part of a lit material, darkened by its occlusion map.
 - `setMap`: Sets the environment map the lit materials are lit and reflect by, beside the lights and the ambient light: diffuse light from its irradiance, reflections from its prefiltered cube, sharp to blurred by roughness.
-  - `map`: The map, or null for none.
-  - `intensity`: Optional. How strongly it lights, and the background shows; defaults to 1.
+  - `map`: The map, or null when there isn't one.
+  - `intensity`: Optional. How strongly it lights, and the background appears; defaults to 1.
   - `rotation`: Optional. Its turn about +y, in radians, which the background shares; defaults to 0.
-  - returns: False, changing nothing, for an intensity below 0 or a rotation that isn't finite.
+  - returns: False, without changing anything, for an intensity below 0 or a rotation that isn't finite.
 - `setMapAndBackground`: Sets one environment map as both the light and the background, as a sky picture usually is: `setMap` and `setBackground` in one call.
-  - `map`: The map, or null for none of either.
-  - `intensity`: Optional. How strongly it lights, and the background shows; defaults to 1.
+  - `map`: The map, or null when there isn't one for either.
+  - `intensity`: Optional. How strongly it lights, and the background appears; defaults to 1.
   - `rotation`: Optional. Its turn about +y, in radians; defaults to 0.
   - `blur`: Optional. How blurred the background is, 0 sharp to 1 its blurriest; defaults to 0.
-  - returns: False, changing nothing, for an intensity below 0, a rotation that isn't finite, or a blur outside 0 to 1.
-- `setBackground`: Sets the environment map `Batch3D.drawBackground` shows behind everything, turned and as bright as `setMap` says.
-  - `map`: The map, or null for none.
+  - returns: False, without changing anything, for an intensity below 0, a rotation that isn't finite, or a blur outside 0 to 1.
+- `setBackground`: Sets the environment map `Batch3D.drawBackground` displays behind everything, turned and as bright as `setMap` specifies.
+  - `map`: The map, or null when there isn't one.
   - `blur`: Optional. 0 sharp to 1 its blurriest; defaults to 0.
-  - returns: False, changing nothing, for a blur outside 0 to 1.
+  - returns: False, without changing anything, for a blur outside 0 to 1.
 
 ## EnvironmentBake3D
 
@@ -1316,7 +1316,7 @@ function setBackground(map:Null<EnvironmentMap3D>, ?blur:Float = 0.):Bool
 
 Represents the preparing of an environment map on the CPU, a step at a time, so that it spreads over frames: from a picture of all around, its light for image-based lighting and its background.
 
-It makes what glTF viewers light by: the irradiance (the light a surface facing each way gets from all around) as 9 spherical-harmonic coefficients; a 128-texel cube prefiltered for roughness 0 to 1 (GGX, a mip a step); and a background cube at the picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. An application runs it a little each frame (`run`) until it is `done`, then hands it to `Renderer.createEnvironmentMap`. It is the same on every target, and needs no float render target or cube pass.
+It produces what glTF viewers light by: the irradiance (the light a surface facing each way receives from all around) as 9 spherical-harmonic coefficients; a 128-texel cube prefiltered for roughness 0 to 1 (GGX, a mip a step); and a background cube at the picture's own resolution with box-filtered mips for blur; both cubes RGBA half floats. An application executes it a little each frame (`run`) until it is `done`, then passes it to `Renderer.createEnvironmentMap`. It is the same on every target, and doesn't require a float render target or a cube pass.
 
 ```haxe
 var bake = EnvironmentBake3D.fromImage(sky); // an equirectangular image
@@ -1340,7 +1340,7 @@ function run(budgetMs:Float):Bool
   - `image`: The picture.
   - returns: The bake, not started.
   - throws `String`: An image that isn't twice as wide as it is high.
-- `fromPixels`: Returns a bake of an equirectangular picture of linear light, which may run past 1, as a Radiance .hdr holds it.
+- `fromPixels`: Returns a bake of an equirectangular picture of linear light, which may exceed 1, as a Radiance .hdr stores it.
   - `width`: The width, in pixels: twice the height.
   - `height`: The height, in pixels.
   - `pixels`: Red, green and blue a pixel, rows top first, as little-endian 32-bit floats: `width * height * 12` bytes.
@@ -1360,9 +1360,9 @@ function run(budgetMs:Float):Bool
 
 *class* in [`libs/render/src/helix/render/EnvironmentMap3D.hx`](../src/helix/render/EnvironmentMap3D.hx), `import helix.render.EnvironmentMap3D;`
 
-Represents an environment map on the GPU: the irradiance, prefiltered cube and background cube a finished `EnvironmentBake3D` made.
+Represents an environment map on the GPU: the irradiance, prefiltered cube and background cube a finished `EnvironmentBake3D` produced.
 
-`Renderer.createEnvironmentMap` makes one; an `Environment3D` lights by it (`setMap`) and shows it behind everything (`setBackground`, `Batch3D.drawBackground`), and a `Material3D` may name one of its own. The application frees it with `dispose`.
+`Renderer.createEnvironmentMap` creates one; an `Environment3D` lights by it (`setMap`) and displays it behind everything (`setBackground`, `Batch3D.drawBackground`), and a `Material3D` may name one of its own. The application frees it with `dispose`.
 
 ```haxe
 final irradiance:Array<Float>
@@ -1370,7 +1370,7 @@ function dispose():Void
 ```
 
 - `irradiance`: Gets the irradiance: 9 spherical-harmonic coefficients, red, green and blue each (27 floats), over π, in linear light.
-- `dispose`: Frees its cubes on the GPU, after the frame being recorded when it holds a draw with them. A second call does nothing.
+- `dispose`: Frees its cubes on the GPU, after the frame being recorded when it contains a draw with them. A second call doesn't do anything.
 
 ## Fog3D
 
@@ -1410,7 +1410,7 @@ var density(default, set):Float
 
 Specifies how fog thickens with distance from the camera.
 
-- `FogMode3D.Linear`: From none at `Fog3D.near` to all fog at `Fog3D.far`: three.js's Fog.
+- `FogMode3D.Linear`: From zero at `Fog3D.near` to all fog at `Fog3D.far`: three.js's Fog.
 - `FogMode3D.Exponential`: 1 - e^-(density × distance)²: three.js's FogExp2.
 
 ```haxe
@@ -1425,9 +1425,9 @@ function toString():String
 
 Represents a font ready to draw: helix-services' `Font2D` with its atlas on the GPU.
 
-`Renderer.createFont` makes one, from a font helix-services' `Fonts` made; `Batch2D.drawText`, `Batch3D.drawText` and `TextLayout2D` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `Font2D.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `Font2D.kernings` specify them, unless a draw's `kerned` is false.
+`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2D.drawText`, `Batch3D.drawText` and `TextLayout2D` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `Font2D.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `Font2D.kernings` specify them, unless a draw's `kerned` is false.
 
-A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font2D.notdef`), and skipped when it has neither, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
+A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font2D.notdef`), and skipped when it doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
 
 ```haxe
 final font:Font2D
@@ -1447,15 +1447,15 @@ function dispose():Void
   - `kerned`: Optional. Whether pairs of characters are kerned as the font specifies them, as `drawText`'s `kerned`; defaults to true.
   - `out`: Optional. Set to the size; a new vector when omitted.
   - returns: The width of its widest line as x, and its lines' height as y, in the units it is drawn in.
-- `dispose`: Frees the atlas on the GPU, after the frame being recorded when it holds a draw of it. A second call does nothing.
+- `dispose`: Frees the atlas on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything.
 
 ## GpuMesh3D
 
 *class* in [`libs/render/src/helix/render/GpuMesh3D.hx`](../src/helix/render/GpuMesh3D.hx), `import helix.render.GpuMesh3D;`
 
-Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as wanted (`Batch3D.drawMesh`).
+Represents a mesh on the GPU: its vertices and indices, uploaded once and drawn as often as required (`Batch3D.drawMesh`).
 
-`Renderer.createMesh` makes one from helix-geometry's `Mesh3D`, and `Renderer.createModel` one for each of a model's meshes. The application frees it with `dispose`. It keeps its positions on the CPU, and a skinned mesh its joints and weights, for `computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3D` culls by.
+`Renderer.createMesh` creates one from helix-geometry's `Mesh3D`, and `Renderer.createModel` one for each of a model's meshes. The application frees it with `dispose`. It retains its positions on the CPU, and a skinned mesh its joints and weights, for `computeBounds`; for a skinned mesh it also records each joint's box of the vertices it moves, which `Batch3D` culls by.
 
 ```haxe
 var vertexCount(default, null):Int
@@ -1472,30 +1472,30 @@ function dispose():Void
 - `triangleCount`: Gets the number of triangles.
 - `bounds`: Gets the box around its positions as uploaded, in the mesh's own units (a skinned mesh's in its bind pose).
 - `hasJoints`: Gets a value indicating whether it has joints and weights, so it is drawn skinned when a skin's matrices are provided.
-- `morphTargetCount`: Gets the number of its morph targets: 0 for none.
+- `morphTargetCount`: Gets the number of its morph targets: 0 when it doesn't have any.
 - `update`: Replaces its vertices and indices with a mesh's, for the draws after it.
   - `mesh`: The mesh. It may have other arrays and another vertex count than before.
   - throws `String`: A mesh without positions, or a disposed one.
 
-  Draws already recorded this frame draw what it held before. A mesh made `updatedOften` (`Renderer.createMesh`) is replaced in place; another is uploaded again.
+  Draws already recorded this frame draw what it contained before. A mesh created `updatedOften` (`Renderer.createMesh`) is replaced in place; another is uploaded again.
 - `computeBounds`: Returns the box around the mesh as drawn: its vertices posed by a skin's matrices when provided, on the CPU, then placed by a transform.
   - `transform`: The mesh's place in the world.
   - `skinning`: Optional. Its skin's matrices, as `Batch3D.drawMesh` accepts them; the mesh as uploaded when omitted.
-  - `morphWeights`: Optional. Its morph targets' weights, as `Batch3D.drawMesh` accepts them; none when omitted.
+  - `morphWeights`: Optional. Its morph targets' weights, as `Batch3D.drawMesh` accepts them; the mesh isn't morphed when omitted.
   - `out`: Optional. Set to the box; a new one when omitted.
   - returns: The box, in world units.
   - throws `String`: A disposed mesh.
 
-  It is exact where the box culling uses may be larger, so it suits framing a camera and picking. It goes through every vertex, so it is for now and then, not every mesh every frame.
-- `dispose`: Frees its buffers on the GPU, after the frame being recorded when it holds a draw of it. A second call does nothing.
+  It is exact where the box culling uses may be larger, so it suits framing a camera and picking. It processes every vertex, so it is for now and then, not every mesh every frame.
+- `dispose`: Frees its buffers on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything.
 
 ## GpuModel3D
 
 *class* in [`libs/render/src/helix/render/GpuModel3D.hx`](../src/helix/render/GpuModel3D.hx), `import helix.render.GpuModel3D;`
 
-Represents a model on the GPU: its meshes uploaded, its images made textures, its materials made `Material3D`s over them.
+Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to `Material3D`s over them.
 
-`Renderer.createModel` makes one from helix-services' `Model3D`; `Batch3D.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
+`Renderer.createModel` creates one from helix-services' `Model3D`; `Batch3D.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
 
 ```haxe
 final model:Model3D
@@ -1508,9 +1508,9 @@ function computeBounds(transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?out:Aab
 function dispose():Void
 ```
 
-- `model`: Gets the model it was made from.
+- `model`: Gets the model it was created from.
 - `meshes`: Gets the meshes, beside the model's `meshes`.
-- `materials`: Gets the materials, beside the model's `materials`, and one more, white, when a mesh has none in the file.
+- `materials`: Gets the materials, beside the model's `materials`, and one more, white, when a mesh doesn't have one in the file.
 - `meshMaterialIndices`: Gets the index of each mesh's material in `materials`, beside it in `meshes`.
 - `textures`: Gets the textures, beside the model's `images`; null for an image that is null.
 - `bounds`: Gets the box around its meshes at rest, in the model's units.
@@ -1518,17 +1518,17 @@ function dispose():Void
   - `transform`: The model's place in the world.
   - `boneMatrices`: Optional. Each bone's place in the model, as `Batch3D.drawModel` accepts them; the rest pose when omitted.
   - `out`: Optional. Set to the box; a new one when omitted.
-  - returns: The box, in world units, or the box made empty for a model with no vertices.
+  - returns: The box, in world units, or the box emptied for a model without any vertices.
 
-  It is exact, for framing a camera and picking, and goes through every vertex.
-- `dispose`: Frees its meshes and textures, after the frame being recorded when it holds a draw of them. A second call does nothing.
+  It is exact, for framing a camera and picking, and processes every vertex.
+- `dispose`: Frees its meshes and textures, after the frame being recorded when it contains a draw of them. A second call doesn't do anything.
   A texture of it an application assigned to another material is freed too.
 
 ## HemisphereLight
 
 *class* in [`libs/render/src/helix/render/HemisphereLight.hx`](../src/helix/render/HemisphereLight.hx), `import helix.render.HemisphereLight;`, extends `Light3D`
 
-Represents light from the sky above and the ground below: a surface facing up gets the sky's color, one facing down the ground's, one between a blend, from no one direction. It is three.js's HemisphereLight, and casts no shadows.
+Represents light from the sky above and the ground below: a surface facing up receives the sky's color, one facing down the ground's, one between a blend, not from any one direction. It is three.js's HemisphereLight, and doesn't cast shadows.
 
 ```haxe
 function new()
@@ -1546,13 +1546,13 @@ final up:Vector3
 
 Represents a light that a `Batch3D` lights its lit materials with: a `DirectionalLight3D`, a `PointLight3D`, a `SpotLight3D` or a `HemisphereLight`.
 
-An application makes its lights and puts them in `Batch3D.lights`; each `begin` reads them as they are then. Its color is 0xAARRGGBB, its alpha ignored, decoded from sRGB and multiplied by its intensity into the light's radiance, which the shaders work in.
+An application creates its lights and places them in `Batch3D.lights`; each `begin` reads them as they are then. Its color is 0xAARRGGBB, its alpha ignored, decoded from sRGB and multiplied by its intensity into the light's radiance, which the shaders work in.
 
-**Intensity** is in three.js's units, so a three.js layer passes its lights' through: a directional or hemisphere light's is the light falling on a surface facing it; a point or spot light's is that light at 1 world unit, falling off with the square of the distance. Every light starts at π, at which a white surface facing it (a point or spot light 1 unit away) shows white, as a surface's diffuse light is its light over π.
+**Intensity** is in three.js's units, so a three.js layer passes its lights' through: a directional or hemisphere light's is the light falling on a surface facing it; a point or spot light's is that light at 1 world unit, falling off with the square of the distance. Every light starts at π, at which a white surface facing it (a point or spot light 1 unit away) appears white, as a surface's diffuse light is its light over π.
 
-A directional, spot or point light casts shadows while `castsShadow` is set, as its `shadow` says; at most 4 lights of a batch cast, the first 4 casting in `lights`. A hemisphere light casts none.
+A directional, spot or point light casts shadows while `castsShadow` is set, as its `shadow` specifies; at most 4 lights of a batch cast, the first 4 casting in `lights`. A hemisphere light doesn't cast any.
 
-**What links the lighting.** Making a light, setting an ambient light (`Environment3D.setAmbient`), writing a lit `Material3D.shading`, an emissive color or a light map, or compiling a shader that reads the lighting links the lit shaders. An application that does none of them links none of it, and a lit material there is drawn as no light leaves it: black, its alpha kept.
+**What links the lighting.** Creating a light, setting an ambient light (`Environment3D.setAmbient`), writing a lit `Material3D.shading`, an emissive color or a light map, or compiling a shader that reads the lighting links the lit shaders. An application that doesn't perform any of them doesn't link any of it, and a lit material there is drawn without any light leaving it: black, its alpha retained.
 
 ```haxe
 var color:Int
@@ -1562,23 +1562,23 @@ final shadow:LightShadow3D
 ```
 
 - `color`: Gets or sets its color: white until set.
-- `intensity`: Gets or sets its intensity, a multiplier of its color, in the units the class says: π until set. Below 0 is clamped to 0.
+- `intensity`: Gets or sets its intensity, a multiplier of its color, in the units the class specifies: π until set. Below 0 is clamped to 0.
 - `castsShadow`: Gets or sets a value indicating whether it casts shadows: false until set, as a shadow map costs a pass and memory. Ignored for a hemisphere light.
-- `shadow`: Gets how its shadows are made, while it casts them.
+- `shadow`: Gets how its shadows are produced, while it casts them.
 
 ## LightShadow3D
 
 *class* in [`libs/render/src/helix/render/LightShadow3D.hx`](../src/helix/render/LightShadow3D.hx), `import helix.render.LightShadow3D;`
 
-Represents how a light's shadows are made: its shadow map's size and reach, its bias against a surface shadowing itself, and how soft and dark its shadows are.
+Represents how a light's shadows are produced: its shadow map's size and reach, its bias against a surface shadowing itself, and how soft and dark its shadows are.
 
 Each `DirectionalLight3D`, `SpotLight3D` and `PointLight3D` has one (`Light3D.shadow`), used while its `castsShadow` is set. A casting light's map is drawn before the pass its batch draws in, from the meshes drawn with `Batch3D.castShadows` on, and read by the meshes drawn with `receiveShadows` on.
 
-- **Directional:** a square map, or up to 4 cascades, over what the camera sees out to `distance` (or over `bounds`), its texels snapped to the world so its edges hold still as the camera moves and turns.
+- **Directional:** a square map, or up to 4 cascades, over what the camera views out to `distance` (or over `bounds`), its texels snapped to the world so its edges remain stationary as the camera moves and turns.
 - **Spot:** one map over its cone, out to its range or `distance`, the nearer.
 - **Point:** six maps, one a cube face, out to its range or `distance`.
 
-Bias is in shadow-map texels, so it holds whatever the map's size and reach: a constant, plus a slope where the light grazes the surface, and the lookup moved off the surface along its normal by `normalOffset` texels, more where the light grazes. A shadow fades out over the last tenth of the map, so it never ends at an edge.
+Bias is in shadow-map texels, so it applies whatever the map's size and reach: a constant, plus a slope where the light grazes the surface, and the lookup moved off the surface along its normal by `normalOffset` texels, more where the light grazes. A shadow fades out over the last tenth of the map, so it never ends at an edge.
 
 ```haxe
 function new()
@@ -1596,17 +1596,17 @@ var color:Int
 ```
 
 - `new`: Creates the shadow settings of a light: 2048 texels, 50 units, one cascade, a bias of 1 and 4 texels and a normal offset of 1, a 3 x 3 filter, full strength.
-- `mapSize`: Gets or sets the map's width and height, in texels: 2048 until set. A power of two from 256 to 4096; another is rounded down to one, and clamped. A batch's casting lights share the largest asked for.
+- `mapSize`: Gets or sets the map's width and height, in texels: 2048 until set. A power of two from 256 to 4096; another is rounded down to one, and clamped. A batch's casting lights share the largest requested.
 - `distance`: Gets or sets how far from the camera a directional light's shadows reach, and at most a spot's or a point's, in world units: 50 until set. Shorter is sharper. Clamped to at least 0.000001.
-- `bounds`: Gets or sets the box a directional light's map covers, in world units, in place of what the camera sees; null until set, so the map follows the camera. A fixed box suits a small scene seen whole.
+- `bounds`: Gets or sets the box a directional light's map covers, in world units, in place of what the camera views; null until set, so the map follows the camera. A fixed box suits a small scene viewed whole.
 - `cascadeCount`: Gets or sets a directional light's number of cascades, 1 to 4: 1 until set, a single map. Each covers a farther slice of `distance` with a map of its own, so near shadows are sharp and far ones still drawn; each costs a pass.
 - `cascadeSplit`: Gets or sets how the cascades split `distance`: 0 evenly, 1 by the ratio of their ends, between them a blend. 0.6 until set; clamped to 0 to 1.
 - `bias`: Gets or sets the constant bias, in texels: 1 until set. Below 0 is clamped to 0.
 - `slopeBias`: Gets or sets the slope bias, in texels, added where the light grazes the surface: 4 until set. Below 0 is clamped to 0.
-- `normalOffset`: Gets or sets how far the lookup moves off the surface along its normal, in texels: 1 until set, so it holds whatever the map's size and reach. three.js's `normalBias` is in world units: a layer over it divides by a texel's size in the world. Below 0 is clamped to 0.
+- `normalOffset`: Gets or sets how far the lookup moves off the surface along its normal, in texels: 1 until set, so it applies whatever the map's size and reach. three.js's `normalBias` is in world units: a layer over it divides by a texel's size in the world. Below 0 is clamped to 0.
 - `radius`: Gets or sets how soft the shadow's edge is, the filter's radius in texels: 1 until set, a 3 x 3 filter; 0 a single hard lookup; more, a wider disc of lookups. Clamped to 0 to 8.
 - `strength`: Gets or sets how much of the light a shadow removes: 1 until set. Clamped to 0 to 1.
-- `color`: Gets or sets what a shadow leaves of the surface's own color, 0xAARRGGBB, its alpha ignored: black until set, so nothing. A cold blue suits a sunny day's shade.
+- `color`: Gets or sets what a shadow retains of the surface's own color, 0xAARRGGBB, its alpha ignored: black until set, so it doesn't retain any of it. A cold blue suits a sunny day's shade.
 
 ## Material3D
 
@@ -1614,24 +1614,25 @@ var color:Int
 
 Represents how a mesh's surface is drawn: its shading and the colors, textures and values it uses, how it is blended, culled and depth-tested, and the application's own shader when it has one.
 
-An application makes one, or `Renderer.createModel` makes them from a model's materials. A material names its textures and environment map without owning them. A draw reads the material as it is when it is called, so one material may be changed between draws.
+An application creates one, or `Renderer.createModel` creates them from a model's materials. A material names its textures and environment map without owning them. A draw reads the material as it is when it is called, so one material may be changed between draws.
 
-**Shading** (`shading`): `MetallicRoughness` (the default) shades it as glTF's model has it under the batch's lights, ambient light and environment map (a GGX highlight, a Lambert diffuse, image-based light from the map's irradiance and prefiltered cube), with `clearcoat`, `sheenColor` and `ior` and `specularColor` as glTF's extensions add them; `Phong` and `Lambert` are the older, cheaper models; `Unlit` shows its colors as they are. Every model adds the emissive light, discards a texel whose alpha is below `alphaCutoff`, and is fogged by the batch's `fog` unless `fog` is off.
+**Shading** (`shading`): `MetallicRoughness` (the default) shades it as glTF's model has it under the batch's lights, ambient light and environment map (a GGX highlight, a Lambert diffuse, image-based light from the map's irradiance and prefiltered cube), with `clearcoat`, `sheenColor` and `ior` and `specularColor` as glTF's extensions add them; `Phong` and `Lambert` are the older, cheaper models; `Unlit` displays its colors as they are. Every model adds the emissive light, discards a texel whose alpha is below `alphaCutoff`, and is fogged by the batch's `fog` unless `fog` is off.
 
-**Colors** are 0xAARRGGBB, sRGB; a texture is decoded or not as its `colorSpace` says (`Auto`: color slots decoded, data slots read as they are). How the base color, its texture and the vertex color are multiplied is `colorSpace`'s: Linear (the default) decodes the first two, reads the vertex color as linear, and multiplies in linear light, as glTF and three.js do; Srgb multiplies the three as stored and decodes the product once, as raylib does. Light, ambient light and the environment are linear. The result is encoded as the target needs (`Batch3D`), so an `Unlit` material with `colorSpace` Srgb, `toneMapped` off and no fog shows its product in an sRGB target as stored: a 0x80 base color over a 0x80 texel produces 0x40, as raylib's does.
+**Colors** are 0xAARRGGBB, sRGB; a texture is decoded or not as its `colorSpace` specifies (`Auto`: color slots decoded, data slots read as they are). How the base color, its texture and the vertex color are multiplied is `colorSpace`'s: Linear (the default) decodes the first two, reads the vertex color as linear, and multiplies in linear light, as glTF and three.js do; Srgb multiplies the three as stored and decodes the product once, as raylib does. Light, ambient light and the environment are linear. The result is encoded as the target requires (`Batch3D`), so an `Unlit` material with `colorSpace` Srgb, `toneMapped` off and `fog` off displays its product in an sRGB target as stored: a 0x80 base color over a 0x80 texel produces 0x40, as raylib's does.
 
-**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over helix-render's mesh vertex stage) or `compileShaderStages`. One shader draws every kind of mesh: `instanceModel` and `instanceColor` read identity and white where no instances feed them, and skinning and morphing are read from `skinned` and `morphTargetCount`. A fragment stage is cut by `clipPlanes` before it runs, whichever compiled it. The batch fills, by name, what the shader declares; a name the application writes on its values is overwritten.
+**An application's shader** (`shaderValues`) is compiled by `compileShader` (a fragment stage over helix-render's mesh vertex stage) or `compileShaderStages`. One shader draws every kind of mesh: `instanceModel` and `instanceColor` read identity and white where no instances feed them, and skinning and morphing are read from `skinned` and `morphTargetCount`. A fragment stage is cut by `clipPlanes` before it executes, whichever compiled it. The batch populates, by name, what the shader declares; a name the application writes on its values is overwritten.
 
-**The material include.** `#include <helix/render/shaders/material.glsl>` (fragment stage) declares every name of the material below (its colors, values and textures, as loose uniforms in the shader's own loose block) and the mesh vertex stage's outputs as inputs, and includes `lighting.glsl` (with `view.glsl` and `color.glsl`), so the shader declares none of them and shades as the built-in materials do. A shader without it declares the names it reads itself, each with the type listed; one declared with another type stops the build.
+**The material include.** `#include <helix/render/shaders/material.glsl>` (fragment stage) declares every name of the material below (its colors, values and textures, as loose uniforms in the shader's own loose block) and the mesh vertex stage's outputs as inputs, and includes `lighting.glsl` (with `view.glsl` and `color.glsl`), so the shader doesn't declare any of them and shades as the built-in materials do. A shader without it declares the names it reads itself, each with the type listed; one declared with another type stops the build.
 
 ```glsl
 // The material's surface at this fragment, its maps read at uv (occlusionTexture and lightTexture at texCoord2 when the mesh has a
-// second set): the base color, alpha and vertex color multiplied as colorSpace says, metallic and roughness by their map, the normal
-// map through the tangent frame (or the face's normal under flatShading), occlusion, the light map as bakedLight, emissive by its
-// color, strength and map, and every factor; its normal turned toward the viewer. Discards the fragment when its alpha is below
+// second set): the base color, alpha and vertex color multiplied as colorSpace specifies, metallic and roughness by their map, the
+// normal map through the tangent frame (or the face's normal under flatShading), occlusion, the light map as bakedLight, emissive by
+// its color, strength and map, and every factor; its normal turned toward the viewer. Discards the fragment when its alpha is below
 // alphaCutoff, as the built-in materials do.
 Surface readMaterialSurface(vec2 uv);
-// The surface shaded as the material's shading says: shadeMetallicRoughness, shadePhong or shadeLambert, or for Unlit its baseColor.
+// The surface shaded as the material's shading specifies: shadeMetallicRoughness, shadePhong or shadeLambert, or for Unlit its
+// baseColor.
 vec3 shadeMaterial(Surface surface);
 // The color the built-in materials write: the light plus surface.emissive, faded by the batch's fog where the material's fog is on,
 // then writeColor with surface.alpha.
@@ -1652,21 +1653,21 @@ fragColor = writeMaterialColor(surface, shadeMaterial(surface));
 }
 ```
 
-A texture scrolled, turned or tiled alike over every map needs no shader: `textureTransform`, written each frame, moves it.
+A texture scrolled, turned or tiled alike over every map doesn't require a shader: `textureTransform`, written each frame, moves it.
 
-**The mesh vertex stage** passes, read by name in a fragment stage: `worldPosition` (vec3), `normal` (vec3, world space, not yet turned toward the viewer), `tangent` (vec4, world space, w the bitangent's sign), `texCoord` and `texCoord2` (vec2, moved by `textureTransform`) and `color` (vec4, the vertex color as the mesh holds it: as stored when `colorSpace` is Srgb, linear otherwise). An application's own vertex stage (`compileShaderStages`) gets the same by `#include <helix/render/shaders/mesh.glsl>`, which includes `view.glsl` and declares the attributes and the per-draw uniforms below and those six outputs, so the stage declares none of them, and provides `vec4 placeVertex()`: the vertex skinned, morphed and instanced as `skinned`, `morphTargetCount` and the instance attributes say, its clip position returned and the six outputs written. The stage may write any of them again after the call.
+**The mesh vertex stage** passes, read by name in a fragment stage: `worldPosition` (vec3), `normal` (vec3, world space, not yet turned toward the viewer), `tangent` (vec4, world space, w the bitangent's sign), `texCoord` and `texCoord2` (vec2, moved by `textureTransform`) and `color` (vec4, the vertex color as the mesh stores it: as stored when `colorSpace` is Srgb, linear otherwise). An application's own vertex stage (`compileShaderStages`) obtains the same by `#include <helix/render/shaders/mesh.glsl>`, which includes `view.glsl` and declares the attributes and the per-draw uniforms below and those six outputs, so the stage doesn't declare any of them, and provides `vec4 placeVertex()`: the vertex skinned, morphed and instanced as `skinned`, `morphTargetCount` and the instance attributes specify, its clip position returned and the six outputs written. The stage may write any of them again after the call.
 
 Attributes, 0 where the mesh lacks one, but `vertexColor` white:
 
-| Name | Type | What | |---|---|---| | `vertexPosition`, `vertexNormal` | vec3 | The mesh's position and normal. | | `vertexTangent` | vec4 | The tangent, w the bitangent's sign. | | `vertexTexCoord`, `vertexTexCoord2` | vec2 | The texture coordinates, v down the image; the second set. | | `vertexColor` | vec4 | The vertex color, 0 to 1, as the mesh holds it. | | `vertexJoints`, `vertexWeights` | vec4 | Four bones by their index in the skin, as floats, and their weights. | | `instanceModel`, `instanceColor` | mat4, vec4 | An instance's transform and color (`Batch3D.drawMeshInstanced`). |
+| Name | Type | What | |---|---|---| | `vertexPosition`, `vertexNormal` | vec3 | The mesh's position and normal. | | `vertexTangent` | vec4 | The tangent, w the bitangent's sign. | | `vertexTexCoord`, `vertexTexCoord2` | vec2 | The texture coordinates, v down the image; the second set. | | `vertexColor` | vec4 | The vertex color, 0 to 1, as the mesh stores it. | | `vertexJoints`, `vertexWeights` | vec4 | Four bones by their index in the skin, as floats, and their weights. | | `instanceModel`, `instanceColor` | mat4, vec4 | An instance's transform and color (`Batch3D.drawMeshInstanced`). |
 
-The material's, as stored: `baseColor` (times the draw's tint), `emissiveColor` (its alpha `emissiveStrength`), `specularColor`, `sheenColor` (vec4); `metallic`, `roughness`, `normalScale`, `alphaCutoff`, `occlusionIntensity`, `lightIntensity`, `environmentIntensity`, `specularIntensity`, `shininess`, `ior`, `clearcoat`, `clearcoatRoughness`, `sheenRoughness` (float); `textureTransform` (mat3); `shading`, `toneMapped`, `fog`, `flatShading`, `vertexColors` (int, 1 for true), `colorSpaceSrgb` (int, 1 when `colorSpace` is Srgb); and its textures by their property's name, white where it has none (a normal map flat).
+The material's, as stored: `baseColor` (times the draw's tint), `emissiveColor` (its alpha `emissiveStrength`), `specularColor`, `sheenColor` (vec4); `metallic`, `roughness`, `normalScale`, `alphaCutoff`, `occlusionIntensity`, `lightIntensity`, `environmentIntensity`, `specularIntensity`, `shininess`, `ior`, `clearcoat`, `clearcoatRoughness`, `sheenRoughness` (float); `textureTransform` (mat3); `shading`, `toneMapped`, `fog`, `flatShading`, `vertexColors` (int, 1 for true), `colorSpaceSrgb` (int, 1 when `colorSpace` is Srgb); and its textures by their property's name, white where it doesn't have one (a normal map flat).
 
 Per draw:
 
-| Name | Type | What | |---|---|---| | `model`, `normalMatrix`, `modelViewProjection` | mat4 | The draw's transform; its inverse, transposed; it, then the view's `viewProjection`. | | `lightCount` | int | The lights lighting this draw, 0 to 8. | | `receiveShadows` | int | 1 when the draw is darkened by shadows: the batch's and the material's `receiveShadows` both on. | | `lightPositions`, `lightDirections`, `lightColors`, `lightCones` | vec4[8] | Each light's position (w its range, 0 for none); direction (w its kind: 0 directional, 1 point, 2 spot, 3 hemisphere); linear radiance; cone cosines (x inner, y outer) and shadow (z its index in `Lighting`'s, -1 for none). A hemisphere light's ground radiance is its position. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | `Batch3D.clipPlanes`. | | `morphWeights`, `morphTargetCount` | vec4[16], int | A morphed mesh's weights, four a vec4, and how many. | | `skinned` | int | 1 when the draw is skinned by `boneTexture` (four texels a bone, its skinning matrix's columns, read with `texelFetch`). | | `boneMatrices` | mat4 array | The skin's matrices, as many as declared, for a shader written with an array (raylib's); zero past the skin's bones. | | `boneOffset` | int | The index in `boneTexture` of the draw's first bone; a bone's matrix is at `boneOffset` plus its index. | | `boneTexture`, `morphTexture` | sampler2D | The frame's skins' matrices, every skinned draw's after the last's; the targets' deltas. |
+| Name | Type | What | |---|---|---| | `model`, `normalMatrix`, `modelViewProjection` | mat4 | The draw's transform; its inverse, transposed; it, then the view's `viewProjection`. | | `lightCount` | int | The lights lighting this draw, 0 to 8. | | `receiveShadows` | int | 1 when the draw is darkened by shadows: the batch's and the material's `receiveShadows` both on. | | `lightPositions`, `lightDirections`, `lightColors`, `lightCones` | vec4[8] | Each light's position (w its range, 0 when it doesn't have one); direction (w its kind: 0 directional, 1 point, 2 spot, 3 hemisphere); linear radiance; cone cosines (x inner, y outer) and shadow (z its index in `Lighting`'s, -1 when it doesn't have one). A hemisphere light's ground radiance is its position. | | `clipPlanes`, `clipPlaneCount` | vec4[4], int | `Batch3D.clipPlanes`. | | `morphWeights`, `morphTargetCount` | vec4[16], int | A morphed mesh's weights, four a vec4, and how many. | | `skinned` | int | 1 when the draw is skinned by `boneTexture` (four texels a bone, its skinning matrix's columns, read with `texelFetch`). | | `boneMatrices` | mat4 array | The skin's matrices, as many as declared, for a shader written with an array (raylib's); zero past the skin's bones. | | `boneOffset` | int | The index in `boneTexture` of the draw's first bone; a bone's matrix is at `boneOffset` plus its index. | | `boneTexture`, `morphTexture` | sampler2D | The frame's skins' matrices, every skinned draw's after the last's; the targets' deltas. |
 
-The lights and `receiveShadows` are declared by `lighting.glsl`, not by the shader. With them the view's names (`View3D`) and the lighting block's (`Batch3D`). A shader receives colors as stored but light, which is linear; nothing it writes is encoded after it: `writeMaterialColor`, or `color.glsl`'s `writeColor`, exposes and tone maps where `toneMapped` says and encodes for the target (`View3D` lists its functions).
+The lights and `receiveShadows` are declared by `lighting.glsl`, not by the shader. With them the view's names (`View3D`) and the lighting block's (`Batch3D`). A shader receives colors as stored but light, which is linear; what it writes isn't encoded after it: `writeMaterialColor`, or `color.glsl`'s `writeColor`, exposes and tone maps where `toneMapped` specifies and encodes for the target (`View3D` lists its functions).
 
 **Texture coordinates:** `occlusionTexture` and `lightTexture` read the mesh's second set when it has one, the others its first; all are moved by `textureTransform`.
 
@@ -1726,63 +1727,63 @@ var shaderValues:Null<ShaderValues>
 
 - `new`: Creates a material: white, metallic-roughness, not metallic, roughness 0.5, opaque, culling back faces.
 - `compileShader`: Compiles a fragment stage over helix-render's mesh vertex stage, for a `Material3D` (`shaderValues`).
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch, as `Shader.compile` accepts them.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the mesh vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer adapts it first. The vertex stage passes `worldPosition`, `normal`, `tangent`, `texCoord`, `texCoord2` and `color`, as the class says, read by name; `#include <helix/render/shaders/material.glsl>` declares them, with the material's names.
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. The fragment stage is GLSL as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440 (GL's form), or `#version 450` (Vulkan's), the mesh vertex stage provided in the same form; GLSL ES 100 (raylib's) is not accepted, and a layer adapts it first. The vertex stage passes `worldPosition`, `normal`, `tangent`, `texCoord`, `texCoord2` and `color`, as the class lists, read by name; `#include <helix/render/shaders/material.glsl>` declares them, with the material's names.
 - `compileShaderStages`: Compiles a vertex and a fragment stage, both the application's, for a `Material3D` (`shaderValues`).
-  - `vertex`: The vertex stage's file, relative to the file holding the call.
-  - `fragment`: The fragment stage's file, relative to the file holding the call.
+  - `vertex`: The vertex stage's file, relative to the file containing the call.
+  - `fragment`: The fragment stage's file, relative to the file containing the call.
   - `options`: Optional. Defines, includes and a file to watch.
   - returns: The shader, for a `ShaderValues` over it.
 
-  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage may place its vertices itself, declaring what it reads, as raylib's GLSL 330 vertex stages do; it then skins, morphs and instances only as it does so itself, and is cut by the clip planes only where it writes `worldPosition`. Placed by `placeVertex()` (`#include <helix/render/shaders/mesh.glsl>`), skinning, morphing and instancing are done and the outputs a fragment stage reads written, `worldPosition` among them, as the class says.
-- `shading`: Gets or sets how the batch's lights shade it: MetallicRoughness until set. Setting a lit shading links the lit shaders (`Light3D` says what else does).
+  It compiles while the application builds, as helix-services' `Shader.compile` compiles one, and returns it as a value in the application: its vertex stage drawn the right way up into a render target whatever it writes (`ShaderOptions.clipScale`) and able to draw one-pixel points (`ShaderOptions.points`), helix-render's includes found (`#include <helix/render/shaders/color.glsl>`). A name the class lists declared with another type stops the build at the call. Both stages are GLSL in one form, as helix-services' `Shader.compile` accepts it: `#version 300 es` or 330 to 440, or `#version 450`. The vertex stage may place its vertices itself, declaring what it reads, as raylib's GLSL 330 vertex stages do; it then skins, morphs and instances only as it does so itself, and is cut by the clip planes only where it writes `worldPosition`. Placed by `placeVertex()` (`#include <helix/render/shaders/mesh.glsl>`), skinning, morphing and instancing are performed and the outputs a fragment stage reads written, `worldPosition` among them, as the class states.
+- `shading`: Gets or sets how the batch's lights shade it: MetallicRoughness until set. Setting a lit shading links the lit shaders (`Light3D` lists what else links them).
 - `baseColor`: Gets or sets the base color, multiplied with the base color texture and the vertex color: white until set.
-  Its alpha, times the texture's, the vertex color's and `alphaTexture`'s, is the drawn alpha: what `blend` mixes by (Alpha's source alpha), what `alphaCutoff` tests, and what an RGBA target keeps.
-- `baseColorTexture`: Gets or sets the base color texture, or null for none (white).
-- `alphaTexture`: Gets or sets the texture whose green multiplies the alpha, three.js's alphaMap, or null for none.
+  Its alpha, times the texture's, the vertex color's and `alphaTexture`'s, is the drawn alpha: what `blend` mixes by (Alpha's source alpha), what `alphaCutoff` tests, and what an RGBA target retains.
+- `baseColorTexture`: Gets or sets the base color texture, or null when there isn't one (white).
+- `alphaTexture`: Gets or sets the texture whose green multiplies the alpha, three.js's alphaMap, or null when there isn't one.
 - `vertexColors`: Gets or sets a value indicating whether the mesh's vertex colors multiply the base color: true until set.
 - `colorSpace`: Gets or sets how the base color, the base color texture and the vertex color are multiplied: Linear until set.
-  Linear decodes the base color and the texture (as its `colorSpace` says), reads the vertex colors as linear, as glTF and three.js hold them, and multiplies in linear light. Srgb multiplies the three as stored, whatever the texture's `colorSpace`, and decodes the product once, as raylib does: an `Unlit` material with `toneMapped` off and no fog then shows the product in an sRGB target as stored (`Renderer.createModel`'s `colorSpace` sets it). Auto is read as Linear.
+  Linear decodes the base color and the texture (as its `colorSpace` specifies), reads the vertex colors as linear, as glTF and three.js store them, and multiplies in linear light. Srgb multiplies the three as stored, whatever the texture's `colorSpace`, and decodes the product once, as raylib does: an `Unlit` material with `toneMapped` and `fog` off then displays the product in an sRGB target as stored (`Renderer.createModel`'s `colorSpace` sets it). Auto is read as Linear.
 - `metallic`: Gets or sets how metallic the surface is, in MetallicRoughness: 0 until set. Clamped to 0 to 1.
 - `roughness`: Gets or sets how rough the surface is, in MetallicRoughness: 0.5 until set. Clamped to 0 to 1.
-- `metallicRoughnessTexture`: Gets or sets the texture whose blue is the metalness and green the roughness, multiplying `metallic` and `roughness`; null for none.
+- `metallicRoughnessTexture`: Gets or sets the texture whose blue is the metalness and green the roughness, multiplying `metallic` and `roughness`; null when there isn't one.
 - `specularColor`: Gets or sets the highlight's color: in Phong its specular color, in MetallicRoughness glTF's specular color factor (KHR_materials_specular). White until set.
 - `specularIntensity`: Gets or sets how strong the highlight is, multiplying `specularColor` in MetallicRoughness (glTF's specular factor): 1 until set. Clamped to 0 to 1.
 - `shininess`: Gets or sets how tight Phong's highlight is, its exponent: 30 until set, as three.js has it. Below 0 is clamped to 0.
 - `ior`: Gets or sets the index of refraction a dielectric's reflectance follows, in MetallicRoughness (KHR_materials_ior): 1.5 until set. Clamped to 1 to 2.333.
-- `clearcoat`: Gets or sets how strong a clear lacquer layer over the surface is, in MetallicRoughness (KHR_materials_clearcoat): 0 until set, none. Clamped to 0 to 1.
+- `clearcoat`: Gets or sets how strong a clear lacquer layer over the surface is, in MetallicRoughness (KHR_materials_clearcoat): 0 until set, which omits the layer. Clamped to 0 to 1.
 - `clearcoatRoughness`: Gets or sets how rough the clear layer is: 0 until set. Clamped to 0 to 1.
-- `sheenColor`: Gets or sets the color of a cloth's sheen at grazing angles, in MetallicRoughness (KHR_materials_sheen): black until set, none.
+- `sheenColor`: Gets or sets the color of a cloth's sheen at grazing angles, in MetallicRoughness (KHR_materials_sheen): black until set, which omits the sheen.
 - `sheenRoughness`: Gets or sets how rough the sheen is: 0 until set. Clamped to 0 to 1.
-- `normalTexture`: Gets or sets the normal map, in tangent space with green up; null for none. A mesh without tangents ignores it.
+- `normalTexture`: Gets or sets the normal map, in tangent space with green up; null when there isn't one. A mesh without tangents ignores it.
 - `normalScale`: Gets or sets how strongly the normal map bends the surface: 1 until set, 0 flat. Below 0 is clamped to 0.
 - `flatShading`: Gets or sets a value indicating whether each triangle is shaded flat, by its own face's normal: false until set.
-- `occlusionTexture`: Gets or sets the occlusion map, its red how much of the ambient and environment light reaches the surface; null for none.
+- `occlusionTexture`: Gets or sets the occlusion map, its red how much of the ambient and environment light reaches the surface; null when there isn't one.
 - `occlusionIntensity`: Gets or sets how strongly the occlusion map darkens: 1 until set. Clamped to 0 to 1.
-- `lightTexture`: Gets or sets a baked light map, linear light added as the ambient light is, three.js's lightMap; null for none.
+- `lightTexture`: Gets or sets a baked light map, linear light added as the ambient light is, three.js's lightMap; null when there isn't one.
 - `lightIntensity`: Gets or sets how strongly the light map lights: 1 until set. Below 0 is clamped to 0.
 - `emissiveColor`: Gets or sets the light it emits, lit or not: black until set.
 - `emissiveStrength`: Gets or sets how bright its emissive light is, multiplying `emissiveColor`: 1 until set. Below 0 is clamped to 0.
-- `emissiveTexture`: Gets or sets the emissive texture, multiplying `emissiveColor`; null for none.
+- `emissiveTexture`: Gets or sets the emissive texture, multiplying `emissiveColor`; null when there isn't one.
 - `environmentMap`: Gets or sets an environment map of its own, in place of the batch's environment's; null until set, for the batch's.
 - `environmentIntensity`: Gets or sets how strongly the environment map lights it, three.js's envMapIntensity: 1 until set. Below 0 is clamped to 0.
 - `textureTransform`: Gets the matrix its texture coordinates are moved by, before every texture is read: identity until changed, as glTF's KHR_texture_transform and a three.js texture's offset, repeat and rotation set it.
-  It is read at each draw, so changing it each frame scrolls, turns or tiles the material's textures with no shader of the application's (`material.textureTransform.makeIdentity().appendTranslation(time * .1, 0, material.textureTransform)`).
-- `alphaCutoff`: Gets or sets the alpha below which a texel isn't drawn, for cut-out leaves and fences, in the color and the shadow pass alike: 0 until set, so nothing is cut. Clamped to 0 to 1.
+  It is read at each draw, so changing it each frame scrolls, turns or tiles the material's textures without a shader of the application's (`material.textureTransform.makeIdentity().appendTranslation(time * .1, 0, material.textureTransform)`).
+- `alphaCutoff`: Gets or sets the alpha below which a texel isn't drawn, for cut-out leaves and fences, in the color and the shadow pass alike: 0 until set, so texels aren't cut. Clamped to 0 to 1.
 - `blend`: Gets or sets how it is combined with what is behind it: `Blend.OPAQUE` until set; any factors and operations the platform's `Blend` accepts, three.js's custom blending among them. A blended surface is drawn where it is in the order, so the application draws it after what is behind it, farthest first.
-- `colorWrite`: Gets or sets the color channels it writes: all four until set; none for a depth-only draw, as three.js's `colorWrite` false.
-- `cull`: Gets or sets which faces aren't drawn: Back until set; None for a surface seen from both sides; Front for its inside alone (a room's walls seen from out of it, a sky dome). A back face drawn is lit as the side the viewer sees: its normal turned toward the viewer.
+- `colorWrite`: Gets or sets the color channels it writes: all four until set; None for a depth-only draw, as three.js's `colorWrite` false.
+- `cull`: Gets or sets which faces aren't drawn: Back until set; None for a surface seen from both sides; Front for its inside alone (a room's walls seen from out of it, a sky dome). A back face drawn is lit as the side facing the viewer: its normal turned toward the viewer.
 - `depthTest`: Gets or sets the depth test: LessEqual until set.
 - `depthWrite`: Gets or sets a value indicating whether it writes depth: true until set; false suits a blended surface.
 - `fog`: Gets or sets a value indicating whether the batch's fog fades it: true until set.
-- `toneMapped`: Gets or sets a value indicating whether its color is exposed and tone mapped into an sRGB target, as lit color is: true until set; false keeps a light's bulb or a sign as bright as its color says. Into an RGBA16F target nothing is tone mapped as it is drawn, and the resolve (`PostProcess`) maps the whole frame, this material's light too.
+- `toneMapped`: Gets or sets a value indicating whether its color is exposed and tone mapped into an sRGB target, as lit color is: true until set; false maintains a light's bulb or a sign as bright as its color specifies. Into an RGBA16F target, colors aren't tone mapped as they are drawn, and the resolve (`PostProcess`) maps the whole frame, this material's light too.
 - `castShadows`: Gets or sets a value indicating whether meshes drawn with it cast shadows, where the batch's `castShadows` is on too: true until set. Off for glass, a light's bulb, a decal.
 - `receiveShadows`: Gets or sets a value indicating whether meshes drawn with it are darkened by shadows, where the batch's `receiveShadows` is on too: true until set.
-- `shaderValues`: Gets or sets the application's own shader that draws it, as values over it carrying the shader's own uniforms and textures, or null for the batch's default for its `shading`: null until set.
-  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists, this material's colors, values and textures among them. Names mapped by `Shader.withNames` are filled exactly as names declared in the GLSL, and the batch shares `View` and `Lighting` with each draw itself, so the application sets no `ShaderValues.scene` and shares no block. Several materials may share one values, or each have values of its own over a shared base (`ShaderValues.base`).
+- `shaderValues`: Gets or sets the application's own shader that draws it, as values over it containing the shader's own uniforms and textures, or null for the batch's default for its `shading`: null until set.
+  Its shader is compiled by `compileShader` or `compileShaderStages`, and reads the names the class lists, this material's colors, values and textures among them. Names mapped by `Shader.withNames` are populated exactly as names declared in the GLSL, and the batch shares `View` and `Lighting` with each draw itself, so the application doesn't set `ShaderValues.scene` or share a block. Several materials may share one values, or each have values of its own over a shared base (`ShaderValues.base`).
 
 ## MeshState3D
 
@@ -1790,7 +1791,7 @@ var shaderValues:Null<ShaderValues>
 
 Represents state a mesh draw uses in place of its material's: its blend, depth test, depth write, cull and color channels, each null for the material's own.
 
-`Batch3D.drawMesh` and `drawModel` (and `DrawList3D`'s) accept one, read as each draw is made, and change nothing in the material. A layer whose state is global keeps one and updates it as its state changes: helix-raylib keeps one mirroring rlgl's, passed to every mesh draw, while the materials stay as three.js expects them.
+`Batch3D.drawMesh` and `drawModel` (and `DrawList3D`'s) accept one, read as each draw is created, and don't change anything in the material. A layer whose state is global retains one and updates it as its state changes: helix-raylib maintains one mirroring rlgl's, passed to every mesh draw, while the materials stay as three.js expects them.
 
 ```haxe
 var rlState = new MeshState3D();
@@ -1807,20 +1808,20 @@ var cull:Null<CullFace>
 var colorWrite:Null<ColorChannels>
 ```
 
-- `new`: Creates state that overrides nothing in the material: every value null.
+- `new`: Creates state that doesn't override anything in the material: every value null.
 - `blend`: Gets or sets how the draw is blended, or null for the material's `blend`: null until set.
 - `depthTest`: Gets or sets the draw's depth test, or null for the material's `depthTest`: null until set.
 - `depthWrite`: Gets or sets whether the draw writes depth, or null for the material's `depthWrite`: null until set.
-- `cull`: Gets or sets which faces the draw leaves out, or null for the material's `cull`: null until set.
+- `cull`: Gets or sets which faces the draw omits, or null for the material's `cull`: null until set.
 - `colorWrite`: Gets or sets the color channels the draw writes, or null for the material's `colorWrite`: null until set.
 
 ## PointLight3D
 
 *class* in [`libs/render/src/helix/render/PointLight3D.hx`](../src/helix/render/PointLight3D.hx), `import helix.render.PointLight3D;`, extends `Light3D`
 
-Represents a light from a point, in every direction, falling off with the square of the distance and, with a range, to nothing at it.
+Represents a light from a point, in every direction, falling off with the square of the distance and, with a range, to zero at it.
 
-Its intensity is three.js's PointLight's with decay 2 (candela, as glTF's KHR_lights_punctual has it): the light falling on a surface facing it at a distance d is its color times intensity / d². A range fades that smoothly to nothing at the range, as glTF's recommended window does: times (1 - (d / range)⁴)², clamped to 0.
+Its intensity is three.js's PointLight's with decay 2 (candela, as glTF's KHR_lights_punctual has it): the light falling on a surface facing it at a distance d is its color times intensity / d². A range fades that smoothly to zero at the range, as glTF's recommended window does: times (1 - (d / range)⁴)², clamped to 0.
 
 ```haxe
 function new()
@@ -1828,9 +1829,9 @@ final position:Vector3
 var range(default, set):Float
 ```
 
-- `new`: Creates a white point light of intensity π at the origin, with no range: a white surface facing it 1 unit away shows white.
+- `new`: Creates a white point light of intensity π at the origin, without a range: a white surface facing it 1 unit away appears white.
 - `position`: Gets its position, in world units: the origin until changed.
-- `range`: Gets or sets its range, in world units, past which it lights nothing: 0 for none, so it only falls off. 0 until set; below 0 is clamped to 0.
+- `range`: Gets or sets its range, in world units, past which it doesn't light anything: 0 when it doesn't have one, so it only falls off. 0 until set; below 0 is clamped to 0.
 
 ## PolygonMode3D
 
@@ -1840,7 +1841,7 @@ Specifies how a `Batch3D` draws the triangles of a mesh or of `drawTriangles`: f
 
 - `PolygonMode3D.Fill`: Filled: the triangles themselves.
 - `PolygonMode3D.Lines`: Each triangle's edges, as one-pixel lines: raylib's wire mode, three.js's `wireframe`.
-- `PolygonMode3D.Points`: Each triangle's corners, as points of `Batch3D.pointSize`: raylib's point mode, three.js's `Points`. Points of one pixel are drawn a point an index for an indexed mesh, so a corner shared by triangles is drawn once each, as raylib draws them. A mesh's larger points are drawn once a vertex, each a square made in the vertex stage, and an instanced mesh's a GPU draw for each copy.
+- `PolygonMode3D.Points`: Each triangle's corners, as points of `Batch3D.pointSize`: raylib's point mode, three.js's `Points`. Points of one pixel are drawn a point an index for an indexed mesh, so a corner shared by triangles is drawn once each, as raylib draws them. A mesh's larger points are drawn once a vertex, each a square created in the vertex stage, and an instanced mesh's a GPU draw for each copy.
 
 ```haxe
 function toString():String
@@ -1852,13 +1853,13 @@ function toString():String
 
 *class* in [`libs/render/src/helix/render/RenderTarget2D.hx`](../src/helix/render/RenderTarget2D.hx), `import helix.render.RenderTarget2D;`, extends `Texture2D`
 
-Represents a texture that draws go into: a pass between `Renderer.beginTarget` and `Renderer.endTarget` draws into it, and it is then drawn or sampled like any texture.
+Represents a texture that draws are rendered into: a pass between `Renderer.beginTarget` and `Renderer.endTarget` draws into it, and it is then drawn or sampled like any texture.
 
-`Renderer.createRenderTarget` makes one. Its format says what it holds: an RGBA8 target sRGB values, as the screen does, an RGBA16F one linear light, which may run past 1 and blends linearly; the batches' own shaders write each its kind (`Batch2D`, `Batch3D`). Drawn or sampled, its texels are what it holds, so an RGBA16F target reaches the screen through `PostProcess.draw`, which exposes, tone maps and encodes it. It is sampled the right way up, as an image is: v 0 at the top of what was drawn into it, on every graphics adapter.
+`Renderer.createRenderTarget` creates one. Its format specifies what it contains: an RGBA8 target sRGB values, as the screen does, an RGBA16F one linear light, which may exceed 1 and blends linearly; the batches' own shaders write each its kind (`Batch2D`, `Batch3D`). Drawn or sampled, its texels are what it contains, so an RGBA16F target reaches the screen through `PostProcess.draw`, which exposes, tone maps and encodes it. It is sampled the right way up, as an image is: v 0 at the top of what was drawn into it, on every graphics adapter.
 
-A pass into it starts cleared, or keeps what it holds (`Renderer.beginTarget`). Its multisampling is its own (`msaaSampleCount`, the screen's unless another is passed to `Renderer.createRenderTarget`), whatever its depth, and is resolved at the end of each pass; with `TargetDepth.Texture` its depth can be sampled after it.
+A pass into it starts cleared, or retains what it contains (`Renderer.beginTarget`). Its multisampling is its own (`msaaSampleCount`, the screen's unless another is passed to `Renderer.createRenderTarget`), whatever its depth, and is resolved at the end of each pass; with `TargetDepth.Texture` its depth can be sampled after it.
 
-**Read, then drawn into again.** A draw reads the target as it is at that point of the frame's recording. A pass begun into it after something read it goes into a fresh copy that replaces it (copy on write, `Renderer.beginTarget`), so a screen draw recorded before shows it as it was, as raylib's frame does. Its `handle` changes then; `sharedTexture` follows.
+**Read, then drawn into again.** A draw reads the target as it is at that point of the frame's recording. A pass begun into it after something read it is rendered into a fresh copy that replaces it (copy on write, `Renderer.beginTarget`), so a screen draw recorded before displays it as it was, as raylib's frame does. Its `handle` changes then; `sharedTexture` follows.
 
 ```haxe
 var minimap = renderer.createRenderTarget(256, 256);
@@ -1882,12 +1883,12 @@ function resize(width:Int, height:Int):Void
 
 - `format`: Gets the texels' format.
 - `depth`: Gets the depth it has.
-- `msaaSampleCount`: Gets the number of multisampling samples per pixel it is drawn with, 1 for none: what was passed to `Renderer.createRenderTarget`, or the screen's, as this GPU allows it. It is kept through a copy and a resize.
-- `depthTexture`: Gets its depth as a texture, read as a float from 0 (near) to 1 (far) after each pass into it, for effects that read depth; null unless it was made with `TargetDepth.Texture`. It follows the target through a copy and a resize.
-- `resize`: Changes its size, as for a window resized: it then holds transparent black, and its depth the farthest.
+- `msaaSampleCount`: Gets the number of multisampling samples per pixel it is drawn with, 1 when it isn't multisampled: what was passed to `Renderer.createRenderTarget`, or the screen's, as this GPU allows it. It is retained through a copy and a resize.
+- `depthTexture`: Gets its depth as a texture, read as a float from 0 (near) to 1 (far) after each pass into it, for effects that read depth; null unless it was created with `TargetDepth.Texture`. It follows the target through a copy and a resize.
+- `resize`: Changes its size, as for a window resized: it then contains transparent black, and its depth the farthest.
   - `width`: The width, in texels.
   - `height`: The height, in texels.
-  - throws `String`: A size of 0 or less, a size this GPU can't make, a pass into it open, or a disposed target.
+  - throws `String`: A size of 0 or less, a size this GPU can't create, a pass into it open, or a disposed target.
 
   Draws recorded this frame before the call read it as it was; its old texture is freed after the frame. Its `handle` changes, and `sharedTexture` follows.
 
@@ -1897,13 +1898,13 @@ function resize(width:Int, height:Int):Void
 
 Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn in, pass by pass.
 
-An application constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for drawing it records once and replays. Each frame it calls `beginFrame`, draws through its batches (and into render targets between `beginTarget` and `endTarget`), and calls `endFrame`, then the platform's `IGraphics.present` itself. The renderer runs no loop and reads no clock.
+An application constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for drawing it records once and replays. Each frame it calls `beginFrame`, draws through its batches (and into render targets between `beginTarget` and `endTarget`), and calls `endFrame`, then the platform's `IGraphics.present` itself. The renderer doesn't run a loop or read a clock.
 
-A frame is recorded as it is drawn and reaches the GPU at `endFrame`: every render target's pass first, in the order they were begun, then the screen's. In each pass, draws are drawn in the order they were called. A draw that reads a target (a sprite of it, a material's texture, a shader's sampler, `PostProcess.draw`) reads it as it is at that point of the recording: the passes into it begun before the draw, and none after. A target drawn into again after something read it receives a fresh texture for the new pass (`beginTarget`), so the earlier draw keeps the old, as raylib's render textures behave.
+A frame is recorded as it is drawn and reaches the GPU at `endFrame`: every render target's pass first, in the order they were begun, then the screen's. In each pass, draws are drawn in the order they were called. A draw that reads a target (a sprite of it, a material's texture, a shader's sampler, `PostProcess.draw`) reads it as it is at that point of the recording: the passes into it begun before the draw, and not those after. A target drawn into again after something read it receives a fresh texture for the new pass (`beginTarget`), so the earlier draw retains the old, as raylib's render textures behave.
 
 **Shaders.** The renderer builds every shader its batches, materials and effects draw with on the GPU (helix-services' `ShaderPrograms`, its own), when the frame is drawn at `endFrame`, before the frame's first pass, so a shader drawn for the first time mid-frame is built then; a shader replaced in place (`Shaders.watch`) is built again there too. An application watching shader files calls `Shaders.prepareFrame` before `beginFrame`.
 
-What `createX` makes is the application's, and the application frees it with its `dispose()`. It may be made at any time, outside a frame or in one; made in a frame, it may be drawn in that frame. Nothing is counted or shared: a texture a material names is not owned by the material, and disposing one that a material still names makes that material's draws throw. Something disposed while the frame being recorded holds a draw of it is freed after `endFrame`. `dispose` frees everything still held.
+What `createX` creates is the application's, and the application frees it with its `dispose()`. It may be created at any time, outside a frame or in one; created in a frame, it may be drawn in that frame. The renderer doesn't count or share anything: a texture a material names is not owned by the material, and disposing one that a material still names causes that material's draws to throw. Something disposed while the frame being recorded contains a draw of it is freed after `endFrame`. `dispose` frees everything still retained.
 
 ```haxe
 var renderer = new Renderer(graphics);
@@ -1952,39 +1953,39 @@ function dispose():Void
 - `new`: Creates a renderer over the graphics.
   - `graphics`: The graphics to draw with.
 
-  It makes only what every batch shares: a white texture, the vertex buffers, and the programs it builds shaders into. Each batch makes its own default shaders when it is constructed, so an application carries the shaders of the batches it uses.
+  It creates only what every batch shares: a white texture, the vertex buffers, and the programs it builds shaders into. Each batch creates its own default shaders when it is constructed, so an application includes the shaders of the batches it uses.
 - `graphics`: Gets the graphics it draws with.
 - `viewportWidth`: Gets the width of the current pass's viewport, in pixels: the screen's framebuffer pixels or the target's texels. It is what a `Batch2D` without a camera measures in, and what a `Batch3D` reads its aspect from. 0 outside a frame.
 - `viewportHeight`: Gets the height of the current pass's viewport, in pixels. 0 outside a frame.
 - `inFrame`: Gets a value indicating whether a frame is being recorded: from `beginFrame` until `endFrame`.
 - `exposure`: Gets or sets the exposure, in stops: each one doubles linear light before it is tone mapped. 0 until set.
-  It and `toneMapping` are the one pair every lit draw is brought to the screen by. Into an sRGB target (RGBA8, the screen), `Batch3D`'s lit shaders apply them as they draw, read at each `Batch3D.begin`; into an RGBA16F target the batch writes linear light and `PostProcess.draw` applies them in its resolve, read at each call. A value that isn't finite is treated as 0.
-- `toneMapping`: Gets or sets how exposed linear light is brought into the 0 to 1 an sRGB target holds: Neutral until set. Read as `exposure` is.
+  It and `toneMapping` are the one pair every lit draw is mapped to the screen by. Into an sRGB target (RGBA8, the screen), `Batch3D`'s lit shaders apply them as they draw, read at each `Batch3D.begin`; into an RGBA16F target the batch writes linear light and `PostProcess.draw` applies them in its resolve, read at each call. A value that isn't finite is treated as 0.
+- `toneMapping`: Gets or sets how exposed linear light is mapped into the 0 to 1 an sRGB target stores: Neutral until set. Read as `exposure` is.
 - `createTexture`: Uploads an image as a texture, without mipmaps.
-  - `image`: The image. Its pixels are copied, so it may be changed or dropped after.
-  - returns: The texture, sampled linearly and clamped until its `sampling` is set; `Sampling`'s anisotropy sharpens it at grazing angles. `createTextureMipmapped` makes one that shrinks without shimmering.
+  - `image`: The image. Its pixels are copied, so it may be changed or discarded after.
+  - returns: The texture, sampled linearly and clamped until its `sampling` is set; `Sampling`'s anisotropy sharpens it at grazing angles. `createTextureMipmapped` creates one that shrinks without shimmering.
   - throws `String`: An image larger than this GPU allows.
-- `createTextureFromImage`: Uploads an image decoded for the GPU (helix-services' `Images.decodeForGpu`) as a texture, without mipmaps: in a page the browser's image goes to the GPU as it is, its pixels never held here.
-  - `image`: The decoded image. It is left to the caller, who disposes it once uploaded.
+- `createTextureFromImage`: Uploads an image decoded for the GPU (helix-services' `Images.decodeForGpu`) as a texture, without mipmaps: in a page the browser's image is passed to the GPU unchanged, its pixels never stored here.
+  - `image`: The decoded image. It remains with the caller, which disposes it once uploaded.
   - returns: The texture, sampled linearly and clamped until its `sampling` is set, as `createTexture` returns one.
   - throws `String`: An image larger than this GPU allows.
-- `createTextureMipmapped`: Uploads an image as a texture with its mipmaps, made on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without shimmering.
-  - `image`: The image. Its pixels are copied, so it may be changed or dropped after.
+- `createTextureMipmapped`: Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without shimmering.
+  - `image`: The image. Its pixels are copied, so it may be changed or discarded after.
   - returns: The texture, sampled linearly and clamped until its `sampling` is set, its mipmaps blended (`MipmapFilter.Linear`); `Sampling`'s anisotropy sharpens it at grazing angles.
   - throws `String`: An image larger than this GPU allows.
 - `createRenderTarget`: Creates a render target: a texture that draws can go into, between `beginTarget` and `endTarget`.
   - `width`: The width, in texels.
   - `height`: The height, in texels.
-  - `format`: Optional. The texels' format: Rgba8, holding sRGB values as the screen does, or Rgba16f, holding linear light, where `IGraphics.canRender` allows it; defaults to Rgba8.
-  - `depth`: Optional. Its depth: none, a buffer, or a buffer sampled after the pass; defaults to a buffer.
-  - `msaaSampleCount`: Optional. The multisampling samples per pixel it is drawn with, resolved into the texture at the end of each pass, whatever its depth: 1 for none; the screen's (`IGraphics.msaaSampleCount`) when omitted, so its edges are smooth where the screen's are. Clamped to 1 to `IGraphics.maxMsaaSampleCount`, and to 1 where this GPU cannot multisample the format. raylib's render textures are 1, with depth.
-  - returns: The render target, holding transparent black until drawn into.
+  - `format`: Optional. The texels' format: Rgba8, storing sRGB values as the screen does, or Rgba16f, storing linear light, where `IGraphics.canRender` allows it; defaults to Rgba8.
+  - `depth`: Optional. Its depth: absent, a buffer, or a buffer sampled after the pass; defaults to a buffer.
+  - `msaaSampleCount`: Optional. The multisampling samples per pixel it is drawn with, resolved into the texture at the end of each pass, whatever its depth: 1 when it isn't multisampled; the screen's (`IGraphics.msaaSampleCount`) when omitted, so its edges are smooth where the screen's are. Clamped to 1 to `IGraphics.maxMsaaSampleCount`, and to 1 where this GPU cannot multisample the format. raylib's render textures are 1, with depth.
+  - returns: The render target, containing transparent black until drawn into.
   - throws `String`: A size of 0 or less, or a format this GPU cannot draw into.
 - `createCubeTexture`: Uploads six square images as a cube texture, without mipmaps, for an application's own shader to sample by direction (`samplerCube`).
   - `faces`: The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their pixels are copied.
-  - returns: The cube texture, sampled linearly. `createCubeTextureMipmapped` makes one with mipmaps.
+  - returns: The cube texture, sampled linearly. `createCubeTextureMipmapped` creates one with mipmaps.
   - throws `String`: Not six faces, faces not square and alike, or larger than this GPU allows.
-- `createCubeTextureMipmapped`: Uploads six square images as a cube texture with each face's mipmaps, made on the CPU, for an application's own shader to sample by direction (`samplerCube`).
+- `createCubeTextureMipmapped`: Uploads six square images as a cube texture with each face's mipmaps, generated on the CPU, for an application's own shader to sample by direction (`samplerCube`).
   - `faces`: The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size. Their pixels are copied.
   - returns: The cube texture, sampled linearly.
   - throws `String`: Not six faces, faces not square and alike, or larger than this GPU allows.
@@ -1994,16 +1995,16 @@ function dispose():Void
   - returns: The uploaded mesh.
   - throws `String`: A mesh without positions, or whose arrays do not match its vertex count.
 
-  The mesh's arrays are copied, so it may be changed or dropped after; `GpuMesh3D.update` sends it again. Its positions are kept on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and `GpuMesh3D.computeBounds`.
-- `createModel`: Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` makes them, and each material as a `Material3D` over them; `createModelMipmapped` makes its textures with mipmaps.
+  The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3D.update` sends it again. Its positions are retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and `GpuMesh3D.computeBounds`.
+- `createModel`: Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` creates them, and each material as a `Material3D` over them; `createModelMipmapped` creates its textures with mipmaps.
   - `model`: The model, as helix-services' `Models` reads it.
-  - `colorSpace`: Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format says: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as linear (`Material3D.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor times 255 into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are multiplied as stored and an unlit model with `toneMapped` off shows the file's numbers in an sRGB target as raylib does. `Linear` reads every file's as linear.
+  - `colorSpace`: Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format specifies: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as linear (`Material3D.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor times 255 into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does. `Linear` reads every file's as linear.
   - returns: The uploaded model, which owns its meshes and textures.
 
-  An image that is null (one the model couldn't read) produces no texture, and a material naming it draws without it. A mesh without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set from the slot it fills. Where helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become `blend`, `alphaCutoff` and `cull`, its textures' samplers their `sampling`, its texture transform `textureTransform`, and its KHR_materials_clearcoat, sheen, specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces culled, linear and repeated, and none of the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes keep their morph targets.
+  An image that is null (one the model couldn't read) doesn't produce a texture, and a material naming it draws without it. A mesh without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set from the slot it occupies. Where helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become `blend`, `alphaCutoff` and `cull`, its textures' samplers their `sampling`, its texture transform `textureTransform`, and its KHR_materials_clearcoat, sheen, specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes retain their morph targets.
 
-  Each image goes to the GPU once, moved out of the model (`ModelImage3D.takeDecoded`) and disposed once sent: a second GpuModel3D of the same model has no textures. One GpuModel3D is drawn as often as wanted.
-- `createModelMipmapped`: Uploads a model as `createModel` does, its textures made with mipmaps (`createTextureMipmapped`, from each image's pixels), as three.js makes them.
+  Each image is sent to the GPU once, moved out of the model (`ModelImage3D.takeDecoded`) and disposed once sent: a second GpuModel3D of the same model doesn't have any textures. One GpuModel3D may be drawn any number of times.
+- `createModelMipmapped`: Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as three.js creates them.
   - `model`: The model, as helix-services' `Models` reads it.
   - `colorSpace`: Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by default.
   - returns: The uploaded model, which owns its meshes and textures.
@@ -2012,9 +2013,9 @@ function dispose():Void
   - returns: The environment map.
   - throws `String`: A bake not done, or a GPU that can't sample half floats (`IGraphics.canSample(Rgba16f)`).
 
-  The first also makes the BRDF table every environment map shares.
+  The first also creates the BRDF table every environment map shares.
 - `createFont`: Uploads a font's atlas, so its text can be drawn.
-  - `font`: The font, as helix-services' `Fonts` makes it.
+  - `font`: The font, as helix-services' `Fonts` creates it.
   - returns: The font, ready to draw and measure with.
 
   A bitmap font's atlas is sampled nearest, the others' linearly.
@@ -2024,49 +2025,49 @@ function dispose():Void
   - `clearColor`: Optional. The color the screen is cleared to, as 0xAARRGGBB; opaque black when omitted.
   - throws `String`: A frame already being recorded, or a size of 0 or less.
 
-  With a color, the screen is cleared to it and the farthest depth. Omitted, the application clears nothing: the screen starts as the platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a swap chain need not keep the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded before any draw of the pass costs nothing past the platform's own clear. The viewport is all of it.
+  With a color, the screen is cleared to it and the farthest depth. Omitted, the application doesn't clear anything: the screen starts as the platform starts a frame, opaque black with the farthest depth (`IGraphics.beginFrame` clears every frame, and a swap chain need not retain the last frame's pixels), so a raylib layer's `ClearBackground` is `clearTarget`, and one recorded before any draw of the pass doesn't cost anything past the platform's own clear. The viewport is all of it.
 
-  A frame may draw only into render targets, with nothing in the screen's pass: `endFrame` draws them, and `IGraphics.present`, if the application calls it, shows the screen as cleared, its color or black.
+  A frame may draw only into render targets, without anything in the screen's pass: `endFrame` draws them, and `IGraphics.present`, if the application calls it, presents the screen as cleared, its color or black.
 - `endFrame`: Ends the frame and draws it: the shaders it draws with built where they aren't, then each shadow pass, each render target's pass, in the order begun, and the screen's, then `IGraphics.endFrame`.
-  - throws `String`: No frame being recorded, a batch still open, a target pass not ended, or a shader the GPU refused, with the compiler's log.
+  - throws `String`: A call outside a frame, a batch still open, a target pass not ended, or a shader the GPU refused, with the compiler's log.
 
-  The frame is then submitted but not shown: the application calls `IGraphics.present`, and may read it back first (`IGraphics.readPixels(0, ...)`, or helix-services' `Screenshots.frameEnded`).
+  The frame is then submitted but not presented: the application calls `IGraphics.present`, and may read it back first (`IGraphics.readPixels(0, ...)`, or helix-services' `Screenshots.frameEnded`).
 - `beginTarget`: Starts a pass into a render target: the draws after it go into the target, until `endTarget`.
   - `target`: The render target.
-  - `clearColor`: Optional. The color it is cleared to, as 0xAARRGGBB; it keeps what it holds when omitted.
-  - throws `String`: No frame being recorded, a target pass already open, a batch open, or a disposed target.
+  - `clearColor`: Optional. The color it is cleared to, as 0xAARRGGBB; it retains what it contains when omitted.
+  - throws `String`: A call outside a frame, a target pass already open, a batch open, or a disposed target.
 
-  With a color, the target is cleared to it (decoded to linear light in an RGBA16F target, so it shows as provided once resolved without tone mapping), and its depth to the farthest; omitted, the target keeps what it holds, its texels and its depth, as a painting, trails or raylib's render textures do. The viewport is all of it and nothing is clipped. Drawing the target into itself throws.
+  With a color, the target is cleared to it (decoded to linear light in an RGBA16F target, so it appears as provided once resolved without tone mapping), and its depth to the farthest; omitted, the target retains what it contains, its texels and its depth, as a painting, trails or raylib's render textures do. The viewport is all of it and the draws aren't clipped. Drawing the target into itself throws.
 
-  **A target read earlier in the frame is copied on write.** When a draw recorded before this call reads the target, the pass goes into a fresh texture of the same size and format, which becomes the target's texture (`Texture2D.handle` and `sharedTexture` follow it): holding a copy of what the target held when omitted a color, or cleared to the color provided. The earlier draw reads the old texture, so a screen draw shows the target as it was when the draw was recorded, as raylib's frame does. The old texture is freed after the frame; a target read and redrawn each frame costs one more texture of its size, and a copy when not cleared.
-- `endTarget`: Ends the target pass, going back to the screen's: its viewport and clip as they were before `beginTarget`.
-  - throws `String`: No target pass open, or a batch still open.
-- `clearTarget`: Clears the current pass to a color: what was drawn into it before is dropped, and its depth is the farthest again.
+  **A target read earlier in the frame is copied on write.** When a draw recorded before this call reads the target, the pass draws into a fresh texture of the same size and format, which becomes the target's texture (`Texture2D.handle` and `sharedTexture` follow it): containing a copy of what the target contained when the color is omitted, or cleared to the color provided. The earlier draw reads the old texture, so a screen draw displays the target as it was when the draw was recorded, as raylib's frame does. The old texture is freed after the frame; a target read and redrawn each frame costs one more texture of its size, and a copy when not cleared.
+- `endTarget`: Ends the target pass, returning to the screen's: its viewport and clip as they were before `beginTarget`.
+  - throws `String`: A call without a target pass open, or a batch still open.
+- `clearTarget`: Clears the current pass to a color: what was drawn into it before is discarded, and its depth is the farthest again.
   - `color`: The color, as 0xAARRGGBB.
-  - throws `String`: No frame being recorded.
+  - throws `String`: A call outside a frame.
 
-  It is recorded where it is called, a batch open or not: the draws before it, the open batch's among them, are dropped, and those after it are drawn over the color, as raylib's `ClearBackground` between two draws. An open batch stays open, its draw state unchanged. The whole pass is cleared, whatever the viewport.
-- `applyViewport`: Sets the rectangle of the current pass that the following draws fill, until `resetViewport` or the pass's end.
+  It is recorded where it is called, a batch open or not: the draws before it, the open batch's among them, are discarded, and those after it are drawn over the color, as raylib's `ClearBackground` between two draws. An open batch stays open, its draw state unchanged. The whole pass is cleared, whatever the viewport.
+- `applyViewport`: Sets the rectangle of the current pass that the following draws occupy, until `resetViewport` or the pass's end.
   - `x`: The left edge, in the pass's pixels from its left.
   - `y`: The top edge, in the pass's pixels from its top.
   - `width`: The width, in pixels.
   - `height`: The height, in pixels.
-  - throws `String`: No frame being recorded, a batch open, or a size of 0 or less.
+  - throws `String`: A call outside a frame, a batch open, or a size of 0 or less.
 
   A `Batch2D` without a camera then measures from the viewport's top left, and a `Batch3D` reads its aspect from it, so a split screen or a design size fitted to the window (helix-services' `Screen.viewportX` and the rest) is drawn by setting it. It applies at the next `begin` of a batch, and setting it while a batch is open throws.
 - `resetViewport`: Sets the viewport back to the whole pass.
-  - throws `String`: No frame being recorded, or a batch open.
+  - throws `String`: A call outside a frame, or a batch open.
 - `applyScissor`: Clips the following draws to a rectangle of the current pass, until `resetScissor` or the pass's end.
   - `x`: The left edge, in the pass's pixels from its left.
   - `y`: The top edge, in the pass's pixels from its top.
   - `width`: The width, in pixels; 0 clips everything.
   - `height`: The height, in pixels; 0 clips everything.
-  - throws `String`: No frame being recorded, or a size below 0.
+  - throws `String`: A call outside a frame, or a size below 0.
 
   It may be set while a batch is open; the draws before it are not clipped by it.
 - `resetScissor`: Removes the clip that `applyScissor` set.
-  - throws `String`: No frame being recorded.
-- `dispose`: Frees everything made through it that the application hasn't disposed, then its own textures and buffers.
+  - throws `String`: A call outside a frame.
+- `dispose`: Frees everything created through it that the application hasn't disposed, then its own textures and buffers.
   It is called before `IGraphics.dispose`, outside a frame.
 
 ## Shading3D
@@ -2090,7 +2091,7 @@ function toString():String
 
 *class* in [`libs/render/src/helix/render/SpotLight3D.hx`](../src/helix/render/SpotLight3D.hx), `import helix.render.SpotLight3D;`, extends `Light3D`
 
-Represents a point light shining in a cone: full inside its inner cone, fading to nothing at its outer, falling off with distance as a `PointLight3D` does.
+Represents a point light shining in a cone: full inside its inner cone, fading to zero at its outer, falling off with distance as a `PointLight3D` does.
 
 ```haxe
 function new()
@@ -2102,16 +2103,16 @@ var outerCone(default, null):Float
 function setCone(innerCone:Float, outerCone:Float):Bool
 ```
 
-- `new`: Creates a white spot light of intensity π at the origin shining straight down, with no range and cones of 0.3 and 0.4 radians.
+- `new`: Creates a white spot light of intensity π at the origin shining straight down, without a range, and with cones of 0.3 and 0.4 radians.
 - `position`: Gets its position, in world units: the origin until changed.
 - `direction`: Gets the direction it shines in, its cone's axis; it needn't be of length 1. Straight down until changed.
-- `range`: Gets or sets its range, in world units, past which it lights nothing: 0 for none. 0 until set; below 0 is clamped to 0.
+- `range`: Gets or sets its range, in world units, past which it doesn't light anything: 0 when it doesn't have one. 0 until set; below 0 is clamped to 0.
 - `innerCone`: Gets its inner cone, in radians from its axis: full light inside it. 0.3 until set.
-- `outerCone`: Gets its outer cone, in radians from its axis: no light past it. 0.4 until set.
+- `outerCone`: Gets its outer cone, in radians from its axis: the light doesn't reach past the outer cone. 0.4 until set.
 - `setCone`: Sets its cones.
   - `innerCone`: The inner cone, in radians from its axis.
   - `outerCone`: The outer cone, in radians from its axis.
-  - returns: False, changing nothing, unless 0 <= innerCone <= outerCone < π / 2.
+  - returns: False, without changing anything, unless 0 <= innerCone <= outerCone < π / 2.
 
 ## TargetDepth
 
@@ -2119,7 +2120,7 @@ function setCone(innerCone:Float, outerCone:Float):Bool
 
 Specifies the depth a render target has; its multisampling is chosen apart (`Renderer.createRenderTarget`'s `msaaSampleCount`).
 
-- `TargetDepth.None`: No depth: for a pass that draws over the whole target, as a screen effect does, or 2D.
+- `TargetDepth.None`: Without depth: for a pass that draws over the whole target, as a screen effect does, or 2D.
 - `TargetDepth.Buffer`: A depth buffer, for 3D drawn into it.
 - `TargetDepth.Texture`: A depth buffer that can be sampled after the pass (`RenderTarget2D.depthTexture`), for effects that read depth: fog, depth of field, ambient occlusion, soft particles.
 
@@ -2133,7 +2134,7 @@ function toString():String
 
 *abstract* in [`libs/render/src/helix/render/TextAlign2D.hx`](../src/helix/render/TextAlign2D.hx), `import helix.render.TextAlign2D;`
 
-Specifies where each line of a `TextLayout2D` sits across its box.
+Specifies where each line of a `TextLayout2D` is positioned across its box.
 
 - `TextAlign2D.Left`: Each line starts at the box's left edge.
 - `TextAlign2D.Center`: Each line is centered in the box.
@@ -2151,7 +2152,7 @@ function toString():String
 
 Represents text laid out in lines: broken at line breaks and, with a width, wrapped between words, each line aligned in its box.
 
-It is made once and kept while its text stays the same, so a paragraph is laid out once, not each frame; assigning a property lays it out again the next time it is measured or drawn. `Batch2D.drawTextLayout` draws it. Lines wrap where a space is, the spaces at the end of a line not counted in its width; a word wider than the box is broken between its characters.
+It is created once and retained while its text stays the same, so a paragraph is laid out once, not each frame; assigning a property lays it out again the next time it is measured or drawn. `Batch2D.drawTextLayout` draws it. Lines wrap where a space is, the spaces at the end of a line not counted in its width; a word wider than the box is broken between its characters.
 
 ```haxe
 var story = new TextLayout2D(font, "A long paragraph...", 18);
@@ -2183,8 +2184,8 @@ var lineCount(get, never):Int
 - `font`: Gets or sets the font.
 - `text`: Gets or sets the text.
 - `size`: Gets or sets the size it is drawn at, as the font's size is measured, in the units it is drawn in.
-- `maxWidth`: Gets or sets the width of its box, past which lines wrap: 0 for none, so lines break at line breaks alone. 0 until set; below 0 is clamped to 0.
-- `align`: Gets or sets where each line sits across the box: Left until set.
+- `maxWidth`: Gets or sets the width of its box, past which lines wrap: 0 when there isn't one, so lines break at line breaks alone. 0 until set; below 0 is clamped to 0.
+- `align`: Gets or sets where each line is positioned across the box: Left until set.
 - `lineSpacing`: Gets or sets the distance from one line's top to the next's, as a multiple of the font's line height at `size`: 1 until set.
 - `letterSpacing`: Gets or sets the space added after each character, in the units it is drawn in, as `Batch2D.drawText`'s `letterSpacing`: 0 until set.
 - `kerned`: Gets or sets a value indicating whether pairs of characters are kerned as the font specifies them, as `Batch2D.drawText`'s `kerned`: true until set. raylib's `DrawTextEx` doesn't kern.
@@ -2198,7 +2199,7 @@ var lineCount(get, never):Int
 
 Represents an image on the GPU, drawn as a sprite, read by a material, or bound to a shader.
 
-`Renderer.createTexture` makes one from an `Image`; a `RenderTarget2D` is one that draws go into. The application frees it with `dispose`. Texture coordinates run from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored; a render target's the same way, its top the top of what was drawn into it, on every graphics adapter.
+`Renderer.createTexture` creates one from an `Image`; a `RenderTarget2D` is one that draws are rendered into. The application frees it with `dispose`. Texture coordinates range from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored; a render target's the same way, its top the top of what was drawn into it, on every graphics adapter.
 
 An application's own shader reads it through `sharedTexture`:
 
@@ -2222,10 +2223,10 @@ function dispose():Void
 - `width`: Gets the width, in texels.
 - `height`: Gets the height, in texels.
 - `sampling`: Gets or sets how its draws sample it: its filter, and how it wraps past its edges. Linear and clamped until set; `Sampling.NEAREST` suits pixel art. A change applies to the draws after it, an application's shader reading `sharedTexture` among them.
-- `colorSpace`: Gets or sets how helix-render's own shaders read its texels: Auto until set, as the slot it fills says (sRGB in a color slot, linear in a data slot). A custom shader receives its texels as they are, whatever this says.
+- `colorSpace`: Gets or sets how helix-render's own shaders read its texels: Auto until set, as the slot it occupies specifies (sRGB in a color slot, linear in a data slot). A custom shader receives its texels as they are, whatever this specifies.
 - `sharedTexture`: Gets the texture as helix-services' shared texture, for an application's own shader to read: shared on its values (`ShaderValues.shareTexture`), it reads this texture with its `sampling`.
-  helix-render keeps it current: its handle follows the texture through a copy made when a render target is drawn into again (`Renderer.beginTarget`) and through `RenderTarget2D.resize`, and its sampling follows `sampling`. It reads 0, no texture, once the texture is disposed. A draw recorded reads it as it is when the draw is made.
-- `handle`: Gets the platform's handle, for what only `IGraphics` does with it (`readPixels`, which reads any texture back); 0 once disposed. A render target's changes when a pass copies it on write (`Renderer.beginTarget`) and when it is resized; read it when it is used, and bind it to a shader through `sharedTexture`.
+  helix-render updates it: its handle follows the texture through a copy created when a render target is drawn into again (`Renderer.beginTarget`) and through `RenderTarget2D.resize`, and its sampling follows `sampling`. It reads 0, not a texture, once the texture is disposed. A draw recorded reads it as it is when the draw is recorded.
+- `handle`: Gets the platform's handle, for the operations only `IGraphics` performs with it (`readPixels`, which reads any texture back); 0 once disposed. A render target's changes when a pass copies it on write (`Renderer.beginTarget`) and when it is resized; read it when it is used, and bind it to a shader through `sharedTexture`.
 - `disposed`: Gets a value indicating whether it has been disposed.
 - `update`: Replaces a rectangle of its texels with an image's pixels, for the draws after it.
   - `image`: The pixels.
@@ -2233,15 +2234,15 @@ function dispose():Void
   - `y`: Optional. The top edge, in texels; defaults to 0.
   - throws `String`: A rectangle outside the texture, a render target, or a disposed texture.
 
-  It is applied before the pass it is called in, so that pass's draws and the ones after read the new texels, and the passes before read the old (the platform's `updateTexture` goes between passes). Mipmaps are not made again.
-- `writeWhiteTexel`: Makes one of its texels opaque white and returns its region, for `Batch2D.shapeRegion`: shapes then draw from this texture, so they join one GPU draw with the sprites of a sheet or the text of a font's atlas, as raylib's `SetShapesTexture` has them.
+  It is applied before the pass it is called in, so that pass's draws and the ones after read the new texels, and the passes before read the old (the platform's `updateTexture` is called between passes). Mipmaps aren't generated again.
+- `writeWhiteTexel`: Sets one of its texels to opaque white and returns its region, for `Batch2D.shapeRegion`: shapes then draw from this texture, so they join one GPU draw with the sprites of a sheet or the text of a font's atlas, as raylib's `SetShapesTexture` has them.
   - `x`: The texel's column, from the left.
   - `y`: The texel's row, from the top.
   - returns: The texel's region, one texel square.
   - throws `String`: A texel outside the texture, a render target, or a disposed texture.
 
-  The application names a texel no sprite reads (a corner of the sheet's padding). Shapes read the texel's center alone, at full size, so one texel is enough whatever the sampling, and the mipmaps, which it leaves as they were, are never read for it.
-- `dispose`: Frees the texture on the GPU, after the frame being recorded when it holds a draw of it. A second call does nothing.
+  The application names a texel that isn't read by any sprite (a corner of the sheet's padding). Shapes read the texel's center alone, at full size, so one texel is enough whatever the sampling, and the mipmaps, which remain unchanged, are never read for it.
+- `dispose`: Frees the texture on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything.
 
 ## TextureRegion2D
 
@@ -2249,7 +2250,7 @@ function dispose():Void
 
 Represents a rectangle of a texture drawn as a sprite: a frame of a sprite sheet, an image on an atlas, or the whole texture, with the point it is placed and turned by.
 
-It is a plain value, made once and drawn often (`Batch2D.drawSprite`, `Batch3D.drawBillboard`); it holds the texture without owning it. Its origin is the point `drawSprite` places at the provided position and turns about when the call provides none: its top left when omitted, as a texture is placed by `drawTexture`, so a sheet's frames of one character, which share their feet's place, receive it once.
+It is a plain value, created once and drawn often (`Batch2D.drawSprite`, `Batch3D.drawBillboard`); it stores the texture without owning it. Its origin is the point `drawSprite` places at the provided position and turns about when the call doesn't provide one: its top left when omitted, as a texture is placed by `drawTexture`, so a sheet's frames of one character, which share their feet's place, receive it once.
 
 ```haxe
 var walk = TextureRegion2D.split(sheet, 32, 48, 0, 0, 6, 16, 46); // six frames, placed by their feet
@@ -2300,18 +2301,18 @@ final originY:Float
 - `regionY`: Gets the region's top edge, in texels from the texture's top.
 - `regionWidth`: Gets the region's width, in texels.
 - `regionHeight`: Gets the region's height, in texels.
-- `originX`: Gets the point it is placed and turned by when a draw provides none, across, in texels from the region's left: 0 when omitted.
-- `originY`: Gets the point it is placed and turned by when a draw provides none, down, in texels from the region's top: 0 when omitted.
+- `originX`: Gets the point it is placed and turned by when a draw doesn't provide one, across, in texels from the region's left: 0 when omitted.
+- `originY`: Gets the point it is placed and turned by when a draw doesn't provide one, down, in texels from the region's top: 0 when omitted.
 
 ## ToneMapping
 
 *abstract* in [`libs/render/src/helix/render/ToneMapping.hx`](../src/helix/render/ToneMapping.hx), `import helix.render.ToneMapping;`
 
-Specifies how linear light, which can run past 1, is brought into the 0 to 1 an sRGB target holds, after the exposure.
+Specifies how linear light, which can exceed 1, is mapped into the 0 to 1 an sRGB target stores, after the exposure.
 
-`Renderer.toneMapping` holds the one in use: `Batch3D`'s lit shaders apply it to color drawn straight into an sRGB target, and `PostProcess.draw` when it resolves a linear frame. The curves are three.js's, by the same names.
+`Renderer.toneMapping` stores the one in use: `Batch3D`'s lit shaders apply it to color drawn straight into an sRGB target, and `PostProcess.draw` when it resolves a linear frame. The curves are three.js's, by the same names.
 
-- `ToneMapping.None`: Neither exposed nor mapped: clamped to 1.
+- `ToneMapping.None`: Not exposed or mapped: clamped to 1.
 - `ToneMapping.Linear`: Exposed, then clamped to 1.
 - `ToneMapping.Reinhard`: Reinhard's curve: x / (1 + x).
 - `ToneMapping.Cineon`: The Cineon film curve, as three.js has it.
@@ -2329,9 +2330,9 @@ function toString():String
 
 *class* in [`libs/render/src/helix/render/View3D.hx`](../src/helix/render/View3D.hx), `import helix.render.View3D;`
 
-Represents one view a `Batch3D` draws through: where the eye is and how it projects, as matrices, and the rectangle of the pass it fills.
+Represents one view a `Batch3D` draws through: where the eye is and how it projects, as matrices, and the rectangle of the pass it covers.
 
-`Batch3D.begin(camera)` makes one from a camera. An application passes its own to `Batch3D.beginViews` for what a camera can't say: a projection of its own (an off-center frustum, a view offset, a zoom, rlgl's matrix stack), 2D in pixels (`setFromScreen`), or several views drawn at once, each draw drawn once in each: the two eyes of a headset (WebXR's views, raylib's stereo mode, three.js's ArrayCamera), or split screens that see one scene. `isInView` tests a box against it at any time, so a scene walked before the batch opens is culled by the views it will be drawn through.
+`Batch3D.begin(camera)` creates one from a camera. An application passes its own to `Batch3D.beginViews` for what a camera can't specify: a projection of its own (an off-center frustum, a view offset, a zoom, rlgl's matrix stack), 2D in pixels (`setFromScreen`), or several views drawn at once, each draw drawn once in each: the two eyes of a headset (WebXR's views, raylib's stereo mode, three.js's ArrayCamera), or split screens that display one scene. `isInView` tests a box against it at any time, so a scene walked before the batch opens is culled by the views it will be drawn through.
 
 ```haxe
 var left = new View3D(), right = new View3D();
@@ -2346,9 +2347,9 @@ batch.beginViews([left, right]);
 
 **In a shader.** Each view is a block a shader reads by `#include <helix/render/shaders/view.glsl>` (block `View`, both stages), written once a view and shared with every draw in it (helix-services' `ShaderScene`), never copied per draw; `Batch2D` writes one for its camera or the viewport. A shader that declares one of its names itself, as raylib's declare `viewProjection`'s kin, is written it per draw instead.
 
-| Name | Type | What | |---|---|---| | `viewMatrix`, `projectionMatrix`, `viewProjection` | mat4 | The view's matrices, and the projection after the view. | | `cameraPosition` | vec4 | The eye, in world units. | | `viewportSize` | vec4 | Its rectangle's width and height in framebuffer pixels, and their inverses. | | `linearTarget` | int | 1 in an RGBA16F target, which holds linear light; 0 in an RGBA8 target or the screen, which hold sRGB. | | `exposure`, `toneMapping` | float, int | `Renderer.exposure` as a multiplier (2 to the stops), and `Renderer.toneMapping`. | | `fogColor`, `fogParams` | vec4 | The fog's color as stored, and its mode, near, far and density. |
+| Name | Type | What | |---|---|---| | `viewMatrix`, `projectionMatrix`, `viewProjection` | mat4 | The view's matrices, and the projection after the view. | | `cameraPosition` | vec4 | The eye, in world units. | | `viewportSize` | vec4 | Its rectangle's width and height in framebuffer pixels, and their inverses. | | `linearTarget` | int | 1 in an RGBA16F target, which contains linear light; 0 in an RGBA8 target or the screen, which contain sRGB. | | `exposure`, `toneMapping` | float, int | `Renderer.exposure` as a multiplier (2 to the stops), and `Renderer.toneMapping`. | | `fogColor`, `fogParams` | vec4 | The fog's color as stored, and its mode, near, far and density. |
 
-**Colors in a shader.** `#include <helix/render/shaders/color.glsl>` (either stage; it includes `view.glsl`) provides the conversions helix-render's own shaders make, and declares `toneMapped` (int: the material's; for a batch draw `Batch3D.toneMapped`; 0 for `Batch2D`'s) for `writeColor`:
+**Colors in a shader.** `#include <helix/render/shaders/color.glsl>` (either stage; it includes `view.glsl`) provides the conversions helix-render's own shaders perform, and declares `toneMapped` (int: the material's; for a batch draw `Batch3D.toneMapped`; 0 for `Batch2D`'s) for `writeColor`:
 
 ```glsl
 vec3 decodeSrgb(vec3 color);           // sRGB to linear
@@ -2377,16 +2378,16 @@ function isInView(bounds:Aabb3D):Bool
 function setViewport(x:Int, y:Int, width:Int, height:Int):View3D
 ```
 
-- `new`: Creates a view with identity matrices, filling the renderer's viewport.
-- `viewMatrix`: Gets the matrix that puts the world into the eye's space, +y up and looking down -z: changed in place, read at `beginViews`.
-- `projectionMatrix`: Gets the matrix that projects the eye's space into GL's clip space (depth -1 to 1), as `Camera3D.computeProjectionMatrix` makes it: changed in place, read at `beginViews`.
-- `viewportX`: Gets the left edge of the rectangle it fills, in the pass's pixels from the left of the renderer's viewport: 0 until set.
-- `viewportY`: Gets the top edge of the rectangle it fills, in the pass's pixels from the top of the renderer's viewport: 0 until set.
-- `viewportWidth`: Gets the width of the rectangle it fills, in pixels: 0 until set, for the whole of the renderer's viewport.
-- `viewportHeight`: Gets the height of the rectangle it fills, in pixels: 0 until set, for the whole of the renderer's viewport.
+- `new`: Creates a view with identity matrices, covering the renderer's viewport.
+- `viewMatrix`: Gets the matrix that transforms the world into the eye's space, +y up and looking down -z: changed in place, read at `beginViews`.
+- `projectionMatrix`: Gets the matrix that projects the eye's space into GL's clip space (depth -1 to 1), as `Camera3D.computeProjectionMatrix` computes it: changed in place, read at `beginViews`.
+- `viewportX`: Gets the left edge of the rectangle it covers, in the pass's pixels from the left of the renderer's viewport: 0 until set.
+- `viewportY`: Gets the top edge of the rectangle it covers, in the pass's pixels from the top of the renderer's viewport: 0 until set.
+- `viewportWidth`: Gets the width of the rectangle it covers, in pixels: 0 until set, for the whole of the renderer's viewport.
+- `viewportHeight`: Gets the height of the rectangle it covers, in pixels: 0 until set, for the whole of the renderer's viewport.
 - `setFromCamera`: Sets the matrices to a camera's.
   - `camera`: The camera.
-  - `aspect`: The width of what it fills over its height.
+  - `aspect`: The width of what it covers over its height.
   - returns: This view.
 - `setFromScreen`: Sets the matrices to draw in pixels: the view identity, and an orthographic projection with x from 0 at the left to `width` at the right and y from 0 at the top to `height` at the bottom, z from 0 (nearest) to -1 (farthest), as raylib's 2D draws without a camera (`rlOrtho(0, width, height, 0, 0, 1)`).
   - `width`: The width it spans, in pixels: the rectangle's, or the renderer's viewport's.
@@ -2398,8 +2399,8 @@ function setViewport(x:Int, y:Int, width:Int, height:Int):View3D
   - `bounds`: The box, in world units.
   - returns: True when some of it may be in the frustum; false when all of it is out.
 
-  It may be called at any time, a batch open or not, as a three.js layer culls its scene while walking it before `beginViews`. `Batch3D`'s culling makes the same test against every view it draws through.
-- `setViewport`: Sets the rectangle of the renderer's viewport it fills.
+  It may be called at any time, a batch open or not, as a three.js layer culls its scene while walking it before `beginViews`. `Batch3D`'s culling performs the same test against every view it draws through.
+- `setViewport`: Sets the rectangle of the renderer's viewport it covers.
   - `x`: The left edge, in pixels from the viewport's left.
   - `y`: The top edge, in pixels from the viewport's top.
   - `width`: The width, in pixels; 0 with a height of 0 for the whole viewport.

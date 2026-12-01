@@ -1,21 +1,21 @@
-"""helix-box2d's committed files made from Box2D: its vendored sources, hxcpp's list of them, the calls between Haxe and Box2D, and
+"""helix-box2d's committed files generated from Box2D: its vendored sources, hxcpp's list of them, the calls between Haxe and Box2D, and
 the WebAssembly module a page loads.
 
 - Sources: Box2D's C (its src/ and include/box2d/ directories, its api/box2d_api.json and its LICENSE) from the release archive
   dependencies.json pins (box2d), checked against its hash, into libs/box2d/vendor/box2d.
-- hxcpp's list: libs/box2d/vendor/box2d/files.xml, the file group a native build compiles, with the flags that keep Box2D
-  deterministic across targets.
+- hxcpp's list: libs/box2d/vendor/box2d/files.xml, the file group a native build compiles, with the flags that preserve Box2D's
+  determinism across targets.
 - The calls: libs/box2d/src/helix/box2d/internal/hb.c and hb.h, a C function of numbers alone for each function of Box2D's that
-  helix-box2d has, and Hb.hx, Calls.hx, Init.hx and Callbacks.hx, the Haxe that calls them, all made from api/box2d_api.json. A
+  helix-box2d has, and Hb.hx, Calls.hx, Init.hx and Callbacks.hx, the Haxe that calls them, all generated from api/box2d_api.json. A
   call's numbers, ids and vectors are its arguments, and its structs, arrays and strings cross as 32-bit words through hb_io.h's call
   buffer; a callback's cross through its callback buffer.
-- The module: libs/box2d/wasm/box2d.wasm, Box2D and the calls built by Emscripten as a standalone module (no JavaScript of
-  Emscripten's), single threaded, with the same flags. Emscripten is found at HELIX_EMSDK, EMSDK or ~/toolchains/emsdk. Objects are
-  kept in build/box2d-wasm between builds.
+- The module: libs/box2d/wasm/box2d.wasm, Box2D and the calls built by Emscripten as a standalone module (without Emscripten's
+  JavaScript), single threaded, with the same flags. Emscripten is located at HELIX_EMSDK, EMSDK or ~/toolchains/emsdk. Objects are
+  retained in build/box2d-wasm between builds.
 
     python3 tools/gen_box2d.py            # vendors the sources when they're missing, writes the calls and files.xml, builds box2d.wasm
     python3 tools/gen_box2d.py --vendor   # vendors the sources again, from the archive
-    python3 tools/gen_box2d.py --check    # fails when a file here isn't what the pin and this tool make
+    python3 tools/gen_box2d.py --check    # fails when a file here isn't what the pin and this tool produce
 
 Standard library only."""
 import hashlib
@@ -40,12 +40,12 @@ VENDOR = LIBRARY / 'vendor' / 'box2d'
 INTERNAL = LIBRARY / 'src' / 'helix' / 'box2d' / 'internal'
 WASM = LIBRARY / 'wasm' / 'box2d.wasm'
 OBJECTS = ROOT / 'build' / 'box2d-wasm'
-# The defines every translation unit shares, natively and in the module: NDEBUG leaves Box2D's asserts out, so invalid input is
+# The defines every translation unit shares, natively and in the module: NDEBUG omits Box2D's asserts, so invalid input is
 # logged and refused, as a release build of Box2D does.
 DEFINES = ['NDEBUG']
 AVX2 = 'contact_solver_w8.c'
 
-# What helix-box2d leaves out (DECISIONS 88): what Box2D 3.2 calls experimental, and the parts an application doesn't call.
+# What helix-box2d omits (DECISIONS 88): what Box2D 3.2 calls experimental, and the parts an application doesn't call.
 EXCLUDED = re.compile(
     r'^b2(Replay|Recording|DynamicTree|MoverJoint|PogoJoint)_|^b2(CreateRecording|CreateRecordingFromFile|CreateReplay|DestroyRecording|'
     r'DestroyReplay|ValidateRecording|CreateDynamicTree|CreateTreeProxy|DestroyDynamicTree|DestroyTreeProxy|CreateMoverJoint|CreatePogoJoint|'
@@ -56,7 +56,7 @@ EXCLUDED_CALLBACKS = {'b2AllocCallbackFcn', 'b2AssertCallbackFcn', 'b2EnqueueTas
                       'b2TaskCallbackFcn', 'b2TreeBoxCastCallbackFcn', 'b2TreeQueryCallbackFcn', 'b2TreeRayCastCallbackFcn'}
 ALIASES = {'b2Pos': 'b2Vec2', 'b2WorldTransform': 'b2Transform', 'b2WorldCastOutput': 'b2CastOutput'}
 INTS = {'int', 'int32_t', 'uint32_t', 'uint16_t', 'int16_t', 'uint8_t', 'size_t'}
-# User data is kept on the Haxe side, by id (Data.hx): Box2D's own pointer is never set.
+# User data is stored on the Haxe side, by id (Data.hx): Box2D's own pointer is never set.
 USER_DATA = re.compile(r'^b2(World|Body|Shape|Joint)_(Set|Get)UserData$')
 IDS = {'b2WorldId': 'world', 'b2BodyId': 'body', 'b2ShapeId': 'shape', 'b2JointId': 'joint', 'b2ChainId': 'chain', 'b2ContactId': 'contact'}
 # Queries whose callback runs only during the call.
@@ -111,7 +111,7 @@ def sources():
 
 
 def files_xml():
-    """hxcpp's file group for Box2D and helix-box2d's C, with the flags that keep floating point the same on every target."""
+    """hxcpp's file group for Box2D and helix-box2d's C, with the flags that preserve identical floating point on every target."""
     lines = ['<xml>', '<!-- Written by tools/gen_box2d.py. -->', "<files id='helix-box2d' dir='${HELIX_BOX2D}/vendor/box2d/src'>",
              "  <compilerflag value='-I${HELIX_BOX2D}/vendor/box2d/include'/>", "  <compilerflag value='-I${HELIX_BOX2D}/src/helix/box2d/internal'/>",
              *[f"  <compilerflag value='-D{d}'/>" for d in DEFINES],
@@ -155,7 +155,8 @@ M = None
 
 
 def norm(t):
-    """A C type without const, its spacing made one, its single precision alias resolved: 'const b2Pos *' is 'b2Vec2 *'."""
+    """A C type without const, its spacing normalized to one space, its single precision alias resolved: 'const b2Pos *' is
+    'b2Vec2 *'."""
     t = re.sub(r'\bconst\b', '', t)
     t = re.sub(r'\s+', ' ', t).strip().replace(' *', ' *')
     if t.endswith('*') and not t.endswith(' *'):
@@ -188,7 +189,7 @@ def kind(c):
 
 
 def flat(c, path=''):
-    """A small struct's scalar fields as (path, kind), or None when it holds anything else: passed as arguments when four or fewer."""
+    """A small struct's scalar fields as (path, kind), or None when it contains anything else: passed as arguments when four or fewer."""
     k = kind(c)
     if k in 'fib':
         return [(path, k)]
@@ -329,7 +330,7 @@ def c_codec(struct):
         c = norm(t)
         if t == 'void(*)' or c.endswith('Fcn *'):
             tramp = f'hb_tr_{struct}_{n}' if t == 'void(*)' else f'hb_tr_{element(c)}'
-            # A function left unset keeps the def's default: b2DefaultDebugDraw's empty functions, which Box2D calls unchecked.
+            # A function left unset retains the def's default: b2DefaultDebugDraw's empty functions, which Box2D calls unchecked.
             rd.append(f'\tif (hb_ri(b))\n\t\tv->{n} = {tramp};' if struct[2:] in M.defaults else f'\tv->{n} = hb_ri(b) ? {tramp} : NULL;')
             wr.append(f'\thb_wi(b, v->{n} != NULL);')
         elif c == 'void *':
@@ -354,7 +355,7 @@ def c_codec(struct):
             rd.append(indent(c_value_rd(f'v->{n}', c), 1))
             wr.append(indent(c_value_wr(f'v->{n}', c), 1))
     if struct == 'b2WorldDef':
-        # The module has no threads: Box2D's own would fail to start.
+        # The module doesn't have threads: Box2D's own would fail to start.
         rd.append('#ifdef __EMSCRIPTEN__\n\tv->workerCount = 1;\n#endif')
     return (f'static void hb_rd_{struct}(hb_buffer *b, {struct} *v) {{\n' + '\n'.join(rd) + '\n}\n',
             f'static void hb_wr_{struct}(hb_buffer *b, const {struct} *v) {{\n' + '\n'.join(wr) + '\n}\n')
@@ -426,14 +427,15 @@ def hx_codec(struct):
             rd.append(indent(hx_value_rd(f'v.{n}', c), 2))
             wr.append(indent(hx_value_wr(f'v.{n}', c), 2))
     if struct == 'b2BodyMoveEvent':
-        # Box2D's user data pointer is never set: the body's is kept by id (Data).
+        # Box2D's user data pointer is never set: the body's is stored by id (Data).
         rd.append('\t\tv.userData = Data.get(v.bodyId);')
     return (f'\tpublic static function rd{t}(v:{t}):{t} {{\n' + '\n'.join(rd) + '\n\t\treturn v;\n\t}\n',
             f'\tpublic static function wr{t}(v:{t}):Void {{\n' + '\n'.join(wr) + '\n\t}\n')
 
 
 def hx_new(c):
-    """A struct made without calling Box2D, as a read or a constructor makes one: a def's own constructor calls Box2D for its defaults."""
+    """A struct created without calling Box2D, as a read or a constructor creates one: a def's own constructor calls Box2D for its
+    defaults."""
     return 'new B2Vec2()' if c == 'b2Vec2' else f'Init.make{hx_type(c)}()'
 
 
@@ -468,7 +470,7 @@ def hx_value_wr(expr, c):
 
 
 def hx_init(struct):
-    """Init's function for a struct: each field made, its numbers zero, its structs and fixed arrays new."""
+    """Init's function for a struct: each field initialized, its numbers zero, its structs and fixed arrays new."""
     t = hx_type(struct)
     lines = []
     for f in M.fields(struct):
@@ -636,7 +638,7 @@ def call(f):
             xparams.append(f'{n}:Int')
             xargs.append(f'{n} != null ? 1 : 0')
         elif k == 'context':
-            # A callback's context: the slot holding the callback and its context on the Haxe side.
+            # A callback's context: the slot storing the callback and its context on the Haxe side.
             cparams.append(f'int32_t {n}')
             cargs.append(f'(void *)(intptr_t){n}')
             xparams.append(f'{n}:Int')
@@ -751,7 +753,7 @@ def call(f):
 
 
 def post_create(f):
-    """What a creating or destroying call does on the Haxe side: the new object's user data kept, a world's entries cleared."""
+    """What a creating or destroying call performs on the Haxe side: the new object's user data stored, a world's entries cleared."""
     name = f['name']
     if name == 'b2DestroyWorld':
         return '\t\tData.clear(worldId);\n\t\tCallbacks.clear(worldId);'
@@ -765,7 +767,7 @@ def post_create(f):
 
 
 def user_data(f):
-    """The Calls function of a user data getter or setter, kept by id on the Haxe side."""
+    """The Calls function of a user data getter or setter, stored by id on the Haxe side."""
     name = f['name']
     p = f['params']
     if '_Set' in name:
@@ -887,7 +889,7 @@ def float_arg(arg, params):
 
 
 def callbacks_hx(entries):
-    """Callbacks.hx's dispatchers: each reads a callback's arguments and calls the Haxe function its slot holds."""
+    """Callbacks.hx's dispatchers: each reads a callback's arguments and calls the Haxe function its slot stores."""
     out = []
     scratch = set()
     for name, hparams, hpre, hpost, uargs, r in entries:
@@ -959,7 +961,7 @@ def generate():
     sigs = callback_signatures()
     for n, (name, _, _) in enumerate(s for s in sigs if not s[0].startswith('b2DebugDraw_')):
         INDEX[name] = 0
-    # Each slot holds its callbacks in the order its call names them: a query's one, the pre-solve pair, a world def's two.
+    # Each slot stores its callbacks in the order its call names them: a query's one, the pre-solve pair, a world def's two.
     INDEX.update({'b2PreContinuousCallbackFcn': 1})
     tramps, entries = [], []
     for name, params, ret in sigs:
@@ -975,7 +977,7 @@ def generate():
         shims.append(c)
         externs.append(x)
         calls.append(h)
-    hb_c = ('/* Written by tools/gen_box2d.py: a call of numbers alone for each function of Box2D\'s that helix-box2d has (hb_io.h says how\n'
+    hb_c = ('/* Written by tools/gen_box2d.py: a call of numbers alone for each function of Box2D\'s that helix-box2d has (hb_io.h states how\n'
             '   its structs, arrays and strings cross), and a trampoline for each callback, calling Haxe. */\n'
             '#include "hb.h"\n#include "hb_io.h"\n\n#include <box2d/box2d.h>\n#include <box2d/collision.h>\n#include <box2d/math_functions.h>\n\n'
             '/* The world being stepped, for a callback Box2D calls without a context (friction, restitution). */\n'
@@ -998,7 +1000,7 @@ HAXE_TYPES = None
 
 
 def needed_structs():
-    """Every struct a call or a callback carries as words, with the structs it holds."""
+    """Every struct a call or a callback passes as words, with the structs it contains."""
     global HAXE_TYPES
     HAXE_TYPES = {s for s in M.structs if s not in ('b2ReplayInfo', 'b2ReplayQueryHit', 'b2ReplayQueryInfo', 'b2MoverJointDef', 'b2PogoJointDef',
                                                     'b2BoxCastInput')}
@@ -1020,7 +1022,7 @@ def needed_structs():
 
 def hb_hx(externs):
     return ('package helix.box2d.internal;\n\n/** Written by tools/gen_box2d.py: helix-box2d\'s calls (hb.h), natively compiled with the application by hxcpp, in a page the\n'
-            '\texports of the loaded box2d.wasm, which `Box2D.loadAsync` puts in the global `helixBox2d`. */\n'
+            '\texports of the loaded box2d.wasm, which `Box2D.loadAsync` stores in the global `helixBox2d`. */\n'
             '#if cpp\n@:include("hb.h")\n'
             '@:buildXml("<set name=\'HELIX_BOX2D\' value=\'${haxelib:helix-box2d}\' unless=\'HELIX_BOX2D\'/>\n'
             '<include name=\'${HELIX_BOX2D}/vendor/box2d/files.xml\'/>\n'
@@ -1036,7 +1038,7 @@ def calls_hx(calls, codecs):
 
 
 def init_hx(inits):
-    return ('package helix.box2d.internal;\n\nimport helix.box2d.*;\n\n/** Written by tools/gen_box2d.py: each struct\'s fields made by its constructor, numbers zero and structs new. */\n'
+    return ('package helix.box2d.internal;\n\nimport helix.box2d.*;\n\n/** Written by tools/gen_box2d.py: each struct\'s fields initialized by its constructor, numbers zero and structs new. */\n'
             '@:noCompletion\nclass Init {\n' + '\n'.join(inits) + '}\n')
 
 
@@ -1048,10 +1050,10 @@ def dispatch_hx(scratch_fields, dispatchers, sigs):
     return ('package helix.box2d.internal;\n\nimport helix.box2d.*;\nimport helix.box2d.internal.Calls.*;\n\n'
             'private typedef F32 = #if cpp cpp.Float32 #else Float #end;\n\n'
             '/** Written by tools/gen_box2d.py: the Haxe end of each callback Box2D calls, reading its arguments and calling the function\n'
-            '\tits slot holds. A struct or an id a callback receives is reused between calls. */\n'
+            '\tits slot stores. A struct or an id a callback receives is reused between calls. */\n'
             '#if cpp\n@:cppInclude("hb.h")\n@:cppFileCode("#include <hx/Native.h>")\n#end\n@:noCompletion\nclass Dispatch {\n'
             + '\n'.join(scratch_fields) + '\n\n'
-            + '\t/** The callbacks, natively each handed to hb.c, in a page as the module\'s imports. */\n'
+            + '\t/** The callbacks, natively each passed to hb.c, in a page as the module\'s imports. */\n'
             + '\tpublic static function hooks():Dynamic {\n\t\t#if cpp\n' + '\n'.join(hook) + '\n\t\treturn null;\n\t\t#else\n\t\treturn {\n'
             + imports + '\n\t\t};\n\t\t#end\n\t}\n\n' + '\n'.join(dispatchers) + '}\n')
 
@@ -1062,7 +1064,7 @@ def emsdk_env():
     home = os.environ.get('HELIX_EMSDK') or os.environ.get('EMSDK') or str(Path.home() / 'toolchains/emsdk')
     script = Path(home) / 'emsdk_env.sh'
     if not script.exists():
-        sys.exit(f'gen_box2d: no Emscripten at {home} (HELIX_EMSDK, EMSDK or ~/toolchains/emsdk)')
+        sys.exit(f'gen_box2d: Emscripten isn\'t installed at {home} (HELIX_EMSDK, EMSDK or ~/toolchains/emsdk)')
     out = subprocess.run(['bash', '-c', f'source "{script}" >/dev/null 2>&1 && env -0'], capture_output=True, check=True).stdout
     env = dict(line.split('=', 1) for line in out.decode().split('\0') if '=' in line)
     pinned = json.loads((ROOT / 'dependencies.json').read_text(encoding='utf-8'))['emscripten']['version']

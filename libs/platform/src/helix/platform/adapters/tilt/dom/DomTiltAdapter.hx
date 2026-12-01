@@ -6,12 +6,12 @@ import helix.platform.adapters.shared.EventStream;
 import helix.platform.adapters.shared.dom.DomListeners;
 import js.Browser;
 
-/** Provides `ITilt` in a browser page: the device's orientation (deviceorientation), asked for at the next tap where the browser
-	wants permission (iOS, and Chrome on Android). */
+/** Provides `ITilt` in a browser page: the device's orientation (deviceorientation), requested at the next tap where the browser
+	requires permission (iOS, and Chrome on Android). */
 class DomTiltAdapter implements ITilt {
 	final stream:EventStream;
 	final answering:Void->Void;
-	// The readings' listener while they're wanted, and the tap's while waiting to ask.
+	// The readings' listener while they're requested, and the tap's while waiting to request.
 	final reading = new DomListeners();
 	final asking = new DomListeners();
 	var listening = false;
@@ -35,22 +35,23 @@ class DomTiltAdapter implements ITilt {
 		stream.polls.push(answering);
 	}
 
-	/** Asks for the device's orientation.
+	/** Requests the device's orientation.
 
-		Where the browser asks for permission (iOS, and Chrome on Android), permission is asked at the next tap, which shows the browser's
-		prompt. A page that isn't secure gets no readings (NeedsHttps). Once the browser needs no permission, or has granted it, the status
-		is Starting until the first reading. A second and a half without a reading, counted from when the page has its focus, is reported
-		unavailable without calling `failed`, and the adapter goes on listening, as a phone's sensor may start late. */
+		Where the browser requests permission (iOS, and Chrome on Android), permission is requested at the next tap, which displays the
+		browser's prompt. A page that isn't secure doesn't receive any readings (NeedsHttps). Once the browser doesn't require
+		permission, or has granted it, the status is Starting until the first reading. A second and a half without a reading, counted
+		from when the page has its focus, is reported unavailable without calling `failed`, and the adapter continues listening, as a
+		phone's sensor may start late. */
 	public function requestAccess(?done:Void->Void, ?failed:String->Void):Bool {
 		var window:Dynamic = Browser.window;
 		whenDone = done;
 		whenFailed = failed;
 		if (window.isSecureContext == false) {
-			outcome(NeedsHttps, "the page isn't secure (not HTTPS), so the browser reads no orientation");
+			outcome(NeedsHttps, "the page isn't secure (not HTTPS), so the browser doesn't read any orientation");
 			return true;
 		}
 		if (window.DeviceOrientationEvent == null) {
-			outcome(Unavailable, "this browser reads no orientation");
+			outcome(Unavailable, "this browser doesn't read any orientation");
 			return true;
 		}
 		if (!Std.isOfType(window.DeviceOrientationEvent.requestPermission, js.lib.Function))
@@ -67,7 +68,7 @@ class DomTiltAdapter implements ITilt {
 		stream.record(TiltState(Starting));
 		var window = Browser.window, read = false;
 		reading.add(window, "deviceorientation", e -> {
-			// A reading without numbers (a sensor starting, or none) is passed over.
+			// A reading without numbers (a sensor starting, or a device without one) is passed over.
 			if (e.beta == null || e.gamma == null)
 				return;
 			if (!read)
@@ -76,8 +77,8 @@ class DomTiltAdapter implements ITilt {
 			var angle:Float = js.Syntax.code("(screen.orientation && screen.orientation.angle) || window.orientation || 0");
 			stream.record(Tilt(e.beta, e.gamma, angle));
 		});
-		// Chrome reports no readings while the page hasn't its focus, and its prompt holds the focus until the player's next tap: the
-		// time is counted from then.
+		// Chrome doesn't report any readings while the page hasn't its focus, and its prompt retains the focus until the player's next
+		// tap: the time is counted from then.
 		var count = () -> haxe.Timer.delay(() -> if (!read && listening) stream.record(TiltState(Unavailable)), 1500);
 		if (Browser.document.hasFocus())
 			count();
@@ -91,7 +92,7 @@ class DomTiltAdapter implements ITilt {
 		}
 	}
 
-	/** Stops the readings and any ask still waiting for a tap. */
+	/** Stops the readings and any request still waiting for a tap. */
 	public function releaseAccess():Void {
 		whenDone = null;
 		whenFailed = null;
@@ -115,9 +116,9 @@ class DomTiltAdapter implements ITilt {
 			answers.push(() -> failed(why));
 	}
 
-	// Asks inside the next tap's own event, the only place the browser lets it be asked. An event whose press is already spent (going
-	// fullscreen on the same tap spends it) is passed over: asked there, Chrome answers "denied" without asking the player. A failed ask
-	// asks again at the next tap.
+	// Requests inside the next tap's own event, the only place the browser allows it to be requested. An event whose press is already
+	// spent (entering fullscreen on the same tap spends it) is passed over: requested there, Chrome returns "denied" without prompting
+	// the player. A failed request repeats at the next tap.
 	function askAtNextTap():Void {
 		var window:Dynamic = Browser.window;
 		asking.removeAll();

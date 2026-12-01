@@ -11,7 +11,7 @@
 #define STBI_FAILURE_USERMSG
 #include "stb_image.h"
 
-/* stb_image keeps its failure reason per thread (STBI_THREAD_LOCAL under C11), so decodes may run on several threads at once. */
+/* stb_image stores its failure reason per thread (STBI_THREAD_LOCAL under C11), so decodes may execute on several threads at once. */
 typedef struct {
     int width, height;
     unsigned char *pixels;

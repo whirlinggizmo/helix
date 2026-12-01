@@ -8,10 +8,10 @@ import helix.raylib.internal.Runtime;
 import helix.raylib.internal.Textures;
 import helix.services.time.Time;
 
-/** Checks `extras.Shadowmaps`: `LoadShadowmapRenderTexture` makes a render target whose depth is a texture, its `depth` that texture and
-	its `texture` empty; a shader set the depth by `SetShaderValueTexture` binds it in the screen's draws and the white texture in the
-	draws into the render texture itself, a light casting the Lighting extra's shadows or not; `UnloadShadowmapRenderTexture` and
-	`UnloadRenderTexture` free the target and its depth once, either called again doing nothing. Run by helix.py test on the
+/** Checks `extras.Shadowmaps`: `LoadShadowmapRenderTexture` creates a render target whose depth is a texture, its `depth` that texture
+	and its `texture` empty; a shader set the depth by `SetShaderValueTexture` binds it in the screen's draws and the white texture in
+	the draws into the render texture itself, a light casting the Lighting extra's shadows or not; `UnloadShadowmapRenderTexture` and
+	`UnloadRenderTexture` free the target and its depth once, either called again without an effect. Executed by helix.py test on the
 	interpreter and Node. */
 @:access(helix.raylib.internal.Runtime)
 @:access(helix.raylib.internal.Frame)
@@ -35,10 +35,10 @@ class ShadowmapsTests {
 		Runtime.time = new Time(Runtime.system);
 		Runtime.frame.begin(64, 64);
 
-		// A render target with a depth texture, the depth its texture, and no color.
+		// A render target with a depth texture, the depth its texture, and without a color.
 		var targets = graphics.targetCreations;
 		var shadowMap = LoadShadowmapRenderTexture(64, 32);
-		check(graphics.targetCreations == targets + 1, "one render target made");
+		check(graphics.targetCreations == targets + 1, "one render target created");
 		check(graphics.targetDepths.exists(shadowMap.id), "the render target has a depth texture");
 		var depthGpu = graphics.targetDepths.get(shadowMap.id);
 		check(shadowMap.depth.id != 0 && Textures.handle(shadowMap.depth.id) == depthGpu, "its depth is the target's depth texture");
@@ -67,14 +67,14 @@ class ShadowmapsTests {
 		check(drawn[0] == Runtime.frame.white, 'into the render texture, the white texture bound in place of its depth, not ${drawn[0]}');
 		check(drawn[1] == depthGpu, 'on the screen, its depth bound, not ${drawn[1]}');
 
-		// Freed: the target and its depth with it, once; a second unload does nothing.
+		// Freed: the target and its depth with it, once; a second unload doesn't have an effect.
 		var target = shadowMap.id, depthId = shadowMap.depth.id;
 		UnloadShadowmapRenderTexture(shadowMap);
 		check(!graphics.textures.exists(target), "the render target freed");
 		check(shadowMap.id == 0 && shadowMap.depth.id == 0, "its ids are 0");
-		check(Textures.handle(depthId) == 0, "its depth's id is gone");
+		check(Textures.handle(depthId) == 0, "its depth's id is removed");
 		UnloadShadowmapRenderTexture(shadowMap);
-		check(graphics.doubles == 0, 'nothing freed twice, ${graphics.doubles} were');
+		check(graphics.doubles == 0, 'zero freed twice, ${graphics.doubles} were');
 
 		// With the Lighting extra's shadows too, a lit shader loaded and a light casting after the shadowmap: a draw into a shadowmap
 		// with its own depth bound still binds the white texture there, and the screen's the depth.
@@ -104,13 +104,13 @@ class ShadowmapsTests {
 		Runtime.frame.draw(64, 64, true);
 		var own = [for (t in graphics.drawnTextures) if (t.indexOf(secondDepth) >= 0) t];
 		check(own.length == 1, 'with a light casting, the depth bound by the screen\'s cube alone, not ${own.length} draws');
-		check(graphics.drawnTextures.length >= 3, 'the shadow, the shadowmap\'s and the screen\'s draws made, ${graphics.drawnTextures.length}');
+		check(graphics.drawnTextures.length >= 3, 'the shadow, the shadowmap\'s and the screen\'s draws performed, ${graphics.drawnTextures.length}');
 
-		// UnloadRenderTexture frees a shadowmap render texture, its depth with it, once; either call again does nothing.
+		// UnloadRenderTexture frees a shadowmap render texture, its depth with it, once; either call again doesn't have an effect.
 		var target2 = second.id, depthId2 = second.depth.id;
 		UnloadRenderTexture(second);
 		check(!graphics.textures.exists(target2), "UnloadRenderTexture frees the shadowmap's render target");
-		check(second.id == 0 && second.depth.id == 0 && Textures.handle(depthId2) == 0, "UnloadRenderTexture: its ids are 0, its depth's gone");
+		check(second.id == 0 && second.depth.id == 0 && Textures.handle(depthId2) == 0, "UnloadRenderTexture: its ids are 0, its depth's removed");
 		UnloadRenderTexture(second);
 		UnloadShadowmapRenderTexture(second);
 		var third = LoadShadowmapRenderTexture(16, 16), target3 = third.id;
@@ -123,7 +123,7 @@ class ShadowmapsTests {
 		UnloadRenderTexture(plain);
 		check(!graphics.textures.exists(plainTarget), "a plain render texture freed");
 		UnloadRenderTexture(plain);
-		check(graphics.doubles == 0, 'unloads by either call, twice: nothing freed twice, ${graphics.doubles} were');
+		check(graphics.doubles == 0, 'unloads by either call, twice: zero freed twice, ${graphics.doubles} were');
 		UnloadModel(floor);
 		UnloadLight(sun);
 		UnloadShader(lit);

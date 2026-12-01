@@ -14,7 +14,7 @@ class Bunny {
 	/** The tint. */
 	public var color:Color;
 
-	/** Makes a bunny. */
+	/** Creates a bunny. */
 	public function new(position:Vector2, speed:Vector2, color:Color) {
 		this.position = position;
 		this.speed = speed;

@@ -6,7 +6,7 @@ package helix.jolt;
 	each object layer to a broad phase layer, and `mObjectVsBroadPhaseLayerFilter` decides which broad phase layers an object layer
 	meets. */
 class JoltSettings {
-	/** Gets or sets the most bodies the system holds. Defaults to 10240. */
+	/** Gets or sets the most bodies the system contains. Defaults to 10240. */
 	public var mMaxBodies:Int = 10240;
 
 	/** Gets or sets the most pairs of bodies whose bounds overlap in one step. Defaults to 65536. */
@@ -24,6 +24,6 @@ class JoltSettings {
 	/** Gets or sets which broad phase layers each object layer meets. Must be set. */
 	public var mObjectVsBroadPhaseLayerFilter:ObjectVsBroadPhaseLayerFilter;
 
-	/** Creates settings with the default limits and no layers. */
+	/** Creates settings with the default limits and without any layers. */
 	public function new() {}
 }

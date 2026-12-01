@@ -5,9 +5,9 @@ import helix.math.Transform3D;
 
 /** Represents a skeleton: bones, each a parent's child or a root, that skinned meshes' vertices follow, through skins.
 
-	A pose is each bone's transform relative to its parent, by its index in `bones`: the rest pose (`computeRestPose`), or an
-	animation's at a time (`Animation3D.computePose`). From a pose comes each bone's place in the model (`computeWorld`), and from that
-	a skin's matrices (`Skin3D.computeSkinning`). Each method's out array is reused, grown or shrunk to fit, its objects reused. */
+	A pose is each bone's transform relative to its parent, by its index in `bones`: the rest pose (`computeRestPose`), or an animation's
+	at a time (`Animation3D.computePose`). Each bone's place in the model originates from a pose (`computeWorld`), and a skin's matrices
+	from that (`Skin3D.computeSkinning`). Each method's out array is reused, grown or shrunk to fit, its objects reused. */
 class Skeleton3D {
 	/** Gets its bones, each after its parent. */
 	public final bones:Array<Bone3D>;
@@ -22,7 +22,7 @@ class Skeleton3D {
 	/** Returns the index of the first bone of a name.
 
 		@param name  The name.
-		@return  Its index, or -1 for none. */
+		@return  Its index, or -1 when there isn't one. */
 	public function findBone(name:String):Int {
 		for (i => bone in bones)
 			if (bone.name == name)
@@ -56,7 +56,7 @@ class Skeleton3D {
 		return out;
 	}
 
-	// An out array of a length: the one provided, grown or shrunk, its objects kept, or a new one.
+	// An out array of a length: the one provided, grown or shrunk, its objects retained, or a new one.
 
 	@:allow(helix.geometry)
 	static function fit<T>(out:Null<Array<T>>, length:Int, make:() -> T):Array<T> {

@@ -2,7 +2,7 @@ package helix.services.shaders;
 
 import helix.math.Matrix4;
 
-/** Specifies a uniform's value for `ShaderUniformValues.write`, for code that holds values as data (a material's table of them).
+/** Specifies a uniform's value for `ShaderUniformValues.write`, for code that stores values as data (a material's table of them).
 
 	Each is written as its method writes it: `Vector` as `writeVector`, `Color` as `writeColor`, `LinearColor` as `writeLinearColor`. */
 enum ShaderValue {

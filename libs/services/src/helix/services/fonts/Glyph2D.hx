@@ -1,6 +1,6 @@
 package helix.services.fonts;
 
-/** Represents one of a font's glyphs: where it is on the atlas, where it sits from the pen, and how far it moves the pen. */
+/** Represents one of a font's glyphs: where it is on the atlas, where it is located from the pen, and how far it moves the pen. */
 class Glyph2D {
 	/** Gets the character. */
 	public final codepoint:Int;
@@ -11,7 +11,7 @@ class Glyph2D {
 	/** Gets its top edge on the atlas, in texels. */
 	public final y:Int;
 
-	/** Gets its width on the atlas, in texels; 0 for a glyph with nothing to draw, such as a space. */
+	/** Gets its width on the atlas, in texels; 0 for a glyph that doesn't have anything to draw, such as a space. */
 	public final width:Int;
 
 	/** Gets its height on the atlas, in texels. */
@@ -31,7 +31,7 @@ class Glyph2D {
 		@param codepoint  The character.
 		@param x  Its left edge on the atlas, in texels.
 		@param y  Its top edge on the atlas, in texels.
-		@param width  Its width on the atlas, in texels; 0 for nothing to draw.
+		@param width  Its width on the atlas, in texels; 0 when the glyph doesn't have anything to draw.
 		@param height  Its height on the atlas, in texels.
 		@param offsetX  Its left edge from the pen, in pixels at the font's size.
 		@param offsetY  Its top edge from the baseline, in pixels at the font's size, down positive.

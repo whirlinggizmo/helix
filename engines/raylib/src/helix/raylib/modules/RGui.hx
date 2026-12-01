@@ -14,12 +14,12 @@ import helix.raylib.internal.GuiIcons;
 import helix.raylib.modules.RGuiControls.*;
 #end
 
-/** Holds raygui's state, style, icons and tooltips, and the text and rectangle drawing its controls share, from raygui 4.5-dev
+/** Contains raygui's state, style, icons and tooltips, and the text and rectangle drawing its controls share, from raygui 4.5-dev
 	(`raygui.h`).
 
 	`Raygui` forwards to each function here (`tools/gen_raylib.py`).
 
-	An application that calls no raygui function links none of this state. */
+	This state is linked only into an application that calls a raygui function. */
 @:noCompletion
 @:allow(helix.raylib)
 class RGui {
@@ -34,8 +34,8 @@ class RGui {
 			guiState = STATE_NORMAL;
 	}
 
-	/** Disables the controls, so they draw disabled and accept no input. See `GuiLock` for stopping the controls' input while they keep
-		their look.
+	/** Disables the controls, so they draw disabled and don't accept any input. See `GuiLock` for stopping the controls' input while
+		they retain their look.
 
 		A state other than normal, set with `GuiSetState`, is unchanged. */
 	static function GuiDisable():Void {
@@ -43,8 +43,8 @@ class RGui {
 			guiState = STATE_DISABLED;
 	}
 
-	/** Locks the controls until `GuiUnlock`, so they draw as they are and accept no input. See `GuiDisable` for drawing the controls
-		disabled. */
+	/** Locks the controls until `GuiUnlock`, so they draw as they are and don't accept any input. See `GuiDisable` for drawing the
+		controls disabled. */
 	static function GuiLock():Void {
 		guiLocked = true;
 	}
@@ -94,9 +94,9 @@ class RGui {
 
 	/** Sets the font the controls draw their text in.
 
-		A font with no texture is ignored.
+		A font without a texture is ignored.
 
-		Loads the default style first when no style is loaded yet, so a control's first use of the style keeps this font.
+		Loads the default style first when a style isn't loaded yet, so a control's first use of the style retains this font.
 
 		@param font  The font. */
 	static function GuiSetFont(font:Font):Void {
@@ -122,7 +122,7 @@ class RGui {
 
 		Setting a base property of `DEFAULT` (below 16) sets that property for every control.
 
-		Loads the default style first when no style is loaded yet.
+		Loads the default style first when a style isn't loaded yet.
 
 		@param control  The control (`DEFAULT`, `LABEL`, `BUTTON` and the rest).
 		@param property  The property (`BORDER_COLOR_NORMAL`, `TEXT_SIZE`, `SLIDER_WIDTH` and the rest).
@@ -138,7 +138,7 @@ class RGui {
 
 	/** Returns one property of a control's style.
 
-		Loads the default style first when no style is loaded yet.
+		Loads the default style first when a style isn't loaded yet.
 
 		@param control  The control (`DEFAULT`, `LABEL`, `BUTTON` and the rest).
 		@param property  The property (`BORDER_COLOR_NORMAL`, `TEXT_SIZE`, `SLIDER_WIDTH` and the rest).
@@ -153,8 +153,8 @@ class RGui {
 	/** Loads a style file, as raygui's `GuiLoadStyle` does: a text `.rgs` file's properties and font, or a binary one's.
 
 		Natively the file, and a font it names, are read during the call. In a page, a file ensured (`EnsureAssetAsync`,
-		`helix.raylib.extras.Assets`) is applied at once, a font it names once that font is made, within a frame or two; ensure that font
-		too. A file not ensured logs why and leaves the style as it was. See `GuiLoadStyleAsync` for loading it asynchronously.
+		`helix.raylib.extras.Assets`) is applied at once, a font it names once that font is created, within a frame or two; ensure that
+		font too. A file not ensured logs why, and the style remains unchanged. See `GuiLoadStyleAsync` for loading it asynchronously.
 
 		@param fileName  The style file. */
 	static function GuiLoadStyle(fileName:String):Void {
@@ -267,10 +267,10 @@ class RGui {
 		guiTooltip = false;
 	}
 
-	/** Sets the tooltip the next controls show while tooltips are on, until the next call. See `GuiEnableTooltip` for turning
-		tooltips on.
+	/** Sets the tooltip the next controls display while tooltips are on, until the next call. See `GuiEnableTooltip` for enabling
+		tooltips.
 
-		@param tooltip  The text, or null for none. */
+		@param tooltip  The text, or null for controls without a tooltip. */
 	static function GuiSetTooltip(tooltip:String):Void {
 		guiTooltipPtr = tooltip;
 	}
@@ -346,7 +346,7 @@ class RGui {
 		}
 	}
 
-	// ---- State, as raygui keeps it ----
+	// ---- State, as raygui stores it ----
 	static inline final MAX_CONTROLS = 16;
 	static inline final MAX_PROPS_BASE = 16;
 	static inline final MAX_PROPS_EXTENDED = 8;
@@ -378,14 +378,14 @@ class RGui {
 	static var guiStyleLoaded = false;
 	static var guiIcons:Null<Array<Int>> = null;
 
-	// The icons' bits, raygui's set made at the first use.
+	// The icons' bits, raygui's set created at the first use.
 	static function icons():Array<Int> {
 		if (guiIcons == null)
 			guiIcons = GuiIcons.make();
 		return guiIcons;
 	}
 
-	// A font's texture's id, 0 for none, as a C font of zeros has.
+	// A font's texture's id, 0 when there isn't one, as a C font of zeros has.
 	static function textureId(font:Null<Font>):Int {
 		return font == null || font.texture == null ? 0 : font.texture.id;
 	}
@@ -405,14 +405,15 @@ class RGui {
 		return new Color(color.r, color.g, color.b, Std.int(color.a * alpha));
 	}
 
-	// Draws a part of a control from its skin, returning whether it drew: false, drawing nothing, until helix.raylib.extras.GuiSkins
-	// replaces it at the first skin, fill mode or fill edge set, so an application setting none links none of the skins. A fill (part 1) up
-	// to its value receives its whole track and its color, drawn in its fill mode with its fill edge.
+	// Draws a part of a control from its skin, returning whether it drew: false, without drawing anything, until
+	// helix.raylib.extras.GuiSkins replaces it at the first skin, fill mode or fill edge set, so the skins are linked only into an
+	// application that sets one. A fill (part 1) up to its value receives its whole track and its color, drawn in its fill mode with its
+	// fill edge.
 	static dynamic function drawSkin(control:Int, part:Int, state:Int, rec:Rectangle, whole:Null<Rectangle>, color:Color):Bool
 		return false;
 
 	// Where a control's text moves inside textOffsetBounds, the skinned base it draws over: set by helix.raylib.extras.GuiSkins as the
-	// base draws, null when it moves none.
+	// base draws, null when it doesn't move any.
 	static var textOffsetBounds:Null<Rectangle> = null;
 	static var textOffsetX = 0.;
 	static var textOffsetY = 0.;
@@ -506,7 +507,7 @@ class RGui {
 		return codepoint;
 	}
 
-	// The width of a glyph of the gui's font, its advance or, with none, its rectangle's width, scaled.
+	// The width of a glyph of the gui's font, its advance or, without one, its rectangle's width, scaled.
 	static function glyphWidth(codepoint:Int, scale:Float):Float {
 		var index = GetGlyphIndex(guiFont, codepoint);
 		var advance = guiFont.glyphs[index].advanceX;
@@ -551,7 +552,8 @@ class RGui {
 		return text == null ? 0 : textWidth(bytes(text), 0);
 	}
 
-	// The icon at a line's start ("#12#"), as raygui's GetTextIcon: its number in icon[0], -1 for none, and where the text after it starts.
+	// The icon at a line's start ("#12#"), as raygui's GetTextIcon: its number in icon[0], -1 when there isn't one, and where the text
+	// after it starts.
 	static function textIcon(b:Array<Int>, at:Int, icon:Array<Int>):Int {
 		icon[0] = -1;
 		if (byteAt(b, at) == "#".code) {
@@ -569,8 +571,8 @@ class RGui {
 		return at;
 	}
 
-	// The width of text up to its next space, as raygui's GetNextSpaceWidth: where that space is in nextSpace[0], left as it is when
-	// there is none.
+	// The width of text up to its next space, as raygui's GetNextSpaceWidth: where that space is in nextSpace[0], unchanged when
+	// there isn't one.
 	static function nextSpaceWidth(b:Array<Int>, at:Int, nextSpace:Array<Int>):Float {
 		var width = 0., size = [0], scale = GuiGetStyle(DEFAULT, TEXT_SIZE) / guiFont.baseSize, i = 0;
 		while (byteAt(b, at + i) != 0) {
@@ -586,7 +588,7 @@ class RGui {
 		return width;
 	}
 
-	// Draws a String as raygui's GuiDrawText; nothing for null or empty text.
+	// Draws a String as raygui's GuiDrawText, skipping null or empty text.
 	static function drawText(text:Null<String>, bounds:Rectangle, alignment:Int, tint:Color):Void {
 		if (text != null && text != "")
 			drawTextBytes(bytes(text), 0, bounds, alignment, tint);
@@ -753,7 +755,7 @@ class RGui {
 			}
 			i++;
 		}
-		// The last item runs to the text's end, or is empty when the items ran out at a delimiter.
+		// The last item extends to the text's end, or is empty when the items were exhausted at a delimiter.
 		items.push(start <= i ? RText.decoded(b, start, i < b.length ? i : b.length) : "");
 		return items;
 	}
@@ -832,13 +834,13 @@ class RGui {
 		return helix.raylib.internal.Pixels.f32(x);
 	}
 
-	// Whether two rectangles are the same, as raygui's CHECK_BOUNDS_ID tells a dragged control by its bounds.
+	// Whether two rectangles are the same, as raygui's CHECK_BOUNDS_ID identifies a dragged control by its bounds.
 	static function sameBounds(a:Rectangle, b:Rectangle):Bool {
 		return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
 	}
 
 	// The bytes of a style file, as raygui's GuiLoadStyleFromMemory reads a binary .rgs file: its properties, then its font, if it has
-	// one, set as the gui's font. A file of another kind changes nothing.
+	// one, set as the gui's font. A file of another kind doesn't change anything.
 	static function loadStyleFromMemory(data:haxe.io.Bytes):Void {
 		if (data.length < 12 || data.getString(0, 4) != "rGS ")
 			return;

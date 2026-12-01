@@ -7,7 +7,7 @@ package helix.platform;
 	``` */
 @:build(helix.platform.macros.EnumNames.build())
 enum abstract ColorChannels(Int) to Int {
-	/** No channel. */
+	/** An empty set. */
 	var None = 0;
 
 	/** Red. */

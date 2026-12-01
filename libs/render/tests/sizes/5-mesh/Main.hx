@@ -24,7 +24,7 @@ import helix.services.fonts.Fonts;
 import helix.services.images.Image;
 import helix.services.images.Images;
 
-/** An application on helix-render and what it sits on, constructing only what it uses, as a game built on them would. */
+/** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.geometry.Camera3D", "helix.geometry.Frustum", "helix.geometry.Mesh3D", "helix.geometry.Aabb3D", "helix.math.Quaternion",
 	"helix.math.Transform3D", "helix.math.Trig", "helix.math.Vector3", "helix.render.Batch3D", "helix.render.Fog3D", "helix.render.GpuMesh3D",
 	"helix.render.Material3D", "helix.render.MeshState3D", "helix.render.RenderFill", "helix.render.RenderView", "helix.render.View3D",

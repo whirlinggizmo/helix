@@ -2,7 +2,7 @@ package helix.platform.adapters.audiodecoder.sdl3mixer.internal;
 
 /** Provides whole-file audio decoding over SDL3_mixer's decoder (`decoder_sdl3mixer.c`), callable from any thread.
 
-	hxcpp builds the C with the application; SDL3_mixer itself comes with `Sdl3MixerBridge`. */
+	hxcpp builds the C with the application; SDL3_mixer itself is provided by `Sdl3MixerBridge`. */
 @:buildXml("<set name='HELIX_PLATFORM' value='${haxelib:helix-platform}' unless='HELIX_PLATFORM'/>
 <files id='helix-platform-audiodecoder-sdl3mixer' dir='${HELIX_PLATFORM}/src/helix/platform/adapters'>
  <compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3'/><compilerflag value='-I${HELIX_PLATFORM}/vendor/sdl3_mixer/include'/><compilerflag value='-I${HELIX_PLATFORM}/src/helix/platform/adapters/audiodecoder/sdl3mixer/internal'/>

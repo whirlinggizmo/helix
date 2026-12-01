@@ -14,12 +14,12 @@ import helix.render.PointLight3D;
 import helix.render.Renderer;
 import helix.render.SpotLight3D;
 
-/** Shows helix-render's lit materials and lights: three spheres shaded Lambert, Phong and MetallicRoughness, a fourth metallic and a
-	fifth with a clear coat, on a ground, under a sun, a hemisphere light of a blue sky over brown ground, a red point light circling
-	them, and a spot light's pool on the ground; a glowing cube lit by nothing but its emissive light.
+/** Demonstrates helix-render's lit materials and lights: three spheres shaded Lambert, Phong and MetallicRoughness, a fourth metallic
+	and a fifth with a clear coat, on a ground, under a sun, a hemisphere light of a blue sky over brown ground, a red point light
+	circling them, and a spot light's pool on the ground; a glowing cube lit only by its emissive light.
 
-	The window, its events and the loop are the platform's, written out as an application does them until the layer above the services
-	does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
+	The window, its events and the loop are the platform's, written out as an application performs them until the layer above the
+	services does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
 	(`build-native-gpu.hxml`) draws with SDL_GPU, and the `quit_after_frame` option (`--quit_after_frame=60` natively,
 	`?quit_after_frame=60` in a page) quits after that frame. */
 class Main {
@@ -78,7 +78,7 @@ class Main {
 		return m;
 	}
 
-	/** Makes the renderer, its batch, the meshes, the materials and the lights. */
+	/** Creates the renderer, its batch, the meshes, the materials and the lights. */
 	static function setup():Void {
 		var frames = system.getOption("quit_after_frame");
 		if (frames != null)
@@ -130,7 +130,7 @@ class Main {
 		camera.transform.lookAt(0, 0, 0);
 	}
 
-	/** Runs one frame; false once the application should stop. */
+	/** Executes one frame; false once the application should stop. */
 	static function tick():Bool {
 		events.poll();
 		for (event in events.events)
@@ -155,7 +155,7 @@ class Main {
 		return framesLeft < 0 || --framesLeft > 0;
 	}
 
-	/** Frees what was made: the renderer frees the meshes still held. */
+	/** Frees what was created: the renderer frees the meshes it still retains. */
 	static function dispose():Void {
 		renderer.dispose();
 		graphics.dispose();

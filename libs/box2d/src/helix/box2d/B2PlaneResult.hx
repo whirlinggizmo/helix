@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** A collision plane `b2World_CollideMover` finds between the mover and a shape. Box2D fills it. The plane and the point are relative to the query's origin, as the mover capsule is. */
+/** A collision plane `b2World_CollideMover` detects between the mover and a shape. Box2D populates it. The plane and the point are relative to the query's origin, as the mover capsule is. */
 class B2PlaneResult {
 	/** The collision plane between the mover and a convex shape. */
 	public var plane:B2Plane;

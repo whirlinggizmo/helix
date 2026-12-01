@@ -6,11 +6,11 @@ import helix.math.Transform3D;
 import helix.math.Trig;
 import helix.math.Vector3;
 
-/** Represents a view of a 3D world: where it is and which way it looks (a `Transform3D`), and how it projects what it sees.
+/** Represents a view of a 3D world: where it is and which way it looks (a `Transform3D`), and how it projects what is in its view.
 
 	It is steered by its transform as any object is: `transform.moveForward`, `yaw`, `pitch`, `orbit`, `lookAt`. Its scale is ignored,
-	as a scaled view would stretch what it shows. The projection is perspective unless `orthographic` is set. The aspect, width over
-	height, is passed to each call that projects rather than kept, since it changes with the window.
+	as a scaled view would stretch what it displays. The projection is perspective unless `orthographic` is set. The aspect, width over
+	height, is passed to each call that projects rather than stored, since it changes with the window.
 
 	```haxe
 	var camera = new Camera3D();
@@ -29,13 +29,13 @@ class Camera3D {
 	/** Gets or sets the field of view, top to bottom, in radians, for a perspective projection; pi / 4 until set. */
 	public var fieldOfView = Math.PI / 4;
 
-	/** Gets or sets how much it shows top to bottom, in world units, for an orthographic projection; 10 until set. */
+	/** Gets or sets how much it displays top to bottom, in world units, for an orthographic projection; 10 until set. */
 	public var orthographicHeight = 10.;
 
-	/** Gets or sets the nearest distance it shows, in world units; 0.1 until set. */
+	/** Gets or sets the nearest distance it displays, in world units; 0.1 until set. */
 	public var near = .1;
 
-	/** Gets or sets the farthest distance it shows, in world units; 1000 until set. */
+	/** Gets or sets the farthest distance it displays, in world units; 1000 until set. */
 	public var far = 1000.;
 
 	/** Creates a camera at the origin looking down -z. */
@@ -55,7 +55,7 @@ class Camera3D {
 		return this;
 	}
 
-	/** Returns the matrix that puts the world into the camera's space, its transform undone, its scale ignored.
+	/** Returns the matrix that transforms the world into the camera's space, its transform undone, its scale ignored.
 
 		@param out  Optional. The matrix to write into; a new one when omitted.
 		@return  The view matrix. */
@@ -86,7 +86,7 @@ class Camera3D {
 		return Matrix4.fromOrthographic(-right, right, -top, top, near, far, out);
 	}
 
-	/** Returns what the camera sees, to test what is in view before drawing it.
+	/** Returns the volume in the camera's view, to test what is in view before drawing it.
 
 		@param aspect  The view's width over its height.
 		@param out  Optional. The frustum to write into; a new one when omitted.
@@ -98,7 +98,8 @@ class Camera3D {
 
 	/** Returns where a point in the world lands in the view, from -1 to 1 across and up, with its depth.
 
-		A point behind a perspective camera has a depth past 1. One level with its position, which lands nowhere, has infinities or NaN.
+		A point behind a perspective camera has a depth past 1. One level with its position, which doesn't land anywhere, has infinities
+		or NaN.
 		@param x  The point's x, in world units.
 		@param y  The point's y.
 		@param z  The point's z.
@@ -144,7 +145,7 @@ class Camera3D {
 		return out;
 	}
 
-	// Its rotation made length 1, so a rotation set by hand still makes a rigid view.
+	// Its rotation normalized, so a rotation set by hand still produces a rigid view.
 	function turned():Quaternion {
 		if (rotation == null)
 			rotation = new Quaternion();
@@ -170,7 +171,8 @@ class Camera3D {
 		return projection;
 	}
 
-	// The interpreter keeps an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing makes it a Float.
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
 	static inline function real(value:Float):Float {
 		#if eval
 		return value / 1;

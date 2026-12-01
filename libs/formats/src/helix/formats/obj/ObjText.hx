@@ -3,7 +3,7 @@ package helix.formats.obj;
 import haxe.io.Bytes;
 import helix.formats.text.Utf8Text;
 
-/** Reads the text an OBJ or MTL file is made of: its lines, their words and numbers, and the paths they name. */
+/** Reads the text an OBJ or MTL file is composed of: its lines, their words and numbers, and the paths they name. */
 @:noCompletion
 @:allow(helix.formats.obj)
 class ObjText {
@@ -13,7 +13,7 @@ class ObjText {
 
 		@param bytes  The file's bytes.
 		@return  The lines, the first line 1's.
-		@throws String  The bytes hold a NUL byte, so aren't text, naming its line. */
+		@throws String  The bytes contain a NUL byte, so aren't text, naming its line. */
 	static function lines(bytes:Bytes):Array<String> {
 		var line = 1;
 		for (at in 0...bytes.length) {
@@ -38,7 +38,7 @@ class ObjText {
 	/** Returns a line's words: what's between spaces and tabs, up to a `#` that starts a word, which begins a comment.
 
 		@param line  The line.
-		@return  The words; none for an empty line or a comment. */
+		@return  The words; an empty array for an empty line or a comment. */
 	static function words(line:String):Array<String> {
 		var found = [];
 		for (word in ~/[ \t]+/g.split(line)) {
@@ -55,7 +55,7 @@ class ObjText {
 
 		@param line  The line.
 		@param keyword  The keyword it starts with, after any spaces.
-		@return  The rest; "" for none. */
+		@return  The rest; "" when there isn't any. */
 	static function rest(line:String, keyword:String):String {
 		var at = line.indexOf(keyword) + keyword.length;
 		var text = line.substr(at);
@@ -103,7 +103,7 @@ class ObjText {
 	}
 
 	/** Returns a path a file names, resolved against the file's directory and normalized: `/` between parts (a `\` read as one), `.`
-		and `..` removed, a `..` above the root kept at its start. An absolute path is kept as it is.
+		and `..` removed, a `..` above the root retained at its start. An absolute path remains unchanged.
 
 		@param path  The path the file names.
 		@param file  The file's own path.
@@ -115,7 +115,7 @@ class ObjText {
 		return normalize(directory == "" ? path : directory + "/" + path);
 	}
 
-	// A path with `/` between its parts, `.` and `..` removed, a `..` above the root kept at its start, a leading `/` kept.
+	// A path with `/` between its parts, `.` and `..` removed, a `..` above the root retained at its start, a leading `/` retained.
 	static function normalize(path:String):String {
 		var parts = [], absolute = StringTools.startsWith(path, "/");
 		for (part in StringTools.replace(path, "\\", "/").split("/")) {

@@ -10,14 +10,14 @@ using haxe.macro.TypedExprTools;
 using haxe.macro.ExprTools;
 #end
 
-/** Lets an application call what a page has to wait for (`EndDrawing`, `LoadTexture`) as raylib's applications do, in any function.
+/** Allows an application to call what a page has to wait for (`EndDrawing`, `LoadTexture`) as raylib's applications do, in any function.
 
-	A waiting call is marked where it expands (`call`). In a page, each function of the application whose body holds one, or calls a
-	function of the application's that does, becomes an async function, and each call of it is awaited. A function declared in one becomes
-	an async function too, when it is only ever called by its name. A function calling one whose body isn't typed yet has both bodies,
-	the one run chosen as the page starts (`resolve`). A call of `super`'s function, and a read or a write of `super`'s property,
-	goes through a function of the class's own (`forward`). Natively a waiting call blocks, and nothing is rewritten. A waiting call in a
-	function used as a value is unsupported. */
+	A waiting call is marked where it expands (`call`). In a page, each function of the application whose body contains one, or calls a
+	function of the application's that does, becomes an async function, and each call of it is awaited. A function declared in one
+	becomes an async function too, when it is only ever called by its name. A function calling one whose body isn't typed yet has both
+	bodies, the one executed chosen as the page starts (`resolve`). A call of `super`'s function, and a read or a write of `super`'s
+	property, proceeds through a function of the class's own (`forward`). Natively a waiting call blocks, and the code isn't rewritten. A
+	waiting call in a function used as a value is unsupported. */
 @:noCompletion
 class Wait {
 	#if macro
@@ -89,7 +89,7 @@ class Wait {
 		return built.exists(id(c));
 	}
 
-	/** Wraps each function body of a class of the application's in `body`, and `main` to run once the system is made. */
+	/** Wraps each function body of a class of the application's in `body`, and `main` to execute once the system is created. */
 	public static function build():Null<Array<Field>> {
 		var local = Context.getLocalClass();
 		if (local == null || local.get().isExtern || local.get().isInterface)
@@ -137,7 +137,7 @@ class Wait {
 		return fields;
 	}
 
-	// A body with each use of `super` made a call of a function of the class (`forwards`, by name): a call of `super`'s function
+	// A body with each use of `super` converted to a call of a function of the class (`forwards`, by name): a call of `super`'s function
 	// calls one calling it, and a read or a write of `super`'s property one calling its accessor.
 	static function forwarded(e:Expr, parent:ClassType, forwards:Map<String, Null<Field>>):Expr {
 		function on(x:Expr):Expr
@@ -181,16 +181,16 @@ class Wait {
 		}
 	}
 
-	// The name of the function of the class calling `super`'s function of a name, made once a name (`forwards`), or null when `super`
-	// has none.
+	// The name of the function of the class calling `super`'s function of a name, created once a name (`forwards`), or null when `super`
+	// doesn't have one.
 	static function forwarder(name:String, parent:ClassType, forwards:Map<String, Null<Field>>, pos:Position):Null<String> {
 		if (!forwards.exists(name))
 			forwards.set(name, forward(name, parent, pos));
 		return forwards.get(name) == null ? null : SUPER + name;
 	}
 
-	// The name of the function of the class calling the accessor (`get` or `set`) of `super`'s property, or null when `super` has no
-	// property of the name with one.
+	// The name of the function of the class calling the accessor (`get` or `set`) of `super`'s property, or null when `super` doesn't
+	// have a property of the name with one.
 	static function accessor(side:String, name:String, parent:ClassType, forwards:Map<String, Null<Field>>, pos:Position):Null<String> {
 		var field = inherited(name, parent);
 		var access = field == null ? null : switch field.kind {
@@ -212,7 +212,8 @@ class Wait {
 		return null;
 	}
 
-	// A function of the class calling `super`'s function of a name with its own arguments, or null when `super` has none of the name.
+	// A function of the class calling `super`'s function of a name with its own arguments, or null when `super` doesn't have one of the
+	// name.
 	static function forward(name:String, parent:ClassType, pos:Position):Null<Field> {
 		var found = inherited(name, parent);
 		if (found == null)
@@ -237,7 +238,7 @@ class Wait {
 		}
 	}
 
-	// Whether a variable's initial value is checked: one that could hold a call.
+	// Whether a variable's initial value is checked: one that could contain a call.
 	static function checked(field:Field, e:Null<Expr>):Bool {
 		return e != null
 			&& !e.expr.match(EConst(_))
@@ -250,7 +251,7 @@ class Wait {
 	}
 
 	/** Returns a call of a function that waits (Runtime's, marked with the metadata), placed at the application's call being expanded, so
-		that call is known as a waiting call.
+		that call is recognized as a waiting call.
 
 		@param refusal  The message refusing the application's call in a function used as a value.
 		@param waiting  The call of the function that waits.
@@ -274,8 +275,8 @@ class Wait {
 		return place(expansion);
 	}
 
-	/** Returns `EndDrawing`'s expansion: natively the frame's end, which waits out the frame; in a page the frame shown, the wait for
-		the browser's next frame, then the frame counted and the next one's input read.
+	/** Returns `EndDrawing`'s expansion: natively the frame's end, which waits out the frame; in a page the frame presented, the wait
+		for the browser's next frame, then the frame counted and the next one's input read.
 
 		@param refusal  The message refusing the call in a function used as a value.
 		@return  The expansion. */
@@ -290,11 +291,11 @@ class Wait {
 		});
 	}
 
-	/** Returns a load's expansion, whose value is the answer: natively a call that returns once the answer came; in a page a wait for
+	/** Returns a load's expansion, whose value is the answer: natively a call that returns once the answer arrived; in a page a wait for
 		the answer.
 
 		@param refusal  The message refusing the call in a function used as a value.
-		@param ask  A function asking, receiving what to call with the answer.
+		@param ask  A function submitting the request, receiving what to call with the answer.
 		@return  The expansion. */
 	public static function answer(refusal:String, ask:Expr):Expr {
 		var wait = call(refusal, macro helix.raylib.internal.Runtime.answered($ask));
@@ -302,15 +303,15 @@ class Wait {
 	}
 
 	/** Returns the expansion of a waiting call a section writes with an `answer` parameter after raylib's own (`@:waits`): the
-		section's function asked, and its answer waited for.
+		section's function queried, and its answer waited for.
 
 		@param refusal  The message refusing the call in a function used as a value.
 		@param asked  The section's function.
 		@param args  The call's arguments, raylib's.
-		@param isVoid  Whether the call has no value, its section's `answer` accepting none.
+		@param isVoid  Whether the call doesn't have a value, its section's `answer` not accepting one.
 		@return  The expansion. */
 	public static function section(refusal:String, asked:Expr, args:Array<Expr>, isVoid:Bool):Expr {
-		// Binding the arguments evaluates them before the wait, outside the function asking.
+		// Binding the arguments evaluates them before the wait, outside the requesting function.
 		var ask = macro @:privateAccess $asked.bind($a{args});
 		if (!isVoid)
 			return answer(refusal, ask);
@@ -329,12 +330,12 @@ class Wait {
 		return {key: Std.string(found.field.pos), field: found.field};
 	}
 
-	// Whether a function waits: its body holds a waiting call, or calls a function that does. UNKNOWN when that rests on a function
+	// Whether a function waits: its body contains a waiting call, or calls a function that does. UNKNOWN when that rests on a function
 	// whose body is still being typed: one that called its way here.
 	static function reach(key:String, field:ClassField, visited:Map<String, Bool>):Int {
 		var state = states.get(key);
 		if (state == null) {
-			// Types the function's body now, which runs its own `body`.
+			// Types the function's body now, which executes its own `body`.
 			field.expr();
 			state = states.get(key);
 			if (state == null)
@@ -362,7 +363,7 @@ class Wait {
 		return result;
 	}
 
-	// Keeps a refusal, reported once every body is typed (`resolve`): reported while a body is typed, it would end the typing of
+	// Stores a refusal, reported once every body is typed (`resolve`): reported while a body is typed, it would end the typing of
 	// each function calling its way there, and with it their own refusals.
 	static function refuse(message:String, pos:Position):Void {
 		var key = '$pos $message';
@@ -446,7 +447,7 @@ class Wait {
 	}
 
 	// Decides the functions left undecided, each resting on one whose body was still being typed, once every body is typed: refuses
-	// what each then can't hold and, in a page, defines the class whose values choose each one's body.
+	// what each then can't contain and, in a page, defines the class whose values choose each one's body.
 	static function resolve(_:Array<ModuleType>):Void {
 		if (resolved)
 			return;
@@ -517,7 +518,8 @@ class Wait {
 	}
 	#end
 
-	/** A function's body: checked for waiting calls and, in a page, made an async function when it waits, its waiting calls awaited.
+	/** A function's body: checked for waiting calls and, in a page, converted to an async function when it waits, its waiting calls
+		awaited.
 
 		@param e  The body.
 		@param key  The function's field's position.
@@ -531,8 +533,8 @@ class Wait {
 		state.owner = local == null ? null : local.get();
 		state.method = Context.getLocalMethod();
 		state.pos = Context.currentPos();
-		// A function's body is typed as a statement, as Haxe types one: a value after it keeps the body from being the block's value.
-		// A body with an error is left as it is, for the compiler to report every error in it.
+		// A function's body is typed as a statement, as Haxe types one: a value after it prevents the body from being the block's value.
+		// A body with an error remains unchanged, for the compiler to report every error in it.
 		var typed = try {
 			if (returns.exists(key))
 				switch Context.typeExpr(macro @:pos(e.pos) {
@@ -692,7 +694,8 @@ class Wait {
 		state.calls = calls;
 		state.direct = direct;
 		state.waitsIn = waitsIn;
-		// The calls of functions that wait, and of those not known yet: one whose body is still being typed, which called its way here.
+		// The calls of functions that wait, and of those not determined yet: one whose body is still being typed, which called its way
+		// here.
 		var waiting:Array<Call> = [];
 		var unknown:Array<Call> = [];
 		for (c in calls)
@@ -710,7 +713,7 @@ class Wait {
 		state.decided = state.waits || unknown.length == 0;
 		if (!state.decided)
 			undecided.push(state);
-		// A call of a function not known yet is refused once it is, should it wait (`resolve`).
+		// A call of a function not determined yet is refused once it is, should it wait (`resolve`).
 		for (c in unknown)
 			if (c.kind != Called || constructor)
 				late.push({by: state, call: c});
@@ -728,11 +731,11 @@ class Wait {
 			return Context.storeTypedExpr(typed);
 		if ((state.decided && !state.waits) || !Context.defined("js"))
 			return Context.storeTypedExpr(typed);
-		// Awaited: the calls of functions that wait, of this one, and of those not known yet, whose value is awaited as well as a
+		// Awaited: the calls of functions that wait, of this one, and of those not determined yet, whose value is awaited as well as a
 		// promise is.
 		var awaits = waiting.concat([for (c in unknown) if (c.kind == Called) c]).concat([for (c in calls) if (c.key == key && c.kind == Called) c]);
 		var used = [for (_ in awaits) false];
-		// A function declared in the body waits when it holds a waiting call, an awaited one, or a call of another that waits.
+		// A function declared in the body waits when it contains a waiting call, an awaited one, or a call of another that waits.
 		for (c in awaits) {
 			var declared = callsIn[calls.indexOf(c)];
 			if (declared >= 0)
@@ -841,7 +844,7 @@ class Wait {
 		var async = async(inner, ret, isVoid);
 		if (state.decided)
 			return async;
-		// Not known yet: both bodies, the one run chosen as the page starts by a value `resolve` defines.
+		// Not determined yet: both bodies, the one executed chosen as the page starts by a value `resolve` defines.
 		state.flag = flags++;
 		var flag = '$FLAGS.f${state.flag}';
 		return macro @:pos(e.pos) {
@@ -859,7 +862,7 @@ private function place(pos:Position):String {
 	return '@${p.file}:${p.min}-${p.max}';
 }
 
-// A function's body run as an async function's, the function returning its promise.
+// A function's body executed as an async function's, the function returning its promise.
 private function async(body:Expr, ret:Null<ComplexType>, isVoid:Bool):Expr {
 	var f:Expr = {expr: EFunction(FAnonymous, {args: [], ret: ret, expr: body}), pos: body.pos};
 	return isVoid ? macro @:pos(body.pos) js.Syntax.code("return (async {0})()", $f) : macro @:pos(body.pos) return cast js.Syntax.code("(async {0})()", $f);
@@ -873,7 +876,7 @@ private class State {
 	public var pos:Null<Position> = null;
 	public var calls:Null<Array<Call>> = null;
 	public var direct = false;
-	// The first waiting call its body holds, by the name in its refusal (`EndDrawing`), or null.
+	// The first waiting call its body contains, by the name in its refusal (`EndDrawing`), or null.
 	public var waitsIn:Null<String> = null;
 	public var decided = false;
 	public var waits = false;
@@ -897,7 +900,7 @@ private typedef Local = {
 	name:String,
 	// The function's position.
 	pos:Position,
-	// Whether it returns no value, and its return type when that can be written.
+	// Whether it doesn't return a value, and its return type when that can be written.
 	isVoid:Bool,
 	ret:Null<ComplexType>,
 	// Whether every use of it is a call by its name, in the body or in another such function.

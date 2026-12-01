@@ -1,8 +1,9 @@
 package helix.raylib;
 
-/** Represents raylib's `AudioStream`: samples an application makes as it goes, played as `UpdateAudioStream` receives them.
+/** Represents raylib's `AudioStream`: samples an application generates progressively, played as `UpdateAudioStream` receives them.
 
-	It has two buffers of `SetAudioStreamBufferSizeDefault` frames each, 1470 until set. Each update fills one while the other plays. */
+	It has two buffers of `SetAudioStreamBufferSizeDefault` frames each, 1470 until set. Each update populates one while the other
+	plays. */
 class AudioStream {
 	/** Gets the sample rate, in frames a second. */
 	public var sampleRate(default, null):Int;
@@ -13,8 +14,8 @@ class AudioStream {
 	/** Gets the number of channels: 1 is mono, 2 stereo. */
 	public var channels(default, null):Int;
 
-	// The service's queue, null once unloaded or when it couldn't be made; its voice; a buffer's frames; its settings; the application's
-	// callback, null for none.
+	// The service's queue, null once unloaded or when it couldn't be created; its voice; a buffer's frames; its settings; the
+	// application's callback, null when there isn't one.
 	@:allow(helix.raylib)
 	var queue:Null<helix.services.audio.SampleQueue> = null;
 	@:allow(helix.raylib)

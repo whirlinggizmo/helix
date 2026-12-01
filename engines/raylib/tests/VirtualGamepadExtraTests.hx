@@ -10,12 +10,13 @@ import helix.services.input.Tilt;
 import helix.services.input.Touch;
 import helix.services.screen.Screen;
 
-/** Checks `extras.VirtualGamepad` over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): unplugged until
-	the first touch; then gamepad 0, virtual, its left stick read through `GetGamepadAxisMovement`; a finger holding a stick leaving the mouse
-	up and the touch functions, and a free finger tapping a blocked bound as a click there; a physical gamepad replacing it; disabled, unplugged; and a button pressed and released through raylib's
-	gamepad functions, following its position, in a design's pixels too;
-	the default diamond; a button and a stick that aren't visible still reading; the sticks' read-backs; and the tilt's status and a tilt
-	stick; and touch emulation, the left mouse button as a finger a stick captures or a blocked bound leaves free. */
+/** Checks `extras.VirtualGamepad` over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): unplugged until the
+	first touch; then gamepad 0, virtual, its left stick read through `GetGamepadAxisMovement`; a finger holding a stick not affecting
+	the mouse or the touch functions, and a free finger tapping a blocked bound as a click there; a physical gamepad replacing it;
+	disabled, unplugged; and a button pressed and released through raylib's gamepad functions, following its position, in a design's
+	pixels too; the default diamond; a button and a stick that aren't visible still reading; the sticks' read-backs; and the tilt's
+	status and a tilt stick; and touch emulation, the left mouse button as a finger that a stick captures or that a blocked bound doesn't
+	capture. */
 @:access(helix.raylib.internal.Runtime)
 class VirtualGamepadExtraTests {
 	static var checks = 0;
@@ -82,7 +83,7 @@ class VirtualGamepadExtraTests {
 			"a free finger tapping within a frame, while a stick holds another, presses and releases the mouse");
 		frame([TouchUp(1, 260, 300)]);
 		check(!IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) == 0,
-			"the stick's finger lifting leaves the mouse alone");
+			"the stick's finger lifting doesn't affect the mouse");
 
 		frame([TouchDown(3, 500, 300)]);
 		check(GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X) < -.9, "a fixed right stick, its base at its zone's center, pushed left");
@@ -93,7 +94,7 @@ class VirtualGamepadExtraTests {
 		check(IsGamepadAvailable(0) && !IsGamepadVirtual(0) && GetGamepadName(0) == "Fake", "a physical gamepad replaces it");
 		devices.gamepadConnected = false;
 		frame();
-		check(!IsGamepadAvailable(0), "the physical gamepad gone: unplugged until a touch");
+		check(!IsGamepadAvailable(0), "the physical gamepad disconnected: unplugged until a touch");
 
 		frame([TouchDown(4, 200, 300)]);
 		DisableVirtualGamepad(0);
@@ -152,7 +153,7 @@ class VirtualGamepadExtraTests {
 		frame([TouchUp(10, 430, 300)]);
 
 		// The tilt's status, and a tilt stick read as the left stick.
-		check(GetTiltStatus() == TILT_STATUS_OFF && !IsTiltCalibrating(), "the tilt off until asked for");
+		check(GetTiltStatus() == TILT_STATUS_OFF && !IsTiltCalibrating(), "the tilt off until requested");
 		EnableVirtualGamepad(0, {left: {tilt: true}, right: {enabled: false}});
 		EnableTiltAsync();
 		frame([TiltState(WaitingForTap)]);
@@ -173,14 +174,14 @@ class VirtualGamepadExtraTests {
 			&& IsTiltReady()
 			&& GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) == 1
 			&& !IsVirtualStickHeld(0, VIRTUAL_STICK_LEFT),
-			"a full tilt across reads 1 on the left stick, which captures no finger");
+			"a full tilt across reads 1 on the left stick, which doesn't capture a finger");
 		var base = GetVirtualStickBase(0, VIRTUAL_STICK_LEFT),
 			knob = GetVirtualStickKnob(0, VIRTUAL_STICK_LEFT);
 		check(knob.x > base.x && knob.y == base.y, 'the tilt stick\'s knob pushed from its base by the tilt: $base, $knob');
 		CalibrateTilt();
 		check(IsTiltCalibrating(), "calibrating level again");
 		DisableTilt();
-		check(!IsTiltCalibrating(), "the tilt turned off while calibrating: not calibrating");
+		check(!IsTiltCalibrating(), "the tilt disabled while calibrating: not calibrating");
 		frame([TouchUp(11, 400, 300), TiltState(Refused)]);
 		check(GetTiltStatus() == TILT_STATUS_REFUSED && GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) == 0, "refused: reads 0");
 
@@ -191,12 +192,12 @@ class VirtualGamepadExtraTests {
 		check(IsTouchEmulated(), "touch emulation on");
 		frame([MouseDown(Left, 200, 300)]);
 		check(IsVirtualStickHeld(0, VIRTUAL_STICK_LEFT) && !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && GetTouchPointCount() == 0,
-			"a left press on the left half: the stick captures the finger, which is neither the mouse nor a touch point");
+			"a left press on the left half: the stick captures the finger, which isn't the mouse or a touch point");
 		frame([MouseMove(300, 300)]);
 		check(GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) > 0
 			&& !IsMouseButtonDown(MOUSE_BUTTON_LEFT), "the mouse moving pushes the stick");
 		frame([MouseUp(Left, 300, 300)]);
-		check(!IsVirtualStickHeld(0, VIRTUAL_STICK_LEFT), "the release lets go of the stick");
+		check(!IsVirtualStickHeld(0, VIRTUAL_STICK_LEFT), "the mouse up releases the stick");
 		frame([MouseDown(Left, 760, 30)]);
 		check(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && GetTouchPointCount() == 1 && GetTouchPosition(0).x == 760,
 			"a left press on a blocked bound: a free finger, the mouse and a touch point");

@@ -38,8 +38,8 @@ import helix.raylib.modules.RAudioAsync.*;
 @:allow(helix.raylib)
 class RModelsAsync {
 	#if !macro
-	// LoadModelAsync's call where its file's name isn't known as the application builds (Raylib.LoadModelAsync): the reader picked by its
-	// extension as it runs, so both readers are in the application. A format helix-raylib doesn't read is refused.
+	// LoadModelAsync's call where its file's name isn't known as the application builds (Raylib.LoadModelAsync): the reader selected by
+	// its extension as it executes, so both readers are in the application. A format helix-raylib doesn't read is refused.
 	static function loadModel(fileName:String, loaded:Model->Void, ?failed:String->Void):Void {
 		var path = keyOf(fileName), lower = path.toLowerCase();
 		var extension = lower.lastIndexOf(".") >= 0 ? lower.substr(lower.lastIndexOf(".")) : "";
@@ -90,8 +90,8 @@ class RModelsAsync {
 		loadObj(fileName, loaded, failed);
 	}
 
-	// An OBJ file, the last library its mtllib lines name (one that can't be read logged and left out) and that library's textures (one that
-	// can't be, logged and left none), then its model kept for its loads.
+	// An OBJ file, the last library its mtllib lines name (one that can't be read logged and omitted) and that library's textures (one
+	// that can't be, logged and left without a texture), then its model retained for its loads.
 	static function loadObj(path:String, loaded:Model->Void, failed:Null<String->Void>):Void {
 		var key = keyOf(path);
 		Runtime.fetch(path, error -> {
@@ -142,7 +142,7 @@ class RModelsAsync {
 		});
 	}
 
-	// Each texture a library's materials name brought in (one that can't be, logged), then done.
+	// Each texture a library's materials name loaded (one that can't be, logged), then done.
 	static function withTextures(library:Null<MtlFile>, done:Void->Void):Void {
 		var paths = ObjModels.texturePaths(library), left = paths.length + 1;
 		function one():Void
@@ -159,7 +159,7 @@ class RModelsAsync {
 
 	/** Asynchronously loads a glTF or GLB file's animations, replacing raylib's `LoadModelAnimations`.
 
-		A file without skins produces none. Only the file's first skin is read.
+		A file without skins doesn't produce any animations. Only the file's first skin is read.
 
 		IQM and M3D animations are refused, as is any file but glTF and GLB.
 
@@ -194,11 +194,11 @@ class RModelsAsync {
 
 	/** Asynchronously loads an .mtl file's materials with the textures they name, replacing raylib's `LoadMaterials`. See `LoadModelAsync` for loading an OBJ file with the materials its `mtllib` names.
 
-		The application holds each material until `UnloadMaterial`.
+		The application retains each material until `UnloadMaterial`.
 
 		Each starts as raylib's default material, and reads these fields as raylib's `ProcessMaterialsOBJ` does:
 
-		- `map_Kd`, the diffuse texture, or with none MTL's `Kd`, the diffuse color (alpha 255).
+		- `map_Kd`, the diffuse texture, or without one MTL's `Kd`, the diffuse color (alpha 255).
 		- `map_Ks` and MTL's `Ks`, the specular texture and color.
 		- `bump` or `map_bump`, the normal map's texture. The normal map's color is white and its value is MTL's `Ns`, the specular
 		  exponent.
@@ -208,7 +208,7 @@ class RModelsAsync {
 		A field a material doesn't set defaults to tinyobj_loader_c's default, as raylib has it. Each color is black and the specular
 		exponent is 1.
 
-		A texture's path is resolved against the file's directory. A texture that can't be read is none (id 0) and is logged.
+		A texture's path is resolved against the file's directory. A texture that can't be read isn't loaded (id 0) and is logged.
 
 		A file that breaks the format fails.
 

@@ -1,4 +1,4 @@
-/* Written by tools/gen_box2d.py: a call of numbers alone for each function of Box2D's that helix-box2d has (hb_io.h says how
+/* Written by tools/gen_box2d.py: a call of numbers alone for each function of Box2D's that helix-box2d has (hb_io.h states how
    its structs, arrays and strings cross), and a trampoline for each callback, calling Haxe. */
 #include "hb.h"
 #include "hb_io.h"

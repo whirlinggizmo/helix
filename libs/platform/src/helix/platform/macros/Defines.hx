@@ -8,9 +8,9 @@ import helix.platform.FilePath;
 
 /** Provides the init macro the platform's haxelib runs for every build on it (its extraParams.hxml).
 
-	It registers the platform's defines, so `haxe --help-user-defines` and an editor's hxml completion show them, and the API reference
+	It registers the platform's defines, so `haxe --help-user-defines` and an editor's hxml completion display them, and the API reference
 	lists them. It refuses a company or product that can't be one directory's name, so the mistake fails the build. Natively it also sets
-	hxcpp's architecture define for this machine, `HXCPP_ARM64` on arm64 and `HXCPP_M64` elsewhere, when the build sets none, because hxcpp
+	hxcpp's architecture define for this machine, `HXCPP_ARM64` on arm64 and `HXCPP_M64` elsewhere, when the build doesn't set one, because hxcpp
 	builds 32-bit on Windows otherwise and every SDL3 the platform links is 64-bit. */
 @:noCompletion
 class Defines {
@@ -19,7 +19,7 @@ class Defines {
 	public static final ALL:Array<haxe.macro.Compiler.DefineDescription> = [
 		{
 			define: "helix-company",
-			doc: "The company that makes the application, one directory's name. ISystem's data and cache directories are under it, and natively SDL names the application by its product. Required by every application: a build without it fails.",
+			doc: "The company that produces the application, one directory's name. ISystem's data and cache directories are under it, and natively SDL names the application by its product. Required by every application: a build without it fails.",
 			params: ["name"]
 		},
 		{
@@ -33,14 +33,14 @@ class Defines {
 	public static function describe():Void
 		Sys.println(haxe.Json.stringify(ALL));
 
-	/** Registers the defines, checks the names, and natively defines this machine's architecture when the build names none. */
+	/** Registers the defines, checks the names, and natively defines this machine's architecture when the build doesn't name one. */
 	public static function configure():Void {
 		for (define in ALL)
 			Compiler.registerCustomDefine(define, "helix-platform");
 		for (define in ["helix-company", "helix-product"]) {
 			var value = Context.definedValue(define);
 			if (value != null && !FilePath.isDirectoryName(value))
-				Context.error('-D $define=$value: the name must be one directory\'s name on every OS (1 to 64 characters, no / \\ : * ? " < > |, and no space or dot at its end)',
+				Context.error('-D $define=$value: the name must be one directory\'s name on every OS (1 to 64 characters, without / \\ : * ? " < > |, and without a space or dot at its end)',
 					Context.currentPos());
 		}
 		if (Context.defined("cpp")
