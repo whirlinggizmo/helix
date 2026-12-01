@@ -43,10 +43,14 @@ SUMMARY_GETS=re.compile(r'@param\s+\w+(?:\s+Gets(?: or sets)?\b)?|/\*\*\s*Gets(?
 FENCED=re.compile(r'```.*?```',re.S)
 LICENCE=re.compile(r'Permission is hereby granted|public domain',re.I)
 # A body put to sleep (Box2D's and Jolt's term); picking (selecting with a pointer); the hold gesture (raylib's GESTURE_HOLD); a
-# window shown or hidden (its event); a stick worn by use; the screen fits keep, keep width and keep height (`ScreenFit`).
+# window shown or hidden (its event); a stick worn by use; the screen fits keep, keep width and keep height (`ScreenFit`); and a key,
+# button, stick or device a person holds (a key held, a finger holding a stick, a phone held upright), which is literal.
 TERMS=re.compile(r'\b(?:puts?|putting|Putting|Puts) (?:a body |the body |it |islands |that whole island )?to sleep|\bput to sleep|'
                  r'\bpicking\b|\b(?:a|the) hold\b|\bhold gestures?\b|\bshown, hidden\b|\bworn stick\b|'
-                 r'\bkeep(?: width| height)?(?=["\':])')
+                 r'\bkeep(?: width| height)?(?=["\':])|'
+                 r'\b(?:fingers?|hands?) (?:holding|holds?|held)\b|\bheld by (?:a|any) finger\b|\bwhile held\b|'
+                 r'\b(?:holding|holds?|held) (?:a |the |any |each )?(?:\w+ )?(?:keys?|buttons?|sticks?|Space)\b|'
+                 r'\b(?:keys?|buttons?|sticks?|device|phone)\b[^.;:]{0,40}?\bheld\b')
 
 def raylib_descriptions():
     """raylib's own descriptions, from its API files under vendor, which helix-raylib's doc comments repeat."""
@@ -72,7 +76,7 @@ def wording(path,found,raylib):
     else:
         body=re.sub(r'^/\*\*?|\*/$|^//','',found).strip().rstrip('.')
         if LICENCE.search(found) or body in raylib:return []
-        text=SUMMARY_GETS.sub(blank,QUOTED.sub(blank,FENCED.sub(blank,found)))
+        text=TERMS.sub(blank,SUMMARY_GETS.sub(blank,QUOTED.sub(blank,FENCED.sub(blank,found))))
         for name in re.findall(r'@param\s+(\w+)',found):text=re.sub(r'\b'+name+r'\b',lambda m:' '*len(m.group(0)),text)
     text=TERMS.sub(blank,re.sub(r'\|\s*none\s*(?=\|)',blank,text))
     words=[]

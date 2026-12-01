@@ -57,9 +57,9 @@ import helix.platform.StreamSource;
 	var patching = new ManifestCache(downloads, {shipped: [shipped]});
 	var assets = new Assets([new ServerSource("https://example.com/game/", httpClient, patching), new FileSystemSource(shipped)]);
 	// In a page, the game's own files in a database, then the files beside the page:
-	var kept = new RevalidateCache(new BrowserFileSystemAdapter({name: system.getCacheDirectory()}));
+	var cache = new RevalidateCache(new BrowserFileSystemAdapter({name: system.getCacheDirectory()}));
 	var own = new BrowserFileSystemAdapter({name: system.getDataDirectory()});
-	var assets = new Assets([new FileSystemSource(own, true), new ServerSource("", new FetchApiHttpAdapter(), kept)]);
+	var assets = new Assets([new FileSystemSource(own, true), new ServerSource("", new FetchApiHttpAdapter(), cache)]);
 
 	assets.read("levels/1.json", bytes -> start(bytes));
 	assets.write("progress.json", Bytes.ofString(progress));

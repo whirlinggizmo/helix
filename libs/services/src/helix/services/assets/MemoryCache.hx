@@ -18,7 +18,7 @@ class MemoryCache extends AssetCache {
 
 	function decide(server:ServerSource, path:String, request:AssetRequest, decided:CacheDecision->Void):Void {
 		var bytes = held.get(key(server, path));
-		request.later(() -> decided(bytes != null ? Held(bytes) : Download(null, null, false)));
+		request.later(() -> decided(bytes != null ? InMemory(bytes) : Download(null, null, false)));
 	}
 
 	function readCopy(server:ServerSource, path:String, request:AssetRequest, record:CopyRecord, loaded:Bytes->Void, gone:Void->Void):Void
@@ -28,9 +28,9 @@ class MemoryCache extends AssetCache {
 			failed:String->Void):Void
 		request.later(gone);
 
-	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void {
+	function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void {
 		held.set(key(server, path), bytes);
-		kept();
+		stored();
 	}
 
 	function renew(server:ServerSource, path:String, record:CopyRecord):Void {}

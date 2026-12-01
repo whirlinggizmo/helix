@@ -19,7 +19,7 @@ import helix.platform.IFileSystem;
 
 	The manifests are the ones `AssetManifests` writes. */
 class ManifestCache extends AssetCache {
-	final copies:KeptCopies;
+	final copies:StoredCopies;
 	final manifestName:String;
 	final shipped:Array<ShippedTree>;
 	// Each directory's manifest this run, by the server's directory and the directory ("" the root, then "levels/"): null when there
@@ -36,7 +36,7 @@ class ManifestCache extends AssetCache {
 		super();
 		if (options == null)
 			options = {};
-		copies = new KeptCopies(fileSystem);
+		copies = new StoredCopies(fileSystem);
 		manifestName = options.manifestName;
 		shipped = [for (files in options.shipped) new ShippedTree(files, manifestName)];
 	}
@@ -68,19 +68,19 @@ class ManifestCache extends AssetCache {
 
 	// A directory's manifest arriving anew: the old copy read first, and once the new one is stored, the copies of the names it omits
 	// deleted.
-	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void {
+	function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void {
 		if (path != manifestName && !StringTools.endsWith(path, "/" + manifestName)) {
-			copies.keep(server, path, bytes, record, replacing, kept, failed);
+			copies.store(server, path, bytes, record, replacing, stored, failed);
 			return;
 		}
 		var level = path.substr(0, path.length - manifestName.length);
 		function write(old:Null<Bytes>)
-			copies.keep(server, path, bytes, record, replacing, () -> {
+			copies.store(server, path, bytes, record, replacing, () -> {
 				if (old != null)
 					prune(server, level, parse(old), parse(bytes));
-				kept();
+				stored();
 			}, failed);
-		copies.fileSystem.read(KeptCopies.filePath(server, path), 1 << 26, old -> write(old), () -> write(null), _ -> write(null));
+		copies.fileSystem.read(StoredCopies.filePath(server, path), 1 << 26, old -> write(old), () -> write(null), _ -> write(null));
 	}
 
 	function renew(server:ServerSource, path:String, record:CopyRecord):Void

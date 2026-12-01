@@ -5,7 +5,7 @@ import helix.platform.GrowingSource;
 import helix.services.assets.AssetSource;
 import helix.services.assets.Assets;
 import helix.services.assets.FileSystemSource;
-import helix.services.assets.KeptCopies;
+import helix.services.assets.StoredCopies;
 import helix.services.assets.ManifestCache;
 import helix.services.assets.MemoryCache;
 import helix.services.assets.RevalidateCache;
@@ -16,14 +16,14 @@ import helix.services.assets.TrustCache;
 	label only under a manifest), used fresh, queried when stale (a 304 using the copy), trusted, used offline, removed when the server
 	doesn't have it any longer (404 and 410); MemoryCache fetching once a run and not writing anything; a replacement deleting the old
 	record, writing the bytes, then the record, so a failed write never leaves a record beside bytes it doesn't describe; a copy whose
-	size differs from its record, bytes without a record, a record without bytes and a record of an older shape all downloaded again;
-	the manifests' tree deciding without a request, a listed download hashed before it is stored, a file a manifest omits always queried,
-	the copies of names a newer manifest omits deleted when that manifest arrives; shipped files read in place; `deleteCopy`; located
-	files; natively a server's stream downloaded in two parts, its last 64 KiB first; aborts and dispose; paths resolved against each
-	source's root, writes, lists and the cache's list; `KeptCopies` over a file system two servers' caches share, listing every server's
-	copies with their URLs, one whose URL isn't recorded by its path alone, and emptying them all, the URL recorded again with the next
-	copy; and the sources set, a read in flight served by the sources it was issued over, a read after by the new ones, and natively a
-	located download still read to its end. */
+	size differs from its record, bytes without a record, a record without bytes and a record of an older shape all downloaded again; the
+	manifests' tree deciding without a request, a listed download hashed before it is stored, a file a manifest omits always queried, the
+	copies of names a newer manifest omits deleted when that manifest arrives; shipped files read in place; `deleteCopy`; located files;
+	natively a server's stream downloaded in two parts, its last 64 KiB first; aborts and dispose; paths resolved against each source's
+	root, writes, lists and the cache's list; `StoredCopies` over a file system two servers' caches share, listing every server's copies
+	with their URLs, one whose URL isn't recorded by its path alone, and emptying them all, the URL recorded again with the next copy;
+	and the sources set, a read in flight served by the sources it was issued over, a read after by the new ones, and natively a located
+	download still read to its end. */
 @:access(helix.services.assets.Assets)
 class AssetsTests {
 	static var checks = 0;
@@ -80,7 +80,7 @@ class AssetsTests {
 		return bytes == null ? null : Json.parse(bytes.toString());
 	}
 
-	static function kept(url:String, path:String):Bool
+	static function stored(url:String, path:String):Bool
 		return cache.files.exists('${dir(url)}/files/$path');
 
 	static function main():Void {
@@ -99,7 +99,7 @@ class AssetsTests {
 		check(called && http.requests.length == 0, "the first source that has it responds");
 
 		check(load(assets, "music.ogg").bytes == "music v1" && http.requests.length == 1, "missing from the first: the server's");
-		check(kept(base, "music.ogg") && record(base, "music.ogg") != null, "stored, with its record");
+		check(stored(base, "music.ogg") && record(base, "music.ogg") != null, "stored, with its record");
 		var r = record(base, "music.ogg");
 		check(r.size == 8 && r.label == null && r.etag == '"m1"', "the record: its byte count and validators, without a label outside a manifest");
 
@@ -126,11 +126,13 @@ class AssetsTests {
 		var gone = load(assets, "music.ogg");
 		check(gone.bytes == null
 			&& gone.failure.indexOf("file not found in any of the asset sources") >= 0, "removed from the server (404): file not found");
-		check(!kept(base, "music.ogg") && record(base, "music.ogg") == null, "and the copy and its record are removed");
+		check(!stored(base, "music.ogg") && record(base, "music.ogg") == null, "and the copy and its record are removed");
 		http.routes.set(base + "old.txt", {status: 200, body: text("old")});
 		load(assets, "old.txt");
 		http.routes.set(base + "old.txt", {status: 410});
-		check(load(assets, "old.txt").bytes == null && !kept(base, "old.txt") && record(base, "old.txt") == null, "410: both removed too");
+		check(load(assets, "old.txt").bytes == null
+			&& !stored(base, "old.txt")
+			&& record(base, "old.txt") == null, "410: both removed too");
 
 		memory();
 		pairs(base);
@@ -165,7 +167,7 @@ class AssetsTests {
 		source = null;
 		assets.locate("song.ogg", (s, _) -> source = s);
 		pump();
-		check(source != null && kept(base, "song.ogg"), "a server's file located as it downloads, and stored");
+		check(source != null && stored(base, "song.ogg"), "a server's file located as it downloads, and stored");
 
 		#if !js
 		ranged(base);
@@ -187,7 +189,7 @@ class AssetsTests {
 		assets.clearCache(() -> emptied = true);
 		check(!emptied, "clearCache calls back later");
 		pump();
-		check(emptied && !kept(base, "fresh.txt"), "clearCache empties the cache");
+		check(emptied && !stored(base, "fresh.txt"), "clearCache empties the cache");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);
@@ -324,7 +326,7 @@ class AssetsTests {
 		var fourth = make([server(site, new ManifestCache(cache))]);
 		var bad = load(fourth, "levels/1.json");
 		check(bad.bytes == null && bad.failure != null, "a download that doesn't match its manifest fails");
-		check(!kept(site, "levels/1.json") && record(site, "levels/1.json") == null, "and its bytes and record aren't stored");
+		check(!stored(site, "levels/1.json") && record(site, "levels/1.json") == null, "and its bytes and record aren't stored");
 
 		var plain = "https://plain.example/";
 		http.routes.set(plain + "a.txt", {status: 200, headers: ["cache-control" => "max-age=3600"], body: text("a")});
@@ -372,7 +374,7 @@ class AssetsTests {
 		}
 		check(shippedLoad(patched, "pack/a.png") == "same" && askedSince(before).indexOf(cdn + "pack/a.png") < 0,
 			"a shipped file with the server's hash: read in place, not downloaded");
-		check(!kept(cdn, "pack/a.png"), "and not copied");
+		check(!stored(cdn, "pack/a.png"), "and not copied");
 		check(shippedLoad(patched, "pack/b.png") == "new b", "a shipped file the server has patched: downloaded");
 		var unshipped = make([server(cdn, new ManifestCache(cache)), new FileSystemSource(ship)]);
 		cache.files.remove('${dir(cdn)}/records/pack/a.png');
@@ -408,14 +410,14 @@ class AssetsTests {
 		var first = make([server(url, new ManifestCache(cache))]);
 		for (path in ["pack/a.txt", "pack/b.txt", "pack/old/x.txt", "pack/old/deep/y.txt"])
 			load(first, path);
-		check(kept(url, "pack/b.txt") && kept(url, "pack/old/x.txt") && kept(url, "pack/old/deep/y.txt"), "every listed file stored");
+		check(stored(url, "pack/b.txt") && stored(url, "pack/old/x.txt") && stored(url, "pack/old/deep/y.txt"), "every listed file stored");
 		http.routes.set(url + "manifest.json", {status: 200, body: text('{"manifest": 1, "dirs": {"pack": "${hash(pack2)}"}}')});
 		http.routes.set(url + "pack/manifest.json", {status: 200, body: pack2});
 		var next = make([server(url, new ManifestCache(cache))]);
 		check(load(next, "pack/a.txt").bytes == "a", "the next run, its manifest changed: a retained name still read");
-		check(kept(url, "pack/a.txt"), "a name it still lists: still stored");
-		check(!kept(url, "pack/b.txt") && record(url, "pack/b.txt") == null, "a name it removed: its copy and record deleted as the manifest arrived");
-		check(!kept(url, "pack/old/x.txt") && !kept(url, "pack/old/deep/y.txt") && record(url, "pack/old/deep/y.txt") == null,
+		check(stored(url, "pack/a.txt"), "a name it still lists: still stored");
+		check(!stored(url, "pack/b.txt") && record(url, "pack/b.txt") == null, "a name it removed: its copy and record deleted as the manifest arrived");
+		check(!stored(url, "pack/old/x.txt") && !stored(url, "pack/old/deep/y.txt") && record(url, "pack/old/deep/y.txt") == null,
 			"a subdirectory it removed: every copy under it deleted");
 	}
 
@@ -442,7 +444,11 @@ class AssetsTests {
 			pump();
 			files.poll();
 		}
-		check(deleted && !kept(one, "d.txt") && record(one, "d.txt") == null && !kept(two, "d.txt") && record(two, "d.txt") == null,
+		check(deleted
+			&& !stored(one, "d.txt")
+			&& record(one, "d.txt") == null
+			&& !stored(two, "d.txt")
+			&& record(two, "d.txt") == null,
 			"deleteCopy: every server's copy and record deleted");
 		check(files.files.get("d.txt").toString() == "local d", "a file system's file unchanged");
 		var before = http.requests.length;
@@ -665,7 +671,7 @@ class AssetsTests {
 		modded.read("skins/hat.png", _ -> {});
 		plain.read("levels/a.txt", _ -> {});
 		pumpBoth();
-		var everything = new KeptCopies(both), all = null;
+		var everything = new StoredCopies(both), all = null;
 		function listAll(directory:String):String {
 			all = null;
 			everything.listCopies(directory, c -> all = [for (copy in c) copy.path + " " + copy.url].join(","), m -> throw m);
@@ -816,7 +822,7 @@ class AssetsTests {
 		source = null;
 		assets.locate("moving.ogg", (s, _) -> source = growing(s));
 		pump();
-		check(source != null && source.failure != null && !kept(base, "moving.ogg"), "a file changed between its two parts: the download fails, not stored");
+		check(source != null && source.failure != null && !stored(base, "moving.ogg"), "a file changed between its two parts: the download fails, not stored");
 
 		var memory = make([server("https://memory.example/", new MemoryCache())]);
 		http.routes.set("https://memory.example/m.ogg", {status: 200, body: body});

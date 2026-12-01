@@ -94,21 +94,21 @@ class ServerSource extends AssetSource {
 
 	function read(path:String, request:AssetRequest, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void {
 		cache.decide(this, path, request, decision -> switch decision {
-			case Held(bytes): loaded(bytes);
+			case InMemory(bytes): loaded(bytes);
 			case UseCopy(record): readCopy(path, request, record, loaded, missing, failed);
 			case UseShipped(fileSystem, label):
 				request.cancel = fileSystem.read(path, AssetSource.MAX_BYTES, bytes -> if (!request.aborted) loaded(bytes),
 					() -> if (!request.aborted) download(path, request, null, label, true, false, (bytes, _) -> loaded(bytes), missing, failed, null,
-						OnceKeptOrLogged),
+						WhenStoredOrLogged),
 					_ -> if (!request.aborted) download(path, request, null, label, true, false, (bytes, _) -> loaded(bytes), missing, failed, null,
-						OnceKeptOrLogged));
+						WhenStoredOrLogged));
 			case Download(record, label,
-				replacing): download(path, request, record, label, replacing, false, (bytes, _) -> loaded(bytes), missing, failed, null, OnceKeptOrLogged);
+				replacing): download(path, request, record, label, replacing, false, (bytes, _) -> loaded(bytes), missing, failed, null, WhenStoredOrLogged);
 		});
 	}
 
 	function refetch(path:String, request:AssetRequest, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void {
-		download(path, request, null, null, true, true, (bytes, _) -> loaded(bytes), missing, failed, null, OnceKeptOrLogged);
+		download(path, request, null, null, true, true, (bytes, _) -> loaded(bytes), missing, failed, null, WhenStoredOrLogged);
 	}
 
 	function locate(path:String, request:AssetRequest, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void {
@@ -125,7 +125,7 @@ class ServerSource extends AssetSource {
 					#end
 			}
 		cache.decide(this, path, request, decision -> switch decision {
-			case Held(bytes):
+			case InMemory(bytes):
 				#if js
 				located(Remote(url + path), () -> {});
 				#else
@@ -133,7 +133,7 @@ class ServerSource extends AssetSource {
 				#end
 			case UseCopy(record):
 				cache.locateCopy(this, path, request, record, (location, release) -> located(Local(location), release),
-					() -> download(path, request, null, record.label, false, false, downloaded, missing, failed, null, OnceKept), failed);
+					() -> download(path, request, null, record.label, false, false, downloaded, missing, failed, null, WhenStored), failed);
 			case UseShipped(fileSystem, label):
 				fileSystem.locate(path, (location, release) -> {
 					if (request.aborted)
@@ -141,7 +141,7 @@ class ServerSource extends AssetSource {
 					else
 						located(Local(location), release);
 				},
-					() -> if (!request.aborted) download(path, request, null, label, true, false, downloaded, missing, failed, null, OnceKept),
+					() -> if (!request.aborted) download(path, request, null, label, true, false, downloaded, missing, failed, null, WhenStored),
 					message -> if (!request.aborted) failed(message));
 			case Download(record, label, replacing):
 				#if js
@@ -149,7 +149,7 @@ class ServerSource extends AssetSource {
 				if (!cache.keepsFiles)
 					located(Remote(url + path), () -> {});
 				else
-					download(path, request, record, label, replacing, false, downloaded, missing, failed, null, OnceKept);
+					download(path, request, record, label, replacing, false, downloaded, missing, failed, null, WhenStored);
 				#else
 				// Natively a download of known length plays as it arrives.
 				if (record == null && label == null)
@@ -157,7 +157,7 @@ class ServerSource extends AssetSource {
 						growing -> located(Downloading(growing), () -> tails.remove(growing)));
 				else
 					download(path, request, record, label, replacing, false, downloaded, missing, failed, growing -> located(Downloading(growing), () -> {}),
-						OnceKept);
+						WhenStored);
 				#end
 		});
 	}
@@ -182,7 +182,7 @@ class ServerSource extends AssetSource {
 	// The stored copy, read whole; one that isn't there whole is downloaded again, to its label when it has one.
 	function readCopy(path:String, request:AssetRequest, record:CopyRecord, loaded:Bytes->Void, missing:Void->Void, failed:String->Void):Void
 		cache.readCopy(this, path, request, record, loaded,
-			() -> download(path, request, null, record.label, false, false, (bytes, _) -> loaded(bytes), missing, failed, null, OnceKeptOrLogged));
+			() -> download(path, request, null, record.label, false, false, (bytes, _) -> loaded(bytes), missing, failed, null, WhenStoredOrLogged));
 
 	// A copy just stored, located: one that isn't there whole now is missing, not downloaded again.
 	function locateKept(path:String, request:AssetRequest, size:Int, located:(StreamSource, Void->Void) -> Void, missing:Void->Void, failed:String->Void):Void
@@ -196,7 +196,7 @@ class ServerSource extends AssetSource {
 		download of known length to play as it arrives. `got` receives the bytes, and the source they grew in, if any, when `answer`
 		specifies. noCache bypasses the HTTP caches. */
 	function download(path:String, request:AssetRequest, record:Null<CopyRecord>, label:Null<String>, replacing:Bool, noCache:Bool,
-			got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void, failed:String->Void, ?growing:GrowingSource->Void, answer = AtOnce):Void {
+			got:(Bytes, Null<GrowingSource>) -> Void, missing:Void->Void, failed:String->Void, ?growing:GrowingSource->Void, answer = Immediately):Void {
 		var headers = new Map<String, String>();
 		if (record != null) {
 			if (record.etag != null)
@@ -236,7 +236,7 @@ class ServerSource extends AssetSource {
 			} else if (status >= 200 && status < 300) {
 				var bytes = buffer.getBytes();
 				function store():Void
-					keep(path, request, bytes, recordOf(responseHeaders, label, bytes.length), replacing, answer, () -> got(bytes, source), failed);
+					storeCopy(path, request, bytes, recordOf(responseHeaders, label, bytes.length), replacing, answer, () -> got(bytes, source), failed);
 				if (label == null)
 					store();
 				else
@@ -255,20 +255,21 @@ class ServerSource extends AssetSource {
 		});
 	}
 
-	// Stores a download and calls `kept`, when `answer` specifies. A copy that can't be stored is logged, or fails when `answer` is
-	// `OnceKept`.
-	function keep(path:String, request:AssetRequest, bytes:Bytes, record:CopyRecord, replacing:Bool, answer:Answer, kept:Void->Void, failed:String->Void):Void {
-		if (answer == OnceKept)
-			cache.keep(this, path, bytes, record, replacing, () -> if (!request.aborted) kept(), message -> if (!request.aborted) failed(message));
-		else if (answer == OnceKeptOrLogged)
-			cache.keep(this, path, bytes, record, replacing, () -> if (!request.aborted) kept(), message -> {
+	// Stores a download and calls `stored`, when `answer` specifies. A copy that can't be stored is logged, or fails when `answer` is
+	// `WhenStored`.
+	function storeCopy(path:String, request:AssetRequest, bytes:Bytes, record:CopyRecord, replacing:Bool, answer:Answer, stored:Void->Void,
+			failed:String->Void):Void {
+		if (answer == WhenStored)
+			cache.store(this, path, bytes, record, replacing, () -> if (!request.aborted) stored(), message -> if (!request.aborted) failed(message));
+		else if (answer == WhenStoredOrLogged)
+			cache.store(this, path, bytes, record, replacing, () -> if (!request.aborted) stored(), message -> {
 				Log.warn('$path can\'t be stored: $message', "assets");
 				if (!request.aborted)
-					kept();
+					stored();
 			});
 		else {
-			cache.keep(this, path, bytes, record, replacing, () -> {}, message -> Log.warn('$path can\'t be stored: $message', "assets"));
-			kept();
+			cache.store(this, path, bytes, record, replacing, () -> {}, message -> Log.warn('$path can\'t be stored: $message', "assets"));
+			stored();
 		}
 	}
 
@@ -301,21 +302,21 @@ class ServerSource extends AssetSource {
 				return;
 			var bytes = buffer.getBytes();
 			if (status == 200)
-				keep(path, request, bytes, recordOf(responseHeaders, null, bytes.length), replacing, whole == null ? OnceKept : AtOnce,
+				storeCopy(path, request, bytes, recordOf(responseHeaders, null, bytes.length), replacing, whole == null ? WhenStored : Immediately,
 					() -> got(bytes, whole), failed);
 			else if (status == 206) {
 				var total = totalOf(responseHeaders.get("content-range"));
 				if (total == null || bytes.length > total)
 					// A range answer that doesn't state the file's size: the file is downloaded again, whole.
-					download(path, request, null, null, replacing, false, got, missing, failed, growing, OnceKept);
+					download(path, request, null, null, replacing, false, got, missing, failed, growing, WhenStored);
 				else if (bytes.length == total) {
 					var source = GrowingSource.of(bytes);
 					growing(source);
-					keep(path, request, bytes, recordOf(responseHeaders, null, bytes.length), replacing, AtOnce, () -> got(bytes, source), failed);
+					storeCopy(path, request, bytes, recordOf(responseHeaders, null, bytes.length), replacing, Immediately, () -> got(bytes, source), failed);
 				} else
 					downloadRest(path, request, bytes, total, responseHeaders, replacing, got, growing);
 			} else if (status == 416)
-				download(path, request, null, null, replacing, false, got, missing, failed, growing, OnceKept);
+				download(path, request, null, null, replacing, false, got, missing, failed, growing, WhenStored);
 			else if (status >= 400 && status < 500) {
 				if (replacing)
 					cache.forget(this, path, () -> {}, _ -> {});
@@ -357,7 +358,7 @@ class ServerSource extends AssetSource {
 			}
 			source.append(tail);
 			var bytes = source.bytes;
-			keep(path, request, bytes, recordOf(tailHeaders, null, bytes.length), replacing, AtOnce, () -> got(bytes, source), _ -> {});
+			storeCopy(path, request, bytes, recordOf(tailHeaders, null, bytes.length), replacing, Immediately, () -> got(bytes, source), _ -> {});
 		}, message -> source.fail(message));
 	}
 
@@ -431,7 +432,7 @@ class ServerSource extends AssetSource {
 /** Specifies when a download delivers its result: at once, its copy written meanwhile; once its copy is written, failing when it can't
 	be, for a stream located from the copy; or once its copy is written or logged as not written, for a read. */
 private enum abstract Answer(Int) {
-	var AtOnce;
-	var OnceKept;
-	var OnceKeptOrLogged;
+	var Immediately;
+	var WhenStored;
+	var WhenStoredOrLogged;
 }

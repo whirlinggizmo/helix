@@ -65,7 +65,7 @@ class VirtualGamepad {
 
 	/** Enables a virtual gamepad in a slot. The first touch after enabling plugs the virtual gamepad in, and so does the tilt once it's
 		on, for a tilt stick. Enabling it again applies the new
-		options. Its pressed sticks and buttons, and whether it's plugged in, stay as they
+		options. Its held sticks and buttons, and whether it's plugged in, stay as they
 		were.
 
 		```haxe
@@ -102,15 +102,15 @@ class VirtualGamepad {
 	public static inline function IsVirtualGamepadVisible(gamepad:Int):Bool
 		return RVirtualGamepad.IsVirtualGamepadVisible(gamepad);
 
-	/** Returns whether a stick of the virtual gamepad in a slot is pressed by a finger.
+	/** Returns whether a stick of the virtual gamepad in a slot is held by a finger.
 
 		@param gamepad  The slot, 0 to 3.
 		@param stick  `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-		@return  True while pressed. */
+		@return  True while held. */
 	public static inline function IsVirtualStickHeld(gamepad:Int, stick:Int):Bool
 		return RVirtualGamepad.IsVirtualStickHeld(gamepad, stick);
 
-	/** Returns where a stick's base is, in the screen's pixels. While the stick isn't pressed, and for a tilt stick, the base is at the stick's home: the fixed base
+	/** Returns where a stick's base is, in the screen's pixels. While the stick isn't held, and for a tilt stick, the base is at the stick's home: the fixed base
 		position, or one and a half radii in from the touch zone's bottom outer corner.
 
 		@param gamepad  The slot, 0 to 3.
@@ -121,7 +121,7 @@ class VirtualGamepad {
 		return RVirtualGamepad.GetVirtualStickBase(gamepad, stick, out);
 
 	/** Returns where a stick's knob is, in the screen's pixels: under the finger, clamped within the radius of the base. A tilt stick's
-		knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't pressed, the knob is at
+		knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at
 		the base.
 
 		@param gamepad  The slot, 0 to 3.

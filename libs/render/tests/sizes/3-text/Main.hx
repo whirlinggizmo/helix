@@ -23,7 +23,7 @@ import helix.services.images.Images;
 	"helix.platform.adapters.imagedecoder.canvas", "helix.formats.text", "helix.formats.truetype.TrueTypeTables", "helix.log.Log",
 	"helix.math.RectanglePacker", "helix.math.Vector2", "helix.render.GpuFont2D", "helix.render.TextLayout2D", "helix.services.assets.AssetCache",
 	"helix.services.assets.AssetRequest", "helix.services.assets.AssetSource", "helix.services.assets.Assets", "helix.services.assets.CacheDecision",
-	"helix.services.assets.KeptCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.Font2D",
+	"helix.services.assets.StoredCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.Font2D",
 	"helix.services.fonts.Fonts", "helix.services.fonts.FontsOptions", "helix.services.fonts.Glyph2D", "helix.services.images.Images")
 class Main {
 	static var window:DomWindowAdapter;

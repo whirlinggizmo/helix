@@ -15,7 +15,7 @@ enum abstract Gesture(Int) from Int to Int {
 	/** A finger or button that remains down. */
 	var Hold = 4;
 
-	/** A finger or button pressed for a moment and then moved. */
+	/** A finger or button held for a moment and then moved. */
 	var Drag = 8;
 
 	/** A quick move to the right as the finger lifted. It lasts a frame. */

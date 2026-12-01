@@ -74,7 +74,7 @@ class Main {
 		polled.push(gamepads);
 		actions = new Actions([keyboard, gamepads]);
 		actions.bind("jump", Keyboard(Space), Gamepad(0, South));
-		trace("press Space or the gamepad's bottom button");
+		trace("hold Space or the gamepad's bottom button");
 	}
 
 	/** Runs one frame: polls what responds later, then clears the screen to its color; false once the application should stop. */

@@ -14,7 +14,7 @@ class EventStream {
 	/** Gets what a device reads at each poll, after what was recorded is delivered: a page's gamepads, a request's responses. */
 	public final polls:Array<Void->Void> = [];
 
-	/** Gets what a device releases just before `FocusLost` is recorded: a page's pressed keys, which don't receive a keyup while it
+	/** Gets what a device releases just before `FocusLost` is recorded: a page's held keys, which don't receive a keyup while it
 		hasn't the keyboard. */
 	public final focusLosses:Array<Void->Void> = [];
 

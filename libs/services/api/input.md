@@ -179,7 +179,7 @@ Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to sp
 - `Gesture.Tap`: A finger, or a mouse button, was pressed. It lasts a frame, then is a hold.
 - `Gesture.DoubleTap`: A second tap soon after the first and near it. It lasts a frame, then is a hold.
 - `Gesture.Hold`: A finger or button that remains down.
-- `Gesture.Drag`: A finger or button pressed for a moment and then moved.
+- `Gesture.Drag`: A finger or button held for a moment and then moved.
 - `Gesture.SwipeRight`: A quick move to the right as the finger lifted. It lasts a frame.
 - `Gesture.SwipeLeft`: A quick move to the left as the finger lifted. It lasts a frame.
 - `Gesture.SwipeUp`: A quick move up as the finger lifted. It lasts a frame.
@@ -515,7 +515,7 @@ The application constructs one over its `Touch`, `IWindow` and `IGamepads`, and 
 
 The first touch in the window plugs the virtual gamepad in, as does a press of the left mouse button with touch emulation (`Touch.emulated`). A virtual gamepad with a tilt stick is plugged in while the tilt stick reads the tilt. A physical gamepad plugged into the virtual gamepad's slot replaces the virtual gamepad. Physical gamepads occupy the slots from 0, whatever slot the virtual gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and `GamepadDisconnected` originate from physical gamepads alone.
 
-Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger pressing a stick or a button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`, and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and doesn't have a hint.
+Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger holding a stick or a button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`, and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and doesn't have a hint.
 
 ```haxe
 var virtualGamepad = new VirtualGamepad(touch, window, gamepadsAdapter, 0);
@@ -572,7 +572,7 @@ function dispose():Void
 - `right`: Gets the right stick, read as `RightX` and `RightY`.
 - `tilt`: Gets or sets the tilt a tilt stick reads (`VirtualStick.tilt`), polled by the application before the virtual gamepad. While the tilt is null, a tilt stick reads 0.
 - `buttons`: Gets the buttons, as the options set them.
-- `blockedBounds`: Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these bounds' fields. A finger pressing a stick retains the stick when the finger moves into a blocked bound.
+- `blockedBounds`: Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The blocked bounds follow changes to these bounds' fields. A finger holding a stick retains the stick when the finger moves into a blocked bound.
 - `poll`: Reads the fingers `Touch` read this frame, and moves each stick and button. Call it once a frame, after `Touch.poll`.
 - `isConnected`: Returns whether a gamepad is in a slot. The virtual gamepad's slot is true while the virtual gamepad is plugged in or a physical gamepad is there. See `physicalConnected` for distinguishing them.
   - `slot`: The slot, 0 to 3.
@@ -665,7 +665,7 @@ var knobY(default, null):Float
 - `radius`: Gets or sets how far the knob travels for a full push, in framebuffer pixels.
 - `deadZone`: Gets or sets how far the knob moves before the stick reads, as a share of the radius, 0 to 1. A push past the dead zone reads from 0. Clamped to that range. `Gamepads.deadZone` applies after it.
 - `held`: Gets a value indicating whether it has captured a finger.
-- `finger`: Gets the id of the finger pressing it, as `Touch` identifies the finger. -1 while not `held`.
+- `finger`: Gets the id of the finger holding it, as `Touch` identifies the finger. -1 while not `held`.
 - `x`: Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't `held`.
 - `y`: Gets where it's pushed up and down, -1 (up) to 1 (down), within a circle of radius 1. 0 while a stick read by fingers isn't `held`.
 - `baseX`: Gets the base's distance from the window's left edge. While not `held`, and for a tilt stick, the base is at the stick's home: the fixed base, or centered one and a half radii in from the touch zone's bottom outer corner.
@@ -681,7 +681,7 @@ Specifies where a virtual stick's base is placed.
 
 - `VirtualStickBase.Floating`: Where the finger lands. It stays there while the finger is down.
 - `VirtualStickBase.Following`: Where the finger lands. It's pulled along when the finger moves past the radius.
-- `VirtualStickBase.Fixed`: At the stick's fixed base position. A finger landing anywhere in the stick's touch zone pushes the stick from the base toward the finger. While the stick isn't pressed by any finger, an engine draws the stick at the base, the knob at rest (`VirtualGamepad.visible`).
+- `VirtualStickBase.Fixed`: At the stick's fixed base position. A finger landing anywhere in the stick's touch zone pushes the stick from the base toward the finger. While the stick isn't held by any finger, an engine draws the stick at the base, the knob at rest (`VirtualGamepad.visible`).
 
 ## VirtualStickOptions
 

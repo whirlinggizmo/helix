@@ -119,7 +119,7 @@ class VirtualGamepads implements IPollable {
 	}
 
 	// Draws every virtual gamepad over the frame: each button and fixed stick on a device with touch or with touch emulation, each
-	// pressed stick, and each stick's hint until the first touch.
+	// held stick, and each stick's hint until the first touch.
 	static function drawAll():Void {
 		for (gamepad in made)
 			if (gamepad.service.enabled && !gamepad.service.physicalConnected) {

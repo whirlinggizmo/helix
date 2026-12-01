@@ -17,7 +17,7 @@ import helix.platform.IFileSystem;
 	old record, writes the bytes, then writes the record; a removal deletes the record, then the bytes. A copy is read only with its
 	record, and only when it has the record's byte count; otherwise both are deleted and the file is downloaded again. */
 @:allow(helix.services.assets)
-class KeptCopies {
+class StoredCopies {
 	/** Gets the file system the copies are stored in. */
 	public final fileSystem:IFileSystem;
 
@@ -139,7 +139,7 @@ class KeptCopies {
 			message -> if (!request.aborted) failed(message));
 	}
 
-	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void {
+	function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void {
 		// With each copy, so the URL is there again after the file system is emptied, by these copies or by others over it.
 		if (!naming.exists(server.directory)) {
 			naming.set(server.directory, true);
@@ -151,7 +151,7 @@ class KeptCopies {
 		function write()
 			fileSystem.write(filePath(server, path), bytes, () -> {
 				writeRecord(server, path, record);
-				kept();
+				stored();
 			}, failed);
 		if (replacing)
 			fileSystem.deleteFile(recordPath(server, path), write, failed);

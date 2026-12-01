@@ -1680,7 +1680,7 @@ var onClose(default, set):Null<() -> Void>
 
   `fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the player's next one.
 - `orientation`: Gets the way up the screen is locked for the application, as `requestOrientation` requested: `Any` when it isn't locked. A page loses it as it exits fullscreen, as browsers release the lock then; natively it is always `Any`.
-- `requestOrientation`: Requests the screen to be locked one way up, or as the device is oriented.
+- `requestOrientation`: Requests the screen to be locked one way up, or as the device is held.
   - `orientation`: Landscape, Portrait, or Any to release a lock.
   - `done`: Optional. Called once the screen is locked.
   - `failed`: Optional. Receives the browser's reason when it refuses.
@@ -1859,9 +1859,9 @@ function toString():String
 
 Specifies which way up a game requests the screen to be (`IWindow.requestOrientation`).
 
-- `Orientation.Any`: As the device is oriented, with any lock released.
+- `Orientation.Any`: As the device is held, with any lock released.
 - `Orientation.Landscape`: Wider than tall, with the long side across.
-- `Orientation.Portrait`: Taller than wide, as an upright phone.
+- `Orientation.Portrait`: Taller than wide, as a phone held upright.
 
 ```haxe
 function toString():String

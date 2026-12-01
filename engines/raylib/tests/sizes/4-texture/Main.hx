@@ -8,7 +8,7 @@ import helix.raylib.Vector2;
 @:adds("helix.log", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi", "helix.platform.adapters.imagedecoder.canvas",
 	"helix.raylib.internal.Answers", "helix.raylib.internal.CallbackFiles", "helix.raylib.internal.HostAssets", "helix.raylib.internal.MemoryFiles",
 	"helix.raylib.modules.RTexturesAsync", "helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.AssetSource",
-	"helix.services.assets.Assets", "helix.services.assets.CacheDecision", "helix.services.assets.FileSystemSource", "helix.services.assets.KeptCopies",
+	"helix.services.assets.Assets", "helix.services.assets.CacheDecision", "helix.services.assets.FileSystemSource", "helix.services.assets.StoredCopies",
 	"helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.images")
 class Main {
 	static function main():Void {

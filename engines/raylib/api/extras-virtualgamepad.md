@@ -52,7 +52,7 @@ static function GetVirtualStickBase(gamepad:Int, stick:Int, ?out:Vector2):Vector
 static function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector2
 ```
 
-- `EnableVirtualGamepad`: Enables a virtual gamepad in a slot. The first touch after enabling plugs the virtual gamepad in, and so does the tilt once it's on, for a tilt stick. Enabling it again applies the new options. Its pressed sticks and buttons, and whether it's plugged in, stay as they were.
+- `EnableVirtualGamepad`: Enables a virtual gamepad in a slot. The first touch after enabling plugs the virtual gamepad in, and so does the tilt once it's on, for a tilt stick. Enabling it again applies the new options. Its held sticks and buttons, and whether it's plugged in, stay as they were.
   - `gamepad`: The slot, 0 to 3.
   - `options`: Optional. Its sticks, its buttons and their look. Two floating sticks, on the screen's left and right halves, when omitted.
 
@@ -70,16 +70,16 @@ static function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector
 - `IsVirtualGamepadVisible`: Returns whether the virtual gamepad in a slot is drawn: enabled, on a device with touch or with touch emulation (`EnableTouchEmulation`), without a physical gamepad in its slot. An application drawing its own sticks (`visible: false`) draws them while this is true.
   - `gamepad`: The slot, 0 to 3.
   - returns: True while drawn.
-- `IsVirtualStickHeld`: Returns whether a stick of the virtual gamepad in a slot is pressed by a finger.
+- `IsVirtualStickHeld`: Returns whether a stick of the virtual gamepad in a slot is held by a finger.
   - `gamepad`: The slot, 0 to 3.
   - `stick`: `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
-  - returns: True while pressed.
-- `GetVirtualStickBase`: Returns where a stick's base is, in the screen's pixels. While the stick isn't pressed, and for a tilt stick, the base is at the stick's home: the fixed base position, or one and a half radii in from the touch zone's bottom outer corner.
+  - returns: True while held.
+- `GetVirtualStickBase`: Returns where a stick's base is, in the screen's pixels. While the stick isn't held, and for a tilt stick, the base is at the stick's home: the fixed base position, or one and a half radii in from the touch zone's bottom outer corner.
   - `gamepad`: The slot, 0 to 3.
   - `stick`: `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
   - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The base's center. (0, 0) without a virtual gamepad in the slot.
-- `GetVirtualStickKnob`: Returns where a stick's knob is, in the screen's pixels: under the finger, clamped within the radius of the base. A tilt stick's knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't pressed, the knob is at the base.
+- `GetVirtualStickKnob`: Returns where a stick's knob is, in the screen's pixels: under the finger, clamped within the radius of the base. A tilt stick's knob is pushed from the base by the tilt, a full tilt at the radius. While a stick read by fingers isn't held, the knob is at the base.
   - `gamepad`: The slot, 0 to 3.
   - `stick`: `VIRTUAL_STICK_LEFT` or `VIRTUAL_STICK_RIGHT`.
   - `out`: Optional. The vector to populate; a new one when omitted.

@@ -251,7 +251,8 @@ Code is written to be read, by people and agents, not packed.
       "keeps"), "discards" (not "throws away"), "contains" (not "holds"). The rule on give and take above is one case of it. A
       property summary's "Gets" stays: it names the property's `get` accessor.
     - `tools/check_docs.py` checks the last two in the libraries' and engines' Haxe source, and lists what it leaves out: raylib's
-      own text, identifiers, file names, code, and the domain terms it names (a body put to sleep, picking, the hold gesture).
+      own text, identifiers, file names, code, and the domain terms it names (a body put to sleep, picking, the hold gesture). A
+      key, button, stick or device a person holds is "held", which is literal: a key held down, a finger holding a stick.
     - **One word for one thing, the API's own.** `blockedBounds` is "the blocked bounds" throughout, never also a box, a rectangle
       or an area. A side effect states what changes ("The zone follows changes to this rectangle's fields"), not a "so" clause.
 

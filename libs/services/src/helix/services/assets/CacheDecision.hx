@@ -10,7 +10,7 @@ import helix.platform.IFileSystem;
 @:noCompletion
 enum CacheDecision {
 	/** Uses the bytes stored this run. */
-	Held(bytes:Bytes);
+	InMemory(bytes:Bytes);
 
 	/** Uses the stored copy the record describes. */
 	UseCopy(record:CopyRecord);

@@ -20,7 +20,7 @@ import helix.platform.GamepadButton;
 	gamepad is in. The next touch after the physical gamepad is unplugged plugs the virtual gamepad in again. `GamepadConnected` and
 	`GamepadDisconnected` originate from physical gamepads alone.
 
-	Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger pressing a stick or a
+	Positions and sizes are framebuffer pixels, as `Touch` reports them. `Touch` lists every finger, a finger holding a stick or a
 	button included. Drawing is the engine's: each button and each `Fixed` stick while `visible` is true, each other stick while `held`,
 	and each stick's hint while `hintVisible` is true. A tilt stick (`VirtualStick.tilt`) isn't drawn, and doesn't have a hint.
 
@@ -168,7 +168,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	public var buttons(default, null):Array<VirtualButton>;
 
 	/** Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The
-		blocked bounds follow changes to these bounds' fields. A finger pressing a stick retains the stick when the finger moves into a
+		blocked bounds follow changes to these bounds' fields. A finger holding a stick retains the stick when the finger moves into a
 		blocked bound. */
 	public var blockedBounds:Array<Aabb2D>;
 
@@ -227,7 +227,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 			button.down = false;
 	}
 
-	// Moves a pressed stick with its finger, or passes it to a finger still down in its zone when its own lifts.
+	// Moves a held stick with its finger, or passes it to a finger still down in its zone when its own lifts.
 	function follow(stick:VirtualStick):Void {
 		var own = stick.finger;
 		if (touch.isFingerDown(own) && !touch.isFingerReleased(own)) {

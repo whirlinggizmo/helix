@@ -11,7 +11,7 @@ import helix.services.input.Touch;
 import helix.services.screen.Screen;
 
 /** Checks `extras.VirtualGamepad` over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): unplugged until the
-	first touch; then gamepad 0, virtual, its left stick read through `GetGamepadAxisMovement`; a finger pressing a stick not affecting
+	first touch; then gamepad 0, virtual, its left stick read through `GetGamepadAxisMovement`; a finger holding a stick not affecting
 	the mouse or the touch functions, and a free finger tapping a blocked bound as a click there; a physical gamepad replacing it;
 	disabled, unplugged; and a button pressed and released through raylib's gamepad functions, following its position, in a design's
 	pixels too; the default diamond; a button and a stick that aren't visible still reading; the sticks' read-backs; and the tilt's
@@ -65,7 +65,7 @@ class VirtualGamepadExtraTests {
 		frame([TouchDown(1, 200, 300)]);
 		check(IsGamepadAvailable(0) && IsGamepadVirtual(0) && GetGamepadName(0) == "Virtual gamepad", "the first touch plugs it in as gamepad 0");
 		check(!IsMouseButtonDown(MOUSE_BUTTON_LEFT)
-			&& !IsMouseButtonPressed(MOUSE_BUTTON_LEFT), "a finger pressing a stick isn't the mouse");
+			&& !IsMouseButtonPressed(MOUSE_BUTTON_LEFT), "a finger holding a stick isn't the mouse");
 		frame([TouchMove(1, 260, 300)]);
 		check(GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) == 1 && GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_TRIGGER) == -1,
 			"a full push reads 1, and the triggers rest at -1");
@@ -80,7 +80,7 @@ class VirtualGamepadExtraTests {
 		check(IsMouseButtonReleased(MOUSE_BUTTON_LEFT), "its lift releases the mouse");
 		frame([TouchDown(4, 760, 30), TouchUp(4, 760, 30)]);
 		check(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && IsMouseButtonReleased(MOUSE_BUTTON_LEFT),
-			"a free finger tapping within a frame, while another finger presses a stick, presses and releases the mouse");
+			"a free finger tapping within a frame, while another finger holds a stick, presses and releases the mouse");
 		frame([TouchUp(1, 260, 300)]);
 		check(!IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) == 0,
 			"the stick's finger lifting doesn't affect the mouse");
@@ -144,7 +144,7 @@ class VirtualGamepadExtraTests {
 		check(!IsGamepadButtonDown(0, GAMEPAD_BUTTON_MIDDLE_RIGHT)
 			&& IsVirtualStickHeld(0, VIRTUAL_STICK_LEFT)
 			&& !IsVirtualStickHeld(0, VIRTUAL_STICK_RIGHT),
-			"Start without a position is up, and the finger presses the left stick");
+			"Start without a position is up, and the finger holds the left stick");
 		frame([TouchMove(10, 430, 300)]);
 		var base = GetVirtualStickBase(0, VIRTUAL_STICK_LEFT),
 			knob = GetVirtualStickKnob(0, VIRTUAL_STICK_LEFT);

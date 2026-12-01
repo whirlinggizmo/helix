@@ -8,7 +8,7 @@ import helix.platform.IFileSystem;
 	A file not stored yet is downloaded and stored; a file the server reports as missing (4xx) when it is downloaded removes its copy.
 	Files aren't hashed. */
 class TrustCache extends AssetCache {
-	final copies:KeptCopies;
+	final copies:StoredCopies;
 
 	/** Creates the cache over a file system used for this cache alone, which `Assets.clearCache` empties.
 
@@ -16,7 +16,7 @@ class TrustCache extends AssetCache {
 			`BrowserFileSystemAdapter` named by it. */
 	public function new(fileSystem:IFileSystem) {
 		super();
-		copies = new KeptCopies(fileSystem);
+		copies = new StoredCopies(fileSystem);
 	}
 
 	function decide(server:ServerSource, path:String, request:AssetRequest, decided:CacheDecision->Void):Void
@@ -29,8 +29,8 @@ class TrustCache extends AssetCache {
 			failed:String->Void):Void
 		copies.locateCopy(server, path, request, record, located, gone, failed);
 
-	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void
-		copies.keep(server, path, bytes, record, replacing, kept, failed);
+	function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void
+		copies.store(server, path, bytes, record, replacing, stored, failed);
 
 	function renew(server:ServerSource, path:String, record:CopyRecord):Void
 		copies.writeRecord(server, path, record);

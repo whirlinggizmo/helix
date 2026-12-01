@@ -396,7 +396,7 @@ class Runtime {
 		@param listed  Receives each file's name, relative to its host, and its host's URL, "" when it isn't recorded.
 		@param failed  Receives why the cache can't be listed. */
 	public static function listAssetCache(path:String, listed:Array<{fileName:String, host:String}>->Void, failed:String->Void):Void
-		new helix.services.assets.KeptCopies(cacheFiles()).listCopies(keyOf(path), copies -> listed([
+		new helix.services.assets.StoredCopies(cacheFiles()).listCopies(keyOf(path), copies -> listed([
 			for (copy in copies)
 				{fileName: copy.path, host: copy.url.substr(0, copy.url.length - copy.path.length)}
 		]), failed);
@@ -407,7 +407,7 @@ class Runtime {
 		@param cleared  Called once the cache is empty.
 		@param failed  Receives why the cache can't be emptied. */
 	public static function clearAssetCache(cleared:Void->Void, failed:String->Void):Void
-		new helix.services.assets.KeptCopies(cacheFiles()).clearCopies(cleared, failed);
+		new helix.services.assets.StoredCopies(cacheFiles()).clearCopies(cleared, failed);
 
 	/** The files ensured in this run (`EnsureAssetAsync`), by their normalized paths: each in memory as its kind requires, a load of it
 		completing at once. */

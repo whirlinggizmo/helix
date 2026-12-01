@@ -9,7 +9,7 @@ import helix.platform.IFileSystem;
 	A copy is identified by the server's ETag and Last-Modified. An unchanged file retains its copy, a changed one replaces it, and a file
 	the server reports as missing (4xx) removes it. When the server doesn't respond, the copy is used. Files aren't hashed. */
 class RevalidateCache extends AssetCache {
-	final copies:KeptCopies;
+	final copies:StoredCopies;
 
 	/** Creates the cache over a file system used for this cache alone, which `Assets.clearCache` empties.
 
@@ -17,7 +17,7 @@ class RevalidateCache extends AssetCache {
 			`BrowserFileSystemAdapter` named by it. */
 	public function new(fileSystem:IFileSystem) {
 		super();
-		copies = new KeptCopies(fileSystem);
+		copies = new StoredCopies(fileSystem);
 	}
 
 	function decide(server:ServerSource, path:String, request:AssetRequest, decided:CacheDecision->Void):Void
@@ -30,8 +30,8 @@ class RevalidateCache extends AssetCache {
 			failed:String->Void):Void
 		copies.locateCopy(server, path, request, record, located, gone, failed);
 
-	function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void
-		copies.keep(server, path, bytes, record, replacing, kept, failed);
+	function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void
+		copies.store(server, path, bytes, record, replacing, stored, failed);
 
 	function renew(server:ServerSource, path:String, record:CopyRecord):Void
 		copies.writeRecord(server, path, record);

@@ -45,7 +45,7 @@ class VirtualStick {
 	/** Gets a value indicating whether it has captured a finger. */
 	public var held(get, never):Bool;
 
-	/** Gets the id of the finger pressing it, as `Touch` identifies the finger. -1 while not `held`. */
+	/** Gets the id of the finger holding it, as `Touch` identifies the finger. -1 while not `held`. */
 	public var finger(default, null):Int = -1;
 
 	/** Gets where it's pushed across, -1 (left) to 1 (right), within a circle of radius 1. 0 while a stick read by fingers isn't

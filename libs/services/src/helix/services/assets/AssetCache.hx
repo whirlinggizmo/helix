@@ -27,8 +27,8 @@ abstract class AssetCache {
 		gone:Void->Void, failed:String->Void):Void;
 
 	/** Stores a downloaded file with its record: the old record deleted first when replacing, then the bytes written, then the record.
-		`kept` is called once the bytes are written, `failed` when they can't be. */
-	abstract function keep(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, kept:Void->Void, failed:String->Void):Void;
+		`stored` is called once the bytes are written, `failed` when they can't be. */
+	abstract function store(server:ServerSource, path:String, bytes:Bytes, record:CopyRecord, replacing:Bool, stored:Void->Void, failed:String->Void):Void;
 
 	/** Writes a copy's record again, its copy unchanged (an answer of 304). */
 	abstract function renew(server:ServerSource, path:String, record:CopyRecord):Void;
