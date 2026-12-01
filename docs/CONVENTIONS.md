@@ -248,7 +248,8 @@ Code is written to be read, by people and agents, not packed.
       "doesn't allocate", not "allocates nothing"; "isn't called", not "nothing calls it".
     - **Latinate verbs, not Germanic ones.** A sentence uses the precise verb for what a call or a tool does, not a general
       Germanic verb used as if the API were a person: "creates" (not "makes"), "requests" (not "asks for"), "retains" (not
-      "keeps"), "discards" (not "throws away"), "contains" (not "holds"). The rule on give and take above is one case of it.
+      "keeps"), "discards" (not "throws away"), "contains" (not "holds"). The rule on give and take above is one case of it. A
+      property summary's "Gets" stays: it names the property's `get` accessor.
     - **One word for one thing, the API's own.** `blockedBounds` is "the blocked bounds" throughout, never also a box, a rectangle
       or an area. A side effect states what changes ("The zone follows changes to this rectangle's fields"), not a "so" clause.
 
