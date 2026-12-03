@@ -1,7 +1,7 @@
 {
-  "what": "Grey: the key and the button aren't pressed during the check.",
+  "what": "Grey: the key and the button aren't held during the check.",
   "printed": [
-    "press Space or the gamepad's bottom button"
+    "hold Space or the gamepad's bottom button"
   ],
   "points": [
     {
