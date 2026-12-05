@@ -1,0 +1,67 @@
+package helix.gyre;
+
+/** Represents a rectangle in a scene's UI, placed from a point of its parent, and the UI nodes under it.
+
+	The root's rectangle is the visible part of the design size, so a node anchored to a corner stays at that corner of the window.
+	Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent,
+	in the order they were added. Every flag on a node reaches the node and every node under it. */
+extern class UiNode {
+	/** Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0. */
+	function new();
+
+	/** Gets or sets the point of the parent the node is placed from, and of the node placed there. `TopLeft` by default. */
+	var anchor:UiAnchor;
+
+	/** Gets or sets the node's offset from its anchor, in design pixels, positive to the right. */
+	var x:Float;
+
+	/** Gets or sets the node's offset from its anchor, in design pixels, positive downward. */
+	var y:Float;
+
+	/** Gets or sets the node's width, in design pixels. */
+	var width:Float;
+
+	/** Gets or sets the node's height, in design pixels. */
+	var height:Float;
+
+	/** Gets or sets a value indicating whether the node and the nodes under it are drawn and receive input. True by default. */
+	var visible:Bool;
+
+	/** Gets or sets a value indicating whether the node and the nodes under it receive input. True by default; a node that doesn't
+		is drawn greyed. */
+	var enabled:Bool;
+
+	/** Gets or sets how opaque the node and the nodes under it are, from 0 to 1, clamped. 1 by default. */
+	var opacity:Float;
+
+	/** Gets the node's parent, or null when it isn't in a tree. */
+	var parent(default, null):UiNode;
+
+	/** Gets the nodes under this one, in the order they are drawn. */
+	var children(default, null):Array<UiNode>;
+
+	/** Gets a value indicating whether a pointer or a finger is over the node this frame. */
+	var hovered(get, never):Bool;
+
+	/** Sets the node's offset from its anchor and its size at once.
+
+		@param x  The offset to the right, in design pixels.
+		@param y  The offset downward, in design pixels.
+		@param width  The width, in design pixels.
+		@param height  The height, in design pixels. */
+	function setRectangle(x:Float, y:Float, width:Float, height:Float):Void;
+
+	/** Adds a node under this one, removing it from its earlier parent.
+
+		@param child  The node to add.
+		@return  The child. */
+	function add<T:UiNode>(child:T):T;
+
+	/** Removes a node from under this one. A node that isn't a child is ignored.
+
+		@param child  The node to remove. It isn't disposed. */
+	function remove(child:UiNode):Void;
+
+	/** Removes the node from its parent and releases it and every node under it. */
+	function dispose():Void;
+}
