@@ -25,9 +25,9 @@ extern class UiSkin {
 
 	/** The height of one state's cell, in the image's pixels, for a button's skin. Optional; the image's height by default, one cell
 		used for every state. */
-	public final cellHeight:Int;
+	@:optional public final cellHeight:Int;
 
 	/** How many of a cell's last rows are transparent and aren't drawn, for a state drawn shorter than its cell. Optional, 0 by
 		default. */
-	public final cellPadding:Int;
+	@:optional public final cellPadding:Int;
 }

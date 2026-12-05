@@ -16,12 +16,12 @@ extern class GameOptions {
 
 	/** How the design size is fitted to the window. Optional. `Expand` by default: the view is scaled to fit, and the extra width or
 		height is shown rather than bordered. */
-	public final fit:ScreenFit;
+	@:optional public final fit:ScreenFit;
 
 	/** The length of a fixed step, in seconds. Optional, 1/60 by default. `Scene.fixedUpdate` is called once a step, as many times
 		a frame as the frame's time requires. */
-	public final fixedStep:Float;
+	@:optional public final fixedStep:Float;
 
 	/** Whether the window may be resized. Optional, true by default. */
-	public final resizable:Bool;
+	@:optional public final resizable:Bool;
 }
