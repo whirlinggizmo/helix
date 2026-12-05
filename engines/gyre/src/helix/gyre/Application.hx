@@ -60,10 +60,13 @@ extern class Application {
 	/** Gets or sets a value indicating whether the application is suspended while its window isn't focused. False by default. */
 	var suspendWhenUnfocused:Bool;
 
-	/** Gets the asset service. A scene's assets are requested from its `Loader` instead. This service is used for other files. */
+	/** Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead. */
 	var assets(default, null):Assets;
 
-	/** Gets the audio service. Sounds are requested from a scene's `Loader` and played with `audio.play`. */
+	/** Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets. */
+	var resources(default, null):Resources;
+
+	/** Gets the audio service. Sounds are requested from `resources` and played with `audio.play`. */
 	var audio(default, null):Audio;
 
 	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
@@ -95,11 +98,12 @@ extern class Application {
 	/** Opens the window and starts the loop with the first scene. In a page, this returns at once and each frame is requested from
 		the browser. Natively, it returns once the application has quit.
 
-		@param first  The first scene. Its assets are loaded before its `enter` is called. */
+		@param first  The first scene. The resources requested in its `load` are ready before its `enter` is called. */
 	function run(first:Scene):Void;
 
-	/** Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The next
-		scene's assets are then loaded, and its `enter` is called.
+	/** Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The
+		resources requested in the next scene's `load` are then loaded, and its `enter` is called. A resource that both scenes request
+		isn't loaded again.
 
 		@param next  The scene to play.
 		@param transition  Optional. How the change is displayed. `Cut` by default. */

@@ -10,7 +10,7 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Loader`, `TextAsset` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
 | 3D nodes | `Node3D`, `ModelNode3D`, `MeshNode3D`, `SpriteNode3D`, `ParticleEmitter3D`, `CameraNode3D` |
 | Lights | `DirectionalLight3D`, `HemisphereLight` |
 | Surfaces | `Material3D`, `BlendMode` |
@@ -32,7 +32,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   while suspended is discarded.
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
-- **Assets are loaded in place.** Each asset is returned empty by `Loader`, and is populated before `enter` is called.
+- **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
+  one for each path. An object, such as a node or a voice, uses resources. A resource is requested at any time from `Resources`, and
+  is usable while it loads. It is released once a current scene hasn't requested it and an object doesn't use it.
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
@@ -42,8 +44,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 
 1. **An application's shader.** A shader that provides a `surface` function is accepted by `Material3D`, and is lit, skinned and
    instanced by the engine. How it is written and compiled (through `helix.services.shaders`) is undecided.
-2. **Assets populated in place.** A services `Model3D`, `Sound`, `Image` and `Font2D` are returned by `Loader` before they are loaded.
-   Those types would have to permit an empty state, which is a change to the services.
+2. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
+   resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
+   `Model3D`, `Sound`, `Image` and `Font2D` would have to permit a placeholder state.
 3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
@@ -55,4 +58,4 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
    declared. That is deferred until the phone slice.
 8. **A bare `Bool` for `loop`.** `AnimationLayer3D.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
    preferred elsewhere, and both would change together.
-9. **Code hot reload.** It is provided by hotreload-hx for now. Assets are reloaded in place by `Loader`.
+9. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

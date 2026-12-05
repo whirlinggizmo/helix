@@ -6,21 +6,21 @@ import helix.tweens.Tweens;
 /** Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the
 	code that controls it.
 
-	This class is extended, and the methods a scene requires are overridden. Assets are requested in `load`, and each is fully loaded
-	when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
+	This class is extended, and the methods a scene requires are overridden. Resources are requested in `load`, and each is ready when
+	`enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
 	drawn.
 
 	```haxe
 	import helix.gyre.Scene;
-	import helix.gyre.Loader;
+	import helix.gyre.Resources;
 	import helix.gyre.ModelNode3D;
 	import helix.services.models.Model3D;
 
 	class PlayScene extends Scene {
 		var barrel:Model3D;
 
-		override function load(loader:Loader) {
-			barrel = loader.loadModel("assets/models/barrel.glb");
+		override function load(resources:Resources) {
+			barrel = resources.loadModel("assets/models/barrel.glb");
 		}
 
 		override function enter() {
@@ -29,7 +29,7 @@ import helix.tweens.Tweens;
 	}
 	``` */
 extern class Scene {
-	/** Creates a scene. Its nodes are created in `enter`, once the application and the scene's assets are available. */
+	/** Creates a scene. Its nodes are created in `enter`, once the application and the scene's resources are available. */
 	function new();
 
 	/** Gets the application playing this scene, or null before the scene is entered. */
@@ -55,14 +55,15 @@ extern class Scene {
 	/** Gets the scene's tweens. They are stopped while the application is suspended, and disposed when the scene is exited. */
 	var tweens(default, null):Tweens;
 
-	/** Requests the scene's assets from the loader. Called before `enter`. Each asset requested here is fully loaded when `enter` is
-		called.
-		Empty by default.
+	/** Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready
+		when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed
+		on the screen. Empty by default.
 
-		@param loader  The loader the assets are requested from. */
-	function load(loader:Loader):Void;
+		@param resources  The application's resources, which are also available later as `application.resources`. */
+	function load(resources:Resources):Void;
 
-	/** Creates the scene's nodes and initializes its state. Called once the scene's assets are loaded. Empty by default. */
+	/** Creates the scene's nodes and initializes its state. Called once the resources requested in `load` are ready. Empty by default.
+		*/
 	function enter():Void;
 
 	/** Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame.

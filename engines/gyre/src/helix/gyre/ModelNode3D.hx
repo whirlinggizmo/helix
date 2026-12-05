@@ -9,11 +9,11 @@ import helix.services.models.Model3D;
 extern class ModelNode3D extends Node3D {
 	/** Creates a node drawing a model.
 
-		@param model  The model, from `Loader.loadModel`. It is shared by every node created with it. */
+		@param model  The model, from `Resources.loadModel`. It is shared by every node created with it. */
 	function new(model:Model3D);
 
-	/** Gets the model drawn. */
-	var model(default, null):Model3D;
+	/** Gets or sets the model drawn. */
+	var model:Model3D;
 
 	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are
 		drawn as authored. */
