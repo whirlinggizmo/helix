@@ -11,14 +11,14 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
-| Nodes | `Node`, `Node3d`, `Model3d`, `Model3dPart`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
+| Nodes | `Node`, `Node3d`, `Model3d`, `ModelPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState` |
 | UI | `UiNode`, `UiAnchor`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
-`Random`, `Model3d`, `Skeleton3d`, `Image`, `Font2d`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
+`Random`, `Model`, `Skeleton3d`, `Animation3d`, `Image`, `Font`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
 
 ## The choices this draft makes
 
@@ -56,7 +56,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 
 1. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
    resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
-   `Model3d`, `Sound`, `Image` and `Font2d` would have to permit a placeholder state.
+   `Model`, `Sound`, `Image` and `Font` would have to permit a placeholder state.
 2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The

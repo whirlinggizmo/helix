@@ -1,7 +1,7 @@
 package helix.gyre;
 
 import helix.services.audio.Sound;
-import helix.services.fonts.Font2d;
+import helix.services.fonts.Font;
 import helix.services.images.Image;
 
 /** Provides an application's resources, loaded from its assets: meshes, images, sounds, fonts and text, and the models that use them.
@@ -63,7 +63,7 @@ extern class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@param size  The font's size, in design pixels.
 		@return  The font. */
-	function loadFont2d(path:String, size:Int):Font2d;
+	function loadFont(path:String, size:Int):Font;
 
 	/** Requests the text of an asset, read as UTF-8.
 

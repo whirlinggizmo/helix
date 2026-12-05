@@ -34,7 +34,7 @@ extern class Model3d extends Node3d {
 	static function fromMesh(mesh:Mesh3d, ?material:Material3d):Model3d;
 
 	/** Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's file is loaded. */
-	var parts(default, null):Array<Model3dPart>;
+	var parts(default, null):Array<ModelPart3d>;
 
 	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are
 		drawn as authored. */
