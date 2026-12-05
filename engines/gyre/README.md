@@ -32,6 +32,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   while suspended is discarded.
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
+- **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
+  surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
+  a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`).
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
   one for each path: a mesh, a texture, a skeleton, a clip, a decoded sound. An object is the application's own, and uses resources.
   A resource is requested at any time from `Resources`, and is usable while it loads. It is released once a current scene hasn't
@@ -50,23 +53,21 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 
 ## Open points
 
-1. **An application's shader.** A shader that provides a `surface` function is accepted by `Material3d`, and is lit, skinned and
-   instanced by the engine. How it is written and compiled (through `helix.services.shaders`) is undecided.
-2. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
+1. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
    resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
    `Model3d`, `Sound`, `Image` and `Font2d` would have to permit a placeholder state.
-3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
+2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
-4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
+3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
-5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
-6. **Suspendable voices and tweens.** A `suspendable` flag is required on the services' `Voice` and on the tweens' `Tween`, which is
+4. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
+5. **Suspendable voices and tweens.** A `suspendable` flag is required on the services' `Voice` and on the tweens' `Tween`, which is
    a change to those libraries.
-7. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
+6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-8. **The camera's, the sprite's and the UI's names.** `CameraNode3d` and `SpriteNode3d` aren't instances of a resource, and helix-geometry
+7. **The camera's, the sprite's and the UI's names.** `CameraNode3d` and `SpriteNode3d` aren't instances of a resource, and helix-geometry
    already has a `Camera3d`. The UI's types are 2D and don't end in their kind.
-9. **`Mesh3dInstance` beside `Model3dInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
-10. **A bare `Bool` for `loop`.** `AnimationLayer3d.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
+8. **`Mesh3dInstance` beside `Model3dInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
+9. **A bare `Bool` for `loop`.** `AnimationLayer3d.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
    preferred elsewhere, and both would change together.
-11. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+10. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

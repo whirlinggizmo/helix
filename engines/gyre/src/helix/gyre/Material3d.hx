@@ -4,17 +4,50 @@ import helix.math.Vector3;
 import helix.services.images.Image;
 import helix.services.shaders.Shader;
 
-/** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a shader the application provides.
+/** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
+	provides.
 
-	A material is shared by every node it's assigned to, and a change applies to all of them. An application's shader replaces the
-	surface's color, and the surface is still lit, skinned and instanced as with the engine's own shader. A `surface` function is
-	provided by the application's shader, and is called by the engine's shader with the surface's position, normal and texture
-	coordinate. Its uniforms are set with `setFloat`, `setVector` and `setColor`. */
+	A material is shared by every node it's assigned to, and a change applies to all of them.
+
+	A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values
+	are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The
+	function changes the fields of `s`:
+
+	- `vec3 albedo` and `float alpha`: the base color and its opacity, in linear light.
+	- `vec3 normal`: the normal in world space, normalized.
+	- `float metallic` and `float roughness`, each from 0 to 1.
+	- `vec3 emissive`: the light the surface emits, in linear light, added after the lights.
+
+	These are provided to read: `s.worldPosition` and `s.modelPosition`, `s.uv`, `s.cameraPosition` and `gyre_time()`, in seconds.
+	An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the
+	skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`) and set with
+	`setFloat`, `setVector` and `setColor`.
+
+	```glsl
+	uniform float flash;
+
+	void surface(inout Surface s) {
+		s.emissive += vec3(flash);
+	}
+	```
+
+	```haxe
+	import helix.gyre.Material3d;
+
+	var flashing = new Material3d(Material3d.compileSurface("shaders/flash.glsl"));
+	flashing.setFloat("flash", 1);
+	``` */
 extern class Material3d {
+	/** Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and
+		line. In development, the shader is compiled again in place when its file changes.
+
+		@param path  The shader's file, relative to the build file.
+		@return  The shader, for `new Material3d`. */
+	static function compileSurface(path:String):Shader;
+
 	/** Creates a material: white, rough and not metallic, opaque, and lit.
 
-		@param shader  Optional. The application's shader, compiled by `helix.services.shaders.Shaders`. The engine's own is used when
-			omitted. */
+		@param shader  Optional. A surface shader from `compileSurface`. When omitted, the material is shaded by its values alone. */
 	function new(?shader:Shader);
 
 	/** Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default. */
