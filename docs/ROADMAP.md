@@ -95,6 +95,10 @@ speed where docs/benchmarks.md records them.
   each Sound its own playback (raylib's `LoadSoundAlias` by hand); one compiled program per distinct source pair, each Shader record's
   locations its own; music never, a stream being one playback; images never, a load being a mutable copy as raylib's is. Each engine's
   per-load records stay as its API has them; the sharing is underneath. After the jam, which measures the engine as it is.
+- **A file's text, read through the assets.** `Assets.readText(path, read)` is added beside `read`: the file's bytes are decoded as
+  UTF-8 (`Utf8Text`), with a byte-order mark and an invalid sequence handled in one stated way, and a `String` is delivered. Every
+  engine above the services would otherwise write its own. A type isn't added for it. A text that is usable while it loads (Gyre's
+  draft has `TextData`) is added with the registry above, as it is the registry's placeholder that requires a type.
 - **A pack of an application's assets, deferred:** one file created at build time from an asset directory, downloaded with a page or
   installed beside a native application, and opened as a read-only file system. A `ManifestCache` accepts it as shipped files, so a
   packed file at the hash the server's manifest lists is read from the pack, and only a changed file is downloaded. A page's first visit
