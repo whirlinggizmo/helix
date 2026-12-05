@@ -12,7 +12,7 @@ enum abstract ShaderSamplerKind(Int) to Int {
 	var Cube = 1;
 
 	/** A `sampler2DArray`: a texture of layers. */
-	var TextureArray2d = 2;
+	var Texture2dArray = 2;
 
 	/** A `sampler2DArrayShadow`: a shadow map read through a comparison sampler (`IGraphics.createShadowMap`). */
 	var Shadow = 3;

@@ -2,22 +2,22 @@
 
 [Back to the library](README.md)
 
-## Font
+## FontData
 
-*class* in [`libs/services/src/helix/services/fonts/Font.hx`](../src/helix/services/fonts/Font.hx), `import helix.services.fonts.Font;`
+*class* in [`libs/services/src/helix/services/fonts/FontData.hx`](../src/helix/services/fonts/FontData.hx), `import helix.services.fonts.FontData;`
 
 Represents a font: its kind, its metrics, its glyphs, the atlas they are drawn from, and its kerning pairs.
 
 `Fonts` creates one from a font file, or from glyph images (`Fonts.packFont`). An application or an engine layer that has a font's atlas and glyphs of its own (raylib's default font) constructs one.
 
 ```haxe
-function new(kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, atlas:Image, glyphs:Array<Glyph>, ?kernings:Array<Kerning>, ?notdef:Glyph)
+function new(kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, atlas:ImageData, glyphs:Array<Glyph>, ?kernings:Array<Kerning>, ?notdef:Glyph)
 final kind:FontKind
 final size:Float
 final ascent:Float
 final descent:Float
 final lineGap:Float
-final atlas:Image
+final atlas:ImageData
 final glyphs:Array<Glyph>
 final notdef:Null<Glyph>
 var kernings(get, never):Array<Kerning>
@@ -56,7 +56,7 @@ function getKerning(first:Int, second:Int):Float
 
 *abstract* in [`libs/services/src/helix/services/fonts/FontKind.hx`](../src/helix/services/fonts/FontKind.hx), `import helix.services.fonts.FontKind;`
 
-Specifies what a font's glyphs contain (`Font.kind`): `Fonts.load`, `rasterize` and `loadBmFont` create Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `Font` an application creates what they are provided.
+Specifies what a font's glyphs contain (`FontData.kind`): `Fonts.load`, `rasterize` and `loadBmFont` create Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `FontData` an application creates what they are provided.
 
 - `FontKind.Coverage`: Antialiased coverage: each texel how much of it the glyph covers.
 - `FontKind.Bitmap`: Coverage produced hard-edged: each texel covered or not, for pixel fonts drawn at their own size.
@@ -87,7 +87,7 @@ function toString():String
 
 *class* in [`libs/services/src/helix/services/fonts/Fonts.hx`](../src/helix/services/fonts/Fonts.hx), `import helix.services.fonts.Fonts;`
 
-Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `Font` with its glyphs on one atlas. A TrueType font's glyphs are also rasterized from its bytes, each on its own, for an application that places them itself (`rasterize`, `rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application includes only the rasterizing it requests. A font's kerning pairs are included with it: a TrueType font's between the characters requested, a BMFont's from its .fnt. An application or an engine layer that has glyph images of its own creates a font of them with `packFont`.
+Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `FontData` with its glyphs on one atlas. A TrueType font's glyphs are also rasterized from its bytes, each on its own, for an application that places them itself (`rasterize`, `rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application includes only the rasterizing it requests. A font's kerning pairs are included with it: a TrueType font's between the characters requested, a BMFont's from its .fnt. An application or an engine layer that has glyph images of its own creates a font of them with `packFont`.
 
 A TrueType font's glyphs are rasterized by the platform (`IFontRasterizer`) and packed onto an atlas as `FontsOptions` specifies. Its results arrive as the assets, images and rasterizer it uses are polled.
 
@@ -98,9 +98,9 @@ fonts.load("ui.ttf", 24, [for (c in 32...127) c], font -> ui = font);
 
 ```haxe
 function new(rasterizer:IFontRasterizer, assets:Assets, images:Images, ?options:FontsOptions)
-function load(path:String, size:Float, codepoints:Array<Int>, loaded:Font -> Void, ?failed:String -> Void):() -> Void
-function loadBitmap(path:String, size:Float, codepoints:Array<Int>, loaded:Font -> Void, ?failed:String -> Void):() -> Void
-function loadDistanceField(path:String, size:Float, codepoints:Array<Int>, loaded:Font -> Void, ?failed:String -> Void):() -> Void
+function load(path:String, size:Float, codepoints:Array<Int>, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
+function loadBitmap(path:String, size:Float, codepoints:Array<Int>, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
+function loadDistanceField(path:String, size:Float, codepoints:Array<Int>, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
 function rasterize(encoded:haxe.io.Bytes, size:Float, codepoints:Array<Int>, rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String -> Void):() -> Void
 function rasterizeBitmap(encoded:haxe.io.Bytes, size:Float, codepoints:Array<Int>, rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String -> Void):() -> Void
 function rasterizeDistanceField(encoded:haxe.io.Bytes, size:Float, codepoints:Array<Int>, rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, ?failed:String -> Void):() -> Void
@@ -109,8 +109,8 @@ function rasterizeOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont
 function rasterizeBitmapOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont
 function rasterizeDistanceFieldOpened(font:Int, size:Float, codepoints:Array<Int>):RasterFont
 function closeFont(font:Int):Void
-function loadBmFont(path:String, loaded:Font -> Void, ?failed:String -> Void):() -> Void
-function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, glyphs:Array<RasterGlyph>, ?kernings:Array<Kerning>):Font
+function loadBmFont(path:String, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
+function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, glyphs:Array<RasterGlyph>, ?kernings:Array<Kerning>):FontData
 ```
 
 - `new`: Creates the fonts over the platform's rasterizer, the assets fonts are located in, and the images a BMFont's are decoded by.

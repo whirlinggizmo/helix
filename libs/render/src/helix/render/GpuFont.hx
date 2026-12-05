@@ -2,24 +2,24 @@ package helix.render;
 
 import helix.log.Log;
 import helix.math.Vector2;
-import helix.services.fonts.Font;
+import helix.services.fonts.FontData;
 import helix.services.fonts.Glyph;
 
-/** Represents a font ready to draw: helix-services' `Font` with its atlas on the GPU.
+/** Represents a font ready to draw: helix-services' `FontData` with its atlas on the GPU.
 
 	`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`,
 	`Batch3d.drawText` and `TextLayout` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its
 	ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is
-	stored, and a distance-field atlas's (helix-services' `Font.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas
+	stored, and a distance-field atlas's (helix-services' `FontData.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas
 	(Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's
-	`Font.kernings` specify them, unless a draw's `kerned` is false.
+	`FontData.kernings` specify them, unless a draw's `kerned` is false.
 
-	A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font.notdef`), and skipped when it
+	A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`FontData.notdef`), and skipped when it
 	doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag
 	"render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned. */
 class GpuFont {
 	/** Gets the font: its metrics and glyphs. */
-	public final font:Font;
+	public final font:FontData;
 
 	/** Gets its atlas, as a texture: white, each glyph's coverage or distance as alpha. */
 	public final atlas:Texture2d;
@@ -28,7 +28,7 @@ class GpuFont {
 	var warned:Null<Map<Int, Bool>> = null;
 
 	@:allow(helix.render)
-	function new(font:Font, atlas:Texture2d) {
+	function new(font:FontData, atlas:Texture2d) {
 		this.font = font;
 		this.atlas = atlas;
 	}

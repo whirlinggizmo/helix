@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import helix.services.assets.Assets;
 import helix.services.assets.FileSystemSource;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 import helix.services.images.Images;
 
 /** Checks Images over fakes: files loaded through Assets and decoded, delivered at a poll and never during the call, failures named by
@@ -32,7 +32,7 @@ class ImagesTests {
 				images.poll();
 			}
 
-		var hero:Image = null, why = [];
+		var hero:ImageData = null, why = [];
 		var abortHero = images.load("hero.png", image -> hero = image);
 		check(hero == null, "not called back during the call");
 		images.load("bad.png", _ -> {}, message -> why.push(message));
@@ -45,14 +45,14 @@ class ImagesTests {
 		abortHero();
 		check(hero.width == 4, "an abort after the callback doesn't change anything");
 
-		var tiles:Image = null;
+		var tiles:ImageData = null;
 		var abortTiles = images.load("tiles.png", image -> tiles = image);
 		files.poll();
 		abortTiles();
 		pump();
 		check(tiles == null, "a load aborted in flight doesn't call back");
 
-		var embedded:Image = null, bad = "";
+		var embedded:ImageData = null, bad = "";
 		images.decode(Bytes.ofString("2x3"), image -> embedded = image);
 		images.decode(Bytes.ofString("junk"), _ -> {}, message -> bad = message);
 		var abortDecode = images.decode(Bytes.ofString("1x1"), _ -> throw "an aborted decode called back");
@@ -74,7 +74,7 @@ class ImagesTests {
 		forGpu.dispose();
 		check(gpuBad == "not an image", "bytes that won't decode for the GPU fail");
 
-		var late:Image = null;
+		var late:ImageData = null;
 		images.load("hero.png", image -> late = image);
 		images.dispose();
 		pump();

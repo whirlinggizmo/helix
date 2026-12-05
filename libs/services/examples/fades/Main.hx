@@ -98,10 +98,10 @@ class Main {
 		polled.push(decoder);
 		audio = new Audio(output, decoder, assets, system);
 		polled.push(audio);
-		audio.load("tone.wav", sound -> {
+		audio.load("tone.wav", data -> {
 			var music = audio.createGroup();
 			music.volume = 0;
-			audio.play(sound, music, true);
+			audio.play(data, music, true);
 			music.fadeTo(1, .25, () -> {
 				trace("the music group faded in");
 				audio.master.fadeTo(0, .25, () -> {

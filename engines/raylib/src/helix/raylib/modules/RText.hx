@@ -18,6 +18,7 @@ import helix.raylib.modules.RText.*;
 import helix.raylib.modules.RModels.*;
 import helix.raylib.modules.RAudio.*;
 import helix.raylib.modules.RMath.*;
+import helix.services.fonts.FontData;
 #end
 
 /** Provides raylib's rtext functions (fonts, drawing text, text strings), each forwarded from `Raylib` by `tools/gen_raylib.py`. */
@@ -852,7 +853,7 @@ class RText {
 
 	// raylib's LoadBMFont, from what the fonts service read: its size the line height, without padding, each glyph's offset from the
 	// line's top and its image its part of the atlas.
-	static function fromBmFont(read:helix.services.fonts.Font):Font {
+	static function fromBmFont(read:FontData):Font {
 		var font = new Font(), atlas = read.atlas;
 		font.baseSize = Std.int(read.size);
 		font.glyphCount = read.glyphs.length;

@@ -32,7 +32,7 @@ class Images implements IPollable {
 		@param loaded  Receives the image.
 		@param failed  Optional. Receives why it couldn't be loaded or decoded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function load(path:String, loaded:Image->Void, ?failed:String->Void):Void->Void {
+	public function load(path:String, loaded:ImageData->Void, ?failed:String->Void):Void->Void {
 		var request = new Request(path, failed);
 		request.loaded = loaded;
 		requests.push(request);
@@ -53,7 +53,7 @@ class Images implements IPollable {
 		@param decoded  Receives the image, its `path` "".
 		@param failed  Optional. Receives why it couldn't be decoded. When omitted, the failure is logged.
 		@return  A function that aborts the decode; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function decode(encoded:Bytes, decoded:Image->Void, ?failed:String->Void):Void->Void {
+	public function decode(encoded:Bytes, decoded:ImageData->Void, ?failed:String->Void):Void->Void {
 		var request = new Request("", failed);
 		request.loaded = decoded;
 		requests.push(request);
@@ -136,7 +136,7 @@ class Images implements IPollable {
 		decoder.decode(bytes, (pixels, width, height) -> {
 			if (request.aborted || disposed)
 				return;
-			request.image = new Image(request.path, width, height, pixels);
+			request.image = new ImageData(request.path, width, height, pixels);
 			ready.push(request);
 		}, message -> {
 			if (request.aborted || disposed)
@@ -156,10 +156,10 @@ private class Request {
 	public final failed:Null<String->Void>;
 
 	/** Gets or sets what receives the image. */
-	public var loaded:Image->Void = null;
+	public var loaded:ImageData->Void = null;
 
 	/** Gets or sets the image, once decoded. */
-	public var image:Null<Image> = null;
+	public var image:Null<ImageData> = null;
 
 	/** Gets or sets what receives the image decoded for the GPU (`decodeForGpu`). */
 	public var loadedForGpu:IDecodedImage->Void = null;

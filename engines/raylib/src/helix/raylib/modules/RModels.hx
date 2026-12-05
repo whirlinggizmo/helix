@@ -2188,7 +2188,7 @@ class RModels {
 	// ---- What the 3D functions share ----
 	static var shaderDefault:Null<Shader> = null;
 	static final sounds = new Map<String, {
-		loaded:Null<helix.services.audio.Sound>,
+		loaded:Null<helix.services.audio.AudioData>,
 		refs:Int,
 		waiting:Array<Sound>,
 		cancel:Null<Void->Void>,

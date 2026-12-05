@@ -97,8 +97,8 @@ class Main {
 		polled.push(decoder);
 		audio = new Audio(output, decoder, assets, system);
 		polled.push(audio);
-		audio.stream("tune.wav", sound -> {
-			audio.play(sound, audio.master, true);
+		audio.stream("tune.wav", stream -> {
+			audio.playStream(stream, audio.master, true);
 			color = DONE;
 			trace("streaming tune.wav");
 		});

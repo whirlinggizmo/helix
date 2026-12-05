@@ -422,12 +422,12 @@ class RAudio {
 	static function LoadSoundAlias(source:Sound):Sound {
 		var owner = source.source != null ? source.source : source;
 		var alias = new Sound();
-		if (owner.sound == null || owner.unloaded) {
+		if (owner.data == null || owner.unloaded) {
 			Runtime.log(LOG_WARNING, "SOUND: Failed to create buffer");
 			return alias;
 		}
 		alias.source = owner;
-		alias.sound = owner.sound;
+		alias.data = owner.data;
 		alias.frameCount = owner.frameCount;
 		alias.volume = owner.volume;
 		owner.aliases.push(alias);
@@ -504,8 +504,8 @@ class RAudio {
 		}
 		StopSound(sound);
 		sound.unloaded = true;
-		var service = sound.sound;
-		sound.sound = null;
+		var service = sound.data;
+		sound.data = null;
 		if (sound.path == "") {
 			// Created from a wave: its samples are freed once its aliases are unloaded too.
 			sound.held = service;
@@ -523,7 +523,7 @@ class RAudio {
 		if (alias.unloaded)
 			return;
 		alias.unloaded = true;
-		alias.sound = null;
+		alias.data = null;
 		var owner = alias.source;
 		if (owner == null)
 			return;
@@ -561,19 +561,19 @@ class RAudio {
 
 	// A sound's file decoded: it plays as often as it was requested to meanwhile.
 
-	static function arrived(sound:Sound, loaded:helix.services.audio.Sound):Void {
+	static function arrived(sound:Sound, loaded:helix.services.audio.AudioData):Void {
 		if (sound.unloaded)
 			return;
-		sound.sound = loaded;
+		sound.data = loaded;
 		sound.frameCount = Math.round(loaded.duration * 44100);
 		for (_ in 0...sound.waiting)
 			PlaySound(sound);
 		sound.waiting = 0;
 	}
 
-	// A sound with its own samples, converted to the service's sound: it then retains them, for UpdateSound.
+	// A sound with its own samples, converted to the service's data: it then retains them, for UpdateSound.
 	static function made(sound:Sound, samples:haxe.io.Bytes, channels:Int):Void {
-		sound.sound = Runtime.audio.createSound(samples, channels);
+		sound.data = Runtime.audio.createAudioData(samples, channels);
 		sound.samples = samples;
 		sound.path = "";
 		sound.frameCount = Std.int(samples.length / (4 * channels));
@@ -584,7 +584,7 @@ class RAudio {
 		@param sound  The sound.
 		@return  True once it is decoded or created, until it is unloaded. */
 	static function IsSoundValid(sound:Sound):Bool {
-		return sound.sound != null;
+		return sound.data != null;
 	}
 
 	/** Writes new samples over the start of a sound and stops it, as raylib's does.
@@ -597,7 +597,7 @@ class RAudio {
 			sound loaded from a file, whose samples aren't retained, they are silent. */
 	static function UpdateSound(sound:Sound, data:haxe.io.Bytes, sampleCount:Int):Void {
 		var owner = sound.source != null ? sound.source : sound;
-		var service = owner.sound;
+		var service = owner.data;
 		if (service == null || Runtime.audio == null || data == null)
 			return;
 		StopSound(sound);
@@ -619,7 +619,7 @@ class RAudio {
 				held;
 			});
 		for (alias in owner.aliases)
-			alias.sound = owner.sound;
+			alias.data = owner.data;
 	}
 
 	/** Plays a sound from its start, restarting it when it is already playing.
@@ -632,13 +632,13 @@ class RAudio {
 	static function PlaySound(sound:Sound):Void {
 		if (Runtime.audio == null || sound.unloaded)
 			return;
-		if (sound.sound == null) {
+		if (sound.data == null) {
 			if (sound.source == null)
 				sound.waiting++;
 			return;
 		}
 		StopSound(sound);
-		sound.voice = Runtime.audio.play(sound.sound, null, false, sound.volume);
+		sound.voice = Runtime.audio.play(sound.data, null, false, sound.volume);
 		sound.voice.pitch = sound.pitch;
 		sound.voice.pan = sound.pan * 2 - 1;
 	}
@@ -770,9 +770,9 @@ class RAudio {
 	// Opens music's stream by its path, calling opened or failed when provided, or logging the failure under name; a play requested
 	// meanwhile starts once it opens.
 	static function open(music:Music, path:String, name:String, ?opened:Void->Void, ?failed:String->Void):Void {
-		music.cancel = Runtime.audio.stream(path, sound -> {
+		music.cancel = Runtime.audio.stream(path, stream -> {
 			music.cancel = null;
-			music.sound = sound;
+			music.stream = stream;
 			if (music.waiting) {
 				music.waiting = false;
 				PlayMusicStream(music);
@@ -804,10 +804,10 @@ class RAudio {
 		StopMusicStream(music);
 		if (music.cancel != null)
 			music.cancel();
-		if (music.sound != null && Runtime.audio != null)
-			Runtime.audio.unload(music.sound);
+		if (music.stream != null && Runtime.audio != null)
+			Runtime.audio.unloadStream(music.stream);
 		music.cancel = null;
-		music.sound = null;
+		music.stream = null;
 		music.failed = true;
 	}
 
@@ -819,13 +819,13 @@ class RAudio {
 	static function PlayMusicStream(music:Music):Void {
 		if (Runtime.audio == null || music.failed)
 			return;
-		if (music.sound == null) {
+		if (music.stream == null) {
 			music.waiting = true;
 			return;
 		}
 		var seek = music.seek;
 		StopMusicStream(music);
-		var voice = Runtime.audio.play(music.sound, null, music.looping, music.volume);
+		var voice = Runtime.audio.playStream(music.stream, null, music.looping, music.volume);
 		voice.pitch = music.pitch;
 		voice.pan = music.pan * 2 - 1;
 		music.voice = voice;
@@ -922,14 +922,14 @@ class RAudio {
 			music.voice.pan = pan * 2 - 1;
 	}
 
-	/** Returns music's length (helix-services' `Sound.duration`).
+	/** Returns music's length (helix-services' `AudioStream.duration`).
 
 		Known once the music opens from a file. A server's file's length is known once its start and its last 64 KiB have arrived.
 
 		@param music  The music.
 		@return  The length, in seconds, or 0 while it isn't known. */
 	static function GetMusicTimeLength(music:Music):Float {
-		return music.sound == null ? 0 : music.sound.duration;
+		return music.stream == null ? 0 : music.stream.duration;
 	}
 
 	/** Returns how far music has played, back to 0 at each loop, as raylib's does.

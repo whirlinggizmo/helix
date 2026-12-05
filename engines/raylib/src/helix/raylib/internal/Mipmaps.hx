@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 
 /** Generates a texture's mipmaps on the CPU as GL's `glGenerateMipmap` generates them on the GPU, which raylib's `GenTextureMipmaps`
 	calls: each level half the last, each texel the rounded average of the 2 by 2 above it, channel by channel (not weighted by alpha, as
-	services' `Image.getMipmaps` is). The platform doesn't generate mipmaps on the GPU, so helix-raylib generates them here, the same on
+	services' `ImageData.getMipmaps` is). The platform doesn't generate mipmaps on the GPU, so helix-raylib generates them here, the same on
 	every target. */
 @:noCompletion
 class Mipmaps {

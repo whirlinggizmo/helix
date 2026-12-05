@@ -1,7 +1,7 @@
 package helix.render;
 
 import haxe.io.Bytes;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Represents the preparing of an environment map on the CPU, a step at a time, so that it spreads over frames: from a picture of all
 	around, its light for image-based lighting and its background.
@@ -35,7 +35,7 @@ class EnvironmentBake3d {
 		@param image  The picture.
 		@return  The bake, not started.
 		@throws String  An image that isn't twice as wide as it is high. */
-	public static function fromImage(image:Image):EnvironmentBake3d {
+	public static function fromImage(image:ImageData):EnvironmentBake3d {
 		throw "helix-render: EnvironmentBake3d.fromImage is not yet built (stage 4, environment maps)";
 	}
 
@@ -55,7 +55,7 @@ class EnvironmentBake3d {
 		@param faces  The faces, in the order +X, -X, +Y, -Y, +Z, -Z, as a cube's faces are seen from inside it, each the same size.
 		@return  The bake, not started.
 		@throws String  Not six faces, or faces not square and alike. */
-	public static function fromCubeImages(faces:Array<Image>):EnvironmentBake3d {
+	public static function fromCubeImages(faces:Array<ImageData>):EnvironmentBake3d {
 		throw "helix-render: EnvironmentBake3d.fromCubeImages is not yet built (stage 4, environment maps)";
 	}
 

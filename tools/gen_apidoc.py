@@ -67,7 +67,8 @@ def adapter_packages(target):
     return [p for p,t in ADAPTER_TARGETS.items() if t==target]
 
 def describe(target):
-    """Haxe's XML description of package helix for one target, with that target's adapters."""
+    """Haxe's XML description of package helix for one target, with that target's adapters. Returns the compiler's warnings, which are
+    printed too."""
     output=OUT/'xml'/f'{target}.xml';output.parent.mkdir(parents=True,exist_ok=True)
     # The tools run in the compiler or Haxe's interpreter, not on a target; an application meets ShaderCompiler alone, its compile a
     # macro.
@@ -77,7 +78,10 @@ def describe(target):
     args+=['helix.platform.tools.ShaderCompiler']
     for package in adapter_packages(target):args+=['--macro',f"include('{package}')"]
     args+=['-js',str(OUT/'unused.js')] if target=='js' else ['-cpp',str(OUT/'unused-cpp')]
-    subprocess.run(args,cwd=ROOT,check=True)
+    done=subprocess.run(args,cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
+    sys.stdout.write(done.stdout);sys.stderr.write(done.stderr)
+    done.check_returncode()
+    return done.stderr
 
 def hidden(node):
     """Whether a type or member is marked @:noCompletion, the engine's own."""

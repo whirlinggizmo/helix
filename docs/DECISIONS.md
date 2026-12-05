@@ -1419,3 +1419,34 @@ Why things are the way they are, numbered, in order.
     is built on. It required knowing which types exist, and neither Godot nor Unity writes it. And a `Resource` suffix on every resource
     (`SoundResource`, `ModelResource`): whether a type is shared and counted is its use, not its kind, as a `Mesh3d` loaded from a file
     and one created by `Mesh3d.fromSphere` show.
+
+91. **What a service loads from a file is its `Data` (the stage rule).** It extends 90 to the types a helix-services loader returns. Rob,
+    2026-12-05: "We need to be consistent if we want predictable api for agents." The type is the service's name in the singular with
+    `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData` and `AudioData`, where they were `Image`, `Font`, `Model` and
+    `Sound`. `Data` marks the loaded stage: a file's contents decoded in memory, before anything is prepared for the GPU or placed in a
+    scene. What the data contains keeps its name (`Mesh3d`, `Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so does
+    a copy on the GPU. The prefix `Gpu` marks the GPU's copy of a type that also exists in memory (`GpuFont`, `GpuModel`, `GpuMesh3d`),
+    and a type that exists on the GPU alone doesn't have it (`Texture2d`, `Shader`): the quiz's readers called `GpuFont` beside
+    `Texture2d` a broken pattern, 8 of 8, when that reason was not stated to them. It supersedes 90's plain `Font` and `Model`.
+
+    A sound read as it plays isn't in memory, so `Sound` is two types: `AudioData`, decoded whole (`Audio.load`) or created from samples
+    (`Audio.createAudioData`), and `AudioStream`, opened by `Audio.stream`. `Audio.play` plays data, `Audio.playStream` a stream, and
+    each playing is a `Voice`. `Shader` is the other recorded exception: a compiled program, not a file's contents.
+    `ShaderSamplerKind.TextureArray2d` is `Texture2dArray`, as GLSL, WebGL, Godot and Unity spell it. It is the one recorded exception
+    to the kind ending a name, and supersedes 90's `TextureArray2d`. The names agents reach for first (`Image`, `Sound`, `Music`, `Font`, `Model`) are deprecated typedefs in the
+    services' packages, whose warnings name the type. check_names reports a loader whose type doesn't end in `Data` and a use of a
+    redirect.
+
+    The evidence, a naming quiz of 108 Sonnet runs. With no rules stated, agents wrote `Image`, `Sound` and `Font` 20 times of 20, and
+    split 11 to 9 between `Model` and `ModelData`. With the stage rule stated, they wrote `ImageData`, `AudioData`, `FontData`,
+    `ModelData`, `AudioStream` and `Voice` 16 times of 16 each, and never put `Data` on a mesh or a skeleton. Reading code in these names
+    without docs, 8 of 8 read `Data` as the loaded content in memory, before a GPU or live object, and none read a missing `Data` as "not
+    shared". A streamed sound was given its own type in 52 of 52. `Texture2dArray` was written 47 times of 52, and 27 of 32 with the rule
+    that the kind ends a name stated.
+
+    What it costs: four types and their callers renamed, and `Audio`'s members split between data and streams (`unload` and
+    `unloadStream`, `Voice.data` and `Voice.stream`). The services' names no longer share raylib's, so helix-raylib imports them again.
+
+    Rejected: `Data` on `ModelData` alone, which isn't derivable, as it requires knowing which object names exist. `Data` on every
+    resource (`MeshData3d`): a mesh made in code isn't loaded. A `Resource` suffix, as 90 rejected it. And `Sound` for the playing type:
+    `Voice` was written 52 times of 52.

@@ -20,6 +20,7 @@ import helix.raylib.modules.RText.*;
 import helix.raylib.modules.RModels.*;
 import helix.raylib.modules.RAudio.*;
 import helix.raylib.modules.RMath.*;
+import helix.services.images.ImageData;
 #end
 
 /** Contains raylib's rtextures (textures, render textures and colors), written here. `Raylib` forwards to each
@@ -891,7 +892,7 @@ class RTextures {
 		@param color  The color.
 		@return  The image. */
 	static function GenImageColor(width:Int, height:Int, color:Color):Image {
-		return rgbaImage(helix.services.images.Image.filled(width, height, Pixels.argb(Pixels.ofColor(color))));
+		return rgbaImage(ImageData.filled(width, height, Pixels.argb(Pixels.ofColor(color))));
 	}
 
 	/** Returns a gradient from one color to another, RGBA.
@@ -904,8 +905,7 @@ class RTextures {
 		@return  The image. */
 	static function GenImageGradientLinear(width:Int, height:Int, direction:Int, start:Color, end:Color):Image {
 		var radians = f32(f32((90 - direction) / 180) * f32(3.14159));
-		return rgbaImage(helix.services.images.Image.gradientLinear(width, height, radians, Pixels.argb(Pixels.ofColor(start)),
-			Pixels.argb(Pixels.ofColor(end))));
+		return rgbaImage(ImageData.gradientLinear(width, height, radians, Pixels.argb(Pixels.ofColor(start)), Pixels.argb(Pixels.ofColor(end))));
 	}
 
 	/** Returns a round gradient out from the middle, RGBA.
@@ -917,8 +917,7 @@ class RTextures {
 		@param outer  The color at the edge and beyond.
 		@return  The image. */
 	static function GenImageGradientRadial(width:Int, height:Int, density:Float, inner:Color, outer:Color):Image {
-		return rgbaImage(helix.services.images.Image.gradientRadial(width, height, density, Pixels.argb(Pixels.ofColor(inner)),
-			Pixels.argb(Pixels.ofColor(outer))));
+		return rgbaImage(ImageData.gradientRadial(width, height, density, Pixels.argb(Pixels.ofColor(inner)), Pixels.argb(Pixels.ofColor(outer))));
 	}
 
 	/** Returns a square gradient out from the middle, RGBA.
@@ -930,8 +929,7 @@ class RTextures {
 		@param outer  The color at the edges.
 		@return  The image. */
 	static function GenImageGradientSquare(width:Int, height:Int, density:Float, inner:Color, outer:Color):Image {
-		return rgbaImage(helix.services.images.Image.gradientSquare(width, height, density, Pixels.argb(Pixels.ofColor(inner)),
-			Pixels.argb(Pixels.ofColor(outer))));
+		return rgbaImage(ImageData.gradientSquare(width, height, density, Pixels.argb(Pixels.ofColor(inner)), Pixels.argb(Pixels.ofColor(outer))));
 	}
 
 	/** Returns a checkerboard of two colors, RGBA.
@@ -946,8 +944,7 @@ class RTextures {
 		@param col2  The color of the squares beside it.
 		@return  The image. */
 	static function GenImageChecked(width:Int, height:Int, checksX:Int, checksY:Int, col1:Color, col2:Color):Image {
-		return rgbaImage(helix.services.images.Image.checked(width, height, checksX, checksY, Pixels.argb(Pixels.ofColor(col1)),
-			Pixels.argb(Pixels.ofColor(col2))));
+		return rgbaImage(ImageData.checked(width, height, checksX, checksY, Pixels.argb(Pixels.ofColor(col1)), Pixels.argb(Pixels.ofColor(col2))));
 	}
 
 	/** Returns white noise, RGBA, each pixel white or black.
@@ -959,7 +956,7 @@ class RTextures {
 		@param factor  The chance of white, 0 to 1.
 		@return  The image. */
 	static function GenImageWhiteNoise(width:Int, height:Int, factor:Float):Image {
-		return rgbaImage(helix.services.images.Image.whiteNoise(width, height, factor, RCore.random));
+		return rgbaImage(ImageData.whiteNoise(width, height, factor, RCore.random));
 	}
 
 	/** Returns Perlin noise in gray, RGBA: stb_perlin's fractal noise, 6 octaves.
@@ -971,7 +968,7 @@ class RTextures {
 		@param scale  How much of the noise it displays: larger is finer.
 		@return  The image. */
 	static function GenImagePerlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):Image {
-		return rgbaImage(helix.services.images.Image.perlinNoise(width, height, offsetX, offsetY, scale));
+		return rgbaImage(ImageData.perlinNoise(width, height, offsetX, offsetY, scale));
 	}
 
 	/** Returns cellular noise in gray, RGBA, each pixel its distance to the nearest of points scattered one a tile.
@@ -985,7 +982,7 @@ class RTextures {
 		@param tileSize  The tiles' size, in pixels: bigger is bigger cells.
 		@return  The image. */
 	static function GenImageCellular(width:Int, height:Int, tileSize:Int):Image {
-		return rgbaImage(helix.services.images.Image.cellular(width, height, tileSize, RCore.random));
+		return rgbaImage(ImageData.cellular(width, height, tileSize, RCore.random));
 	}
 
 	/** Returns an image of text's bytes, grayscale: its UTF-8, a byte a pixel, rows top first, the rest black.
@@ -1005,7 +1002,7 @@ class RTextures {
 	}
 
 	// An image of helix-services' pixels, RGBA, which it retains.
-	static function rgbaImage(image:helix.services.images.Image):Image {
+	static function rgbaImage(image:ImageData):Image {
 		return new Image(image.pixels, image.width, image.height, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 	}
 
@@ -1380,7 +1377,7 @@ class RTextures {
 					if ((data.getUInt16(i * 2) & 15) <= limit)
 						data.setUInt16(i * 2, value);
 			case PIXELFORMAT_UNCOMPRESSED_R8G8B8A8:
-				new helix.services.images.Image("", image.width, image.height, data).clearAlpha(Pixels.argb(Pixels.ofColor(color)), threshold);
+				new ImageData("", image.width, image.height, data).clearAlpha(Pixels.argb(Pixels.ofColor(color)), threshold);
 			case PIXELFORMAT_UNCOMPRESSED_R32G32B32A32:
 				for (i in 0...count)
 					if (data.getFloat(i * 16 + 12) <= threshold) {
@@ -1612,7 +1609,7 @@ class RTextures {
 			case _: 0;
 		}
 		if (channels == 0) {
-			var resized = new helix.services.images.Image("", image.width, image.height,
+			var resized = new ImageData("", image.width, image.height,
 				Pixels.colors(data, image.width, image.height, format)).resize(newWidth, newHeight, Bicubic);
 			image.data = resized.pixels;
 			image.width = newWidth;
@@ -1630,7 +1627,7 @@ class RTextures {
 				case 3: Pixels.pack(data.get(i * 3), data.get(i * 3 + 1), data.get(i * 3 + 2), 255);
 				case _: data.getInt32(i * 4);
 			});
-		var resized = new helix.services.images.Image("", image.width, image.height, rgba).resize(newWidth, newHeight, Bicubic).pixels;
+		var resized = new ImageData("", image.width, image.height, rgba).resize(newWidth, newHeight, Bicubic).pixels;
 		var size = resized.length >> 2,
 			output = channels == 4 ? resized : haxe.io.Bytes.alloc(size * channels);
 		if (channels != 4)
@@ -1651,7 +1648,7 @@ class RTextures {
 		if (image.data == null || image.width == 0 || image.height == 0)
 			return;
 		var format = image.format;
-		var resized = new helix.services.images.Image("", image.width, image.height,
+		var resized = new ImageData("", image.width, image.height,
 			Pixels.colors(image.data, image.width, image.height, format)).resize(newWidth, newHeight, Nearest);
 		image.data = resized.pixels;
 		image.width = newWidth;
@@ -2043,7 +2040,7 @@ class RTextures {
 		var palette:Array<Color> = null, count = 0;
 		if (image.width != 0 && image.height != 0) {
 			var pixels = Pixels.colors(image.data, image.width, image.height, image.format);
-			var found = new helix.services.images.Image("", image.width, image.height, pixels).getPalette(maxPaletteSize);
+			var found = new ImageData("", image.width, image.height, pixels).getPalette(maxPaletteSize);
 			count = found.length;
 			palette = [
 				for (i in 0...maxPaletteSize)
@@ -2081,7 +2078,7 @@ class RTextures {
 		var x = 0., y = 0., width = 0., height = 0.;
 		if (image.width != 0 && image.height != 0) {
 			var pixels = Pixels.colors(image.data, image.width, image.height, image.format);
-			var border = new helix.services.images.Image("", image.width, image.height, pixels).getAlphaBorder(threshold);
+			var border = new ImageData("", image.width, image.height, pixels).getAlphaBorder(threshold);
 			if (!border.isEmpty) {
 				x = border.minX;
 				y = border.minY;
@@ -2623,11 +2620,11 @@ class RTextures {
 	}
 
 	// raylib's change through colors: the image read as RGBA, changed by helix-services, and written back in its format.
-	static function throughColors(image:Image, change:helix.services.images.Image->Void):Void {
+	static function throughColors(image:Image, change:ImageData->Void):Void {
 		if (image.data == null || image.width == 0 || image.height == 0)
 			return;
 		var pixels = Pixels.colors(image.data, image.width, image.height, image.format);
-		change(new helix.services.images.Image("", image.width, image.height, pixels));
+		change(new ImageData("", image.width, image.height, pixels));
 		backToFormat(image, pixels);
 	}
 
@@ -2641,17 +2638,17 @@ class RTextures {
 
 	// A shape drawn by helix-services: into an RGBA image's pixels; another format's pixels the shape covers, found on an RGBA mask, are
 	// each written as ImageDrawPixel writes them, as raylib's shapes are drawn pixel by pixel in one color.
-	static function shape(dst:Image, color:Color, draw:(helix.services.images.Image, Int) -> Void):Void {
+	static function shape(dst:Image, color:Color, draw:(ImageData, Int) -> Void):Void {
 		if (dst.data == null || dst.width <= 0 || dst.height <= 0)
 			return;
 		var count = dst.width * dst.height;
 		if (dst.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-			draw(new helix.services.images.Image("", dst.width, dst.height, dst.data), Pixels.argb(Pixels.ofColor(color)));
+			draw(new ImageData("", dst.width, dst.height, dst.data), Pixels.argb(Pixels.ofColor(color)));
 			return;
 		}
 		var mask = haxe.io.Bytes.alloc(count * 4);
 		mask.fill(0, mask.length, 0);
-		draw(new helix.services.images.Image("", dst.width, dst.height, mask), 0xffffffff);
+		draw(new ImageData("", dst.width, dst.height, mask), 0xffffffff);
 		var rgba = Pixels.ofColor(color),
 			bytesPerPixel = GetPixelDataSize(1, 1, dst.format);
 		for (i in 0...count)
@@ -2693,7 +2690,7 @@ class RTextures {
 			levels.push(Pixels.colors(image.data.sub(at, size), w, h, image.format));
 			at += size;
 		}
-		var id = Textures.fromImage("", new helix.services.images.Image("", image.width, image.height, pixels), levels.length > 0 ? levels : null);
+		var id = Textures.fromImage("", new ImageData("", image.width, image.height, pixels), levels.length > 0 ? levels : null);
 		// A texture with mipmaps is filtered through them, trilinear, as rlLoadTexture sets it.
 		if (levels.length > 0)
 			Textures.setSampling(id, Textures.samplingOfId(id).withFilter(Linear).withMipmapFilter(Linear));

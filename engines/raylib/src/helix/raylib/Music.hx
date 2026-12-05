@@ -9,13 +9,13 @@ class Music {
 	public var frameCount(get, never):Int;
 
 	function get_frameCount():Int {
-		return sound == null ? 0 : Math.round(sound.duration * 44100);
+		return stream == null ? 0 : Math.round(stream.duration * 44100);
 	}
 
-	// The service's streamed sound once opened; its voice; whether a play waits for it to open; its settings; its open's abort; where a
+	// The service's stream once opened; its voice; whether a play waits for it to open; its settings; its open's abort; where a
 	// seek before it plays positions it, -1 when there isn't one.
 	@:allow(helix.raylib)
-	var sound:Null<helix.services.audio.Sound> = null;
+	var stream:Null<helix.services.audio.AudioStream> = null;
 	@:allow(helix.raylib)
 	var voice:Null<helix.services.audio.Voice> = null;
 	@:allow(helix.raylib)

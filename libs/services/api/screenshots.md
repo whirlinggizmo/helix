@@ -22,7 +22,7 @@ graphics.present();
 
 ```haxe
 function new(graphics:IGraphics)
-function captureFrame(captured:Image -> Void, ?failed:String -> Void):Void
+function captureFrame(captured:ImageData -> Void, ?failed:String -> Void):Void
 function frameEnded():Void
 ```
 

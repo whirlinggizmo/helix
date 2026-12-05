@@ -8,9 +8,9 @@ import helix.math.Matrix4;
 import helix.platform.Blend;
 import helix.platform.VertexBuffer;
 import helix.render.*;
-import helix.services.fonts.Font;
+import helix.services.fonts.FontData;
 import helix.services.fonts.Glyph;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Checks helix-render's work on the CPU over a recording stand-in for the GPU: the frame's passes in order, copies created on write and
 	their textures pooled, clears recorded in order, viewports and scissors; the 2D batch's joining and splitting of GPU draws, culling,
@@ -42,13 +42,13 @@ class RenderTests {
 		return Math.abs(a - b) <= within;
 
 	// A font of fixed glyphs: size 10, ascent 8, descent -2, gap 2; each glyph 4 wide, advancing 5; a space advancing 3.
-	static function font():Font {
+	static function font():FontData {
 		var glyphs = [
 			for (c in 33...127)
 				new Glyph(c, (c - 33) * 4 % 64, Std.int((c - 33) * 4 / 64) * 8, 4, 8, 0, -8, 5)
 		];
 		glyphs.push(new Glyph(32, 0, 0, 0, 0, 0, 0, 3));
-		return new Font(Coverage, 10, 8, -2, 2, Image.filled(64, 64, 0xffffffff), glyphs);
+		return new FontData(Coverage, 10, 8, -2, 2, ImageData.filled(64, 64, 0xffffffff), glyphs);
 	}
 
 	// Whether a draw is a Batch2d run of sprites: instances of one quad's four corners, a 56-byte record each.
@@ -226,14 +226,14 @@ class RenderTests {
 			"a viewport and a scissor from the bottom left: " + g.log);
 
 		// Updates before the pass they are called in; disposal after the frame.
-		var texture = r.createTexture(Image.filled(4, 4, 0xffffffff));
+		var texture = r.createTexture(ImageData.filled(4, 4, 0xffffffff));
 		g.forget();
 		r.beginFrame(200, 100);
-		texture.update(Image.filled(2, 2, 0xff000000), 1, 1);
+		texture.update(ImageData.filled(2, 2, 0xff000000), 1, 1);
 		var region = texture.writeWhiteTexel(3, 3);
 		check(region.regionX == 3 && region.regionWidth == 1, "a white texel's region");
-		throws(() -> texture.update(Image.filled(4, 4, 0), 2, 0), "outside", "an update outside the texture");
-		throws(() -> target.update(Image.filled(1, 1, 0)), "render target", "an update of a render target");
+		throws(() -> texture.update(ImageData.filled(4, 4, 0), 2, 0), "outside", "an update outside the texture");
+		throws(() -> target.update(ImageData.filled(1, 1, 0)), "render target", "an update of a render target");
 		b.begin();
 		b.drawTexture(texture, 0, 0);
 		b.end();
@@ -244,10 +244,10 @@ class RenderTests {
 		check(g.log[0] == 'update $held 1 1 2 2' && g.log[1] == 'update $held 3 3 1 1' && !g.textures.exists(held),
 			"updates before the pass; the texture freed after the frame");
 		// The screen's pass is drawn last, so an update called in it still precedes a target pass begun after it.
-		var later = r.createTexture(Image.filled(4, 4, 0xffffffff));
+		var later = r.createTexture(ImageData.filled(4, 4, 0xffffffff));
 		g.forget();
 		r.beginFrame(200, 100);
-		later.update(Image.filled(1, 1, 0xff000000));
+		later.update(ImageData.filled(1, 1, 0xff000000));
 		r.beginTarget(target, 0xff000000);
 		b.begin();
 		b.drawTexture(later, 0, 0);
@@ -277,8 +277,8 @@ class RenderTests {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
 			b = new Batch2d(r);
-		var sheet = r.createTexture(Image.filled(64, 64, 0xffffffff)),
-			other = r.createTexture(Image.filled(8, 8, 0xffffffff));
+		var sheet = r.createTexture(ImageData.filled(64, 64, 0xffffffff)),
+			other = r.createTexture(ImageData.filled(8, 8, 0xffffffff));
 		var a = new TextureRegion2d(sheet, 0, 0, 16, 16),
 			c = new TextureRegion2d(sheet, 16, 0, 16, 16);
 		r.beginFrame(400, 300);
@@ -344,7 +344,7 @@ class RenderTests {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
 			b = new Batch2d(r);
-		var t = r.createTexture(Image.filled(8, 8, 0xffffffff));
+		var t = r.createTexture(ImageData.filled(8, 8, 0xffffffff));
 		var camera = new Camera2d();
 		camera.transform.position.set(1000, 1000);
 		r.beginFrame(100, 100);
@@ -410,7 +410,7 @@ class RenderTests {
 			r = new Renderer(g),
 			b = new Batch2d(r);
 		var base = font();
-		var f = r.createFont(new Font(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
+		var f = r.createFont(new FontData(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
 		check(near(f.measureText("ab").x, 8) && near(f.measureText("ab", 20).x, 16) && near(f.measureText("ba").x, 10),
 			"a pair kerned as the font declares it, at the size drawn; another pair not");
 		check(near(f.measureText("ab", null, 0, false).x, 10), "unkerned when kerned is false");
@@ -427,7 +427,7 @@ class RenderTests {
 		var d = g.draws[0];
 		check(near(vertexX(d, 6, 24), 3) && near(vertexX(d, 18, 24), 5), "drawn kerned, and unkerned when requested");
 		check(f.atlas.sampling == helix.platform.Sampling.LINEAR, "a coverage font's atlas sampled linearly");
-		var hard = r.createFont(new Font(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
+		var hard = r.createFont(new FontData(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
 		check(hard.atlas.sampling == helix.platform.Sampling.NEAREST, "a hard-edged font's atlas sampled nearest");
 		r.dispose();
 	}
@@ -454,15 +454,15 @@ class RenderTests {
 			'warned once per character a font lacks, not for a control character: $warnings');
 		f.dispose();
 
-		var noQuestion = r.createFont(new Font(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5)]));
+		var noQuestion = r.createFont(new FontData(Coverage, 10, 8, -2, 2, ImageData.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5)]));
 		check(near(noQuestion.measureText("AéA").x, 10) && warnings.length == 3 && warnings[2].indexOf("nothing") >= 0,
 			"without '?' or .notdef, a character it lacks skipped, and warned of: " + warnings);
 		noQuestion.measureText("é");
 		check(warnings.length == 3, "warned once per font");
 		noQuestion.dispose();
 		var notdef = new Glyph(-1, 4, 0, 4, 8, 0, -8, 7);
-		var withNotdef = r.createFont(new Font(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5), notdef], null,
-			notdef));
+		var withNotdef = r.createFont(new FontData(Coverage, 10, 8, -2, 2, ImageData.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5), notdef],
+			null, notdef));
 		check(near(withNotdef.measureText("Aé").x, 12) && warnings.length == 4 && warnings[3].indexOf(".notdef") >= 0,
 			"without a '?', its .notdef: " + warnings);
 		withNotdef.dispose();

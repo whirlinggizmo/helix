@@ -64,7 +64,7 @@ were discarded.
 | An action | a verb | `window.close()`, `audio.stop(voice)`, `assets.read(path, done)` |
 | A count or a limit | a property naming what it counts, ending in `Count`; an array of counts ends in `Counts`; the limit first | `events.gamepadCount`, `graphics.msaaSampleCount`, `graphics.maxMsaaSampleCount`, `wav.channelCount` |
 | How far a sequence runs | `length`, or a name ending in `Length`, in the sequence's own elements (a string's characters, an array's items, a buffer's bytes), its positions 0 to the length less one | `bytes.length`, `bytes(buffer, messageLength, arrivalTime)` |
-| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `Model.meshMaterialIndices`, `Mesh3d.indices` |
+| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `ModelData.meshMaterialIndices`, `Mesh3d.indices` |
 | Populate what it's given | a verb, not a property | `camera.computeRay(x, y, ray)`, `node.computeWorld(out)` |
 | A command for what follows in a pass | `applyX(...)` (sokol's word) | `graphics.applyViewport(...)`, `graphics.applyScissor(...)` |
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
@@ -89,7 +89,7 @@ were discarded.
 - **`request` returns whether it requested, not whether it was granted.** The result arrives later, at its lambdas: `done` when
   granted, `failed` with the reason when refused. They are optional; a caller that doesn't require the result doesn't pass either.
   `can` indicates whether to offer the request at all.
-- **A value-like type's method that changes it returns it,** so calls chain: the math types and `Image`
+- **A value-like type's method that changes it returns it,** so calls chain: the math types and `ImageData`
   (`bounds.makeEmpty().expand(x, y)`, `transform.yaw(turn).moveForward(step)`, `image.grayscale().contrast(20)`). One that can refuse
   at once returns `Bool` instead, and doesn't chain. A command on a service or a device (a platform interface, `Audio`, a `Voice`,
   `graphics.applyViewport`) returns `Void`, or `Bool` when it can refuse: chaining side effects doesn't gain anything.
@@ -132,15 +132,25 @@ were discarded.
   `Aabb3d`, and as much `Mesh3d`, `Camera2d`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
   anything. That applies to a type that belongs to one of a kind, and to a family named by a file of one kind. The kind always ends the
   name, a name built on another type's included: `AnimationTrack3d` and `TextureRegion2d`, as Godot writes `MeshInstance3D` and Unity
-  `RaycastHit2D`, without Godot's exception for a texture (an array of 2D textures is a `TextureArray2d`). A name whose word already
-  states its kind drops the ending: `Quaternion`, `Frustum`, `CubeTexture`, `HemisphereLight`, `RectanglePacker`. The word has to state
-  it, not merely be read so usually. A vector or a matrix is named for its size, as raylib, three.js, Godot and Unity name them:
+  `RaycastHit2D`. An array of 2D textures is the recorded exception: it is a `Texture2dArray`, as GLSL (`sampler2DArray`), WebGL
+  (`TEXTURE_2D_ARRAY`), Godot and Unity spell it. A name whose word already states its kind drops the ending: `Quaternion`, `Frustum`,
+  `CubeTexture`, `HemisphereLight`, `RectanglePacker`. The word has to state it, not merely be read so usually. A vector or a matrix is named for its size, as raylib, three.js, Godot and Unity name them:
   `Vector2` and `Vector3` count components, `Matrix3` and `Matrix4` rows. Only what covers both kinds, or isn't of either kind, retains a
   plain name: a file format, a type both kinds use, which is neutral and lives outside them in the package of its own domain. A font,
-  its glyphs and laid-out text are drawn in 2D and on a surface in 3D alike (`Font`, `Glyph`, `TextLayout`), and a model, the data read
-  from a model file, is plain too (`Model`, `ModelImage`, `GpuModel`): a kind on it would be read as the kind of its images. An engine's
-  model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without a kind (`Models`,
-  `Fonts`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
+  its glyphs and laid-out text are drawn in 2D and on a surface in 3D alike (`FontData`, `Glyph`, `TextLayout`, `GpuFont`), and a
+  model, the data read from a model file, is plain too (`ModelData`, `ModelImage`, `GpuModel`): a kind on it would be read as the kind
+  of its images. An engine's model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without
+  a kind (`Models`, `Fonts`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
+- **What a service loads from a file is its `Data` (the stage rule):** the type a helix-services loader returns is the service's name in
+  the singular with `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData`, `AudioData`. `Data` marks the loaded stage:
+  a file's contents decoded in memory, before anything is prepared for the GPU or placed in a scene. What the data contains is named for
+  itself (`Mesh3d`, `Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so is one playing of a sound (`Voice`). The
+  GPU's copy of a type that also exists in memory has the prefix `Gpu` (`GpuFont`, `GpuModel`, `GpuMesh3d`). A type that exists on the
+  GPU alone doesn't have the prefix (`Texture2d`, `Shader`). Two exceptions are recorded. A `Shader` is a compiled program, not a
+  file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The names an agent
+  reaches for first are redirects in the services' packages: `Image`, `Sound`, `Music`, `Font` and `Model` are deprecated typedefs
+  whose warnings name the type (`ImageData`, `AudioData`, `AudioStream`, `FontData`, `ModelData`). They are marked `@:noCompletion`, so
+  the API reference and completion omit them, and helix's own code, tests, examples and docs don't use them. `tools/check_names.py` checks the loaders' types and the redirects' use.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
   axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.

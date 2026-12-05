@@ -2,7 +2,7 @@ package helix.raylib.internal;
 
 import haxe.io.Bytes;
 import helix.platform.IDecodedImage;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Stores every texture an application has, by the id its `Texture2D` contains: one GPU texture for each file however often it is
 	loaded, counted by its holders (docs/DECISIONS.md 25) and freed when the last releases it, and sent to the GPU when first drawn
@@ -29,7 +29,7 @@ class Textures {
 		@param image  Its pixels, used unless a load of the file is retained.
 		@param levels  Optional. Its mipmaps, 8-bit RGBA, each half the size of the last; the texture doesn't have any when omitted.
 		@return  The id. */
-	public static function fromImage(path:String, image:Image, ?levels:Array<haxe.io.Bytes>):Int {
+	public static function fromImage(path:String, image:ImageData, ?levels:Array<haxe.io.Bytes>):Int {
 		restores();
 		if (path != "" && byPath.exists(path)) {
 			var id = byPath.get(path), e = entries.get(id);
@@ -99,7 +99,7 @@ class Textures {
 		@param derive  Optional. Produces the texture's pixels from the decoded image (one channel of it), in place of sending the image
 			as it is. An image decoded here is disposed after it.
 		@return  The id. */
-	public static function fromEncoded(key:String, encoded:Bytes, picture:Null<IDecodedImage>, ?derive:IDecodedImage->Image):Int {
+	public static function fromEncoded(key:String, encoded:Bytes, picture:Null<IDecodedImage>, ?derive:IDecodedImage->ImageData):Int {
 		restores();
 		if (redecode == null)
 			redecode = (e, id) -> {
@@ -179,7 +179,7 @@ class Textures {
 		if (picture == null)
 			return;
 		var pixels = picture.pixels();
-		e.image = new Image(e.path, picture.width, picture.height, pixels.sub(0, pixels.length));
+		e.image = new ImageData(e.path, picture.width, picture.height, pixels.sub(0, pixels.length));
 		e.owned = true;
 		dropPicture(e);
 	}
@@ -419,11 +419,11 @@ class Textures {
 
 		@param id  The texture's id.
 		@return  The image (`DEFAULT`'s its white pixel), or null when its pixels are only on the GPU. */
-	public static function imageOf(id:Int):Null<Image> {
+	public static function imageOf(id:Int):Null<ImageData> {
 		if (id == DEFAULT) {
 			var white = haxe.io.Bytes.alloc(4);
 			white.fill(0, 4, 255);
-			return new Image("", 1, 1, white);
+			return new ImageData("", 1, 1, white);
 		}
 		var e = entries.get(id);
 		if (e == null)
@@ -431,7 +431,7 @@ class Textures {
 		if (e.image != null)
 			return e.image;
 		if (e.decoded != null && (e.path == "" || e.encoded != null))
-			return new Image(e.path, e.decoded.width, e.decoded.height, e.decoded.pixels());
+			return new ImageData(e.path, e.decoded.width, e.decoded.height, e.decoded.pixels());
 		return e.path != "" && e.encoded == null ? Runtime.image(e.path) : null;
 	}
 
@@ -525,7 +525,7 @@ class Textures {
 		if (e.gpu == 0 && e.image != null) {
 			// Its own copy: a file's image may be shared with other loads, and the decoded file retained.
 			if (!e.owned) {
-				e.image = new Image(e.image.path, e.image.width, e.image.height, e.image.pixels.sub(0, e.image.pixels.length));
+				e.image = new ImageData(e.image.path, e.image.width, e.image.height, e.image.pixels.sub(0, e.image.pixels.length));
 				e.owned = true;
 			}
 			for (row in 0...height)
@@ -537,7 +537,7 @@ class Textures {
 			// A retained copy changes too, so a restore sends what the GPU had.
 			if (e.keep && e.image != null) {
 				if (!e.owned) {
-					e.image = new Image(e.image.path, e.image.width, e.image.height, e.image.pixels.sub(0, e.image.pixels.length));
+					e.image = new ImageData(e.image.path, e.image.width, e.image.height, e.image.pixels.sub(0, e.image.pixels.length));
 					e.owned = true;
 				}
 				for (row in 0...height)
@@ -653,13 +653,13 @@ class Textures {
 @:structInit
 private class Entry {
 	public final path:String;
-	public var image:Null<Image>;
+	public var image:Null<ImageData>;
 	// Its image decoded for the GPU (a file's, Runtime.pictures') while it isn't on the GPU and its pixels weren't requested.
 	public var decoded:Null<IDecodedImage> = null;
 	// A keyed texture's image file (fromEncoded), decoded again after a restore; null for every other texture.
 	public var encoded:Null<Bytes> = null;
 	// What produces a keyed texture's pixels from its decoded image (fromEncoded's derive), or null to send the image as it is.
-	public var derive:Null<IDecodedImage->Image> = null;
+	public var derive:Null<IDecodedImage->ImageData> = null;
 	public var width:Int = 0;
 	public var height:Int = 0;
 	// Its mipmaps while it isn't on the GPU, or null when there aren't any.

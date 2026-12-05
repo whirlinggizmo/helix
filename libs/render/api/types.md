@@ -1328,9 +1328,9 @@ bake = null;
 ```
 
 ```haxe
-static function fromImage(image:Image):EnvironmentBake3d
+static function fromImage(image:ImageData):EnvironmentBake3d
 static function fromPixels(width:Int, height:Int, pixels:haxe.io.Bytes):EnvironmentBake3d
-static function fromCubeImages(faces:Array<Image>):EnvironmentBake3d
+static function fromCubeImages(faces:Array<ImageData>):EnvironmentBake3d
 var done(default, null):Bool
 var progress(default, null):Float
 function run(budgetMs:Float):Bool
@@ -1423,14 +1423,14 @@ function toString():String
 
 *class* in [`libs/render/src/helix/render/GpuFont.hx`](../src/helix/render/GpuFont.hx), `import helix.render.GpuFont;`
 
-Represents a font ready to draw: helix-services' `Font` with its atlas on the GPU.
+Represents a font ready to draw: helix-services' `FontData` with its atlas on the GPU.
 
-`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`, `Batch3d.drawText` and `TextLayout` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `Font.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `Font.kernings` specify them, unless a draw's `kerned` is false.
+`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`, `Batch3d.drawText` and `TextLayout` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `FontData.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `FontData.kernings` specify them, unless a draw's `kerned` is false.
 
-A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font.notdef`), and skipped when it doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
+A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`FontData.notdef`), and skipped when it doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
 
 ```haxe
-final font:Font
+final font:FontData
 final atlas:Texture2d
 var lineHeight(get, never):Float
 function measureText(text:String, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?out:Vector2):Vector2
@@ -1495,10 +1495,10 @@ function dispose():Void
 
 Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to `Material3d`s over them.
 
-`Renderer.createModel` creates one from helix-services' `Model`; `Batch3d.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
+`Renderer.createModel` creates one from helix-services' `ModelData`; `Batch3d.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
 
 ```haxe
-final model:Model
+final model:ModelData
 final meshes:Array<GpuMesh3d>
 final materials:Array<Material3d>
 final meshMaterialIndices:Array<Int>
@@ -1927,17 +1927,17 @@ var viewportHeight(default, null):Int
 var inFrame(default, null):Bool
 var exposure(default, set):Float
 var toneMapping:ToneMapping
-function createTexture(image:Image):Texture2d
+function createTexture(image:ImageData):Texture2d
 function createTextureFromImage(image:IDecodedImage):Texture2d
-function createTextureMipmapped(image:Image):Texture2d
+function createTextureMipmapped(image:ImageData):Texture2d
 function createRenderTarget(width:Int, height:Int, ?format:TextureFormat = Rgba8, ?depth:TargetDepth = Buffer, ?msaaSampleCount:Int):RenderTarget2d
-function createCubeTexture(faces:Array<Image>):CubeTexture
-function createCubeTextureMipmapped(faces:Array<Image>):CubeTexture
+function createCubeTexture(faces:Array<ImageData>):CubeTexture
+function createCubeTextureMipmapped(faces:Array<ImageData>):CubeTexture
 function createMesh(mesh:Mesh3d, ?updatedOften:Bool = false):GpuMesh3d
-function createModel(model:Model, ?colorSpace:ColorSpace = Auto):GpuModel
-function createModelMipmapped(model:Model, ?colorSpace:ColorSpace = Auto):GpuModel
+function createModel(model:ModelData, ?colorSpace:ColorSpace = Auto):GpuModel
+function createModelMipmapped(model:ModelData, ?colorSpace:ColorSpace = Auto):GpuModel
 function createEnvironmentMap(bake:EnvironmentBake3d):EnvironmentMap3d
-function createFont(font:Font):GpuFont
+function createFont(font:FontData):GpuFont
 function beginFrame(width:Int, height:Int, ?clearColor:Int):Void
 function endFrame():Void
 function beginTarget(target:RenderTarget2d, ?clearColor:Int):Void
@@ -1969,7 +1969,7 @@ function dispose():Void
   - `image`: The decoded image. It remains with the caller, which disposes it once uploaded.
   - returns: The texture, sampled linearly and clamped until its `sampling` is set, as `createTexture` returns one.
   - throws `String`: An image larger than this GPU allows.
-- `createTextureMipmapped`: Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without shimmering.
+- `createTextureMipmapped`: Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `ImageData.getMipmaps`), so it shrinks without shimmering.
   - `image`: The image. Its pixels are copied, so it may be changed or discarded after.
   - returns: The texture, sampled linearly and clamped until its `sampling` is set, its mipmaps blended (`MipmapFilter.Linear`); `Sampling`'s anisotropy sharpens it at grazing angles.
   - throws `String`: An image larger than this GPU allows.
@@ -2199,7 +2199,7 @@ var lineCount(get, never):Int
 
 Represents an image on the GPU, drawn as a sprite, read by a material, or bound to a shader.
 
-`Renderer.createTexture` creates one from an `Image`; a `RenderTarget2d` is one that draws are rendered into. The application frees it with `dispose`. Texture coordinates range from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored; a render target's the same way, its top the top of what was drawn into it, on every graphics adapter.
+`Renderer.createTexture` creates one from an `ImageData`; a `RenderTarget2d` is one that draws are rendered into. The application frees it with `dispose`. Texture coordinates range from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored; a render target's the same way, its top the top of what was drawn into it, on every graphics adapter.
 
 An application's own shader reads it through `sharedTexture`:
 
@@ -2215,7 +2215,7 @@ var colorSpace:ColorSpace
 final sharedTexture:ShaderSharedTexture
 var handle(default, null):Int
 var disposed(default, null):Bool
-function update(image:Image, ?x:Int = 0, ?y:Int = 0):Void
+function update(image:ImageData, ?x:Int = 0, ?y:Int = 0):Void
 function writeWhiteTexel(x:Int, y:Int):TextureRegion2d
 function dispose():Void
 ```

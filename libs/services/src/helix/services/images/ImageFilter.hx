@@ -1,6 +1,6 @@
 package helix.services.images;
 
-/** Specifies how `Image.resize` produces the pixels between the source's pixels. */
+/** Specifies how `ImageData.resize` produces the pixels between the source's pixels. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())
 #end

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the naming rules a tool can (docs/CONVENTIONS.md): that 2D and 3D are named apart, so it's never a guess whether a type is
 one kind's (1 to 3, 8 and 9), that a call that occurs on its own is a property (4), that removing (5) and looking for (6) name what they're about,
-and that counts and indices indicate they are (7):
+that counts and indices indicate they are (7), and that what a service loads from a file is its `Data` (10 and 11):
 
   1. Every public type in a package of one kind (a package whose name ends in 2d or 3d: helix.render2d, helix.render3d) ends in that
      kind, a counterpart of the other kind or not, but for those that contain both kinds or don't contain either (NEUTRAL, each with its
@@ -19,8 +19,18 @@ and that counts and indices indicate they are (7):
      ("the number of", "how many") ends in Count, or Counts for an array. Read through the compiler: Haxe's XML description of every
      library on both targets (tools/gen_apidoc.py's), each member's doc comment and each parameter's @param, so a name the doc
      comment doesn't call an index or a count isn't judged. helix-raylib, helix-jolt and helix-box2d are omitted: their names are raylib's, Jolt's and Box2D's (DECISIONS 24, 87, 88).
-  8. A kind ends a name: a public type isn't named with 2d or 3d before another word (`TextureRegion2d`, not `Texture2dRegion`).
-  9. A type of neither kind alone retains a plain name (PLAIN, each with its reason): `Font`, not `Font2d`.
+  8. A kind ends a name: a public type isn't named with 2d or 3d before another word (`TextureRegion2d`, not `Texture2dRegion`). A
+     member isn't judged: `ShaderSamplerKind.Texture2dArray` is GLSL's, WebGL's, Godot's and Unity's spelling, recorded in CONVENTIONS.
+  9. A type of neither kind alone retains a plain name (PLAIN, each with its reason): `FontData`, not `FontData2d`. Each name PLAIN lists
+     is a type the libraries declare, not a redirect (rule 11), so the list stays true.
+ 10. The type a helix-services loader returns from a file ends in `Data` (the stage rule): `Images.load` gives an `ImageData`. A loader
+     is a public method of helix-services whose first parameter is a file's path or its encoded bytes, and what it returns is what its
+     callback receives. Read through the compiler, as rule 7 is. The exceptions (STAGE_EXCEPTIONS) each give the reason.
+ 11. A redirect isn't used: a helix-services typedef marked @:deprecated names a type agents reach for (`Image` for `ImageData`), and
+     the libraries, their tests, examples and tools, and the docs name the type itself. The redirects are read from the compiler's
+     description; the libraries' uses are the compiler's own deprecation warnings, and elsewhere a redirect's full path (its package
+     and its name) is looked for, as an import or a type named in full requires it. docs/trials isn't judged: its records retain the
+     names they were written with.
 
 Run by helix.py test. Exits 1, listing each type, when one breaks a rule. Standard library only."""
 import re
@@ -38,8 +48,17 @@ NEUTRAL = {}
 # The types named without a kind though one kind's names would suit them (rule 9), each with its reason.
 _TEXT = 'drawn in 2D and on a surface in 3D alike'
 _MODEL = "a model file's data: a kind would be read as its images' kind"
-PLAIN = {'Font': _TEXT, 'GpuFont': _TEXT, 'Glyph': _TEXT, 'Kerning': _TEXT, 'TextLayout': _TEXT, 'TextAlign': _TEXT,
-         'Model': _MODEL, 'ModelImage': _MODEL, 'GpuModel': _MODEL}
+PLAIN = {'FontData': _TEXT, 'GpuFont': _TEXT, 'Glyph': _TEXT, 'Kerning': _TEXT, 'TextLayout': _TEXT, 'TextAlign': _TEXT,
+         'ModelData': _MODEL, 'ModelImage': _MODEL, 'GpuModel': _MODEL}
+# What a helix-services loader returns from a file without the `Data` ending (rule 10), each with its reason.
+STAGE_EXCEPTIONS = {'helix.services.shaders.Shader': "a compiled program, not a file's contents",
+                    'helix.services.shaders.ShaderVariants': "a shader's compiled programs, not a file's contents",
+                    'helix.services.audio.AudioStream': 'read from its file as it plays, so it isn\'t in memory',
+                    'helix.platform.IDecodedImage': "the platform's decoded image, handed to the GPU as it is (`Images.decodeForGpu`)"}
+# The text files rule 11 reads beyond the libraries' compile: their tests, examples and tools, the engines, and the docs. docs/trials
+# retains the names it was written with; vendored code and the speed contenders aren't helix's.
+TEXT_SUFFIXES = ('.hx', '.md', '.py', '.json', '.hxml')
+UNREAD = ('docs/trials/', 'tools/speed/contenders/', 'vendor/')
 # A kind before another word in a name (rule 8).
 KIND_INSIDE = re.compile(r'[23]d(?=[A-Z])')
 
@@ -110,17 +129,15 @@ def params(doc):
 
 
 def describe(target):
-    """Haxe's XML description of every library on one target, as tools/gen_apidoc.py generates it."""
+    """Haxe's XML description of every library on one target, as tools/gen_apidoc.py generates it, and the compiler's warnings."""
     import gen_apidoc
-    gen_apidoc.describe(target)
-    return gen_apidoc.OUT / 'xml' / f'{target}.xml'
+    warnings = gen_apidoc.describe(target)
+    return gen_apidoc.OUT / 'xml' / f'{target}.xml', warnings
 
 
-def counts_and_indices():
+def counts_and_indices(files):
     """Rule 7's problems, over both targets' descriptions."""
     found = set()
-    with ThreadPoolExecutor(2) as pool:
-        files = list(pool.map(describe, ('js', 'cpp')))
     for file in files:
         for node in ET.parse(file).getroot():
             path = node.get('path') or ''
@@ -148,6 +165,88 @@ def counts_and_indices():
     return sorted(found)
 
 
+def received(node):
+    """The path of the one value a callback's function type receives and returns Void for, or None."""
+    kids = list(node)
+    if node.tag != 'f' or len(kids) != 2 or kids[1].get('path') != 'Void':
+        return None
+    value = kids[0]
+    while value.get('path') == 'Null' and len(value):
+        value = value[0]
+    return value.get('path')
+
+
+def stages(files):
+    """Rule 10's problems: each helix-services loader whose result's type doesn't end in Data, over both targets' descriptions."""
+    found = set()
+    for file in files:
+        for node in ET.parse(file).getroot():
+            path = node.get('path') or ''
+            if not path.startswith('helix.services.') or '._' in path or node.get('private') == '1' or hidden(node):
+                continue
+            for member in node:
+                if member.get('public') != '1' or member.get('set') != 'method':
+                    continue
+                kids = [c for c in member if c.tag not in ('haxe_doc', 'meta', 'overloads')]
+                if not kids or kids[0].tag != 'f':
+                    continue
+                arguments = list(kids[0])[:-1]
+                if not arguments or arguments[0].get('path') not in ('String', 'haxe.io.Bytes'):
+                    continue
+                names = [n.lstrip('?') for n in kids[0].get('a', '').split(':')]
+                if names[0] not in ('path', 'encoded'):
+                    continue
+                for argument in arguments[1:]:
+                    result = received(argument)
+                    if result is None or not result.startswith('helix.') or result in STAGE_EXCEPTIONS or result.endswith('Data'):
+                        continue
+                    name = result.rsplit('.', 1)[1]
+                    found.add(f'{path}.{member.tag} returns {name} from a file: name it {name}Data, or list it in STAGE_EXCEPTIONS with why')
+    return sorted(found)
+
+
+def redirects(files):
+    """{path: the type it names}: each helix-services typedef marked @:deprecated, from the descriptions."""
+    found = {}
+    for file in files:
+        for node in ET.parse(file).getroot():
+            path = node.get('path') or ''
+            meta = node.find('meta')
+            if node.tag == 'typedef' and path.startswith('helix.services.') and meta is not None \
+                    and any(m.get('n') == ':deprecated' for m in meta) and len(node) and node[0].get('path'):
+                found[path] = node[0].get('path')
+    return found
+
+
+def redirected(named, warnings):
+    """Rule 11's problems: the libraries' uses of a redirect (the compiler's warnings) and the full paths of one elsewhere."""
+    import subprocess
+    found = set()
+    if not named:
+        return []
+    short = {path.rsplit('.', 1)[1]: path for path in named}
+    for line in ''.join(warnings).splitlines():
+        match = re.search(r'^(.*?):(\d+): .*\(WDeprecated\) `(\w+)` is', line)
+        if match and match.group(3) in short:
+            where = Path(match.group(1))
+            where = where.relative_to(ROOT).as_posix() if where.is_absolute() and ROOT in where.parents else match.group(1)
+            found.add(f'{where}:{match.group(2)}: uses {short[match.group(3)]}, a redirect: name {named[short[match.group(3)]]}')
+    listed = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split('\0')
+    modules = {path.replace('.', '/') + '.hx' for path in named}
+    full = re.compile(r'\b(' + '|'.join(re.escape(path) for path in sorted(named)) + r')\b(?!\w)')
+    for relative in sorted(set(listed)):
+        if not relative.endswith(TEXT_SUFFIXES) or any('/' + part in '/' + relative for part in UNREAD) \
+                or any(relative.endswith(module) for module in modules):
+            continue
+        path = ROOT / relative
+        if not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+            for match in full.finditer(line):
+                found.add(f'{relative}:{number}: names {match.group(1)}, a redirect: name {named[match.group(1)]}')
+    return sorted(found)
+
+
 def hidden(node):
     """Whether a type or member is marked @:noCompletion, a library's own."""
     meta = node.find('meta')
@@ -155,7 +254,12 @@ def hidden(node):
 
 
 def problems():
-    found = counts_and_indices()
+    with ThreadPoolExecutor(2) as pool:
+        described = list(pool.map(describe, ('js', 'cpp')))
+    files = [file for file, _ in described]
+    named = redirects(files)
+    found = counts_and_indices(files) + stages(files) + redirected(named, [warnings for _, warnings in described])
+    declared_names = set()
     for path in sorted(p for source in SOURCES for p in source.rglob('*.hx') if p.parent.name.endswith('2d')):
         code = COMMENT.sub('', path.read_text(encoding='utf-8'))
         for name in sorted(set(THREE_D.findall(code))):
@@ -172,6 +276,7 @@ def problems():
         package = path.parent.name
         module = path.stem
         for name in declared(path):
+            declared_names.add(name)
             if KIND_INSIDE.search(name):
                 found.append(f'{relative}: {name} has its kind before another word: the kind ends the name')
             if name[-2:] in ('2d', '3d') and name[:-2] in PLAIN:
@@ -183,6 +288,8 @@ def problems():
             for suffix in ('2d', '3d'):
                 if module.endswith(suffix) and not name.endswith(suffix) and name not in NEUTRAL:
                     found.append(f"{relative}: {name} is in {module}'s module: name it {name}{suffix}")
+    for name in sorted(set(PLAIN) - (declared_names - {path.rsplit('.', 1)[1] for path in named})):
+        found.append(f'PLAIN lists {name}, which the libraries don\'t declare: remove it, or name the type it became')
     return found
 
 

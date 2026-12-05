@@ -251,7 +251,7 @@ static macro function LoadWaveFromMemoryAsync(fileType:String, fileData:haxe.io.
 - `SetMusicPan`: Sets where music is heard, in `SetSoundPan`'s range, with 1 the right.
   - `music`: The music.
   - `pan`: 0 for left, 0.5 the middle, 1 for right.
-- `GetMusicTimeLength`: Returns music's length (helix-services' `Sound.duration`).
+- `GetMusicTimeLength`: Returns music's length (helix-services' `AudioStream.duration`).
   - `music`: The music.
   - returns: The length, in seconds, or 0 while it isn't known.
 

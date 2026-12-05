@@ -1,12 +1,12 @@
 package helix.render;
 
 import helix.platform.Sampling;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 import helix.services.shaders.ShaderSharedTexture;
 
 /** Represents an image on the GPU, drawn as a sprite, read by a material, or bound to a shader.
 
-	`Renderer.createTexture` creates one from an `Image`; a `RenderTarget2d` is one that draws are rendered into. The application frees
+	`Renderer.createTexture` creates one from an `ImageData`; a `RenderTarget2d` is one that draws are rendered into. The application frees
 	it with `dispose`. Texture coordinates range from 0 at its left and top to 1 at its right and bottom, as its image's rows are stored;
 	a render target's the same way, its top the top of what was drawn into it, on every graphics adapter.
 
@@ -68,7 +68,7 @@ class Texture2d {
 		@param x  Optional. The left edge of the rectangle replaced, in texels; defaults to 0.
 		@param y  Optional. The top edge, in texels; defaults to 0.
 		@throws String  A rectangle outside the texture, a render target, or a disposed texture. */
-	public function update(image:Image, x = 0, y = 0):Void {
+	public function update(image:ImageData, x = 0, y = 0):Void {
 		if (disposed)
 			throw "helix-render: update of a disposed texture";
 		if (isTarget())
@@ -92,7 +92,7 @@ class Texture2d {
 		@return  The texel's region, one texel square.
 		@throws String  A texel outside the texture, a render target, or a disposed texture. */
 	public function writeWhiteTexel(x:Int, y:Int):TextureRegion2d {
-		update(Image.filled(1, 1, 0xffffffff), x, y);
+		update(ImageData.filled(1, 1, 0xffffffff), x, y);
 		return new TextureRegion2d(this, x, y, 1, 1);
 	}
 

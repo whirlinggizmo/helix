@@ -15,7 +15,7 @@ import helix.services.assets.Assets;
 import helix.services.assets.RevalidateCache;
 import helix.services.assets.ServerSource;
 import helix.services.fonts.Fonts;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 import helix.services.images.Images;
 
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
@@ -23,7 +23,7 @@ import helix.services.images.Images;
 	"helix.platform.adapters.imagedecoder.canvas", "helix.formats.text", "helix.formats.truetype.TrueTypeTables", "helix.log.Log",
 	"helix.math.RectanglePacker", "helix.math.Vector2", "helix.render.GpuFont", "helix.render.TextLayout", "helix.services.assets.AssetCache",
 	"helix.services.assets.AssetRequest", "helix.services.assets.AssetSource", "helix.services.assets.Assets", "helix.services.assets.CacheDecision",
-	"helix.services.assets.StoredCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.Font",
+	"helix.services.assets.StoredCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.FontData",
 	"helix.services.fonts.Fonts", "helix.services.fonts.FontsOptions", "helix.services.fonts.Glyph", "helix.services.images.Images")
 class Main {
 	static var window:DomWindowAdapter;
@@ -41,7 +41,7 @@ class Main {
 		graphics = new WebGl2GraphicsAdapter({canvasId: "canvas"});
 		renderer = new Renderer(graphics);
 		batch = new Batch2d(renderer);
-		sprite = TextureRegion2d.fromTexture(renderer.createTexture(Image.filled(16, 16, 0xffffc040)), 8, 8);
+		sprite = TextureRegion2d.fromTexture(renderer.createTexture(ImageData.filled(16, 16, 0xffffc040)), 8, 8);
 		var httpClient = new FetchApiHttpAdapter();
 		var downloads = new BrowserFileSystemAdapter({name: "cache"});
 		var assets = new Assets([new ServerSource("assets/", httpClient, new RevalidateCache(downloads))]);

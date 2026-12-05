@@ -21,6 +21,8 @@ import helix.services.input.Keyboard;
 import helix.services.input.Mouse;
 import helix.services.input.Touch;
 import helix.services.time.Time;
+import helix.services.fonts.FontData;
+import helix.services.images.ImageData;
 
 using StringTools;
 
@@ -93,7 +95,7 @@ class Runtime {
 		created, then released), its pixels once an application requested them (`images`, retained), and every file's bytes (`files`). */
 	public static final pictures = new Map<String, helix.platform.IDecodedImage>();
 
-	public static final images = new Map<String, helix.services.images.Image>();
+	public static final images = new Map<String, ImageData>();
 
 	public static final files = new Map<String, Bytes>();
 
@@ -430,7 +432,7 @@ class Runtime {
 
 	/** The BMFonts ensures read with their pages (`EnsureAssetAsync`), by their .fnt files' normalized paths, each load creating a font
 		of its own from it, until the file is released. */
-	public static final bmFonts = new Map<String, helix.services.fonts.Font>();
+	public static final bmFonts = new Map<String, FontData>();
 
 	/** The compiled shaders ensures read (`EnsureAssetAsync`), by their .shader files' normalized paths: each the value a load creates a
 		shader from, until the file is released. */
@@ -658,13 +660,13 @@ class Runtime {
 
 		@param key  The file's path.
 		@return  The image, or null when it isn't in memory. */
-	public static function image(key:String):Null<helix.services.images.Image> {
+	public static function image(key:String):Null<ImageData> {
 		var image = images.get(key);
 		if (image == null) {
 			// Its pixels from the picture, read once and retained, as a load of the file retrieved it for the GPU.
 			var picture = pictures.get(key);
 			if (picture != null)
-				images.set(key, image = new helix.services.images.Image(key, picture.width, picture.height, picture.pixels()));
+				images.set(key, image = new ImageData(key, picture.width, picture.height, picture.pixels()));
 		}
 		return image;
 	}

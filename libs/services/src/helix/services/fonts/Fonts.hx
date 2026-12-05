@@ -10,11 +10,11 @@ import helix.platform.IFontRasterizer;
 import helix.platform.RasterFont;
 import helix.platform.RasterGlyph;
 import helix.services.assets.Assets;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 import helix.services.images.Images;
 
 /** Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed
-	distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `Font` with its glyphs on one atlas. A
+	distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `FontData` with its glyphs on one atlas. A
 	TrueType font's glyphs are also rasterized from its bytes, each on its own, for an application that places them itself (`rasterize`,
 	`rasterizeBitmap`, `rasterizeDistanceField`). Each kind is its own call, so an application includes only the rasterizing it
 	requests. A font's kerning pairs are included with it: a TrueType font's between the characters requested, a BMFont's from its .fnt.
@@ -55,7 +55,7 @@ class Fonts {
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function load(path:String, size:Float, codepoints:Array<Int>, loaded:Font->Void, ?failed:String->Void):Void->Void
+	public function load(path:String, size:Float, codepoints:Array<Int>, loaded:FontData->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterize, Coverage, path, size, codepoints, loaded, failed);
 
 	/** Loads a TrueType or OpenType font as `load` does, its glyphs' coverage produced hard-edged (`FontKind.Bitmap`), for pixel fonts
@@ -67,7 +67,7 @@ class Fonts {
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadBitmap(path:String, size:Float, codepoints:Array<Int>, loaded:Font->Void, ?failed:String->Void):Void->Void
+	public function loadBitmap(path:String, size:Float, codepoints:Array<Int>, loaded:FontData->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterizeBitmap, Bitmap, path, size, codepoints, loaded, failed);
 
 	/** Loads a TrueType or OpenType font as `load` does, its glyphs signed distances to their outlines (`FontKind.Distance`), sharp at
@@ -79,7 +79,7 @@ class Fonts {
 		@param loaded  Receives the font.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadDistanceField(path:String, size:Float, codepoints:Array<Int>, loaded:Font->Void, ?failed:String->Void):Void->Void
+	public function loadDistanceField(path:String, size:Float, codepoints:Array<Int>, loaded:FontData->Void, ?failed:String->Void):Void->Void
 		return loadWith(rasterizeDistanceField, Distance, path, size, codepoints, loaded, failed);
 
 	/** Rasterizes a TrueType or OpenType font's glyphs from the file's bytes as antialiased coverage, each on its own, for an application that
@@ -194,7 +194,7 @@ class Fonts {
 
 	// A font loaded and rasterized by one of the rasterize calls, packed onto one atlas.
 	function loadWith(raster:(Bytes, Float, Array<Int>, (Array<RasterGlyph>, Float, Float, Float) -> Void, ? (String->Void)) -> (Void->Void), kind:FontKind,
-			path:String, size:Float, codepoints:Array<Int>, loaded:Font->Void, failed:Null<String->Void>):Void->Void {
+			path:String, size:Float, codepoints:Array<Int>, loaded:FontData->Void, failed:Null<String->Void>):Void->Void {
 		var aborted = false, abortRasterize:Null<Void->Void> = null;
 		var report = (message:String) -> if (!aborted) fail(failed, message);
 		var abortLoad = assets.read(path, bytes -> {
@@ -221,7 +221,7 @@ class Fonts {
 		@param loaded  Receives the font: its size the .fnt's line height, its ascent its base.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadBmFont(path:String, loaded:Font->Void, ?failed:String->Void):Void->Void {
+	public function loadBmFont(path:String, loaded:FontData->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
 		var report = (message:String) -> {
 			if (aborted || finished)
@@ -240,7 +240,7 @@ class Fonts {
 				report('$path: $e');
 				return;
 			}
-			var pages:Array<Null<Image>> = [for (_ in file.pages) null],
+			var pages:Array<Null<ImageData>> = [for (_ in file.pages) null],
 				left = file.pages.length;
 			for (i in 0...file.pages.length)
 				aborts.push(images.load(file.pages[i].path, image -> {
@@ -272,7 +272,7 @@ class Fonts {
 		@param kernings  Optional. The kerning pairs; the font doesn't have any when omitted.
 		@return  The font, its glyphs in the order provided. */
 	public function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, glyphs:Array<RasterGlyph>,
-			?kernings:Array<Kerning>):Font {
+			?kernings:Array<Kerning>):FontData {
 		var padding = options.padding,
 			lineHeight = Math.ceil(size) + 2 * padding;
 		var area = 0;
@@ -300,7 +300,7 @@ class Fonts {
 					pixels.set(((y + row) * width + x + column) * 4 + 3, g.pixels.get(row * g.width + column));
 			made.push(new Glyph(g.codepoint, x, y, g.width, g.height, g.offsetX, g.offsetY, g.advance));
 		}
-		return new Font(kind, size, ascent, descent, lineGap, new Image(name, width, width, pixels), made, kernings);
+		return new FontData(kind, size, ascent, descent, lineGap, new ImageData(name, width, width, pixels), made, kernings);
 	}
 
 	// A TrueType font's kerning pairs between the glyphs provided, in pixels at a size, as stb_truetype reads them: an empty
@@ -355,7 +355,7 @@ class Fonts {
 	}
 
 	// A BMFont's pages stacked onto one atlas, top to bottom, and its characters as glyphs on it.
-	static function stacked(file:BmFontFile, pages:Array<Null<Image>>):Font {
+	static function stacked(file:BmFontFile, pages:Array<Null<ImageData>>):FontData {
 		var width = file.scaleWidth, pageHeight = file.scaleHeight;
 		for (page in pages)
 			if (page.width > width)
@@ -385,12 +385,12 @@ class Fonts {
 		];
 		var notdef = [for (g in glyphs) if (g.codepoint == -1) g][0];
 		// The .fnt's pairs as they are: a BmFontKerning has a Kerning's fields, its amount a whole number of pixels.
-		return new Font(Coverage, file.lineHeight, file.base, file.base - file.lineHeight, 0, new Image(file.pages[0].path, width, height, pixels), glyphs,
-			cast file.kernings, notdef);
+		return new FontData(Coverage, file.lineHeight, file.base, file.base - file.lineHeight, 0, new ImageData(file.pages[0].path, width, height, pixels),
+			glyphs, cast file.kernings, notdef);
 	}
 
 	// Whether an image is coverage drawn in gray: opaque everywhere, and gray everywhere.
-	static function isGray(image:Image):Bool {
+	static function isGray(image:ImageData):Bool {
 		var p = image.pixels;
 		for (i in 0...image.width * image.height)
 			if (p.get(i * 4 + 3) != 255 || p.get(i * 4) != p.get(i * 4 + 1) || p.get(i * 4) != p.get(i * 4 + 2))

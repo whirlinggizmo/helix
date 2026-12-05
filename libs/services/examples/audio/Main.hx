@@ -97,8 +97,8 @@ class Main {
 		polled.push(decoder);
 		audio = new Audio(output, decoder, assets, system);
 		polled.push(audio);
-		audio.load("blip.wav", sound -> {
-			audio.play(sound);
+		audio.load("blip.wav", data -> {
+			audio.play(data);
 			color = DONE;
 			trace("playing blip.wav");
 		});

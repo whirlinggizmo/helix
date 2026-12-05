@@ -2,7 +2,8 @@ package helix.services.audio;
 
 import helix.platform.IAudio;
 
-/** Represents a sound or a queue playing (`Audio.play`, `SampleQueue.play`), until it ends or is stopped.
+/** Represents one playing of a sound's data, a stream or a queue (`Audio.play`, `Audio.playStream`, `SampleQueue.play`), until it ends
+	or is stopped.
 
 	Once it has ended, its members don't change anything and `playing` is false. */
 @:allow(helix.services.audio)
@@ -17,18 +18,22 @@ class Voice {
 	var sent = -1.;
 
 	@:allow(helix.services.audio)
-	function new(audio:Audio, output:IAudio, id:Int, sound:Null<Sound>, group:Group, volume:Float) {
+	function new(audio:Audio, output:IAudio, id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:Group, volume:Float) {
 		this.audio = audio;
 		this.output = output;
 		this.id = id;
-		this.sound = sound;
+		this.data = data;
+		this.stream = stream;
 		this.group = group;
 		@:bypassAccessor this.volume = clamp(volume);
 		ended = id == 0;
 	}
 
-	/** Gets the sound it plays, or null for a queue's voice (`SampleQueue.play`). */
-	public var sound(default, null):Null<Sound>;
+	/** Gets the data it plays (`Audio.play`), or null when it plays a stream or a queue. */
+	public var data(default, null):Null<AudioData>;
+
+	/** Gets the stream it plays (`Audio.playStream`), or null when it plays data or a queue. */
+	public var stream(default, null):Null<AudioStream>;
 
 	/** Gets the group it plays in. */
 	public var group(default, null):Group;

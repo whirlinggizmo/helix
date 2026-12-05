@@ -2,9 +2,9 @@
 
 [Back to the library](README.md)
 
-## Image
+## ImageData
 
-*class* in [`libs/services/src/helix/services/images/Image.hx`](../src/helix/services/images/Image.hx), `import helix.services.images.Image;`
+*class* in [`libs/services/src/helix/services/images/ImageData.hx`](../src/helix/services/images/ImageData.hx), `import helix.services.images.ImageData;`
 
 Represents an image in memory: its size and its pixels, 8-bit RGBA.
 
@@ -13,7 +13,7 @@ An image is created here, loaded by `Images.load`, or decoded by `Images.decode`
 The operations are raylib's, in its arithmetic: each produces the pixels raylib's function of the same name produces for an R8G8B8A8 image, byte for byte, on every target. They are raylib 5.5's, but for the lines and the filled circle (`drawLine`, `drawThickLine`, `drawCircle`), which are 6.2's, as it fixed them. Shapes overwrite the pixels they cover, as raylib's do; images and text blend over them.
 
 ```haxe
-var badge = Image.filled(64, 64, 0);
+var badge = ImageData.filled(64, 64, 0);
 badge.drawCircle(32, 32, 30, 0xffe03030);
 badge.drawText(font, "7", 24, 16, 32, 0, 0xffffffff);
 var small = badge.resize(32, 32, Bilinear);
@@ -23,58 +23,58 @@ Natively the generated C++ is compiled with `-fwrapv` on GCC and clang, as Haxe'
 
 ```haxe
 function new(path:String, width:Int, height:Int, pixels:haxe.io.Bytes)
-static function filled(width:Int, height:Int, color:Int):Image
-static function gradientLinear(width:Int, height:Int, radians:Float, start:Int, end:Int):Image
-static function gradientRadial(width:Int, height:Int, density:Float, inner:Int, outer:Int):Image
-static function gradientSquare(width:Int, height:Int, density:Float, inner:Int, outer:Int):Image
-static function checked(width:Int, height:Int, squareWidth:Int, squareHeight:Int, first:Int, second:Int):Image
-static function whiteNoise(width:Int, height:Int, factor:Float, random:Random):Image
-static function perlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):Image
-static function cellular(width:Int, height:Int, tileSize:Int, random:Random):Image
+static function filled(width:Int, height:Int, color:Int):ImageData
+static function gradientLinear(width:Int, height:Int, radians:Float, start:Int, end:Int):ImageData
+static function gradientRadial(width:Int, height:Int, density:Float, inner:Int, outer:Int):ImageData
+static function gradientSquare(width:Int, height:Int, density:Float, inner:Int, outer:Int):ImageData
+static function checked(width:Int, height:Int, squareWidth:Int, squareHeight:Int, first:Int, second:Int):ImageData
+static function whiteNoise(width:Int, height:Int, factor:Float, random:Random):ImageData
+static function perlinNoise(width:Int, height:Int, offsetX:Int, offsetY:Int, scale:Float):ImageData
+static function cellular(width:Int, height:Int, tileSize:Int, random:Random):ImageData
 final path:String
 final width:Int
 final height:Int
 final pixels:haxe.io.Bytes
-function copy():Image
-function getChannel(channel:Int):Image
-function crop(x:Int, y:Int, width:Int, height:Int):Image
-function resize(width:Int, height:Int, filter:ImageFilter):Image
-function resizeCanvas(width:Int, height:Int, offsetX:Int, offsetY:Int, fill:Int):Image
-function toPowerOfTwo(fill:Int):Image
-function cropAlpha(threshold:Float):Image
-function rotate(radians:Float):Image
-function rotateClockwise():Image
-function rotateCounterclockwise():Image
-function getMipmaps():Array<Image>
-function flipVertical():Image
-function flipHorizontal():Image
-function tint(color:Int):Image
-function invert():Image
-function grayscale():Image
-function contrast(amount:Float):Image
-function brighten(amount:Int):Image
-function replaceColor(from:Int, to:Int):Image
-function clearAlpha(color:Int, threshold:Float):Image
-function maskAlpha(mask:Image):Image
-function premultiplyAlpha():Image
-function blur(radius:Int):Image
-function convolve(kernel:Array<Float>):Image
-function dither(redBits:Int, greenBits:Int, blueBits:Int, alphaBits:Int):Image
+function copy():ImageData
+function getChannel(channel:Int):ImageData
+function crop(x:Int, y:Int, width:Int, height:Int):ImageData
+function resize(width:Int, height:Int, filter:ImageFilter):ImageData
+function resizeCanvas(width:Int, height:Int, offsetX:Int, offsetY:Int, fill:Int):ImageData
+function toPowerOfTwo(fill:Int):ImageData
+function cropAlpha(threshold:Float):ImageData
+function rotate(radians:Float):ImageData
+function rotateClockwise():ImageData
+function rotateCounterclockwise():ImageData
+function getMipmaps():Array<ImageData>
+function flipVertical():ImageData
+function flipHorizontal():ImageData
+function tint(color:Int):ImageData
+function invert():ImageData
+function grayscale():ImageData
+function contrast(amount:Float):ImageData
+function brighten(amount:Int):ImageData
+function replaceColor(from:Int, to:Int):ImageData
+function clearAlpha(color:Int, threshold:Float):ImageData
+function maskAlpha(mask:ImageData):ImageData
+function premultiplyAlpha():ImageData
+function blur(radius:Int):ImageData
+function convolve(kernel:Array<Float>):ImageData
+function dither(redBits:Int, greenBits:Int, blueBits:Int, alphaBits:Int):ImageData
 function getPixel(x:Int, y:Int):Int
 function getPalette(max:Int):Array<Int>
 function getAlphaBorder(threshold:Float, ?out:Aabb2d):Aabb2d
-function fill(color:Int):Image
-function setPixel(x:Int, y:Int, color:Int):Image
-function drawLine(x0:Int, y0:Int, x1:Int, y1:Int, color:Int):Image
-function drawThickLine(x0:Float, y0:Float, x1:Float, y1:Float, thickness:Int, color:Int):Image
-function drawCircle(x:Int, y:Int, radius:Int, color:Int):Image
-function drawCircleLines(x:Int, y:Int, radius:Int, color:Int):Image
-function drawRectangle(x:Int, y:Int, width:Int, height:Int, color:Int):Image
-function drawRectangleLines(x:Int, y:Int, width:Int, height:Int, thickness:Int, color:Int):Image
-function drawTriangle(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color0:Int, color1:Int, color2:Int):Image
-function drawTriangleLines(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color:Int):Image
-function drawImage(source:Image, sourceX:Float, sourceY:Float, sourceWidth:Float, sourceHeight:Float, x:Float, y:Float, width:Float, height:Float, tint:Int):Image
-function drawText(font:Font, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
+function fill(color:Int):ImageData
+function setPixel(x:Int, y:Int, color:Int):ImageData
+function drawLine(x0:Int, y0:Int, x1:Int, y1:Int, color:Int):ImageData
+function drawThickLine(x0:Float, y0:Float, x1:Float, y1:Float, thickness:Int, color:Int):ImageData
+function drawCircle(x:Int, y:Int, radius:Int, color:Int):ImageData
+function drawCircleLines(x:Int, y:Int, radius:Int, color:Int):ImageData
+function drawRectangle(x:Int, y:Int, width:Int, height:Int, color:Int):ImageData
+function drawRectangleLines(x:Int, y:Int, width:Int, height:Int, thickness:Int, color:Int):ImageData
+function drawTriangle(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color0:Int, color1:Int, color2:Int):ImageData
+function drawTriangleLines(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color:Int):ImageData
+function drawImage(source:ImageData, sourceX:Float, sourceY:Float, sourceWidth:Float, sourceHeight:Float, x:Float, y:Float, width:Float, height:Float, tint:Int):ImageData
+function drawText(font:FontData, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):ImageData
 ```
 
 - `new`: Creates an image over its pixels, which it retains rather than copies.
@@ -364,7 +364,7 @@ function drawText(font:Font, text:String, x:Float, y:Float, size:Float, spacing:
 
 *abstract* in [`libs/services/src/helix/services/images/ImageFilter.hx`](../src/helix/services/images/ImageFilter.hx), `import helix.services.images.ImageFilter;`
 
-Specifies how `Image.resize` produces the pixels between the source's pixels.
+Specifies how `ImageData.resize` produces the pixels between the source's pixels.
 
 - `ImageFilter.Nearest`: Samples the nearest pixel: hard edges, for pixel art.
 - `ImageFilter.Bilinear`: Blends the nearest four pixels, weighted by distance and by alpha.
@@ -391,8 +391,8 @@ images.load("player.png", image -> texture = graphics.createTexture(image.width,
 
 ```haxe
 function new(decoder:IImageDecoder, assets:Assets)
-function load(path:String, loaded:Image -> Void, ?failed:String -> Void):() -> Void
-function decode(encoded:haxe.io.Bytes, decoded:Image -> Void, ?failed:String -> Void):() -> Void
+function load(path:String, loaded:ImageData -> Void, ?failed:String -> Void):() -> Void
+function decode(encoded:haxe.io.Bytes, decoded:ImageData -> Void, ?failed:String -> Void):() -> Void
 function decodeForGpu(encoded:haxe.io.Bytes, decoded:IDecodedImage -> Void, ?failed:String -> Void):() -> Void
 function poll():Void
 function dispose():Void

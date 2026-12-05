@@ -68,7 +68,7 @@ class Main {
 		output = new WebAudioAdapter();
 		decoder = new WebAudioDecoderAdapter();
 		audio = new Audio(output, decoder, assets, system);
-		audio.load("jump.wav", sound -> audio.play(sound));
+		audio.load("jump.wav", data -> audio.play(data));
 		var frame:Float->Void = null;
 		frame = _ -> {
 			events.poll();

@@ -10,8 +10,9 @@ import helix.services.assets.Assets;
 
 /** Provides sounds by path, played as voices in groups whose volumes and fades apply to every voice in them.
 
-	A sound is loaded in one of two ways. `load` decodes it whole, for short sounds played often. `stream` plays it as it is read, for
-	music and other long sounds. `createSound` creates one from samples, and `createSampleQueue` a queue that plays samples as they are added.
+	A sound is loaded in one of two ways. `load` decodes it whole into `AudioData`, for short sounds played often, and `play` plays it.
+	`stream` opens an `AudioStream`, read as it plays, for music and other long sounds, and `playStream` plays it. `createAudioData`
+	creates data from samples, and `createSampleQueue` a queue that plays samples as they are added. Each playing is a `Voice`.
 	Every group is under `master`.
 
 	The application calls `poll` once a frame, which steps the fades and releases voices that ended. A fade proceeds in real time from
@@ -21,8 +22,8 @@ import helix.services.assets.Assets;
 	```haxe
 	var effects = audio.createGroup();
 	var music = audio.createGroup();
-	audio.load("jump.wav", sound -> jump = sound);
-	audio.stream("music.ogg", sound -> audio.play(sound, music, true, 0).fadeTo(0.5, 2));
+	audio.load("jump.wav", data -> jump = data);
+	audio.stream("music.ogg", stream -> audio.playStream(stream, music, true, 0).fadeTo(0.5, 2));
 	audio.play(jump, effects);
 	audio.master.muted = true;
 	``` */
@@ -32,7 +33,11 @@ class Audio implements IPollable {
 	final assets:Assets;
 	final system:ISystem;
 	final groups:Array<Group> = [];
-	final sounds:Array<Sound> = [];
+	final clips:Array<AudioData> = [];
+	final streams:Array<AudioStream> = [];
+	// What unloads every stream, installed by the first `stream`, so `dispose` doesn't link any of the output's streaming in an
+	// application that never streams.
+	var unloadStreams:Null<Void->Void> = null;
 	final queues:Array<SampleQueue> = [];
 	var voices:Array<Voice> = [];
 	var disposed = false;
@@ -70,20 +75,20 @@ class Audio implements IPollable {
 		The file is read through `Assets.load`, decoded, and stored as samples.
 
 		@param path  The file's path in `Assets`. The file is WAV, Ogg Vorbis, MP3 or FLAC.
-		@param loaded  Receives the sound.
+		@param loaded  Receives the sound's data.
 		@param failed  Optional. Receives why the sound can't be loaded or decoded. When omitted, the failure is logged with the path.
 		@return  The abort: the call's callbacks aren't called after it. */
-	public function load(path:String, loaded:Sound->Void, ?failed:String->Void):Void->Void {
+	public function load(path:String, loaded:AudioData->Void, ?failed:String->Void):Void->Void {
 		var aborted = false;
 		// Decoded at 44100 Hz, the rate a clip plays at.
 		var abortLoad = assets.read(path, bytes -> decoder.decode(bytes, 44100, (samples, channelCount) -> {
 			if (aborted || disposed)
 				return;
-			var sound = try clipOf(path, samples, channelCount) catch (e:Dynamic) {
+			var clip = try clipOf(path, samples, channelCount) catch (e:Dynamic) {
 				fail(failed, path, Std.string(e));
 				return;
 			}
-			loaded(sound);
+			loaded(clip);
 		},
 			message -> if (!aborted) fail(failed, path, message)), message -> if (!aborted) report(failed, message));
 		return () -> {
@@ -98,10 +103,10 @@ class Audio implements IPollable {
 		copy, or played as it downloads while the copy is stored.
 
 		@param path  The file's path in `Assets`.
-		@param opened  Receives the sound, once enough of it has arrived to start.
+		@param opened  Receives the stream, once enough of it has arrived to start.
 		@param failed  Optional. Receives why the sound can't be located or opened. When omitted, the failure is logged with the path.
 		@return  The abort: the call's callbacks aren't called after it. */
-	public function stream(path:String, opened:Sound->Void, ?failed:String->Void):Void->Void {
+	public function stream(path:String, opened:AudioStream->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, abortOpen:Null<Void->Void> = null;
 		var abortLocate = assets.locate(path, (source, release) -> {
 			if (aborted || disposed) {
@@ -109,19 +114,21 @@ class Audio implements IPollable {
 				return;
 			}
 			abortOpen = output.openStream(source, stream -> {
-				var sound = new Sound(path, stream, output.getStreamChannelCount(stream), 0, release,
-					(loop, volume) -> output.playStream(stream, loop, volume), () -> output.disposeStream(stream), () -> output.getStreamDuration(stream));
+				var made = new AudioStream(output, path, stream, release);
 				// Natively a download from a server starts with its last bytes (Assets.tailOf), its length read once its start arrives too.
 				#if !js
 				switch source {
 					case Downloading(growing):
 						var tail = assets.tailOf(growing);
-						if (tail != null) sound.measureFrom(growing, tail);
+						if (tail != null) made.measureFrom(growing, tail);
 					case _:
 				}
 				#end
-				sounds.push(sound);
-				opened(sound);
+				streams.push(made);
+				if (unloadStreams == null)
+					unloadStreams = () -> for (each in streams.copy())
+						unloadStream(each);
+				opened(made);
 			}, message -> {
 				release();
 				fail(failed, path, message);
@@ -135,15 +142,15 @@ class Audio implements IPollable {
 		};
 	}
 
-	/** Creates a sound from samples, stored whole as a loaded sound is.
+	/** Creates a sound's data from samples, stored whole as loaded data is.
 
 		The samples are copied. A partial frame at the end is ignored.
 
 		@param samples  32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo: the platform's clip format (`IAudio.createClip`).
 		@param channelCount  The channels, 1 (mono) or 2 (stereo).
-		@return  The sound, its path "".
+		@return  The data, its path "".
 		@throws String  When channelCount isn't 1 or 2, or the samples don't contain a whole frame. */
-	public function createSound(samples:Bytes, channelCount:Int):Sound {
+	public function createAudioData(samples:Bytes, channelCount:Int):AudioData {
 		return clipOf("", samples, channelCount);
 	}
 
@@ -159,22 +166,38 @@ class Audio implements IPollable {
 		return queue;
 	}
 
-	/** Starts a sound playing.
+	/** Starts a sound's data playing.
 
-		@param sound  The sound, from `load` or `stream`.
+		@param data  The data, from `load` or `createAudioData`.
 		@param group  Optional. The group it plays in. Defaults to `master`.
 		@param loop  Optional. True to play it again from the start each time it ends. Defaults to false.
 		@param volume  Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
 		@return  The voice, which changes or stops the sound.
-		@throws String  When the sound is null or unloaded. */
-	public function play(sound:Sound, ?group:Group, loop = false, volume = 1.):Voice {
-		if (sound == null || sound.unloaded)
-			throw sound == null ? 'play requires a sound' : '${sound.path} is unloaded';
+		@throws String  When the data is null or unloaded. */
+	public function play(data:AudioData, ?group:Group, loop = false, volume = 1.):Voice {
+		if (data == null || data.unloaded)
+			throw data == null ? 'play requires audio data' : '${data.path} is unloaded';
 		if (group == null)
 			group = master;
 		var heard = heardIn(group, volume);
-		var id = sound.playing(loop, heard);
-		return voiceOf(id, sound, group, volume, heard);
+		return voiceOf(output.playClip(data.id, loop, heard), data, null, group, volume, heard);
+	}
+
+	/** Starts a stream playing.
+
+		@param stream  The stream, from `stream`.
+		@param group  Optional. The group it plays in. Defaults to `master`.
+		@param loop  Optional. True to play it again from the start each time it ends. Defaults to false.
+		@param volume  Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
+		@return  The voice, which changes or stops the sound.
+		@throws String  When the stream is null or unloaded. */
+	public function playStream(stream:AudioStream, ?group:Group, loop = false, volume = 1.):Voice {
+		if (stream == null || stream.unloaded)
+			throw stream == null ? 'playStream requires a stream' : '${stream.path} is unloaded';
+		if (group == null)
+			group = master;
+		var heard = heardIn(group, volume);
+		return voiceOf(output.playStream(stream.id, loop, heard), null, stream, group, volume, heard);
 	}
 
 	// A queue's voice, in its group (SampleQueue.play).
@@ -184,7 +207,7 @@ class Audio implements IPollable {
 		if (group == null)
 			group = master;
 		var heard = heardIn(group, volume);
-		return voiceOf(output.playQueue(queue.id, heard), null, group, volume, heard);
+		return voiceOf(output.playQueue(queue.id, heard), null, null, group, volume, heard);
 	}
 
 	// A queue disposed (SampleQueue.dispose).
@@ -194,8 +217,8 @@ class Audio implements IPollable {
 		queues.remove(queue);
 	}
 
-	function voiceOf(id:Int, sound:Null<Sound>, group:Group, volume:Float, heard:Float):Voice {
-		var voice = new Voice(this, output, id, sound, group, volume);
+	function voiceOf(id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:Group, volume:Float, heard:Float):Voice {
+		var voice = new Voice(this, output, id, data, stream, group, volume);
 		voice.sent = heard;
 		if (id != 0)
 			voices.push(voice);
@@ -208,31 +231,45 @@ class Audio implements IPollable {
 	}
 
 	// A clip from samples, its length counted from them.
-	function clipOf(path:String, samples:Bytes, channelCount:Int):Sound {
+	function clipOf(path:String, samples:Bytes, channelCount:Int):AudioData {
 		var clip = output.createClip(samples, channelCount);
 		var frames = Std.int(samples.length / (4 * channelCount));
-		var sound = new Sound(path, clip, channelCount, frames / 44100, null, (loop, volume) -> output.playClip(clip, loop, volume),
-			() -> output.disposeClip(clip), null);
-		sounds.push(sound);
-		return sound;
+		var made = new AudioData(path, clip, channelCount, frames / 44100);
+		clips.push(made);
+		return made;
 	}
 
-	/** Unloads a sound. Its voices stop, and the memory or file that contains it is released.
+	/** Unloads a sound's data. Its voices stop, and the memory that contains it is released.
 
-		Ignored for a sound already unloaded.
+		Ignored for data already unloaded.
 
-		@param sound  The sound. */
-	public function unload(sound:Sound):Void {
-		if (sound.unloaded)
+		@param data  The data. */
+	public function unload(data:AudioData):Void {
+		if (data.unloaded)
 			return;
-		sound.unloaded = true;
+		data.unloaded = true;
 		for (voice in voices)
-			if (voice.sound == sound)
+			if (voice.data == data)
 				voice.stop();
-		sound.disposing();
-		if (sound.release != null)
-			sound.release();
-		sounds.remove(sound);
+		output.disposeClip(data.id);
+		clips.remove(data);
+	}
+
+	/** Unloads a stream. Its voices stop, and the file it is read from is released.
+
+		Ignored for a stream already unloaded.
+
+		@param stream  The stream. */
+	public function unloadStream(stream:AudioStream):Void {
+		if (stream.unloaded)
+			return;
+		stream.unloaded = true;
+		for (voice in voices)
+			if (voice.stream == stream)
+				voice.stop();
+		output.disposeStream(stream.id);
+		stream.release();
+		streams.remove(stream);
 	}
 
 	/** Steps the fades to the current time and releases the voices that ended.
@@ -245,15 +282,17 @@ class Audio implements IPollable {
 		voices = [for (voice in voices) if (voice.step(time)) voice];
 	}
 
-	/** Stops every voice, unloads every sound and disposes every queue.
+	/** Stops every voice, unloads all data and every stream, and disposes every queue.
 
 		Call it before disposing the output, decoder and `Assets` it was provided. */
 	public function dispose():Void {
 		for (voice in voices)
 			voice.stop();
 		voices = [];
-		for (sound in sounds.copy())
-			unload(sound);
+		for (clip in clips.copy())
+			unload(clip);
+		if (unloadStreams != null)
+			unloadStreams();
 		for (queue in queues.copy())
 			queue.dispose();
 		disposed = true;

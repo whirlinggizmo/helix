@@ -5,11 +5,11 @@ import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.render.Batch2d;
 import helix.render.Renderer;
 import helix.render.TextureRegion2d;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.geometry.Aabb2d", "helix.math.Matrix3", "helix.math.Matrix4", "helix.render.Batch2d", "helix.render.PlaneDrawing2d",
-	"helix.render.TextureRegion2d", "helix.services.images.Image", "helix.services.shaders.ShaderScene", "helix.services.shaders.ShaderUniformValues",
+	"helix.render.TextureRegion2d", "helix.services.images.ImageData", "helix.services.shaders.ShaderScene", "helix.services.shaders.ShaderUniformValues",
 	"helix.services.shaders.ShaderValues", "helix.services.shaders.ShaderWritten", "helix.services.shaders.compiled")
 class Main {
 	static var window:DomWindowAdapter;
@@ -25,7 +25,7 @@ class Main {
 		graphics = new WebGl2GraphicsAdapter({canvasId: "canvas"});
 		renderer = new Renderer(graphics);
 		batch = new Batch2d(renderer);
-		sprite = TextureRegion2d.fromTexture(renderer.createTexture(Image.filled(16, 16, 0xffffc040)), 8, 8);
+		sprite = TextureRegion2d.fromTexture(renderer.createTexture(ImageData.filled(16, 16, 0xffffc040)), 8, 8);
 		var turn = 0.;
 		var frame:Float->Void = null;
 		frame = _ -> {

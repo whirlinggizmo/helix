@@ -4,7 +4,7 @@ import helix.raylib.Vector2;
 
 /** An application written in raylib on helix-raylib, as a game in raylib would be. */
 @:adds("helix.math.Vector2", "helix.math.Vector3", "helix.raylib.internal.Sprites", "helix.raylib.modules.RRlgl", "helix.raylib.modules.RShapes",
-	"helix.services.images.Image")
+	"helix.services.images.ImageData")
 class Main {
 	static function main():Void {
 		InitWindow(800, 450, "sizes");

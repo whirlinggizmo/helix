@@ -6,14 +6,14 @@ class Sound {
 	/** Gets the number of frames, at 44100 a second, or 0 until the sound is loaded. */
 	public var frameCount(default, null) = 0;
 
-	// The service's sound once decoded or created, shared by its file's loads and by its aliases; its voice last played; plays requested
+	// The service's data once decoded or created, shared by its file's loads and by its aliases; its voice last played; plays requested
 	// before it was decoded; its file ("" for one created from a wave); the samples of one created from a wave, and its channels; the
 	// sound an alias shares, and an owner's aliases.
 	@:allow(helix.raylib)
-	var sound:Null<helix.services.audio.Sound> = null;
+	var data:Null<helix.services.audio.AudioData> = null;
 	// A sound created from a wave and unloaded while its aliases play: its samples, freed with the last alias.
 	@:allow(helix.raylib)
-	var held:Null<helix.services.audio.Sound> = null;
+	var held:Null<helix.services.audio.AudioData> = null;
 	@:allow(helix.raylib)
 	var voice:Null<helix.services.audio.Voice> = null;
 	@:allow(helix.raylib)

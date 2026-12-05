@@ -19,10 +19,10 @@ import helix.services.shaders.ShaderVertexLayout;
 import helix.geometry.Mesh3d;
 import helix.platform.IGraphics;
 import helix.platform.TextureFormat;
-import helix.services.fonts.Font;
+import helix.services.fonts.FontData;
 import helix.platform.IDecodedImage;
-import helix.services.images.Image;
-import helix.services.models.Model;
+import helix.services.images.ImageData;
+import helix.services.models.ModelData;
 
 /** Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn
 	in, pass by pass.
@@ -110,7 +110,7 @@ class Renderer {
 		@return  The texture, sampled linearly and clamped until its `sampling` is set; `Sampling`'s anisotropy sharpens it at grazing
 			angles. `createTextureMipmapped` creates one that shrinks without shimmering.
 		@throws String  An image larger than this GPU allows. */
-	public function createTexture(image:Image):Texture2d {
+	public function createTexture(image:ImageData):Texture2d {
 		return own(new Texture2d(graphics.createTexture(image.width, image.height, [image.pixels]), image.width, image.height));
 	}
 
@@ -124,14 +124,14 @@ class Renderer {
 		return own(new Texture2d(graphics.createTextureFromImage(image), image.width, image.height));
 	}
 
-	/** Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without
+	/** Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `ImageData.getMipmaps`), so it shrinks without
 		shimmering.
 
 		@param image  The image. Its pixels are copied, so it may be changed or discarded after.
 		@return  The texture, sampled linearly and clamped until its `sampling` is set, its mipmaps blended (`MipmapFilter.Linear`);
 			`Sampling`'s anisotropy sharpens it at grazing angles.
 		@throws String  An image larger than this GPU allows. */
-	public function createTextureMipmapped(image:Image):Texture2d {
+	public function createTextureMipmapped(image:ImageData):Texture2d {
 		var levels = [image.pixels];
 		for (level in image.getMipmaps())
 			levels.push(level.pixels);
@@ -180,7 +180,7 @@ class Renderer {
 			pixels are copied.
 		@return  The cube texture, sampled linearly. `createCubeTextureMipmapped` creates one with mipmaps.
 		@throws String  Not six faces, faces not square and alike, or larger than this GPU allows. */
-	public function createCubeTexture(faces:Array<Image>):CubeTexture {
+	public function createCubeTexture(faces:Array<ImageData>):CubeTexture {
 		checkFaces(faces);
 		var levels:Array<Bytes> = [];
 		levels.push(cubeLevel(faces));
@@ -194,7 +194,7 @@ class Renderer {
 			pixels are copied.
 		@return  The cube texture, sampled linearly.
 		@throws String  Not six faces, faces not square and alike, or larger than this GPU allows. */
-	public function createCubeTextureMipmapped(faces:Array<Image>):CubeTexture {
+	public function createCubeTextureMipmapped(faces:Array<ImageData>):CubeTexture {
 		checkFaces(faces);
 		var mips = [for (f in faces) f.getMipmaps()];
 		var levels = [cubeLevel(faces)];
@@ -204,7 +204,7 @@ class Renderer {
 	}
 
 	// Refuses faces that aren't six, square and alike.
-	static function checkFaces(faces:Array<Image>):Void {
+	static function checkFaces(faces:Array<ImageData>):Void {
 		if (faces.length != 6)
 			throw 'helix-render: a cube texture of ${faces.length} faces. A cube texture requires six: +X, -X, +Y, -Y, +Z, -Z';
 		var size = faces[0].width;
@@ -214,7 +214,7 @@ class Renderer {
 	}
 
 	// One level of a cube texture: its six faces' pixels, one after another.
-	static function cubeLevel(faces:Array<Image>):Bytes {
+	static function cubeLevel(faces:Array<ImageData>):Bytes {
 		var bytes = Bytes.alloc(faces[0].width * faces[0].height * 4 * 6);
 		for (i in 0...6)
 			bytes.blit(i * faces[i].pixels.length, faces[i].pixels, 0, faces[i].pixels.length);
@@ -266,7 +266,7 @@ class Renderer {
 			multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does.
 			`Linear` reads every file's as linear.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModel(model:Model, colorSpace:ColorSpace = Auto):GpuModel {
+	public function createModel(model:ModelData, colorSpace:ColorSpace = Auto):GpuModel {
 		return GpuModel.make(this, model, false, colorSpace);
 	}
 
@@ -277,7 +277,7 @@ class Renderer {
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by
 			default.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModelMipmapped(model:Model, colorSpace:ColorSpace = Auto):GpuModel {
+	public function createModelMipmapped(model:ModelData, colorSpace:ColorSpace = Auto):GpuModel {
 		return GpuModel.make(this, model, true, colorSpace);
 	}
 
@@ -296,7 +296,7 @@ class Renderer {
 		A bitmap font's atlas is sampled nearest, the others' linearly.
 		@param font  The font, as helix-services' `Fonts` creates it.
 		@return  The font, ready to draw and measure with. */
-	public function createFont(font:Font):GpuFont {
+	public function createFont(font:FontData):GpuFont {
 		var atlas = createTexture(font.atlas);
 		live.remove(atlas);
 		if (font.kind == Bitmap)

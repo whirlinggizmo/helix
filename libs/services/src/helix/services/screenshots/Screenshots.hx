@@ -2,7 +2,7 @@ package helix.services.screenshots;
 
 import helix.log.Log;
 import helix.platform.IGraphics;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Captures frames as images: the next frame that ends is read back from the GPU, for a screenshot or a check.
 
@@ -21,7 +21,7 @@ import helix.services.images.Image;
 class Screenshots {
 	final graphics:IGraphics;
 	// The captures requested since the last frame ended.
-	var pending:Array<{captured:Image->Void, failed:Null<String->Void>}> = [];
+	var pending:Array<{captured:ImageData->Void, failed:Null<String->Void>}> = [];
 
 	/** Creates the screenshots over the graphics whose frames they read.
 
@@ -35,7 +35,7 @@ class Screenshots {
 		One of `captured` or `failed` is called once, as that frame ends or later, never during this call.
 		@param captured  Receives the image.
 		@param failed  Optional. Receives why the frame couldn't be read. When omitted, the failure is logged. */
-	public function captureFrame(captured:Image->Void, ?failed:String->Void):Void {
+	public function captureFrame(captured:ImageData->Void, ?failed:String->Void):Void {
 		pending.push({captured: captured, failed: failed});
 	}
 
@@ -48,7 +48,7 @@ class Screenshots {
 		graphics.readPixels(0, (pixels, width, height) -> {
 			for (i in 0...captures.length)
 				// Each capture receives pixels of its own, as an image's pixels can be changed in place.
-				captures[i].captured(new Image("", width, height, i == captures.length - 1 ? pixels : pixels.sub(0, pixels.length)));
+				captures[i].captured(new ImageData("", width, height, i == captures.length - 1 ? pixels : pixels.sub(0, pixels.length)));
 		}, message -> {
 			for (capture in captures)
 				if (capture.failed != null)

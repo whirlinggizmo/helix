@@ -1,11 +1,11 @@
 import haxe.crypto.Crc32;
 import haxe.io.Bytes;
 import helix.math.Random;
-import helix.services.fonts.Font;
+import helix.services.fonts.FontData;
 import helix.services.fonts.Glyph;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
-/** Checks Image's operations: the pixels of a few cases of each pinned by their CRC-32, each the value raylib's own function
+/** Checks ImageData's operations: the pixels of a few cases of each pinned by their CRC-32, each the value raylib's own function
 	produces for the same input (compiled from its C, R8G8B8A8: 5.5's, and 6.2's for the lines and the filled circle); and the
 	behaviour around them: the byte order, clipping, the filters of this library's own (`Bilinear`, `Bicubic`, the mipmaps), scaled
 	drawing, and where it differs from raylib by design (alpha preserved by `grayscale` and `convolve`, `dither` remaining 8-bit, `crop`
@@ -32,7 +32,7 @@ class ImageTests {
 		return f32(f32(f32(degrees) / 180) * f32(3.14159));
 
 	// An image's alpha border as x, y, width and height, or "empty".
-	static function border(image:Image, threshold:Float):String {
+	static function border(image:ImageData, threshold:Float):String {
 		var b = image.getAlphaBorder(threshold);
 		return b.isEmpty ? "empty" : [b.minX, b.minY, b.width, b.height].join(",");
 	}
@@ -40,7 +40,7 @@ class ImageTests {
 	static function f32(value:Float):Float
 		return haxe.io.FPHelper.i32ToFloat(haxe.io.FPHelper.floatToI32(value));
 
-	static function noise(width:Int, height:Int, seed = 1):Image {
+	static function noise(width:Int, height:Int, seed = 1):ImageData {
 		state = seed;
 		var bytes = Bytes.alloc(width * height * 4);
 		for (i in 0...bytes.length) {
@@ -49,30 +49,30 @@ class ImageTests {
 			state ^= state << 5;
 			bytes.set(i, (state >>> 8) & 255);
 		}
-		return new Image("", width, height, bytes);
+		return new ImageData("", width, height, bytes);
 	}
 
-	static function opaque(width:Int, height:Int):Image {
+	static function opaque(width:Int, height:Int):ImageData {
 		var image = noise(width, height);
 		for (i in 0...width * height)
 			image.pixels.set(i * 4 + 3, 255);
 		return image;
 	}
 
-	static function changed(image:Image, change:Image->Void):Image {
+	static function changed(image:ImageData, change:ImageData->Void):ImageData {
 		change(image);
 		return image;
 	}
 
 	// An image's size and pixels against raylib's.
-	static function pin(name:String, image:Image, width:Int, height:Int, crc:Int):Void
+	static function pin(name:String, image:ImageData, width:Int, height:Int, crc:Int):Void
 		check(image.width == width && image.height == height && Crc32.make(image.pixels) == crc,
 			'$name: ${image.width}x${image.height} ${StringTools.hex(Crc32.make(image.pixels), 8)}');
 
 	// A font of 9 glyphs cut from a noise atlas, in whole pixels, as the comparison created raylib's.
-	static function font():Font {
+	static function font():FontData {
 		var chars = "?ABCabc! ";
-		var atlas = Image.filled(64, 16, 0xffffffff),
+		var atlas = ImageData.filled(64, 16, 0xffffffff),
 			alpha = noise(64, 16, 42);
 		for (i in 0...64 * 16)
 			atlas.pixels.set(i * 4 + 3, alpha.pixels.get(i));
@@ -84,35 +84,35 @@ class ImageTests {
 			glyphs.push(new Glyph(chars.charCodeAt(k), k * 7, (k % 2) * 4, w, h, space ? 0 : k % 3 - 1, space ? 0 : -h + k % 2,
 				space ? 4 : k == 4 ? 0 : w + 1));
 		}
-		return new Font(Coverage, 14, 11, -3, 0, atlas, glyphs);
+		return new FontData(Coverage, 14, 11, -3, 0, atlas, glyphs);
 	}
 
 	static function main():Void {
 		var A = 0xff2080e0, B = 0x40f0a010;
 
 		// Generated.
-		pin("gradientLinear", Image.gradientLinear(64, 48, direction(30), A, B), 64, 48, 0x09fa35d5);
-		pin("gradientRadial", Image.gradientRadial(33, 33, 0.3, A, B), 33, 33, 0x637859bf);
-		pin("gradientSquare", Image.gradientSquare(7, 13, 0.5, A, B), 7, 13, 0x69b2658a);
-		pin("checked", Image.checked(17, 9, 3, 2, A, B), 17, 9, 0x62a34b45);
-		pin("whiteNoise", Image.whiteNoise(64, 48, 0.5, new Random(7)), 64, 48, 0x69c49ecf);
-		pin("perlinNoise", Image.perlinNoise(48, 64, 10, -5, 4.5), 48, 64, 0x5e15e7ba);
-		pin("cellular", Image.cellular(50, 30, 7, new Random(12)), 50, 30, 0xffe57f42);
+		pin("gradientLinear", ImageData.gradientLinear(64, 48, direction(30), A, B), 64, 48, 0x09fa35d5);
+		pin("gradientRadial", ImageData.gradientRadial(33, 33, 0.3, A, B), 33, 33, 0x637859bf);
+		pin("gradientSquare", ImageData.gradientSquare(7, 13, 0.5, A, B), 7, 13, 0x69b2658a);
+		pin("checked", ImageData.checked(17, 9, 3, 2, A, B), 17, 9, 0x62a34b45);
+		pin("whiteNoise", ImageData.whiteNoise(64, 48, 0.5, new Random(7)), 64, 48, 0x69c49ecf);
+		pin("perlinNoise", ImageData.perlinNoise(48, 64, 10, -5, 4.5), 48, 64, 0x5e15e7ba);
+		pin("cellular", ImageData.cellular(50, 30, 7, new Random(12)), 50, 30, 0xffe57f42);
 		pin("copy", noise(7, 13).copy(), 7, 13, 0xf65e7300);
 		pin("getChannel", noise(7, 13).getChannel(2), 7, 13, 0xa4d06a40);
-		var solid = Image.filled(3, 2, 0x80102030);
+		var solid = ImageData.filled(3, 2, 0x80102030);
 		check(solid.pixels.get(0) == 0x10 && solid.pixels.get(1) == 0x20 && solid.pixels.get(2) == 0x30 && solid.pixels.get(3) == 0x80,
 			"pixels are red, green, blue, alpha");
 		check(solid.getPixel(2, 1) == 0x80102030 && solid.getPixel(3, 0) == 0 && solid.getPixel(0, -1) == 0, "getPixel, 0 outside");
-		var ramp = Image.gradientLinear(16, 4, direction(0), 0xff000000, 0xffffffff);
+		var ramp = ImageData.gradientLinear(16, 4, direction(0), 0xff000000, 0xffffffff);
 		check(ramp.getPixel(0, 0) & 255 < 16 && ramp.getPixel(15, 3) & 255 > 239, "0 degrees runs left to right");
-		ramp = Image.gradientLinear(4, 16, direction(90), 0xff000000, 0xffffffff);
+		ramp = ImageData.gradientLinear(4, 16, direction(90), 0xff000000, 0xffffffff);
 		check(ramp.getPixel(3, 0) & 255 < 16 && ramp.getPixel(0, 15) & 255 > 239, "90 degrees runs top to bottom");
-		check(Crc32.make(Image.whiteNoise(9, 9, 0.5, new Random(3)).pixels) == Crc32.make(Image.whiteNoise(9, 9, 0.5, new Random(3)).pixels),
+		check(Crc32.make(ImageData.whiteNoise(9, 9, 0.5, new Random(3)).pixels) == Crc32.make(ImageData.whiteNoise(9, 9, 0.5, new Random(3)).pixels),
 			"the same seed produces the same noise");
-		check(Image.whiteNoise(4, 4, 0, new Random(3)).getPalette(10).join(",") == "" + 0xff000000, "a zero chance of white is all black");
-		check(Image.checked(4, 4, 2, 2, A, B).getPixel(2, 0) == B
-			&& Image.checked(4, 4, 0, 0, A, B).getPixel(1, 0) == B, "squares, a size of 0 read as 1");
+		check(ImageData.whiteNoise(4, 4, 0, new Random(3)).getPalette(10).join(",") == "" + 0xff000000, "a zero chance of white is all black");
+		check(ImageData.checked(4, 4, 2, 2, A, B).getPixel(2, 0) == B && ImageData.checked(4, 4, 0, 0, A, B).getPixel(1, 0) == B,
+			"squares, a size of 0 read as 1");
 
 		// Resized.
 		pin("crop", noise(64, 48).crop(-4, -2, 10, 10), 6, 8, 0x51ff72da);
@@ -131,25 +131,25 @@ class ImageTests {
 					framed.pixels.set((y * 40 + x) * 4 + 3, 0);
 		pin("cropAlpha", framed.cropAlpha(0.5), 31, 25, 0x279d691b);
 		check(border(framed, 0.5) == "4,3,31,25", "getAlphaBorder");
-		check(border(Image.filled(5, 5, 0), 0) == "empty", "a clear image doesn't have a border");
+		check(border(ImageData.filled(5, 5, 0), 0) == "empty", "a clear image doesn't have a border");
 		check(noise(8, 8).crop(9, 0, 4, 4).width == 0
 			&& noise(8, 8).crop(2, 2, -1, 3).height == 0, "a rectangle outside crops to an empty image");
-		var shifted = Image.filled(4, 4, A).resizeCanvas(4, 4, 1, 2, B);
+		var shifted = ImageData.filled(4, 4, A).resizeCanvas(4, 4, 1, 2, B);
 		check(shifted.getPixel(0, 0) == B && shifted.getPixel(1, 2) == A && shifted.getPixel(3, 3) == A, "the same size, moved");
-		var mixed = new Image("", 2, 1, Bytes.ofHex("ff000080ffffffff"));
+		var mixed = new ImageData("", 2, 1, Bytes.ofHex("ff000080ffffffff"));
 		var halved = mixed.resize(1, 1, Bilinear).getPixel(0, 0);
 		check(halved >>> 24 == 0xc0 && (halved >> 16) & 255 == 255 && halved & 255 == 170, "Bilinear weights colors by alpha");
-		var flat = Image.filled(5, 7, A);
+		var flat = ImageData.filled(5, 7, A);
 		check(flat.resize(13, 3, Bilinear).getPalette(9).join(",") == "" + A
 			&& flat.resize(9, 11, Bicubic).getPalette(9).join(",") == "" + A,
 			"one color stays one color");
-		var edge = new Image("", 4, 1, Bytes.ofHex("000000ff000000ffffffffffffffffff")).resize(8, 1, Bicubic);
+		var edge = new ImageData("", 4, 1, Bytes.ofHex("000000ff000000ffffffffffffffffff")).resize(8, 1, Bicubic);
 		check(edge.getPixel(0, 0) & 255 == 0 && edge.getPixel(7, 0) & 255 == 255 && edge.getPixel(4, 0) & 255 > edge.getPixel(3, 0) & 255,
 			"Bicubic preserves the ends and rises between");
 		check(noise(8, 8).resize(0, 4, Bilinear).width == 0, "a size of 0 is empty");
 		var mips = noise(8, 3).getMipmaps();
 		check(mips.map(m -> m.width + "x" + m.height).join(" ") == "4x1 2x1 1x1", "mipmaps halve to 1 by 1");
-		var quad = new Image("", 2, 2, Bytes.ofHex("000000ff404040ff808080ffc0c0c0ff"));
+		var quad = new ImageData("", 2, 2, Bytes.ofHex("000000ff404040ff808080ffc0c0c0ff"));
 		check(quad.getMipmaps()[0].getPixel(0, 0) == 0xff606060 && noise(1, 1).getMipmaps().length == 0, "a mipmap averages 2 by 2");
 
 		// Changed in place.
@@ -164,7 +164,7 @@ class ImageTests {
 		pin("clearAlpha", changed(noise(7, 13), i -> i.clearAlpha(B, 0.3)), 7, 13, 0x1bfc211b);
 		pin("maskAlpha", changed(noise(7, 13), i -> i.maskAlpha(noise(7, 13, 77))), 7, 13, 0x54087d04);
 		pin("premultiplyAlpha", changed(noise(7, 13), i -> i.premultiplyAlpha()), 7, 13, 0x14d0e1df);
-		pin("replaceColor", changed(Image.checked(16, 16, 4, 4, A, B), i -> i.replaceColor(A, 0x12345678)), 16, 16, 0x05457143);
+		pin("replaceColor", changed(ImageData.checked(16, 16, 4, 4, A, B), i -> i.replaceColor(A, 0x12345678)), 16, 16, 0x05457143);
 		pin("blur 1", changed(opaque(9, 6), i -> i.blur(1)), 9, 6, 0x30302265);
 		pin("blur 4", changed(noise(13, 30), i -> i.blur(4)), 13, 30, 0xbcf4acbe);
 		pin("convolve 3x3", changed(noise(7, 13), i -> i.convolve([0, -1, 0, -1, 5, -1, 0, -1, 0])), 7, 13, 0x5d7f145b);
@@ -190,12 +190,13 @@ class ImageTests {
 				|| [for (k in 0...3) (c >> k * 8) & 255].filter(v -> v != 0 && v != 255).length > 0).length == 0,
 			"1 bit a channel produces 0 or 255, opaque without alpha bits");
 		check(Crc32.make(changed(noise(5, 5), i -> i.blur(0)).pixels) == Crc32.make(noise(5, 5).pixels), "a blur of 0 doesn't change the image");
-		check(changed(Image.filled(1, 1, 0xff050505), i -> i.brighten(-40)).getPixel(0, 0) == 0xff010101, "below 0 is 1, as raylib's");
-		check(changed(Image.filled(2, 2, A), i -> i.maskAlpha(Image.filled(3, 2, 0))).getPixel(1, 1) == A, "a mask of another size doesn't change the image");
+		check(changed(ImageData.filled(1, 1, 0xff050505), i -> i.brighten(-40)).getPixel(0, 0) == 0xff010101, "below 0 is 1, as raylib's");
+		check(changed(ImageData.filled(2, 2, A), i -> i.maskAlpha(ImageData.filled(3, 2, 0))).getPixel(1, 1) == A,
+			"a mask of another size doesn't change the image");
 
 		// Read.
 		check(StringTools.hex(noise(64, 48).getPixel(10, 20), 8) == "735C5DDE", "getPixel");
-		var paletted = Image.filled(20, 20, 0);
+		var paletted = ImageData.filled(20, 20, 0);
 		state = 9;
 		var pal = [
 			0xff102030,
@@ -239,20 +240,21 @@ class ImageTests {
 		var f = font();
 		pin("drawText", changed(noise(64, 48), i -> i.drawText(f, "abc!?", 0, 0, 14, 1, 0xc0ff8040)), 64, 48, 0x4f816a16);
 		pin("drawText spaced", changed(noise(64, 48), i -> i.drawText(f, "Ab cA!", 5.5, 2.25, 14, 1, 0xffffffff)), 64, 48, 0x6427870b);
-		var dot = Image.filled(5, 5, 0);
+		var dot = ImageData.filled(5, 5, 0);
 		dot.setPixel(2, 2, A);
 		dot.setPixel(5, 2, B);
 		dot.setPixel(-1, 0, B);
 		check(dot.getPalette(9).join(",") == "" + A, "setPixel, outside skipped");
-		var scaled = Image.filled(40, 40, 0);
-		scaled.drawImage(Image.filled(2, 2, 0xffff0000), 0, 0, 2, 2, 4, 4, 8, 8, 0xffffffff);
+		var scaled = ImageData.filled(40, 40, 0);
+		scaled.drawImage(ImageData.filled(2, 2, 0xffff0000), 0, 0, 2, 2, 4, 4, 8, 8, 0xffffffff);
 		check(border(scaled, 0) == "4,4,8,8" && scaled.getPixel(7, 7) == 0xffff0000, "drawImage scales to its rectangle");
-		var small = Image.filled(64, 48, 0), big = Image.filled(64, 48, 0);
+		var small = ImageData.filled(64, 48, 0),
+			big = ImageData.filled(64, 48, 0);
 		small.drawText(f, "AB", 0, 0, 14, 0, 0xffffffff);
 		big.drawText(f, "AB", 0, 0, 28, 0, 0xffffffff);
 		var s = small.getAlphaBorder(0), b = big.getAlphaBorder(0);
 		check(b.width >= s.width * 2 - 2 && b.height >= s.height * 2 - 2, "drawText at twice the size draws twice as big");
-		var two = Image.filled(64, 48, 0);
+		var two = ImageData.filled(64, 48, 0);
 		two.drawText(f, "A\nA", 0, 0, 14, 0, 0xffffffff);
 		check(two.getAlphaBorder(0).height > 14, "a newline starts the next line below");
 

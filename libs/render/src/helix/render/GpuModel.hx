@@ -3,18 +3,18 @@ package helix.render;
 import helix.geometry.Aabb3d;
 import helix.math.Color;
 import helix.math.Matrix4;
-import helix.services.images.Image;
-import helix.services.models.Model;
+import helix.services.images.ImageData;
+import helix.services.models.ModelData;
 
 /** Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to
 	`Material3d`s over them.
 
-	`Renderer.createModel` creates one from helix-services' `Model`; `Batch3d.drawModel` draws it, skinned when its bones are provided.
+	`Renderer.createModel` creates one from helix-services' `ModelData`; `Batch3d.drawModel` draws it, skinned when its bones are provided.
 	It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through
 	`meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`). */
 class GpuModel {
 	/** Gets the model it was created from. */
-	public final model:Model;
+	public final model:ModelData;
 
 	/** Gets the meshes, beside the model's `meshes`. */
 	public final meshes:Array<GpuMesh3d>;
@@ -32,7 +32,7 @@ class GpuModel {
 	public final bounds = new Aabb3d();
 
 	@:allow(helix.render)
-	function new(model:Model, meshes:Array<GpuMesh3d>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
+	function new(model:ModelData, meshes:Array<GpuMesh3d>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
 		this.model = model;
 		this.meshes = meshes;
 		this.materials = materials;
@@ -111,12 +111,12 @@ class GpuModel {
 	// is without mipmaps, from its pixels with them (built on the CPU).
 
 	@:allow(helix.render)
-	static function make(renderer:Renderer, model:Model, mipmapped:Bool, colorSpace:ColorSpace):GpuModel {
+	static function make(renderer:Renderer, model:ModelData, mipmapped:Bool, colorSpace:ColorSpace):GpuModel {
 		var textures:Array<Null<Texture2d>> = [
 			for (image in model.images) {
 				var decoded = image == null ? null : image.takeDecoded();
 				if (decoded == null) null else {
-					var t = mipmapped ? renderer.createTextureMipmapped(new Image(image.path, decoded.width, decoded.height,
+					var t = mipmapped ? renderer.createTextureMipmapped(new ImageData(image.path, decoded.width, decoded.height,
 						decoded.pixels())) : renderer.createTextureFromImage(decoded);
 					decoded.dispose();
 					t.sampling = new helix.platform.Sampling(Linear, Repeat, Repeat, mipmapped ? Linear : None);

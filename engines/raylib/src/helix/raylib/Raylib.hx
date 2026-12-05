@@ -6872,7 +6872,7 @@ class Raylib {
 	public static inline function SetMusicPan(music:Music, pan:Float):Void
 		RAudio.SetMusicPan(music, pan);
 
-	/** Returns music's length (helix-services' `Sound.duration`).
+	/** Returns music's length (helix-services' `AudioStream.duration`).
 
 		Known once the music opens from a file. A server's file's length is known once its start and its last 64 KiB have arrived.
 

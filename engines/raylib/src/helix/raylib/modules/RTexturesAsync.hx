@@ -28,6 +28,7 @@ import helix.raylib.modules.RFilesAsync.*;
 import helix.raylib.modules.RTextAsync.*;
 import helix.raylib.modules.RModelsAsync.*;
 import helix.raylib.modules.RAudioAsync.*;
+import helix.services.images.ImageData;
 #end
 
 /** Contains the async versions of rtextures' image and texture loads and writes, replacing raylib's calls that wait for a file, the
@@ -69,7 +70,7 @@ class RTexturesAsync {
 				var frame = gifFrames(name, path, Runtime.files.get(key), false, failed);
 				if (frame == null)
 					return;
-				Runtime.images.set(key, new helix.services.images.Image(key, frame.width, frame.height, frame.data));
+				Runtime.images.set(key, new ImageData(key, frame.width, frame.height, frame.data));
 			}
 			done();
 		});

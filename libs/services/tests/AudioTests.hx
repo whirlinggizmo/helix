@@ -4,7 +4,8 @@ import helix.services.assets.FileSystemSource;
 import helix.services.assets.RevalidateCache;
 import helix.services.assets.ServerSource;
 import helix.services.audio.Audio;
-import helix.services.audio.Sound;
+import helix.services.audio.AudioData;
+import helix.services.audio.AudioStream;
 
 /** Checks Audio over fakes: sounds loaded whole and streamed through Assets, voices played in groups at their volumes times their
 	groups', muted, faded on real time along a decibel curve, paused, pitched and panned, ended voices released, and sounds unloaded;
@@ -40,15 +41,15 @@ class AudioTests {
 				audio.poll();
 			}
 
-		var jump:Sound = null, music:Sound = null, both:Sound = null, why = [];
-		audio.load("jump.wav", sound -> jump = sound);
-		audio.load("both.wav", sound -> both = sound);
-		audio.stream("music.ogg", sound -> music = sound);
+		var jump:AudioData = null, music:AudioStream = null, both:AudioData = null, why = [];
+		audio.load("jump.wav", data -> jump = data);
+		audio.load("both.wav", data -> both = data);
+		audio.stream("music.ogg", stream -> music = stream);
 		audio.load("bad.wav", _ -> {}, message -> why.push(message));
 		audio.load("none.wav", _ -> {}, message -> why.push(message));
 		pump();
-		check(jump != null && !jump.streamed && jump.path == "jump.wav", "loaded whole");
-		check(music != null && music.streamed && files.held == 1, "streamed, its file located and retained");
+		check(jump != null && jump.path == "jump.wav", "loaded whole");
+		check(music != null && music.path == "music.ogg" && files.held == 1, "streamed, its file located and retained");
 		check(why.length == 2 && why.join("|").indexOf("bad.wav") >= 0 && why.join("|").indexOf("none.wav") >= 0,
 			"a file that won't decode, and one not found, fail");
 
@@ -60,11 +61,11 @@ class AudioTests {
 		output.streamDuration = 0;
 		check(music.duration == 12.5, "retained once determined");
 
-		var made = audio.createSound(Bytes.alloc(44100 * 8), 2);
-		check(made.path == "" && !made.streamed && made.channelCount == 2 && near(made.duration, 1) && output.sounds.get(made.id) == "clip",
+		var made = audio.createAudioData(Bytes.alloc(44100 * 8), 2);
+		check(made.path == "" && made.channelCount == 2 && near(made.duration, 1) && output.sounds.get(made.id) == "clip",
 			"a sound created from samples: a clip, a second of stereo");
 		check(try {
-			audio.createSound(Bytes.alloc(8), 3);
+			audio.createAudioData(Bytes.alloc(8), 3);
 			false;
 		} catch (_:String) true, "a sound of 3 channels: refused");
 
@@ -72,6 +73,7 @@ class AudioTests {
 		effects.volume = .5;
 		var voice = audio.play(jump, effects, false, .8);
 		check(voice.playing && near(output.voices.get(lastVoice(output)).volume, .4), "a voice heard at its volume times its group's");
+		check(voice.data == jump && voice.stream == null, "data's voice: its data");
 		audio.master.volume = .5;
 		audio.poll();
 		check(near(output.voices.get(lastVoice(output)).volume, .2), "and the master's, applied at the poll");
@@ -101,7 +103,8 @@ class AudioTests {
 		again.stop();
 
 		system.now = 10;
-		var song = audio.play(music, null, true, 0);
+		var song = audio.playStream(music, null, true, 0);
+		check(song.stream == music && song.data == null, "a stream's voice: its stream");
 		var songId = lastVoice(output);
 		var faded = false;
 		song.fadeTo(1, 2, () -> faded = true);
@@ -127,13 +130,16 @@ class AudioTests {
 		check(output.voices.get(songId).volume != .9, "an ended voice doesn't change anything");
 
 		var streams = [for (k => kind in output.sounds) if (kind == "stream") k].length;
-		audio.unload(music);
+		audio.unloadStream(music);
 		check(files.held == 0 && [for (k => kind in output.sounds) if (kind == "stream") k].length == streams - 1,
 			"unloaded: the stream disposed and its file released");
 		check(try {
-			audio.play(music);
+			audio.playStream(music);
 			false;
 		} catch (_:String) true, "playing an unloaded sound throws");
+		var last = audio.play(both);
+		audio.unload(both);
+		check(!last.playing && !output.sounds.exists(both.id), "data unloaded: its voices stopped and its clip disposed");
 		check(try {
 			audio.play(null);
 			false;
@@ -147,9 +153,8 @@ class AudioTests {
 		tones.volume = .5;
 		var tone = queue.play(tones, .5);
 		var toneId = lastVoice(output);
-		check(tone.playing
-			&& tone.sound == null
-			&& near(output.voices.get(toneId).volume, .25), "played in a group, heard at its volume times the group's");
+		check(tone.playing && tone.data == null && tone.stream == null && near(output.voices.get(toneId).volume, .25),
+			"played in a group, heard at its volume times the group's");
 		tones.muted = true;
 		audio.poll();
 		check(output.voices.get(toneId).volume == 0, "its group muted: silent");
@@ -211,8 +216,8 @@ class AudioTests {
 				output.poll();
 				audio.poll();
 			}
-		var song:Sound = null;
-		audio.stream("song.wav", sound -> song = sound);
+		var song:AudioStream = null;
+		audio.stream("song.wav", stream -> song = stream);
 		cache.poll();
 		http.poll();
 		check(http.requests.length == 2 && http.requests[0].headers.get("Range") == "bytes=-65536", "its last 64 KiB requested first");
@@ -230,9 +235,9 @@ class AudioTests {
 				if (StringTools.endsWith(path, "/files/song.wav")) bytes.compare(wav)
 		].join(",") == "0", "stored whole");
 
-		var plain:Sound = null;
+		var plain:AudioStream = null;
 		var before = http.requests.length;
-		audio.stream("plain.wav", sound -> plain = sound);
+		audio.stream("plain.wav", stream -> plain = stream);
 		pump();
 		check(http.requests.length == before + 1 && plain.duration == 0, "a server ignoring the range: downloaded once, its length the platform's");
 		output.streamDuration = 2;
