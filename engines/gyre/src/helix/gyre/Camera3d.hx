@@ -7,7 +7,7 @@ import helix.math.Vector3;
 
 	The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the
 	world is framed at every size. */
-extern class CameraNode3d extends Node3d {
+extern class Camera3d extends Node3d {
 	/** Gets or sets the vertical field of view, in radians, from 0.01 to 3, clamped. π/4 by default. */
 	var fieldOfView:Float;
 

@@ -5,7 +5,7 @@ import helix.services.images.Image;
 /** Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
 
 	Its size is in world units and isn't changed by the camera's distance. Sprites with the same image are drawn as one batch. */
-extern class SpriteNode3d extends Node3d {
+extern class Sprite3d extends Node3d {
 	/** Creates a sprite.
 
 		@param image  Optional. The image. A white square is drawn when omitted, which suits a bar drawn in a single color.

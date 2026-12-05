@@ -1,12 +1,12 @@
 package helix.gyre;
 
-/** Represents one clip playing on a skeleton instance, or on a part of it, blended from the clip before it.
+/** Represents one clip playing on a model's skeleton, or on a part of it, blended from the clip before it.
 
 	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. It is stopped where it is
 	while the application
-	is suspended, unless its skeleton instance isn't suspendable. Its state is still `Playing` while it is stopped that way. */
+	is suspended, unless its model isn't suspendable. Its state is still `Playing` while it is stopped that way. */
 extern class AnimationLayer3d {
-	/** Gets the name of the bone the layer starts at, or null for `Skeleton3dInstance.base`, the layer that poses every bone. */
+	/** Gets the name of the bone the layer starts at, or null for `Model3d.base`, the layer that poses every bone. */
 	var bone(default, null):String;
 
 	/** Gets the name of the clip playing, or null when the layer is stopped. */
@@ -30,10 +30,10 @@ extern class AnimationLayer3d {
 
 	/** Plays a clip from its start, blended from the pose before it.
 
-		@param clipName  The clip's name, as listed by `Skeleton3dInstance.clipNames`.
+		@param clipName  The clip's name, as listed by `Model3d.clipNames`.
 		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
 		@param loop  Optional. Whether the clip loops. True by default.
-		@return  False when the skeleton instance doesn't contain the clip. In that case the layer is unchanged. */
+		@return  False when the model doesn't contain the clip. In that case the layer is unchanged. */
 	function play(clipName:String, blendSeconds:Float = 0.2, loop:Bool = true):Bool;
 
 	/** Pauses the clip where it is. */

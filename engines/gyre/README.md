@@ -11,10 +11,10 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
-| Nodes | `Node`, `Node3d`, `Model3dInstance`, `Model3dPart`, `Mesh3dInstance`, `SpriteNode3d`, `ParticleEmitter3d`, `CameraNode3d` |
+| Nodes | `Node`, `Node3d`, `Model3d`, `Model3dPart`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
-| Animation | `Skeleton3dInstance`, `AnimationLayer3d`, `PlayState` |
+| Animation | `AnimationLayer3d`, `PlayState` |
 | UI | `UiNode`, `UiAnchor`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
@@ -41,11 +41,12 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   requested it and an object doesn't use it.
 - **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
   A kind is a class on one of them with its own data alone.
-- **A resource is loaded, and instances of it are created.** A resource has its plain name, and an instance is that name with
-  `Instance` after it: `resources.loadModel3d(path)` returns a `Model3d`, and `new Model3dInstance(model)` places one. The same holds
-  for `Mesh3d` and `Mesh3dInstance`, and for `Skeleton3d` and `Skeleton3dInstance`. The services' `Sound` and `Voice` are the same
-  pair under older names. An instance owns its list of parts, each a mesh with a material, so a part is replaced on one instance
-  without a change to the others.
+- **An asset, its resources, and objects.** A glTF file is an asset. The meshes, textures, skeleton and clips read from it are
+  resources, shared and counted. A `Model3d` is an object: each `resources.loadModel3d(path)` returns a new one, its parts referencing
+  the shared meshes, and the file is read once. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
+  `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
+- **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
+  (`Mesh3d`, `Image`, `Skeleton3d`).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
@@ -65,9 +66,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
    a change to those libraries.
 6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-7. **The camera's, the sprite's and the UI's names.** `CameraNode3d` and `SpriteNode3d` aren't instances of a resource, and helix-geometry
-   already has a `Camera3d`. The UI's types are 2D and don't end in their kind.
-8. **`Mesh3dInstance` beside `Model3dInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
+7. **`Camera3d` twice.** Gyre's camera is `Camera3d`, as helix-geometry's projection is. A Gyre application imports Gyre's. If both
+   are imported, the compiler refuses the ambiguous name.
+8. **The UI's names.** The UI's types keep the `Ui` prefix without `2d`, as "Ui" fixes their kind.
 9. **A bare `Bool` for `loop`.** `AnimationLayer3d.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
    preferred elsewhere, and both would change together.
 10. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
