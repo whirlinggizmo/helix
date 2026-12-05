@@ -22,12 +22,12 @@ import helix.services.images.Images;
 
 /** Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it
 	names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for
-	the GPU, as one `Model3d`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An
+	the GPU, as one `Model`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An
 	application that receives a name as it executes chooses between them itself.
 
 	The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes'
 	positions, normals and tangents (`Mesh3d.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
-	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3d.skeleton`), and its animations of that
+	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model.skeleton`), and its animations of that
 	skeleton's bones `Animation3d`s. Only triangles are read; morph targets aren't yet.
 
 	An OBJ file is read by helix-formats' `ObjFile`, and the .mtl files it names by `MtlFile`: a file whose corners name a position,
@@ -35,11 +35,11 @@ import helix.services.images.Images;
 	then standing for materials with every value its default. Its faces become a mesh for each object,
 	group and material (`ObjFile.computeParts`), each corner that differs a vertex of its own, its texture coordinates' v turned to run
 	down the image as glTF's do, and its normals normalized, or computed from the triangles where the file doesn't have one for some
-	of its corners. Its materials are returned as `GltfMaterial`s (`Model3d.materials` states how), and the textures they name decoded.
+	of its corners. Its materials are returned as `GltfMaterial`s (`Model.materials` states how), and the textures they name decoded.
 	It doesn't have a skeleton or animations.
 
 	Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the
-	application never stores its pixels: a `ModelImage3d` contains the decoded image for what uploads it, and the image file's bytes
+	application never stores its pixels: a `ModelImage` contains the decoded image for what uploads it, and the image file's bytes
 	for decoding it again.
 
 	Its results arrive as the assets and images it reads through are polled.
@@ -70,9 +70,9 @@ class Models {
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadGltf(path:String, loaded:Model3d->Void, ?failed:String->Void):Void->Void {
+	public function loadGltf(path:String, loaded:Model->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage3d>> = [];
+		var decoded:Array<Null<ModelImage>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
@@ -102,7 +102,7 @@ class Models {
 					return;
 				}
 				finished = true;
-				loaded(new Model3d(path, found.meshes, found.materials, found.skins, found.transforms, found.skeleton, found.madeSkins, found.animations,
+				loaded(new Model(path, found.meshes, found.materials, found.skins, found.transforms, found.skeleton, found.madeSkins, found.animations,
 					file.materials, decoded));
 			}
 			function decode():Void {
@@ -111,7 +111,7 @@ class Models {
 				for (i in 0...list.length) {
 					var image = list[i];
 					left++;
-					var answer = (result:ModelImage3d) -> {
+					var answer = (result:ModelImage) -> {
 						decoded[i] = result;
 						done();
 					}, missing = (message:String) -> {
@@ -119,7 +119,7 @@ class Models {
 						done();
 					};
 					if (image.encoded != null)
-						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new ModelImage3d("", image.encoded, result)),
+						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new ModelImage("", image.encoded, result)),
 							message -> missing('$path: image $i: $message')));
 					else if (image.path != null)
 						aborts.push(loadImage(image.path, answer, missing));
@@ -167,9 +167,9 @@ class Models {
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadObj(path:String, loaded:Model3d->Void, ?failed:String->Void):Void->Void {
+	public function loadObj(path:String, loaded:Model->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage3d>> = [];
+		var decoded:Array<Null<ModelImage>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
@@ -220,7 +220,7 @@ class Models {
 						meshes.push(objMesh(file, part.cornerIndices));
 						indices.push(part.materialIndex);
 					}
-					loaded(new Model3d(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], null, [], [], made, decoded));
+					loaded(new Model(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], null, [], [], made, decoded));
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
@@ -261,10 +261,10 @@ class Models {
 
 	// An image in a file of its own: read through the assets and decoded for the GPU, as one contained in the model is. A failure names
 	// the file.
-	function loadImage(path:String, loaded:ModelImage3d->Void, failed:String->Void):Void->Void {
+	function loadImage(path:String, loaded:ModelImage->Void, failed:String->Void):Void->Void {
 		var aborted = false, abortDecode:Null<Void->Void> = null;
 		var abortLoad = assets.read(path,
-			bytes -> if (!aborted) abortDecode = images.decodeForGpu(bytes, image -> loaded(new ModelImage3d(path, bytes, image)),
+			bytes -> if (!aborted) abortDecode = images.decodeForGpu(bytes, image -> loaded(new ModelImage(path, bytes, image)),
 				message -> failed('$path: $message')),
 			failed);
 		return () -> {
@@ -276,7 +276,7 @@ class Models {
 	}
 
 	// Frees the decoded images of a load that won't deliver them.
-	static function disposeAll(decoded:Array<Null<ModelImage3d>>):Void {
+	static function disposeAll(decoded:Array<Null<ModelImage>>):Void {
 		for (image in decoded)
 			if (image != null)
 				image.dispose();

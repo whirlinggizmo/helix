@@ -19,10 +19,10 @@ import helix.services.shaders.ShaderVertexLayout;
 import helix.geometry.Mesh3d;
 import helix.platform.IGraphics;
 import helix.platform.TextureFormat;
-import helix.services.fonts.Font2d;
+import helix.services.fonts.Font;
 import helix.platform.IDecodedImage;
 import helix.services.images.Image;
-import helix.services.models.Model3d;
+import helix.services.models.Model;
 
 /** Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn
 	in, pass by pass.
@@ -256,8 +256,8 @@ class Renderer {
 		culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes
 		retain their morph targets.
 
-		Each image is sent to the GPU once, moved out of the model (`ModelImage3d.takeDecoded`) and disposed once sent: a second
-		GpuModel3d of the same model doesn't have any textures. One GpuModel3d may be drawn any number of times.
+		Each image is sent to the GPU once, moved out of the model (`ModelImage.takeDecoded`) and disposed once sent: a second
+		GpuModel of the same model doesn't have any textures. One GpuModel may be drawn any number of times.
 		@param model  The model, as helix-services' `Models` reads it.
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format
 			specifies: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as
@@ -266,8 +266,8 @@ class Renderer {
 			multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does.
 			`Linear` reads every file's as linear.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModel(model:Model3d, colorSpace:ColorSpace = Auto):GpuModel3d {
-		return GpuModel3d.make(this, model, false, colorSpace);
+	public function createModel(model:Model, colorSpace:ColorSpace = Auto):GpuModel {
+		return GpuModel.make(this, model, false, colorSpace);
 	}
 
 	/** Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as
@@ -277,8 +277,8 @@ class Renderer {
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by
 			default.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModelMipmapped(model:Model3d, colorSpace:ColorSpace = Auto):GpuModel3d {
-		return GpuModel3d.make(this, model, true, colorSpace);
+	public function createModelMipmapped(model:Model, colorSpace:ColorSpace = Auto):GpuModel {
+		return GpuModel.make(this, model, true, colorSpace);
 	}
 
 	/** Uploads a finished environment bake: its prefiltered and background cubes, and its irradiance.
@@ -296,12 +296,12 @@ class Renderer {
 		A bitmap font's atlas is sampled nearest, the others' linearly.
 		@param font  The font, as helix-services' `Fonts` creates it.
 		@return  The font, ready to draw and measure with. */
-	public function createFont(font:Font2d):GpuFont2d {
+	public function createFont(font:Font):GpuFont {
 		var atlas = createTexture(font.atlas);
 		live.remove(atlas);
 		if (font.kind == Bitmap)
 			atlas.sampling = Sampling.NEAREST;
-		var gpu = new GpuFont2d(font, atlas);
+		var gpu = new GpuFont(font, atlas);
 		live.set(gpu, gpu.dispose);
 		return gpu;
 	}

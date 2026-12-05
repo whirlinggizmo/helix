@@ -83,7 +83,7 @@ speed where docs/benchmarks.md records them.
   what an adapter would otherwise mishandle silently, once the platform's API is settled.
 - **Assets, resources and objects, as the earlier C frameworks layered them (AGENTS.md's prior art: their resource/object model), as
   plumbing a game never calls.** Each engine retains its own names: helix-raylib's `texture.id` becomes a stable handle its table maps to
-  the current resource; helix-render's `Texture2d`, `GpuModel3d` and `GpuFont2d` are the stable identities, their platform handles
+  the current resource; helix-render's `Texture2d`, `GpuModel` and `GpuFont` are the stable identities, their platform handles
   internal; the helix-legacy engine's and a three.js layer's objects are their own nodes and meshes. Underneath, an internal registry in
   the services for layer authors: one resource per path (or generator's parameters), reference counted, replaced in place while the
   application runs (the changed file loaded beside the old, swapped at a frame boundary, a failure retaining the old, as `Shaders.watch`

@@ -1,7 +1,7 @@
 package helix.services.fonts;
 
-/** Specifies what a font's glyphs contain (`Font2d.kind`): `Fonts.load`, `rasterize` and `loadBmFont` create Coverage, `loadBitmap`
-	and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `Font2d` an application
+/** Specifies what a font's glyphs contain (`Font.kind`): `Fonts.load`, `rasterize` and `loadBmFont` create Coverage, `loadBitmap`
+	and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `Font` an application
 	creates what they are provided. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())

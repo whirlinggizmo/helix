@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks the naming rules a tool can (docs/CONVENTIONS.md): that 2D and 3D are named apart, so it's never a guess whether a type is
-one kind's (1 to 3), that a call that occurs on its own is a property (4), that removing (5) and looking for (6) name what they're about,
+one kind's (1 to 3, 8 and 9), that a call that occurs on its own is a property (4), that removing (5) and looking for (6) name what they're about,
 and that counts and indices indicate they are (7):
 
   1. Every public type in a package of one kind (a package whose name ends in 2d or 3d: helix.render2d, helix.render3d) ends in that
@@ -19,6 +19,8 @@ and that counts and indices indicate they are (7):
      ("the number of", "how many") ends in Count, or Counts for an array. Read through the compiler: Haxe's XML description of every
      library on both targets (tools/gen_apidoc.py's), each member's doc comment and each parameter's @param, so a name the doc
      comment doesn't call an index or a count isn't judged. helix-raylib, helix-jolt and helix-box2d are omitted: their names are raylib's, Jolt's and Box2D's (DECISIONS 24, 87, 88).
+  8. A kind ends a name: a public type isn't named with 2d or 3d before another word (`TextureRegion2d`, not `Texture2dRegion`).
+  9. A type of neither kind alone retains a plain name (PLAIN, each with its reason): `Font`, not `Font2d`.
 
 Run by helix.py test. Exits 1, listing each type, when one breaks a rule. Standard library only."""
 import re
@@ -32,6 +34,14 @@ SOURCES = [ROOT / 'libs/platform/src/helix', ROOT / 'libs/log/src/helix', ROOT /
 
 # The types of a kind's package that aren't either kind's alone, each with its reason (empty for now: the libraries don't draw yet).
 NEUTRAL = {}
+
+# The types named without a kind though one kind's names would suit them (rule 9), each with its reason.
+_TEXT = 'drawn in 2D and on a surface in 3D alike'
+_MODEL = "a model file's data: a kind would be read as its images' kind"
+PLAIN = {'Font': _TEXT, 'GpuFont': _TEXT, 'Glyph': _TEXT, 'Kerning': _TEXT, 'TextLayout': _TEXT, 'TextAlign': _TEXT,
+         'Model': _MODEL, 'ModelImage': _MODEL, 'GpuModel': _MODEL}
+# A kind before another word in a name (rule 8).
+KIND_INSIDE = re.compile(r'[23]d(?=[A-Z])')
 
 DECLARATION = re.compile(r'^(?:@:[^\n]*?\s+)*(private\s+)?(?:extern\s+)?(?:final\s+)?'
                          r'(?:class|interface|enum abstract|enum|abstract class|abstract|typedef)\s+(\w+)', re.M)
@@ -162,6 +172,10 @@ def problems():
         package = path.parent.name
         module = path.stem
         for name in declared(path):
+            if KIND_INSIDE.search(name):
+                found.append(f'{relative}: {name} has its kind before another word: the kind ends the name')
+            if name[-2:] in ('2d', '3d') and name[:-2] in PLAIN:
+                found.append(f'{relative}: {name} is plain, {PLAIN[name[:-2]]}: name it {name[:-2]}')
             kind = '2d' if package.endswith('2d') else '3d' if package.endswith('3d') else None
             if kind and not name.endswith(kind) and name not in NEUTRAL:
                 found.append(f'{relative}: {name} is in helix.{package}: name it {name}{kind}, or list it in NEUTRAL with why')

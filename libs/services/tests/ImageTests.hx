@@ -1,8 +1,8 @@
 import haxe.crypto.Crc32;
 import haxe.io.Bytes;
 import helix.math.Random;
-import helix.services.fonts.Font2d;
-import helix.services.fonts.Glyph2d;
+import helix.services.fonts.Font;
+import helix.services.fonts.Glyph;
 import helix.services.images.Image;
 
 /** Checks Image's operations: the pixels of a few cases of each pinned by their CRC-32, each the value raylib's own function
@@ -70,7 +70,7 @@ class ImageTests {
 			'$name: ${image.width}x${image.height} ${StringTools.hex(Crc32.make(image.pixels), 8)}');
 
 	// A font of 9 glyphs cut from a noise atlas, in whole pixels, as the comparison created raylib's.
-	static function font():Font2d {
+	static function font():Font {
 		var chars = "?ABCabc! ";
 		var atlas = Image.filled(64, 16, 0xffffffff),
 			alpha = noise(64, 16, 42);
@@ -81,10 +81,10 @@ class ImageTests {
 			var space = k == 8,
 				w = space ? 0 : 4 + k % 3,
 				h = space ? 0 : 8 + k % 4;
-			glyphs.push(new Glyph2d(chars.charCodeAt(k), k * 7, (k % 2) * 4, w, h, space ? 0 : k % 3 - 1, space ? 0 : -h + k % 2,
+			glyphs.push(new Glyph(chars.charCodeAt(k), k * 7, (k % 2) * 4, w, h, space ? 0 : k % 3 - 1, space ? 0 : -h + k % 2,
 				space ? 4 : k == 4 ? 0 : w + 1));
 		}
-		return new Font2d(Coverage, 14, 11, -3, 0, atlas, glyphs);
+		return new Font(Coverage, 14, 11, -3, 0, atlas, glyphs);
 	}
 
 	static function main():Void {

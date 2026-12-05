@@ -97,8 +97,8 @@ function strokeEllipse(x:Float, y:Float, radiusX:Float, radiusY:Float, thickness
 function fillPolygon(points:Array<Float>, color:Int):Bool
 function strokePolygon(points:Array<Float>, thickness:Float, color:Int):Void
 function drawTriangles(texture:Null<Texture2d>, positions:Array<Float>, ?texCoords:Array<Float>, ?colors:Array<Int>, ?indices:Array<Int>):Void
-function drawText(font:GpuFont2d, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true):Void
-function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xffffffff):Void
+function drawText(font:GpuFont, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true):Void
+function drawTextLayout(layout:TextLayout, x:Float, y:Float, ?color:Int = 0xffffffff):Void
 function drawList(list:DrawList2d, ?placement:Matrix3):Void
 ```
 
@@ -264,7 +264,7 @@ function drawList(list:DrawList2d, ?placement:Matrix3):Void
   The arrays are read during the call, so they may be reused for the next.
 - `drawText`: Draws text in a font, line by line at each line break, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` describes.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` describes.
   - `x`: The left edge.
   - `y`: The top of the first line: its ascent above the baseline.
   - `color`: Optional. The color; defaults to white.
@@ -432,7 +432,7 @@ function end():Void
 function drawBackground():Void
 function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
 function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
-function drawModel(model:GpuModel3d, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
+function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
 function drawLine(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, color:Int):Void
 function drawLines(positions:Array<Float>, color:Int, ?colors:Array<Int>, ?width:Float = 1., ?strip:Bool = false, ?transform:Matrix4):Void
 function strokeBox(bounds:Aabb3d, color:Int):Void
@@ -456,8 +456,8 @@ function fillPolygon(points:Array<Float>, color:Int, ?transform:Matrix4):Bool
 function strokePolygon(points:Array<Float>, thickness:Float, color:Int, ?transform:Matrix4):Void
 function drawSprite(region:TextureRegion2d, x:Float, y:Float, ?rotation:Float = 0., ?scaleX:Float = 1., ?scaleY:Float = 1., ?tint:Int = 0xffffffff, ?flipX:Bool = false, ?flipY:Bool = false, ?originX:Float, ?originY:Float, ?transform:Matrix4):Void
 function drawTextureRegion(texture:Texture2d, regionX:Float, regionY:Float, regionWidth:Float, regionHeight:Float, x:Float, y:Float, width:Float, height:Float, ?rotation:Float = 0., ?originX:Float = 0., ?originY:Float = 0., ?tint:Int = 0xffffffff, ?transform:Matrix4):Void
-function drawText(font:GpuFont2d, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?transform:Matrix4):Void
-function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xffffffff, ?transform:Matrix4):Void
+function drawText(font:GpuFont, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?transform:Matrix4):Void
+function drawTextLayout(layout:TextLayout, x:Float, y:Float, ?color:Int = 0xffffffff, ?transform:Matrix4):Void
 function drawList(list:DrawList3d, transform:Matrix4):Void
 ```
 
@@ -723,7 +723,7 @@ function drawList(list:DrawList3d, transform:Matrix4):Void
   - `transform`: Optional. The plane it is drawn in; identity when omitted.
 - `drawText`: Draws text in a font in a plane, as `Batch2d.drawText` draws it: line by line, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` describes.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` describes.
   - `x`: The left edge.
   - `y`: The top of the first line, lines following down the texture.
   - `color`: Optional. The color; defaults to white.
@@ -841,8 +841,8 @@ function strokeEllipse(x:Float, y:Float, radiusX:Float, radiusY:Float, thickness
 function fillPolygon(points:Array<Float>, color:Int):Bool
 function strokePolygon(points:Array<Float>, thickness:Float, color:Int):Void
 function drawTriangles(texture:Null<Texture2d>, positions:Array<Float>, ?texCoords:Array<Float>, ?colors:Array<Int>, ?indices:Array<Int>):Void
-function drawText(font:GpuFont2d, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true):Void
-function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xffffffff):Void
+function drawText(font:GpuFont, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true):Void
+function drawTextLayout(layout:TextLayout, x:Float, y:Float, ?color:Int = 0xffffffff):Void
 ```
 
 - `new`: Creates an empty list.
@@ -972,7 +972,7 @@ function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xff
   The arrays are copied, so they may be reused.
 - `drawText`: Records text in a font, line by line at each line break, left-aligned, its first line's top at a point.
   - `font`: The font.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` specifies.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` specifies.
   - `x`: The left edge.
   - `y`: The top of the first line: its ascent above the baseline.
   - `color`: Optional. The color; defaults to white.
@@ -1012,7 +1012,7 @@ var callCount(default, null):Int
 function makeEmpty():DrawList3d
 function drawMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, ?skinning:Array<Matrix4>, ?morphWeights:Array<Float>, ?tint:Int, ?state:MeshState3d):Void
 function drawMeshInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, ?colors:Array<Int>, ?transform:Matrix4, ?firstInstanceIndex:Int = 0, ?instanceCount:Int):Void
-function drawModel(model:GpuModel3d, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
+function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void
 function drawLine(x0:Float, y0:Float, z0:Float, x1:Float, y1:Float, z1:Float, color:Int):Void
 function drawLines(positions:Array<Float>, color:Int, ?colors:Array<Int>, ?width:Float = 1., ?strip:Bool = false, ?transform:Matrix4):Void
 function strokeBox(bounds:Aabb3d, color:Int):Void
@@ -1036,8 +1036,8 @@ function fillPolygon(points:Array<Float>, color:Int, ?transform:Matrix4):Bool
 function strokePolygon(points:Array<Float>, thickness:Float, color:Int, ?transform:Matrix4):Void
 function drawSprite(region:TextureRegion2d, x:Float, y:Float, ?rotation:Float = 0., ?scaleX:Float = 1., ?scaleY:Float = 1., ?tint:Int = 0xffffffff, ?flipX:Bool = false, ?flipY:Bool = false, ?originX:Float, ?originY:Float, ?transform:Matrix4):Void
 function drawTextureRegion(texture:Texture2d, regionX:Float, regionY:Float, regionWidth:Float, regionHeight:Float, x:Float, y:Float, width:Float, height:Float, ?rotation:Float = 0., ?originX:Float = 0., ?originY:Float = 0., ?tint:Int = 0xffffffff, ?transform:Matrix4):Void
-function drawText(font:GpuFont2d, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?transform:Matrix4):Void
-function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xffffffff, ?transform:Matrix4):Void
+function drawText(font:GpuFont, text:String, x:Float, y:Float, ?color:Int = 0xffffffff, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?transform:Matrix4):Void
+function drawTextLayout(layout:TextLayout, x:Float, y:Float, ?color:Int = 0xffffffff, ?transform:Matrix4):Void
 ```
 
 - `new`: Creates an empty list.
@@ -1242,7 +1242,7 @@ function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, ?color:Int = 0xff
   - `transform`: Optional. The plane it is drawn in, in the list's units, copied; identity when omitted.
 - `drawText`: Records text in a font in a plane, as `Batch3d.drawText` draws it.
   - `font`: The font, retained.
-  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` specifies.
+  - `text`: The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` specifies.
   - `x`: The left edge.
   - `y`: The top of the first line, lines following down the texture.
   - `color`: Optional. The color; defaults to white.
@@ -1419,18 +1419,18 @@ function toString():String
 
 - `toString`: Returns the value's name as written (Linear, Exponential): what Std.string, interpolation and trace show.
 
-## GpuFont2d
+## GpuFont
 
-*class* in [`libs/render/src/helix/render/GpuFont2d.hx`](../src/helix/render/GpuFont2d.hx), `import helix.render.GpuFont2d;`
+*class* in [`libs/render/src/helix/render/GpuFont.hx`](../src/helix/render/GpuFont.hx), `import helix.render.GpuFont;`
 
-Represents a font ready to draw: helix-services' `Font2d` with its atlas on the GPU.
+Represents a font ready to draw: helix-services' `Font` with its atlas on the GPU.
 
-`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`, `Batch3d.drawText` and `TextLayout2d` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `Font2d.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `Font2d.kernings` specify them, unless a draw's `kerned` is false.
+`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`, `Batch3d.drawText` and `TextLayout` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is stored, and a distance-field atlas's (helix-services' `Font.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas (Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's `Font.kernings` specify them, unless a draw's `kerned` is false.
 
-A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font2d.notdef`), and skipped when it doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
+A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font.notdef`), and skipped when it doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag "render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned.
 
 ```haxe
-final font:Font2d
+final font:Font
 final atlas:Texture2d
 var lineHeight(get, never):Float
 function measureText(text:String, ?size:Float, ?letterSpacing:Float = 0., ?kerned:Bool = true, ?out:Vector2):Vector2
@@ -1489,16 +1489,16 @@ function dispose():Void
   It is exact where the box culling uses may be larger, so it suits framing a camera and picking. It processes every vertex, so it is for now and then, not every mesh every frame.
 - `dispose`: Frees its buffers on the GPU, after the frame being recorded when it contains a draw of it. A second call doesn't do anything.
 
-## GpuModel3d
+## GpuModel
 
-*class* in [`libs/render/src/helix/render/GpuModel3d.hx`](../src/helix/render/GpuModel3d.hx), `import helix.render.GpuModel3d;`
+*class* in [`libs/render/src/helix/render/GpuModel.hx`](../src/helix/render/GpuModel.hx), `import helix.render.GpuModel;`
 
 Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to `Material3d`s over them.
 
-`Renderer.createModel` creates one from helix-services' `Model3d`; `Batch3d.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
+`Renderer.createModel` creates one from helix-services' `Model`; `Batch3d.drawModel` draws it, skinned when its bones are provided. It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through `meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`).
 
 ```haxe
-final model:Model3d
+final model:Model
 final meshes:Array<GpuMesh3d>
 final materials:Array<Material3d>
 final meshMaterialIndices:Array<Int>
@@ -1934,10 +1934,10 @@ function createRenderTarget(width:Int, height:Int, ?format:TextureFormat = Rgba8
 function createCubeTexture(faces:Array<Image>):CubeTexture
 function createCubeTextureMipmapped(faces:Array<Image>):CubeTexture
 function createMesh(mesh:Mesh3d, ?updatedOften:Bool = false):GpuMesh3d
-function createModel(model:Model3d, ?colorSpace:ColorSpace = Auto):GpuModel3d
-function createModelMipmapped(model:Model3d, ?colorSpace:ColorSpace = Auto):GpuModel3d
+function createModel(model:Model, ?colorSpace:ColorSpace = Auto):GpuModel
+function createModelMipmapped(model:Model, ?colorSpace:ColorSpace = Auto):GpuModel
 function createEnvironmentMap(bake:EnvironmentBake3d):EnvironmentMap3d
-function createFont(font:Font2d):GpuFont2d
+function createFont(font:Font):GpuFont
 function beginFrame(width:Int, height:Int, ?clearColor:Int):Void
 function endFrame():Void
 function beginTarget(target:RenderTarget2d, ?clearColor:Int):Void
@@ -2003,7 +2003,7 @@ function dispose():Void
 
   An image that is null (one the model couldn't read) doesn't produce a texture, and a material naming it draws without it. A mesh without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set from the slot it occupies. Where helix-formats' `GltfMaterial` provides them, its alpha mode, cutoff and double-sidedness become `blend`, `alphaCutoff` and `cull`, its textures' samplers their `sampling`, its texture transform `textureTransform`, and its KHR_materials_clearcoat, sheen, specular, ior and emissive_strength values the material's; otherwise opaque, uncut, back faces culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes retain their morph targets.
 
-  Each image is sent to the GPU once, moved out of the model (`ModelImage3d.takeDecoded`) and disposed once sent: a second GpuModel3d of the same model doesn't have any textures. One GpuModel3d may be drawn any number of times.
+  Each image is sent to the GPU once, moved out of the model (`ModelImage.takeDecoded`) and disposed once sent: a second GpuModel of the same model doesn't have any textures. One GpuModel may be drawn any number of times.
 - `createModelMipmapped`: Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as three.js creates them.
   - `model`: The model, as helix-services' `Models` reads it.
   - `colorSpace`: Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by default.
@@ -2130,15 +2130,15 @@ function toString():String
 
 - `toString`: Returns the value's name as written (None, Buffer): what Std.string, interpolation and trace show.
 
-## TextAlign2d
+## TextAlign
 
-*abstract* in [`libs/render/src/helix/render/TextAlign2d.hx`](../src/helix/render/TextAlign2d.hx), `import helix.render.TextAlign2d;`
+*abstract* in [`libs/render/src/helix/render/TextAlign.hx`](../src/helix/render/TextAlign.hx), `import helix.render.TextAlign;`
 
-Specifies where each line of a `TextLayout2d` is positioned across its box.
+Specifies where each line of a `TextLayout` is positioned across its box.
 
-- `TextAlign2d.Left`: Each line starts at the box's left edge.
-- `TextAlign2d.Center`: Each line is centered in the box.
-- `TextAlign2d.Right`: Each line ends at the box's right edge.
+- `TextAlign.Left`: Each line starts at the box's left edge.
+- `TextAlign.Center`: Each line is centered in the box.
+- `TextAlign.Right`: Each line ends at the box's right edge.
 
 ```haxe
 function toString():String
@@ -2146,16 +2146,16 @@ function toString():String
 
 - `toString`: Returns the value's name as written (Left, Center): what Std.string, interpolation and trace show.
 
-## TextLayout2d
+## TextLayout
 
-*class* in [`libs/render/src/helix/render/TextLayout2d.hx`](../src/helix/render/TextLayout2d.hx), `import helix.render.TextLayout2d;`
+*class* in [`libs/render/src/helix/render/TextLayout.hx`](../src/helix/render/TextLayout.hx), `import helix.render.TextLayout;`
 
 Represents text laid out in lines: broken at line breaks and, with a width, wrapped between words, each line aligned in its box.
 
 It is created once and retained while its text stays the same, so a paragraph is laid out once, not each frame; assigning a property lays it out again the next time it is measured or drawn. `Batch2d.drawTextLayout` draws it. Lines wrap where a space is, the spaces at the end of a line not counted in its width; a word wider than the box is broken between its characters.
 
 ```haxe
-var story = new TextLayout2d(font, "A long paragraph...", 18);
+var story = new TextLayout(font, "A long paragraph...", 18);
 story.maxWidth = 300;
 story.align = Center;
 batch.drawTextLayout(story, 20, 40);
@@ -2163,12 +2163,12 @@ var below = 40 + story.height;
 ```
 
 ```haxe
-function new(font:GpuFont2d, ?text:String = "", ?size:Float)
-var font(default, set):GpuFont2d
+function new(font:GpuFont, ?text:String = "", ?size:Float)
+var font(default, set):GpuFont
 var text(default, set):String
 var size(default, set):Float
 var maxWidth(default, set):Float
-var align(default, set):TextAlign2d
+var align(default, set):TextAlign
 var lineSpacing(default, set):Float
 var letterSpacing(default, set):Float
 var kerned(default, set):Bool

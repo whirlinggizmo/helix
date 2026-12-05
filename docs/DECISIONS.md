@@ -1395,3 +1395,27 @@ Why things are the way they are, numbered, in order.
 
     Rejected: retaining `3D` because OpenFL, Away3D and Godot write it so. They are other APIs' names, and helix's own rule is the
     one a reader applies.
+
+90. **The kind ends a name, and a font, text and a model are plain.** It settles where `2d` and `3d` are placed in a name built on
+    another type, and which types carry a kind. Rob, 2026-12-05: "We need to be consistent if we want predictable api for agents."
+
+    The kind always ends the name: `AnimationTrack3d`, `TextureRegion2d`, `RayHit3d`, as Godot writes `MeshInstance3D` and Unity
+    `RaycastHit2D`. Godot's one exception, `Texture2DArray`, isn't followed: `ShaderSamplerKind.Array2d`, which read as a two-dimensional
+    array, is `TextureArray2d`. A word drops the ending only when it states its kind (`Quaternion`, `Frustum`), not when it is merely read
+    so usually.
+
+    A font is drawn in 2D and on a surface in 3D alike, as Godot's and Unity's `Font` is, so the font family is plain: `Font`, `Glyph`,
+    `Kerning`, `GpuFont`, `TextLayout`, `TextAlign`, where they were `Font2d`, `Glyph2d`, `Kerning2d`, `GpuFont2d`, `TextLayout2d` and
+    `TextAlign2d`. The family had been half marked (`Font2d` beside `FontKind` and `FontPacking`). A model is a model file's data, and a
+    kind on it was read as the kind of its parts: `ModelImage3d` read as a 3D image. So helix-services' `Model3d` and `ModelImage3d` are
+    `Model` and `ModelImage`, and helix-render's `GpuModel3d` is `GpuModel`. "Model" states 3D in practice only, which is why it is
+    recorded as a decision and listed in check_names' PLAIN, not derived. An engine's model placed in a scene is of a kind (Gyre's
+    `Model3d`, built from a `Model`), and a Gyre application names only the engine's.
+
+    What it costs: helix-services' `Model` and `Font` share their names with raylib's, in other packages, so helix-raylib names the
+    services' by their full names where both are used.
+
+    Rejected: placing the kind after the word whose kind it states (`Animation3dLayer`, `Texture2dRegion`), which matched the type a name
+    is built on. It required knowing which types exist, and neither Godot nor Unity writes it. And a `Resource` suffix on every resource
+    (`SoundResource`, `ModelResource`): whether a type is shared and counted is its use, not its kind, as a `Mesh3d` loaded from a file
+    and one created by `Mesh3d.fromSphere` show.

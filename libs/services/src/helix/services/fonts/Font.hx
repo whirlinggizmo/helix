@@ -6,7 +6,7 @@ import helix.services.images.Image;
 
 	`Fonts` creates one from a font file, or from glyph images (`Fonts.packFont`). An application or an engine layer that has a font's
 	atlas and glyphs of its own (raylib's default font) constructs one. */
-class Font2d {
+class Font {
 	/** Gets what its glyphs contain: coverage, hard-edged coverage, or signed distances, as it was created. */
 	public final kind:FontKind;
 
@@ -26,18 +26,18 @@ class Font2d {
 	public final atlas:Image;
 
 	/** Gets the glyphs, in the order their characters were requested; a character the font lacks doesn't have one. */
-	public final glyphs:Array<Glyph2d>;
+	public final glyphs:Array<Glyph>;
 
 	/** Gets the glyph the font draws for a character it lacks, its .notdef: a BMFont's invalid-character glyph (character -1, also among
 		`glyphs`); null when the font doesn't have one, as a TrueType font loaded by `Fonts.load` doesn't. */
-	public final notdef:Null<Glyph2d>;
+	public final notdef:Null<Glyph>;
 
 	/** Gets the kerning pairs: a TrueType font's between the characters it was created with, from its `GPOS` pair adjustments or else
 		its `kern` table; a BMFont's from its .fnt. Empty for a font without any. */
-	public var kernings(get, never):Array<Kerning2d>;
+	public var kernings(get, never):Array<Kerning>;
 
-	final byCodepoint = new Map<Int, Glyph2d>();
-	var pairs:Null<Array<Kerning2d>>;
+	final byCodepoint = new Map<Int, Glyph>();
+	var pairs:Null<Array<Kerning>>;
 	var bySecond:Null<Map<Int, Map<Int, Float>>>;
 
 	/** Creates a font from its atlas and its glyphs' places on it.
@@ -52,8 +52,8 @@ class Font2d {
 		@param kernings  Optional. The kerning pairs; the font doesn't have any when omitted.
 		@param notdef  Optional. The glyph drawn for a character the font lacks, also among `glyphs`; the font doesn't have
 			one when omitted. */
-	public function new(kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, atlas:Image, glyphs:Array<Glyph2d>, ?kernings:Array<Kerning2d>,
-			?notdef:Glyph2d) {
+	public function new(kind:FontKind, size:Float, ascent:Float, descent:Float, lineGap:Float, atlas:Image, glyphs:Array<Glyph>, ?kernings:Array<Kerning>,
+			?notdef:Glyph) {
 		this.kind = kind;
 		this.size = size;
 		this.ascent = ascent;
@@ -67,7 +67,7 @@ class Font2d {
 			byCodepoint.set(glyph.codepoint, glyph);
 	}
 
-	function get_kernings():Array<Kerning2d> {
+	function get_kernings():Array<Kerning> {
 		if (pairs == null)
 			pairs = [];
 		return pairs;
@@ -77,7 +77,7 @@ class Font2d {
 
 		@param codepoint  The character.
 		@return  Its glyph, or null when the font doesn't have one. */
-	public function getGlyph(codepoint:Int):Null<Glyph2d>
+	public function getGlyph(codepoint:Int):Null<Glyph>
 		return byCodepoint.get(codepoint);
 
 	/** Returns how far the pen moves between two characters beyond the first's advance, from `kernings`.

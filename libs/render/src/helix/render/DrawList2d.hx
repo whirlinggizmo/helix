@@ -289,7 +289,7 @@ class DrawList2d {
 		A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font
 		specifies them, unless `kerned` is false.
 		@param font  The font.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` specifies.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` specifies.
 		@param x  The left edge.
 		@param y  The top of the first line: its ascent above the baseline.
 		@param color  Optional. The color; defaults to white.
@@ -297,7 +297,7 @@ class DrawList2d {
 		@param letterSpacing  Optional. Space added after each character, in the list's units; defaults to 0.
 		@param kerned  Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's
 			`DrawTextEx` doesn't kern. */
-	public function drawText(font:GpuFont2d, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true):Void {
+	public function drawText(font:GpuFont, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true):Void {
 		add(b -> b.drawText(font, text, x, y, color, size, letterSpacing, kerned));
 		var size = font.measureText(text, size, letterSpacing, kerned);
 		box(x, y, x + size.x, y + size.y);
@@ -311,7 +311,7 @@ class DrawList2d {
 			line when `maxWidth` is 0.
 		@param y  The top of the first line.
 		@param color  Optional. The color; defaults to white. */
-	public function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, color:Int = 0xffffffff):Void {
+	public function drawTextLayout(layout:TextLayout, x:Float, y:Float, color:Int = 0xffffffff):Void {
 		add(b -> b.drawTextLayout(layout, x, y, color));
 		var width = layout.maxWidth > 0 ? layout.maxWidth : layout.width;
 		box(x, y, x + width, y + layout.height);

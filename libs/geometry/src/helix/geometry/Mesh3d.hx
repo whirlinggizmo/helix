@@ -13,7 +13,7 @@ import helix.math.Trig;
 	the vertices on a seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every
 	target. Each accepts an optional out, last, whose arrays it reuses.
 
-	A model read from a file (helix-services' `Model3d`) stores its meshes as these, each with its material's index beside it. */
+	A model read from a file (helix-services' `Model`) stores its meshes as these, each with its material's index beside it. */
 class Mesh3d {
 	/** Gets or sets the positions, x, y and z each. */
 	public var positions:Array<Float> = [];

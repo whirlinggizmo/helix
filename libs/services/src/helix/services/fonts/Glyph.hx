@@ -1,7 +1,7 @@
 package helix.services.fonts;
 
 /** Represents one of a font's glyphs: where it is on the atlas, where it is located from the pen, and how far it moves the pen. */
-class Glyph2d {
+class Glyph {
 	/** Gets the character. */
 	public final codepoint:Int;
 

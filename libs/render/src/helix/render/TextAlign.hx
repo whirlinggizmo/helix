@@ -1,10 +1,10 @@
 package helix.render;
 
-/** Specifies where each line of a `TextLayout2d` is positioned across its box. */
+/** Specifies where each line of a `TextLayout` is positioned across its box. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())
 #end
-enum abstract TextAlign2d(Int) {
+enum abstract TextAlign(Int) {
 	/** Each line starts at the box's left edge. */
 	var Left = 0;
 

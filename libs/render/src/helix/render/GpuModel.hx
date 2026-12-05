@@ -4,17 +4,17 @@ import helix.geometry.Aabb3d;
 import helix.math.Color;
 import helix.math.Matrix4;
 import helix.services.images.Image;
-import helix.services.models.Model3d;
+import helix.services.models.Model;
 
 /** Represents a model on the GPU: its meshes uploaded, its images converted to textures, its materials converted to
 	`Material3d`s over them.
 
-	`Renderer.createModel` creates one from helix-services' `Model3d`; `Batch3d.drawModel` draws it, skinned when its bones are provided.
+	`Renderer.createModel` creates one from helix-services' `Model`; `Batch3d.drawModel` draws it, skinned when its bones are provided.
 	It owns its meshes and textures, and `dispose` frees them; its materials may be changed, and a mesh's material swapped through
 	`meshMaterialIndices` or `materials`. Its skeleton, skins and animations are the model's (`model.skeleton`). */
-class GpuModel3d {
+class GpuModel {
 	/** Gets the model it was created from. */
-	public final model:Model3d;
+	public final model:Model;
 
 	/** Gets the meshes, beside the model's `meshes`. */
 	public final meshes:Array<GpuMesh3d>;
@@ -32,7 +32,7 @@ class GpuModel3d {
 	public final bounds = new Aabb3d();
 
 	@:allow(helix.render)
-	function new(model:Model3d, meshes:Array<GpuMesh3d>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
+	function new(model:Model, meshes:Array<GpuMesh3d>, materials:Array<Material3d>, meshMaterialIndices:Array<Int>, textures:Array<Null<Texture2d>>) {
 		this.model = model;
 		this.meshes = meshes;
 		this.materials = materials;
@@ -111,7 +111,7 @@ class GpuModel3d {
 	// is without mipmaps, from its pixels with them (built on the CPU).
 
 	@:allow(helix.render)
-	static function make(renderer:Renderer, model:Model3d, mipmapped:Bool, colorSpace:ColorSpace):GpuModel3d {
+	static function make(renderer:Renderer, model:Model, mipmapped:Bool, colorSpace:ColorSpace):GpuModel {
 		var textures:Array<Null<Texture2d>> = [
 			for (image in model.images) {
 				var decoded = image == null ? null : image.takeDecoded();
@@ -166,7 +166,7 @@ class GpuModel3d {
 			}
 			indices.push(index);
 		}
-		var made = new GpuModel3d(model, meshes, materials, indices, textures);
+		var made = new GpuModel(model, meshes, materials, indices, textures);
 		made.renderer = renderer;
 		for (m in meshes)
 			made.bounds.union(m.bounds, made.bounds);

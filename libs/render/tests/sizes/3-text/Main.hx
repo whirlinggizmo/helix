@@ -7,9 +7,9 @@ import helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter;
 import helix.platform.adapters.imagedecoder.canvas.CanvasImageDecoderAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.render.Batch2d;
-import helix.render.GpuFont2d;
+import helix.render.GpuFont;
 import helix.render.Renderer;
-import helix.render.TextLayout2d;
+import helix.render.TextLayout;
 import helix.render.TextureRegion2d;
 import helix.services.assets.Assets;
 import helix.services.assets.RevalidateCache;
@@ -21,10 +21,10 @@ import helix.services.images.Images;
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.platform.adapters.http.fetchapi", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.fontrasterizer.canvas",
 	"helix.platform.adapters.imagedecoder.canvas", "helix.formats.text", "helix.formats.truetype.TrueTypeTables", "helix.log.Log",
-	"helix.math.RectanglePacker", "helix.math.Vector2", "helix.render.GpuFont2d", "helix.render.TextLayout2d", "helix.services.assets.AssetCache",
+	"helix.math.RectanglePacker", "helix.math.Vector2", "helix.render.GpuFont", "helix.render.TextLayout", "helix.services.assets.AssetCache",
 	"helix.services.assets.AssetRequest", "helix.services.assets.AssetSource", "helix.services.assets.Assets", "helix.services.assets.CacheDecision",
-	"helix.services.assets.StoredCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.Font2d",
-	"helix.services.fonts.Fonts", "helix.services.fonts.FontsOptions", "helix.services.fonts.Glyph2d", "helix.services.images.Images")
+	"helix.services.assets.StoredCopies", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.fonts.Font",
+	"helix.services.fonts.Fonts", "helix.services.fonts.FontsOptions", "helix.services.fonts.Glyph", "helix.services.images.Images")
 class Main {
 	static var window:DomWindowAdapter;
 	static var events:DomEventsAdapter;
@@ -32,8 +32,8 @@ class Main {
 	static var renderer:Renderer;
 	static var batch:Batch2d;
 	static var sprite:TextureRegion2d;
-	static var font:Null<GpuFont2d> = null;
-	static var layout:Null<TextLayout2d> = null;
+	static var font:Null<GpuFont> = null;
+	static var layout:Null<TextLayout> = null;
 
 	static function main():Void {
 		window = new DomWindowAdapter({canvasId: "canvas"});
@@ -50,7 +50,7 @@ class Main {
 		var fonts = new Fonts(rasterizer, assets, new Images(decoder, assets));
 		fonts.load("ui.ttf", 20, [for (c in 32...127) c], loaded -> {
 			font = renderer.createFont(loaded);
-			layout = new TextLayout2d(font, "A paragraph, wrapped and centered.");
+			layout = new TextLayout(font, "A paragraph, wrapped and centered.");
 			layout.maxWidth = 200;
 			layout.align = Center;
 		});

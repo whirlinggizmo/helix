@@ -8,9 +8,9 @@ import helix.geometry.Skin3d;
 import helix.math.Matrix4;
 
 /** Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images
-	decoded for the GPU (`ModelImage3d`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to
+	decoded for the GPU (`ModelImage`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to
 	glTF materials (`materials`), and it doesn't have a skeleton, skins or animations. */
-class Model3d {
+class Model {
 	/** Gets the file it was read from, as the assets name it. */
 	public final path:String;
 
@@ -56,11 +56,11 @@ class Model3d {
 	/** Gets the images, each decoded for the GPU with its file's bytes, by their index in the file; null for one that couldn't be read or
 		decoded (the failure logged). An OBJ file's are the textures its materials name, each file once, in the order they are first
 		named. */
-	public final images:Array<Null<ModelImage3d>>;
+	public final images:Array<Null<ModelImage>>;
 
 	@:allow(helix.services.models)
 	function new(path:String, meshes:Array<Mesh3d>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
-			skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage3d>>) {
+			skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
@@ -84,7 +84,7 @@ class Model3d {
 		return -1;
 	}
 
-	/** Frees each image's decoded image still retained (`ModelImage3d.dispose`): those that weren't uploaded. The meshes, materials and
+	/** Frees each image's decoded image still retained (`ModelImage.dispose`): those that weren't uploaded. The meshes, materials and
 		each image's `encoded` stay. */
 	public function dispose():Void {
 		for (image in images)

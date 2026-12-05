@@ -64,7 +64,7 @@ were discarded.
 | An action | a verb | `window.close()`, `audio.stop(voice)`, `assets.read(path, done)` |
 | A count or a limit | a property naming what it counts, ending in `Count`; an array of counts ends in `Counts`; the limit first | `events.gamepadCount`, `graphics.msaaSampleCount`, `graphics.maxMsaaSampleCount`, `wav.channelCount` |
 | How far a sequence runs | `length`, or a name ending in `Length`, in the sequence's own elements (a string's characters, an array's items, a buffer's bytes), its positions 0 to the length less one | `bytes.length`, `bytes(buffer, messageLength, arrivalTime)` |
-| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `Model3d.meshMaterialIndices`, `Mesh3d.indices` |
+| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `Model.meshMaterialIndices`, `Mesh3d.indices` |
 | Populate what it's given | a verb, not a property | `camera.computeRay(x, y, ray)`, `node.computeWorld(out)` |
 | A command for what follows in a pass | `applyX(...)` (sokol's word) | `graphics.applyViewport(...)`, `graphics.applyScissor(...)` |
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
@@ -130,12 +130,17 @@ were discarded.
   `getApplicationDirectory`, `assetDirectory`. Only a third party's own name retains its word.
 - **2D and 3D are named apart:** a type of one kind ends in its kind, whether or not the other kind has a counterpart yet (`Aabb2d` and
   `Aabb3d`, and as much `Mesh3d`, `Camera2d`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
-  anything. That applies to a type that belongs to one of a kind, and to a family named by a file of one kind. A name whose word already
-  fixes its kind drops the ending: `Quaternion`, `Frustum`, `CubeTexture`, `HemisphereLight`, `RectanglePacker`. A vector or a matrix is
-  named for its size, as raylib, three.js, Godot and Unity name them: `Vector2` and `Vector3` count components, `Matrix3` and `Matrix4`
-  rows. Only what covers both kinds, or isn't of either kind, retains a plain name: a file format, a type both kinds use, which is
-  neutral and lives outside them in the package of its own domain. The kind ends the name (`LayoutDirection2d`, not `Layout2dDirection`).
-  `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
+  anything. That applies to a type that belongs to one of a kind, and to a family named by a file of one kind. The kind always ends the
+  name, a name built on another type's included: `AnimationTrack3d` and `TextureRegion2d`, as Godot writes `MeshInstance3D` and Unity
+  `RaycastHit2D`, without Godot's exception for a texture (an array of 2D textures is a `TextureArray2d`). A name whose word already
+  states its kind drops the ending: `Quaternion`, `Frustum`, `CubeTexture`, `HemisphereLight`, `RectanglePacker`. The word has to state
+  it, not merely be read so usually. A vector or a matrix is named for its size, as raylib, three.js, Godot and Unity name them:
+  `Vector2` and `Vector3` count components, `Matrix3` and `Matrix4` rows. Only what covers both kinds, or isn't of either kind, retains a
+  plain name: a file format, a type both kinds use, which is neutral and lives outside them in the package of its own domain. A font,
+  its glyphs and laid-out text are drawn in 2D and on a surface in 3D alike (`Font`, `Glyph`, `TextLayout`), and a model, the data read
+  from a model file, is plain too (`Model`, `ModelImage`, `GpuModel`): a kind on it would be read as the kind of its images. An engine's
+  model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without a kind (`Models`,
+  `Fonts`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
   axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.
@@ -158,7 +163,7 @@ were discarded.
   device's `helix_audio_open` and `helix_audio_close`); a third party's names (`sg_shutdown`, `SDL_DestroyGPUDevice`) stay theirs.
 - **Capitals:** a name is upper camel case (a type) or lower camel case (a member), and every part of it is written as a word, its
   first letter alone a capital: an acronym, an abbreviation, a product name, and the kinds `2d` and `3d` (`Mesh3d`, `Camera2d`,
-  `Font2d`), as Haxe's standard library writes acronyms (`haxe.Json`, `haxe.Http`, `Xml`, `Utf8`, `Md5`): `Ui`, `Gpu`, `Url`, `Html`,
+  `Texture2d`), as Haxe's standard library writes acronyms (`haxe.Json`, `haxe.Http`, `Xml`, `Utf8`, `Md5`): `Ui`, `Gpu`, `Url`, `Html`,
   `id`, `Sdl3`, `Dom`, `WebGl2`, `IndexedDb`. Length doesn't decide it and a name is never an exception, so any name can be written
   without looking it up. Prose retains its own spelling: 2D, 3D, and a product's (WebGL2, IndexedDB, SDL3, Box2D). A familiar API's own
   names retain its spelling (raylib's `GetFPS`, `GetCollisionRec`, `Camera3D`). Names it lacks follow the rule, and its names never

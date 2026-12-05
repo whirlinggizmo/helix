@@ -1,8 +1,8 @@
 import helix.render.Batch2d;
 import helix.render.DrawList2d;
-import helix.render.GpuFont2d;
+import helix.render.GpuFont;
 import helix.render.Renderer;
-import helix.render.TextLayout2d;
+import helix.render.TextLayout;
 import helix.render.TextureRegion2d;
 import helix.geometry.Camera2d;
 import helix.math.Matrix3;
@@ -51,8 +51,8 @@ class Main {
 	static final camera = new Camera2d();
 	static var ship:Null<TextureRegion2d> = null;
 	static var flame:Null<TextureRegion2d> = null;
-	static var font:Null<GpuFont2d> = null;
-	static var story:Null<TextLayout2d> = null;
+	static var font:Null<GpuFont> = null;
+	static var story:Null<TextLayout> = null;
 	// The story's panel, recorded once its font is in, replayed each frame at the screen's top left.
 	static final panel = new DrawList2d();
 	static final panelPlace = Matrix3.fromTranslation(16, 16);
@@ -137,7 +137,7 @@ class Main {
 		});
 		fonts.load("ui.ttf", 20, [for (c in 32...127) c], loaded -> {
 			font = renderer.createFont(loaded);
-			story = new TextLayout2d(font, STORY);
+			story = new TextLayout(font, STORY);
 			story.maxWidth = 320;
 			story.align = Center;
 			var padding = 12.;

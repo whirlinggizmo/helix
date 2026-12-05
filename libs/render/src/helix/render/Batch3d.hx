@@ -603,7 +603,7 @@ class Batch3d {
 		@param state  Optional. State every mesh of this draw uses in place of its material's (`MeshState3d`), read now; each
 			material's when omitted.
 		@throws String  A disposed model. */
-	public function drawModel(model:GpuModel3d, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void {
+	public function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void {
 		requireOpen();
 		if (model.disposed)
 			throw "helix-render: a draw of a disposed model";
@@ -1010,7 +1010,7 @@ class Batch3d {
 	/** Draws text in a font in a plane, as `Batch2d.drawText` draws it: line by line, left-aligned, its first line's top at a point.
 
 		@param font  The font.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` describes.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` describes.
 		@param x  The left edge.
 		@param y  The top of the first line, lines following down the texture.
 		@param color  Optional. The color; defaults to white.
@@ -1019,7 +1019,7 @@ class Batch3d {
 		@param kerned  Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's
 			`DrawTextEx` doesn't kern.
 		@param transform  Optional. The plane it is drawn in; identity when omitted. */
-	public function drawText(font:GpuFont2d, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true,
+	public function drawText(font:GpuFont, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true,
 			?transform:Matrix4):Void {
 		inPlane(transform);
 		plane.text(font, text, x, y, color, size, letterSpacing, kerned);
@@ -1033,7 +1033,7 @@ class Batch3d {
 		@param y  The top of the first line.
 		@param color  Optional. The color; defaults to white.
 		@param transform  Optional. The plane it is drawn in; identity when omitted. */
-	public function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, color:Int = 0xffffffff, ?transform:Matrix4):Void {
+	public function drawTextLayout(layout:TextLayout, x:Float, y:Float, color:Int = 0xffffffff, ?transform:Matrix4):Void {
 		inPlane(transform);
 		plane.layout(layout, x, y, color);
 	}

@@ -274,9 +274,9 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | platform/events | 3.5 | 3.5 | 3.5 | 3.5 | 3.5 | 3.5 |
 | platform/filesystem | 0.0 | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 |
 | platform | 1.3 | 1.3 | 3.0 | 3.0 | 3.0 | 3.0 |
-| render/GpuFont2d | 0.0 | 0.0 | 2.9 | 2.9 | 2.9 | 2.9 |
+| render/GpuFont | 0.0 | 0.0 | 2.9 | 2.9 | 2.9 | 2.9 |
 | render/RenderView | 0.0 | 0.0 | 0.0 | 0.0 | 2.8 | 2.8 |
-| render/TextLayout2d | 0.0 | 0.0 | 2.4 | 2.4 | 2.4 | 2.4 |
+| render/TextLayout | 0.0 | 0.0 | 2.4 | 2.4 | 2.4 | 2.4 |
 | std/haxe | 0.4 | 0.4 | 1.3 | 1.3 | 2.0 | 2.0 |
 | log | 0.0 | 0.0 | 1.4 | 1.4 | 1.4 | 1.4 |
 | std/core | 0.1 | 0.1 | 1.3 | 1.3 | 1.3 | 1.3 |

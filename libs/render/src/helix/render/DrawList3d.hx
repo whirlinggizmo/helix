@@ -102,7 +102,7 @@ class DrawList3d {
 		@param tint  Optional. A color, 0xAARRGGBB, multiplying each material's `baseColor` for this draw alone; white when omitted.
 		@param state  Optional. State every mesh of this draw uses in place of its material's (`MeshState3d`), copied; each
 			material's when omitted. */
-	public function drawModel(model:GpuModel3d, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void {
+	public function drawModel(model:GpuModel, transform:Matrix4, ?boneMatrices:Array<Matrix4>, ?tint:Int, ?state:MeshState3d):Void {
 		var t = copy(transform),
 			bones = boneMatrices == null ? null : [for (m in boneMatrices) copy(m)];
 		var st = state == null ? null : copyState(state), m = new Matrix4();
@@ -459,7 +459,7 @@ class DrawList3d {
 	/** Records text in a font in a plane, as `Batch3d.drawText` draws it.
 
 		@param font  The font, retained.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` specifies.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` specifies.
 		@param x  The left edge.
 		@param y  The top of the first line, lines following down the texture.
 		@param color  Optional. The color; defaults to white.
@@ -467,7 +467,7 @@ class DrawList3d {
 		@param letterSpacing  Optional. Space added after each character; defaults to 0.
 		@param kerned  Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true.
 		@param transform  Optional. The plane it is drawn in, in the list's units, copied; identity when omitted. */
-	public function drawText(font:GpuFont2d, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true,
+	public function drawText(font:GpuFont, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true,
 			?transform:Matrix4):Void {
 		inPlane(transform, (b, t) -> b.drawText(font, text, x, y, color, size, letterSpacing, kerned, t));
 		var measured = font.measureText(text, size, letterSpacing, kerned);
@@ -483,7 +483,7 @@ class DrawList3d {
 		@param y  The top of the first line.
 		@param color  Optional. The color; defaults to white.
 		@param transform  Optional. The plane it is drawn in, in the list's units, copied; identity when omitted. */
-	public function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, color:Int = 0xffffffff, ?transform:Matrix4):Void {
+	public function drawTextLayout(layout:TextLayout, x:Float, y:Float, color:Int = 0xffffffff, ?transform:Matrix4):Void {
 		inPlane(transform, (b, t) -> b.drawTextLayout(layout, x, y, color, t));
 		var width = layout.maxWidth > 0 ? layout.maxWidth : layout.width;
 		planeBox(x, y, x + width, y + layout.height);

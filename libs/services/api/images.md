@@ -74,7 +74,7 @@ function drawRectangleLines(x:Int, y:Int, width:Int, height:Int, thickness:Int, 
 function drawTriangle(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color0:Int, color1:Int, color2:Int):Image
 function drawTriangleLines(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color:Int):Image
 function drawImage(source:Image, sourceX:Float, sourceY:Float, sourceWidth:Float, sourceHeight:Float, x:Float, y:Float, width:Float, height:Float, tint:Int):Image
-function drawText(font:Font2d, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
+function drawText(font:Font, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
 ```
 
 - `new`: Creates an image over its pixels, which it retains rather than copies.

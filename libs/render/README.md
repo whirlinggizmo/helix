@@ -6,7 +6,7 @@ It is what an engine layer draws with: helix-raylib (raylib's API) and a three.j
 
 | Package | What |
 |---|---|
-| `helix.render` | `Renderer`: textures, render targets, cube textures, meshes, models and fonts on the GPU, and the frame, recorded pass by pass and drawn at its end. `Batch2d` and `DrawList2d`: sprites, shapes and text in a camera's units or the viewport's pixels, batched into as few GPU draws as their order allows. `Batch3d` and `DrawList3d`: meshes and models with their `Material3d`s, instanced and skinned, and lines, points, triangles, billboards, sprites, shapes and text, through a camera or several `View3d`s at once. `GpuFont2d` and `TextLayout2d`: text measured, wrapped and aligned. Lights, `Environment3d`, `Fog3d`. |
+| `helix.render` | `Renderer`: textures, render targets, cube textures, meshes, models and fonts on the GPU, and the frame, recorded pass by pass and drawn at its end. `Batch2d` and `DrawList2d`: sprites, shapes and text in a camera's units or the viewport's pixels, batched into as few GPU draws as their order allows. `Batch3d` and `DrawList3d`: meshes and models with their `Material3d`s, instanced and skinned, and lines, points, triangles, billboards, sprites, shapes and text, through a camera or several `View3d`s at once. `GpuFont` and `TextLayout`: text measured, wrapped and aligned. Lights, `Environment3d`, `Fog3d`. |
 | `helix.render.effects` | `PostProcess`: a linear frame presented on the screen by the renderer's exposure and tone mapping, with bloom, grading, FXAA or an application's own pass between. |
 
 It depends on helix-services (images, fonts, models and shaders), helix-platform, helix-formats, helix-geometry, helix-math and

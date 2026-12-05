@@ -8,8 +8,8 @@ import helix.math.Matrix4;
 import helix.platform.Blend;
 import helix.platform.VertexBuffer;
 import helix.render.*;
-import helix.services.fonts.Font2d;
-import helix.services.fonts.Glyph2d;
+import helix.services.fonts.Font;
+import helix.services.fonts.Glyph;
 import helix.services.images.Image;
 
 /** Checks helix-render's work on the CPU over a recording stand-in for the GPU: the frame's passes in order, copies created on write and
@@ -42,13 +42,13 @@ class RenderTests {
 		return Math.abs(a - b) <= within;
 
 	// A font of fixed glyphs: size 10, ascent 8, descent -2, gap 2; each glyph 4 wide, advancing 5; a space advancing 3.
-	static function font():Font2d {
+	static function font():Font {
 		var glyphs = [
 			for (c in 33...127)
-				new Glyph2d(c, (c - 33) * 4 % 64, Std.int((c - 33) * 4 / 64) * 8, 4, 8, 0, -8, 5)
+				new Glyph(c, (c - 33) * 4 % 64, Std.int((c - 33) * 4 / 64) * 8, 4, 8, 0, -8, 5)
 		];
-		glyphs.push(new Glyph2d(32, 0, 0, 0, 0, 0, 0, 3));
-		return new Font2d(Coverage, 10, 8, -2, 2, Image.filled(64, 64, 0xffffffff), glyphs);
+		glyphs.push(new Glyph(32, 0, 0, 0, 0, 0, 0, 3));
+		return new Font(Coverage, 10, 8, -2, 2, Image.filled(64, 64, 0xffffffff), glyphs);
 	}
 
 	// Whether a draw is a Batch2d run of sprites: instances of one quad's four corners, a 56-byte record each.
@@ -98,7 +98,7 @@ class RenderTests {
 		points3d();
 		// Last: the first light links the lighting for the rest of the run.
 		lights3d();
-		var space:ColorSpace = Linear, align:TextAlign2d = Right;
+		var space:ColorSpace = Linear, align:TextAlign = Right;
 		check('$space $align' == "Linear Right", "the enums print as their names: $space $align");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
@@ -373,7 +373,7 @@ class RenderTests {
 		check(near(size.x, 5 + 5 + 3 + 4 * 0 + 5) && near(size.y, 10), "one line: the advances, its height ascent to descent: " + size);
 		size = f.measureText("ab\nabc", 20, 1);
 		check(near(size.x, (15) * 2 + 2) && near(size.y, (12 + 10) * 2), "two lines at twice the size, letter spacing between characters: " + size);
-		var layout = new TextLayout2d(f, "aaaa bbbb cc", 10);
+		var layout = new TextLayout(f, "aaaa bbbb cc", 10);
 		check(layout.lineCount == 1 && near(layout.width, 20 + 3 + 20 + 3 + 10), "without a width: one line");
 		layout.maxWidth = 45;
 		check(layout.lineCount == 2 && near(layout.width, 43) && near(layout.height, 22), "wrapped between words: "
@@ -410,11 +410,11 @@ class RenderTests {
 			r = new Renderer(g),
 			b = new Batch2d(r);
 		var base = font();
-		var f = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
+		var f = r.createFont(new Font(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
 		check(near(f.measureText("ab").x, 8) && near(f.measureText("ab", 20).x, 16) && near(f.measureText("ba").x, 10),
 			"a pair kerned as the font declares it, at the size drawn; another pair not");
 		check(near(f.measureText("ab", null, 0, false).x, 10), "unkerned when kerned is false");
-		var layout = new TextLayout2d(f, "abab");
+		var layout = new TextLayout(f, "abab");
 		check(near(layout.width, 16), "a layout kerned");
 		layout.kerned = false;
 		check(near(layout.width, 20), "a layout unkerned");
@@ -427,7 +427,7 @@ class RenderTests {
 		var d = g.draws[0];
 		check(near(vertexX(d, 6, 24), 3) && near(vertexX(d, 18, 24), 5), "drawn kerned, and unkerned when requested");
 		check(f.atlas.sampling == helix.platform.Sampling.LINEAR, "a coverage font's atlas sampled linearly");
-		var hard = r.createFont(new Font2d(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
+		var hard = r.createFont(new Font(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
 		check(hard.atlas.sampling == helix.platform.Sampling.NEAREST, "a hard-edged font's atlas sampled nearest");
 		r.dispose();
 	}
@@ -454,15 +454,15 @@ class RenderTests {
 			'warned once per character a font lacks, not for a control character: $warnings');
 		f.dispose();
 
-		var noQuestion = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2d(65, 0, 0, 4, 8, 0, -8, 5)]));
+		var noQuestion = r.createFont(new Font(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5)]));
 		check(near(noQuestion.measureText("AéA").x, 10) && warnings.length == 3 && warnings[2].indexOf("nothing") >= 0,
 			"without '?' or .notdef, a character it lacks skipped, and warned of: " + warnings);
 		noQuestion.measureText("é");
 		check(warnings.length == 3, "warned once per font");
 		noQuestion.dispose();
-		var notdef = new Glyph2d(-1, 4, 0, 4, 8, 0, -8, 7);
-		var withNotdef = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2d(65, 0, 0, 4, 8, 0, -8, 5), notdef],
-			null, notdef));
+		var notdef = new Glyph(-1, 4, 0, 4, 8, 0, -8, 7);
+		var withNotdef = r.createFont(new Font(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph(65, 0, 0, 4, 8, 0, -8, 5), notdef], null,
+			notdef));
 		check(near(withNotdef.measureText("Aé").x, 12) && warnings.length == 4 && warnings[3].indexOf(".notdef") >= 0,
 			"without a '?', its .notdef: " + warnings);
 		withNotdef.dispose();

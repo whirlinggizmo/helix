@@ -6,8 +6,7 @@ import helix.raylib.*;
 import helix.formats.gltf.GltfMaterial;
 import helix.platform.IDecodedImage;
 import helix.services.images.Image;
-import helix.services.models.Model3d;
-import helix.services.models.ModelImage3d;
+import helix.services.models.ModelImage;
 import helix.raylib.modules.RMath;
 import helix.raylib.modules.RModels;
 
@@ -364,7 +363,7 @@ class Models {
 
 	// A file's model as read, its meshes created once (`template`), each with a holder of GPU buffers its loads share (holders 0 until a
 	// load's mesh uses it); it isn't counted at all.
-	static function templateOf(read:Model3d, attached:Null<Array<Int>>):Model {
+	static function templateOf(read:helix.services.models.Model, attached:Null<Array<Int>>):Model {
 		var meshes = [], meshMaterial = [];
 		for (i => found in read.meshes) {
 			// raylib applies every mesh's node's transform to its vertices, a skinned mesh's too.
@@ -404,7 +403,7 @@ class Models {
 
 	// A load's materials: material 0 raylib's default, then the file's, as raylib numbers them and as raylib 6.2 reads them (`material`).
 	// The first load's materials own the model's decoded images; what isn't named by any material is freed then.
-	static function materialsOf(read:Model3d, shader:Shader):Array<Material> {
+	static function materialsOf(read:helix.services.models.Model, shader:Shader):Array<Material> {
 		var materials = [defaultMaterial(shader)].concat([for (m in read.materials) material(read, m, shader)]);
 		read.dispose();
 		return materials;
@@ -419,7 +418,7 @@ class Models {
 	// path and the image's index (and the split's name), so the loads of a file share it while any retains it; the first load claims the
 	// image decoded for the GPU from the model, and a texture created after it is disposed decodes the image's file again
 	// (Textures.fromEncoded).
-	static function material(read:Model3d, m:GltfMaterial, shader:Shader):Material {
+	static function material(read:helix.services.models.Model, m:GltfMaterial, shader:Shader):Material {
 		var material = defaultMaterial(shader), maps = material.maps;
 		// The Materials extra's values: unlit, the mask's cutoff, the emissive factor (linear, as the PBR shader reads it).
 		material.unlit = m.unlit;
@@ -502,7 +501,7 @@ class Models {
 		@param picture  The image decoded for the GPU, or null when a load retains the texture already or to decode the file now. Without
 			`derive` the texture owns it; with `derive` it stays the caller's.
 		@param derive  Optional. Produces the texture's pixels from the decoded image, as `Textures.fromEncoded` accepts it. */
-	public static function give(map:MaterialMap, key:String, image:ModelImage3d, format:Int, picture:Null<IDecodedImage>, ?derive:IDecodedImage->Image):Void {
+	public static function give(map:MaterialMap, key:String, image:ModelImage, format:Int, picture:Null<IDecodedImage>, ?derive:IDecodedImage->Image):Void {
 		var id = Textures.fromEncoded(key, image.encoded, picture, derive);
 		map.texture = new Texture2D(id, image.width, image.height, 1, format);
 		Textures.releaseHeld(id);
@@ -524,7 +523,7 @@ class Models {
 	// returns identities then, so a skin whose matrices are all exactly identity is treated as one without); each mesh's joints and
 	// weights as its bone ids and weights (a joint above 255 cut to a byte, with raylib's warning), a mesh without joints on a
 	// bone's child all that bone's.
-	static function skeleton(model:Model, read:Model3d, attached:Null<Array<Int>>):Void {
+	static function skeleton(model:Model, read:helix.services.models.Model, attached:Null<Array<Int>>):Void {
 		var bones = read.skeleton;
 		if (bones == null || read.skins.length == 0)
 			return;
@@ -649,7 +648,7 @@ class Models {
 		@param read  The model.
 		@param shader  The default shader.
 		@param attached  Optional. Each mesh's bone when its node is a child of one and it doesn't have joints of its own, or -1. */
-	public static function keep(path:String, read:Model3d, shader:Shader, ?attached:Array<Int>):Void {
+	public static function keep(path:String, read:helix.services.models.Model, shader:Shader, ?attached:Array<Int>):Void {
 		if (!loaded.exists(path))
 			loaded.set(path, {
 				template: templateOf(read, attached),

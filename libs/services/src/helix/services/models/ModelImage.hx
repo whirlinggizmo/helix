@@ -8,7 +8,7 @@ import helix.platform.IDecodedImage;
 	`Models` decodes each image through `Images.decodeForGpu`, so an application draws it without storing its pixels. What uploads it
 	receives the decoded image once (`takeDecoded`) and disposes it once sent. `encoded` stays with the model, so the image can be
 	decoded again (`Images.decodeForGpu`), as a texture lost with the GPU's context is. */
-class ModelImage3d {
+class ModelImage {
 	/** Gets the path of the image's own file, as the assets name it, or "" for an image contained in the model's file. */
 	public final path:String;
 

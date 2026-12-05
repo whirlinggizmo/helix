@@ -7,15 +7,15 @@ package helix.render;
 	at the end of a line not counted in its width; a word wider than the box is broken between its characters.
 
 	```haxe
-	var story = new TextLayout2d(font, "A long paragraph...", 18);
+	var story = new TextLayout(font, "A long paragraph...", 18);
 	story.maxWidth = 300;
 	story.align = Center;
 	batch.drawTextLayout(story, 20, 40);
 	var below = 40 + story.height;
 	``` */
-class TextLayout2d {
+class TextLayout {
 	/** Gets or sets the font. */
-	public var font(default, set):GpuFont2d;
+	public var font(default, set):GpuFont;
 
 	/** Gets or sets the text. */
 	public var text(default, set):String;
@@ -28,7 +28,7 @@ class TextLayout2d {
 	public var maxWidth(default, set):Float = 0;
 
 	/** Gets or sets where each line is positioned across the box: Left until set. */
-	public var align(default, set):TextAlign2d = Left;
+	public var align(default, set):TextAlign = Left;
 
 	/** Gets or sets the distance from one line's top to the next's, as a multiple of the font's line height at `size`: 1 until set. */
 	public var lineSpacing(default, set):Float = 1;
@@ -55,13 +55,13 @@ class TextLayout2d {
 		@param font  The font.
 		@param text  Optional. The text; defaults to empty.
 		@param size  Optional. The size it is drawn at; the font's own when omitted. */
-	public function new(font:GpuFont2d, text = "", ?size:Float) {
+	public function new(font:GpuFont, text = "", ?size:Float) {
 		this.font = font;
 		this.text = text;
 		this.size = size != null ? size : font.font.size;
 	}
 
-	function set_font(value:GpuFont2d):GpuFont2d {
+	function set_font(value:GpuFont):GpuFont {
 		font = value;
 		dirty = true;
 		return value;
@@ -85,7 +85,7 @@ class TextLayout2d {
 		return maxWidth;
 	}
 
-	function set_align(value:TextAlign2d):TextAlign2d {
+	function set_align(value:TextAlign):TextAlign {
 		align = value;
 		dirty = true;
 		return value;
@@ -150,7 +150,7 @@ class TextLayout2d {
 		widths.resize(0);
 		scale = font.scaleOf(size);
 		for (paragraph in text.split("\n")) {
-			var codes = GpuFont2d.codes(paragraph);
+			var codes = GpuFont.codes(paragraph);
 			if (maxWidth <= 0) {
 				add(codes);
 				continue;

@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import helix.services.assets.Assets;
 import helix.services.assets.FileSystemSource;
-import helix.services.fonts.Font2d;
+import helix.services.fonts.Font;
 import helix.services.fonts.Fonts;
 import helix.services.images.Images;
 
@@ -43,7 +43,7 @@ class FontsTests {
 				decoder.poll();
 				images.poll();
 			}
-		function apart(font:Font2d):Bool {
+		function apart(font:Font):Bool {
 			for (a in font.glyphs)
 				for (b in font.glyphs)
 					if (a != b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
@@ -53,7 +53,7 @@ class FontsTests {
 
 		for (packing in [helix.services.fonts.FontPacking.Skyline, helix.services.fonts.FontPacking.Rows]) {
 			var fonts = new Fonts(rasterizer, assets, images, {padding: 1, packing: packing}),
-				font:Font2d = null;
+				font:Font = null;
 			fonts.load("ui.ttf", 8, [65, 0x4E00, 66, 67], f -> font = f);
 			check(font == null, '$packing: not called back during the call');
 			pump();
@@ -68,18 +68,18 @@ class FontsTests {
 			check(font.atlas.pixels.get(at) == 255 && font.atlas.pixels.get(at + 3) == 100, '$packing: coverage as alpha on white');
 		}
 
-		var hard:Font2d = null;
+		var hard:Font = null;
 		new Fonts(rasterizer, assets, images).loadBitmap("ui.ttf", 4, [65], f -> hard = f);
 		pump();
 		var a = hard.getGlyph(65);
 		check(hard.atlas.pixels.get((a.y * hard.atlas.width + a.x) * 4 + 3) == 255, "hard-edged: coverage over 80 is full");
-		var distance:Font2d = null;
+		var distance:Font = null;
 		new Fonts(rasterizer, assets, images).loadDistanceField("ui.ttf", 4, [65], f -> distance = f);
 		pump();
 		check(hard.kind == Bitmap && distance.kind == Distance, "each load's kind");
 		check(hard.kernings.length == 0 && hard.getKerning(65, 66) == 0, "a font that can't be read for kerning doesn't have any");
 
-		var kerned:Font2d = null;
+		var kerned:Font = null;
 		new Fonts(rasterizer, assets, images).load("kerned.ttf", 8, [65, 66, 67], f -> kerned = f);
 		pump();
 		check(kerned.kind == Coverage && kerned.kernings.length == 2,
@@ -117,7 +117,7 @@ class FontsTests {
 		pump();
 		check(why.indexOf("bad.ttf") >= 0, "what isn't a font fails, by name");
 
-		var pixel:Font2d = null;
+		var pixel:Font = null;
 		new Fonts(rasterizer, assets, images).loadBmFont("fonts/pixel.fnt", f -> pixel = f);
 		pump();
 		check(pixel != null && pixel.atlas.width == 4 && pixel.atlas.height == 8, "a BMFont's two pages stacked onto one atlas");

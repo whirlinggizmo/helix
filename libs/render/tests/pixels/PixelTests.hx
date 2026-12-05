@@ -8,8 +8,8 @@ import helix.platform.ISystem;
 import helix.platform.Sampling;
 import helix.platform.IWindow;
 import helix.render.*;
-import helix.services.fonts.Font2d;
-import helix.services.fonts.Glyph2d;
+import helix.services.fonts.Font;
+import helix.services.fonts.Glyph;
 import helix.services.images.Image;
 import helix.services.shaders.ShaderValues;
 
@@ -198,8 +198,8 @@ class PixelTests {
 		var grey = renderer.createTexture(Image.filled(4, 4, 0xff808080));
 		var sheet = renderer.createTexture(Image.filled(8, 8, 0x00000000));
 		var white = sheet.writeWhiteTexel(7, 7);
-		var glyphs = [new Glyph2d(65, 0, 0, 4, 8, 1, -8, 6)];
-		var font = renderer.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), glyphs));
+		var glyphs = [new Glyph(65, 0, 0, 4, 8, 1, -8, 6)];
+		var font = renderer.createFont(new Font(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), glyphs));
 		// An 8 x 8 glyph whose alpha rises across it, column by column, from 16 to 240: as signed distances, its outline (128) halfway.
 		var ramp = haxe.io.Bytes.alloc(8 * 8 * 4);
 		for (i in 0...64) {
@@ -207,7 +207,7 @@ class PixelTests {
 			ramp.set(i * 4 + 3, 16 + 32 * (i % 8));
 		}
 		function rampFont(kind:helix.services.fonts.FontKind)
-			return renderer.createFont(new Font2d(kind, 8, 8, 0, 0, new Image("ramp", 8, 8, ramp), [new Glyph2d(65, 0, 0, 8, 8, 0, -8, 8)]));
+			return renderer.createFont(new Font(kind, 8, 8, 0, 0, new Image("ramp", 8, 8, ramp), [new Glyph(65, 0, 0, 8, 8, 0, -8, 8)]));
 		var distanceFont = rampFont(Distance),
 			coverageFont = rampFont(Coverage);
 		var flash = Batch2d.compileShader("flash.frag");

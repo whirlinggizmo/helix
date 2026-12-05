@@ -6,8 +6,8 @@ import haxe.ds.Vector;
 import haxe.io.Bytes;
 import helix.geometry.Aabb2d;
 import helix.math.Random;
-import helix.services.fonts.Font2d;
-import helix.services.fonts.Glyph2d;
+import helix.services.fonts.Font;
+import helix.services.fonts.Glyph;
 
 /** Represents an image in memory: its size and its pixels, 8-bit RGBA.
 
@@ -1317,11 +1317,11 @@ class Image {
 		@param spacing  The pixels added after each character, at the font's size.
 		@param color  The color, as 0xAARRGGBB.
 		@return  This image. */
-	public function drawText(font:Font2d, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image {
+	public function drawText(font:Font, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image {
 		if (text.length == 0 || font.glyphs.length == 0)
 			return this;
 		spacing = f32(spacing);
-		function glyphOf(codepoint:Int):Glyph2d {
+		function glyphOf(codepoint:Int):Glyph {
 			var glyph = font.getGlyph(codepoint);
 			if (glyph == null)
 				glyph = font.getGlyph("?".code);

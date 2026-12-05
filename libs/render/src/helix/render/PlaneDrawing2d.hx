@@ -268,18 +268,18 @@ class PlaneDrawing2d {
 		}
 	}
 
-	function text(font:GpuFont2d, text:String, x:Float, y:Float, color:Int, size:Null<Float>, letterSpacing:Float, kerned:Bool):Void {
+	function text(font:GpuFont, text:String, x:Float, y:Float, color:Int, size:Null<Float>, letterSpacing:Float, kerned:Bool):Void {
 		var scale = font.scaleOf(size),
 			lines = text.split("\n"),
 			step = font.lineHeight * scale;
 		var top = y;
 		for (line in lines) {
-			glyphs(font, GpuFont2d.codes(line), x, top, scale, letterSpacing, kerned, color);
+			glyphs(font, GpuFont.codes(line), x, top, scale, letterSpacing, kerned, color);
 			top += step;
 		}
 	}
 
-	function layout(layout:TextLayout2d, x:Float, y:Float, color:Int):Void {
+	function layout(layout:TextLayout, x:Float, y:Float, color:Int):Void {
 		layout.layOut();
 		var font = layout.font,
 			scale = layout.scale,
@@ -300,14 +300,14 @@ class PlaneDrawing2d {
 
 	// A line of glyphs, its top at y: each glyph's quad from the atlas, the pen moved by its advance and the spacing, and by the pair's
 	// kerning where kerned.
-	function glyphs(font:GpuFont2d, codes:Array<Int>, x:Float, top:Float, scale:Float, spacing:Float, kerned:Bool, color:Int):Void {
+	function glyphs(font:GpuFont, codes:Array<Int>, x:Float, top:Float, scale:Float, spacing:Float, kerned:Bool, color:Int):Void {
 		var f = font.font, atlas = font.atlas;
 		var width = font.widthOf(codes, scale, spacing, kerned);
 		if (!visible(x, top, x + width, top + (f.ascent - f.descent) * scale))
 			return;
 		atlas.drawnHandle();
 		use(atlas, cast f.kind);
-		var baseline = top + f.ascent * scale, pen = x, aw = atlas.width, ah = atlas.height, c = corners, last:Null<helix.services.fonts.Glyph2d> = null;
+		var baseline = top + f.ascent * scale, pen = x, aw = atlas.width, ah = atlas.height, c = corners, last:Null<helix.services.fonts.Glyph> = null;
 		for (code in codes) {
 			var g = font.glyphFor(code);
 			if (g == null)

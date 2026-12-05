@@ -511,7 +511,7 @@ class Batch2d {
 		A distance-field font stays sharp at any size; another is scaled from its atlas. Pairs of characters are kerned as the font
 		specifies them, unless `kerned` is false.
 		@param font  The font.
-		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont2d` describes.
+		@param text  The text; a character the font lacks is drawn as the font's stand-in, as `GpuFont` describes.
 		@param x  The left edge.
 		@param y  The top of the first line: its ascent above the baseline.
 		@param color  Optional. The color; defaults to white.
@@ -519,7 +519,7 @@ class Batch2d {
 		@param letterSpacing  Optional. Space added after each character, in the batch's units, as raylib's `spacing`; defaults to 0.
 		@param kerned  Optional. Whether pairs of characters are kerned as the font specifies them; defaults to true. raylib's
 			`DrawTextEx` doesn't kern. */
-	public function drawText(font:GpuFont2d, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true):Void {
+	public function drawText(font:GpuFont, text:String, x:Float, y:Float, color:Int = 0xffffffff, ?size:Float, letterSpacing = 0., kerned = true):Void {
 		plane.text(font, text, x, y, color, size, letterSpacing, kerned);
 	}
 
@@ -530,7 +530,7 @@ class Batch2d {
 			line when `maxWidth` is 0.
 		@param y  The top of the first line.
 		@param color  Optional. The color; defaults to white. */
-	public function drawTextLayout(layout:TextLayout2d, x:Float, y:Float, color:Int = 0xffffffff):Void {
+	public function drawTextLayout(layout:TextLayout, x:Float, y:Float, color:Int = 0xffffffff):Void {
 		plane.layout(layout, x, y, color);
 	}
 

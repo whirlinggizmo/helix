@@ -7,9 +7,9 @@ import helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter;
 import helix.platform.adapters.imagedecoder.canvas.CanvasImageDecoderAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
 import helix.render.Batch2d;
-import helix.render.GpuFont2d;
+import helix.render.GpuFont;
 import helix.render.Renderer;
-import helix.render.TextLayout2d;
+import helix.render.TextLayout;
 import helix.render.TextureRegion2d;
 import helix.services.assets.Assets;
 import helix.services.assets.RevalidateCache;
@@ -27,8 +27,8 @@ class Main {
 	static var renderer:Renderer;
 	static var batch:Batch2d;
 	static var sprite:TextureRegion2d;
-	static var font:Null<GpuFont2d> = null;
-	static var layout:Null<TextLayout2d> = null;
+	static var font:Null<GpuFont> = null;
+	static var layout:Null<TextLayout> = null;
 
 	static function main():Void {
 		window = new DomWindowAdapter({canvasId: "canvas"});
@@ -45,7 +45,7 @@ class Main {
 		var fonts = new Fonts(rasterizer, assets, new Images(decoder, assets));
 		fonts.load("ui.ttf", 20, [for (c in 32...127) c], loaded -> {
 			font = renderer.createFont(loaded);
-			layout = new TextLayout2d(font, "A paragraph, wrapped and centered.");
+			layout = new TextLayout(font, "A paragraph, wrapped and centered.");
 			layout.maxWidth = 200;
 			layout.align = Center;
 		});

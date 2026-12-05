@@ -2,24 +2,24 @@ package helix.render;
 
 import helix.log.Log;
 import helix.math.Vector2;
-import helix.services.fonts.Font2d;
-import helix.services.fonts.Glyph2d;
+import helix.services.fonts.Font;
+import helix.services.fonts.Glyph;
 
-/** Represents a font ready to draw: helix-services' `Font2d` with its atlas on the GPU.
+/** Represents a font ready to draw: helix-services' `Font` with its atlas on the GPU.
 
 	`Renderer.createFont` creates one, from a font helix-services' `Fonts` created; `Batch2d.drawText`,
-	`Batch3d.drawText` and `TextLayout2d` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its
+	`Batch3d.drawText` and `TextLayout` use it; the application frees its atlas with `dispose`. A size is measured as the font's is, from its
 	ascent to its descent; a font drawn at another size is scaled. Each batch's default shader draws a coverage atlas's alpha as it is
-	stored, and a distance-field atlas's (helix-services' `Font2d.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas
+	stored, and a distance-field atlas's (helix-services' `Font.kind` Distance) as a sharp edge at any size; a hard-edged font's atlas
 	(Bitmap) is sampled nearest. An application's shader receives the kind as `fontKind`. Pairs of characters are kerned as the font's
-	`Font2d.kernings` specify them, unless a draw's `kerned` is false.
+	`Font.kernings` specify them, unless a draw's `kerned` is false.
 
-	A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font2d.notdef`), and skipped when it
+	A character the font lacks is drawn, and measured, as the font's `?`, or else as its .notdef (`Font.notdef`), and skipped when it
 	doesn't have either, as raylib draws one; the first time each such character is met in a font, a warning is logged (helix-log, tag
 	"render"). A control character the font lacks (a tab, a carriage return) is skipped, unwarned. */
-class GpuFont2d {
+class GpuFont {
 	/** Gets the font: its metrics and glyphs. */
-	public final font:Font2d;
+	public final font:Font;
 
 	/** Gets its atlas, as a texture: white, each glyph's coverage or distance as alpha. */
 	public final atlas:Texture2d;
@@ -28,7 +28,7 @@ class GpuFont2d {
 	var warned:Null<Map<Int, Bool>> = null;
 
 	@:allow(helix.render)
-	function new(font:Font2d, atlas:Texture2d) {
+	function new(font:Font, atlas:Texture2d) {
 		this.font = font;
 		this.atlas = atlas;
 	}
@@ -84,7 +84,7 @@ class GpuFont2d {
 	// isn't one, and for a control character it lacks.
 
 	@:allow(helix.render)
-	function glyphFor(code:Int):Null<Glyph2d> {
+	function glyphFor(code:Int):Null<Glyph> {
 		var g = font.getGlyph(code);
 		if (g != null || code < 0x20 || (code >= 0x7F && code < 0xA0))
 			return g;
@@ -108,7 +108,7 @@ class GpuFont2d {
 
 	@:allow(helix.render)
 	function widthOf(line:Array<Int>, scale:Float, spacing:Float, kerned:Bool, from = 0, ?to:Int):Float {
-		var end = to == null ? line.length : to, width = 0., last:Null<Glyph2d> = null;
+		var end = to == null ? line.length : to, width = 0., last:Null<Glyph> = null;
 		for (i in from...end) {
 			var g = glyphFor(line[i]);
 			if (g == null)

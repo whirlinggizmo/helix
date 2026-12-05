@@ -587,7 +587,7 @@ Represents a mesh: a surface composed of triangles, as arrays a GPU or a file us
 
 The `fromX` functions create the usual shapes, centered on the origin, +y up, a shape about an axis turning about y, and two triangles across each cell of their slices and stacks. Each has normals of length 1 from the shape itself, texture coordinates (u along the slices from 0 to 1, v from the top, 0, to the bottom, 1, as images are stored), and indices, without tangents or colors; the vertices on a seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every target. Each accepts an optional out, last, whose arrays it reuses.
 
-A model read from a file (helix-services' `Model3d`) stores its meshes as these, each with its material's index beside it.
+A model read from a file (helix-services' `Model`) stores its meshes as these, each with its material's index beside it.
 
 ```haxe
 function new()

@@ -1,7 +1,7 @@
 package helix.services.fonts;
 
 /** Represents a kerning pair of a font: how far the pen moves when one character follows another, beyond the first's advance. */
-typedef Kerning2d = {
+typedef Kerning = {
 	/** The first character. */
 	final first:Int;
 
