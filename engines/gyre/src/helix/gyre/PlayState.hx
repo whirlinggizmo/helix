@@ -1,16 +1,16 @@
 package helix.gyre;
 
-/** Specifies where something that plays over time is: an animation layer, a particle emitter. */
+/** Specifies the state of something that plays over time: an animation layer, a particle emitter. */
 enum PlayState {
-	/** It hasn't started, or it was stopped. */
+	/** It hasn't been started, or it was stopped. */
 	Stopped;
 
 	/** It is playing. */
 	Playing;
 
-	/** It was paused where it is, by its own `pause`. The game's suspension doesn't change the state. */
+	/** It was paused where it is, by its own `pause`. The state isn't changed by the application's suspension. */
 	Paused;
 
-	/** It reached its end and isn't looping. */
+	/** Its end was reached and it isn't looping. */
 	Complete;
 }

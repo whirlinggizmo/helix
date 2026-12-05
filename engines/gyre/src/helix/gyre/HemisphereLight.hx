@@ -3,8 +3,8 @@ package helix.gyre;
 /** Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
 	Its position and rotation are ignored. */
-extern class HemisphereLight3D extends Node3D {
-	/** Creates a light, its sky color a pale blue and its ground color a dark brown, at an intensity of 0.3. */
+extern class HemisphereLight extends Node3D {
+	/** Creates a light at an intensity of 0.3, its sky color a pale blue and its ground color a dark brown. */
 	function new();
 
 	/** Gets or sets the color from above, `0xAARRGGBB`. */

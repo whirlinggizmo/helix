@@ -1,15 +1,17 @@
 package helix.gyre;
 
+import helix.geometry.Aabb2D;
+
 /** Represents a rectangle in a scene's UI, placed from a point of its parent, and the UI nodes under it.
 
-	The root's rectangle is the visible part of the design size, so a node anchored to a corner stays at that corner of the window.
+	The root's rectangle is the visible part of the design size, so a node anchored to a corner remains at that corner of the window.
 	Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent,
-	in the order they were added. Every flag on a node reaches the node and every node under it. */
+	in the order they were added. Every flag on a node applies to the node and to every node under it. */
 extern class UiNode {
 	/** Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0. */
 	function new();
 
-	/** Gets or sets the point of the parent the node is placed from, and of the node placed there. `TopLeft` by default. */
+	/** Gets or sets the point of the parent that the node is placed from, and of the node placed there. `TopLeft` by default. */
 	var anchor:UiAnchor;
 
 	/** Gets or sets the node's offset from its anchor, in design pixels, positive to the right. */
@@ -27,17 +29,14 @@ extern class UiNode {
 	/** Gets or sets a value indicating whether the node and the nodes under it are drawn and receive input. True by default. */
 	var visible:Bool;
 
-	/** Gets or sets a value indicating whether the node and the nodes under it receive input. True by default; a node that doesn't
-		is drawn greyed. */
-	var enabled:Bool;
-
 	/** Gets or sets how opaque the node and the nodes under it are, from 0 to 1, clamped. 1 by default. */
 	var opacity:Float;
 
-	/** Gets the node's parent, or null when it isn't in a tree. */
+	/** Gets the node's parent, or null when the node isn't in a tree. */
 	var parent(default, null):UiNode;
 
-	/** Gets the nodes under this one, in the order they are drawn. */
+	/** Gets the nodes under this one, in the order they are drawn. The array is the node's own. It is changed only through `add` and
+		`remove`. */
 	var children(default, null):Array<UiNode>;
 
 	/** Gets a value indicating whether a pointer or a finger is over the node this frame. */
@@ -51,7 +50,13 @@ extern class UiNode {
 		@param height  The height, in design pixels. */
 	function setRectangle(x:Float, y:Float, width:Float, height:Float):Void;
 
-	/** Adds a node under this one, removing it from its earlier parent.
+	/** Computes the node's rectangle on the screen, after its anchor and every parent's are applied.
+
+		@param out  Optional. The rectangle written to. Created when omitted.
+		@return  The rectangle, in design pixels from the design size's top left. */
+	function computeRectangle(?out:Aabb2D):Aabb2D;
+
+	/** Adds a node under this one, after it is removed from its earlier parent.
 
 		@param child  The node to add.
 		@return  The child. */

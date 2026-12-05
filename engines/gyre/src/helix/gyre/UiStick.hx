@@ -1,12 +1,13 @@
 package helix.gyre;
 
-/** Represents an on-screen stick for touch: it appears where a finger lands on the node's rectangle, away from any button, and sets
-	four actions by how far the finger moves from there, as a gamepad's stick does.
+/** Represents an on-screen stick for touch. The stick is displayed where a finger lands on the node's rectangle, away from any
+	button. Four actions are set by how far the finger is moved from there, as by a gamepad's stick.
 
-	Lifting the finger hides it and releases the actions. A game reads the same actions it binds to the keys and the gamepad's stick
-	(`actions.computeVector("left", "right", "up", "down")`), so it doesn't distinguish touch from the others. */
+	When the finger is lifted, the stick is hidden and the actions are released. The actions are the ones bound to the keys and the
+	gamepad's stick (`actions.computeVector("left", "right", "up", "down")`), so touch isn't distinguished from the others by the
+	application. */
 extern class UiStick extends UiNode {
-	/** Creates a stick setting four actions.
+	/** Creates a stick that sets four actions.
 
 		@param left  The action set by moving left.
 		@param right  The action set by moving right.
@@ -14,6 +15,6 @@ extern class UiStick extends UiNode {
 		@param down  The action set by moving down. */
 	function new(left:String, right:String, up:String, down:String);
 
-	/** Gets or sets how far the finger moves for the stick to be full, in design pixels. 60 by default. */
+	/** Gets or sets the distance the finger is moved for the stick to be full, in design pixels. 60 by default. */
 	var radius:Float;
 }

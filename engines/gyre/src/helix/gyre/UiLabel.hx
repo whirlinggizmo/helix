@@ -7,10 +7,10 @@ extern class UiLabel extends UiNode {
 	/** Creates a label.
 
 		@param text  The text.
-		@param font  Optional. The font, from `Loader.loadFont`; a built-in font at 16 pixels when omitted. */
+		@param font  Optional. The font, from `Loader.loadFont`. A built-in font at 16 design pixels is used when omitted. */
 	function new(text:String, ?font:Font2D);
 
-	/** Gets or sets the text. A line break starts a new line. */
+	/** Gets or sets the text. A new line is started at each line break. */
 	var text:String;
 
 	/** Gets or sets the font. */
@@ -19,10 +19,10 @@ extern class UiLabel extends UiNode {
 	/** Gets or sets the text's color, `0xAARRGGBB`. White by default. */
 	var color:Int;
 
-	/** Gets or sets the width text is wrapped at, in design pixels, or 0 for lines as long as their text. 0 by default. */
+	/** Gets or sets the width that text is wrapped at, in design pixels. 0 by default, at which each line is as long as its text. */
 	var wrapWidth:Float;
 
-	/** Gets or sets how each line is placed across the label's width: 0 at the left, 0.5 centered, 1 at the right, clamped. 0 by
-		default. */
+	/** Gets or sets where each line is placed across the label's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the
+		right. 0 by default. */
 	var alignment:Float;
 }

@@ -17,43 +17,50 @@ extern class CameraNode3D extends Node3D {
 	/** Gets or sets the farthest distance drawn, in world units. 1000 by default. */
 	var far:Float;
 
-	/** Gets the node followed, or null. */
+	/** Gets the node followed, or null when the camera isn't following one. */
 	var target(default, null):Node3D;
 
-	/** Follows a node: each frame the camera is moved toward the node's drawn position plus an offset, and turned to look at the
+	/** Gets the camera's offset from the node followed, in world units. It is read and set in place
+		(`camera.followOffset.set(0, 11.5, 8)`). */
+	var followOffset(default, null):Vector3;
+
+	/** Gets or sets the seconds over which most of the distance to the followed node is closed. 0.15 by default. At 0 the camera is
+		moved at once. A negative value is clamped to 0. */
+	var followSmoothing:Float;
+
+	/** Follows a node. Each frame the camera is moved toward the node's drawn position plus `followOffset`, and rotated to face the
 		node. The drawn position is used, so a node moved in fixed steps is followed without a judder.
 
 		@param target  The node to follow, or null to stop following.
 		@param offsetX  The camera's offset from the node on x, in world units.
 		@param offsetY  The offset on y.
-		@param offsetZ  The offset on z.
-		@param smoothing  Optional. How many seconds the camera spends closing most of the distance; 0 moves it at once. 0.15 by
-			default. */
-	function follow(target:Node3D, offsetX:Float, offsetY:Float, offsetZ:Float, smoothing:Float = 0.15):Void;
+		@param offsetZ  The offset on z. */
+	function follow(target:Node3D, offsetX:Float, offsetY:Float, offsetZ:Float):Void;
 
 	/** Returns whether a point in the world is in the camera's view.
 
 		@param x  The point's x, in world units.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param margin  Optional. How far outside the view a point may be and still count as in it, in world units. 0 by default. */
+		@param margin  Optional. The distance outside the view within which a point still counts as in it, in world units. 0 by
+			default. */
 	function isInView(x:Float, y:Float, z:Float, margin:Float = 0):Bool;
 
-	/** Computes the ray from the camera through a point in the design size, for picking.
+	/** Computes the ray from the camera through a point of the design size, for picking.
 
 		@param x  The point's x, in design pixels.
 		@param y  The point's y, in design pixels.
-		@param out  Optional. The ray written to; created when omitted.
+		@param out  Optional. The ray written to. Created when omitted.
 		@return  The ray. */
 	function computeRay(x:Float, y:Float, ?out:Ray3D):Ray3D;
 
-	/** Computes where a point in the world is drawn, in design pixels, so a UI node can be placed over it.
+	/** Computes where a point in the world is drawn, in design pixels, so that a UI node can be placed over it.
 
 		@param x  The point's x, in world units.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param out  Optional. The vector written to; created when omitted. Its z is the depth, below 0 or above 1 when the point is
-			outside the view.
+		@param out  Optional. The vector written to. Created when omitted. Its z is the depth, which is below 0 or above 1 when the
+			point is outside the view.
 		@return  The point. */
 	function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3;
 }
