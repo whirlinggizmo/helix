@@ -23,6 +23,10 @@ extern class Node3D {
 		particles continue while they aren't drawn. */
 	var visible:Bool;
 
+	/** Gets or sets a value indicating whether the node and the nodes under it stop while the game is suspended: their animation and
+		particles. True by default. A node that continues while suspended, such as a pause menu's 3D preview, sets it to false. */
+	var suspendable:Bool;
+
 	/** Gets the node's parent, or null when the node isn't in a tree. */
 	var parent(default, null):Node3D;
 

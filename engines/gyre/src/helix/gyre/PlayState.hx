@@ -8,7 +8,7 @@ enum PlayState {
 	/** It is playing. */
 	Playing;
 
-	/** It is suspended where it is, by its own `pause` or by the game's. */
+	/** It was paused where it is, by its own `pause`. The game's suspension doesn't change the state. */
 	Paused;
 
 	/** It reached its end and isn't looping. */

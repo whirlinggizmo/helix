@@ -3,7 +3,6 @@ package helix.gyre;
 import helix.math.Random;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
-import helix.services.audio.Group;
 import helix.services.config.Config;
 import helix.services.input.Actions;
 import helix.services.saves.Saves;
@@ -12,7 +11,11 @@ import helix.services.screen.Screen;
 /** Represents a game: its window, its loop, its services and the scene being played.
 
 	The application constructs one `Game` and calls `run` with its first scene. The loop is the game's from then on: each frame the
-	input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` once, and the scene is drawn.
+	input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` once, and the scene is drawn. A frame's
+	time is capped at a quarter of a second, so a frame after a long stall doesn't run a backlog of steps.
+
+	In a page, the frames are requested from the browser, and the WebGL context a phone's browser discards in the background is
+	restored on its return: every texture, mesh and shader is created again in place, and the nodes are drawn as before.
 
 	```haxe
 	import helix.gyre.Game;
@@ -32,19 +35,33 @@ extern class Game {
 	/** Gets the current scene, or null before `run` is called. */
 	var scene(default, null):Scene;
 
-	/** Gets or sets a value indicating whether the game is paused. While paused, the fixed steps aren't run, and the voices,
-		animations, particle emitters, tweens and timers of every scene are suspended where they are. `Scene.update` is still called, so a
-		pause menu stays live. The voices played in `effects` are suspended; the music, played in another group, isn't. */
-	var paused(default, set):Bool;
+	/** Gets or sets a value indicating whether the game is suspended: how a game is paused as a whole. A single thing is paused
+		(`AnimationLayer3D.pause`); the game is suspended. False by default.
+
+		While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu works. The fixed
+		steps aren't run, and the animations and particles of suspendable nodes, the scene's timers and tweens, and every suspendable
+		voice are stopped where they are. A voice played while suspended waits to start. The UI isn't suspended.
+
+		The time that passes while suspended is discarded, not run later: each thing's own clock stops, and the game continues where it
+		stopped.
+
+		What isn't suspendable continues: a node set so (`Node3D.suspendable`) and every node under it, and a voice or a tween set so
+		in its own library (the music, a fade). */
+	var suspended(default, set):Bool;
+
+	/** Gets a value indicating whether the game is suspended now, for any reason: by `suspended`, while the window is hidden (a page's
+		tab in the background, an app sent to the background), or while it isn't focused when `suspendWhenUnfocused` is set. The game
+		is suspended for those as it is for `suspended`, which is left as it is. */
+	var suspendedNow(get, never):Bool;
+
+	/** Gets or sets a value indicating whether the game is suspended while its window isn't focused. False by default. */
+	var suspendWhenUnfocused:Bool;
 
 	/** Gets the asset service. A scene's assets are loaded through its `Loader` instead, and this is used for other files. */
 	var assets(default, null):Assets;
 
 	/** Gets the audio service. Sounds are loaded through a scene's `Loader` and played with `audio.play`. */
 	var audio(default, null):Audio;
-
-	/** Gets the group sound effects are played in (`audio.play(slash, effects)`). Its voices are suspended while the game is paused. */
-	var effects(default, null):Group;
 
 	/** Gets a value indicating whether the screen has been touched in this run, so touch controls are shown once a player uses
 		touch. */

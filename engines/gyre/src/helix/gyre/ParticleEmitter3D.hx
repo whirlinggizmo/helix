@@ -3,7 +3,7 @@ package helix.gyre;
 /** Represents many small particles moved by the engine: sparks, dust, smoke.
 
 	A game creates one emitter for a kind of effect and bursts it where the effect happens, so 50 death bursts are one emitter and one
-	draw. Particles move in the world, not with the emitter. An emitter is suspended while the game is paused. */
+	draw. Particles move in the world, not with the emitter. A suspendable emitter is stopped where it is while the game is suspended. */
 extern class ParticleEmitter3D extends Node3D {
 	/** Creates an emitter that emits 20 white particles a second, each lasting a second, flying up at 1 to 2 meters a second.
 
@@ -64,7 +64,7 @@ extern class ParticleEmitter3D extends Node3D {
 	/** Starts emitting at `rate`. */
 	function play():Void;
 
-	/** Suspends the particles where they are. */
+	/** Pauses the particles where they are. */
 	function pause():Void;
 
 	/** Continues after `pause`. */

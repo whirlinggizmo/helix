@@ -46,11 +46,11 @@ extern class Scene {
 	/** Gets or sets the color the view is cleared to before the 3D nodes are drawn, `0xAARRGGBB`. Dark grey by default. */
 	var background:Int;
 
-	/** Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are suspended while the game is paused, and
+	/** Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are stopped while the game is suspended, and
 		cancelled when the scene is exited. */
 	var time(default, null):Time;
 
-	/** Gets the scene's tweens. They are suspended while the game is paused, and stopped when the scene is exited. */
+	/** Gets the scene's tweens. They are stopped while the game is suspended, and disposed when the scene is exited. */
 	var tweens(default, null):Tweens;
 
 	/** Requests the scene's assets from the loader. Called before `enter`; each asset requested here is whole when `enter` is called.
@@ -63,15 +63,15 @@ extern class Scene {
 	function enter():Void;
 
 	/** Advances the scene's simulation by one fixed step. Called zero or more times a frame, once for each step due, and not called
-		while the game is paused. Empty by default.
+		while the game is suspended. Empty by default.
 
 		@param step  The step's length in seconds, `GameOptions.fixedStep`. */
 	function fixedUpdate(step:Float):Void;
 
 	/** Advances what isn't simulated by fixed steps: input that opens menus, the camera, the UI. Called once a frame, also while the
-		game is paused. Empty by default.
+		game is suspended. Empty by default.
 
-		@param delta  The seconds since the last frame, 0 while the game is paused. */
+		@param delta  The seconds since the last frame, 0 while the game is suspended. */
 	function update(delta:Float):Void;
 
 	/** Releases what the scene created outside its nodes. Called when the scene is replaced or the game quits, before its nodes are
