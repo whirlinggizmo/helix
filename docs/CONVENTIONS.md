@@ -225,7 +225,9 @@ Code is written to be read, by people and agents, not packed.
       happens: "In a page, a file that hasn't been saved yet is requested from the server, and a 404 is logged in the browser's console
       before `failed` is called", not "a file nobody saved yet is asked of the server, which logs a 404".
     - **The passive voice, as in engineering writing.** A fact is stated by what is done to its subject ("the file is requested", "a
-      404 is logged"), not with the call, the library or a tool as an actor. The summary retains its third-person verb ("Returns ..."). A remark about the member itself is a fragment as the summary is, the member its implied subject, without a
+      404 is logged"), not with the call, the library or a tool as an actor. The summary retains its third-person verb ("Returns ...").
+    - **Prose is updated as its file is edited.** The tree isn't swept for a new wording rule. When a file is edited, its prose (doc
+      comments, comments, Markdown, messages) is brought to the current rules in the same commit, each sentence's meaning retained. A remark about the member itself is a fragment as the summary is, the member its implied subject, without a
       pronoun ("Refused in a page.", "Written through `SaveFileTextAsync`."), as .NET's are; "it" names something else in the sentence,
       never the member. What a member reads from the application's data is listed, not described around.
     - What is true of the application's own files (an asset's bone names, where a model is authored) is the application's spec's, not the
