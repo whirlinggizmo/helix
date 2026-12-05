@@ -222,9 +222,10 @@ Code is written to be read, by people and agents, not packed.
       performs, as a gerund or a "whether" clause so it can't read as this member's result, never a clause after a colon or comma
       (`LoadCompiledShaderAsync`: "See `LoadCompiledShaderFromMemory` for creating one from compiled data in memory.").
     - The remarks are short paragraphs, one fact each, the one most callers need first. A fact is cause then effect, in the order it
-      happens, with the call as the subject, in the active voice: "In a page, reading a file that hasn't been saved yet requests it from
-      the server and logs a 404 in the browser's console before `failed` is called", not "a file nobody saved yet is asked of the server,
-      which logs a 404". A remark about the member itself is a fragment as the summary is, the member its implied subject, without a
+      happens: "In a page, a file that hasn't been saved yet is requested from the server, and a 404 is logged in the browser's console
+      before `failed` is called", not "a file nobody saved yet is asked of the server, which logs a 404".
+    - **The passive voice, as in engineering writing.** A fact is stated by what is done to its subject ("the file is requested", "a
+      404 is logged"), not with the call, the library or a tool as an actor. The summary retains its third-person verb ("Returns ..."). A remark about the member itself is a fragment as the summary is, the member its implied subject, without a
       pronoun ("Refused in a page.", "Written through `SaveFileTextAsync`."), as .NET's are; "it" names something else in the sentence,
       never the member. What a member reads from the application's data is listed, not described around.
     - What is true of the application's own files (an asset's bone names, where a model is authored) is the application's spec's, not the
