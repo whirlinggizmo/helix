@@ -62,8 +62,8 @@ extern class Scene {
 		@param resources  The application's resources, which are also available later as `application.resources`. */
 	function load(resources:Resources):Void;
 
-	/** Creates the scene's nodes and initializes its state. Called once the resources requested in `load` are ready. Empty by default.
-		*/
+	/** Creates the scene's nodes and initializes its state. Called once the resources requested in `load` are ready. Empty by
+		default. */
 	function enter():Void;
 
 	/** Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame.
