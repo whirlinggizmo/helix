@@ -7,7 +7,8 @@ import helix.services.models.Model3D;
 
 /** Represents the loading of a scene's assets, provided to `Scene.load`.
 
-	Each call returns its asset at once, empty. The asset is populated in place before the scene's `enter` is called. A failed load
+	Each call returns its asset at once, while the asset is still empty. The asset is populated in place before the scene's `enter` is
+	called. A failed load
 	prevents the scene from being entered: the path and the reason are logged, and displayed on the screen. In development, a changed
 	file is reloaded in place while the application executes. The old contents are retained when the new ones fail to load. */
 extern class Loader {

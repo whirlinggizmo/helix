@@ -4,10 +4,11 @@ import helix.services.time.Time;
 import helix.tweens.Tweens;
 
 /** Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the
-	code that executes it.
+	code that controls it.
 
-	This class is extended, and the methods a scene requires are overridden. Assets are requested in `load`, and each is whole when
-	`enter` is called. The application's state is retained in the scene's own fields, not in its nodes: the nodes are what's drawn.
+	This class is extended, and the methods a scene requires are overridden. Assets are requested in `load`, and each is fully loaded
+	when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
+	drawn.
 
 	```haxe
 	import helix.gyre.Scene;
@@ -54,13 +55,14 @@ extern class Scene {
 	/** Gets the scene's tweens. They are stopped while the application is suspended, and disposed when the scene is exited. */
 	var tweens(default, null):Tweens;
 
-	/** Requests the scene's assets from the loader. Called before `enter`. Each asset requested here is whole when `enter` is called.
+	/** Requests the scene's assets from the loader. Called before `enter`. Each asset requested here is fully loaded when `enter` is
+		called.
 		Empty by default.
 
 		@param loader  The loader the assets are requested from. */
 	function load(loader:Loader):Void;
 
-	/** Creates the scene's nodes and starts its state. Called once the scene's assets are loaded. Empty by default. */
+	/** Creates the scene's nodes and initializes its state. Called once the scene's assets are loaded. Empty by default. */
 	function enter():Void;
 
 	/** Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame.

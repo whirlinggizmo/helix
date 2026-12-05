@@ -14,8 +14,9 @@ import helix.services.screen.Screen;
 	Each frame the input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` is called once, and
 	the scene is drawn. A frame's time is capped at a quarter of a second, so a backlog of steps isn't executed after a long stall.
 
-	In a page, the frames are requested from the browser. The WebGL context that a phone's browser discards in the background is
-	restored on its return: every texture, mesh and shader is created again in place, and the nodes are drawn as before.
+	In a page, the frames are requested from the browser. A phone's browser discards a page's WebGL context in the background. The
+	context is restored when the page is displayed again: every texture, mesh and shader is created again in place, and the nodes are
+	drawn as before.
 
 	```haxe
 	import helix.gyre.Application;
@@ -35,8 +36,8 @@ extern class Application {
 	/** Gets the current scene, or null before `run` is called. */
 	var scene(default, null):Scene;
 
-	/** Gets or sets a value indicating whether the application is suspended, which is how a game is paused as a whole. A single
-		thing is paused (`AnimationLayer3D.pause`), and the application is suspended. False by default.
+	/** Gets or sets a value indicating whether the application is suspended, which is how a game is paused as a whole. One
+		thing, such as an animation layer, is paused. The whole application is suspended. False by default.
 
 		While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu remains usable.
 		The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and tweens, and every
@@ -46,13 +47,14 @@ extern class Application {
 		The time that passes while suspended is discarded, not executed later. Each thing's own clock is stopped, and the application
 		continues from where it was stopped.
 
-		What isn't suspendable continues: a node set so (`Node3D.suspendable`) with every node under it, and a voice or a tween set so
-		in its own library, such as the music or a fade. */
+		A node whose `suspendable` is false continues, with every node under it. A voice or a tween marked as not suspendable also
+		continues, such as the music or a fade. */
 	var suspended(default, set):Bool;
 
-	/** Gets a value indicating whether the application is suspended now, for any reason. The reasons are `suspended`, the window
-		hidden (a page's tab or a phone's application in the background), and the window unfocused when `suspendWhenUnfocused` is set.
-		The effect of each is that of `suspended`, whose own value remains unchanged. */
+	/** Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the
+		window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while
+		`suspendWhenUnfocused` is set.
+		Each reason suspends the application as `suspended` does. The value of `suspended` isn't changed. */
 	var suspendedNow(get, never):Bool;
 
 	/** Gets or sets a value indicating whether the application is suspended while its window isn't focused. False by default. */
@@ -64,8 +66,7 @@ extern class Application {
 	/** Gets the audio service. Sounds are requested from a scene's `Loader` and played with `audio.play`. */
 	var audio(default, null):Audio;
 
-	/** Gets a value indicating whether the screen has been touched in this session, so that touch controls are displayed only once
-		touch has been used. */
+	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
 	var touched(get, never):Bool;
 
 	/** Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its

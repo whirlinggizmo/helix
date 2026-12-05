@@ -2,7 +2,7 @@ package helix.gyre;
 
 import helix.services.fonts.Font2D;
 
-/** Represents a line or lines of text. Its size follows its text, unless `wrapWidth` is set. */
+/** Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set. */
 extern class UiLabel extends UiNode {
 	/** Creates a label.
 
@@ -19,7 +19,7 @@ extern class UiLabel extends UiNode {
 	/** Gets or sets the text's color, `0xAARRGGBB`. White by default. */
 	var color:Int;
 
-	/** Gets or sets the width that text is wrapped at, in design pixels. 0 by default, at which each line is as long as its text. */
+	/** Gets or sets the width that text is wrapped at, in design pixels. 0 by default. At 0, text isn't wrapped. */
 	var wrapWidth:Float;
 
 	/** Gets or sets where each line is placed across the label's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the

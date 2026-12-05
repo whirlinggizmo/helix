@@ -2,20 +2,20 @@ package helix.gyre;
 
 /** Represents a value chosen by dragging a handle along a track, or by "ui-left" and "ui-right" while the slider has the focus. */
 extern class UiSlider extends UiNode {
-	/** Creates a slider at its least value.
+	/** Creates a slider at its minimum value.
 
-		@param min  The least value.
-		@param max  The most value.
+		@param min  The minimum value.
+		@param max  The maximum value.
 		@param step  Optional. The amount the value is moved by "ui-left" and "ui-right". A tenth of the range by default. */
 	function new(min:Float, max:Float, ?step:Float);
 
 	/** Gets or sets the value, from `min` to `max`, clamped. */
 	var value:Float;
 
-	/** Gets the least value. */
+	/** Gets the minimum value. */
 	var min(default, null):Float;
 
-	/** Gets the most value. */
+	/** Gets the maximum value. */
 	var max(default, null):Float;
 
 	/** Gets or sets a value indicating whether the slider can be moved. True by default. A slider that can't be moved is drawn

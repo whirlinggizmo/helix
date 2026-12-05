@@ -29,7 +29,7 @@ extern class Material3D {
 	/** Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default. */
 	var roughness:Float;
 
-	/** Gets or sets the color the surface emits whatever the light, `0xAARRGGBB`. Black by default. */
+	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default. */
 	var emissive:Int;
 
 	/** Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is
@@ -63,7 +63,7 @@ extern class Material3D {
 
 		@param name  The uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
-		@return  The vector, zero for a uniform that wasn't set. */
+		@return  The vector, which is zero for a uniform that wasn't set. */
 	function getVector(name:String, ?out:Vector3):Vector3;
 
 	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light.

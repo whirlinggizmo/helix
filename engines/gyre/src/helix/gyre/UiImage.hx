@@ -27,7 +27,7 @@ extern class UiImage extends UiNode {
 	/** Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default. */
 	var regionHeight:Int;
 
-	/** Sets the region of the image drawn at once. The node's size remains unchanged.
+	/** Sets all four values of the region at once. The node's size remains unchanged.
 
 		@param x  The region's left, in the image's pixels.
 		@param y  The region's top.

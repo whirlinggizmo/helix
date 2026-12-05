@@ -38,7 +38,7 @@ extern class Rig3D extends Node3D {
 	/** Attaches a skinned model to the rig, drawn in the rig's pose.
 
 		@param model  A model skinned to a skeleton with the same bone names.
-		@return  The node drawing it, a child of the rig. Its `tint` and `material` are set as any model node's. */
+		@return  The node drawing it, a child of the rig. Its `tint` and `material` are set as on any model node. */
 	function attach(model:Model3D):ModelNode3D;
 
 	/** Detaches a model's node from the rig and disposes the node.
@@ -55,7 +55,7 @@ extern class Rig3D extends Node3D {
 		is played on the upper body while the legs are posed by `base`.
 
 		@param bone  The name of the bone the layer starts at.
-		@return  The layer, stopped, or null when the skeleton doesn't contain the bone. */
+		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone. */
 	function createLayer(bone:String):AnimationLayer3D;
 
 	/** Creates a node that follows a bone, for a weapon in a hand. Nodes added under it follow the bone through every clip.
@@ -68,6 +68,6 @@ extern class Rig3D extends Node3D {
 
 		@param bone  The bone's name.
 		@param out  Optional. The matrix written to. Created when omitted.
-		@return  The matrix, or null when the skeleton doesn't contain the bone. The out is unchanged then. */
+		@return  The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged. */
 	function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4;
 }

@@ -31,12 +31,12 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   stopped at once by `Application.suspended`. The application is also suspended while its window is hidden. The time that passes
   while suspended is discarded.
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
-- **The UI is retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
+- **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **Assets are loaded in place.** Each asset is returned empty by `Loader`, and is populated before `enter` is called.
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
-- **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only for what
-  is one.
+- **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
+  application is an actual game.
 
 ## Open points
 

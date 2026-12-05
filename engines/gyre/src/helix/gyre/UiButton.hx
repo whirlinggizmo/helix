@@ -32,8 +32,8 @@ extern class UiButton extends UiNode {
 		`Scene.update`. */
 	var onPress:Void->Void;
 
-	/** Gets or sets the name of an action that is down while the button is held, or null. Null by default. With it, a touch button
-		performs what a key bound to the same action performs. A finger on the button isn't read as a touch of the play area. */
+	/** Gets or sets the name of an action that is down while the button is held, or null. Null by default. A touch button with an
+		action behaves as a key bound to that action. A finger on the button isn't read as a touch of the play area. */
 	var action:String;
 
 	/** Gets a value indicating whether the button has the focus. */

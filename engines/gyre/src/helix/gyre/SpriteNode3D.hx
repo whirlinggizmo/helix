@@ -8,7 +8,7 @@ import helix.services.images.Image;
 extern class SpriteNode3D extends Node3D {
 	/** Creates a sprite.
 
-		@param image  Optional. The image. A white square is drawn when omitted, for a bar drawn in a color.
+		@param image  Optional. The image. A white square is drawn when omitted, which suits a bar drawn in a single color.
 		@param width  Optional. The width, in world units. 1 by default.
 		@param height  Optional. The height, in world units. 1 by default. */
 	function new(?image:Image, width:Float = 1, height:Float = 1);
@@ -44,7 +44,7 @@ extern class SpriteNode3D extends Node3D {
 	/** Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default. */
 	var regionHeight:Int;
 
-	/** Sets the region of the image drawn at once, for an image that contains several.
+	/** Sets all four values of the region at once, for an image that contains several.
 
 		@param x  The region's left, in the image's pixels.
 		@param y  The region's top.

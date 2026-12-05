@@ -24,7 +24,8 @@ extern class CameraNode3D extends Node3D {
 		(`camera.followOffset.set(0, 11.5, 8)`). */
 	var followOffset(default, null):Vector3;
 
-	/** Gets or sets the seconds over which most of the distance to the followed node is closed. 0.15 by default. At 0 the camera is
+	/** Gets or sets how many seconds the camera requires to cover most of the distance to the followed node. 0.15 by default. At 0 the
+		camera is
 		moved at once. A negative value is clamped to 0. */
 	var followSmoothing:Float;
 
@@ -42,8 +43,7 @@ extern class CameraNode3D extends Node3D {
 		@param x  The point's x, in world units.
 		@param y  The point's y.
 		@param z  The point's z.
-		@param margin  Optional. The distance outside the view within which a point still counts as in it, in world units. 0 by
-			default. */
+		@param margin  Optional. A point this far outside the view is still counted as in view, in world units. 0 by default. */
 	function isInView(x:Float, y:Float, z:Float, margin:Float = 0):Bool;
 
 	/** Computes the ray from the camera through a point of the design size, for picking.

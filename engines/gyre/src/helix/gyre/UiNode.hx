@@ -2,7 +2,7 @@ package helix.gyre;
 
 import helix.geometry.Aabb2D;
 
-/** Represents a rectangle in a scene's UI, placed from a point of its parent, and the UI nodes under it.
+/** Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
 
 	The root's rectangle is the visible part of the design size, so a node anchored to a corner remains at that corner of the window.
 	Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent,
@@ -11,7 +11,7 @@ extern class UiNode {
 	/** Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0. */
 	function new();
 
-	/** Gets or sets the point of the parent that the node is placed from, and of the node placed there. `TopLeft` by default. */
+	/** Gets or sets which point of the node is placed at the same point of its parent. `TopLeft` by default. */
 	var anchor:UiAnchor;
 
 	/** Gets or sets the node's offset from its anchor, in design pixels, positive to the right. */
@@ -50,13 +50,13 @@ extern class UiNode {
 		@param height  The height, in design pixels. */
 	function setRectangle(x:Float, y:Float, width:Float, height:Float):Void;
 
-	/** Computes the node's rectangle on the screen, after its anchor and every parent's are applied.
+	/** Computes the node's rectangle on the screen, after its anchor and the anchors of its parents are applied.
 
 		@param out  Optional. The rectangle written to. Created when omitted.
 		@return  The rectangle, in design pixels from the design size's top left. */
 	function computeRectangle(?out:Aabb2D):Aabb2D;
 
-	/** Adds a node under this one, after it is removed from its earlier parent.
+	/** Adds a node under this one. A node that already has a parent is removed from that parent first.
 
 		@param child  The node to add.
 		@return  The child. */

@@ -1,6 +1,6 @@
 package helix.gyre;
 
-/** Represents a light from far away in one direction, as the sun's.
+/** Represents a light from far away in one direction, such as the sun.
 
 	Its direction is the node's forward direction, which is set with `transform.lookAt`. In a scene without any light, surfaces are
 	drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black. */
@@ -11,7 +11,7 @@ extern class DirectionalLight3D extends Node3D {
 	/** Gets or sets the light's color, `0xAARRGGBB`. White by default. */
 	var color:Int;
 
-	/** Gets or sets the light's intensity, 0 or more, clamped. 1 by default, at which a surface facing the light is drawn at its own
+	/** Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own
 		color. */
 	var intensity:Float;
 

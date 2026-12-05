@@ -6,13 +6,14 @@ package helix.gyre;
 	draw. Particles are moved in the world, not with the emitter. A suspendable emitter is stopped where it is while the application
 	is suspended. */
 extern class ParticleEmitter3D extends Node3D {
-	/** Creates an emitter by which 20 white particles are emitted a second, each lasting a second and starting upward at 1 to 2
+	/** Creates an emitter. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
 		world units a second.
 
-		@param capacity  The most particles alive at once. The oldest particle is replaced by one emitted past the capacity. */
+		@param capacity  The maximum count of particles alive at once. The oldest particle is replaced by one emitted past the
+			capacity. */
 	function new(capacity:Int);
 
-	/** Gets the most particles alive at once. */
+	/** Gets the maximum count of particles alive at once. */
 	var capacity(default, null):Int;
 
 	/** Gets the count of particles alive. */
@@ -29,18 +30,18 @@ extern class ParticleEmitter3D extends Node3D {
 	/** Gets or sets how long a particle lasts, in seconds. 1 by default. */
 	var lifetime:Float;
 
-	/** Gets or sets the least speed a particle starts at, in world units a second. 1 by default. */
+	/** Gets or sets the minimum speed a particle starts at, in world units a second. 1 by default. */
 	var minSpeed:Float;
 
-	/** Gets or sets the most speed a particle starts at, in world units a second. 2 by default. */
+	/** Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default. */
 	var maxSpeed:Float;
 
 	/** Gets or sets the width of the cone that particles start in, in radians around the emitter's up direction, from 0 to π,
 		clamped. π/4 by default. At π, particles are emitted in every direction. */
 	var spread:Float;
 
-	/** Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as under gravity
-		where a world unit is a meter. */
+	/** Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as they would on
+		Earth, where a world unit is a meter. */
 	var gravity:Float;
 
 	/** Gets or sets a particle's size, in world units. 0.1 by default. */
@@ -49,7 +50,8 @@ extern class ParticleEmitter3D extends Node3D {
 	/** Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default. */
 	var color:Int;
 
-	/** Gets or sets a particle's color at the end of its life, `0xAARRGGBB`, which its color is blended to over its lifetime. A
+	/** Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's
+		lifetime. A
 		transparent white by default, so particles fade out. */
 	var endColor:Int;
 
@@ -71,7 +73,7 @@ extern class ParticleEmitter3D extends Node3D {
 	/** Pauses the particles where they are. */
 	function pause():Void;
 
-	/** Continues after `pause`. */
+	/** Continues a paused emitter. */
 	function resume():Void;
 
 	/** Stops emitting and removes the particles alive. */

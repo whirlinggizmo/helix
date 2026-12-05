@@ -8,7 +8,7 @@ enum PlayState {
 	/** It is playing. */
 	Playing;
 
-	/** It was paused where it is, by its own `pause`. The state isn't changed by the application's suspension. */
+	/** It was paused by its own `pause`, and remains where it was. The state isn't changed by the application's suspension. */
 	Paused;
 
 	/** Its end was reached and it isn't looping. */

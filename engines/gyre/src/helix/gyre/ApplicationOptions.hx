@@ -8,7 +8,7 @@ extern class ApplicationOptions {
 	/** The window's title. */
 	public final title:String;
 
-	/** The design width, in design pixels: the width UI nodes are laid out in and the 3D view is framed for. */
+	/** The design width, in design pixels. UI nodes are laid out in this width, and the 3D view is framed for it. */
 	public final designWidth:Int;
 
 	/** The design height, in design pixels. */
