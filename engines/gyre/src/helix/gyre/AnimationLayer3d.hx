@@ -5,8 +5,8 @@ package helix.gyre;
 	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. It is stopped where it is
 	while the application
 	is suspended, unless its skeleton instance isn't suspendable. Its state is still `Playing` while it is stopped that way. */
-extern class AnimationLayer3D {
-	/** Gets the name of the bone the layer starts at, or null for `Skeleton3DInstance.base`, the layer that poses every bone. */
+extern class AnimationLayer3d {
+	/** Gets the name of the bone the layer starts at, or null for `Skeleton3dInstance.base`, the layer that poses every bone. */
 	var bone(default, null):String;
 
 	/** Gets the name of the clip playing, or null when the layer is stopped. */
@@ -30,7 +30,7 @@ extern class AnimationLayer3D {
 
 	/** Plays a clip from its start, blended from the pose before it.
 
-		@param clipName  The clip's name, as listed by `Skeleton3DInstance.clipNames`.
+		@param clipName  The clip's name, as listed by `Skeleton3dInstance.clipNames`.
 		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
 		@param loop  Optional. Whether the clip loops. True by default.
 		@return  False when the skeleton instance doesn't contain the clip. In that case the layer is unchanged. */

@@ -13,18 +13,18 @@ import helix.tweens.Tweens;
 	```haxe
 	import helix.gyre.Scene;
 	import helix.gyre.Resources;
-	import helix.gyre.Model3DInstance;
-	import helix.services.models.Model3D;
+	import helix.gyre.Model3dInstance;
+	import helix.services.models.Model3d;
 
 	class PlayScene extends Scene {
-		var barrel:Model3D;
+		var barrel:Model3d;
 
 		override function load(resources:Resources) {
-			barrel = resources.loadModel3D("assets/models/barrel.glb");
+			barrel = resources.loadModel3d("assets/models/barrel.glb");
 		}
 
 		override function enter() {
-			root.add(new Model3DInstance(barrel));
+			root.add(new Model3dInstance(barrel));
 		}
 	}
 	``` */
@@ -36,11 +36,11 @@ extern class Scene {
 	var application(default, null):Application;
 
 	/** Gets the root of the scene's 3D nodes. */
-	var root(default, null):Node3D;
+	var root(default, null):Node3d;
 
 	/** Gets the camera the 3D nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the
 		origin, facing down the -z axis. */
-	var camera(default, null):CameraNode3D;
+	var camera(default, null):CameraNode3d;
 
 	/** Gets the root of the scene's UI, which is drawn over the 3D nodes and laid out in the design size. */
 	var ui(default, null):UiNode;

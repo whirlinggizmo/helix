@@ -11,14 +11,14 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
-| Nodes | `Node`, `Node3D`, `Model3DInstance`, `Model3DPart`, `Mesh3DInstance`, `SpriteNode3D`, `ParticleEmitter3D`, `CameraNode3D` |
-| Lights | `DirectionalLight3D`, `HemisphereLight` |
-| Surfaces | `Material3D`, `BlendMode` |
-| Animation | `Skeleton3DInstance`, `AnimationLayer3D`, `PlayState` |
+| Nodes | `Node`, `Node3d`, `Model3dInstance`, `Model3dPart`, `Mesh3dInstance`, `SpriteNode3d`, `ParticleEmitter3d`, `CameraNode3d` |
+| Lights | `DirectionalLight3d`, `HemisphereLight` |
+| Surfaces | `Material3d`, `BlendMode` |
+| Animation | `Skeleton3dInstance`, `AnimationLayer3d`, `PlayState` |
 | UI | `UiNode`, `UiAnchor`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
-`Random`, `Model3D`, `Skeleton3D`, `Image`, `Font2D`, `Mesh3D`, `Aabb2D`, `Aabb3D`, `Shader`, and the math types.
+`Random`, `Model3d`, `Skeleton3d`, `Image`, `Font2d`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
 
 ## The choices this draft makes
 
@@ -36,11 +36,11 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   one for each path: a mesh, a texture, a skeleton, a clip, a decoded sound. An object is the application's own, and uses resources.
   A resource is requested at any time from `Resources`, and is usable while it loads. It is released once a current scene hasn't
   requested it and an object doesn't use it.
-- **A node is the object.** `Node` contains what every node shares, without a transform. `Node3D` and `UiNode` each add their own.
+- **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
   A kind is a class on one of them with its own data alone.
 - **A resource is loaded, and instances of it are created.** A resource has its plain name, and an instance is that name with
-  `Instance` after it: `resources.loadModel3D(path)` returns a `Model3D`, and `new Model3DInstance(model)` places one. The same holds
-  for `Mesh3D` and `Mesh3DInstance`, and for `Skeleton3D` and `Skeleton3DInstance`. The services' `Sound` and `Voice` are the same
+  `Instance` after it: `resources.loadModel3d(path)` returns a `Model3d`, and `new Model3dInstance(model)` places one. The same holds
+  for `Mesh3d` and `Mesh3dInstance`, and for `Skeleton3d` and `Skeleton3dInstance`. The services' `Sound` and `Voice` are the same
   pair under older names. An instance owns its list of parts, each a mesh with a material, so a part is replaced on one instance
   without a change to the others.
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
@@ -50,23 +50,23 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 
 ## Open points
 
-1. **An application's shader.** A shader that provides a `surface` function is accepted by `Material3D`, and is lit, skinned and
+1. **An application's shader.** A shader that provides a `surface` function is accepted by `Material3d`, and is lit, skinned and
    instanced by the engine. How it is written and compiled (through `helix.services.shaders`) is undecided.
 2. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
    resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
-   `Model3D`, `Sound`, `Image` and `Font2D` would have to permit a placeholder state.
+   `Model3d`, `Sound`, `Image` and `Font2d` would have to permit a placeholder state.
 3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
-   physics interface over arcade bodies, Box2D and Jolt is a later slice.
+   physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
 6. **Suspendable voices and tweens.** A `suspendable` flag is required on the services' `Voice` and on the tweens' `Tween`, which is
    a change to those libraries.
 7. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-8. **The camera's, the sprite's and the UI's names.** `CameraNode3D` and `SpriteNode3D` aren't instances of a resource, and helix-geometry
-   already has a `Camera3D`. The UI's types are 2D and don't end in their kind.
-9. **`Mesh3DInstance` beside `Model3DInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
-10. **A bare `Bool` for `loop`.** `AnimationLayer3D.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
+8. **The camera's, the sprite's and the UI's names.** `CameraNode3d` and `SpriteNode3d` aren't instances of a resource, and helix-geometry
+   already has a `Camera3d`. The UI's types are 2D and don't end in their kind.
+9. **`Mesh3dInstance` beside `Model3dInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
+10. **A bare `Bool` for `loop`.** `AnimationLayer3d.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
    preferred elsewhere, and both would change together.
 11. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

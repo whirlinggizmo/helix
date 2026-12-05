@@ -1,6 +1,6 @@
 package helix.gyre;
 
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 
 /** Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
 
@@ -51,7 +51,7 @@ extern class UiNode extends Node {
 
 		@param out  Optional. The rectangle written to. Created when omitted.
 		@return  The rectangle, in design pixels from the design size's top left. */
-	function computeRectangle(?out:Aabb2D):Aabb2D;
+	function computeRectangle(?out:Aabb2d):Aabb2d;
 
 	/** Adds a node under this one. A node that already has a parent is removed from that parent first.
 

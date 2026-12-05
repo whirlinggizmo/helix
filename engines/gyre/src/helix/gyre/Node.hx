@@ -1,8 +1,8 @@
 package helix.gyre;
 
-/** Represents what every node shares, in a 3D tree (`Node3D`) or in the UI (`UiNode`): a name, a flag, a parent and children.
+/** Represents what every node shares, in a 3D tree (`Node3d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
 
-	A node doesn't have a transform. `Node3D` and `UiNode` each add their own, and each accepts children of its own kind only. A node
+	A node doesn't have a transform. `Node3d` and `UiNode` each add their own, and each accepts children of its own kind only. A node
 	is the application's own object: it isn't shared, and it is released with `dispose`. The resources it uses, such as a mesh or an
 	image, are shared. Every flag on a node applies to the node and to every node under it. */
 extern class Node {

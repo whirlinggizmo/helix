@@ -10,7 +10,7 @@ import helix.services.shaders.Shader;
 	surface's color, and the surface is still lit, skinned and instanced as with the engine's own shader. A `surface` function is
 	provided by the application's shader, and is called by the engine's shader with the surface's position, normal and texture
 	coordinate. Its uniforms are set with `setFloat`, `setVector` and `setColor`. */
-extern class Material3D {
+extern class Material3d {
 	/** Creates a material: white, rough and not metallic, opaque, and lit.
 
 		@param shader  Optional. The application's shader, compiled by `helix.services.shaders.Shaders`. The engine's own is used when

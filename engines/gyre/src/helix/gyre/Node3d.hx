@@ -1,21 +1,21 @@
 package helix.gyre;
 
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
-import helix.math.Transform3D;
+import helix.math.Transform3d;
 import helix.math.Vector3;
 
 /** Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
 	A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's
 	world transform. */
-extern class Node3D extends Node {
+extern class Node3d extends Node {
 	/** Creates an empty node at the origin, with an identity transform. */
 	function new();
 
 	/** Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place
 		(`node.transform.position.set(0, 1, 0)`). */
-	var transform(default, null):Transform3D;
+	var transform(default, null):Transform3d;
 
 	/** Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the
 		application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause
@@ -23,35 +23,35 @@ extern class Node3D extends Node {
 	var suspendable:Bool;
 
 	/** Gets the node's parent, or null when the node isn't in a tree. */
-	var parent(default, null):Node3D;
+	var parent(default, null):Node3d;
 
 	/** Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add`
 		and `remove`. */
-	var children(default, null):Array<Node3D>;
+	var children(default, null):Array<Node3d>;
 
 	/** Adds a node under this one. A node that already has a parent is removed from that parent first.
 
 		@param child  The node to add.
 		@return  The child, so that a node is created, added and assigned in one line. */
-	function add<T:Node3D>(child:T):T;
+	function add<T:Node3d>(child:T):T;
 
 	/** Removes a node from under this one. A node that isn't a child is ignored.
 
 		@param child  The node to remove. It isn't disposed, and may be added again. */
-	function remove(child:Node3D):Void;
+	function remove(child:Node3d):Void;
 
 	/** Returns the first node under this one that has the provided name. The children are searched before their own children.
 
 		@param name  The name to locate.
 		@return  The node, or null when there isn't one. */
-	function findChild(name:String):Node3D;
+	function findChild(name:String):Node3d;
 
 	/** Returns every node under this one that has the provided name, at any depth.
 
 		@param name  The name to locate.
 		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The array, empty when there aren't any. */
-	function findChildren(name:String, ?out:Array<Node3D>):Array<Node3D>;
+	function findChildren(name:String, ?out:Array<Node3d>):Array<Node3d>;
 
 	/** Computes the node's world transform as a matrix.
 
@@ -69,5 +69,5 @@ extern class Node3D extends Node {
 
 		@param out  Optional. The box written to. Created when omitted.
 		@return  The box, or null when they don't draw anything. In that case the out is unchanged. */
-	function computeBounds(?out:Aabb3D):Aabb3D;
+	function computeBounds(?out:Aabb3d):Aabb3d;
 }

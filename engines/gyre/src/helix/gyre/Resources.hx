@@ -1,15 +1,15 @@
 package helix.gyre;
 
 import helix.services.audio.Sound;
-import helix.services.fonts.Font2D;
+import helix.services.fonts.Font2d;
 import helix.services.images.Image;
-import helix.services.models.Model3D;
+import helix.services.models.Model3d;
 
 /** Provides an application's resources: the models, images, sounds, fonts and text loaded from its assets.
 
 	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice,
-	is the application's own, and uses resources. A glTF file is an asset, the `Model3D` loaded from it is a resource, and each
-	`Model3DInstance` placed in a scene is an object.
+	is the application's own, and uses resources. A glTF file is an asset, the `Model3d` loaded from it is a resource, and each
+	`Model3dInstance` placed in a scene is an object.
 
 	A resource is requested at any time, and is returned at once. It is usable while it loads: until it is ready, a model's instances
 	aren't drawn,
@@ -27,12 +27,12 @@ extern class Resources {
 	/** Gets the count of resources requested that aren't ready yet and haven't failed. */
 	var pendingCount(default, null):Int;
 
-	/** Requests a model from a glTF or OBJ asset: its meshes, materials, textures, skeleton and animation clips. A `Model3DInstance` or
-		a `Skeleton3DInstance` is created from it.
+	/** Requests a model from a glTF or OBJ asset: its meshes, materials, textures, skeleton and animation clips. A `Model3dInstance` or
+		a `Skeleton3dInstance` is created from it.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The model. */
-	function loadModel3D(path:String):Model3D;
+	function loadModel3d(path:String):Model3d;
 
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or QOA asset, decoded whole.
 
@@ -58,7 +58,7 @@ extern class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@param size  The font's size, in design pixels.
 		@return  The font. */
-	function loadFont2D(path:String, size:Int):Font2D;
+	function loadFont2d(path:String, size:Int):Font2d;
 
 	/** Requests the text of an asset, read as UTF-8.
 

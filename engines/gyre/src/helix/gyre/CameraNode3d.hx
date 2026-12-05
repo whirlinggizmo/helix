@@ -1,13 +1,13 @@
 package helix.gyre;
 
-import helix.geometry.Ray3D;
+import helix.geometry.Ray3d;
 import helix.math.Vector3;
 
 /** Represents the point of view a scene's 3D nodes are drawn from. A scene has one, `Scene.camera`.
 
 	The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the
 	world is framed at every size. */
-extern class CameraNode3D extends Node3D {
+extern class CameraNode3d extends Node3d {
 	/** Gets or sets the vertical field of view, in radians, from 0.01 to 3, clamped. π/4 by default. */
 	var fieldOfView:Float;
 
@@ -18,7 +18,7 @@ extern class CameraNode3D extends Node3D {
 	var far:Float;
 
 	/** Gets the node followed, or null when the camera isn't following one. */
-	var target(default, null):Node3D;
+	var target(default, null):Node3d;
 
 	/** Gets the camera's offset from the node followed, in world units. It is read and set in place
 		(`camera.followOffset.set(0, 11.5, 8)`). */
@@ -36,7 +36,7 @@ extern class CameraNode3D extends Node3D {
 		@param offsetX  The camera's offset from the node on x, in world units.
 		@param offsetY  The offset on y.
 		@param offsetZ  The offset on z. */
-	function follow(target:Node3D, offsetX:Float, offsetY:Float, offsetZ:Float):Void;
+	function follow(target:Node3d, offsetX:Float, offsetY:Float, offsetZ:Float):Void;
 
 	/** Returns whether a point in the world is in the camera's view.
 
@@ -52,7 +52,7 @@ extern class CameraNode3D extends Node3D {
 		@param y  The point's y, in design pixels.
 		@param out  Optional. The ray written to. Created when omitted.
 		@return  The ray. */
-	function computeRay(x:Float, y:Float, ?out:Ray3D):Ray3D;
+	function computeRay(x:Float, y:Float, ?out:Ray3d):Ray3d;
 
 	/** Computes where a point in the world is drawn, in design pixels, so that a UI node can be placed over it.
 

@@ -4,7 +4,7 @@ package helix.gyre;
 
 	Its direction is the node's forward direction, which is set with `transform.lookAt`. In a scene without any light, surfaces are
 	drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black. */
-extern class DirectionalLight3D extends Node3D {
+extern class DirectionalLight3d extends Node3d {
 	/** Creates a white light at an intensity of 1, pointing down. */
 	function new();
 
