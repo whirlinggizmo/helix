@@ -125,6 +125,9 @@ helix-raylib does the same for an application built with that define.
   (`helix.platform.tools.ShaderCompiler`), executed in the compiler or its interpreter, so an application doesn't require Python, and the
   tools' code is never compiled into an application. A library's examples build from hxml files beside them. Python and Node are the
   repository's own checks, never in a user's path.
+- **A tool isn't a shell script.** Every tool is executed on Windows, macOS and Linux alike, so a tool is Haxe or Python, never a
+  `.sh`, `.cmd` or `.bat` file. A path is joined with `haxe.io.Path.join` or `pathlib`, never with a `/` written in a string. An
+  executable is started with a list of arguments, never through a shell.
 
 | Tool | What it does |
 |---|---|

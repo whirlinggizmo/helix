@@ -143,6 +143,11 @@ speed where docs/benchmarks.md records them.
   as Jolt; hxDaedalus (Haxe, 2D) benchmarked against it first. The test: agents cross a level the same way on both targets.
 - **SDL3 with the platform:** a native build requires only Haxe and hxcpp (goal 6), so the platform haxelib ships the pinned SDL3 per
   system, or its build fetches it, in place of naming a library with `HELIX_SDL3_LIBRARY`.
+- **What a user executes, in Haxe (CONTRIBUTING's Tools):** a user with the haxelib builds page and native applications without
+  Python. Two tools are outstanding. Packaging for Android is a Python tool on the `android-spike` branch (`tools/build_android.py`),
+  and is rewritten in Haxe under `helix.platform.tools` before that branch is merged. Starting a project (a template with its hxml
+  files, executed by `haxelib run`) doesn't exist yet, and is written with Gyre's first template. A native build with the haxelib
+  alone is verified on a machine without the repository's prerequisites.
 - **Gestures:** the services' `Gestures` detects a tap, a double tap, a hold, a drag, a swipe and a pinch, from the mouse and the
   fingers alike. Still desired: two fingers' pan and twist, as helix-legacy's touch gesture had them.
 - **A UI toolkit beyond raygui, HaxeUI first:** components, layouts and styles at Godot's Control and Theme's reach, through the DOM in
