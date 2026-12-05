@@ -11,14 +11,14 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 | Part | Types |
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
-| 3D nodes | `Node3D`, `ModelNode3D`, `MeshNode3D`, `SpriteNode3D`, `ParticleEmitter3D`, `CameraNode3D` |
+| Nodes | `Node`, `Node3D`, `Model3DInstance`, `Model3DPart`, `Mesh3DInstance`, `SpriteNode3D`, `ParticleEmitter3D`, `CameraNode3D` |
 | Lights | `DirectionalLight3D`, `HemisphereLight` |
 | Surfaces | `Material3D`, `BlendMode` |
-| Animation | `Rig3D`, `AnimationLayer3D`, `PlayState` |
+| Animation | `Skeleton3DInstance`, `AnimationLayer3D`, `PlayState` |
 | UI | `UiNode`, `UiAnchor`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
-`Random`, `Model3D`, `Image`, `Font2D`, `Mesh3D`, `Aabb2D`, `Aabb3D`, `Shader`, and the math types.
+`Random`, `Model3D`, `Skeleton3D`, `Image`, `Font2D`, `Mesh3D`, `Aabb2D`, `Aabb3D`, `Shader`, and the math types.
 
 ## The choices this draft makes
 
@@ -33,8 +33,16 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
-  one for each path. An object, such as a node or a voice, uses resources. A resource is requested at any time from `Resources`, and
-  is usable while it loads. It is released once a current scene hasn't requested it and an object doesn't use it.
+  one for each path: a mesh, a texture, a skeleton, a clip, a decoded sound. An object is the application's own, and uses resources.
+  A resource is requested at any time from `Resources`, and is usable while it loads. It is released once a current scene hasn't
+  requested it and an object doesn't use it.
+- **A node is the object.** `Node` contains what every node shares, without a transform. `Node3D` and `UiNode` each add their own.
+  A kind is a class on one of them with its own data alone.
+- **A resource is loaded, and instances of it are created.** A resource has its plain name, and an instance is that name with
+  `Instance` after it: `resources.loadModel3D(path)` returns a `Model3D`, and `new Model3DInstance(model)` places one. The same holds
+  for `Mesh3D` and `Mesh3DInstance`, and for `Skeleton3D` and `Skeleton3DInstance`. The services' `Sound` and `Voice` are the same
+  pair under older names. An instance owns its list of parts, each a mesh with a material, so a part is replaced on one instance
+  without a change to the others.
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
@@ -56,6 +64,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
    a change to those libraries.
 7. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-8. **A bare `Bool` for `loop`.** `AnimationLayer3D.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
+8. **The camera's, the sprite's and the UI's names.** `CameraNode3D` and `SpriteNode3D` aren't instances of a resource, and helix-geometry
+   already has a `Camera3D`. The UI's types are 2D and don't end in their kind.
+9. **`Mesh3DInstance` beside `Model3DInstance`.** A model with one part and a mesh instance draw the same thing. One may be removed.
+10. **A bare `Bool` for `loop`.** `AnimationLayer3D.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
    preferred elsewhere, and both would change together.
-9. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+11. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

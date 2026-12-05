@@ -13,18 +13,18 @@ import helix.tweens.Tweens;
 	```haxe
 	import helix.gyre.Scene;
 	import helix.gyre.Resources;
-	import helix.gyre.ModelNode3D;
+	import helix.gyre.Model3DInstance;
 	import helix.services.models.Model3D;
 
 	class PlayScene extends Scene {
 		var barrel:Model3D;
 
 		override function load(resources:Resources) {
-			barrel = resources.loadModel("assets/models/barrel.glb");
+			barrel = resources.loadModel3D("assets/models/barrel.glb");
 		}
 
 		override function enter() {
-			root.add(new ModelNode3D(barrel));
+			root.add(new Model3DInstance(barrel));
 		}
 	}
 	``` */

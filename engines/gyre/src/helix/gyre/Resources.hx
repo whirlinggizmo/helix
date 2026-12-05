@@ -7,16 +7,18 @@ import helix.services.models.Model3D;
 
 /** Provides an application's resources: the models, images, sounds, fonts and text loaded from its assets.
 
-	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a
-	voice, is created by the application and uses resources.
+	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice,
+	is the application's own, and uses resources. A glTF file is an asset, the `Model3D` loaded from it is a resource, and each
+	`Model3DInstance` placed in a scene is an object.
 
-	A resource is requested at any time, and is returned at once. It is usable while it loads: until it is ready, a model isn't drawn,
+	A resource is requested at any time, and is returned at once. It is usable while it loads: until it is ready, a model's instances
+	aren't drawn,
 	an image is drawn as a checkered placeholder, and a sound that is played is started once it is ready. A resource requested during
 	`Scene.load` is ready before that scene's `enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same resource, and the file isn't loaded
-	again. A resource is retained while a current scene has requested it or an object uses it, and is released after that. A
-	resource is replaced on a node by assigning another (`node.model = other`).
+	again. A resource is retained while a current scene has requested it or an object uses it, and is released after that. A resource is
+	replaced on an object by assigning another (`instance.parts[0].mesh = other`).
 
 	A failed load is logged with the asset's path and the reason, and the resource remains a placeholder. In development, a changed
 	asset is loaded again and its resource is replaced in place at the start of a frame, so every object that uses the resource
@@ -25,11 +27,12 @@ extern class Resources {
 	/** Gets the count of resources requested that aren't ready yet and haven't failed. */
 	var pendingCount(default, null):Int;
 
-	/** Requests a model from a glTF or OBJ asset: its meshes, materials, textures, skeleton and animation clips.
+	/** Requests a model from a glTF or OBJ asset: its meshes, materials, textures, skeleton and animation clips. A `Model3DInstance` or
+		a `Skeleton3DInstance` is created from it.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The model. */
-	function loadModel(path:String):Model3D;
+	function loadModel3D(path:String):Model3D;
 
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or QOA asset, decoded whole.
 
@@ -55,7 +58,7 @@ extern class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@param size  The font's size, in design pixels.
 		@return  The font. */
-	function loadFont(path:String, size:Int):Font2D;
+	function loadFont2D(path:String, size:Int):Font2D;
 
 	/** Requests the text of an asset, read as UTF-8.
 
