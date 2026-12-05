@@ -141,7 +141,7 @@ helix-raylib does the same for an application built with that define.
 | `tools/cli.py` | The Python tools' argument parsing (a module) |
 | `tools/cli.cjs` | The Node tools' argument parsing (a module) |
 | `tools/format_source.py` | haxe-formatter over the libraries (`--check` only checks) |
-| `tools/gen_apidoc.py` | The API reference from the doc comments: each library's `api/` (committed) and `build/api` (`--check`) |
+| `tools/gen_apidoc.py` | The API reference from the doc comments: each library's `api/` (committed) and `build/api` (`--check`), with each library's `llms.txt` compared with it |
 | `tools/build_pages.py` | The GitHub Pages site in `build/site`: the API reference's HTML at `api/`. The pages workflow deploys it |
 | `tools/gen_jolt.py` | helix-jolt's files generated from Jolt Physics: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/jolt/files.xml`), and `wasm/jolt.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_box2d.py` | helix-box2d's files generated from Box2D: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/box2d/files.xml`), the calls between Haxe and Box2D generated from Box2D's `api/box2d_api.json` (`internal/hb.c`, `hb.h`, `Hb.hx`, `Calls.hx`, `Init.hx`, `Dispatch.hx`), and `wasm/box2d.wasm` built by Emscripten (`--check`: the sources, the list and the calls are current) |

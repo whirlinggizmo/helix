@@ -1450,3 +1450,19 @@ Why things are the way they are, numbered, in order.
     Rejected: `Data` on `ModelData` alone, which isn't derivable, as it requires knowing which object names exist. `Data` on every
     resource (`MeshData3d`): a mesh made in code isn't loaded. A `Resource` suffix, as 90 rejected it. And `Sound` for the playing type:
     `Voice` was written 52 times of 52.
+
+92. **The redirects are removed, and each library carries an `llms.txt`.** It revises 91's redirects: helix-services' `Image`, `Sound`,
+    `Music`, `Font` and `Model` typedefs are deleted, with check_names' rule that reported their use. It returns to the rule that an
+    old name isn't preserved beside the new one (CONVENTIONS, Backward compatibility). Each library carries a one-page `llms.txt`
+    beside its `api/`, starting with helix-services: what it is, how its services are constructed and polled, their signatures as the
+    API reference writes them, its naming rules, and the names other frameworks use mapped to its own. `gen_apidoc` checks it against
+    the reference.
+
+    The evidence, two trials on 2026-12-05. Over 65 Sonnet runs (31 on a small stand-in library, 34 on helix-services, a type check
+    only), an entrant never wrote a deprecated name, so a warning was never produced. Every entrant read before it wrote. With the
+    source alone, all 6 entrants porting code that used `Image`, `Font`, `Sound` and `Music` opened the redirect files to read the
+    mapping. A one-page `llms.txt` with the same mapping halved the cost ($0.10 against $0.19 a run) and cut the reading to a third,
+    and an entrant with it never opened a redirect file. The generated API reference cost as much as the source or more ($0.20 to
+    $0.25).
+
+    Not shown: whether a warning alone changes what an agent writes.

@@ -70,4 +70,5 @@ Each example in `examples/` demonstrates one thing, and builds from the hxml fil
 
 Its tests are in `tests/`.
 
-The API reference is [api/](api/README.md), one page per package.
+The API reference is [api/](api/README.md), one page per package. [llms.txt](llms.txt) is a one-page summary for agents: how the services
+are constructed and polled, their load calls, and the names other frameworks use mapped to the library's.

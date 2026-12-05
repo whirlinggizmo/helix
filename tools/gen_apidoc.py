@@ -17,7 +17,8 @@ headings, and what refuses to compile listed apart. Raylib, Raymath, Rlgl and Ra
 Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and one for its constants. Code is read through the compiler,
 never as text (docs/CONVENTIONS.md, Tools). A @:structInit class is presented as the object an application writes, each field with its
 default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed
-with its reference (helix.py test runs it)."""
+with its reference (helix.py test runs it). A library's llms.txt, its one-page summary for agents, is compared with the reference in both
+runs: a signature it gives is a line of the reference, and a type it names is a library's."""
 import json
 import re
 import os
@@ -67,8 +68,7 @@ def adapter_packages(target):
     return [p for p,t in ADAPTER_TARGETS.items() if t==target]
 
 def describe(target):
-    """Haxe's XML description of package helix for one target, with that target's adapters. Returns the compiler's warnings, which are
-    printed too."""
+    """Haxe's XML description of package helix for one target, with that target's adapters."""
     output=OUT/'xml'/f'{target}.xml';output.parent.mkdir(parents=True,exist_ok=True)
     # The tools run in the compiler or Haxe's interpreter, not on a target; an application meets ShaderCompiler alone, its compile a
     # macro.
@@ -78,10 +78,7 @@ def describe(target):
     args+=['helix.platform.tools.ShaderCompiler']
     for package in adapter_packages(target):args+=['--macro',f"include('{package}')"]
     args+=['-js',str(OUT/'unused.js')] if target=='js' else ['-cpp',str(OUT/'unused-cpp')]
-    done=subprocess.run(args,cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
-    sys.stdout.write(done.stdout);sys.stderr.write(done.stderr)
-    done.check_returncode()
-    return done.stderr
+    subprocess.run(args,cwd=ROOT,check=True)
 
 def hidden(node):
     """Whether a type or member is marked @:noCompletion, the engine's own."""
@@ -700,6 +697,56 @@ def unknown_names(xml,pages):
                 if n not in known and n.split('.')[-1] not in known:unknown.append((name,n))
     return sorted(set(unknown))
 
+# Haxe's own types, which a library's llms.txt may name beside the libraries' own.
+HAXE_TYPES={'Array','Bool','Dynamic','Float','Int','String','Void','haxe.io.Bytes'}
+
+def stale_summaries(xml,pages):
+    """The problems of each library's llms.txt, the one-page summary beside its api/, as (file, line, message). A line of a fenced block
+    beginning `function ` or `var ` is a line of the reference's block for its type: the type a `// Type` line in the block names, or
+    else the type the nearest heading above names. A backticked name starting with a capital outside the blocks is a public type of a
+    library (its name or its full path), with members or values after it that a library has, or one of Haxe's own (HAXE_TYPES)."""
+    known=set(HAXE_TYPES)
+    for node in public_types(xml).values():
+        known.update((node.get('path'),node.get('path').split('.')[-1]))
+        known.update(c.tag for c in node.iter())
+    found=[]
+    for directory in pins.LIBRARIES.values():
+        summary=directory/'llms.txt'
+        if not summary.is_file():continue
+        file=summary.relative_to(ROOT).as_posix();api=(directory/'api').relative_to(ROOT).as_posix()+'/'
+        # Each type's lines in its section's fenced blocks, over the library's pages.
+        members={}
+        for name,text in pages.items():
+            if not name.startswith(api):continue
+            owner=None;fenced=False
+            for line in text.splitlines():
+                if line.startswith('## '):owner=line[3:].strip()
+                elif line.startswith('```'):fenced=not fenced
+                elif fenced and owner:members.setdefault(owner,set()).add(line)
+        heading=None;owner=None;fenced=False
+        for number,line in enumerate(summary.read_text(encoding='utf-8').splitlines(),1):
+            if line.startswith('```'):
+                fenced=not fenced;owner=heading;continue
+            if fenced:
+                if line.startswith('// '):
+                    owner=line[3:].strip()
+                    if owner not in members:found.append((file,number,f'{owner} isn\'t a type of {api}: name one of its sections'))
+                elif line.startswith(('function ','var ')) and owner not in members:
+                    found.append((file,number,'a signature without its type: put it under a heading or a // line naming the type'))
+                elif line.startswith(('function ','var ')) and line not in members[owner]:
+                    found.append((file,number,f'{line} isn\'t a line of {owner} in {api}: copy the line from there'))
+                continue
+            if line.startswith('#'):
+                named=re.fullmatch(r'#+\s+`?(\w+)`?\s*',line);heading=named.group(1) if named else None
+            for m in re.finditer(r'`([^`]+)`',line):
+                n=m.group(1)
+                if not re.fullmatch(r'([a-z]\w*\.)*[A-Z]\w*(\.\w+)*',n):continue
+                # The type, by its short name or its full path, then the members after it.
+                parts=n.split('.');at=next(i for i,part in enumerate(parts) if part[0].isupper())
+                if '.'.join(parts[:at+1]) not in known or any(part not in known for part in parts[at+1:]):
+                    found.append((file,number,f'`{n}` isn\'t a type or a member of any library: name one, or write the word without backticks'))
+    return found
+
 def main():
     import cli
     p=cli.parser(__doc__);p.add_argument('--check',action='store_true',help="don't write anything; fail when a library's api/ isn't what the sources give")
@@ -755,6 +802,9 @@ def generate(check=False):
     unknown=unknown_names(OUT/'xml/api.xml',pages)
     if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what isn't in any reference; name what the application uses, or the name's owner "
                         "(raylib's `LoadOBJ`):\n  "+'\n  '.join(f'{n} in {p}' for p,n in unknown))
+    # A library's llms.txt repeats signatures from its reference, so it moves with the library as the reference does.
+    summaries=stale_summaries(OUT/'xml/api.xml',pages)
+    if summaries:sys.exit('gen_apidoc: an llms.txt differs from the reference:\n  '+'\n  '.join(f'{f}:{n}: {m}' for f,n,m in summaries))
     if check:
         stale=[name for name,text in pages.items() if not (ROOT/name).is_file() or (ROOT/name).read_text(encoding='utf-8')!=text]
         extra=[name for name in written() if name not in pages]

@@ -1,0 +1,128 @@
+# helix-services
+
+> helix-services is a Haxe library of game services over helix-platform: files, sounds, images, fonts, models, input and time. The application constructs each service itself, over the platform's adapters, and polls it once a frame. A load call returns at once and delivers its result in a later poll.
+
+## Constructing and polling
+
+- Services are in `helix.services.<package>`: `helix.services.assets.Assets`, `helix.services.audio.Audio`, `helix.services.images.Images`, `helix.services.fonts.Fonts`, `helix.services.models.Models`, `helix.services.input.Keyboard`, `helix.services.time.Time`.
+- Adapters are in `helix.platform.adapters.<device>.<api>`. In a page: `DomWindowAdapter`, `DomEventsAdapter`, `WebGl2GraphicsAdapter`, `DomSystemAdapter`, `DomKeyboardAdapter`, `FetchApiHttpAdapter`, `BrowserFileSystemAdapter`, `WebAudioAdapter`, `WebAudioDecoderAdapter`, `CanvasImageDecoderAdapter`, `CanvasFontRasterizerAdapter`.
+- Each frame, call `poll()` on the events, the pollable adapters, and `Assets`, `Audio`, `Images`, `Keyboard` and `Time`. `Fonts` and `Models` aren't polled. Their results arrive as the assets, images and rasterizer are polled.
+- Every load call returns `() -> Void`, which aborts it. `failed` is optional. When it's omitted, the failure is logged.
+
+## Services
+
+Each signature below is written as the API reference writes it. A `// Type` line names the type of the lines after it.
+
+### Assets
+
+Delivers `haxe.io.Bytes`. Natively, the source is a `FileSystemSource`.
+
+```haxe
+function new(sources:Array<AssetSource>)
+function read(path:String, read:haxe.io.Bytes -> Void, ?missing:() -> Void, ?failed:String -> Void):() -> Void
+// ServerSource
+function new(url:String, http:IHttp, cache:AssetCache)
+// RevalidateCache
+function new(fileSystem:IFileSystem)
+// FileSystemSource
+function new(fileSystem:IFileSystem, ?writable:Bool = false)
+```
+
+### Audio
+
+Delivers `AudioData` (`load`) and `AudioStream` (`stream`). Playing either gives a `Voice`.
+
+```haxe
+function new(output:IAudio, decoder:IAudioDecoder, assets:Assets, system:ISystem)
+function load(path:String, loaded:AudioData -> Void, ?failed:String -> Void):() -> Void
+function stream(path:String, opened:AudioStream -> Void, ?failed:String -> Void):() -> Void
+function play(data:AudioData, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
+function playStream(stream:AudioStream, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
+var master(default, null):Group
+function createGroup(?parent:Group):Group
+// Voice
+var volume(default, set):Float
+var pitch(default, set):Float
+var pan(default, set):Float
+var paused(default, set):Bool
+function fadeTo(volume:Float, seconds:Float, ?done:() -> Void):Void
+function stop():Void
+```
+
+### Images
+
+```haxe
+function new(decoder:IImageDecoder, assets:Assets)
+function load(path:String, loaded:ImageData -> Void, ?failed:String -> Void):() -> Void
+```
+
+### Fonts
+
+`loadBitmap` and `loadDistanceField` take what `load` takes.
+
+```haxe
+function new(rasterizer:IFontRasterizer, assets:Assets, images:Images, ?options:FontsOptions)
+function load(path:String, size:Float, codepoints:Array<Int>, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
+function loadBmFont(path:String, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
+```
+
+### Models
+
+```haxe
+function new(assets:Assets, images:Images)
+function loadGltf(path:String, loaded:ModelData -> Void, ?failed:String -> Void):() -> Void
+function loadObj(path:String, loaded:ModelData -> Void, ?failed:String -> Void):() -> Void
+```
+
+### Keyboard
+
+Gives the state this frame.
+
+```haxe
+function new(events:IEvents, keyboard:IKeyboard)
+function isKeyDown(key:Key):Bool
+function isKeyPressed(key:Key):Bool
+function isKeyReleased(key:Key):Bool
+```
+
+### Time
+
+Gives seconds as `Float`.
+
+```haxe
+function new(system:ISystem)
+var delta(default, null):Float
+var elapsed(default, null):Float
+function after(seconds:Float, f:() -> Void):Timer
+function every(seconds:Float, f:() -> Void):Timer
+```
+
+- `Key` is `helix.platform.Key` (`Space`, `Enter`, `Escape`, `A` and so on). `DomKeyboardAdapter` is constructed with `{events: domEvents}`, the `DomEventsAdapter` itself.
+- `Group` is `audio.master` or one from `audio.createGroup()`.
+- `Audio.load` decodes a whole sound into memory, for short sounds played often. `Audio.stream` reads a sound from its file as it plays, for music.
+
+## Naming rules
+
+- The type a loader delivers is the service's name in the singular with Data after it: `ImageData`, `AudioData`, `FontData`, `ModelData`. Data means a file's contents decoded in memory.
+- `AudioStream` is the exception. It is read from its file as it plays, so it isn't held in memory.
+- One playing of `AudioData` or of an `AudioStream` is a `Voice`.
+- `2d` and `3d` end a name and are written as words: `Mesh3d`, `Camera2d`, `Texture2d`.
+- Gpu begins the name of the GPU's copy of a type that also exists in memory: `GpuFont`, `GpuModel`. A type that exists on the GPU alone doesn't have it (`Texture2d`). These GPU types are helix-render's, not helix-services'.
+
+## Names from other frameworks
+
+| Elsewhere | Here |
+|---|---|
+| Sound | `AudioData` |
+| Music | `AudioStream` |
+| Image, or a texture's file | `ImageData` |
+| Font | `FontData` |
+| Model | `ModelData` |
+| A sound instance or channel | `Voice` |
+
+Image, Sound, Music, Font and Model aren't types here.
+
+## More
+
+- [The API reference](api/README.md): every type and member, one page per package.
+- [The examples](examples/): one small application each, such as `audio`, `stream`, `assets`, `input` and `time`.

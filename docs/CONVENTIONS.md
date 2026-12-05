@@ -147,10 +147,8 @@ were discarded.
   itself (`Mesh3d`, `Skeleton3d`, `Animation3d`, `Glyph`, `Kerning`, `ModelImage`), and so is one playing of a sound (`Voice`). The
   GPU's copy of a type that also exists in memory has the prefix `Gpu` (`GpuFont`, `GpuModel`, `GpuMesh3d`). A type that exists on the
   GPU alone doesn't have the prefix (`Texture2d`, `Shader`). Two exceptions are recorded. A `Shader` is a compiled program, not a
-  file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The names an agent
-  reaches for first are redirects in the services' packages: `Image`, `Sound`, `Music`, `Font` and `Model` are deprecated typedefs
-  whose warnings name the type (`ImageData`, `AudioData`, `AudioStream`, `FontData`, `ModelData`). They are marked `@:noCompletion`, so
-  the API reference and completion omit them, and helix's own code, tests, examples and docs don't use them. `tools/check_names.py` checks the loaders' types and the redirects' use.
+  file's contents. An `AudioStream` is read from its file as it plays (`Audio.stream`), so it isn't in memory. The loaders' types are
+  checked by `tools/check_names.py`.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
   axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.
@@ -312,7 +310,8 @@ Code is written to be read, by people and agents, not packed.
   `check_docs`, `check_types` and `gen_apidoc` run.
 - **Generated API documentation.** The doc comments are the API reference: dox (`dox` on lib.haxe.org) generates it from them, so what
   a developer or an agent reads is what the code states; each library's `api/` contains the same as Markdown, committed and
-  checked by `gen_apidoc --check`, so it moves with the library.
+  checked by `gen_apidoc --check`, so it moves with the library. A library's `llms.txt`, its one-page summary for agents, writes each
+  signature as the reference does, and is compared with the reference by `gen_apidoc --check`.
 - **A departure from raylib is addressed where it's encountered.** A refused call names its replacement. The replacement's doc explains
   how to use it, build step included. An extra without a raylib counterpart is named in the doc of the raylib call it extends. A pointer
   added to an existing doc rewrites the sentence it qualifies ("A free finger (`EnableVirtualGamepad`) down counts as the left button").
