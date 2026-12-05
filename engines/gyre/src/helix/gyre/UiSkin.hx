@@ -1,6 +1,6 @@
 package helix.gyre;
 
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Represents a nine-slice image that a panel or a button is drawn with. Its corners are drawn at their size, its edges are
 	stretched along their length, and its middle is stretched both ways.
@@ -10,7 +10,7 @@ import helix.services.images.Image;
 @:structInit
 extern class UiSkin {
 	/** The image. */
-	public final image:Image;
+	public final image:ImageData;
 
 	/** The width of the left edge that isn't stretched, in the image's pixels. */
 	public final left:Int;

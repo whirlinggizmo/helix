@@ -1,7 +1,7 @@
 package helix.gyre;
 
 import helix.math.Vector3;
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
 
 /** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
@@ -54,7 +54,7 @@ extern class Material3d {
 	var color:Int;
 
 	/** Gets or sets the base color's texture, or null when there isn't one. Null by default. */
-	var texture:Image;
+	var texture:ImageData;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */
 	var metallic:Float;

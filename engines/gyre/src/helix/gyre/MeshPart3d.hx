@@ -3,7 +3,7 @@ package helix.gyre;
 import helix.geometry.Mesh3d;
 
 /** Represents one part of a `Model3d`: a mesh drawn with a material. */
-extern class ModelPart3d {
+extern class MeshPart3d {
 	/** Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone. */
 	var mesh:Mesh3d;
 

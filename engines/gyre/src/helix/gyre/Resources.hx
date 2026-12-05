@@ -1,8 +1,9 @@
 package helix.gyre;
 
-import helix.services.audio.Sound;
-import helix.services.fonts.Font;
-import helix.services.images.Image;
+import helix.services.audio.AudioData;
+import helix.services.audio.AudioStream;
+import helix.services.fonts.FontData;
+import helix.services.images.ImageData;
 
 /** Provides an application's resources, loaded from its assets: meshes, images, sounds, fonts and text, and the models that use them.
 
@@ -42,34 +43,34 @@ extern class Resources {
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or QOA asset, decoded whole.
 
 		@param path  The asset's path, relative to the application's directory.
-		@return  The sound. */
-	function loadSound(path:String):Sound;
+		@return  The sound's data. */
+	function loadAudioData(path:String):AudioData;
 
-	/** Requests a sound that is streamed from its asset as it plays, for music. A streamed sound isn't shared: each request returns
-		a sound of its own.
+	/** Requests a sound that is streamed from its asset as it plays, for music. A stream isn't shared: each request returns a stream
+		of its own.
 
 		@param path  The asset's path, relative to the application's directory.
-		@return  The sound. */
-	function streamSound(path:String):Sound;
+		@return  The stream. */
+	function loadAudioStream(path:String):AudioStream;
 
 	/** Requests an image from a PNG, QOI or GIF asset, uploaded as a texture.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The image. */
-	function loadImage(path:String):Image;
+	function loadImageData(path:String):ImageData;
 
 	/** Requests a font from a TrueType asset, rasterized at a size. There is one resource for each path and size.
 
 		@param path  The asset's path, relative to the application's directory.
 		@param size  The font's size, in design pixels.
 		@return  The font. */
-	function loadFont(path:String, size:Int):Font;
+	function loadFontData(path:String, size:Int):FontData;
 
 	/** Requests the text of an asset, read as UTF-8.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The text resource. */
-	function loadText(path:String):TextResource;
+	function loadTextData(path:String):TextData;
 
 	/** Returns whether a resource is ready: its asset is loaded, and the placeholder has been replaced.
 

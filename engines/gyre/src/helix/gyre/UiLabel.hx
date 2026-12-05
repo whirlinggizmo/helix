@@ -1,20 +1,20 @@
 package helix.gyre;
 
-import helix.services.fonts.Font;
+import helix.services.fonts.FontData;
 
 /** Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set. */
 extern class UiLabel extends UiNode {
 	/** Creates a label.
 
 		@param text  The text.
-		@param font  Optional. The font, from `Resources.loadFont`. A built-in font at 16 design pixels is used when omitted. */
-	function new(text:String, ?font:Font);
+		@param font  Optional. The font, from `Resources.loadFontData`. A built-in font at 16 design pixels is used when omitted. */
+	function new(text:String, ?font:FontData);
 
 	/** Gets or sets the text. A new line is started at each line break. */
 	var text:String;
 
 	/** Gets or sets the font. */
-	var font:Font;
+	var font:FontData;
 
 	/** Gets or sets the text's color, `0xAARRGGBB`. White by default. */
 	var color:Int;

@@ -10,15 +10,15 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextResource` |
-| Nodes | `Node`, `Node3d`, `Model3d`, `ModelPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextData` |
+| Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState` |
 | UI | `UiNode`, `UiAnchor`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
-Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
-`Random`, `Model`, `Skeleton3d`, `Animation3d`, `Image`, `Font`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
+Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`, `AudioStream`, `Voice`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
+`Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
 
 ## The choices this draft makes
 
@@ -46,7 +46,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
   the shared meshes, and the file is read once. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
   `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
-  (`Mesh3d`, `Image`, `Skeleton3d`).
+  (`Mesh3d`, `ImageData`, `Skeleton3d`).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
@@ -56,7 +56,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `Sound`, `Gr
 
 1. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
    resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
-   `Model`, `Sound`, `Image` and `Font` would have to permit a placeholder state.
+   `ModelData`, `AudioData`, `ImageData` and `FontData` would have to permit a placeholder state.
 2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The

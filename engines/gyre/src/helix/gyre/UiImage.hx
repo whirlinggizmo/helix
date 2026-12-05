@@ -1,16 +1,16 @@
 package helix.gyre;
 
-import helix.services.images.Image;
+import helix.services.images.ImageData;
 
 /** Represents an image, or a region of one, stretched to the node's size: an icon, a portrait. */
 extern class UiImage extends UiNode {
 	/** Creates a node drawing an image at the image's size.
 
 		@param image  The image. */
-	function new(image:Image);
+	function new(image:ImageData);
 
 	/** Gets or sets the image. */
-	var image:Image;
+	var image:ImageData;
 
 	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
 	var color:Int;
