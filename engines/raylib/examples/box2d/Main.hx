@@ -1,5 +1,5 @@
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.Raygui.*;
@@ -33,7 +33,7 @@ class Main {
 		SetTargetFPS(60);
 		GuiSetStyle(DEFAULT, TEXT_SIZE, 20);
 		var ready = false;
-		Box2D.loadAsync(() -> {
+		Box2d.loadAsync(() -> {
 			build();
 			ready = true;
 		});

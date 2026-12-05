@@ -2,9 +2,9 @@
 
 [Back to the library](README.md)
 
-## Aabb2D
+## Aabb2d
 
-*class* in [`libs/geometry/src/helix/geometry/Aabb2D.hx`](../src/helix/geometry/Aabb2D.hx), `import helix.geometry.Aabb2D;`
+*class* in [`libs/geometry/src/helix/geometry/Aabb2d.hx`](../src/helix/geometry/Aabb2d.hx), `import helix.geometry.Aabb2d;`
 
 Represents an axis-aligned box in 2 dimensions: its least and greatest coordinate on each axis.
 
@@ -16,19 +16,19 @@ var minX:Float
 var maxX:Float
 var minY:Float
 var maxY:Float
-function set(minX:Float, minY:Float, maxX:Float, maxY:Float):Aabb2D
-function makeEmpty():Aabb2D
-function copyFrom(other:Aabb2D):Aabb2D
+function set(minX:Float, minY:Float, maxX:Float, maxY:Float):Aabb2d
+function makeEmpty():Aabb2d
+function copyFrom(other:Aabb2d):Aabb2d
 var isEmpty(get, never):Bool
 var width(get, never):Float
 var height(get, never):Float
 var centerX(get, never):Float
 var centerY(get, never):Float
-function expand(x:Float, y:Float):Aabb2D
-function union(other:Aabb2D, ?out:Aabb2D):Aabb2D
+function expand(x:Float, y:Float):Aabb2d
+function union(other:Aabb2d, ?out:Aabb2d):Aabb2d
 function contains(x:Float, y:Float):Bool
-function intersection(other:Aabb2D, ?out:Aabb2D):Aabb2D
-function intersects(other:Aabb2D):Bool
+function intersection(other:Aabb2d, ?out:Aabb2d):Aabb2d
+function intersects(other:Aabb2d):Bool
 ```
 
 - `new`: Creates an empty box.
@@ -74,9 +74,9 @@ function intersects(other:Aabb2D):Bool
   - `other`: The other box.
   - returns: True when they overlap; false when either is empty.
 
-## Aabb3D
+## Aabb3d
 
-*class* in [`libs/geometry/src/helix/geometry/Aabb3D.hx`](../src/helix/geometry/Aabb3D.hx), `import helix.geometry.Aabb3D;`
+*class* in [`libs/geometry/src/helix/geometry/Aabb3d.hx`](../src/helix/geometry/Aabb3d.hx), `import helix.geometry.Aabb3d;`
 
 Represents an axis-aligned box in 3 dimensions: its least and greatest coordinate on each axis.
 
@@ -90,9 +90,9 @@ var minY:Float
 var maxY:Float
 var minZ:Float
 var maxZ:Float
-function set(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Aabb3D
-function makeEmpty():Aabb3D
-function copyFrom(other:Aabb3D):Aabb3D
+function set(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Aabb3d
+function makeEmpty():Aabb3d
+function copyFrom(other:Aabb3d):Aabb3d
 var isEmpty(get, never):Bool
 var width(get, never):Float
 var height(get, never):Float
@@ -100,10 +100,10 @@ var depth(get, never):Float
 var centerX(get, never):Float
 var centerY(get, never):Float
 var centerZ(get, never):Float
-function expand(x:Float, y:Float, z:Float):Aabb3D
-function union(other:Aabb3D, ?out:Aabb3D):Aabb3D
+function expand(x:Float, y:Float, z:Float):Aabb3d
+function union(other:Aabb3d, ?out:Aabb3d):Aabb3d
 function contains(x:Float, y:Float, z:Float):Bool
-function intersects(other:Aabb3D):Bool
+function intersects(other:Aabb3d):Bool
 function intersectsSphere(sphere:Sphere):Bool
 function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 ```
@@ -164,18 +164,18 @@ function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
   - `out`: Optional. The vector to populate; a new one when omitted.
   - returns: The nearest point: the point itself when in the box, and NaN on each axis for an empty box.
 
-## Animation3D
+## Animation3d
 
-*class* in [`libs/geometry/src/helix/geometry/Animation3D.hx`](../src/helix/geometry/Animation3D.hx), `import helix.geometry.Animation3D;`
+*class* in [`libs/geometry/src/helix/geometry/Animation3d.hx`](../src/helix/geometry/Animation3d.hx), `import helix.geometry.Animation3d;`
 
 Represents an animation of a skeleton: tracks moving its bones over time.
 
 ```haxe
-function new(name:String, tracks:Array<AnimationTrack3D>)
+function new(name:String, tracks:Array<AnimationTrack3d>)
 final name:String
-final tracks:Array<AnimationTrack3D>
+final tracks:Array<AnimationTrack3d>
 var duration(get, never):Float
-function computePose(skeleton:Skeleton3D, time:Float, ?out:Array<Transform3D>):Array<Transform3D>
+function computePose(skeleton:Skeleton3d, time:Float, ?out:Array<Transform3d>):Array<Transform3d>
 ```
 
 - `new`: Creates an animation.
@@ -190,9 +190,9 @@ function computePose(skeleton:Skeleton3D, time:Float, ?out:Array<Transform3D>):A
   - `out`: Optional. Set to the pose, its transforms reused, grown or shrunk to fit.
   - returns: Each bone's transform relative to its parent.
 
-## AnimationProperty3D
+## AnimationProperty3d
 
-*enum* in [`libs/geometry/src/helix/geometry/AnimationProperty3D.hx`](../src/helix/geometry/AnimationProperty3D.hx), `import helix.geometry.AnimationProperty3D;`
+*enum* in [`libs/geometry/src/helix/geometry/AnimationProperty3d.hx`](../src/helix/geometry/AnimationProperty3d.hx), `import helix.geometry.AnimationProperty3d;`
 
 Specifies which part of a bone's transform an animation's track moves.
 
@@ -200,16 +200,16 @@ Specifies which part of a bone's transform an animation's track moves.
 - `Rotation`: Its rotation, a quaternion: four numbers a key, x, y, z and w.
 - `Scale`: Its scale: three numbers a key.
 
-## AnimationTrack3D
+## AnimationTrack3d
 
-*class* in [`libs/geometry/src/helix/geometry/AnimationTrack3D.hx`](../src/helix/geometry/AnimationTrack3D.hx), `import helix.geometry.AnimationTrack3D;`
+*class* in [`libs/geometry/src/helix/geometry/AnimationTrack3d.hx`](../src/helix/geometry/AnimationTrack3d.hx), `import helix.geometry.AnimationTrack3d;`
 
 Represents one track of an animation: keys moving one part of one bone's transform.
 
 ```haxe
-function new(boneIndex:Int, property:AnimationProperty3D, interpolation:KeyInterpolation, times:Array<Float>, values:Array<Float>)
+function new(boneIndex:Int, property:AnimationProperty3d, interpolation:KeyInterpolation, times:Array<Float>, values:Array<Float>)
 final boneIndex:Int
-final property:AnimationProperty3D
+final property:AnimationProperty3d
 final interpolation:KeyInterpolation
 final times:Array<Float>
 final values:Array<Float>
@@ -227,17 +227,17 @@ final values:Array<Float>
 - `times`: Gets the keys' times, in seconds, rising.
 - `values`: Gets the keys' values: three numbers a key for a translation or scale, four (x, y, z, w) for a rotation; for `CubicSpline`, each key's in-tangent, value and out-tangent, one after another.
 
-## Bone3D
+## Bone3d
 
-*class* in [`libs/geometry/src/helix/geometry/Bone3D.hx`](../src/helix/geometry/Bone3D.hx), `import helix.geometry.Bone3D;`
+*class* in [`libs/geometry/src/helix/geometry/Bone3d.hx`](../src/helix/geometry/Bone3d.hx), `import helix.geometry.Bone3d;`
 
 Represents a bone of a skeleton: its name, its parent, and where it is at rest.
 
 ```haxe
-function new(name:String, parentIndex:Int, rest:Transform3D)
+function new(name:String, parentIndex:Int, rest:Transform3d)
 final name:String
 final parentIndex:Int
-final rest:Transform3D
+final rest:Transform3d
 ```
 
 - `new`: Creates a bone.
@@ -248,18 +248,18 @@ final rest:Transform3D
 - `parentIndex`: Gets the index of its parent in its skeleton's `bones`, before it; -1 for a root.
 - `rest`: Gets where it is at rest, relative to its parent; for a root, relative to the model, with whatever placed it there.
 
-## Camera2D
+## Camera2d
 
-*class* in [`libs/geometry/src/helix/geometry/Camera2D.hx`](../src/helix/geometry/Camera2D.hx), `import helix.geometry.Camera2D;`
+*class* in [`libs/geometry/src/helix/geometry/Camera2d.hx`](../src/helix/geometry/Camera2d.hx), `import helix.geometry.Camera2d;`
 
-Represents a view of a 2D world: where it looks and how it is turned (a `Transform2D`), how near it is, and where in the view the point it looks at appears.
+Represents a view of a 2D world: where it looks and how it is turned (a `Transform2d`), how near it is, and where in the view the point it looks at appears.
 
 It is steered by its transform as any object is: `transform.moveForward`, `rotate`, `lookAt`. Turning it turns the world the other way in the view. Its transform's scale is ignored; `zoom` sizes what it displays. A view is measured in view units from its top left, y downward: the screen's pixels when it is drawn to the screen. The view matrix and the conversions use `Trig`, so they are computed identically on every target, and `worldToView` and `viewToWorld` pass through the view matrix, so a point selected is where it was drawn.
 
-raylib's `Camera2D` is one whose position is raylib's target, whose rotation is raylib's in radians and negated (raylib's turns the world, this one turns itself), and whose zoom and offset are raylib's.
+raylib's `Camera2d` is one whose position is raylib's target, whose rotation is raylib's in radians and negated (raylib's turns the world, this one turns itself), and whose zoom and offset are raylib's.
 
 ```haxe
-var camera = new Camera2D();
+var camera = new Camera2d();
 camera.offset.set(width / 2, height / 2);
 camera.transform.position.copyFrom(player.position);
 camera.zoom = 2;
@@ -270,14 +270,14 @@ var pointed = camera.viewToWorld(mouseX, mouseY, pointerScratch);
 
 ```haxe
 function new()
-final transform:Transform2D
+final transform:Transform2d
 var zoom:Float
 final offset:Vector2
-function copyFrom(other:Camera2D):Camera2D
+function copyFrom(other:Camera2d):Camera2d
 function computeViewMatrix(?out:Matrix3):Matrix3
 function worldToView(x:Float, y:Float, ?out:Vector2):Vector2
 function viewToWorld(x:Float, y:Float, ?out:Vector2):Null<Vector2>
-function computeBounds(viewWidth:Float, viewHeight:Float, ?out:Aabb2D):Aabb2D
+function computeBounds(viewWidth:Float, viewHeight:Float, ?out:Aabb2d):Aabb2d
 ```
 
 - `new`: Creates a camera at the origin, unturned, at zoom 1, its position appearing at the view's top left.
@@ -308,16 +308,16 @@ function computeBounds(viewWidth:Float, viewHeight:Float, ?out:Aabb2D):Aabb2D
 
   When the camera is turned, the box is the axis-aligned one that contains the turned view, so it contains a little more than is displayed.
 
-## Camera3D
+## Camera3d
 
-*class* in [`libs/geometry/src/helix/geometry/Camera3D.hx`](../src/helix/geometry/Camera3D.hx), `import helix.geometry.Camera3D;`
+*class* in [`libs/geometry/src/helix/geometry/Camera3d.hx`](../src/helix/geometry/Camera3d.hx), `import helix.geometry.Camera3d;`
 
-Represents a view of a 3D world: where it is and which way it looks (a `Transform3D`), and how it projects what is in its view.
+Represents a view of a 3D world: where it is and which way it looks (a `Transform3d`), and how it projects what is in its view.
 
 It is steered by its transform as any object is: `transform.moveForward`, `yaw`, `pitch`, `orbit`, `lookAt`. Its scale is ignored, as a scaled view would stretch what it displays. The projection is perspective unless `orthographic` is set. The aspect, width over height, is passed to each call that projects rather than stored, since it changes with the window.
 
 ```haxe
-var camera = new Camera3D();
+var camera = new Camera3d();
 camera.transform.position.set(0, 2, 8);
 camera.transform.lookAt(0, 0, 0);
 var view = camera.computeViewMatrix(viewScratch);
@@ -326,18 +326,18 @@ var projection = camera.computeProjectionMatrix(width / height, projectionScratc
 
 ```haxe
 function new()
-final transform:Transform3D
+final transform:Transform3d
 var orthographic:Bool
 var fieldOfView:Float
 var orthographicHeight:Float
 var near:Float
 var far:Float
-function copyFrom(other:Camera3D):Camera3D
+function copyFrom(other:Camera3d):Camera3d
 function computeViewMatrix(?out:Matrix4):Matrix4
 function computeProjectionMatrix(aspect:Float, ?out:Matrix4):Matrix4
 function computeFrustum(aspect:Float, ?out:Frustum):Frustum
 function project(x:Float, y:Float, z:Float, aspect:Float, ?out:Vector3):Vector3
-function computeRay(viewX:Float, viewY:Float, aspect:Float, ?out:Ray3D):Ray3D
+function computeRay(viewX:Float, viewY:Float, aspect:Float, ?out:Ray3d):Ray3d
 ```
 
 - `new`: Creates a camera at the origin looking down -z.
@@ -383,7 +383,7 @@ function computeRay(viewX:Float, viewY:Float, aspect:Float, ?out:Ray3D):Ray3D
 
 Represents the volume in a view: six planes bounding a volume, from any view-projection matrix.
 
-It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3D.computeFrustum`), a light's that casts shadows, or a box dragged out to select with. Each test errs toward "in view": something near a corner outside it may be counted in, but a thing in it is never counted out.
+It reports whether something is in view, so what isn't can be skipped before it is drawn: a camera's (`Camera3d.computeFrustum`), a light's that casts shadows, or a box dragged out to select with. Each test errs toward "in view": something near a corner outside it may be counted in, but a thing in it is never counted out.
 
 ```haxe
 camera.computeFrustum(aspect, frustum);
@@ -399,7 +399,7 @@ final planes:Array<Float>
 function copyFrom(other:Frustum):Frustum
 function contains(x:Float, y:Float, z:Float):Bool
 function intersectsSphere(sphere:Sphere):Bool
-function intersectsBounds(bounds:Aabb3D):Bool
+function intersectsBounds(bounds:Aabb3d):Bool
 function getPlane(index:Int, ?out:Plane):Plane
 ```
 
@@ -432,9 +432,9 @@ function getPlane(index:Int, ?out:Plane):Plane
   - `out`: Optional. The plane to populate; a new one when omitted.
   - returns: The plane, a point inside the frustum in front of it.
 
-## Geometry2D
+## Geometry2d
 
-*class* in [`libs/geometry/src/helix/geometry/Geometry2D.hx`](../src/helix/geometry/Geometry2D.hx), `import helix.geometry.Geometry2D;`
+*class* in [`libs/geometry/src/helix/geometry/Geometry2d.hx`](../src/helix/geometry/Geometry2d.hx), `import helix.geometry.Geometry2d;`
 
 Provides tests on points, segments, triangles, polygons and circles in a plane, their points passed as plain numbers.
 
@@ -494,15 +494,15 @@ static function intersectsCircleSegment(cx:Float, cy:Float, radius:Float, ax:Flo
   - `by`: Its end y.
   - returns: True when they touch, the circle's edge included.
 
-## Geometry3D
+## Geometry3d
 
-*class* in [`libs/geometry/src/helix/geometry/Geometry3D.hx`](../src/helix/geometry/Geometry3D.hx), `import helix.geometry.Geometry3D;`
+*class* in [`libs/geometry/src/helix/geometry/Geometry3d.hx`](../src/helix/geometry/Geometry3d.hx), `import helix.geometry.Geometry3d;`
 
-Provides tests on points, segments and triangles in space, their points passed as plain numbers, as `Geometry2D` does in a plane.
+Provides tests on points, segments and triangles in space, their points passed as plain numbers, as `Geometry2d` does in a plane.
 
 ```haxe
 // How far a ball is from a rail, and the point of the rail the ball is nearest.
-var nearest = Geometry3D.getClosestPointOnSegment(ball.x, ball.y, ball.z, 0, 1, 0, 10, 1, 0);
+var nearest = Geometry3d.getClosestPointOnSegment(ball.x, ball.y, ball.z, 0, 1, 0, 10, 1, 0);
 ```
 
 Each test that returns a point writes it into an optional out, the last argument, and returns it: a new vector when omitted.
@@ -579,28 +579,28 @@ Specifies how an animation's track proceeds from one key to the next.
 - `Linear`: Moves straight between keys; a rotation along the shorter arc (slerp).
 - `CubicSpline`: Along a cubic curve through the keys, by each key's in and out tangents (glTF's CUBICSPLINE); a rotation normalized after.
 
-## Mesh3D
+## Mesh3d
 
-*class* in [`libs/geometry/src/helix/geometry/Mesh3D.hx`](../src/helix/geometry/Mesh3D.hx), `import helix.geometry.Mesh3D;`
+*class* in [`libs/geometry/src/helix/geometry/Mesh3d.hx`](../src/helix/geometry/Mesh3d.hx), `import helix.geometry.Mesh3d;`
 
 Represents a mesh: a surface composed of triangles, as arrays a GPU or a file uses: positions, and for each vertex its normal, texture coordinates, tangent and color when it has them; and the indices of each triangle's corners, unless the vertices are the triangles in order. A triangle's front is the side its corners are counterclockwise from.
 
 The `fromX` functions create the usual shapes, centered on the origin, +y up, a shape about an axis turning about y, and two triangles across each cell of their slices and stacks. Each has normals of length 1 from the shape itself, texture coordinates (u along the slices from 0 to 1, v from the top, 0, to the bottom, 1, as images are stored), and indices, without tangents or colors; the vertices on a seam are doubled, so each side has its own texture coordinates. They use `Trig`, so a shape is the same on every target. Each accepts an optional out, last, whose arrays it reuses.
 
-A model read from a file (helix-services' `Model3D`) stores its meshes as these, each with its material's index beside it.
+A model read from a file (helix-services' `Model3d`) stores its meshes as these, each with its material's index beside it.
 
 ```haxe
 function new()
-static function fromBox(width:Float, height:Float, depth:Float, ?out:Mesh3D):Mesh3D
-static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:Mesh3D):Mesh3D
-static function fromDisk(radius:Float, sliceCount:Int, ?out:Mesh3D):Mesh3D
-static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3D):Mesh3D
-static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3D):Mesh3D
-static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:Mesh3D):Mesh3D
-static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3D):Mesh3D
-static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:Mesh3D):Mesh3D
-static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:Mesh3D):Mesh3D
-static function merge(meshes:Array<Mesh3D>, ?out:Mesh3D):Mesh3D
+static function fromBox(width:Float, height:Float, depth:Float, ?out:Mesh3d):Mesh3d
+static function fromPlane(width:Float, depth:Float, columnCount:Int, rowCount:Int, ?out:Mesh3d):Mesh3d
+static function fromDisk(radius:Float, sliceCount:Int, ?out:Mesh3d):Mesh3d
+static function fromSphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
+static function fromHemisphere(radius:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
+static function fromCylinder(bottomRadius:Float, topRadius:Float, height:Float, sliceCount:Int, stackCount:Int, capped:Bool, ?out:Mesh3d):Mesh3d
+static function fromCapsule(radius:Float, height:Float, sliceCount:Int, stackCount:Int, ?out:Mesh3d):Mesh3d
+static function fromTorus(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, ?out:Mesh3d):Mesh3d
+static function fromTorusKnot(radius:Float, tubeRadius:Float, sliceCount:Int, sideCount:Int, p:Int, q:Int, ?out:Mesh3d):Mesh3d
+static function merge(meshes:Array<Mesh3d>, ?out:Mesh3d):Mesh3d
 var positions:Array<Float>
 var normals:Null<Array<Float>>
 var texCoords:Null<Array<Float>>
@@ -611,15 +611,15 @@ var jointIndices:Null<Array<Int>>
 var weights:Null<Array<Float>>
 var vertexCount(get, never):Int
 var triangleCount(get, never):Int
-function tint(color:Int, ?out:Mesh3D):Mesh3D
-function remapJointIndices(newJointIndices:Array<Int>, ?out:Mesh3D):Mesh3D
-function copyFrom(other:Mesh3D):Mesh3D
-function transform(matrix:Matrix4, ?out:Mesh3D):Mesh3D
-function toUnindexed(?out:Mesh3D):Mesh3D
+function tint(color:Int, ?out:Mesh3d):Mesh3d
+function remapJointIndices(newJointIndices:Array<Int>, ?out:Mesh3d):Mesh3d
+function copyFrom(other:Mesh3d):Mesh3d
+function transform(matrix:Matrix4, ?out:Mesh3d):Mesh3d
+function toUnindexed(?out:Mesh3d):Mesh3d
 function computeNormals(?weldDistance:Float, ?out:Array<Float>):Array<Float>
 function computeTangents(?out:Array<Float>):Null<Array<Float>>
-function computeSkinned(skinning:Array<Matrix4>, ?out:Mesh3D):Mesh3D
-function computeBounds(?out:Aabb3D):Aabb3D
+function computeSkinned(skinning:Array<Matrix4>, ?out:Mesh3d):Mesh3d
+function computeBounds(?out:Aabb3d):Aabb3d
 ```
 
 - `new`: Creates an empty mesh, without positions or anything else.
@@ -699,7 +699,7 @@ function computeBounds(?out:Aabb3D):Aabb3D
 - `tangents`: Gets or sets the tangents, x, y, z and w a vertex: the way u grows along the surface, square to the normal, w 1 or -1 for the way v grows (the bitangent is the normal crossed with the tangent, times w); null when there aren't any.
 - `colors`: Gets or sets the colors, red, green, blue and alpha a vertex, 0 to 1; null when there aren't any.
 - `indices`: Gets or sets the indices, three a triangle; null when the vertices are the triangles in order.
-- `jointIndices`: Gets or sets the joints, four a vertex: indices of the bones its position follows in its skin (`Skin3D.boneIndices`); null when there aren't any.
+- `jointIndices`: Gets or sets the joints, four a vertex: indices of the bones its position follows in its skin (`Skin3d.boneIndices`); null when there aren't any.
 - `weights`: Gets or sets the weights, four a vertex, one for each of its joints, adding up to 1; null when there aren't any.
 - `vertexCount`: Gets the number of vertices.
 - `triangleCount`: Gets the number of triangles.
@@ -730,8 +730,8 @@ function computeBounds(?out:Aabb3D):Aabb3D
 - `computeTangents`: Returns tangents from the positions, texture coordinates and normals, for normal mapping: for each vertex, the way u grows across the triangles it is a corner of, orthogonalized against its normal, and w the way v grows. It reads the triangles by their indices, or the vertices three at a time when there aren't any.
   - `out`: Optional. Set to the tangents, x, y, z and w a vertex.
   - returns: The tangents, to assign to `tangents`; null for a mesh without texture coordinates or normals.
-- `computeSkinned`: Returns the mesh moved by its skin: each vertex's position, normal and tangent moved by its joints' matrices (from `Skin3D.computeSkinning`), blended by its weights (linear blend skinning), on the CPU. A vertex whose weights are all 0, or a mesh without joints or weights, remains where it is. Normals and tangents are normalized again.
-  - `skinning`: Each of its skin's bones' matrix, as `Skin3D.computeSkinning` returns them.
+- `computeSkinned`: Returns the mesh moved by its skin: each vertex's position, normal and tangent moved by its joints' matrices (from `Skin3d.computeSkinning`), blended by its weights (linear blend skinning), on the CPU. A vertex whose weights are all 0, or a mesh without joints or weights, remains where it is. Normals and tangents are normalized again.
+  - `skinning`: Each of its skin's bones' matrix, as `Skin3d.computeSkinning` returns them.
   - `out`: Optional. Set to the moved mesh: its positions, normals and tangents its own, reused and grown or shrunk to fit; its other arrays this mesh's own, not copied, so a mesh moved every frame doesn't allocate. It may not be this mesh.
   - returns: The moved mesh.
   - throws `String`: The out is this mesh.
@@ -765,7 +765,7 @@ function getDistanceTo(x:Float, y:Float, z:Float):Float
 function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 function intersectSegment(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, ?out:Vector3):Null<Vector3>
 function intersectsSphere(sphere:Sphere):Bool
-function intersectsBounds(bounds:Aabb3D):Bool
+function intersectsBounds(bounds:Aabb3d):Bool
 function transform(matrix:Matrix4, ?out:Plane):Plane
 ```
 
@@ -843,27 +843,27 @@ function transform(matrix:Matrix4, ?out:Plane):Plane
   - `out`: Optional. The plane to populate; a new one when omitted. It may be this plane.
   - returns: The moved plane. A matrix that flattens this plane to a line or a point retains this plane's normal.
 
-## Ray3D
+## Ray3d
 
-*class* in [`libs/geometry/src/helix/geometry/Ray3D.hx`](../src/helix/geometry/Ray3D.hx), `import helix.geometry.Ray3D;`
+*class* in [`libs/geometry/src/helix/geometry/Ray3d.hx`](../src/helix/geometry/Ray3d.hx), `import helix.geometry.Ray3d;`
 
 Represents a ray: a point it starts from and a direction it extends in, for picking and line of sight.
 
-A ray meets a plane, a sphere, bounds, a triangle or a mesh at most once: the first point at or after its origin. Starting inside a sphere, bounds or a closed mesh, that is where it exits. Each test returns where, as a `RayHit3D`, or null when the ray misses, its out unchanged. A hit's distance is how far along the direction it is, in the direction's lengths: with a direction of length 1, in world units. With an out, the tests don't allocate.
+A ray meets a plane, a sphere, bounds, a triangle or a mesh at most once: the first point at or after its origin. Starting inside a sphere, bounds or a closed mesh, that is where it exits. Each test returns where, as a `RayHit3d`, or null when the ray misses, its out unchanged. A hit's distance is how far along the direction it is, in the direction's lengths: with a direction of length 1, in world units. With an out, the tests don't allocate.
 
 ```haxe
 function new()
 final origin:Vector3
 final direction:Vector3
-function set(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Ray3D
-function copyFrom(other:Ray3D):Ray3D
+function set(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Ray3d
+function copyFrom(other:Ray3d):Ray3d
 function computePoint(distance:Float, ?out:Vector3):Vector3
-function transform(matrix:Matrix4, ?out:Ray3D):Ray3D
-function intersectPlane(plane:Plane, ?out:RayHit3D):Null<RayHit3D>
-function intersectSphere(sphere:Sphere, ?out:RayHit3D):Null<RayHit3D>
-function intersectBounds(bounds:Aabb3D, ?out:RayHit3D):Null<RayHit3D>
-function intersectTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:RayHit3D):Null<RayHit3D>
-function intersectMesh(mesh:Mesh3D, ?transform:Matrix4, ?out:RayHit3D):Null<RayHit3D>
+function transform(matrix:Matrix4, ?out:Ray3d):Ray3d
+function intersectPlane(plane:Plane, ?out:RayHit3d):Null<RayHit3d>
+function intersectSphere(sphere:Sphere, ?out:RayHit3d):Null<RayHit3d>
+function intersectBounds(bounds:Aabb3d, ?out:RayHit3d):Null<RayHit3d>
+function intersectTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:RayHit3d):Null<RayHit3d>
+function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
 ```
 
 - `new`: Creates a ray from the origin along -z.
@@ -918,11 +918,11 @@ function intersectMesh(mesh:Mesh3D, ?transform:Matrix4, ?out:RayHit3D):Null<RayH
   - `out`: Optional. Set to the hit; its `triangleIndex` indicates which, counted in the order the indices (or the vertices) list them.
   - returns: The nearest hit; null when it doesn't meet any.
 
-## RayHit3D
+## RayHit3d
 
-*class* in [`libs/geometry/src/helix/geometry/RayHit3D.hx`](../src/helix/geometry/RayHit3D.hx), `import helix.geometry.RayHit3D;`
+*class* in [`libs/geometry/src/helix/geometry/RayHit3d.hx`](../src/helix/geometry/RayHit3d.hx), `import helix.geometry.RayHit3d;`
 
-Represents where a ray meets something (`Ray3D`'s tests): how far along it, the point, and the surface's normal there.
+Represents where a ray meets something (`Ray3d`'s tests): how far along it, the point, and the surface's normal there.
 
 ```haxe
 function new()
@@ -930,32 +930,32 @@ var distance:Float
 final point:Vector3
 final normal:Vector3
 var triangleIndex:Int
-function copyFrom(other:RayHit3D):RayHit3D
+function copyFrom(other:RayHit3d):RayHit3d
 ```
 
 - `new`: Creates a hit at the origin, distance 0.
 - `distance`: Gets or sets how far along the ray, in its direction's lengths.
 - `point`: Gets the point.
 - `normal`: Gets the surface's normal at the point, of length 1.
-- `triangleIndex`: Gets or sets the index of the mesh's triangle that was met (`Ray3D.intersectMesh`), counted from 0; -1 for any other test.
+- `triangleIndex`: Gets or sets the index of the mesh's triangle that was met (`Ray3d.intersectMesh`), counted from 0; -1 for any other test.
 - `copyFrom`: Copies another hit into this one.
   - `other`: The hit.
   - returns: This hit.
 
-## Skeleton3D
+## Skeleton3d
 
-*class* in [`libs/geometry/src/helix/geometry/Skeleton3D.hx`](../src/helix/geometry/Skeleton3D.hx), `import helix.geometry.Skeleton3D;`
+*class* in [`libs/geometry/src/helix/geometry/Skeleton3d.hx`](../src/helix/geometry/Skeleton3d.hx), `import helix.geometry.Skeleton3d;`
 
 Represents a skeleton: bones, each a parent's child or a root, that skinned meshes' vertices follow, through skins.
 
-A pose is each bone's transform relative to its parent, by its index in `bones`: the rest pose (`computeRestPose`), or an animation's at a time (`Animation3D.computePose`). Each bone's place in the model originates from a pose (`computeWorld`), and a skin's matrices from that (`Skin3D.computeSkinning`). Each method's out array is reused, grown or shrunk to fit, its objects reused.
+A pose is each bone's transform relative to its parent, by its index in `bones`: the rest pose (`computeRestPose`), or an animation's at a time (`Animation3d.computePose`). Each bone's place in the model originates from a pose (`computeWorld`), and a skin's matrices from that (`Skin3d.computeSkinning`). Each method's out array is reused, grown or shrunk to fit, its objects reused.
 
 ```haxe
-function new(bones:Array<Bone3D>)
-final bones:Array<Bone3D>
+function new(bones:Array<Bone3d>)
+final bones:Array<Bone3d>
 function findBone(name:String):Int
-function computeRestPose(?out:Array<Transform3D>):Array<Transform3D>
-function computeWorld(pose:Array<Transform3D>, ?out:Array<Matrix4>):Array<Matrix4>
+function computeRestPose(?out:Array<Transform3d>):Array<Transform3d>
+function computeWorld(pose:Array<Transform3d>, ?out:Array<Matrix4>):Array<Matrix4>
 ```
 
 - `new`: Creates a skeleton.
@@ -972,9 +972,9 @@ function computeWorld(pose:Array<Transform3D>, ?out:Array<Matrix4>):Array<Matrix
   - `out`: Optional. Set to the matrices, reused.
   - returns: The matrices, by bone.
 
-## Skin3D
+## Skin3d
 
-*class* in [`libs/geometry/src/helix/geometry/Skin3D.hx`](../src/helix/geometry/Skin3D.hx), `import helix.geometry.Skin3D;`
+*class* in [`libs/geometry/src/helix/geometry/Skin3d.hx`](../src/helix/geometry/Skin3d.hx), `import helix.geometry.Skin3d;`
 
 Represents a skin: the bones of a skeleton a mesh's vertices follow, and how each vertex was bound to them. A vertex's `jointIndices` index this skin's `boneIndices`, not the skeleton's.
 
@@ -993,7 +993,7 @@ function computeSkinning(world:Array<Matrix4>, ?out:Array<Matrix4>):Array<Matrix
 - `name`: Gets its name: empty when it doesn't have one.
 - `boneIndices`: Gets the indices of its bones in the skeleton's `bones`.
 - `inverseBinds`: Gets each of its bones' inverse bind matrix, moving a vertex from the mesh's space to the bone's as the mesh was bound.
-- `computeSkinning`: Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3D.computeWorld`): each of its bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or `Mesh3D.computeSkinned`.
+- `computeSkinning`: Returns the matrices a mesh of this skin is moved by, from each bone's place in the model (`Skeleton3d.computeWorld`): each of its bones' inverse bind, then its place, so a skinned vertex arrives in the model's space. For a shader's joint matrices, or `Mesh3d.computeSkinned`.
   - `world`: Each of the skeleton's bones' place in the model.
   - `out`: Optional. Set to the matrices, reused, grown or shrunk to fit.
   - returns: The matrices, by this skin's bone.
@@ -1014,7 +1014,7 @@ A sphere with a radius below 0 is empty: the sphere doesn't contain any point or
 
 ```haxe
 function new(?x:Float = 0., ?y:Float = 0., ?z:Float = 0., ?radius:Float = 1.)
-static function fromBounds(bounds:Aabb3D, ?out:Sphere):Sphere
+static function fromBounds(bounds:Aabb3d, ?out:Sphere):Sphere
 static function fromPoints(points:Array<Float>, pointCount:Int, ?offset:Int = 0, ?stride:Int = 3, ?out:Sphere):Sphere
 final center:Vector3
 var radius:Float
@@ -1024,12 +1024,12 @@ function makeEmpty():Sphere
 var isEmpty(get, never):Bool
 function contains(x:Float, y:Float, z:Float):Bool
 function intersects(other:Sphere):Bool
-function intersectsBounds(bounds:Aabb3D):Bool
+function intersectsBounds(bounds:Aabb3d):Bool
 function getClosestPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 function expand(x:Float, y:Float, z:Float):Sphere
 function union(other:Sphere, ?out:Sphere):Sphere
 function transform(matrix:Matrix4, ?out:Sphere):Sphere
-function getBounds(?out:Aabb3D):Aabb3D
+function getBounds(?out:Aabb3d):Aabb3d
 ```
 
 - `new`: Creates a sphere, of radius 1 at the origin unless specified.

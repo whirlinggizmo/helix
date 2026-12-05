@@ -1,12 +1,12 @@
 // helix-box2d's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a circle, a capsule and a chain.
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 
 /** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2Capsule", "helix.box2d.B2ChainDef", "helix.box2d.B2ChainId", "helix.box2d.B2Circle")
 class Main {
 	static function main():Void {
-		Box2D.loadAsync(() -> {
+		Box2d.loadAsync(() -> {
 			var worldId = b2CreateWorld(b2DefaultWorldDef());
 			var groundDef = b2DefaultBodyDef();
 			groundDef.position = new B2Vec2(0, -10);

@@ -7,7 +7,7 @@ import helix.raylib.extras.Textures.*;
 	a reader by a constant file name (DECISIONS 29) once for each reader, so every part of helix-raylib is included. A game approaches it
 	from below. It is built and measured, never executed: its calls aren't provided anything, and its files aren't there. */
 @:adds("helix.math.Color", "helix.formats.deflate", "helix.formats.gif", "helix.formats.obj", "helix.formats.png", "helix.formats.qoa", "helix.formats.wav",
-	"helix.geometry.Geometry2D", "helix.geometry.Aabb2D", "helix.math.DistanceField2D", "helix.platform.adapters.clipboard.dom",
+	"helix.geometry.Geometry2d", "helix.geometry.Aabb2d", "helix.math.DistanceField2d", "helix.platform.adapters.clipboard.dom",
 	"helix.platform.adapters.export.download", "helix.math.Interpolate", "helix.math.Noise", "helix.raylib.internal.Automation",
 	"helix.raylib.internal.DroppedFiles", "helix.raylib.internal.FontAtlases", "helix.raylib.internal.GuiIcons", "helix.raylib.internal.Mipmaps",
 	"helix.raylib.internal.ObjModels", "helix.raylib.internal.ParShapes", "helix.raylib.internal.Stereo", "helix.raylib.internal.Waves",
@@ -21,7 +21,7 @@ import helix.raylib.extras.Textures.*;
 	"helix.platform.adapters.tilt.dom", "helix.services.input.Tilt", "helix.services.input.TiltAxis", "helix.raylib.modules.RDebug",
 	"helix.raylib.modules.RGuiSkins", "helix.raylib.modules.RSprites", "helix.raylib.modules.RTextureDraws", "helix.raylib.modules.RTextureFills",
 	"helix.raylib.modules.RTextureAtlases", "helix.raylib.modules.RRenderTextureFit", "helix.raylib.extras.TextureAtlas", "helix.raylib.internal.SyncLoads",
-	"helix.raylib.internal.Shadows", "helix.raylib.extras.ShadowOptions", "helix.geometry.Frustum", "helix.geometry.Aabb3D",
+	"helix.raylib.internal.Shadows", "helix.raylib.extras.ShadowOptions", "helix.geometry.Frustum", "helix.geometry.Aabb3d",
 	"helix.raylib.modules.RParticles", "helix.raylib.internal.Emitters", "helix.raylib.internal.EmitterDraws", "helix.raylib.extras.Emitter",
 	"helix.raylib.extras.Emitter2D", "helix.raylib.extras.Emitter3D", "helix.raylib.extras.EmitterColorKey", "helix.raylib.extras.EmitterSizeKey")
 class Main {

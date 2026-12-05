@@ -8,12 +8,12 @@ It depends on helix-math: `B2Vec2` wraps helix-math's `Vector2`, and passes as o
 
 ```hxml
 -lib helix-box2d
---macro helix.box2d.Box2D.copyWasm("web")
+--macro helix.box2d.Box2d.copyWasm("web")
 ```
 
 ```haxe
 import helix.box2d.*;
-import helix.box2d.Box2D.*; // Box2D's functions and constants
+import helix.box2d.Box2d.*; // Box2D's functions and constants
 ```
 
 Box2D's types have a capital first letter in Haxe (`b2BodyDef` is `B2BodyDef`), as Haxe requires. A struct Box2D passes by value is a

@@ -1,4 +1,4 @@
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 import helix.geometry.Plane;
 import helix.geometry.Sphere;
@@ -114,16 +114,16 @@ class PlaneTests {
 			"a sphere crossing, touching from either side, and just apart");
 		check(!floor.intersectsSphere(new Sphere(0, 2, 0, 1).makeEmpty())
 			&& !floor.intersectsSphere(new Sphere(0, 2, 0, -1)), "an empty sphere: never");
-		check(floor.intersectsBounds(new Aabb3D().set(-1, 1, -1, 1, 3, 1))
-			&& floor.intersectsBounds(new Aabb3D().set(-1, 2, -1, 1, 3, 1))
-			&& !floor.intersectsBounds(new Aabb3D().set(-1, 2.01, -1, 1, 3, 1))
-			&& !floor.intersectsBounds(new Aabb3D().set(-1, -3, -1, 1, 1.99, 1)),
+		check(floor.intersectsBounds(new Aabb3d().set(-1, 1, -1, 1, 3, 1))
+			&& floor.intersectsBounds(new Aabb3d().set(-1, 2, -1, 1, 3, 1))
+			&& !floor.intersectsBounds(new Aabb3d().set(-1, 2.01, -1, 1, 3, 1))
+			&& !floor.intersectsBounds(new Aabb3d().set(-1, -3, -1, 1, 1.99, 1)),
 			"a box crossing, touching, and just apart on either side");
-		check(tilted.intersectsBounds(new Aabb3D().set(-3, 1, 0, -1, 3, 1))
-			&& tilted.intersectsBounds(new Aabb3D().set(.99, -1, 0, 2, 0, 1))
-			&& !tilted.intersectsBounds(new Aabb3D().set(1.01, -1, 0, 2, 0, 1)),
+		check(tilted.intersectsBounds(new Aabb3d().set(-3, 1, 0, -1, 3, 1))
+			&& tilted.intersectsBounds(new Aabb3d().set(.99, -1, 0, 2, 0, 1))
+			&& !tilted.intersectsBounds(new Aabb3d().set(1.01, -1, 0, 2, 0, 1)),
 			"a tilted plane through a box's corners, just into one, and just apart");
-		check(!floor.intersectsBounds(new Aabb3D()), "an empty box: never");
+		check(!floor.intersectsBounds(new Aabb3d()), "an empty box: never");
 
 		// Moved by a matrix.
 		check(is(floor.transform(Matrix4.fromTranslation(5, 3, -2)), 0, 1, 0, -5), "moved up 3");

@@ -1,7 +1,7 @@
 package helix.raylib.internal;
 
 import helix.geometry.Frustum;
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.services.shaders.ShaderUniform;
@@ -99,7 +99,7 @@ class Shadows {
 	static final scratch = new Matrix4();
 	static final inverse = new Matrix4();
 	static final moved = new Vector3();
-	static final box = new Aabb3D();
+	static final box = new Aabb3d();
 	static final corners:Array<Float> = [for (_ in 0...26) 0.];
 	static final points:Array<Float> = [];
 	static final ends = [0., 0, 0, 0];

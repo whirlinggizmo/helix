@@ -1,4 +1,4 @@
-// helix-render's batch vertex stage's names (Batch3D lists them): the attributes, the per-draw uniforms and the five outputs, and
+// helix-render's batch vertex stage's names (Batch3d lists them): the attributes, the per-draw uniforms and the five outputs, and
 // placeBatchVertex, which places a vertex as the batches' own stage does: a wide line's or a large point's corner pushed out across the
 // screen.
 #ifndef HELIX_RENDER_BATCH_GLSL

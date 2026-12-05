@@ -8,7 +8,7 @@ import helix.services.shaders.ShaderSharedTexture;
 
 	`Renderer.createCubeTexture` creates one; an application's shader reads it through `sharedTexture`
 	(`values.shareTexture(shader.getSampler("skybox"), cube.sharedTexture)`). The application frees it with `dispose`. An environment
-	that lights materials is an `EnvironmentMap3D`, baked from a picture of all around. */
+	that lights materials is an `EnvironmentMap3d`, baked from a picture of all around. */
 class CubeTexture {
 	/** Gets each face's width and height, in texels. */
 	public final size:Int;

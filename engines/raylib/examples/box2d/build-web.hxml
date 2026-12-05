@@ -9,4 +9,4 @@
 -D helix-raylib-portable-sys
 -dce full
 -js web/app.js
---macro helix.box2d.Box2D.copyWasm("web")
+--macro helix.box2d.Box2d.copyWasm("web")

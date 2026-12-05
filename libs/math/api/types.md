@@ -234,9 +234,9 @@ Specifies how a `Curve` passes its points.
 - `Bezier`: Near its control points: cubic Bézier pieces.
 - `Polyline`: Straight from point to point.
 
-## DistanceField2D
+## DistanceField2d
 
-*class* in [`libs/math/src/helix/math/DistanceField2D.hx`](../src/helix/math/DistanceField2D.hx), `import helix.math.DistanceField2D;`
+*class* in [`libs/math/src/helix/math/DistanceField2d.hx`](../src/helix/math/DistanceField2d.hx), `import helix.math.DistanceField2d;`
 
 Provides the distance transform of a grid: for each cell, the squared distance to the nearest cell that is 0, by Felzenszwalb and Huttenlocher's method, in time proportional to the cells. Two transforms, one from inside a shape and one from outside it, produce a signed distance field.
 
@@ -1498,16 +1498,16 @@ function update(target:Float, time:Float, dt:Float):Float
 
   With a time step of 0 or less, the value and the velocity remain unchanged. A value that would pass the target stops at the target.
 
-## Transform2D
+## Transform2d
 
-*class* in [`libs/math/src/helix/math/Transform2D.hx`](../src/helix/math/Transform2D.hx), `import helix.math.Transform2D;`
+*class* in [`libs/math/src/helix/math/Transform2d.hx`](../src/helix/math/Transform2d.hx), `import helix.math.Transform2d;`
 
 Represents where an object is in 2 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
 It faces along its own +x, so a rotation of 0 faces +x and a positive one turns toward +y, clockwise on screen where y grows downward. Moving and turning are along and around its own axes unless a method states otherwise, so a sprite, a turret or a 2D camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix3.compose`). It uses `Trig`, so a transform is computed identically on every target.
 
 ```haxe
-var ship = new Transform2D();
+var ship = new Transform2d();
 ship.position.set(100, 50);
 ship.lookAt(mouseX, mouseY);
 ship.moveForward(speed * dt);
@@ -1516,21 +1516,21 @@ var model = ship.toMatrix(scratch);
 
 ```haxe
 function new()
-static function fromMatrix(matrix:Matrix3, ?out:Transform2D):Transform2D
+static function fromMatrix(matrix:Matrix3, ?out:Transform2d):Transform2d
 final position:Vector2
 var rotation:Float
 final scale:Vector2
-function copyFrom(other:Transform2D):Transform2D
-function makeIdentity():Transform2D
+function copyFrom(other:Transform2d):Transform2d
+function makeIdentity():Transform2d
 function computeForward(?out:Vector2):Vector2
 function computeRight(?out:Vector2):Vector2
-function moveForward(distance:Float):Transform2D
-function moveRight(distance:Float):Transform2D
-function moveToward(x:Float, y:Float, distance:Float, ?nearest:Float = .001):Transform2D
-function rotate(radians:Float):Transform2D
-function lookAt(x:Float, y:Float):Transform2D
-function rotateToward(x:Float, y:Float, step:Float):Transform2D
-function orbit(x:Float, y:Float, radians:Float):Transform2D
+function moveForward(distance:Float):Transform2d
+function moveRight(distance:Float):Transform2d
+function moveToward(x:Float, y:Float, distance:Float, ?nearest:Float = .001):Transform2d
+function rotate(radians:Float):Transform2d
+function lookAt(x:Float, y:Float):Transform2d
+function rotateToward(x:Float, y:Float, step:Float):Transform2d
+function orbit(x:Float, y:Float, radians:Float):Transform2d
 function transformPoint(x:Float, y:Float, ?out:Vector2):Vector2
 function toMatrix(?out:Matrix3):Matrix3
 ```
@@ -1600,16 +1600,16 @@ function toMatrix(?out:Matrix3):Matrix3
   - `out`: Optional. The matrix to write into; a new one when omitted.
   - returns: The matrix.
 
-## Transform3D
+## Transform3d
 
-*class* in [`libs/math/src/helix/math/Transform3D.hx`](../src/helix/math/Transform3D.hx), `import helix.math.Transform3D;`
+*class* in [`libs/math/src/helix/math/Transform3d.hx`](../src/helix/math/Transform3d.hx), `import helix.math.Transform3d;`
 
 Represents where an object is in 3 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
 
 Its own axes are its rotation's: -z is forward, +x right and +y up, as a camera looks down -z. Moving and turning are along and around those axes unless a method states otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix4.compose`). It uses `Trig`, so a transform is computed identically on every target.
 
 ```haxe
-var ship = new Transform3D();
+var ship = new Transform3d();
 ship.position.set(0, 0, 10);
 ship.lookAt(0, 0, 0);
 ship.yaw(turnSpeed * dt);
@@ -1619,25 +1619,25 @@ var model = ship.toMatrix(scratch);
 
 ```haxe
 function new()
-static function fromMatrix(matrix:Matrix4, ?out:Transform3D):Transform3D
+static function fromMatrix(matrix:Matrix4, ?out:Transform3d):Transform3d
 final position:Vector3
 final rotation:Quaternion
 final scale:Vector3
-function copyFrom(other:Transform3D):Transform3D
-function makeIdentity():Transform3D
+function copyFrom(other:Transform3d):Transform3d
+function makeIdentity():Transform3d
 function computeForward(?out:Vector3):Vector3
 function computeRight(?out:Vector3):Vector3
 function computeUp(?out:Vector3):Vector3
-function moveForward(distance:Float, ?inWorldPlane:Bool = false):Transform3D
-function moveRight(distance:Float, ?inWorldPlane:Bool = false):Transform3D
-function moveUp(distance:Float):Transform3D
-function moveToward(x:Float, y:Float, z:Float, distance:Float, ?nearest:Float = .001):Transform3D
-function yaw(radians:Float):Transform3D
-function pitch(radians:Float, ?lock:Bool = false):Transform3D
-function roll(radians:Float):Transform3D
-function lookAt(x:Float, y:Float, z:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0.):Transform3D
-function rotateToward(x:Float, y:Float, z:Float, step:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0.):Transform3D
-function orbit(x:Float, y:Float, z:Float, yaw:Float, pitch:Float, ?lock:Bool = false):Transform3D
+function moveForward(distance:Float, ?inWorldPlane:Bool = false):Transform3d
+function moveRight(distance:Float, ?inWorldPlane:Bool = false):Transform3d
+function moveUp(distance:Float):Transform3d
+function moveToward(x:Float, y:Float, z:Float, distance:Float, ?nearest:Float = .001):Transform3d
+function yaw(radians:Float):Transform3d
+function pitch(radians:Float, ?lock:Bool = false):Transform3d
+function roll(radians:Float):Transform3d
+function lookAt(x:Float, y:Float, z:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0.):Transform3d
+function rotateToward(x:Float, y:Float, z:Float, step:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0.):Transform3d
+function orbit(x:Float, y:Float, z:Float, yaw:Float, pitch:Float, ?lock:Bool = false):Transform3d
 function transformPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 function toMatrix(?out:Matrix4):Matrix4
 ```

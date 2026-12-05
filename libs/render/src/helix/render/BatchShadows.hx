@@ -1,7 +1,7 @@
 package helix.render;
 
 import helix.geometry.Frustum;
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.platform.Blend;
@@ -12,16 +12,16 @@ import helix.services.shaders.ShaderPipelineState;
 import helix.services.shaders.ShaderSharedTexture;
 import helix.services.shaders.ShaderUniform;
 
-/** `Batch3D`'s shadow work: at each `begin`, the casting lights chosen (the first 4 in `lights` that cast), their maps fitted (a
+/** `Batch3d`'s shadow work: at each `begin`, the casting lights chosen (the first 4 in `lights` that cast), their maps fitted (a
 	directional light's cascades to the views, snapped to its texels, or to its box; a spot's cone; a point's six faces), written into the
 	`Lighting` block, and a shadow pass created for each map, into a shadow map of the frame's; at each mesh drawn casting, its depth
 	drawn into the passes whose volume contains it, as its color draw places it.
 
-	It is linked only by a light casting (`install`, which `Light3D.castsShadow` calls), so an application that doesn't cast a shadow
+	It is linked only by a light casting (`install`, which `Light3d.castsShadow` calls), so an application that doesn't cast a shadow
 	doesn't include any of it. */
 @:noCompletion
 @:allow(helix.render)
-@:access(helix.render.Batch3D)
+@:access(helix.render.Batch3d)
 @:access(helix.render.BatchLighting)
 @:access(helix.render.Renderer)
 @:access(helix.render.RenderPass)
@@ -29,13 +29,13 @@ import helix.services.shaders.ShaderUniform;
 @:access(helix.render.RenderFill)
 @:access(helix.render.RenderView)
 @:access(helix.render.RenderStream)
-@:access(helix.render.GpuMesh3D)
-@:access(helix.render.Texture2D)
+@:access(helix.render.GpuMesh3d)
+@:access(helix.render.Texture2d)
 class BatchShadows {
 	// The most lights casting in a batch, and the most maps they have.
 	static inline final MOST_LIGHTS = 4;
 	static inline final MOST_MAPS = 24;
-	// The floats a light is read as (Light3D.writeLight).
+	// The floats a light is read as (Light3d.writeLight).
 	static inline final FLOATS = 16;
 	// A spot's or a point's near plane, a share of its far plane's distance, as lighting.glsl's HELIX_SHADOW_NEAR.
 	static inline final NEAR = 1 / 512;
@@ -58,7 +58,7 @@ class BatchShadows {
 	}
 
 	final lighting:BatchLighting;
-	final batch:Batch3D;
+	final batch:Batch3d;
 	final renderer:Renderer;
 	// The casters' shaders: depth alone, and one cutting by alphaCutoff, created at the first cut-out caster.
 	final depthShader:Shader;
@@ -87,7 +87,7 @@ class BatchShadows {
 	final projection = new Matrix4();
 	final scratch = new Matrix4();
 	final inverse = new Matrix4();
-	final box = new Aabb3D();
+	final box = new Aabb3d();
 	final moved = new Vector3();
 	final corners:Array<Float> = [];
 	final floats = [0., 0, 0, 0];
@@ -115,7 +115,7 @@ class BatchShadows {
 
 	/** Chooses the casting lights as `begin` reads them, writes each one's index into the lights read, fits their maps to the views, writes
 		them into the block, shares this begin's shadow map with the views and creates a pass for each map. */
-	function begin(views:Array<View3D>):Void {
+	function begin(views:Array<View3d>):Void {
 		mapCount = 0;
 		passes.resize(0);
 		uploaded.resize(0);
@@ -169,7 +169,7 @@ class BatchShadows {
 			var count = mapCount - first;
 			lighting.block.writeVector(shadowParams, first + 32 * count + 256 * mode + 1024 * Math.round(shadow.radius * 16), shadow.bias, shadow.slopeBias,
 				shadow.normalOffset, castCount);
-			Light3D.writeRadiance(shadow.color, 1, floats, 0);
+			Light3d.writeRadiance(shadow.color, 1, floats, 0);
 			lighting.block.writeVector(shadowColors, floats[0], floats[1], floats[2], shadow.strength, castCount);
 			castCount++;
 		}
@@ -211,7 +211,7 @@ class BatchShadows {
 	}
 
 	// A directional light's one map over a box, square, the light looking along view.
-	function fitBox(bounds:Aabb3D):Void {
+	function fitBox(bounds:Aabb3d):Void {
 		box.makeEmpty();
 		for (corner in 0...8) {
 			view.transformPoint(corner & 1 == 0 ? bounds.minX : bounds.maxX, corner & 2 == 0 ? bounds.minY : bounds.maxY,
@@ -228,7 +228,7 @@ class BatchShadows {
 
 	// A directional light's cascades over the views out to its distance, split by its cascadeSplit, each a square around the slice's
 	// sphere snapped to the map's texels, reaching back toward the light; their ends written to shadowCascadeSplits where requested.
-	function fitCascades(views:Array<View3D>, shadow:LightShadow3D, writeEnds:Bool):Void {
+	function fitCascades(views:Array<View3d>, shadow:LightShadow3d, writeEnds:Bool):Void {
 		var count = shadow.cascadeCount;
 		// The first view's near and far depths, and where each cascade ends.
 		slice(views[0]);
@@ -286,7 +286,7 @@ class BatchShadows {
 
 	// A view's frustum into corners: its four near corners, then its four far ones, x, y and z each, in the world; then its near and far
 	// depths along its axis.
-	function slice(v:View3D):Void {
+	function slice(v:View3d):Void {
 		corners.resize(26);
 		Matrix4.compose(v.viewMatrix, v.projectionMatrix, scratch);
 		if (scratch.invert(inverse) == null)
@@ -351,11 +351,11 @@ class BatchShadows {
 	}
 
 	/** Whether a material casts in this begin: a light casting, the batch's and its castShadows on, its faces filled. */
-	function casts(material:Material3D):Bool
+	function casts(material:Material3d):Bool
 		return mapCount > 0 && batch.castShadows && material.castShadows && batch.polygonMode == Fill;
 
 	/** A caster's values but its matrix, written on its shader's fill: its material's alpha and cut for a cut-out one, its skin. */
-	function fillCaster(material:Material3D, skinned:Bool, boneTexture:Int, boneOffset:Int):RenderFill {
+	function fillCaster(material:Material3d, skinned:Bool, boneTexture:Int, boneOffset:Int):RenderFill {
 		var s = depthShader;
 		if (material.alphaCutoff > 0) {
 			if (cutShader == null)
@@ -371,7 +371,7 @@ class BatchShadows {
 		fill.texture(fill.baseColorTexture, base == null ? white : base.drawnHandle(), base == null ? Sampling.LINEAR : base.sampling);
 		fill.texture(fill.alphaTexture, alpha == null ? white : alpha.drawnHandle(), alpha == null ? Sampling.LINEAR : alpha.sampling);
 		fill.float(fill.alphaCutoff, material.alphaCutoff);
-		fill.matrix2D(fill.textureTransform, material.textureTransform);
+		fill.matrix2d(fill.textureTransform, material.textureTransform);
 		fill.integer(fill.vertexColors, material.vertexColors ? 1 : 0);
 		fill.integer(fill.skinned, skinned ? 1 : 0);
 		fill.integer(fill.boneOffset, boneOffset);
@@ -379,7 +379,7 @@ class BatchShadows {
 		if (skinned && boneTexture != 0)
 			fill.texture(fill.boneTexture, boneTexture, Sampling.NEAREST);
 		fill.planes(batch.clipPlanes);
-		fill.matrix(fill.normalMatrix, Batch3D.identity);
+		fill.matrix(fill.normalMatrix, Batch3d.identity);
 		if (boneTexture != 0 && uploaded.indexOf(boneTexture) < 0) {
 			// The palette is uploaded before the color pass that first reads it; the shadow passes precede it.
 			uploaded.push(boneTexture);
@@ -402,7 +402,7 @@ class BatchShadows {
 	}
 
 	/** Draws a mesh's depth into each map whose volume contains it, placed, skinned and cut as its color draw is. */
-	function castMesh(mesh:GpuMesh3D, material:Material3D, transform:Matrix4, state:Null<MeshState3D>, bounds:Aabb3D, skinning:Null<Array<Matrix4>>,
+	function castMesh(mesh:GpuMesh3d, material:Material3d, transform:Matrix4, state:Null<MeshState3d>, bounds:Aabb3d, skinning:Null<Array<Matrix4>>,
 			boneTexture:Int, boneOffset:Int):Void {
 		if (!casts(material))
 			return;
@@ -411,7 +411,7 @@ class BatchShadows {
 		var count = mesh.indexed ? mesh.triangleCount * 3 : mesh.vertexCount - mesh.vertexCount % 3;
 		if (count <= 0)
 			return;
-		Batch3D.transformBox(bounds, transform, box);
+		Batch3d.transformBox(bounds, transform, box);
 		var reached = false;
 		for (k in 0...mapCount)
 			if (volumes[k].intersectsBounds(box))
@@ -442,7 +442,7 @@ class BatchShadows {
 	}
 
 	/** Draws a mesh's instanced copies' depth into every map, those copies a map's volume contains. */
-	function castInstanced(mesh:GpuMesh3D, material:Material3D, transforms:Array<Matrix4>, parent:Null<Matrix4>, firstIndex:Int, copyCount:Int):Void {
+	function castInstanced(mesh:GpuMesh3d, material:Material3d, transforms:Array<Matrix4>, parent:Null<Matrix4>, firstIndex:Int, copyCount:Int):Void {
 		if (!casts(material))
 			return;
 		if (mesh.disposed)
@@ -453,7 +453,7 @@ class BatchShadows {
 		var stream = batch.instances, first = stream.count, kept = 0;
 		for (i in firstIndex...firstIndex + copyCount) {
 			var copy = transforms[i];
-			Batch3D.transformBox(mesh.bounds, parent == null ? copy : Matrix4.compose(copy, parent, scratch), box);
+			Batch3d.transformBox(mesh.bounds, parent == null ? copy : Matrix4.compose(copy, parent, scratch), box);
 			var reached = false;
 			for (k in 0...mapCount)
 				if (volumes[k].intersectsBounds(box))
@@ -461,13 +461,13 @@ class BatchShadows {
 			if (!reached)
 				continue;
 			var at = stream.reserve(1), b = stream.bytes;
-			b.blit(at, batch.instanceTemplate, 0, GpuMesh3D.INSTANCE_STRIDE);
-			Batch3D.writeMatrix(b, at, copy);
+			b.blit(at, batch.instanceTemplate, 0, GpuMesh3d.INSTANCE_STRIDE);
+			Batch3d.writeMatrix(b, at, copy);
 			kept++;
 		}
 		if (kept == 0)
 			return;
-		var model = parent == null ? Batch3D.identity : parent;
+		var model = parent == null ? Batch3d.identity : parent;
 		var fill = fillCaster(material, false, 0, 0);
 		fill.matrix(fill.model, model);
 		var spec = renderer.pipelineFor(fill.shader, stateFor(mesh.indexBuffer != 0, material.cull), mesh.layout);

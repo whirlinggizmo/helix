@@ -1022,7 +1022,7 @@ def needed_structs():
 
 def hb_hx(externs):
     return ('package helix.box2d.internal;\n\n/** Written by tools/gen_box2d.py: helix-box2d\'s calls (hb.h), natively compiled with the application by hxcpp, in a page the\n'
-            '\texports of the loaded box2d.wasm, which `Box2D.loadAsync` stores in the global `helixBox2d`. */\n'
+            '\texports of the loaded box2d.wasm, which `Box2d.loadAsync` stores in the global `helixBox2d`. */\n'
             '#if cpp\n@:include("hb.h")\n'
             '@:buildXml("<set name=\'HELIX_BOX2D\' value=\'${haxelib:helix-box2d}\' unless=\'HELIX_BOX2D\'/>\n'
             '<include name=\'${HELIX_BOX2D}/vendor/box2d/files.xml\'/>\n'

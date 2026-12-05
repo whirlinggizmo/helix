@@ -1,4 +1,4 @@
-// helix-render's mesh vertex stage's names (Material3D lists them): the attributes, the per-draw uniforms and the six outputs, and
+// helix-render's mesh vertex stage's names (Material3d lists them): the attributes, the per-draw uniforms and the six outputs, and
 // placeVertex, which skins, instances and places a vertex as the materials' own stage does.
 #ifndef HELIX_RENDER_MESH_GLSL
 #define HELIX_RENDER_MESH_GLSL
@@ -14,7 +14,7 @@ in vec4 vertexJoints;
 in vec4 vertexWeights;
 in mat4 instanceModel;
 in vec4 instanceColor;
-// A large point's corner, -1 to 1, as Batch3D's polygonMode Points draws one of pointSize; 0, 0 for a vertex drawn where it is.
+// A large point's corner, -1 to 1, as Batch3d's polygonMode Points draws one of pointSize; 0, 0 for a vertex drawn where it is.
 in vec2 vertexCorner;
 
 uniform mat4 model;

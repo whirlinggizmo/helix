@@ -6,18 +6,18 @@ package helix.services.shaders;
 #end
 enum abstract ShaderSamplerKind(Int) to Int {
 	/** A `sampler2D`: an image or a render target (`IGraphics.createTexture`, `createRenderTarget`). */
-	var Texture2D = 0;
+	var Texture2d = 0;
 
 	/** A `samplerCube`: a cubemap (`IGraphics.createCubeTexture`). */
 	var Cube = 1;
 
 	/** A `sampler2DArray`: a texture of layers. */
-	var Array2D = 2;
+	var Array2d = 2;
 
 	/** A `sampler2DArrayShadow`: a shadow map read through a comparison sampler (`IGraphics.createShadowMap`). */
 	var Shadow = 3;
 
 	/** A `sampler2D` the code reads only with `texelFetch`: a data texture, never filtered (`IGraphics.createDataTexture`).
-		`textureSize` is a query, not a read, so a sampler using it remains `Data`; any `texture` call classifies it as `Texture2D`. */
+		`textureSize` is a query, not a read, so a sampler using it remains `Data`; any `texture` call classifies it as `Texture2d`. */
 	var Data = 4;
 }

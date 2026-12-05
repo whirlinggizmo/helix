@@ -245,8 +245,8 @@ class Shader implements IShaderHandles {
 	public function reserveSampler(name:String):ShaderSampler {
 		var s = samplerHandles.get(name);
 		if (s == null) {
-			s = new ShaderSampler(name, Texture2D, -1);
-			s.update(Texture2D, -1, false, false);
+			s = new ShaderSampler(name, Texture2d, -1);
+			s.update(Texture2d, -1, false, false);
 			samplerHandles.set(name, s);
 		}
 		return s;
@@ -557,7 +557,7 @@ class Shader implements IShaderHandles {
 		textures.sort((a, b) -> a.slot - b.slot);
 		for (t in textures) {
 			var name = nameOf(t.glslName);
-			var kind:ShaderSamplerKind = t.shadow ? Shadow : t.cube ? Cube : t.data ? Data : Texture2D;
+			var kind:ShaderSamplerKind = t.shadow ? Shadow : t.cube ? Cube : t.data ? Data : Texture2d;
 			var s = samplerHandles.get(name);
 			if (s == null) {
 				s = new ShaderSampler(name, kind, t.slot);

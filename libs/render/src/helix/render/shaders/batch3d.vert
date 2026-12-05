@@ -1,5 +1,5 @@
 #version 300 es
-// Batch3D's own vertex stage for its batch draws but wide lines and large points: a vertex placed by the view, its texture coordinates
+// Batch3d's own vertex stage for its batch draws but wide lines and large points: a vertex placed by the view, its texture coordinates
 // and color passed on, and its position, which the clip planes cut by.
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;

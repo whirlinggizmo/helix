@@ -3,7 +3,7 @@ package helix.formats.gltf;
 import haxe.io.Bytes;
 import helix.formats.text.Utf8Text;
 import helix.math.Matrix4;
-import helix.math.Transform3D;
+import helix.math.Transform3d;
 
 /** Represents a glTF 2.0 model read from a .gltf or GLB file: its nodes, its scene, its meshes, materials and images, as plain data.
 
@@ -332,13 +332,13 @@ class GltfFile {
 	}
 
 	// A node's translation, rotation and scale: as the file writes them, or its matrix decomposed.
-	static function parts(node:Dynamic, transform:Matrix4):Transform3D {
+	static function parts(node:Dynamic, transform:Matrix4):Transform3d {
 		if (field(node, "matrix") != null)
-			return Transform3D.fromMatrix(transform);
+			return Transform3d.fromMatrix(transform);
 		var t = numbers(field(node, "translation"), [0, 0, 0]),
 			r = numbers(field(node, "rotation"), [0, 0, 0, 1]),
 			s = numbers(field(node, "scale"), [1, 1, 1]);
-		var parts = new Transform3D();
+		var parts = new Transform3d();
 		parts.position.set(t[0], t[1], t[2]);
 		parts.rotation.set(r[0], r[1], r[2], r[3]);
 		parts.scale.set(s[0], s[1], s[2]);

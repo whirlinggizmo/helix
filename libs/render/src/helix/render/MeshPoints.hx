@@ -6,18 +6,18 @@ import helix.services.shaders.Shader;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.ShaderVertexLayout;
 
-/** `Batch3D`'s meshes drawn as points larger than a pixel: each vertex a square of six corners created in the vertex stage, the
+/** `Batch3d`'s meshes drawn as points larger than a pixel: each vertex a square of six corners created in the vertex stage, the
 	mesh's records one an instance, the corners containing an instanced copy's matrix and color.
 
-	It is linked only by an application setting `Batch3D.pointSize` or `pointSizeAttenuated` (`install`), so an application that doesn't
+	It is linked only by an application setting `Batch3d.pointSize` or `pointSizeAttenuated` (`install`), so an application that doesn't
 	draw large points doesn't include any of it. */
 @:noCompletion
 @:allow(helix.render)
-@:access(helix.render.Batch3D)
-@:access(helix.render.GpuMesh3D)
+@:access(helix.render.Batch3d)
+@:access(helix.render.GpuMesh3d)
 class MeshPoints {
 	// The bytes of a corner's record: its corner, then a copy's matrix and color, as an instance's record contains them.
-	static inline final CORNER_STRIDE = 8 + GpuMesh3D.INSTANCE_STRIDE;
+	static inline final CORNER_STRIDE = 8 + GpuMesh3d.INSTANCE_STRIDE;
 	// A square as two triangles of corners, x and y each.
 	static final CORNERS = [-1., -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
 	// The layout of large points for each mesh layout.
@@ -28,13 +28,13 @@ class MeshPoints {
 
 	/** Sets the batches to draw meshes as large points. */
 	static function install():Void {
-		Batch3D.pointsPipeline = pipeline;
-		Batch3D.pointsRecord = record;
+		Batch3d.pointsPipeline = pipeline;
+		Batch3d.pointsRecord = record;
 	}
 
 	/** The pipeline a mesh's large points are drawn by: triangles drawn without an index buffer and without culling either face, in its
 		points' layout, blended, tested and written as the draw's state specifies, or else its material. */
-	static function pipeline(batch:Batch3D, s:Shader, mesh:GpuMesh3D, material:Material3D, state:Null<MeshState3D>):RenderPipeline {
+	static function pipeline(batch:Batch3d, s:Shader, mesh:GpuMesh3d, material:Material3d, state:Null<MeshState3d>):RenderPipeline {
 		var r = batch.renderer;
 		return r.pipelineFor(s,
 			r.stateFor(Triangles,
@@ -47,7 +47,7 @@ class MeshPoints {
 
 	/** Records a mesh's large points in one view: one draw, or one for each instanced copy, its six corners containing the copy. The
 		corners are written at the first view. */
-	static function record(batch:Batch3D, spec:RenderPipeline, mesh:GpuMesh3D, values:ShaderValues, instanced:Bool, firstInstance:Int, instanceCount:Int,
+	static function record(batch:Batch3d, spec:RenderPipeline, mesh:GpuMesh3d, values:ShaderValues, instanced:Bool, firstInstance:Int, instanceCount:Int,
 			viewIndex:Int):Void {
 		if (viewIndex == 0)
 			firstCorner = cornersOf(batch, instanced, firstInstance, instanceCount);
@@ -69,7 +69,7 @@ class MeshPoints {
 	}
 
 	/** The layout a mesh's large points are drawn by: its records, as its own layout places them, one an instance, beside the corners. */
-	static function layoutOf(mesh:GpuMesh3D):ShaderVertexLayout {
+	static function layoutOf(mesh:GpuMesh3d):ShaderVertexLayout {
 		var found = layouts.get(mesh.layout);
 		if (found != null)
 			return found;
@@ -102,7 +102,7 @@ class MeshPoints {
 	/** The first of a large point's six corners in the buffer its draws read as their second: the batch's static corners of a copy placed
 		where it is and white (`pointCorners`), or six written into the frame's stream (`copyCorners`) for each instanced copy, from the
 		copies' records. */
-	static function cornersOf(batch:Batch3D, instanced:Bool, firstInstance:Int, instanceCount:Int):Int {
+	static function cornersOf(batch:Batch3d, instanced:Bool, firstInstance:Int, instanceCount:Int):Int {
 		var corners = CORNERS;
 		if (!instanced) {
 			if (batch.pointCorners == 0) {
@@ -111,24 +111,24 @@ class MeshPoints {
 					var at = k * CORNER_STRIDE;
 					b.setFloat(at, corners[k * 2]);
 					b.setFloat(at + 4, corners[k * 2 + 1]);
-					b.blit(at + 8, batch.instanceTemplate, 0, GpuMesh3D.INSTANCE_STRIDE);
+					b.blit(at + 8, batch.instanceTemplate, 0, GpuMesh3d.INSTANCE_STRIDE);
 				}
 				batch.pointCorners = batch.renderer.staticBuffer(b, false);
 			}
 			return 0;
 		}
 		if (batch.copyCorners == null)
-			batch.copyCorners = batch.renderer.stream("corners3d", CORNER_STRIDE, Batch3D.layoutOf(false));
+			batch.copyCorners = batch.renderer.stream("corners3d", CORNER_STRIDE, Batch3d.layoutOf(false));
 		var stream = batch.copyCorners,
 			first = stream.count,
 			from = batch.instances;
 		for (copy in 0...instanceCount) {
-			var record = (firstInstance + copy) * GpuMesh3D.INSTANCE_STRIDE;
+			var record = (firstInstance + copy) * GpuMesh3d.INSTANCE_STRIDE;
 			for (k in 0...6) {
 				var at = stream.reserve(1), b = stream.bytes;
 				b.setFloat(at, corners[k * 2]);
 				b.setFloat(at + 4, corners[k * 2 + 1]);
-				b.blit(at + 8, from.bytes, record, GpuMesh3D.INSTANCE_STRIDE);
+				b.blit(at + 8, from.bytes, record, GpuMesh3d.INSTANCE_STRIDE);
 			}
 		}
 		return first;

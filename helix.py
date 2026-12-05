@@ -12,8 +12,8 @@ sys.path.insert(0,str(ROOT/'tools'))
 import pins  # noqa: E402
 pins.use_haxelib()
 # Each library's tests, run with that library alone on the interpreter and Node, and with --native in hxcpp.
-TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-math',m) for m in ('TrigTests','RandomTests','CurveTests','VectorTests','Matrix4Tests','Matrix3Tests','Transform2DTests','QuaternionTests','Transform3DTests','InterpolateTests','MathToolsTests','SpringTests','NoiseTests','Grid2DTests','ColorTests')),
-      *(('helix-geometry',m) for m in ('AabbTests','PlaneTests','SphereTests','GeometryTests','Geometry3DTests','Camera2DTests','FrustumTests','Camera3DTests','Ray3DTests','Mesh3DTests','AnimationTests')),
+TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-math',m) for m in ('TrigTests','RandomTests','CurveTests','VectorTests','Matrix4Tests','Matrix3Tests','Transform2dTests','QuaternionTests','Transform3dTests','InterpolateTests','MathToolsTests','SpringTests','NoiseTests','Grid2dTests','ColorTests')),
+      *(('helix-geometry',m) for m in ('AabbTests','PlaneTests','SphereTests','GeometryTests','Geometry3dTests','Camera2dTests','FrustumTests','Camera3dTests','Ray3dTests','Mesh3dTests','AnimationTests')),
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests')),
       *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','FontsTests','ScreenTests','ShaderTests')),
@@ -225,18 +225,18 @@ def jolt_tests(native):
     print(f'JoltTests: {value["checks"]} checks (Node{" and hxcpp" if native else ""}), digests {value["digest"]}',flush=True)
 
 def box2d_tests(native):
-    """helix-box2d's tests (libs/box2d/tests' Box2DTests) on Node, over the library's box2d.wasm, and with native in hxcpp, Box2D compiled into
+    """helix-box2d's tests (libs/box2d/tests' Box2dTests) on Node, over the library's box2d.wasm, and with native in hxcpp, Box2D compiled into
     the application; the digests of the scene's state at each stage the same on both, as the same steps produce the same bits."""
-    args=['haxe','-lib','helix-box2d','-cp','libs/box2d/tests','-main','Box2DTests',*named('Box2DTests')]
-    run(args+['-js','build/tests/Box2DTests.js','-dce','full'])
-    value=result(['node','build/tests/Box2DTests.js'])
+    args=['haxe','-lib','helix-box2d','-cp','libs/box2d/tests','-main','Box2dTests',*named('Box2dTests')]
+    run(args+['-js','build/tests/Box2dTests.js','-dce','full'])
+    value=result(['node','build/tests/Box2dTests.js'])
     if native:
         from native_build import ARCH
-        run(args+['-cpp','build/tests/Box2DTests-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH])
-        native_value=result([str(ROOT/'build/tests/Box2DTests-cpp'/('Box2DTests.exe' if sys.platform=='win32' else 'Box2DTests'))])
+        run(args+['-cpp','build/tests/Box2dTests-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH])
+        native_value=result([str(ROOT/'build/tests/Box2dTests-cpp'/('Box2dTests.exe' if sys.platform=='win32' else 'Box2dTests'))])
         if native_value['digest']!=value['digest']:
             sys.exit(f'helix-box2d differs between targets: Node {value["digest"]}, hxcpp {native_value["digest"]}')
-    print(f'Box2DTests: {value["checks"]} checks (Node{" and hxcpp" if native else ""}), digests {value["digest"]}',flush=True)
+    print(f'Box2dTests: {value["checks"]} checks (Node{" and hxcpp" if native else ""}), digests {value["digest"]}',flush=True)
 
 def standard_trig(native):
     """-D helix-math-standard-trig: listed by the compiler for a build on helix-math, and with it Trig's functions the standard library's

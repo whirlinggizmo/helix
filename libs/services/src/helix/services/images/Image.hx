@@ -4,10 +4,10 @@ import helix.math.MathTools;
 import helix.math.Noise;
 import haxe.ds.Vector;
 import haxe.io.Bytes;
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 import helix.math.Random;
-import helix.services.fonts.Font2D;
-import helix.services.fonts.Glyph2D;
+import helix.services.fonts.Font2d;
+import helix.services.fonts.Glyph2d;
 
 /** Represents an image in memory: its size and its pixels, 8-bit RGBA.
 
@@ -874,9 +874,9 @@ class Image {
 		@param out  Optional. The bounds to set and return; new ones when omitted.
 		@return  The bounds, in pixels, from the first pixel's top-left to past the last's bottom-right; empty when every pixel is
 			at or under it. */
-	public function getAlphaBorder(threshold:Float, ?out:Aabb2D):Aabb2D {
+	public function getAlphaBorder(threshold:Float, ?out:Aabb2d):Aabb2d {
 		if (out == null)
-			out = new Aabb2D();
+			out = new Aabb2d();
 		var limit = byte(f32(f32(threshold) * 255)), xMin = 65536, xMax = 0, yMin = 65536, yMax = 0;
 		for (y in 0...height)
 			for (x in 0...width)
@@ -1317,11 +1317,11 @@ class Image {
 		@param spacing  The pixels added after each character, at the font's size.
 		@param color  The color, as 0xAARRGGBB.
 		@return  This image. */
-	public function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image {
+	public function drawText(font:Font2d, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image {
 		if (text.length == 0 || font.glyphs.length == 0)
 			return this;
 		spacing = f32(spacing);
-		function glyphOf(codepoint:Int):Glyph2D {
+		function glyphOf(codepoint:Int):Glyph2d {
 			var glyph = font.getGlyph(codepoint);
 			if (glyph == null)
 				glyph = font.getGlyph("?".code);

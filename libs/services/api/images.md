@@ -62,7 +62,7 @@ function convolve(kernel:Array<Float>):Image
 function dither(redBits:Int, greenBits:Int, blueBits:Int, alphaBits:Int):Image
 function getPixel(x:Int, y:Int):Int
 function getPalette(max:Int):Array<Int>
-function getAlphaBorder(threshold:Float, ?out:Aabb2D):Aabb2D
+function getAlphaBorder(threshold:Float, ?out:Aabb2d):Aabb2d
 function fill(color:Int):Image
 function setPixel(x:Int, y:Int, color:Int):Image
 function drawLine(x0:Int, y0:Int, x1:Int, y1:Int, color:Int):Image
@@ -74,7 +74,7 @@ function drawRectangleLines(x:Int, y:Int, width:Int, height:Int, thickness:Int, 
 function drawTriangle(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color0:Int, color1:Int, color2:Int):Image
 function drawTriangleLines(x0:Float, y0:Float, x1:Float, y1:Float, x2:Float, y2:Float, color:Int):Image
 function drawImage(source:Image, sourceX:Float, sourceY:Float, sourceWidth:Float, sourceHeight:Float, x:Float, y:Float, width:Float, height:Float, tint:Int):Image
-function drawText(font:Font2D, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
+function drawText(font:Font2d, text:String, x:Float, y:Float, size:Float, spacing:Float, color:Int):Image
 ```
 
 - `new`: Creates an image over its pixels, which it retains rather than copies.

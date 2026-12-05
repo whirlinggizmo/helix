@@ -6,7 +6,7 @@ It is what an engine layer draws with: helix-raylib (raylib's API) and a three.j
 
 | Package | What |
 |---|---|
-| `helix.render` | `Renderer`: textures, render targets, cube textures, meshes, models and fonts on the GPU, and the frame, recorded pass by pass and drawn at its end. `Batch2D` and `DrawList2D`: sprites, shapes and text in a camera's units or the viewport's pixels, batched into as few GPU draws as their order allows. `Batch3D` and `DrawList3D`: meshes and models with their `Material3D`s, instanced and skinned, and lines, points, triangles, billboards, sprites, shapes and text, through a camera or several `View3D`s at once. `GpuFont2D` and `TextLayout2D`: text measured, wrapped and aligned. Lights, `Environment3D`, `Fog3D`. |
+| `helix.render` | `Renderer`: textures, render targets, cube textures, meshes, models and fonts on the GPU, and the frame, recorded pass by pass and drawn at its end. `Batch2d` and `DrawList2d`: sprites, shapes and text in a camera's units or the viewport's pixels, batched into as few GPU draws as their order allows. `Batch3d` and `DrawList3d`: meshes and models with their `Material3d`s, instanced and skinned, and lines, points, triangles, billboards, sprites, shapes and text, through a camera or several `View3d`s at once. `GpuFont2d` and `TextLayout2d`: text measured, wrapped and aligned. Lights, `Environment3d`, `Fog3d`. |
 | `helix.render.effects` | `PostProcess`: a linear frame presented on the screen by the renderer's exposure and tone mapping, with bloom, grading, FXAA or an application's own pass between. |
 
 It depends on helix-services (images, fonts, models and shaders), helix-platform, helix-formats, helix-geometry, helix-math and
@@ -42,15 +42,15 @@ engines don't draw on it, since helix-raylib's rebuild on it failed its size and
 that requires them. It stays on main with its examples, tests and checks. Every member of a later stage throws, naming its stage.
 
 1. **Done:** the renderer and its recorded frame (target passes, copy on write, clears in order, viewport and scissor), textures,
-   render targets and cube textures, `Batch2D` and `DrawList2D` (sprites, shapes, text, draw lists, culling), fonts and text layout,
-   and `Batch3D`'s unlit work: views, the batch draws (lines, points, triangles, billboards, sprites, shapes and text in a plane),
-   unlit meshes and models (tints, `MeshState3D`, instancing, skinning by a bone texture, polygon modes), `DrawList3D`, and the
+   render targets and cube textures, `Batch2d` and `DrawList2d` (sprites, shapes, text, draw lists, culling), fonts and text layout,
+   and `Batch3d`'s unlit work: views, the batch draws (lines, points, triangles, billboards, sprites, shapes and text in a plane),
+   unlit meshes and models (tints, `MeshState3d`, instancing, skinning by a bone texture, polygon modes), `DrawList3d`, and the
    compile macros for an application's own shaders.
 2. **Done:** lit materials and lights: `Lambert`, `Phong` and `MetallicRoughness` (with clearcoat, sheen, specular and ior) shaded by
-   `DirectionalLight3D`, `PointLight3D`, `SpotLight3D` and `HemisphereLight` in three.js's units and formulas, each draw by the 8 lights
+   `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` in three.js's units and formulas, each draw by the 8 lights
    reaching its box most, and by the ambient light; normal, metallic-roughness, occlusion, emissive and light maps; flat shading;
    `lighting.glsl` and `material.glsl` for an application's own lit shader; and a mesh drawn as points larger than a pixel. An
-   application that doesn't provide a light doesn't link any of it (`Light3D` states what links it), and a lit material there is drawn
+   application that doesn't provide a light doesn't link any of it (`Light3d` states what links it), and a lit material there is drawn
    black.
 3. Shadows.
 4. Environment maps and the background.
@@ -59,13 +59,13 @@ that requires them. It stays on main with its examples, tests and checks. Every 
 7. Morph targets.
 
 Waiting on the libraries below (docs/ROADMAP.md): `TargetDepth.Texture` until the platform samples depth; the second texture
-coordinates (`occlusionTexture` and `lightTexture` read the first set until helix-geometry's `Mesh3D` contains a second).
+coordinates (`occlusionTexture` and `lightTexture` read the first set until helix-geometry's `Mesh3d` contains a second).
 
 ## A frame
 
 ```haxe
 var renderer = new Renderer(graphics);
-var batch = new Batch2D(renderer);
+var batch = new Batch2d(renderer);
 var ship = renderer.createTexture(shipImage);
 // each frame:
 renderer.beginFrame(window.framebufferWidth, window.framebufferHeight, 0xff101820);
@@ -83,19 +83,19 @@ after something read it is copied on write.
 ## Shaders
 
 An application's own shader is helix-services' (`Shader`, `ShaderValues`), compiled while the application builds by the type that owns
-its vertex stage: `Batch2D.compileShader` and `compileShaderStages` for sprites, shapes and text, `Batch3D`'s for the batch draws,
-`Material3D`'s for meshes, `ScreenEffect`'s for a screen pass, and `Batch3D.makeShaderExpr` for a layer's own macro. Each type's doc
+its vertex stage: `Batch2d.compileShader` and `compileShaderStages` for sprites, shapes and text, `Batch3d`'s for the batch draws,
+`Material3d`'s for meshes, `ScreenEffect`'s for a screen pass, and `Batch3d.makeShaderExpr` for a layer's own macro. Each type's doc
 comment lists the names it populates; a shader reads what it declares. The includes helix-render provides:
 
 | Include | What |
 |---|---|
-| `<helix/render/shaders/view.glsl>` | The `View` block: a view's matrices, its viewport, the target's kind, exposure, tone mapping and fog (`View3D`). |
-| `<helix/render/shaders/clip.glsl>` | The clip planes, `clipPlanes` and `clipPlaneCount` (`Batch3D.clipPlanes`), for an application's own stage that reads them; not declared anywhere else. |
-| `<helix/render/shaders/color.glsl>` | `decodeSrgb`, `encodeSrgb`, `applyToneMapping`, `applyFog`, `encodeColor`, `writeColor` (`View3D`). |
-| `<helix/render/shaders/batch.glsl>` | A batch draw's attributes, uniforms and outputs, and `placeBatchVertex` (`Batch3D`). |
-| `<helix/render/shaders/mesh.glsl>` | A mesh's attributes, the per-draw uniforms and outputs, and `placeVertex`: skinned and instanced (`Material3D`). |
-| `<helix/render/shaders/lighting.glsl>` | The `Lighting` block, the draw's lights and the shadings (`Batch3D`). |
-| `<helix/render/shaders/material.glsl>` | A material's names, `readMaterialSurface`, `shadeMaterial`, `writeMaterialColor` (`Material3D`). |
+| `<helix/render/shaders/view.glsl>` | The `View` block: a view's matrices, its viewport, the target's kind, exposure, tone mapping and fog (`View3d`). |
+| `<helix/render/shaders/clip.glsl>` | The clip planes, `clipPlanes` and `clipPlaneCount` (`Batch3d.clipPlanes`), for an application's own stage that reads them; not declared anywhere else. |
+| `<helix/render/shaders/color.glsl>` | `decodeSrgb`, `encodeSrgb`, `applyToneMapping`, `applyFog`, `encodeColor`, `writeColor` (`View3d`). |
+| `<helix/render/shaders/batch.glsl>` | A batch draw's attributes, uniforms and outputs, and `placeBatchVertex` (`Batch3d`). |
+| `<helix/render/shaders/mesh.glsl>` | A mesh's attributes, the per-draw uniforms and outputs, and `placeVertex`: skinned and instanced (`Material3d`). |
+| `<helix/render/shaders/lighting.glsl>` | The `Lighting` block, the draw's lights and the shadings (`Batch3d`). |
+| `<helix/render/shaders/material.glsl>` | A material's names, `readMaterialSurface`, `shadeMaterial`, `writeMaterialColor` (`Material3d`). |
 
 ## Colors
 
@@ -109,11 +109,11 @@ Each example in `examples/` demonstrates one thing, and builds from the hxml fil
 `build-native-gpu.hxml` draw with SDL_GPU):
 
 - `sprites`: sprites split from a sheet and flipped, shapes from a white texel on the same sheet in one GPU draw with them, a wrapped
-  text panel recorded once as a `DrawList2D`, and a measured label, under a following camera.
+  text panel recorded once as a `DrawList2d`, and a measured label, under a following camera.
 - `targets`: a render target drawn into, read, and drawn into again in one frame (copy on write), with a clear recorded mid-batch, a
   viewport and a scissor.
-- `unlit`: `Batch3D`'s unlit work: an instanced mesh with per-copy colors, a model drawn with a tint and a `MeshState3D`, lines,
-  points of one pixel and large ones, a grid recorded as a `DrawList3D`, and text in a plane.
+- `unlit`: `Batch3d`'s unlit work: an instanced mesh with per-copy colors, a model drawn with a tint and a `MeshState3d`, lines,
+  points of one pixel and large ones, a grid recorded as a `DrawList3d`, and text in a plane.
 - `lit`: lit materials and lights: spheres shaded Lambert, Phong and MetallicRoughness (metallic, and with a clear coat) under a sun, a
   hemisphere light, a point light and a spot light, and a cube lit only by its emissive light.
 

@@ -1,14 +1,14 @@
 package helix.render.effects;
 
-import helix.render.RenderTarget2D;
-import helix.render.Texture2D;
+import helix.render.RenderTarget2d;
+import helix.render.Texture2d;
 import helix.services.shaders.ShaderValues;
 
 /** Represents what a screen effect draws from in a `PostProcess` chain, this frame: the frame it changes, its size, the time, and the
 	intermediate targets it requested. */
 class ScreenFrame {
 	/** Gets the frame the effect changes: the source, or the step before's result. */
-	public final source:Texture2D;
+	public final source:Texture2d;
 
 	/** Gets the frame's width, in pixels. */
 	public final width:Int;
@@ -20,10 +20,10 @@ class ScreenFrame {
 	public final time:Float;
 
 	/** Gets the effect's intermediate targets, in the order of its `ScreenEffect.intermediates`. */
-	public final intermediates:Array<RenderTarget2D>;
+	public final intermediates:Array<RenderTarget2d>;
 
 	@:allow(helix.render)
-	function new(source:Texture2D, width:Int, height:Int, time:Float, intermediates:Array<RenderTarget2D>) {
+	function new(source:Texture2d, width:Int, height:Int, time:Float, intermediates:Array<RenderTarget2d>) {
 		this.source = source;
 		this.width = width;
 		this.height = height;
@@ -39,7 +39,7 @@ class ScreenFrame {
 		@param values  The values over the shader: a shader from `ScreenEffect.compileShader`, and its own uniforms.
 		@param source  The texture it reads.
 		@param target  Optional. The intermediate to draw into; the effect's result when omitted. */
-	public function drawPass(values:ShaderValues, source:Texture2D, ?target:RenderTarget2D):Void {
+	public function drawPass(values:ShaderValues, source:Texture2d, ?target:RenderTarget2d):Void {
 		throw "helix-render: ScreenFrame.drawPass is not yet built (stage 5, post-processing)";
 	}
 }

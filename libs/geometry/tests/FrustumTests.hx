@@ -1,4 +1,4 @@
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.geometry.Frustum;
 import helix.math.Matrix4;
 import helix.geometry.Plane;
@@ -20,8 +20,8 @@ class FrustumTests {
 	static function near(a:Float, b:Float, tolerance = 1e-12):Bool
 		return Math.abs(a - b) < tolerance * Math.max(1, Math.abs(b));
 
-	static function box(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Aabb3D
-		return new Aabb3D().set(minX, minY, minZ, maxX, maxY, maxZ);
+	static function box(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Aabb3d
+		return new Aabb3d().set(minX, minY, minZ, maxX, maxY, maxZ);
 
 	// A camera at (2, 3, 8) looking at (0, 1, 0), +y up: its view, then a projection of 16 / 9, near 0.1 and far 1000.
 	static function viewProjection(orthographic:Bool):Matrix4 {
@@ -38,7 +38,7 @@ class FrustumTests {
 			&& everything.intersectsSphere(new Sphere(-1e20, 0, 0, 0))
 			&& everything.intersectsBounds(box(1e10, 1e10, 1e10, 1e10 + 1, 1e10 + 1, 1e10 + 1)),
 			"created: contains everything");
-		check(!everything.intersectsBounds(new Aabb3D()), "created: an empty box is still never inside");
+		check(!everything.intersectsBounds(new Aabb3d()), "created: an empty box is still never inside");
 
 		// Pinned: each plane the last row plus or minus another, normalized, in Python with numpy, apart from Haxe.
 		var perspective = Frustum.fromMatrix(viewProjection(false));
@@ -161,7 +161,7 @@ class FrustumTests {
 		check(f.intersectsBounds(box(-1e4, -1e4, -1e4, 1e4, 1e4, 1e4)), "a box containing all of it");
 		check(f.intersectsBounds(box(0, 1, 0, 0, 1, 0))
 			&& !f.intersectsBounds(box(200, 1, 0, 200, 1, 0)), "a box of one point is that point");
-		check(!f.intersectsBounds(new Aabb3D()) && !f.intersectsBounds(box(1, 1, 1, 0, 2, 2)), "an empty box, never inside");
+		check(!f.intersectsBounds(new Aabb3d()) && !f.intersectsBounds(box(1, 1, 1, 0, 2, 2)), "an empty box, never inside");
 		check(!orthographic.intersectsBounds(box(150, -5, -5, 160, 5, 5)) && orthographic.intersectsBounds(box(-1, 0, -1, 1, 2, 1)),
 			"the orthographic one alike");
 		// Outside near a corner, past the left and the top planes but not past either alone: counted in, erring toward in view.

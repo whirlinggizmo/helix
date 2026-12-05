@@ -2,23 +2,23 @@
 
 [Back to the library](README.md)
 
-## Model3D
+## Model3d
 
-*class* in [`libs/services/src/helix/services/models/Model3D.hx`](../src/helix/services/models/Model3D.hx), `import helix.services.models.Model3D;`
+*class* in [`libs/services/src/helix/services/models/Model3d.hx`](../src/helix/services/models/Model3d.hx), `import helix.services.models.Model3d;`
 
-Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage3D`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
+Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage3d`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
 
 ```haxe
 final path:String
-final meshes:Array<Mesh3D>
+final meshes:Array<Mesh3d>
 final meshMaterialIndices:Array<Int>
 final meshSkinIndices:Array<Int>
 final meshTransforms:Array<Matrix4>
-final skeleton:Null<Skeleton3D>
-final skins:Array<Skin3D>
-final animations:Array<Animation3D>
+final skeleton:Null<Skeleton3d>
+final skins:Array<Skin3d>
+final animations:Array<Animation3d>
 final materials:Array<GltfMaterial>
-final images:Array<Null<ModelImage3D>>
+final images:Array<Null<ModelImage3d>>
 function findAnimation(name:String):Int
 function dispose():Void
 ```
@@ -37,11 +37,11 @@ function dispose():Void
 - `findAnimation`: Returns the index of the first animation of a name.
   - `name`: The name.
   - returns: Its index in `animations`, or -1 when there isn't one.
-- `dispose`: Frees each image's decoded image still retained (`ModelImage3D.dispose`): those that weren't uploaded. The meshes, materials and each image's `encoded` stay.
+- `dispose`: Frees each image's decoded image still retained (`ModelImage3d.dispose`): those that weren't uploaded. The meshes, materials and each image's `encoded` stay.
 
-## ModelImage3D
+## ModelImage3d
 
-*class* in [`libs/services/src/helix/services/models/ModelImage3D.hx`](../src/helix/services/models/ModelImage3D.hx), `import helix.services.models.ModelImage3D;`
+*class* in [`libs/services/src/helix/services/models/ModelImage3d.hx`](../src/helix/services/models/ModelImage3d.hx), `import helix.services.models.ModelImage3d;`
 
 Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
 
@@ -68,13 +68,13 @@ function dispose():Void
 
 *class* in [`libs/services/src/helix/services/models/Models.hx`](../src/helix/services/models/Models.hx), `import helix.services.models.Models;`
 
-Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An application that receives a name as it executes chooses between them itself.
+Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for the GPU, as one `Model3d`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An application that receives a name as it executes chooses between them itself.
 
-The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes' positions, normals and tangents (`Mesh3D.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3D.skeleton`), and its animations of that skeleton's bones `Animation3D`s. Only triangles are read; morph targets aren't yet.
+The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes' positions, normals and tangents (`Mesh3d.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3d.skeleton`), and its animations of that skeleton's bones `Animation3d`s. Only triangles are read; morph targets aren't yet.
 
-An OBJ file is read by helix-formats' `ObjFile`, and the .mtl files it names by `MtlFile`: a file whose corners name a position, texture coordinate or normal it doesn't have fails, and a library that can't be read is logged and skipped, its materials' names then standing for materials with every value its default. Its faces become a mesh for each object, group and material (`ObjFile.computeParts`), each corner that differs a vertex of its own, its texture coordinates' v turned to run down the image as glTF's do, and its normals normalized, or computed from the triangles where the file doesn't have one for some of its corners. Its materials are returned as `GltfMaterial`s (`Model3D.materials` states how), and the textures they name decoded. It doesn't have a skeleton or animations.
+An OBJ file is read by helix-formats' `ObjFile`, and the .mtl files it names by `MtlFile`: a file whose corners name a position, texture coordinate or normal it doesn't have fails, and a library that can't be read is logged and skipped, its materials' names then standing for materials with every value its default. Its faces become a mesh for each object, group and material (`ObjFile.computeParts`), each corner that differs a vertex of its own, its texture coordinates' v turned to run down the image as glTF's do, and its normals normalized, or computed from the triangles where the file doesn't have one for some of its corners. Its materials are returned as `GltfMaterial`s (`Model3d.materials` states how), and the textures they name decoded. It doesn't have a skeleton or animations.
 
-Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the application never stores its pixels: a `ModelImage3D` contains the decoded image for what uploads it, and the image file's bytes for decoding it again.
+Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the application never stores its pixels: a `ModelImage3d` contains the decoded image for what uploads it, and the image file's bytes for decoding it again.
 
 Its results arrive as the assets and images it reads through are polled.
 
@@ -85,8 +85,8 @@ models.loadGltf("trophy.glb", model -> trophy = model);
 
 ```haxe
 function new(assets:Assets, images:Images)
-function loadGltf(path:String, loaded:Model3D -> Void, ?failed:String -> Void):() -> Void
-function loadObj(path:String, loaded:Model3D -> Void, ?failed:String -> Void):() -> Void
+function loadGltf(path:String, loaded:Model3d -> Void, ?failed:String -> Void):() -> Void
+function loadObj(path:String, loaded:Model3d -> Void, ?failed:String -> Void):() -> Void
 ```
 
 - `new`: Creates the models over the assets they are located in and the images that decode theirs.

@@ -15,7 +15,7 @@ import sys.io.File;
 using StringTools;
 #end
 
-/** helix-render's build-time shader work, which the compile macros of `Batch2D`, `Batch3D` and `Material3D` call: its own stages written
+/** helix-render's build-time shader work, which the compile macros of `Batch2d`, `Batch3d` and `Material3d` call: its own stages written
 	in the form of the application's, its includes added, the `View` block shared where a shader declares it, a fragment stage wrapped so
 	the clip planes cut it, every shader compiled with `clipScale` and `points`, and the names helix-render populates checked for
 	their types. */
@@ -161,7 +161,7 @@ class RenderShaders {
 		return make(file(vertex, pos), file(fragment, pos), ShaderMacros.buildOptions(options, pos), pos);
 	}
 
-	/** `Batch3D.makeShaderExpr`: a shader for helix-render from two stages' text, with what helix-render sets itself. */
+	/** `Batch3d.makeShaderExpr`: a shader for helix-render from two stages' text, with what helix-render sets itself. */
 	public static function make(vertex:{name:String, text:String}, fragment:{name:String, text:String}, options:ShaderBuildOptions, pos:Position):Expr {
 		var includes = new Map<String, String>();
 		if (options.includes != null)
@@ -224,7 +224,7 @@ class RenderShaders {
 					return 'the attribute ${a.glslName} is declared a ${a.type}; helix-render feeds it as a $type';
 			}
 		for (s in shader.samplers)
-			if (TEXTURES.indexOf(s.name) >= 0 && s.kind != Texture2D && s.kind != Data)
+			if (TEXTURES.indexOf(s.name) >= 0 && s.kind != Texture2d && s.kind != Data)
 				return '${s.name} is declared a ${s.kind} sampler; helix-render binds a 2D texture to it';
 		return null;
 	}

@@ -1,4 +1,4 @@
-// helix-render's lighting include, fragment stage (Batch3D lists its names): the Lighting block and its shared textures, the draw's own
+// helix-render's lighting include, fragment stage (Batch3d lists its names): the Lighting block and its shared textures, the draw's own
 // lights, the Surface a shading reads, and the shadings, in three.js's units and formulas (MeshLambertMaterial, MeshPhongMaterial,
 // MeshStandardMaterial and MeshPhysicalMaterial's direct light, a point or spot light's decay 2, a spot's smoothstep between its cones, a
 // hemisphere light's sky and ground). Includes color.glsl and view.glsl.

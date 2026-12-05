@@ -1,20 +1,20 @@
-import helix.geometry.Camera3D;
-import helix.geometry.Mesh3D;
+import helix.geometry.Camera3d;
+import helix.geometry.Mesh3d;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
 import helix.platform.IGraphics;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
-import helix.render.Batch3D;
-import helix.render.DrawList3D;
-import helix.render.GpuMesh3D;
-import helix.render.Material3D;
-import helix.render.MeshState3D;
+import helix.render.Batch3d;
+import helix.render.DrawList3d;
+import helix.render.GpuMesh3d;
+import helix.render.Material3d;
+import helix.render.MeshState3d;
 import helix.render.Renderer;
 
 /** Demonstrates helix-render's 3D batch unlit: a ring of cubes as one instanced draw, each copy its own color; a large cube tinted for
-	one draw, drawn over the ring with `MeshState3D` disabling its depth test; a wide line strip and thin lines; points of one pixel and
-	large ones; a circle in a plane; and a grid recorded once as a `DrawList3D`, replayed each frame.
+	one draw, drawn over the ring with `MeshState3d` disabling its depth test; a wide line strip and thin lines; points of one pixel and
+	large ones; a circle in a plane; and a grid recorded once as a `DrawList3d`, replayed each frame.
 
 	The window, its events and the loop are the platform's, written out as an application performs them until the layer above the
 	services does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
@@ -26,12 +26,12 @@ class Main {
 	static var graphics:IGraphics;
 	static var system:ISystem;
 	static var renderer:Renderer;
-	static var batch:Batch3D;
-	static var cube:GpuMesh3D;
-	static final camera = new Camera3D();
-	static final grid = new DrawList3D();
-	static final white = new Material3D();
-	static final over = new MeshState3D();
+	static var batch:Batch3d;
+	static var cube:GpuMesh3d;
+	static final camera = new Camera3d();
+	static final grid = new DrawList3d();
+	static final white = new Material3d();
+	static final over = new MeshState3d();
 	static final copies = [for (_ in 0...12) new Matrix4()];
 	static final colors = [for (i in 0...12) helix.math.Color.fromHsv(i * 30, .7, 1)];
 	static final place = new Matrix4();
@@ -73,8 +73,8 @@ class Main {
 		if (frames != null)
 			framesLeft = Std.parseInt(frames);
 		renderer = new Renderer(graphics);
-		batch = new Batch3D(renderer);
-		cube = renderer.createMesh(Mesh3D.fromBox(1, 1, 1));
+		batch = new Batch3d(renderer);
+		cube = renderer.createMesh(Mesh3d.fromBox(1, 1, 1));
 		// Unlit, as stored: colors arrive as provided.
 		white.shading = Unlit;
 		white.colorSpace = Srgb;

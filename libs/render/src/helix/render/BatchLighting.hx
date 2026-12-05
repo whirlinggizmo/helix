@@ -1,7 +1,7 @@
 package helix.render;
 
 import haxe.ds.ObjectMap;
-import helix.geometry.Aabb3D;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
@@ -11,28 +11,28 @@ import helix.services.shaders.ShaderUniform;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.ShaderVertexLayout;
 
-/** `Batch3D`'s lit work: the lit materials' shader, the `Lighting` block written at each `begin` and shared through each view's scene,
+/** `Batch3d`'s lit work: the lit materials' shader, the `Lighting` block written at each `begin` and shared through each view's scene,
 	the lights read then, the 8 chosen for each draw, and a lit material's names written on its draw.
 
-	It is linked only by what emits light (`install`, which `Light3D` lists), so an application that doesn't draw anything lit doesn't
+	It is linked only by what emits light (`install`, which `Light3d` lists), so an application that doesn't draw anything lit doesn't
 	include any of it. */
 @:noCompletion
 @:allow(helix.render)
-@:access(helix.render.Batch3D)
+@:access(helix.render.Batch3d)
 class BatchLighting {
 	// The most lights a draw is lit by.
 	static inline final MOST = 8;
-	// The floats a light is read as (Light3D.writeLight).
+	// The floats a light is read as (Light3d.writeLight).
 	static inline final FLOATS = 16;
 
 	/** Sets the batches to light their lit materials, from their next `begin`. */
 	static function install():Void {
-		if (Batch3D.makeLighting == null)
-			Batch3D.makeLighting = attach;
+		if (Batch3d.makeLighting == null)
+			Batch3d.makeLighting = attach;
 	}
 
 	/** Adds a batch's lit work, through the hooks the batch calls. */
-	static function attach(batch:Batch3D):Void {
+	static function attach(batch:Batch3d):Void {
 		var l = new BatchLighting(batch);
 		batch.lightingBegin = l.begin;
 		batch.lightingPrepare = l.prepare;
@@ -40,16 +40,16 @@ class BatchLighting {
 
 	// The names the draw being created populates, and its material and mesh, as prepare located them.
 	var drawFill:Null<LitFill> = null;
-	var drawMaterial:Null<Material3D> = null;
-	var drawMesh:Null<GpuMesh3D> = null;
+	var drawMaterial:Null<Material3d> = null;
+	var drawMesh:Null<GpuMesh3d> = null;
 	// Whether each mesh layout contains tangents, for the normal map.
 	final tangents = new ObjectMap<ShaderVertexLayout, Bool>();
 	// A draw's box in the world, or the first view's eye, for its lights.
-	final box = new Aabb3D();
+	final box = new Aabb3d();
 
 	/** Reads the batch's lights and environment as its `begin` does, fits the shadows to the views where a light casts, writes the
 		block, and shares it with the views it opens. */
-	function begin(views:Array<View3D>):Void {
+	function begin(views:Array<View3d>):Void {
 		read(batch.lights, batch.environment);
 		if (makeShadows != null && shadowsBegin == null)
 			makeShadows(this);
@@ -64,13 +64,13 @@ class BatchLighting {
 	// maps into the block, and creating the frame's shadow passes, fitted to the views.
 	static var makeShadows:Null<BatchLighting->Void> = null;
 
-	var shadowsBegin:Null<Array<View3D>->Void> = null;
+	var shadowsBegin:Null<Array<View3d>->Void> = null;
 
 	/** Prepares a draw: from its application's shader or null, the shader it is drawn with, the lit materials' for a material lit (a lit
 		shading, or emissive light to add) or null for the unlit one; and the batch's `lightWriter` set to `write` where that shader reads
 		a lit name, the lights reaching its box in the world chosen (a batch draw's, without a box, those reaching the first view's eye),
 		or to null. */
-	function prepare(custom:Null<Shader>, material:Null<Material3D>, mesh:Null<GpuMesh3D>, bounds:Null<Aabb3D>, transform:Null<Matrix4>):Null<Shader> {
+	function prepare(custom:Null<Shader>, material:Null<Material3d>, mesh:Null<GpuMesh3d>, bounds:Null<Aabb3d>, transform:Null<Matrix4>):Null<Shader> {
 		batch.lightWriter = null;
 		var s = custom;
 		if (s == null && material != null && (material.shading != Unlit || material.emissiveColor & 0xffffff != 0))
@@ -88,7 +88,7 @@ class BatchLighting {
 				var view = batch.viewPool[0];
 				choose(box.makeEmpty().expand(view.eyeX, view.eyeY, view.eyeZ));
 			} else
-				choose(Batch3D.transformBox(bounds, transform, box));
+				choose(Batch3d.transformBox(bounds, transform, box));
 		}
 		batch.lightWriter = writer;
 		return s;
@@ -105,7 +105,7 @@ class BatchLighting {
 		writeLights(f, values, m != null && batch.receiveShadows && m.receiveShadows);
 	}
 
-	final batch:Batch3D;
+	final batch:Batch3d;
 	final renderer:Renderer;
 	// The lit materials' shader, every shading.
 	final shader:Shader;
@@ -125,7 +125,7 @@ class BatchLighting {
 	final colors = [for (_ in 0...MOST * 4) 0.];
 	final cones = [for (_ in 0...MOST * 4) 0.];
 
-	function new(batch:Batch3D) {
+	function new(batch:Batch3d) {
 		this.batch = batch;
 		renderer = batch.renderer;
 		shader = RenderShaders.compileOwn("mesh.vert", "lit.frag");
@@ -135,22 +135,22 @@ class BatchLighting {
 	}
 
 	/** Reads the lights and the environment as a batch's `begin` does, and writes the block. */
-	function read(lights:Array<Light3D>, environment:Environment3D):Void {
+	function read(lights:Array<Light3d>, environment:Environment3d):Void {
 		if (environment.map != null)
-			throw "helix-render: an environment map (Environment3D.setMap) is not yet built (stage 4, environment maps)";
+			throw "helix-render: an environment map (Environment3d.setMap) is not yet built (stage 4, environment maps)";
 		var floats = this.lights;
 		while (floats.length < lights.length * FLOATS)
 			floats.push(0);
 		for (i in 0...lights.length)
 			lights[i].writeLight(floats, i * FLOATS);
 		lightCount = lights.length;
-		Light3D.writeRadiance(environment.ambientColor, environment.ambientIntensity, positions, 0);
+		Light3d.writeRadiance(environment.ambientColor, environment.ambientIntensity, positions, 0);
 		block.writeVector(ambientLight, positions[0], positions[1], positions[2], 0);
 	}
 
 	/** Chooses the lights reaching a box in the world most, at most MOST: each light's brightness through its falloff at the box's
 		nearest point and its cone toward the box. */
-	function choose(box:Aabb3D):Void {
+	function choose(box:Aabb3d):Void {
 		chosenCount = 0;
 		var f = lights;
 		for (i in 0...lightCount) {
@@ -191,7 +191,7 @@ class BatchLighting {
 
 	// A point or spot light's falloff at a box: by the distance to its nearest point, the range's window, and for a spot its cone toward
 	// the box, widened by the box's reach about its center.
-	static function falloffAt(box:Aabb3D, f:Array<Float>, at:Int, kind:Int):Float {
+	static function falloffAt(box:Aabb3d, f:Array<Float>, at:Int, kind:Int):Float {
 		if (box.isEmpty)
 			return 0;
 		var x = f[at], y = f[at + 1], z = f[at + 2], range = f[at + 3];
@@ -266,9 +266,9 @@ class BatchLighting {
 	}
 
 	/** Writes a material's lit names on a draw's values, where its shader declares them. */
-	function writeMaterial(f:LitFill, values:ShaderValues, m:Material3D, mesh:GpuMesh3D):Void {
+	function writeMaterial(f:LitFill, values:ShaderValues, m:Material3d, mesh:GpuMesh3d):Void {
 		var white = renderer.white.handle;
-		inline function map(s:ShaderSampler, t:Null<Texture2D>, srgb:Int, auto:Bool):Int {
+		inline function map(s:ShaderSampler, t:Null<Texture2d>, srgb:Int, auto:Bool):Int {
 			if (s.declared)
 				values.writeTexture(s, t == null ? white : t.drawnHandle(), t == null ? Sampling.LINEAR : t.sampling);
 			return t != null && (t.colorSpace == Srgb || t.colorSpace == Auto && auto) ? srgb : 0;

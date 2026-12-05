@@ -100,7 +100,7 @@ class ShaderTests {
 			"a path isn't found past the end, to a struct, or to a sampler");
 		var place = s.findUniformPlace(s.getUniform("offsetScale"));
 		check(place.blockSlot == 0 && place.offset == 0, "a uniform's place");
-		check(s.getSampler("image").kind == Texture2D
+		check(s.getSampler("image").kind == Texture2d
 			&& s.getSampler("sky").kind == Cube
 			&& s.getSampler("table").kind == Data
 			&& s.getSampler("sky").slot == 1,

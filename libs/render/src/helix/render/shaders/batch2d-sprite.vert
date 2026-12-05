@@ -1,5 +1,5 @@
 #version 300 es
-// Batch2D's sprite vertex stage: a run of quads of one texture drawn as instances of one quad, each instance a record of its four
+// Batch2d's sprite vertex stage: a run of quads of one texture drawn as instances of one quad, each instance a record of its four
 // corners in order round it (already moved by the batch's transform), its texture's rectangle, its color and the batch's custom data
 // (56 bytes), where the vertex stage reads six 24-byte vertices. Its texture coordinates and color are passed on as batch2d.vert
 // passes them, so batch2d.frag draws both.

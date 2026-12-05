@@ -4,7 +4,7 @@ package helix.raylib.modules;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.math.Matrix4;
-import helix.geometry.Geometry2D;
+import helix.geometry.Geometry2d;
 import helix.math.Interpolate;
 import helix.raylib.internal.DefaultFont;
 import helix.raylib.internal.Models;
@@ -1459,7 +1459,7 @@ class RShapes {
 		@param p2  Its end.
 		@return  True when they touch. */
 	static function CheckCollisionCircleLine(center:Vector2, radius:Float, p1:Vector2, p2:Vector2):Bool {
-		return Geometry2D.intersectsCircleSegment(center.x, center.y, radius, p1.x, p1.y, p2.x, p2.y);
+		return Geometry2d.intersectsCircleSegment(center.x, center.y, radius, p1.x, p1.y, p2.x, p2.y);
 	}
 
 	/** Returns whether a point is inside a rectangle.
@@ -1491,7 +1491,7 @@ class RShapes {
 		@param p3  Its third.
 		@return  True when it is inside. */
 	static function CheckCollisionPointTriangle(point:Vector2, p1:Vector2, p2:Vector2, p3:Vector2):Bool {
-		return Geometry2D.isPointInTriangle(point.x, point.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+		return Geometry2d.isPointInTriangle(point.x, point.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
 	}
 
 	/** Returns whether a point is on a line between two points, within a margin.
@@ -1527,7 +1527,7 @@ class RShapes {
 			flat[i * 2] = points[i].x;
 			flat[i * 2 + 1] = points[i].y;
 		}
-		return Geometry2D.isPointInPolygon(point.x, point.y, flat);
+		return Geometry2d.isPointInPolygon(point.x, point.y, flat);
 	}
 
 	// The corners CheckCollisionPointPoly reads, flat, reused.
@@ -1542,7 +1542,7 @@ class RShapes {
 		@param collisionPoint  Set to where they cross, when they cross; null omits it.
 		@return  True when they cross. */
 	static function CheckCollisionLines(startPos1:Vector2, endPos1:Vector2, startPos2:Vector2, endPos2:Vector2, collisionPoint:Vector2):Bool {
-		return Geometry2D.intersectSegments(startPos1.x, startPos1.y, endPos1.x, endPos1.y, startPos2.x, startPos2.y, endPos2.x, endPos2.y, collisionPoint);
+		return Geometry2d.intersectSegments(startPos1.x, startPos1.y, endPos1.x, endPos1.y, startPos2.x, startPos2.y, endPos2.x, endPos2.y, collisionPoint);
 	}
 
 	/** Returns where two rectangles overlap.

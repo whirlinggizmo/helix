@@ -1,10 +1,10 @@
-import helix.render.Batch2D;
-import helix.render.DrawList2D;
-import helix.render.GpuFont2D;
+import helix.render.Batch2d;
+import helix.render.DrawList2d;
+import helix.render.GpuFont2d;
 import helix.render.Renderer;
-import helix.render.TextLayout2D;
-import helix.render.TextureRegion2D;
-import helix.geometry.Camera2D;
+import helix.render.TextLayout2d;
+import helix.render.TextureRegion2d;
+import helix.geometry.Camera2d;
 import helix.math.Matrix3;
 import helix.platform.IEvents;
 import helix.platform.IFileSystem;
@@ -29,7 +29,7 @@ import helix.platform.IHttp;
 /** Demonstrates helix-render's 2D batch: a ship sprite from a sheet, turning about its frames' middle and flipped, under a camera that
 	follows it; asteroids drawn as shapes from a white texel on the same sheet, so rocks and ship read one texture; and a panel of
 	wrapped, centered text, recorded once as a draw list, replayed over it all in the screen's pixels. What is off screen is culled, as
-	`Batch2D.culling` is on.
+	`Batch2d.culling` is on.
 
 	The window, its events and the loop are the platform's, written out as an application performs them until the layer above the
 	services does. Its motion follows the frame's number, a sixtieth of a second a frame, so a frame always looks alike; `-D sdl_gpu`
@@ -47,14 +47,14 @@ class Main {
 	static final polled:Array<IPollable> = [];
 	static var time:Time;
 	static var renderer:Renderer;
-	static var batch:Batch2D;
-	static final camera = new Camera2D();
-	static var ship:Null<TextureRegion2D> = null;
-	static var flame:Null<TextureRegion2D> = null;
-	static var font:Null<GpuFont2D> = null;
-	static var story:Null<TextLayout2D> = null;
+	static var batch:Batch2d;
+	static final camera = new Camera2d();
+	static var ship:Null<TextureRegion2d> = null;
+	static var flame:Null<TextureRegion2d> = null;
+	static var font:Null<GpuFont2d> = null;
+	static var story:Null<TextLayout2d> = null;
 	// The story's panel, recorded once its font is in, replayed each frame at the screen's top left.
-	static final panel = new DrawList2D();
+	static final panel = new DrawList2d();
 	static final panelPlace = Matrix3.fromTranslation(16, 16);
 	// Each rock's x, y, radius and spin.
 	static var frame = 0;
@@ -124,20 +124,20 @@ class Main {
 			polled.push(p);
 
 		renderer = new Renderer(graphics);
-		batch = new Batch2D(renderer);
+		batch = new Batch2d(renderer);
 		// The sheet, 64 x 34: the ship in its first 32 x 32 cell, its flame in the next, each turned about its middle; its bottom right
 		// texel, in the two rows below the frames that aren't read by any frame, set to white for the shapes.
 		images.load("ship.png", image -> {
 			var sheet = renderer.createTexture(image);
 			sheet.sampling = Sampling.NEAREST;
-			var frames = TextureRegion2D.split(sheet, 32, 32, 0, 0, 2, 16, 16);
+			var frames = TextureRegion2d.split(sheet, 32, 32, 0, 0, 2, 16, 16);
 			ship = frames[0];
 			flame = frames[1];
 			batch.shapeRegion = sheet.writeWhiteTexel(sheet.width - 1, sheet.height - 1);
 		});
 		fonts.load("ui.ttf", 20, [for (c in 32...127) c], loaded -> {
 			font = renderer.createFont(loaded);
-			story = new TextLayout2D(font, STORY);
+			story = new TextLayout2d(font, STORY);
 			story.maxWidth = 320;
 			story.align = Center;
 			var padding = 12.;

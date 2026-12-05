@@ -2639,13 +2639,13 @@ class RCore {
 
 	// raylib's Camera2D as helix-math's, reused: its target the position, its rotation in radians and negated (raylib's turns the world,
 	// helix-math's the camera), its zoom and its offset.
-	static final view2D = new helix.geometry.Camera2D();
+	static final view2D = new helix.geometry.Camera2d();
 
 	static final viewMatrix2D = new helix.math.Matrix3();
 
 	static final point2D = new helix.math.Vector2();
 
-	static function camera2D(camera:Camera2D):helix.geometry.Camera2D {
+	static function camera2D(camera:Camera2D):helix.geometry.Camera2d {
 		view2D.transform.position.set(camera.target.x, camera.target.y);
 		view2D.transform.rotation = -(camera.rotation * DEG2RAD);
 		view2D.zoom = camera.zoom;
@@ -2796,8 +2796,8 @@ class RCore {
 	}
 
 	// ---- rcamera's moves, as raylib's, on helix-math's vectors and rotations ----
-	// They act on raylib's position, target and up as rcamera does, not on a Transform3D: raylib's up needn't be square to the view, and
-	// the yaw, the move up and the pitch's lock use it as it is, where a Transform3D's own up is always square to the way it faces.
+	// They act on raylib's position, target and up as rcamera does, not on a Transform3d: raylib's up needn't be square to the view, and
+	// the yaw, the move up and the pitch's lock use it as it is, where a Transform3d's own up is always square to the way it faces.
 	// The view, from the position to the target, into a vector of its own.
 	static function cameraView(camera:Camera):helix.math.Vector3 {
 		var p = camera.position, t = camera.target;
@@ -3022,15 +3022,15 @@ class RCore {
 	// raylib's Camera3D as helix-math's, reused: its position, turned to face its target with its up retained as near as it can be (an
 	// up along the view, or a target at its position, as helix.math.Quaternion.fromLookRotation replaces them), its fovy in radians or,
 	// orthographic, the height it displays, and raylib's near and far planes, 0.01 and 1000.
-	static final view3D = new helix.geometry.Camera3D();
+	static final view3D = new helix.geometry.Camera3d();
 
 	static final point3D = new helix.math.Vector3();
 
-	static final ray3D = new helix.geometry.Ray3D();
+	static final ray3D = new helix.geometry.Ray3d();
 
 	static final view3DVector = new helix.math.Vector3();
 
-	static function camera3D(camera:Camera3D):helix.geometry.Camera3D {
+	static function camera3D(camera:Camera3D):helix.geometry.Camera3d {
 		var p = camera.position, t = camera.target, u = camera.up;
 		view3D.transform.position.set(p.x, p.y, p.z);
 		helix.math.Quaternion.fromLookRotation(t.x - p.x, t.y - p.y, t.z - p.z, u.x, u.y, u.z, view3D.transform.rotation);

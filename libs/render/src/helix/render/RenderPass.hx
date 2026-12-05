@@ -7,7 +7,7 @@ import haxe.io.Bytes;
 @:allow(helix.render)
 class RenderPass {
 	// The render target, or null for the screen's pass; the handle drawn into, as it was when the pass began.
-	final target:Null<RenderTarget2D>;
+	final target:Null<RenderTarget2d>;
 	final handle:Int;
 	final width:Int;
 	final height:Int;
@@ -22,7 +22,7 @@ class RenderPass {
 	// null for a target's or the screen's.
 	var begin:Null<helix.platform.IGraphics->Void> = null;
 
-	function new(target:Null<RenderTarget2D>, handle:Int, width:Int, height:Int, clear:Null<Int>) {
+	function new(target:Null<RenderTarget2d>, handle:Int, width:Int, height:Int, clear:Null<Int>) {
 		this.target = target;
 		this.handle = handle;
 		this.width = width;

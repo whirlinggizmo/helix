@@ -9,7 +9,7 @@ package helix.render.effects;
 	**A screen shader** (`ShaderEffect`, `ScreenFrame.drawPass`) is compiled by `compileShader` (a fragment stage over the screen
 	triangle) or `compileShaderStages`. The chain populates, by name, what it declares: `sourceTexture` (sampler2D, the frame it reads),
 	`sourceSize` (vec2, its size in texels) and `time` (float, `PostProcess.draw`'s seconds); the view's `linearTarget`
-	(`View3D`) when it includes `<helix/render/shaders/view.glsl>`. */
+	(`View3d`) when it includes `<helix/render/shaders/view.glsl>`. */
 abstract class ScreenEffect {
 	#if !macro
 	/** Gets or sets a value indicating whether the chain draws it: true until set. */

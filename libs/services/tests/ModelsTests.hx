@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import helix.services.assets.Assets;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.Images;
-import helix.services.models.Model3D;
+import helix.services.models.Model3d;
 import helix.services.models.Models;
 
 /** Checks Models over fakes: a .gltf whose buffer and image are files of their own (named URI-encoded, beside it in a folder) and whose
@@ -142,7 +142,7 @@ class ModelsTests {
 		files.files.set("objs/tex/wall.png", Bytes.ofString("2x2"));
 		files.files.set("objs/glow.png", Bytes.ofString("1x1"));
 		files.files.set("objs/roof.png", Bytes.ofString("3x3"));
-		var house:Model3D = null;
+		var house:Model3d = null;
 		models.loadObj("objs/house.obj", m -> house = m, e -> throw e);
 		pump();
 		check(house != null && house.path == "objs/house.obj", "an OBJ file loaded, a missing and a broken library skipped");
@@ -198,7 +198,7 @@ class ModelsTests {
 			"its textures decoded for the GPU with their files' bytes, a missing one null");
 
 		files.files.set("objs/colors.OBJ", Bytes.ofString("v 0 0 0 1 0 0\nv 1 0 0 0 1 0\nv 0 1 0 0 0 1\nf 1 2 3\n"));
-		var colored:Model3D = null;
+		var colored:Model3d = null;
 		models.loadObj("objs/colors.OBJ", m -> colored = m, e -> throw e);
 		pump();
 		check(colored != null
@@ -214,7 +214,7 @@ class ModelsTests {
 		mtl.set(22, 0xE9);
 		files.files.set("objs/latin.mtl", mtl);
 		files.files.set("objs/caf\u00e9.png", Bytes.ofString("2x2"));
-		var latin:Model3D = null;
+		var latin:Model3d = null;
 		models.loadObj("objs/latin.obj", m -> latin = m, e -> throw e);
 		pump();
 		check(latin != null
@@ -307,7 +307,7 @@ class ModelsTests {
 				images.poll();
 			}
 
-		var model:Model3D = null;
+		var model:Model3d = null;
 		models.loadGltf("models/thing.gltf", m -> model = m);
 		check(model == null, "not called back during the call");
 		pump();
@@ -362,7 +362,7 @@ class ModelsTests {
 			&& near(model.meshTransforms[0].m12, 10),
 			"without a skin: without a skeleton or animations; its node's transform beside it");
 
-		var rigged:Model3D = null;
+		var rigged:Model3d = null;
 		models.loadGltf("models/rig.gltf", m -> rigged = m);
 		pump();
 		var bones = rigged.skeleton.bones;

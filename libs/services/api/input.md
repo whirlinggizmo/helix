@@ -541,7 +541,7 @@ var left(default, null):VirtualStick
 var right(default, null):VirtualStick
 var tilt:Null<Tilt>
 var buttons(default, null):Array<VirtualButton>
-var blockedBounds:Array<Aabb2D>
+var blockedBounds:Array<Aabb2d>
 function poll():Void
 function isConnected(slot:Int):Bool
 function getName(slot:Int):String
@@ -608,13 +608,13 @@ Represents how a `VirtualGamepad` starts. Every field has a default, so options 
 Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
-{?basePlacement:VirtualStickBase, ?deadZone:Float, ?blockedBounds:Array<Aabb2D>, ?left:VirtualStickOptions, ?right:VirtualStickOptions, ?buttons:Array<VirtualButtonOptions>}
+{?basePlacement:VirtualStickBase, ?deadZone:Float, ?blockedBounds:Array<Aabb2d>, ?left:VirtualStickOptions, ?right:VirtualStickOptions, ?buttons:Array<VirtualButtonOptions>}
 ```
 
 ```haxe
 final basePlacement:Null<VirtualStickBase>
 final deadZone:Null<Float>
-final blockedBounds:Null<Array<Aabb2D>>
+final blockedBounds:Null<Array<Aabb2d>>
 final left:Null<VirtualStickOptions>
 final right:Null<VirtualStickOptions>
 final buttons:Null<Array<VirtualButtonOptions>>
@@ -641,7 +641,7 @@ A stick with `tilt` reads the tilt in place of a finger, and doesn't capture a f
 
 ```haxe
 var enabled(default, set):Bool
-var touchZone:Null<Aabb2D>
+var touchZone:Null<Aabb2d>
 var tilt(default, set):Bool
 var basePlacement:VirtualStickBase
 var fixedBasePosition:Null<Vector2>
@@ -692,12 +692,12 @@ Represents how one stick of a `VirtualGamepad` starts. An omitted field uses the
 Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
-{?enabled:Bool, ?touchZone:Aabb2D, ?tilt:Bool, ?basePlacement:VirtualStickBase, ?fixedBasePosition:Vector2, ?radius:Float, ?deadZone:Float}
+{?enabled:Bool, ?touchZone:Aabb2d, ?tilt:Bool, ?basePlacement:VirtualStickBase, ?fixedBasePosition:Vector2, ?radius:Float, ?deadZone:Float}
 ```
 
 ```haxe
 final enabled:Null<Bool>
-final touchZone:Null<Aabb2D>
+final touchZone:Null<Aabb2d>
 final tilt:Null<Bool>
 final basePlacement:Null<VirtualStickBase>
 final fixedBasePosition:Null<Vector2>

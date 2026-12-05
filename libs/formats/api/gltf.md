@@ -174,7 +174,7 @@ final name:String
 final meshIndex:Int
 final childIndices:Array<Int>
 final transform:Matrix4
-final local:Transform3D
+final local:Transform3d
 final skinIndex:Int
 ```
 

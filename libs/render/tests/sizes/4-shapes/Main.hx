@@ -6,11 +6,11 @@ import helix.platform.adapters.graphics.webgl2.WebGl2GraphicsAdapter;
 import helix.platform.adapters.http.fetchapi.FetchApiHttpAdapter;
 import helix.platform.adapters.imagedecoder.canvas.CanvasImageDecoderAdapter;
 import helix.platform.adapters.window.dom.DomWindowAdapter;
-import helix.render.Batch2D;
-import helix.render.GpuFont2D;
+import helix.render.Batch2d;
+import helix.render.GpuFont2d;
 import helix.render.Renderer;
-import helix.render.TextLayout2D;
-import helix.render.TextureRegion2D;
+import helix.render.TextLayout2d;
+import helix.render.TextureRegion2d;
 import helix.services.assets.Assets;
 import helix.services.assets.RevalidateCache;
 import helix.services.assets.ServerSource;
@@ -19,24 +19,24 @@ import helix.services.images.Image;
 import helix.services.images.Images;
 
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
-@:adds("helix.render.Tessellator2D")
+@:adds("helix.render.Tessellator2d")
 class Main {
 	static var window:DomWindowAdapter;
 	static var events:DomEventsAdapter;
 	static var graphics:WebGl2GraphicsAdapter;
 	static var renderer:Renderer;
-	static var batch:Batch2D;
-	static var sprite:TextureRegion2D;
-	static var font:Null<GpuFont2D> = null;
-	static var layout:Null<TextLayout2D> = null;
+	static var batch:Batch2d;
+	static var sprite:TextureRegion2d;
+	static var font:Null<GpuFont2d> = null;
+	static var layout:Null<TextLayout2d> = null;
 
 	static function main():Void {
 		window = new DomWindowAdapter({canvasId: "canvas"});
 		events = new DomEventsAdapter({canvasId: "canvas"});
 		graphics = new WebGl2GraphicsAdapter({canvasId: "canvas"});
 		renderer = new Renderer(graphics);
-		batch = new Batch2D(renderer);
-		sprite = TextureRegion2D.fromTexture(renderer.createTexture(Image.filled(16, 16, 0xffffc040)), 8, 8);
+		batch = new Batch2d(renderer);
+		sprite = TextureRegion2d.fromTexture(renderer.createTexture(Image.filled(16, 16, 0xffffc040)), 8, 8);
 		var httpClient = new FetchApiHttpAdapter();
 		var downloads = new BrowserFileSystemAdapter({name: "cache"});
 		var assets = new Assets([new ServerSource("assets/", httpClient, new RevalidateCache(downloads))]);
@@ -45,7 +45,7 @@ class Main {
 		var fonts = new Fonts(rasterizer, assets, new Images(decoder, assets));
 		fonts.load("ui.ttf", 20, [for (c in 32...127) c], loaded -> {
 			font = renderer.createFont(loaded);
-			layout = new TextLayout2D(font, "A paragraph, wrapped and centered.");
+			layout = new TextLayout2d(font, "A paragraph, wrapped and centered.");
 			layout.maxWidth = 200;
 			layout.align = Center;
 		});

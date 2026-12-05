@@ -114,7 +114,7 @@ Frame time in ms:
 - **Godot's applications** are GDScript. The `Sprite2D` version is the idiomatic one (one manager's `_process` moves every node), and
   MultiMesh is its documented fast path. Its web export has only the Compatibility renderer. It draws at fractional positions, where
   raylib and helix-raylib truncate them to whole pixels.
-- **helix-legacy** draws a `Sprite2D` on its stage for each bunny. Its `Batch2D`, the fast path, is internal and not something a game reaches.
+- **helix-legacy** draws a `Sprite2D` on its stage for each bunny. Its `Batch2d`, the fast path, is internal and not something a game reaches.
 - **What ANGLE draws over** changes the page's numbers: see below.
 
 ### Pages over GL
@@ -251,19 +251,19 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | package | 1-clear | 2-sprites | 3-text | 4-shapes | 5-mesh | 6-lit |
 |---|---:|---:|---:|---:|---:|---:|
 | render/BatchLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 59.0 |
-| render/Batch3D | 0.0 | 0.0 | 0.0 | 0.0 | 52.1 | 52.2 |
+| render/Batch3d | 0.0 | 0.0 | 0.0 | 0.0 | 52.1 | 52.2 |
 | services/shaders | 20.6 | 37.6 | 37.6 | 37.6 | 46.2 | 46.3 |
 | platform/graphics | 43.9 | 44.6 | 44.6 | 44.6 | 45.1 | 45.1 |
 | math | 0.2 | 3.9 | 6.4 | 6.4 | 24.7 | 24.7 |
-| render/Batch2D | 0.0 | 17.7 | 18.1 | 19.5 | 24.3 | 24.3 |
+| render/Batch2d | 0.0 | 17.7 | 18.1 | 19.5 | 24.3 | 24.3 |
 | haxe metadata | 12.6 | 15.3 | 19.9 | 20.0 | 22.1 | 22.9 |
 | services/assets | 0.0 | 0.0 | 17.6 | 17.6 | 17.6 | 17.6 |
 | formats | 0.0 | 0.0 | 14.5 | 14.5 | 14.5 | 14.5 |
 | render/Renderer | 5.6 | 9.5 | 9.8 | 9.8 | 11.3 | 11.3 |
-| render/GpuMesh3D | 0.0 | 0.0 | 0.0 | 0.0 | 11.0 | 11.0 |
+| render/GpuMesh3d | 0.0 | 0.0 | 0.0 | 0.0 | 11.0 | 11.0 |
 | std/js | 5.4 | 6.5 | 10.1 | 10.1 | 10.6 | 10.6 |
-| render/PlaneDrawing2D | 0.0 | 2.7 | 5.0 | 9.0 | 9.0 | 9.0 |
-| render/Tessellator2D | 0.0 | 0.0 | 0.0 | 8.7 | 8.7 | 8.7 |
+| render/PlaneDrawing2d | 0.0 | 2.7 | 5.0 | 9.0 | 9.0 | 9.0 |
+| render/Tessellator2d | 0.0 | 0.0 | 0.0 | 8.7 | 8.7 | 8.7 |
 | services/fonts | 0.0 | 0.0 | 6.9 | 6.9 | 6.9 | 6.9 |
 | geometry | 0.0 | 0.3 | 0.3 | 0.3 | 6.4 | 6.4 |
 | platform/shared | 5.9 | 5.9 | 5.9 | 5.9 | 5.9 | 5.9 |
@@ -274,27 +274,27 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | platform/events | 3.5 | 3.5 | 3.5 | 3.5 | 3.5 | 3.5 |
 | platform/filesystem | 0.0 | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 |
 | platform | 1.3 | 1.3 | 3.0 | 3.0 | 3.0 | 3.0 |
-| render/GpuFont2D | 0.0 | 0.0 | 2.9 | 2.9 | 2.9 | 2.9 |
+| render/GpuFont2d | 0.0 | 0.0 | 2.9 | 2.9 | 2.9 | 2.9 |
 | render/RenderView | 0.0 | 0.0 | 0.0 | 0.0 | 2.8 | 2.8 |
-| render/TextLayout2D | 0.0 | 0.0 | 2.4 | 2.4 | 2.4 | 2.4 |
+| render/TextLayout2d | 0.0 | 0.0 | 2.4 | 2.4 | 2.4 | 2.4 |
 | std/haxe | 0.4 | 0.4 | 1.3 | 1.3 | 2.0 | 2.0 |
 | log | 0.0 | 0.0 | 1.4 | 1.4 | 1.4 | 1.4 |
 | std/core | 0.1 | 0.1 | 1.3 | 1.3 | 1.3 | 1.3 |
-| render/Material3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.4 | 1.1 |
+| render/Material3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.4 | 1.1 |
 | render/RenderStream | 0.7 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | render/RenderDraw | 0.6 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | services/images | 0.0 | 0.8 | 0.9 | 0.9 | 0.9 | 0.9 |
-| render/Light3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.9 |
-| render/Texture2D | 0.2 | 0.7 | 0.8 | 0.8 | 0.9 | 0.9 |
+| render/Light3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.9 |
+| render/Texture2d | 0.2 | 0.7 | 0.8 | 0.8 | 0.9 | 0.9 |
 | platform/window | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 | 0.7 |
-| render/TextureRegion2D | 0.0 | 0.6 | 0.6 | 0.6 | 0.6 | 0.6 |
+| render/TextureRegion2d | 0.0 | 0.6 | 0.6 | 0.6 | 0.6 | 0.6 |
 | render/RenderPass | 0.3 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 |
-| render/DirectionalLight3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.5 |
-| render/View3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.4 | 0.4 |
-| render/Environment3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.3 |
-| render/RenderTarget2D | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
-| render/MeshState3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 0.2 |
-| render/Fog3D | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 | 0.1 |
+| render/DirectionalLight3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.5 |
+| render/View3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.4 | 0.4 |
+| render/Environment3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.3 |
+| render/RenderTarget2d | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
+| render/MeshState3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 0.2 |
+| render/Fog3d | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 | 0.1 |
 | platform/imagedecoder | 0.0 | 0.0 | 0.1 | 0.1 | 0.1 | 0.1 |
 
 ### helix-raylib

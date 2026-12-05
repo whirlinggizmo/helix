@@ -430,7 +430,7 @@ class Runtime {
 
 	/** The BMFonts ensures read with their pages (`EnsureAssetAsync`), by their .fnt files' normalized paths, each load creating a font
 		of its own from it, until the file is released. */
-	public static final bmFonts = new Map<String, helix.services.fonts.Font2D>();
+	public static final bmFonts = new Map<String, helix.services.fonts.Font2d>();
 
 	/** The compiled shaders ensures read (`EnsureAssetAsync`), by their .shader files' normalized paths: each the value a load creates a
 		shader from, until the file is released. */

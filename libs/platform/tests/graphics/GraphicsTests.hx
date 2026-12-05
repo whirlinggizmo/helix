@@ -713,7 +713,7 @@ class GraphicsTests {
 		} catch (_:Dynamic)
 			true;
 		// 4 x 4, red, its rectangles replaced by the cases; and 2 x 1 of half floats.
-		var patched = texture2D(4, 4, [for (_ in 0...16) 0xff0000ff]);
+		var patched = texture2d(4, 4, [for (_ in 0...16) 0xff0000ff]);
 		var halves = Bytes.alloc(16);
 		for (i in 0...8)
 			halves.setUInt16(i * 2, 0x3c00);
@@ -727,7 +727,7 @@ class GraphicsTests {
 		var mipmapped = graphics.createTexture(8, 8, levels);
 		textures.push(mipmapped);
 		// 2 x 2, rows top first: red, green, then blue, white.
-		var checker = texture2D(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]);
+		var checker = texture2d(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]);
 		// One texel a face: +X red, -X green, +Y blue, -Y yellow, +Z magenta, -Z cyan.
 		var faces = Bytes.alloc(24);
 		for (i => rgba in [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffff00ff, 0xff00ffff, 0x00ffffff])
@@ -1823,7 +1823,7 @@ class GraphicsTests {
 					buffers = graphics.bufferBytes;
 				check(textures > 0 && textures < lostTextureBytes, 'the textures count $textures after the restore, $lostTextureBytes before');
 				check(buffers > 0 && buffers < lostBufferBytes, 'the buffers count $buffers after the restore, $lostBufferBytes before');
-				var again = texture2D(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]),
+				var again = texture2d(2, 2, [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffffffff]),
 					quadAgain = buffer(uvSquare);
 				check(graphics.textureBytes - textures == 16, 'a 2 x 2 texture created again added ${graphics.textureBytes - textures} bytes');
 				graphics.beginTargetPass(target, 0, 0, 0, 1);
@@ -1906,7 +1906,7 @@ class GraphicsTests {
 	}
 
 	// An RGBA8 texture from texels provided as 0xRRGGBBAA.
-	static function texture2D(width:Int, height:Int, texels:Array<Int>):Int {
+	static function texture2d(width:Int, height:Int, texels:Array<Int>):Int {
 		var bytes = Bytes.alloc(texels.length * 4);
 		for (i => rgba in texels)
 			bytes.setInt32(i * 4, rgbaBytes(rgba));

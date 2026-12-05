@@ -2138,9 +2138,9 @@ Box2D's `b2WorldTransform`: a `B2Transform` in Box2D's single precision build.
 
 An alias of [`B2Transform`](types.md#b2transform).
 
-## Box2D
+## Box2d
 
-*class* in [`libs/box2d/src/helix/box2d/Box2D.hx`](../src/helix/box2d/Box2D.hx), `import helix.box2d.Box2D;`
+*class* in [`libs/box2d/src/helix/box2d/Box2d.hx`](../src/helix/box2d/Box2d.hx), `import helix.box2d.Box2d;`
 
 Provides Box2D 3.2: loading the module, Box2D's functions under their C names, and its constants.
 
@@ -2148,9 +2148,9 @@ An application loads the module once, then calls Box2D as C does:
 
 ```haxe
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 
-Box2D.loadAsync(() -> {
+Box2d.loadAsync(() -> {
 var worldDef = b2DefaultWorldDef();
 worldDef.gravity = new B2Vec2(0, -10);
 var worldId = b2CreateWorld(worldDef);
@@ -2914,7 +2914,7 @@ static macro function copyWasm(directory:String):Void
   _Note that in a page the module is `box2d.wasm` beside the page unless `wasmUrl` names another. The build copies it there with a line in the build's hxml:_
 
   ```hxml
-  --macro helix.box2d.Box2D.copyWasm("web")
+  --macro helix.box2d.Box2d.copyWasm("web")
   ```
 - `B2_AABB_MARGIN_FRACTION`: For small objects the margin is limited to this fraction times the maximum extent.
 - `B2_CONTACT_RECYCLE_COS_ANGLE`: The default contact recycling world angle threshold: 0.98, about 11.5 degrees.
@@ -4309,8 +4309,8 @@ static macro function copyWasm(directory:String):Void
   The definition is not retained. A body doesn't have any shapes until `b2CreateCircleShape` and the other shape calls add them. Refused and logged during a callback.
 
   ```haxe
-  var bodyDef = Box2D.b2DefaultBodyDef();
-  var bodyId = Box2D.b2CreateBody(worldId, bodyDef);
+  var bodyDef = Box2d.b2DefaultBodyDef();
+  var bodyId = Box2d.b2CreateBody(worldId, bodyDef);
   ```
 - `b2DestroyBody`: Destroys a body, with all its shapes and joints.
   - `bodyId`: The body.

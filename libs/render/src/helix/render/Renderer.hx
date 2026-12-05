@@ -16,18 +16,18 @@ import helix.services.shaders.ShaderPipelineState;
 import helix.services.shaders.ShaderPrograms;
 import helix.services.shaders.ShaderValues;
 import helix.services.shaders.ShaderVertexLayout;
-import helix.geometry.Mesh3D;
+import helix.geometry.Mesh3d;
 import helix.platform.IGraphics;
 import helix.platform.TextureFormat;
-import helix.services.fonts.Font2D;
+import helix.services.fonts.Font2d;
 import helix.platform.IDecodedImage;
 import helix.services.images.Image;
-import helix.services.models.Model3D;
+import helix.services.models.Model3d;
 
 /** Provides drawing over the platform's graphics: the textures, meshes and fonts an application draws with, and the frame they are drawn
 	in, pass by pass.
 
-	An application constructs one over its `IGraphics`, then a `Batch2D` and a `Batch3D` over it for what it draws, and `DrawList2D`s and `DrawList3D`s for
+	An application constructs one over its `IGraphics`, then a `Batch2d` and a `Batch3d` over it for what it draws, and `DrawList2d`s and `DrawList3d`s for
 	drawing it records once and replays. Each frame it calls
 	`beginFrame`, draws through its batches (and into render targets between `beginTarget` and `endTarget`), and calls `endFrame`, then
 	the platform's `IGraphics.present` itself. The renderer doesn't run a loop or read a clock.
@@ -51,7 +51,7 @@ import helix.services.models.Model3D;
 
 	```haxe
 	var renderer = new Renderer(graphics);
-	var batch = new Batch2D(renderer);
+	var batch = new Batch2d(renderer);
 	var ship = renderer.createTexture(shipImage);
 	// each frame:
 	renderer.beginFrame(window.framebufferWidth, window.framebufferHeight, 0xff101820);
@@ -66,7 +66,7 @@ class Renderer {
 	public final graphics:IGraphics;
 
 	/** Gets the width of the current pass's viewport, in pixels: the screen's framebuffer pixels or the target's texels. It is what a
-		`Batch2D` without a camera measures in, and what a `Batch3D` reads its aspect from. 0 outside a frame. */
+		`Batch2d` without a camera measures in, and what a `Batch3d` reads its aspect from. 0 outside a frame. */
 	public var viewportWidth(default, null):Int = 0;
 
 	/** Gets the height of the current pass's viewport, in pixels. 0 outside a frame. */
@@ -78,7 +78,7 @@ class Renderer {
 	/** Gets or sets the exposure, in stops: each one doubles linear light before it is tone mapped. 0 until set.
 
 		It and `toneMapping` are the one pair every lit draw is mapped to the screen by. Into an sRGB target (RGBA8, the screen),
-		`Batch3D`'s lit shaders apply them as they draw, read at each `Batch3D.begin`; into an RGBA16F target the batch writes linear
+		`Batch3d`'s lit shaders apply them as they draw, read at each `Batch3d.begin`; into an RGBA16F target the batch writes linear
 		light and `PostProcess.draw` applies them in its resolve, read at each call. A value that isn't finite is treated as 0. */
 	public var exposure(default, set):Float = 0;
 
@@ -96,7 +96,7 @@ class Renderer {
 		programs = new ShaderPrograms(graphics);
 		var texel = Bytes.alloc(4);
 		texel.fill(0, 4, 255);
-		white = new Texture2D(graphics.createTexture(1, 1, [texel]), 1, 1);
+		white = new Texture2d(graphics.createTexture(1, 1, [texel]), 1, 1);
 		white.renderer = this;
 	}
 
@@ -110,8 +110,8 @@ class Renderer {
 		@return  The texture, sampled linearly and clamped until its `sampling` is set; `Sampling`'s anisotropy sharpens it at grazing
 			angles. `createTextureMipmapped` creates one that shrinks without shimmering.
 		@throws String  An image larger than this GPU allows. */
-	public function createTexture(image:Image):Texture2D {
-		return own(new Texture2D(graphics.createTexture(image.width, image.height, [image.pixels]), image.width, image.height));
+	public function createTexture(image:Image):Texture2d {
+		return own(new Texture2d(graphics.createTexture(image.width, image.height, [image.pixels]), image.width, image.height));
 	}
 
 	/** Uploads an image decoded for the GPU (helix-services' `Images.decodeForGpu`) as a texture, without mipmaps: in a page the browser's
@@ -120,8 +120,8 @@ class Renderer {
 		@param image  The decoded image. It remains with the caller, which disposes it once uploaded.
 		@return  The texture, sampled linearly and clamped until its `sampling` is set, as `createTexture` returns one.
 		@throws String  An image larger than this GPU allows. */
-	public function createTextureFromImage(image:IDecodedImage):Texture2D {
-		return own(new Texture2D(graphics.createTextureFromImage(image), image.width, image.height));
+	public function createTextureFromImage(image:IDecodedImage):Texture2d {
+		return own(new Texture2d(graphics.createTextureFromImage(image), image.width, image.height));
 	}
 
 	/** Uploads an image as a texture with its mipmaps, generated on the CPU (helix-services' `Image.getMipmaps`), so it shrinks without
@@ -131,11 +131,11 @@ class Renderer {
 		@return  The texture, sampled linearly and clamped until its `sampling` is set, its mipmaps blended (`MipmapFilter.Linear`);
 			`Sampling`'s anisotropy sharpens it at grazing angles.
 		@throws String  An image larger than this GPU allows. */
-	public function createTextureMipmapped(image:Image):Texture2D {
+	public function createTextureMipmapped(image:Image):Texture2d {
 		var levels = [image.pixels];
 		for (level in image.getMipmaps())
 			levels.push(level.pixels);
-		var texture = new Texture2D(graphics.createTexture(image.width, image.height, levels), image.width, image.height);
+		var texture = new Texture2d(graphics.createTexture(image.width, image.height, levels), image.width, image.height);
 		texture.mipmapped = true;
 		texture.sampling = new Sampling(Linear, Clamp, Clamp, Linear);
 		return own(texture);
@@ -154,7 +154,7 @@ class Renderer {
 			multisample the format. raylib's render textures are 1, with depth.
 		@return  The render target, containing transparent black until drawn into.
 		@throws String  A size of 0 or less, or a format this GPU cannot draw into. */
-	public function createRenderTarget(width:Int, height:Int, format:TextureFormat = Rgba8, depth:TargetDepth = Buffer, ?msaaSampleCount:Int):RenderTarget2D {
+	public function createRenderTarget(width:Int, height:Int, format:TextureFormat = Rgba8, depth:TargetDepth = Buffer, ?msaaSampleCount:Int):RenderTarget2d {
 		if (width <= 0 || height <= 0)
 			throw 'helix-render: a render target of ${width} x ${height}; its size is above 0';
 		if (!graphics.canRender(format))
@@ -169,7 +169,7 @@ class Renderer {
 		while (samples * 2 <= asked && samples * 2 <= most)
 			samples *= 2;
 		var handle = graphics.createRenderTarget(width, height, format, depth == None ? helix.platform.RenderTargetDepth.None : Buffer, samples);
-		var target = new RenderTarget2D(handle, width, height, format, depth, samples, null);
+		var target = new RenderTarget2d(handle, width, height, format, depth, samples, null);
 		return own(target);
 	}
 
@@ -230,15 +230,15 @@ class Renderer {
 
 	/** Uploads a mesh's vertices and indices.
 
-		The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3D.update` sends it again. Its positions are
+		The mesh's arrays are copied, so it may be changed or discarded after; `GpuMesh3d.update` sends it again. Its positions are
 		retained on the CPU, and a skinned mesh's joints and weights, with each joint's box of the vertices it moves, for culling and
-		`GpuMesh3D.computeBounds`.
+		`GpuMesh3d.computeBounds`.
 		@param mesh  The mesh: positions, and its normals, texture coordinates, tangents, colors, joints and weights when it has them.
 		@param updatedOften  Optional. Whether it will be updated often, as each frame for vertices moved on the CPU; defaults to false.
 		@return  The uploaded mesh.
 		@throws String  A mesh without positions, or whose arrays do not match its vertex count. */
-	public function createMesh(mesh:Mesh3D, updatedOften = false):GpuMesh3D {
-		var gpu = new GpuMesh3D();
+	public function createMesh(mesh:Mesh3d, updatedOften = false):GpuMesh3d {
+		var gpu = new GpuMesh3d();
 		gpu.renderer = this;
 		gpu.upload(mesh);
 		live.set(gpu, gpu.dispose);
@@ -246,7 +246,7 @@ class Renderer {
 	}
 
 	/** Uploads a model: each mesh, each image as a texture without mipmaps, as raylib's `LoadModel` creates them, and each material as a
-		`Material3D` over them; `createModelMipmapped` creates its textures with mipmaps.
+		`Material3d` over them; `createModelMipmapped` creates its textures with mipmaps.
 
 		An image that is null (one the model couldn't read) doesn't produce a texture, and a material naming it draws without it. A mesh
 		without a material in the file receives one more material, white, at the end of `materials`. Each texture's `colorSpace` is set
@@ -256,18 +256,18 @@ class Renderer {
 		culled, linear and repeated, and without the extensions. An OBJ file's materials are shaded `Phong` from their Ks and Ns. Meshes
 		retain their morph targets.
 
-		Each image is sent to the GPU once, moved out of the model (`ModelImage3D.takeDecoded`) and disposed once sent: a second
-		GpuModel3D of the same model doesn't have any textures. One GpuModel3D may be drawn any number of times.
+		Each image is sent to the GPU once, moved out of the model (`ModelImage3d.takeDecoded`) and disposed once sent: a second
+		GpuModel3d of the same model doesn't have any textures. One GpuModel3d may be drawn any number of times.
 		@param model  The model, as helix-services' `Models` reads it.
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read. `Auto`, the default, as the format
 			specifies: glTF's are linear, its factors encoded to sRGB for the materials' 0xAARRGGBB colors and its vertex colors read as
-			linear (`Material3D.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor
+			linear (`Material3d.colorSpace` Linear); an OBJ file's are sRGB. `Srgb` reads them as stored, as raylib does: each factor
 			times 255 into the color unconverted, and the materials' `colorSpace` Srgb, so base color, texture and vertex color are
 			multiplied as stored and an unlit model with `toneMapped` off displays the file's numbers in an sRGB target as raylib does.
 			`Linear` reads every file's as linear.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModel(model:Model3D, colorSpace:ColorSpace = Auto):GpuModel3D {
-		return GpuModel3D.make(this, model, false, colorSpace);
+	public function createModel(model:Model3d, colorSpace:ColorSpace = Auto):GpuModel3d {
+		return GpuModel3d.make(this, model, false, colorSpace);
 	}
 
 	/** Uploads a model as `createModel` does, its textures created with mipmaps (`createTextureMipmapped`, from each image's pixels), as
@@ -277,8 +277,8 @@ class Renderer {
 		@param colorSpace  Optional. How the file's color factors and vertex colors are read, as `createModel` accepts it; `Auto` by
 			default.
 		@return  The uploaded model, which owns its meshes and textures. */
-	public function createModelMipmapped(model:Model3D, colorSpace:ColorSpace = Auto):GpuModel3D {
-		return GpuModel3D.make(this, model, true, colorSpace);
+	public function createModelMipmapped(model:Model3d, colorSpace:ColorSpace = Auto):GpuModel3d {
+		return GpuModel3d.make(this, model, true, colorSpace);
 	}
 
 	/** Uploads a finished environment bake: its prefiltered and background cubes, and its irradiance.
@@ -287,7 +287,7 @@ class Renderer {
 		@param bake  The bake, `done`.
 		@return  The environment map.
 		@throws String  A bake not done, or a GPU that can't sample half floats (`IGraphics.canSample(Rgba16f)`). */
-	public function createEnvironmentMap(bake:EnvironmentBake3D):EnvironmentMap3D {
+	public function createEnvironmentMap(bake:EnvironmentBake3d):EnvironmentMap3d {
 		throw "helix-render: Renderer.createEnvironmentMap is not yet built (stage 4, environment maps)";
 	}
 
@@ -296,12 +296,12 @@ class Renderer {
 		A bitmap font's atlas is sampled nearest, the others' linearly.
 		@param font  The font, as helix-services' `Fonts` creates it.
 		@return  The font, ready to draw and measure with. */
-	public function createFont(font:Font2D):GpuFont2D {
+	public function createFont(font:Font2d):GpuFont2d {
 		var atlas = createTexture(font.atlas);
 		live.remove(atlas);
 		if (font.kind == Bitmap)
 			atlas.sampling = Sampling.NEAREST;
-		var gpu = new GpuFont2D(font, atlas);
+		var gpu = new GpuFont2d(font, atlas);
 		live.set(gpu, gpu.dispose);
 		return gpu;
 	}
@@ -382,7 +382,7 @@ class Renderer {
 		into itself throws.
 
 		**A target read earlier in the frame is copied on write.** When a draw recorded before this call reads the target, the pass draws
-		into a fresh texture of the same size and format, which becomes the target's texture (`Texture2D.handle` and `sharedTexture`
+		into a fresh texture of the same size and format, which becomes the target's texture (`Texture2d.handle` and `sharedTexture`
 		follow it): containing a copy of what the target contained when the color is omitted, or cleared to the color provided. The
 		earlier draw reads the old texture, so a screen draw displays the target as it was when the draw was recorded, as raylib's frame
 		does. The old texture is freed after the frame; a target read and redrawn each frame costs one more texture of its size, and a
@@ -390,7 +390,7 @@ class Renderer {
 		@param target  The render target.
 		@param clearColor  Optional. The color it is cleared to, as 0xAARRGGBB; it retains what it contains when omitted.
 		@throws String  A call outside a frame, a target pass already open, a batch open, or a disposed target. */
-	public function beginTarget(target:RenderTarget2D, ?clearColor:Int):Void {
+	public function beginTarget(target:RenderTarget2d, ?clearColor:Int):Void {
 		if (!inFrame)
 			throw "helix-render: beginTarget without a frame being recorded";
 		if (pass != screen)
@@ -463,7 +463,7 @@ class Renderer {
 
 	/** Sets the rectangle of the current pass that the following draws occupy, until `resetViewport` or the pass's end.
 
-		A `Batch2D` without a camera then measures from the viewport's top left, and a `Batch3D` reads its aspect from it, so a split
+		A `Batch2d` without a camera then measures from the viewport's top left, and a `Batch3d` reads its aspect from it, so a split
 		screen or a design size fitted to the window (helix-services' `Screen.viewportX` and the rest) is drawn by setting it. It applies
 		at the next `begin` of a batch, and setting it while a batch is open throws.
 		@param x  The left edge, in the pass's pixels from its left.
@@ -558,7 +558,7 @@ class Renderer {
 	final programs:ShaderPrograms;
 
 	@:allow(helix.render)
-	final white:Texture2D;
+	final white:Texture2d;
 
 	// What was created through it and not disposed, each with its dispose.
 	@:allow(helix.render)
@@ -617,7 +617,7 @@ class Renderer {
 	static var copyLayout:Null<ShaderVertexLayout> = null;
 
 	// Registers what it created, for dispose.
-	function own<T:Texture2D>(texture:T):T {
+	function own<T:Texture2d>(texture:T):T {
 		texture.renderer = this;
 		live.set(texture, texture.dispose);
 		return texture;
@@ -831,7 +831,7 @@ class Renderer {
 		});
 
 	// A fresh texture for a target copied on write: one the pool contains of its size and format, or a new one.
-	function takeTarget(target:RenderTarget2D):Int {
+	function takeTarget(target:RenderTarget2d):Int {
 		var list = pool.get(poolKey(target));
 		if (list != null && list.length > 0)
 			return list.pop().handle;
@@ -840,13 +840,13 @@ class Renderer {
 	}
 
 	@:allow(helix.render)
-	static function poolKey(target:RenderTarget2D):String
+	static function poolKey(target:RenderTarget2d):String
 		return '${target.width} ${target.height} ${(target.format : Int)} ${target.depth != None}';
 
 	// A target's old texture, retained until the frame is drawn, then pooled.
 
 	@:allow(helix.render)
-	function retire(target:RenderTarget2D, handle:Int):Void
+	function retire(target:RenderTarget2d, handle:Int):Void
 		retiring.push({key: poolKey(target), handle: handle});
 
 	// The copy of a target's old texture into its new one, the pass's first draw.

@@ -187,7 +187,7 @@ class Plane {
 
 		@param bounds  The box.
 		@return  true when part of the box is on the plane; false for an empty box. */
-	public function intersectsBounds(bounds:Aabb3D):Bool {
+	public function intersectsBounds(bounds:Aabb3d):Bool {
 		if (bounds.isEmpty)
 			return false;
 		// How far the box reaches along the normal from its center.

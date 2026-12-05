@@ -1,6 +1,6 @@
 package helix.raylib.internal;
 
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 import helix.platform.IPollable;
 import helix.raylib.*;
 import helix.services.input.Touch;
@@ -89,7 +89,7 @@ class VirtualGamepads implements IPollable {
 
 	// The blocked bounds as the application set them, and in framebuffer pixels; each stick's look and rectangles; and each button's.
 	var rects:Array<Rectangle> = [];
-	final blocked:Array<Aabb2D> = [];
+	final blocked:Array<Aabb2d> = [];
 	final left:Stick;
 	final right:Stick;
 	var buttons:Array<Button> = [];
@@ -105,7 +105,7 @@ class VirtualGamepads implements IPollable {
 	/** Sets the rectangles, positions and radii in framebuffer pixels, then reads the fingers. */
 	public function poll():Void {
 		while (blocked.length < rects.length)
-			blocked.push(new Aabb2D());
+			blocked.push(new Aabb2d());
 		blocked.resize(rects.length);
 		for (i in 0...rects.length)
 			Stick.toFramebuffer(rects[i], blocked[i]);
@@ -148,7 +148,7 @@ private class Stick {
 	var knob = new Color(200, 200, 200, 192);
 	var baseTexture:Null<Texture2D> = null;
 	var knobTexture:Null<Texture2D> = null;
-	final zoneBounds = new Aabb2D();
+	final zoneBounds = new Aabb2d();
 	final base = new helix.math.Vector2();
 
 	public function new(stick:VirtualStick) {
@@ -211,7 +211,7 @@ private class Stick {
 			helix.raylib.modules.RShapes.DrawCircleV(at, radius * .4, full ? knob : ring);
 	}
 
-	public static function toFramebuffer(r:Rectangle, out:Aabb2D):Aabb2D {
+	public static function toFramebuffer(r:Rectangle, out:Aabb2d):Aabb2d {
 		var screen = Runtime.screen;
 		return out.set(screen.toScreenX(r.x), screen.toScreenY(r.y), screen.toScreenX(r.x + r.width), screen.toScreenY(r.y + r.height));
 	}

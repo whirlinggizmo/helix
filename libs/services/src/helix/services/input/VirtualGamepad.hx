@@ -1,6 +1,6 @@
 package helix.services.input;
 
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 import helix.platform.IGamepads;
 import helix.platform.IPollable;
 import helix.platform.IWindow;
@@ -170,7 +170,7 @@ class VirtualGamepad implements IPollable implements IGamepads {
 	/** Gets or sets bounds where a landing finger stays free, even within a stick's touch zone, such as a GUI button's bounds. The
 		blocked bounds follow changes to these bounds' fields. A finger holding a stick retains the stick when the finger moves into a
 		blocked bound. */
-	public var blockedBounds:Array<Aabb2D>;
+	public var blockedBounds:Array<Aabb2d>;
 
 	/** Reads the fingers `Touch` read this frame, and moves each stick and button. Call it once a frame, after `Touch.poll`. */
 	public function poll():Void {

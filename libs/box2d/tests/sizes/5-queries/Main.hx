@@ -1,12 +1,12 @@
 // helix-box2d's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one the closest hit of a ray and the shapes overlapping a box.
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 
 /** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2QueryFilter", "helix.box2d.B2RayResult", "helix.box2d.B2TreeStats")
 class Main {
 	static function main():Void {
-		Box2D.loadAsync(() -> {
+		Box2d.loadAsync(() -> {
 			var worldId = b2CreateWorld(b2DefaultWorldDef());
 			var groundDef = b2DefaultBodyDef();
 			groundDef.position = new B2Vec2(0, -10);

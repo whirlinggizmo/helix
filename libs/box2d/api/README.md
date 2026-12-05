@@ -99,4 +99,4 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [B2WorldDef](types.md#b2worlddef)
   - [B2WorldId](types.md#b2worldid)
   - [B2WorldTransform](types.md#b2worldtransform)
-  - [Box2D](types.md#box2d)
+  - [Box2d](types.md#box2d)

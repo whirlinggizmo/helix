@@ -1,0 +1,374 @@
+package helix.math;
+
+/** Represents where an object is in 3 dimensions, which way it faces, and how large it is: a position, a rotation and a scale.
+
+	Its own axes are its rotation's: -z is forward, +x right and +y up, as a camera looks down -z. Moving and turning are along and
+	around those axes unless a method states otherwise, so a ship, a turret or a camera is steered the same way. The matrix that draws it
+	scales, then rotates, then moves (`toMatrix`); a child's is its own composed with its parent's (`Matrix4.compose`). It uses
+	`Trig`, so a transform is computed identically on every target.
+
+	```haxe
+	var ship = new Transform3d();
+	ship.position.set(0, 0, 10);
+	ship.lookAt(0, 0, 0);
+	ship.yaw(turnSpeed * dt);
+	ship.moveForward(speed * dt);
+	var model = ship.toMatrix(scratch);
+	``` */
+class Transform3d {
+	/** Gets the position, in its parent's units; the origin until changed. */
+	public final position = new Vector3();
+
+	/** Gets the rotation; the identity until changed. */
+	public final rotation = new Quaternion();
+
+	/** Gets the scale along its own axes; 1 on each until changed. */
+	public final scale = new Vector3(1, 1, 1);
+
+	/** Creates a transform at the origin, facing -z, at scale 1. */
+	public function new() {}
+
+	/** Sets this transform to another's position, rotation and scale.
+
+		@param other  The transform to copy.
+		@return  This transform. */
+	public function copyFrom(other:Transform3d):Transform3d {
+		position.copyFrom(other.position);
+		rotation.copyFrom(other.rotation);
+		scale.copyFrom(other.scale);
+		return this;
+	}
+
+	/** Resets it to the origin, facing -z, at scale 1.
+
+		@return  This transform. */
+	public function makeIdentity():Transform3d {
+		position.set(0, 0, 0);
+		rotation.makeIdentity();
+		scale.set(1, 1, 1);
+		return this;
+	}
+
+	/** Returns the transform of a matrix: its position, rotation and scale.
+
+		A matrix that shears produces the nearest rotation (its polar decomposition's) and the scale along that rotation's axes, the
+		shear lost. One that mirrors produces an x scale less than 0, so the way it faces and its up are preserved.
+		@param matrix  The matrix.
+		@param out  Optional. The transform to populate; a new one when omitted.
+		@return  The transform. */
+	public static function fromMatrix(matrix:Matrix4, ?out:Transform3d):Transform3d {
+		if (out == null)
+			out = new Transform3d();
+		matrix.decompose(out.position, out.rotation, out.scale);
+		return out;
+	}
+
+	/** Returns the direction it faces, its -z, of length 1.
+
+		@param out  Optional. The vector to write into; a new one when omitted.
+		@return  The direction. */
+	public function computeForward(?out:Vector3):Vector3 {
+		var forward = rotation.transformPoint(0, 0, -1, out);
+		return forward.normalize(forward);
+	}
+
+	/** Returns its right, its +x, of length 1.
+
+		@param out  Optional. The vector to write into; a new one when omitted.
+		@return  The direction. */
+	public function computeRight(?out:Vector3):Vector3 {
+		var right = rotation.transformPoint(1, 0, 0, out);
+		return right.normalize(right);
+	}
+
+	/** Returns its up, its +y, of length 1.
+
+		@param out  Optional. The vector to write into; a new one when omitted.
+		@return  The direction. */
+	public function computeUp(?out:Vector3):Vector3 {
+		var up = rotation.transformPoint(0, 1, 0, out);
+		return up.normalize(up);
+	}
+
+	/** Moves it along the way it faces.
+
+		@param distance  How far, in its parent's units; less than 0 moves it back.
+		@param inWorldPlane  Optional. True to move along the ground, its forward with the height removed, as a walking camera does;
+			defaults to false.
+		@return  This transform. */
+	public function moveForward(distance:Float, inWorldPlane = false):Transform3d {
+		var forward = computeForward(vector());
+		if (inWorldPlane)
+			forward.set(forward.x, 0, forward.z).normalize(forward);
+		position.addScaled(forward, distance, position);
+		return this;
+	}
+
+	/** Moves it to its right.
+
+		@param distance  How far, in its parent's units; less than 0 moves it left.
+		@param inWorldPlane  Optional. True to move along the ground, its right with the height removed; defaults to false.
+		@return  This transform. */
+	public function moveRight(distance:Float, inWorldPlane = false):Transform3d {
+		var right = computeRight(vector());
+		if (inWorldPlane)
+			right.set(right.x, 0, right.z).normalize(right);
+		position.addScaled(right, distance, position);
+		return this;
+	}
+
+	/** Moves it along its up.
+
+		@param distance  How far, in its parent's units; less than 0 moves it down.
+		@return  This transform. */
+	public function moveUp(distance:Float):Transform3d {
+		position.addScaled(computeUp(vector()), distance, position);
+		return this;
+	}
+
+	/** Moves it toward a point or away from it, along the line between them, as a camera zooms on what it orbits.
+
+		It stops short of the point rather than passing through it.
+		@param x  The point's x.
+		@param y  The point's y.
+		@param z  The point's z.
+		@param distance  How far nearer, in its parent's units; less than 0 moves it away.
+		@param nearest  Optional. The least distance it maintains from the point; defaults to 0.001.
+		@return  This transform. */
+	public function moveToward(x:Float, y:Float, z:Float, distance:Float, nearest = .001):Transform3d {
+		var dx = real(x) - position.x,
+			dy = real(y) - position.y,
+			dz = real(z) - position.z;
+		var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (length == 0)
+			return this;
+		var step = distance;
+		if (distance > 0) {
+			if (step > length - nearest)
+				step = length - nearest;
+			if (step <= 0)
+				return this;
+		}
+		position.set(position.x + dx / length * step, position.y + dy / length * step, position.z + dz / length * step);
+		return this;
+	}
+
+	/** Turns it left or right, around its own up.
+
+		@param radians  The angle; more than 0 turns it left.
+		@return  This transform. */
+	public function yaw(radians:Float):Transform3d {
+		return turnOwn(0, 1, 0, radians);
+	}
+
+	/** Turns it to face higher or lower, around its own right.
+
+		@param radians  The angle; more than 0 faces it higher.
+		@param lock  Optional. True to stop 0.001 radians short of facing straight up or down, the world's +y or -y, as a camera's look
+			stops, so it never turns over; defaults to false. Already past that, it turns only back toward level.
+		@return  This transform. */
+	public function pitch(radians:Float, lock = false):Transform3d {
+		var angle = radians;
+		if (lock)
+			angle = lockedTurn(computeForward(vector()), computeRight(axis()), angle, Trig.cos(LOCK_MARGIN));
+		return turnOwn(1, 0, 0, angle);
+	}
+
+	/** Tilts it around the way it faces.
+
+		@param radians  The angle; more than 0 tilts it to the right.
+		@return  This transform. */
+	public function roll(radians:Float):Transform3d {
+		return turnOwn(0, 0, -1, radians);
+	}
+
+	/** Turns it to face a point.
+
+		With a point at its position, the transform remains as it is.
+		@param x  The point's x.
+		@param y  The point's y.
+		@param z  The point's z.
+		@param upX  Optional. Which way up it is maintained, x; defaults to 0.
+		@param upY  Optional. Up's y; defaults to 1.
+		@param upZ  Optional. Up's z; defaults to 0.
+		@return  This transform. */
+	public function lookAt(x:Float, y:Float, z:Float, upX = 0., upY = 1., upZ = 0.):Transform3d {
+		var dx = real(x) - position.x,
+			dy = real(y) - position.y,
+			dz = real(z) - position.z;
+		if (dx != 0 || dy != 0 || dz != 0)
+			Quaternion.fromLookRotation(dx, dy, dz, upX, upY, upZ, rotation);
+		return this;
+	}
+
+	/** Turns it toward facing a point by at most a step, the short way round, as a turret follows what it aims at.
+
+		It faces the point exactly once within a step of facing the point. With a point at its position, or a step of 0 or
+		less, the transform remains as it is.
+		@param x  The point's x.
+		@param y  The point's y.
+		@param z  The point's z.
+		@param step  The most to turn by, in radians.
+		@param upX  Optional. Which way up it is maintained once it faces the point, x; defaults to 0.
+		@param upY  Optional. Up's y; defaults to 1.
+		@param upZ  Optional. Up's z; defaults to 0.
+		@return  This transform. */
+	public function rotateToward(x:Float, y:Float, z:Float, step:Float, upX = 0., upY = 1., upZ = 0.):Transform3d {
+		var dx = real(x) - position.x,
+			dy = real(y) - position.y,
+			dz = real(z) - position.z;
+		if (dx != 0 || dy != 0 || dz != 0)
+			rotation.rotateToward(Quaternion.fromLookRotation(dx, dy, dz, upX, upY, upZ, quaternion()), step, rotation);
+		return this;
+	}
+
+	/** Swings it around a point: its position and its rotation both, so whatever faced the point still does, as an orbiting camera
+		moves.
+
+		The yaw is around the world's up; the pitch around its own right.
+		@param x  The point's x.
+		@param y  The point's y.
+		@param z  The point's z.
+		@param yaw  The swing left or right, in radians; more than 0 turns it to the left, as `yaw` does, which moves it to its right
+			around the point: counterclockwise viewed from above.
+		@param pitch  The swing up or down, in radians; more than 0 swings it upward.
+		@param lock  Optional. True to stop 0.001 radians short of straight above or below the point, along the world's +y or -y, so it
+			never turns over; defaults to false.
+		@return  This transform. */
+	public function orbit(x:Float, y:Float, z:Float, yaw:Float, pitch:Float, lock = false):Transform3d {
+		var x = real(x), y = real(y), z = real(z);
+		var offset = vector().set(position.x - x, position.y - y, position.z - z);
+		// The yaw around the world's up, through the point: the offset and the rotation turned alike.
+		var turn = Quaternion.fromAxisAngle(0, 1, 0, yaw, quaternion());
+		turn.transformPoint(offset.x, offset.y, offset.z, offset);
+		Quaternion.compose(rotation, turn, rotation);
+		// The pitch around its own right: a swing upward turns the offset up and the transform down toward the point, a turn of -pitch.
+		var right = computeRight(axis());
+		var angle = -pitch;
+		if (lock)
+			angle = lockedTurn(offset, right, angle, Trig.cos(LOCK_MARGIN) * offset.length);
+		Quaternion.fromAxisAngle(right.x, right.y, right.z, angle, turn);
+		turn.transformPoint(offset.x, offset.y, offset.z, offset);
+		Quaternion.compose(rotation, turn, rotation);
+		rotation.normalize(rotation);
+		position.set(x + offset.x, y + offset.y, z + offset.z);
+		return this;
+	}
+
+	/** Returns a point in its own space converted to its parent's: scaled, rotated, then moved.
+
+		@param x  The point's x, in its own units.
+		@param y  The point's y.
+		@param z  The point's z.
+		@param out  Optional. The vector to write into; a new one when omitted.
+		@return  The point, in its parent's units. */
+	public function transformPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
+		var px = position.x, py = position.y, pz = position.z;
+		var point = rotation.transformPoint(real(x) * scale.x, real(y) * scale.y, real(z) * scale.z, out);
+		return point.set(point.x + px, point.y + py, point.z + pz);
+	}
+
+	/** Returns the matrix that scales, rotates and then moves, to draw it with.
+
+		@param out  Optional. The matrix to write into; a new one when omitted.
+		@return  The matrix. */
+	public function toMatrix(?out:Matrix4):Matrix4 {
+		var px = position.x, py = position.y, pz = position.z, sx = scale.x, sy = scale.y, sz = scale.z;
+		var matrix = Matrix4.fromQuaternion(rotation.x, rotation.y, rotation.z, rotation.w, out);
+		matrix.m0 *= sx;
+		matrix.m1 *= sx;
+		matrix.m2 *= sx;
+		matrix.m4 *= sy;
+		matrix.m5 *= sy;
+		matrix.m6 *= sy;
+		matrix.m8 *= sz;
+		matrix.m9 *= sz;
+		matrix.m10 *= sz;
+		matrix.m12 = px;
+		matrix.m13 = py;
+		matrix.m14 = pz;
+		return matrix;
+	}
+
+	// How far short of straight up or down a locked pitch or orbit stops, in radians: rcamera's.
+	static inline final LOCK_MARGIN = .001;
+
+	// Turns it around one of its own axes.
+	function turnOwn(axisX:Float, axisY:Float, axisZ:Float, radians:Float):Transform3d {
+		Quaternion.compose(Quaternion.fromAxisAngle(axisX, axisY, axisZ, radians, quaternion()), rotation, rotation);
+		rotation.normalize(rotation);
+		return this;
+	}
+
+	// How far a turn of a vector around an axis of length 1 may extend before its y passes a limit either way: the angle, or less. The
+	// vector's y as it turns is base + a cos t + b sin t; where it crosses the limit moving outward, the turn stops. One already past
+	// the limit and moving further doesn't turn.
+	static function lockedTurn(vector:Vector3, axis:Vector3, angle:Float, limit:Float):Float {
+		if (angle == 0)
+			return 0;
+		var along = axis.x * vector.x + axis.y * vector.y + axis.z * vector.z;
+		var base = axis.y * along,
+			a = vector.y - base,
+			b = axis.z * vector.x - axis.x * vector.z;
+		var sign = angle < 0 ? -1. : 1.;
+		b *= sign;
+		var amplitude = Math.sqrt(a * a + b * b);
+		if (amplitude == 0)
+			return angle;
+		var start = base + a, phase = Trig.atan2(b, a), most = angle * sign;
+		var high = (limit - base) / amplitude,
+			low = (-limit - base) / amplitude;
+		if (high < -1 || low > 1)
+			return 0;
+		if (high <= 1) {
+			var crossing = start >= limit && b > 0 ? 0. : wrapped(phase - Trig.acos(high));
+			if (crossing < most)
+				most = crossing;
+		}
+		if (low >= -1) {
+			var crossing = start <= -limit && b < 0 ? 0. : wrapped(phase + Trig.acos(low));
+			if (crossing < most)
+				most = crossing;
+		}
+		return most * sign;
+	}
+
+	// An angle wrapped into 0 to 2 pi.
+	static function wrapped(angle:Float):Float
+		return angle - Math.floor(angle / (Math.PI * 2)) * Math.PI * 2;
+
+	// A rotation and two vectors the methods go through, reused.
+	static var turn:Null<Quaternion> = null;
+
+	static var scratch:Null<Vector3> = null;
+
+	static var scratchAxis:Null<Vector3> = null;
+
+	static function quaternion():Quaternion {
+		if (turn == null)
+			turn = new Quaternion();
+		return turn;
+	}
+
+	static function vector():Vector3 {
+		if (scratch == null)
+			scratch = new Vector3();
+		return scratch;
+	}
+
+	static function axis():Vector3 {
+		if (scratchAxis == null)
+			scratchAxis = new Vector3();
+		return scratchAxis;
+	}
+
+	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
+	// a Float.
+	static inline function real(value:Float):Float {
+		#if eval
+		return value / 1;
+		#else
+		return value;
+		#end
+	}
+}

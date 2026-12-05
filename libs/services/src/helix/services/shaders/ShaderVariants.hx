@@ -232,8 +232,8 @@ class ShaderVariants implements IShaderHandles {
 	public function reserveSampler(name:String):ShaderSampler {
 		var s = samplerHandles.get(name);
 		if (s == null) {
-			s = new ShaderSampler(name, Texture2D, -1);
-			s.update(Texture2D, -1, false, false);
+			s = new ShaderSampler(name, Texture2d, -1);
+			s.update(Texture2d, -1, false, false);
 			samplerHandles.set(name, s);
 		}
 		return s;

@@ -2,7 +2,7 @@ package helix.platform.adapters.fontrasterizer.canvas;
 
 import haxe.io.Bytes;
 import helix.formats.truetype.TrueTypeTables;
-import helix.math.DistanceField2D;
+import helix.math.DistanceField2d;
 import helix.platform.IFontRasterizer;
 import helix.platform.RasterFont;
 import helix.platform.RasterGlyph;
@@ -191,8 +191,8 @@ class CanvasFontRasterizerAdapter implements IFontRasterizer {
 		var alpha = draw(family, em * k, text, x * k, y * k, w, h);
 		var toOutside = [for (i in 0...w * h) alpha[i * 4 + 3] >= 128 ? 1e20 : 0.],
 			toInside = [for (i in 0...w * h) alpha[i * 4 + 3] >= 128 ? 0. : 1e20];
-		DistanceField2D.transform(toOutside, w, h);
-		DistanceField2D.transform(toInside, w, h);
+		DistanceField2d.transform(toOutside, w, h);
+		DistanceField2d.transform(toInside, w, h);
 		var pixels = Bytes.alloc(width * height);
 		for (py in 0...height)
 			for (px in 0...width) {

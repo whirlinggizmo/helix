@@ -24,8 +24,8 @@ import helix.raylib.Vector3;
 	stored with SaveFileTextAsync and read back with LoadFileTextAsync, collisions and raymath, fullscreen and the window's size. What a
 	game doesn't usually include is left to the next rung: the other readers (OBJ, GIF, QOA, MP3, BMFont, image fonts), VR,
 	ExportFontAsCodeAsync, automation events, the clipboard. It is built and measured, never executed: its files aren't there. */
-@:adds("helix.formats.audio.AudioHeader", "helix.formats.bmfont", "helix.formats.qoi", "helix.formats.truetype", "helix.geometry.Camera2D",
-	"helix.geometry.Ray3D", "helix.math.Matrix3", "helix.math.RectanglePacker", "helix.math.Transform2D", "helix.math.Vector4",
+@:adds("helix.formats.audio.AudioHeader", "helix.formats.bmfont", "helix.formats.qoi", "helix.formats.truetype", "helix.geometry.Camera2d",
+	"helix.geometry.Ray3d", "helix.math.Matrix3", "helix.math.RectanglePacker", "helix.math.Transform2d", "helix.math.Vector4",
 	"helix.platform.adapters.fontrasterizer.canvas", "helix.platform.adapters.gamepads.dom", "helix.platform.adapters.keyboard.dom",
 	"helix.platform.adapters.mouse.dom", "helix.platform.adapters.touch.dom", "helix.raylib.internal.AudioStreams", "helix.raylib.internal.FrameConverter",
 	"helix.raylib.modules.RFilesAsync", "helix.raylib.modules.RModels6", "helix.raylib.modules.RTextAsync", "helix.raylib.modules.RWindowAsync",

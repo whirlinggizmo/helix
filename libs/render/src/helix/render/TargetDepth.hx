@@ -11,7 +11,7 @@ enum abstract TargetDepth(Int) {
 	/** A depth buffer, for 3D drawn into it. */
 	var Buffer = 1;
 
-	/** A depth buffer that can be sampled after the pass (`RenderTarget2D.depthTexture`), for effects that read depth: fog, depth of
+	/** A depth buffer that can be sampled after the pass (`RenderTarget2d.depthTexture`), for effects that read depth: fog, depth of
 		field, ambient occlusion, soft particles. */
 	var Texture = 2;
 }

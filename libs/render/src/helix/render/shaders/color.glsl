@@ -1,4 +1,4 @@
-// helix-render's color conversions, either stage (View3D lists them): sRGB to linear and back, the renderer's exposure and tone mapping
+// helix-render's color conversions, either stage (View3d lists them): sRGB to linear and back, the renderer's exposure and tone mapping
 // (three.js's curves), the fog, and what a target is written. Declares toneMapped, which writeColor reads.
 #ifndef HELIX_RENDER_COLOR_GLSL
 #define HELIX_RENDER_COLOR_GLSL

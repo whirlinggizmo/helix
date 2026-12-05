@@ -1,5 +1,5 @@
 import haxe.io.Bytes;
-import helix.geometry.Mesh3D;
+import helix.geometry.Mesh3d;
 import helix.math.Color;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
@@ -8,8 +8,8 @@ import helix.platform.ISystem;
 import helix.platform.Sampling;
 import helix.platform.IWindow;
 import helix.render.*;
-import helix.services.fonts.Font2D;
-import helix.services.fonts.Glyph2D;
+import helix.services.fonts.Font2d;
+import helix.services.fonts.Glyph2d;
 import helix.services.images.Image;
 import helix.services.shaders.ShaderValues;
 
@@ -19,7 +19,7 @@ typedef PixelCase = {
 	final name:String;
 
 	/** Draws the frame, between beginFrame and endFrame; returns the target read back. */
-	final draw:() -> RenderTarget2D;
+	final draw:() -> RenderTarget2d;
 
 	/** Checks the pixels read back. */
 	final check:Pixels->Void;
@@ -53,8 +53,8 @@ class PixelTests {
 	static var graphics:IGraphics;
 	static var system:ISystem;
 	static var renderer:Renderer;
-	static var batch:Batch2D;
-	static var batch3D:Batch3D;
+	static var batch:Batch2d;
+	static var batch3d:Batch3d;
 	static var cases:Array<PixelCase>;
 	static var next = 0;
 	static var waiting = 0;
@@ -158,12 +158,12 @@ class PixelTests {
 	}
 
 	// A target of the cases' size, depth for 3D, cleared to black at its pass.
-	static function target(depth = false):RenderTarget2D
+	static function target(depth = false):RenderTarget2d
 		return renderer.createRenderTarget(SIZE, SIZE, Rgba8, depth ? Buffer : None);
 
 	// A quad mesh in the xy plane, in pixels, its vertices white.
-	static function quad(x:Float, y:Float, w:Float, h:Float):Mesh3D {
-		var m = new Mesh3D();
+	static function quad(x:Float, y:Float, w:Float, h:Float):Mesh3d {
+		var m = new Mesh3d();
 		m.positions = [x, y, 0, x + w, y, 0, x + w, y + h, 0, x, y + h, 0];
 		m.texCoords = [0, 0, 1, 0, 1, 1, 0, 1];
 		m.indices = [0, 1, 2, 0, 2, 3];
@@ -171,15 +171,15 @@ class PixelTests {
 	}
 
 	// A view in the target's pixels, y down.
-	static function screenView():View3D
-		return new View3D().setFromScreen(SIZE, SIZE);
+	static function screenView():View3d
+		return new View3d().setFromScreen(SIZE, SIZE);
 
 	// The color of the crowd's character i, 0xAARRGGBB.
 	static function crowdColor(i:Int):Int
 		return 0xff000000 | (20 + (i >> 1)) << 16 | (20 + i % 50 * 4) << 8 | 0x80;
 
-	static function unlit(srgb:Bool):Material3D {
-		var m = new Material3D();
+	static function unlit(srgb:Bool):Material3d {
+		var m = new Material3d();
 		m.shading = Unlit;
 		m.cull = None;
 		if (srgb) {
@@ -193,13 +193,13 @@ class PixelTests {
 	static function setup():Void {
 		window.title = "helix-render: pixel tests";
 		renderer = new Renderer(graphics);
-		batch = new Batch2D(renderer);
-		batch3D = new Batch3D(renderer);
+		batch = new Batch2d(renderer);
+		batch3d = new Batch3d(renderer);
 		var grey = renderer.createTexture(Image.filled(4, 4, 0xff808080));
 		var sheet = renderer.createTexture(Image.filled(8, 8, 0x00000000));
 		var white = sheet.writeWhiteTexel(7, 7);
-		var glyphs = [new Glyph2D(65, 0, 0, 4, 8, 1, -8, 6)];
-		var font = renderer.createFont(new Font2D(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), glyphs));
+		var glyphs = [new Glyph2d(65, 0, 0, 4, 8, 1, -8, 6)];
+		var font = renderer.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), glyphs));
 		// An 8 x 8 glyph whose alpha rises across it, column by column, from 16 to 240: as signed distances, its outline (128) halfway.
 		var ramp = haxe.io.Bytes.alloc(8 * 8 * 4);
 		for (i in 0...64) {
@@ -207,13 +207,13 @@ class PixelTests {
 			ramp.set(i * 4 + 3, 16 + 32 * (i % 8));
 		}
 		function rampFont(kind:helix.services.fonts.FontKind)
-			return renderer.createFont(new Font2D(kind, 8, 8, 0, 0, new Image("ramp", 8, 8, ramp), [new Glyph2D(65, 0, 0, 8, 8, 0, -8, 8)]));
+			return renderer.createFont(new Font2d(kind, 8, 8, 0, 0, new Image("ramp", 8, 8, ramp), [new Glyph2d(65, 0, 0, 8, 8, 0, -8, 8)]));
 		var distanceFont = rampFont(Distance),
 			coverageFont = rampFont(Coverage);
-		var flash = Batch2D.compileShader("flash.frag");
+		var flash = Batch2d.compileShader("flash.frag");
 		var flashValues = new ShaderValues(flash);
 		flashValues.writeColor(flash.getUniform("extra"), 0xff000040);
-		var solid = Material3D.compileShader("solid.frag");
+		var solid = Material3d.compileShader("solid.frag");
 		var plane = renderer.createMesh(quad(8, 8, 48, 48));
 		var small = renderer.createMesh(quad(-4, -4, 8, 8));
 		var skinnedMesh = quad(8, 8, 16, 16);
@@ -229,16 +229,16 @@ class PixelTests {
 		var crowdMaterial = unlit(true);
 		// Draws count skinned characters, each in a 16 pixel cell, its own pose and its own color: the first joint moves it by a, the
 		// second by b, so the quad is moved by half of each.
-		function crowd(count:Int, phase:Int):RenderTarget2D {
+		function crowd(count:Int, phase:Int):RenderTarget2d {
 			renderer.beginTarget(crowdTarget, 0xff000000);
-			batch3D.beginViews([new View3D().setFromScreen(CROWD_SIZE, CROWD_SIZE)]);
+			batch3d.beginViews([new View3d().setFromScreen(CROWD_SIZE, CROWD_SIZE)]);
 			for (i in 0...count) {
 				var a = 2 * ((i * 3 + phase) % 6),
 					b = 2 * ((i * 5 + phase) % 7);
-				batch3D.drawMesh(crowdMesh, crowdMaterial, Matrix4.fromTranslation(i % 20 * 16 + 2, Std.int(i / 20) * 16 + 2, 0),
+				batch3d.drawMesh(crowdMesh, crowdMaterial, Matrix4.fromTranslation(i % 20 * 16 + 2, Std.int(i / 20) * 16 + 2, 0),
 					[Matrix4.fromTranslation(a, 0, 0), Matrix4.fromTranslation(0, b, 0)], null, crowdColor(i));
 			}
-			batch3D.end();
+			batch3d.end();
 			renderer.endTarget();
 			return crowdTarget;
 		}
@@ -256,7 +256,7 @@ class PixelTests {
 		var single = renderer.createRenderTarget(SIZE, SIZE, Rgba8, Buffer, 1);
 		var multi = renderer.createRenderTarget(SIZE, SIZE, Rgba8, None, 4);
 		// A rectangle whose right edge, at 10.6, covers the middle of column 10 but not all of it.
-		function edge(t:RenderTarget2D):RenderTarget2D {
+		function edge(t:RenderTarget2d):RenderTarget2d {
 			renderer.beginTarget(t, 0xff000000);
 			batch.begin();
 			batch.fillRectangle(0, 0, 10.6, 64, 0xffffffff);
@@ -412,14 +412,14 @@ class PixelTests {
 				name: "3D: unlit meshes, as stored and tone mapped",
 				draw: () -> {
 					renderer.beginTarget(threeD, 0xff000000);
-					batch3D.beginViews([screenView()]);
+					batch3d.beginViews([screenView()]);
 					var stored = unlit(true);
 					stored.baseColor = 0xff808080;
 					stored.baseColorTexture = grey;
-					batch3D.drawMesh(plane, stored, Matrix4.fromScale(.5, 1, 1));
+					batch3d.drawMesh(plane, stored, Matrix4.fromScale(.5, 1, 1));
 					var mapped = unlit(false);
-					batch3D.drawMesh(plane, mapped, Matrix4.fromScale(.5, 1, 1).appendTranslation(32, 0, 0));
-					batch3D.end();
+					batch3d.drawMesh(plane, mapped, Matrix4.fromScale(.5, 1, 1).appendTranslation(32, 0, 0));
+					batch3d.end();
 					renderer.endTarget();
 					threeD;
 				},
@@ -433,16 +433,16 @@ class PixelTests {
 				name: "3D: instanced copies, skinning, an application's material",
 				draw: () -> {
 					renderer.beginTarget(threeD, 0xff000000);
-					batch3D.beginViews([screenView()]);
-					batch3D.drawMeshInstanced(small, unlit(true), [Matrix4.fromTranslation(8, 8, 0), Matrix4.fromTranslation(24, 8, 0)],
+					batch3d.beginViews([screenView()]);
+					batch3d.drawMeshInstanced(small, unlit(true), [Matrix4.fromTranslation(8, 8, 0), Matrix4.fromTranslation(24, 8, 0)],
 						[0xffff0000, 0xff00ff00]);
 					// The second joint moves its corners 32 pixels down.
-					batch3D.drawMesh(skinned, unlit(true), Matrix4.fromTranslation(0, 16, 0), [new Matrix4(), Matrix4.fromTranslation(0, 24, 0)]);
+					batch3d.drawMesh(skinned, unlit(true), Matrix4.fromTranslation(0, 16, 0), [new Matrix4(), Matrix4.fromTranslation(0, 24, 0)]);
 					var material = unlit(true);
 					material.baseColor = 0xff2040c0;
 					material.shaderValues = new ShaderValues(solid);
-					batch3D.drawMesh(small, material, Matrix4.fromTranslation(52, 8, 0));
-					batch3D.end();
+					batch3d.drawMesh(small, material, Matrix4.fromTranslation(52, 8, 0));
+					batch3d.end();
 					renderer.endTarget();
 					threeD;
 				},
@@ -473,16 +473,16 @@ class PixelTests {
 				name: "3D: points, a wide line, a triangle's edges",
 				draw: () -> {
 					renderer.beginTarget(threeD, 0xff000000);
-					batch3D.beginViews([screenView()]);
-					batch3D.drawPoints([4.5, 4.5, 0], 0xffff0000);
-					batch3D.pointSize = 8;
-					batch3D.drawPoints([16, 16, 0], 0xff00ff00);
-					batch3D.resetState();
-					batch3D.drawLines([32, 8, 0, 60, 8, 0], 0xff0000ff, null, 6);
-					batch3D.polygonMode = Lines;
-					batch3D.drawTriangles(null, [8, 32, 0, 56, 32, 0, 32, 60, 0], null, [0xffffffff, 0xffffffff, 0xffffffff]);
-					batch3D.resetState();
-					batch3D.end();
+					batch3d.beginViews([screenView()]);
+					batch3d.drawPoints([4.5, 4.5, 0], 0xffff0000);
+					batch3d.pointSize = 8;
+					batch3d.drawPoints([16, 16, 0], 0xff00ff00);
+					batch3d.resetState();
+					batch3d.drawLines([32, 8, 0, 60, 8, 0], 0xff0000ff, null, 6);
+					batch3d.polygonMode = Lines;
+					batch3d.drawTriangles(null, [8, 32, 0, 56, 32, 0, 32, 60, 0], null, [0xffffffff, 0xffffffff, 0xffffffff]);
+					batch3d.resetState();
+					batch3d.end();
 					renderer.endTarget();
 					threeD;
 				},
@@ -500,11 +500,11 @@ class PixelTests {
 				name: "3D: two views, each drawn",
 				draw: () -> {
 					renderer.beginTarget(threeD, 0xff000000);
-					var left = new View3D().setFromScreen(32, 64).setViewport(0, 0, 32, 64);
-					var right = new View3D().setFromScreen(32, 64).setViewport(32, 0, 32, 64);
-					batch3D.beginViews([left, right]);
-					batch3D.fillRectangle(4, 4, 8, 8, 0xffffffff);
-					batch3D.end();
+					var left = new View3d().setFromScreen(32, 64).setViewport(0, 0, 32, 64);
+					var right = new View3d().setFromScreen(32, 64).setViewport(32, 0, 32, 64);
+					batch3d.beginViews([left, right]);
+					batch3d.fillRectangle(4, 4, 8, 8, 0xffffffff);
+					batch3d.end();
 					renderer.endTarget();
 					threeD;
 				},
@@ -522,13 +522,13 @@ class PixelTests {
 			name: "3D: batch draws tone mapped, narrow and wide",
 			draw: () -> {
 				renderer.beginTarget(threeD, 0xff000000);
-				batch3D.beginViews([screenView()]);
-				batch3D.toneMapped = true;
-				batch3D.fillRectangle(4, 4, 24, 24, 0xffffffff);
-				batch3D.drawLines([32, 16, 0, 60, 16, 0], 0xffffffff, null, 6);
-				batch3D.resetState();
-				batch3D.fillRectangle(4, 40, 24, 20, 0xffffffff);
-				batch3D.end();
+				batch3d.beginViews([screenView()]);
+				batch3d.toneMapped = true;
+				batch3d.fillRectangle(4, 4, 24, 24, 0xffffffff);
+				batch3d.drawLines([32, 16, 0, 60, 16, 0], 0xffffffff, null, 6);
+				batch3d.resetState();
+				batch3d.fillRectangle(4, 40, 24, 20, 0xffffffff);
+				batch3d.end();
 				renderer.endTarget();
 				threeD;
 			},
@@ -621,8 +621,8 @@ class PixelTests {
 	}
 
 	// A lit material of a shading and a base color, written as its light is: not tone mapped, both sides drawn.
-	static function litMaterial(shading:Shading3D, base:Int):Material3D {
-		var m = new Material3D();
+	static function litMaterial(shading:Shading3d, base:Int):Material3d {
+		var m = new Material3d();
 		m.shading = shading;
 		m.baseColor = base;
 		m.cull = None;
@@ -631,27 +631,27 @@ class PixelTests {
 	}
 
 	// Draws a mesh in a batch of its own, lit by these lights alone.
-	static function drawLit(mesh:GpuMesh3D, material:Material3D, x:Float, y:Float, lights:Array<Light3D>):Void {
-		batch3D.lights.resize(0);
+	static function drawLit(mesh:GpuMesh3d, material:Material3d, x:Float, y:Float, lights:Array<Light3d>):Void {
+		batch3d.lights.resize(0);
 		for (l in lights)
-			batch3D.lights.push(l);
-		batch3D.beginViews([screenView()]);
-		batch3D.drawMesh(mesh, material, Matrix4.fromTranslation(x, y, 0));
-		batch3D.end();
-		batch3D.lights.resize(0);
+			batch3d.lights.push(l);
+		batch3d.beginViews([screenView()]);
+		batch3d.drawMesh(mesh, material, Matrix4.fromTranslation(x, y, 0));
+		batch3d.end();
+		batch3d.lights.resize(0);
 	}
 
 	/** Adds the cases of lit materials, each light kind, and large points: colors computed from three.js's formulas, each shading
 		drawn on the plane z 0 facing the eye in the target's pixels, a quarter of the target a cell. */
-	static function litCases(threeD:RenderTarget2D, small:GpuMesh3D):Void {
+	static function litCases(threeD:RenderTarget2d, small:GpuMesh3d):Void {
 		// A quad turned to face the eye: under a view whose y points down, its corners wound the other way.
 		var facing = quad(0, 0, 32, 32);
 		facing.indices = [0, 2, 1, 0, 3, 2];
 		var cell = renderer.createMesh(facing);
 		var corners = renderer.createMesh(quad(16, 16, 32, 32));
 		// A directional light of π shining along a direction.
-		function directional(x:Float, y:Float, z:Float):DirectionalLight3D {
-			var l = new DirectionalLight3D();
+		function directional(x:Float, y:Float, z:Float):DirectionalLight3d {
+			var l = new DirectionalLight3d();
 			l.direction.set(x, y, z);
 			return l;
 		}
@@ -662,10 +662,10 @@ class PixelTests {
 				drawLit(cell, litMaterial(Lambert, 0xff808080), 0, 0, [directional(0, 0, -1)]);
 				// Arriving 60 degrees from the normal: half the light.
 				drawLit(cell, litMaterial(Lambert, 0xffffffff), 32, 0, [directional(0, Math.sin(Math.PI / 3), -Math.cos(Math.PI / 3))]);
-				batch3D.environment = new Environment3D();
-				batch3D.environment.setAmbient(0xff808080, Math.PI);
+				batch3d.environment = new Environment3d();
+				batch3d.environment.setAmbient(0xff808080, Math.PI);
 				drawLit(cell, litMaterial(Lambert, 0xffffffff), 0, 32, []);
-				batch3D.environment = new Environment3D();
+				batch3d.environment = new Environment3d();
 				// The sky along x, the surface facing z: halfway between the sky and the black ground.
 				var hemisphere = new HemisphereLight();
 				hemisphere.groundColor = 0xff000000;
@@ -685,16 +685,16 @@ class PixelTests {
 			name: "3D lit: point and spot lights, falling off and in cones as three.js's",
 			draw: () -> {
 				renderer.beginTarget(threeD, 0xff000000);
-				var point = new PointLight3D();
+				var point = new PointLight3d();
 				point.position.set(16, 16, 4);
 				point.intensity = 16 * Math.PI;
 				drawLit(cell, litMaterial(Lambert, 0xffffffff), 0, 0, [point]);
-				var ranged = new PointLight3D();
+				var ranged = new PointLight3d();
 				ranged.position.set(48, 16, 2);
 				ranged.intensity = 4 * Math.PI;
 				ranged.range = 6;
 				drawLit(cell, litMaterial(Lambert, 0xffffffff), 32, 0, [ranged]);
-				var spot = new SpotLight3D();
+				var spot = new SpotLight3d();
 				spot.position.set(32, 48, 6);
 				spot.direction.set(0, 0, -1);
 				spot.setCone(.3, .6);
@@ -757,15 +757,15 @@ class PixelTests {
 			name: "3D: a mesh drawn as large points, and instanced copies",
 			draw: () -> {
 				renderer.beginTarget(threeD, 0xff000000);
-				batch3D.beginViews([screenView()]);
-				batch3D.polygonMode = Points;
-				batch3D.pointSize = 6;
-				batch3D.drawMesh(corners, unlit(true), new Matrix4());
-				batch3D.pointSize = 4;
-				batch3D.drawMeshInstanced(small, unlit(true), [Matrix4.fromTranslation(8, 56, 0), Matrix4.fromTranslation(40, 56, 0)],
+				batch3d.beginViews([screenView()]);
+				batch3d.polygonMode = Points;
+				batch3d.pointSize = 6;
+				batch3d.drawMesh(corners, unlit(true), new Matrix4());
+				batch3d.pointSize = 4;
+				batch3d.drawMeshInstanced(small, unlit(true), [Matrix4.fromTranslation(8, 56, 0), Matrix4.fromTranslation(40, 56, 0)],
 					[0xffff0000, 0xff00ff00]);
-				batch3D.resetState();
-				batch3D.end();
+				batch3d.resetState();
+				batch3d.end();
 				renderer.endTarget();
 				threeD;
 			},
@@ -781,8 +781,8 @@ class PixelTests {
 	}
 
 	// A view in the target's pixels, y down, viewing z from -100 (farthest) to 100 (nearest), as setFromScreen does but deeper.
-	static function deepView():View3D {
-		var v = new View3D();
+	static function deepView():View3d {
+		var v = new View3d();
 		Matrix4.fromOrthographic(0, SIZE, SIZE, 0, -100, 100, v.projectionMatrix);
 		return v;
 	}
@@ -799,15 +799,15 @@ class PixelTests {
 	/** Adds the cases of shadows: a box over a plane under each kind of light, the plane lit by an ambient light too, so a texel in the
 		shadow retains the ambient light alone and one outside it both; two cascades; a plane not receiving, a box not casting, and a
 		caster cut by its alphaCutoff. */
-	static function shadowCases(threeD:RenderTarget2D):Void {
+	static function shadowCases(threeD:RenderTarget2d):Void {
 		var facing = quad(0, 0, 64, 64);
 		facing.indices = [0, 2, 1, 0, 3, 2];
 		var plane = renderer.createMesh(facing);
 		var half = quad(0, 0, 32, 64);
 		half.indices = [0, 2, 1, 0, 3, 2];
 		var halfPlane = renderer.createMesh(half);
-		var box = renderer.createMesh(Mesh3D.fromBox(12, 16, 4));
-		var small = renderer.createMesh(Mesh3D.fromBox(8, 16, 4));
+		var box = renderer.createMesh(Mesh3d.fromBox(12, 16, 4));
+		var small = renderer.createMesh(Mesh3d.fromBox(8, 16, 4));
 		var sheet = renderer.createMesh(quad(0, 0, 16, 16));
 		// Two texels: the left one clear, the right one opaque.
 		var halves = Image.filled(2, 1, 0x00ffffff).setPixel(1, 0, 0xffffffff);
@@ -815,26 +815,26 @@ class PixelTests {
 		cutTexture.sampling = Sampling.NEAREST;
 		var ambient = decode(0x40);
 		// The sun, along (1, 0, -1): a shadow falls 10 to 14 pixels toward +x of a caster 10 to 14 above the plane.
-		function sun():DirectionalLight3D {
-			var l = new DirectionalLight3D();
+		function sun():DirectionalLight3d {
+			var l = new DirectionalLight3d();
 			l.direction.set(1, 0, -1);
 			l.castsShadow = true;
 			l.shadow.mapSize = 1024;
 			return l;
 		}
 		// Draws the plane and the box 10 to 14 above it, x 8 to 20, y 24 to 40, under a light and the ambient light.
-		function scene(light:Light3D, ?floor:Material3D, ?caster:Material3D):RenderTarget2D {
+		function scene(light:Light3d, ?floor:Material3d, ?caster:Material3d):RenderTarget2d {
 			renderer.beginTarget(threeD, 0xff000000);
-			batch3D.lights.resize(0);
-			batch3D.lights.push(light);
-			batch3D.environment = new Environment3D();
-			batch3D.environment.setAmbient(0xff404040, Math.PI);
-			batch3D.beginViews([deepView()]);
-			batch3D.drawMesh(plane, floor == null ? litMaterial(Lambert, 0xffffffff) : floor, new Matrix4());
-			batch3D.drawMesh(box, caster == null ? litMaterial(Lambert, 0xffffffff) : caster, Matrix4.fromTranslation(14, 32, 12));
-			batch3D.end();
-			batch3D.lights.resize(0);
-			batch3D.environment = new Environment3D();
+			batch3d.lights.resize(0);
+			batch3d.lights.push(light);
+			batch3d.environment = new Environment3d();
+			batch3d.environment.setAmbient(0xff404040, Math.PI);
+			batch3d.beginViews([deepView()]);
+			batch3d.drawMesh(plane, floor == null ? litMaterial(Lambert, 0xffffffff) : floor, new Matrix4());
+			batch3d.drawMesh(box, caster == null ? litMaterial(Lambert, 0xffffffff) : caster, Matrix4.fromTranslation(14, 32, 12));
+			batch3d.end();
+			batch3d.lights.resize(0);
+			batch3d.environment = new Environment3d();
 			renderer.endTarget();
 			return threeD;
 		}
@@ -854,7 +854,7 @@ class PixelTests {
 		cases.push({
 			name: "3D shadows: a spot light's",
 			draw: () -> {
-				var spot = new SpotLight3D();
+				var spot = new SpotLight3d();
 				spot.position.set(0, 32, 30);
 				spot.direction.set(32, 0, -30);
 				spot.setCone(.7, .8);
@@ -872,7 +872,7 @@ class PixelTests {
 		cases.push({
 			name: "3D shadows: a point light's, its six faces",
 			draw: () -> {
-				var point = new PointLight3D();
+				var point = new PointLight3d();
 				point.position.set(0, 32, 30);
 				point.intensity = intensity;
 				point.castsShadow = true;
@@ -894,18 +894,18 @@ class PixelTests {
 				light.shadow.cascadeSplit = 0;
 				// Evenly from -100 to 50: the first cascade ends at -25, so the plane at z 40 is in it and the one at z 0 in the second.
 				renderer.beginTarget(threeD, 0xff000000);
-				batch3D.lights.push(light);
-				batch3D.environment = new Environment3D();
-				batch3D.environment.setAmbient(0xff404040, Math.PI);
-				batch3D.beginViews([deepView()]);
+				batch3d.lights.push(light);
+				batch3d.environment = new Environment3d();
+				batch3d.environment.setAmbient(0xff404040, Math.PI);
+				batch3d.beginViews([deepView()]);
 				var floor = litMaterial(Lambert, 0xffffffff);
-				batch3D.drawMesh(halfPlane, floor, new Matrix4());
-				batch3D.drawMesh(halfPlane, floor, Matrix4.fromTranslation(32, 0, 40));
-				batch3D.drawMesh(small, floor, Matrix4.fromTranslation(6, 32, 12));
-				batch3D.drawMesh(small, floor, Matrix4.fromTranslation(38, 32, 52));
-				batch3D.end();
-				batch3D.lights.resize(0);
-				batch3D.environment = new Environment3D();
+				batch3d.drawMesh(halfPlane, floor, new Matrix4());
+				batch3d.drawMesh(halfPlane, floor, Matrix4.fromTranslation(32, 0, 40));
+				batch3d.drawMesh(small, floor, Matrix4.fromTranslation(6, 32, 12));
+				batch3d.drawMesh(small, floor, Matrix4.fromTranslation(38, 32, 52));
+				batch3d.end();
+				batch3d.lights.resize(0);
+				batch3d.environment = new Environment3d();
 				renderer.endTarget();
 				threeD;
 			},
@@ -943,18 +943,18 @@ class PixelTests {
 			draw: () -> {
 				// A sheet 20 above the plane, x 4 to 20, its left half clear: only the right half's shadow, x 32 to 40.
 				renderer.beginTarget(threeD, 0xff000000);
-				batch3D.lights.push(sun());
-				batch3D.environment = new Environment3D();
-				batch3D.environment.setAmbient(0xff404040, Math.PI);
-				batch3D.beginViews([deepView()]);
-				batch3D.drawMesh(plane, litMaterial(Lambert, 0xffffffff), new Matrix4());
+				batch3d.lights.push(sun());
+				batch3d.environment = new Environment3d();
+				batch3d.environment.setAmbient(0xff404040, Math.PI);
+				batch3d.beginViews([deepView()]);
+				batch3d.drawMesh(plane, litMaterial(Lambert, 0xffffffff), new Matrix4());
 				var leaf = litMaterial(Lambert, 0xffffffff);
 				leaf.baseColorTexture = cutTexture;
 				leaf.alphaCutoff = .5;
-				batch3D.drawMesh(sheet, leaf, Matrix4.fromTranslation(4, 24, 20));
-				batch3D.end();
-				batch3D.lights.resize(0);
-				batch3D.environment = new Environment3D();
+				batch3d.drawMesh(sheet, leaf, Matrix4.fromTranslation(4, 24, 20));
+				batch3d.end();
+				batch3d.lights.resize(0);
+				batch3d.environment = new Environment3d();
 				renderer.endTarget();
 				threeD;
 			},

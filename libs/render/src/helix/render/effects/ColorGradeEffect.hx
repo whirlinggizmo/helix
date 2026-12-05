@@ -1,6 +1,6 @@
 package helix.render.effects;
 
-import helix.render.Texture2D;
+import helix.render.Texture2d;
 
 /** Represents color grading on encoded colors, after the resolve: brightness, contrast and saturation, then a look-up table.
 
@@ -17,7 +17,7 @@ class ColorGradeEffect extends ScreenEffect {
 	public var saturation(default, set):Float = 1;
 
 	/** Gets or sets the look-up table, or null when there isn't one. */
-	public var lut:Null<Texture2D> = null;
+	public var lut:Null<Texture2d> = null;
 
 	/** Gets or sets how much of the table's color replaces the color: 1 until set. Clamped to 0 to 1. */
 	public var lutIntensity(default, set):Float = 1;

@@ -72,7 +72,7 @@ class Sphere {
 		@param bounds  The box.
 		@param out  Optional. The sphere to populate; a new one when omitted.
 		@return  The sphere; an empty sphere for an empty box. */
-	public static function fromBounds(bounds:Aabb3D, ?out:Sphere):Sphere {
+	public static function fromBounds(bounds:Aabb3d, ?out:Sphere):Sphere {
 		if (out == null)
 			out = new Sphere();
 		if (bounds.isEmpty)
@@ -163,7 +163,7 @@ class Sphere {
 
 		@param bounds  The box.
 		@return  true when the sphere and the box overlap; false when either is empty. */
-	public inline function intersectsBounds(bounds:Aabb3D):Bool
+	public inline function intersectsBounds(bounds:Aabb3d):Bool
 		return bounds.intersectsSphere(this);
 
 	/** Returns the point in the sphere nearest a point.
@@ -259,9 +259,9 @@ class Sphere {
 
 		@param out  Optional. The box to populate; a new one when omitted.
 		@return  The box; an empty box for an empty sphere. */
-	public function getBounds(?out:Aabb3D):Aabb3D {
+	public function getBounds(?out:Aabb3d):Aabb3d {
 		if (out == null)
-			out = new Aabb3D();
+			out = new Aabb3d();
 		if (!(radius >= 0))
 			return out.makeEmpty();
 		return out.set(center.x - radius, center.y - radius, center.z - radius, center.x + radius, center.y + radius, center.z + radius);

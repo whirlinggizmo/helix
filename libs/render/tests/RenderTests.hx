@@ -1,15 +1,15 @@
 import haxe.io.Bytes;
-import helix.geometry.Camera2D;
-import helix.geometry.Camera3D;
-import helix.geometry.Mesh3D;
-import helix.geometry.Aabb3D;
+import helix.geometry.Camera2d;
+import helix.geometry.Camera3d;
+import helix.geometry.Mesh3d;
+import helix.geometry.Aabb3d;
 import helix.math.Matrix3;
 import helix.math.Matrix4;
 import helix.platform.Blend;
 import helix.platform.VertexBuffer;
 import helix.render.*;
-import helix.services.fonts.Font2D;
-import helix.services.fonts.Glyph2D;
+import helix.services.fonts.Font2d;
+import helix.services.fonts.Glyph2d;
 import helix.services.images.Image;
 
 /** Checks helix-render's work on the CPU over a recording stand-in for the GPU: the frame's passes in order, copies created on write and
@@ -42,16 +42,16 @@ class RenderTests {
 		return Math.abs(a - b) <= within;
 
 	// A font of fixed glyphs: size 10, ascent 8, descent -2, gap 2; each glyph 4 wide, advancing 5; a space advancing 3.
-	static function font():Font2D {
+	static function font():Font2d {
 		var glyphs = [
 			for (c in 33...127)
-				new Glyph2D(c, (c - 33) * 4 % 64, Std.int((c - 33) * 4 / 64) * 8, 4, 8, 0, -8, 5)
+				new Glyph2d(c, (c - 33) * 4 % 64, Std.int((c - 33) * 4 / 64) * 8, 4, 8, 0, -8, 5)
 		];
-		glyphs.push(new Glyph2D(32, 0, 0, 0, 0, 0, 0, 3));
-		return new Font2D(Coverage, 10, 8, -2, 2, Image.filled(64, 64, 0xffffffff), glyphs);
+		glyphs.push(new Glyph2d(32, 0, 0, 0, 0, 0, 0, 3));
+		return new Font2d(Coverage, 10, 8, -2, 2, Image.filled(64, 64, 0xffffffff), glyphs);
 	}
 
-	// Whether a draw is a Batch2D run of sprites: instances of one quad's four corners, a 56-byte record each.
+	// Whether a draw is a Batch2d run of sprites: instances of one quad's four corners, a 56-byte record each.
 	static function isSprites(d:Dynamic):Bool {
 		var buffers:Array<VertexBuffer> = d.pipeline.buffers;
 		return buffers.length == 2 && buffers[0].stride == 4 && buffers[1].stride == 56 && buffers[1].instanced;
@@ -86,19 +86,19 @@ class RenderTests {
 
 	static function main():Void {
 		frames();
-		batching2D();
-		culling2D();
+		batching2d();
+		culling2d();
 		text();
 		missingGlyphs();
 		shapes();
-		lists2D();
-		views3D();
-		draws3D();
-		meshes3D();
-		points3D();
+		lists2d();
+		views3d();
+		draws3d();
+		meshes3d();
+		points3d();
 		// Last: the first light links the lighting for the rest of the run.
-		lights3D();
-		var space:ColorSpace = Linear, align:TextAlign2D = Right;
+		lights3d();
+		var space:ColorSpace = Linear, align:TextAlign2d = Right;
 		check('$space $align' == "Linear Right", "the enums print as their names: $space $align");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
@@ -111,7 +111,7 @@ class RenderTests {
 	static function frames():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var target = r.createRenderTarget(64, 32),
 			other = r.createRenderTarget(16, 16, Rgba8, None);
 		check(target.msaaSampleCount == 4 && other.msaaSampleCount == 4, "the screen's count when omitted, with depth or without");
@@ -273,14 +273,14 @@ class RenderTests {
 		check([for (_ in g.textures) 1].length == 0, "dispose frees every texture");
 	}
 
-	static function batching2D():Void {
+	static function batching2d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var sheet = r.createTexture(Image.filled(64, 64, 0xffffffff)),
 			other = r.createTexture(Image.filled(8, 8, 0xffffffff));
-		var a = new TextureRegion2D(sheet, 0, 0, 16, 16),
-			c = new TextureRegion2D(sheet, 16, 0, 16, 16);
+		var a = new TextureRegion2d(sheet, 0, 0, 16, 16),
+			c = new TextureRegion2d(sheet, 16, 0, 16, 16);
 		r.beginFrame(400, 300);
 		b.begin();
 		b.drawSprite(a, 10, 10);
@@ -331,7 +331,7 @@ class RenderTests {
 		g.forget();
 		r.beginFrame(400, 300);
 		b.begin();
-		b.drawSprite(TextureRegion2D.fromTexture(other, 4, 4), 100, 100, 0, 2, 1, -1, true);
+		b.drawSprite(TextureRegion2d.fromTexture(other, 4, 4), 100, 100, 0, 2, 1, -1, true);
 		b.end();
 		r.endFrame();
 		var s = g.draws[0];
@@ -340,12 +340,12 @@ class RenderTests {
 		r.dispose();
 	}
 
-	static function culling2D():Void {
+	static function culling2d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var t = r.createTexture(Image.filled(8, 8, 0xffffffff));
-		var camera = new Camera2D();
+		var camera = new Camera2d();
 		camera.transform.position.set(1000, 1000);
 		r.beginFrame(100, 100);
 		b.beginCamera(camera);
@@ -366,14 +366,14 @@ class RenderTests {
 	static function text():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var f = r.createFont(font());
 		check(f.lineHeight == 12, "a line's height: ascent, descent and gap");
 		var size = f.measureText("ab c");
 		check(near(size.x, 5 + 5 + 3 + 4 * 0 + 5) && near(size.y, 10), "one line: the advances, its height ascent to descent: " + size);
 		size = f.measureText("ab\nabc", 20, 1);
 		check(near(size.x, (15) * 2 + 2) && near(size.y, (12 + 10) * 2), "two lines at twice the size, letter spacing between characters: " + size);
-		var layout = new TextLayout2D(f, "aaaa bbbb cc", 10);
+		var layout = new TextLayout2d(f, "aaaa bbbb cc", 10);
 		check(layout.lineCount == 1 && near(layout.width, 20 + 3 + 20 + 3 + 10), "without a width: one line");
 		layout.maxWidth = 45;
 		check(layout.lineCount == 2 && near(layout.width, 43) && near(layout.height, 22), "wrapped between words: "
@@ -408,13 +408,13 @@ class RenderTests {
 	static function kerning():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var base = font();
-		var f = r.createFont(new Font2D(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
+		var f = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, base.atlas, base.glyphs, [{first: 97, second: 98, amount: -2}]));
 		check(near(f.measureText("ab").x, 8) && near(f.measureText("ab", 20).x, 16) && near(f.measureText("ba").x, 10),
 			"a pair kerned as the font declares it, at the size drawn; another pair not");
 		check(near(f.measureText("ab", null, 0, false).x, 10), "unkerned when kerned is false");
-		var layout = new TextLayout2D(f, "abab");
+		var layout = new TextLayout2d(f, "abab");
 		check(near(layout.width, 16), "a layout kerned");
 		layout.kerned = false;
 		check(near(layout.width, 20), "a layout unkerned");
@@ -427,7 +427,7 @@ class RenderTests {
 		var d = g.draws[0];
 		check(near(vertexX(d, 6, 24), 3) && near(vertexX(d, 18, 24), 5), "drawn kerned, and unkerned when requested");
 		check(f.atlas.sampling == helix.platform.Sampling.LINEAR, "a coverage font's atlas sampled linearly");
-		var hard = r.createFont(new Font2D(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
+		var hard = r.createFont(new Font2d(Bitmap, 10, 8, -2, 2, base.atlas, base.glyphs));
 		check(hard.atlas.sampling == helix.platform.Sampling.NEAREST, "a hard-edged font's atlas sampled nearest");
 		r.dispose();
 	}
@@ -435,7 +435,7 @@ class RenderTests {
 	static function missingGlyphs():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
+			b = new Batch2d(r);
 		var warnings:Array<String> = [];
 		var listener = (level:helix.log.LogLevel, line:String) -> if (level == Warning) warnings.push(line);
 		helix.log.Log.listen(listener);
@@ -454,14 +454,14 @@ class RenderTests {
 			'warned once per character a font lacks, not for a control character: $warnings');
 		f.dispose();
 
-		var noQuestion = r.createFont(new Font2D(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2D(65, 0, 0, 4, 8, 0, -8, 5)]));
+		var noQuestion = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2d(65, 0, 0, 4, 8, 0, -8, 5)]));
 		check(near(noQuestion.measureText("AéA").x, 10) && warnings.length == 3 && warnings[2].indexOf("nothing") >= 0,
 			"without '?' or .notdef, a character it lacks skipped, and warned of: " + warnings);
 		noQuestion.measureText("é");
 		check(warnings.length == 3, "warned once per font");
 		noQuestion.dispose();
-		var notdef = new Glyph2D(-1, 4, 0, 4, 8, 0, -8, 7);
-		var withNotdef = r.createFont(new Font2D(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2D(65, 0, 0, 4, 8, 0, -8, 5), notdef],
+		var notdef = new Glyph2d(-1, 4, 0, 4, 8, 0, -8, 7);
+		var withNotdef = r.createFont(new Font2d(Coverage, 10, 8, -2, 2, Image.filled(8, 8, 0xffffffff), [new Glyph2d(65, 0, 0, 4, 8, 0, -8, 5), notdef],
 			null, notdef));
 		check(near(withNotdef.measureText("Aé").x, 12) && warnings.length == 4 && warnings[3].indexOf(".notdef") >= 0,
 			"without a '?', its .notdef: " + warnings);
@@ -472,7 +472,7 @@ class RenderTests {
 
 	static function shapes():Void {
 		var count = 0;
-		var t = new Tessellator2D((_, _, _, _, _, _) -> count++);
+		var t = new Tessellator2d((_, _, _, _, _, _) -> count++);
 		check(!t.fillPolygon([0, 0, 10, 10, 10, 0, 0, 10])
 			&& count == 0, "a polygon whose edges cross is refused, without drawing anything");
 		check(t.fillPolygon([0, 0, 10, 0, 10, 10, 5, 4, 0, 10]) && count == 3, "a concave pentagon is three triangles");
@@ -488,11 +488,11 @@ class RenderTests {
 		check(t.segments(10) > small, "a curve cut finer where it is drawn larger");
 	}
 
-	static function lists2D():Void {
+	static function lists2d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch2D(r);
-		var list = new DrawList2D();
+			b = new Batch2d(r);
+		var list = new DrawList2d();
 		list.fillRectangle(0, 0, 20, 10, 0xffffffff);
 		list.drawLine(0, 0, 40, 0, 2, 0xffffffff);
 		var points = [0., 0, 5, 5, 0, 10];
@@ -515,23 +515,23 @@ class RenderTests {
 		r.dispose();
 	}
 
-	static function views3D():Void {
-		var view = new View3D().setFromScreen(100, 50);
-		var box = new Aabb3D().set(10, 10, 0, 20, 20, 0);
+	static function views3d():Void {
+		var view = new View3d().setFromScreen(100, 50);
+		var box = new Aabb3d().set(10, 10, 0, 20, 20, 0);
 		check(view.isInView(box), "a box in a screen view");
-		check(!view.isInView(new Aabb3D().set(200, 10, 0, 210, 20, 0)), "one past its right");
-		var camera = new Camera3D();
+		check(!view.isInView(new Aabb3d().set(200, 10, 0, 210, 20, 0)), "one past its right");
+		var camera = new Camera3d();
 		camera.transform.position.set(0, 0, 10);
 		view.setFromCamera(camera, 1);
-		check(view.isInView(new Aabb3D().set(-1, -1, -1, 1, 1, 1)) && !view.isInView(new Aabb3D().set(-1, -1, 20, 1, 1, 21)),
+		check(view.isInView(new Aabb3d().set(-1, -1, -1, 1, 1, 1)) && !view.isInView(new Aabb3d().set(-1, -1, 20, 1, 1, 21)),
 			"in front of the camera, and behind it");
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch3D(r);
-		var left = new View3D().setFromScreen(50, 100).setViewport(0, 0, 50, 100);
-		var right = new View3D().setFromScreen(50, 100).setViewport(50, 0, 50, 100);
+			b = new Batch3d(r);
+		var left = new View3d().setFromScreen(50, 100).setViewport(0, 0, 50, 100);
+		var right = new View3d().setFromScreen(50, 100).setViewport(50, 0, 50, 100);
 		r.beginFrame(100, 100);
-		throws(() -> b.beginViews([new View3D().setViewport(60, 0, 50, 100)]), "outside", "a view past the viewport");
+		throws(() -> b.beginViews([new View3d().setViewport(60, 0, 50, 100)]), "outside", "a view past the viewport");
 		b.beginViews([left, right]);
 		b.drawLine(10, 10, 0, 20, 20, 0, 0xffffffff);
 		b.end();
@@ -541,11 +541,11 @@ class RenderTests {
 		r.dispose();
 	}
 
-	static function draws3D():Void {
+	static function draws3d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch3D(r);
-		var screen = new View3D().setFromScreen(100, 100);
+			b = new Batch3d(r);
+		var screen = new View3d().setFromScreen(100, 100);
 		r.beginFrame(100, 100);
 		b.beginViews([screen]);
 		b.drawPoints([10, 10, 0, 20, 20, 0], 0xffffffff);
@@ -557,7 +557,7 @@ class RenderTests {
 		b.polygonMode = Lines;
 		b.drawTriangles(null, [0, 0, 0, 10, 0, 0, 0, 10, 0]);
 		b.resetState();
-		b.drawSprite(new TextureRegion2D(r.white, 0, 0, 1, 1), 50, 50, 0, 10, 10);
+		b.drawSprite(new TextureRegion2d(r.white, 0, 0, 1, 1), 50, 50, 0, 10, 10);
 		b.drawPoints([500, 500, 0], 0xffffffff);
 		b.end();
 		r.endFrame();
@@ -570,19 +570,19 @@ class RenderTests {
 		r.dispose();
 	}
 
-	static function meshes3D():Void {
+	static function meshes3d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch3D(r);
-		var mesh = r.createMesh(Mesh3D.fromBox(1, 1, 1));
+			b = new Batch3d(r);
+		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
 		check(mesh.vertexCount == 24 && mesh.triangleCount == 12 && near(mesh.bounds.maxX, .5), "a box's mesh: its counts and box");
-		var material = new Material3D();
-		var camera = new Camera3D();
+		var material = new Material3d();
+		var camera = new Camera3d();
 		camera.transform.position.set(0, 0, 10);
 		r.beginFrame(100, 100);
 		b.begin(camera);
 		material.shading = Unlit;
-		var state = new MeshState3D();
+		var state = new MeshState3d();
 		state.depthTest = Off;
 		b.drawMesh(mesh, material, new Matrix4(), null, null, 0xff808080, state);
 		b.drawMesh(mesh, material, Matrix4.fromTranslation(0, 0, 50));
@@ -600,7 +600,7 @@ class RenderTests {
 		check(g.draws[1].instanceCount == 1 && g.draws[1].firstInstance == 0, "instanced copies out of view omitted: " + g.draws[1].instanceCount);
 		check(g.draws[2].pipeline.primitive == Lines && g.draws[2].count == 72, "a mesh's edges in polygon mode Lines");
 		// Skinning: two joints, a vertex on each.
-		var skinned = new Mesh3D();
+		var skinned = new Mesh3d();
 		skinned.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
 		skinned.jointIndices = [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 		skinned.weights = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
@@ -648,14 +648,14 @@ class RenderTests {
 		throw 'uniform $name isn\'t declared';
 	}
 
-	static function points3D():Void {
+	static function points3d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch3D(r);
-		var mesh = r.createMesh(Mesh3D.fromBox(1, 1, 1));
-		var material = new Material3D();
+			b = new Batch3d(r);
+		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
+		var material = new Material3d();
 		material.shading = Unlit;
-		var camera = new Camera3D();
+		var camera = new Camera3d();
 		camera.transform.position.set(0, 0, 10);
 		r.beginFrame(100, 100);
 		b.begin(camera);
@@ -681,39 +681,39 @@ class RenderTests {
 		r.dispose();
 	}
 
-	static function lights3D():Void {
+	static function lights3d():Void {
 		var g = new RecordingGraphics(),
 			r = new Renderer(g),
-			b = new Batch3D(r);
-		var mesh = r.createMesh(Mesh3D.fromBox(1, 1, 1));
-		var material = new Material3D();
-		var camera = new Camera3D();
+			b = new Batch3d(r);
+		var mesh = r.createMesh(Mesh3d.fromBox(1, 1, 1));
+		var material = new Material3d();
+		var camera = new Camera3d();
 		camera.transform.position.set(0, 0, 10);
 		r.beginFrame(100, 100);
 		b.begin(camera);
 		b.drawMesh(mesh, material, new Matrix4());
 		b.end();
 		r.endFrame();
-		check(g.draws.length == 1 && !declaresBlock(g, g.draws[0], "Lighting") && Batch3D.makeLighting == null,
+		check(g.draws.length == 1 && !declaresBlock(g, g.draws[0], "Lighting") && Batch3d.makeLighting == null,
 			"a lit material without a light: drawn black, without linking the lighting");
 		// Ten point lights a unit apart, from 1 to 10 from the box's face; one past its range; a spot turned away and one whose cone
 		// reaches the box's edge.
 		for (i in 0...10) {
-			var p = new PointLight3D();
+			var p = new PointLight3d();
 			p.position.set(0, 0, .5 + 1 + i);
 			b.lights.push(p);
 		}
-		var short = new PointLight3D();
+		var short = new PointLight3d();
 		short.position.set(0, .5 + 2, 0);
 		short.range = 1.5;
 		b.lights.push(short);
-		var away = new SpotLight3D();
+		var away = new SpotLight3d();
 		away.position.set(0, -2.5, 0);
 		away.direction.set(0, -1, 0);
 		b.lights.push(away);
 		// Straight down past the box's side: its axis misses the box, its cone of 0.15 radians doesn't reach the box's center, but it
 		// reaches the box.
-		var toward = new SpotLight3D();
+		var toward = new SpotLight3d();
 		toward.position.set(.6, 3, 0);
 		toward.direction.set(0, -1, 0);
 		toward.setCone(.1, .15);
@@ -747,11 +747,11 @@ class RenderTests {
 		// A sun casting, two cascades, and a material that doesn't cast any: the sun's two passes before the screen's, the caster drawn
 		// depth alone into each, and the lit draw provided its shadow's index.
 		b.lights.resize(0);
-		var sun = new DirectionalLight3D();
+		var sun = new DirectionalLight3d();
 		sun.castsShadow = true;
 		sun.shadow.cascadeCount = 2;
 		b.lights.push(sun);
-		var glass = new Material3D();
+		var glass = new Material3d();
 		glass.castShadows = false;
 		g.draws.resize(0);
 		g.log.resize(0);

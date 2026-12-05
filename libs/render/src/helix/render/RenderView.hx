@@ -78,7 +78,7 @@ class RenderView {
 	}
 
 	/** Reads what the target, the renderer and the fog specify. */
-	function setLook(linearTarget:Bool, exposureStops:Float, toneMapping:ToneMapping, fog:Null<Fog3D>):Void {
+	function setLook(linearTarget:Bool, exposureStops:Float, toneMapping:ToneMapping, fog:Null<Fog3d>):Void {
 		this.linearTarget = linearTarget;
 		exposure = Math.pow(2, exposureStops);
 		this.toneMapping = cast toneMapping;

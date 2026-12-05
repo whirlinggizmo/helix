@@ -1,7 +1,7 @@
 package helix.formats.gltf;
 
 import helix.math.Matrix4;
-import helix.math.Transform3D;
+import helix.math.Transform3d;
 
 /** Represents one node of a glTF model: its name, its mesh, its children and its transform relative to its parent.
 
@@ -23,13 +23,13 @@ class GltfNode {
 
 	/** Gets the node's translation, rotation and scale relative to its parent: as the file writes them, or its matrix decomposed; an
 		animation's channels replace these. */
-	public final local:Transform3D;
+	public final local:Transform3d;
 
 	/** Gets the index of the node's skin in `GltfFile.skins`, or -1 when it doesn't have one. */
 	public final skinIndex:Int;
 
 	@:allow(helix.formats.gltf)
-	function new(name:String, meshIndex:Int, childIndices:Array<Int>, transform:Matrix4, local:Transform3D, skinIndex:Int) {
+	function new(name:String, meshIndex:Int, childIndices:Array<Int>, transform:Matrix4, local:Transform3d, skinIndex:Int) {
 		this.name = name;
 		this.meshIndex = meshIndex;
 		this.childIndices = childIndices;

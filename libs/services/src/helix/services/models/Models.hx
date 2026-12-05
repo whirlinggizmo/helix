@@ -6,15 +6,15 @@ import helix.formats.gltf.GltfMaterial;
 import helix.formats.obj.MtlFile;
 import helix.formats.obj.MtlMaterial;
 import helix.formats.obj.ObjFile;
-import helix.geometry.Animation3D;
-import helix.geometry.AnimationProperty3D;
-import helix.geometry.AnimationTrack3D;
-import helix.geometry.Bone3D;
+import helix.geometry.Animation3d;
+import helix.geometry.AnimationProperty3d;
+import helix.geometry.AnimationTrack3d;
+import helix.geometry.Bone3d;
 import helix.geometry.KeyInterpolation;
-import helix.geometry.Mesh3D;
-import helix.geometry.Skeleton3D;
-import helix.geometry.Skin3D;
-import helix.math.Transform3D;
+import helix.geometry.Mesh3d;
+import helix.geometry.Skeleton3d;
+import helix.geometry.Skin3d;
+import helix.math.Transform3d;
 import helix.log.Log;
 import helix.math.Matrix4;
 import helix.services.assets.Assets;
@@ -22,24 +22,24 @@ import helix.services.images.Images;
 
 /** Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it
 	names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for
-	the GPU, as one `Model3D`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An
+	the GPU, as one `Model3d`. `loadGltf` and `loadObj` each read one format, so an application includes only the reader it calls. An
 	application that receives a name as it executes chooses between them itself.
 
 	The file is read by helix-formats' `GltfFile`. Each node of its scene applies its transform, and its parents', to its meshes'
-	positions, normals and tangents (`Mesh3D.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
-	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3D.skeleton`), and its animations of that
-	skeleton's bones `Animation3D`s. Only triangles are read; morph targets aren't yet.
+	positions, normals and tangents (`Mesh3d.transform`), so a model's meshes are drawn as they are; a skinned mesh's vertices stay as
+	the file stores them, its skin's matrices placing it. Its skins become a skeleton (`Model3d.skeleton`), and its animations of that
+	skeleton's bones `Animation3d`s. Only triangles are read; morph targets aren't yet.
 
 	An OBJ file is read by helix-formats' `ObjFile`, and the .mtl files it names by `MtlFile`: a file whose corners name a position,
 	texture coordinate or normal it doesn't have fails, and a library that can't be read is logged and skipped, its materials' names
 	then standing for materials with every value its default. Its faces become a mesh for each object,
 	group and material (`ObjFile.computeParts`), each corner that differs a vertex of its own, its texture coordinates' v turned to run
 	down the image as glTF's do, and its normals normalized, or computed from the triangles where the file doesn't have one for some
-	of its corners. Its materials are returned as `GltfMaterial`s (`Model3D.materials` states how), and the textures they name decoded.
+	of its corners. Its materials are returned as `GltfMaterial`s (`Model3d.materials` states how), and the textures they name decoded.
 	It doesn't have a skeleton or animations.
 
 	Each image, contained in the model's file or in a file of its own, is decoded through `Images.decodeForGpu`, so in a page the
-	application never stores its pixels: a `ModelImage3D` contains the decoded image for what uploads it, and the image file's bytes
+	application never stores its pixels: a `ModelImage3d` contains the decoded image for what uploads it, and the image file's bytes
 	for decoding it again.
 
 	Its results arrive as the assets and images it reads through are polled.
@@ -70,9 +70,9 @@ class Models {
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadGltf(path:String, loaded:Model3D->Void, ?failed:String->Void):Void->Void {
+	public function loadGltf(path:String, loaded:Model3d->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage3D>> = [];
+		var decoded:Array<Null<ModelImage3d>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
@@ -102,7 +102,7 @@ class Models {
 					return;
 				}
 				finished = true;
-				loaded(new Model3D(path, found.meshes, found.materials, found.skins, found.transforms, found.skeleton, found.madeSkins, found.animations,
+				loaded(new Model3d(path, found.meshes, found.materials, found.skins, found.transforms, found.skeleton, found.madeSkins, found.animations,
 					file.materials, decoded));
 			}
 			function decode():Void {
@@ -111,7 +111,7 @@ class Models {
 				for (i in 0...list.length) {
 					var image = list[i];
 					left++;
-					var answer = (result:ModelImage3D) -> {
+					var answer = (result:ModelImage3d) -> {
 						decoded[i] = result;
 						done();
 					}, missing = (message:String) -> {
@@ -119,7 +119,7 @@ class Models {
 						done();
 					};
 					if (image.encoded != null)
-						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new ModelImage3D("", image.encoded, result)),
+						aborts.push(images.decodeForGpu(image.encoded, result -> answer(new ModelImage3d("", image.encoded, result)),
 							message -> missing('$path: image $i: $message')));
 					else if (image.path != null)
 						aborts.push(loadImage(image.path, answer, missing));
@@ -167,9 +167,9 @@ class Models {
 		@param loaded  Receives the model.
 		@param failed  Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
 		@return  A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything. */
-	public function loadObj(path:String, loaded:Model3D->Void, ?failed:String->Void):Void->Void {
+	public function loadObj(path:String, loaded:Model3d->Void, ?failed:String->Void):Void->Void {
 		var aborted = false, finished = false, aborts:Array<Void->Void> = [];
-		var decoded:Array<Null<ModelImage3D>> = [];
+		var decoded:Array<Null<ModelImage3d>> = [];
 		function fail(message:String):Void {
 			if (aborted || finished)
 				return;
@@ -220,7 +220,7 @@ class Models {
 						meshes.push(objMesh(file, part.cornerIndices));
 						indices.push(part.materialIndex);
 					}
-					loaded(new Model3D(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], null, [], [], made, decoded));
+					loaded(new Model3d(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], null, [], [], made, decoded));
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
@@ -261,10 +261,10 @@ class Models {
 
 	// An image in a file of its own: read through the assets and decoded for the GPU, as one contained in the model is. A failure names
 	// the file.
-	function loadImage(path:String, loaded:ModelImage3D->Void, failed:String->Void):Void->Void {
+	function loadImage(path:String, loaded:ModelImage3d->Void, failed:String->Void):Void->Void {
 		var aborted = false, abortDecode:Null<Void->Void> = null;
 		var abortLoad = assets.read(path,
-			bytes -> if (!aborted) abortDecode = images.decodeForGpu(bytes, image -> loaded(new ModelImage3D(path, bytes, image)),
+			bytes -> if (!aborted) abortDecode = images.decodeForGpu(bytes, image -> loaded(new ModelImage3d(path, bytes, image)),
 				message -> failed('$path: $message')),
 			failed);
 		return () -> {
@@ -276,7 +276,7 @@ class Models {
 	}
 
 	// Frees the decoded images of a load that won't deliver them.
-	static function disposeAll(decoded:Array<Null<ModelImage3D>>):Void {
+	static function disposeAll(decoded:Array<Null<ModelImage3d>>):Void {
 		for (image in decoded)
 			if (image != null)
 				image.dispose();
@@ -302,8 +302,8 @@ class Models {
 	// A part's triangles as a mesh: a vertex for each corner whose position, texture coordinate and normal differ, the triangles indexing
 	// them; v turned to run down the image; normals normalized, or computed when a corner doesn't have one; colors from the
 	// positions'.
-	static function objMesh(file:ObjFile, corners:haxe.ds.ReadOnlyArray<Int>):Mesh3D {
-		var mesh = new Mesh3D();
+	static function objMesh(file:ObjFile, corners:haxe.ds.ReadOnlyArray<Int>):Mesh3d {
+		var mesh = new Mesh3d();
 		var positions = [], texCoords = [], normals = [], colors = [], indices = [];
 		var made = new Map<String, Int>(),
 			anyTexCoords = false,
@@ -384,13 +384,13 @@ class Models {
 			var world = Matrix4.compose(node.transform, parent);
 			if (wanted.exists(index)) {
 				boneOf.set(index, bones.length);
-				bones.push(new Bone3D(node.name, bone, new Transform3D().copyFrom(node.local)));
+				bones.push(new Bone3d(node.name, bone, new Transform3d().copyFrom(node.local)));
 				bone = bones.length - 1;
 			}
 			if (node.meshIndex >= 0)
 				for (primitive in all[node.meshIndex].primitives)
 					if (primitive.mode == 4) {
-						var mesh = new Mesh3D();
+						var mesh = new Mesh3d();
 						mesh.positions = primitive.positions;
 						mesh.normals = primitive.normals;
 						mesh.tangents = primitive.tangents;
@@ -412,17 +412,17 @@ class Models {
 		}
 		for (root in file.sceneNodeIndices)
 			visit(root, new Matrix4(), -1);
-		var skeleton = bones.length > 0 ? new Skeleton3D(bones) : null;
+		var skeleton = bones.length > 0 ? new Skeleton3d(bones) : null;
 		var madeSkins = [
 			for (skin in fileSkins)
-				new Skin3D(skin.name, [for (joint in skin.jointIndices) boneOf.exists(joint) ? boneOf.get(joint) : 0], skin.inverseBindMatrices)
+				new Skin3d(skin.name, [for (joint in skin.jointIndices) boneOf.exists(joint) ? boneOf.get(joint) : 0], skin.inverseBindMatrices)
 		];
 		var animations = [];
 		if (skeleton != null)
 			for (animation in file.animations) {
 				var tracks = [];
 				for (channel in animation.channels) {
-					var property:Null<AnimationProperty3D> = switch channel.path {
+					var property:Null<AnimationProperty3d> = switch channel.path {
 						case "translation": Translation;
 						case "rotation": Rotation;
 						case "scale": Scale;
@@ -439,9 +439,9 @@ class Models {
 						case "CUBICSPLINE": CubicSpline;
 						case _: Linear;
 					}
-					tracks.push(new AnimationTrack3D(boneOf.get(channel.nodeIndex), property, interpolation, sampler.input, sampler.output));
+					tracks.push(new AnimationTrack3d(boneOf.get(channel.nodeIndex), property, interpolation, sampler.input, sampler.output));
 				}
-				animations.push(new Animation3D(animation.name, tracks));
+				animations.push(new Animation3d(animation.name, tracks));
 			}
 		return {
 			meshes: meshes,

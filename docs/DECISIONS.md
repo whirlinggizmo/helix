@@ -1377,3 +1377,21 @@ Why things are the way they are, numbered, in order.
 
     Rejected: box2d3-wasm's JavaScript names (Birch-san's binding of 3.1), which fewer know and which lag Box2D's releases. A
     Haxe-shaped object API (`world.createBody`), which nobody already knows.
+
+89. **A kind is a word in a name: `2d` and `3d`, as `Ui` and `Html` are.** It revises the capital D that 2D and 3D had retained, the one
+    exception to writing every part of a name as a word. Rob, 2026-12-04: "Same for Id, Html, 2d, etc", and "Everything haxe that isn't
+    part of that api should be the upper-camel case". A type is upper camel case and a member lower camel case, each part a word with one
+    capital, so `Mesh3d`, `Camera2d`, `Font2d`, `Transform3d` and helix-box2d's class `Box2d`. With the exception removed, any name is
+    written without looking it up.
+
+    helix-raylib is the exception that remains, as raylib's API is what it presents: raylib's names (`Camera3D`, `Texture2D`,
+    `BeginMode3D`) retain raylib's spelling, and helix-raylib's own names beside them (`LoadEmitter3D`) are written the same way. A
+    library's type used there retains the library's spelling (`Mesh3d`). Prose retains 2D and 3D, and a product's spelling (Box2D). An
+    external name isn't changed: GLSL's `sampler2D`, WebGL's `texImage2D`, Direct3D, Jolt's and Box2D's C names.
+
+    What it costs: `helix.geometry.Camera3d` and `helix.raylib.Camera3D` differ by one letter's case, in different packages, and the
+    same for `Camera2d` and `Texture2d`. About 60 types and their 62 source files were renamed, with every caller, in one commit.
+    Decisions above and the trial records retain the names they were written with.
+
+    Rejected: retaining `3D` because OpenFL, Away3D and Godot write it so. They are other APIs' names, and helix's own rule is the
+    one a reader applies.

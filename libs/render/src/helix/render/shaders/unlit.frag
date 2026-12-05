@@ -12,7 +12,7 @@ uniform sampler2D baseColorTexture;
 uniform sampler2D alphaTexture;
 uniform int colorSpaceSrgb;
 uniform float alphaCutoff;
-// Whether the base color texture is decoded from sRGB (its Texture2D.colorSpace, Auto as a color slot).
+// Whether the base color texture is decoded from sRGB (its Texture2d.colorSpace, Auto as a color slot).
 uniform int baseColorTextureSrgb;
 out vec4 fragColor;
 

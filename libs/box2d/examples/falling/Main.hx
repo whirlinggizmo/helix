@@ -1,11 +1,11 @@
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 
 /** A box falling onto the ground, its height printed each quarter of a second until it rests: Box2D's hello world, with helix-box2d
 	alone. */
 class Main {
 	static function main():Void {
-		Box2D.loadAsync(() -> {
+		Box2d.loadAsync(() -> {
 			var worldId = b2CreateWorld(b2DefaultWorldDef());
 
 			var groundDef = b2DefaultBodyDef();

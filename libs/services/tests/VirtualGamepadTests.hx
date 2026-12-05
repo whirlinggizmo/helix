@@ -1,4 +1,4 @@
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 import helix.math.Vector2;
 import helix.services.input.Gamepads;
 import helix.services.input.Tilt;
@@ -29,7 +29,7 @@ class VirtualGamepadTests {
 			window = new FakeWindow();
 		devices.gamepadConnected = false;
 		var touch = new Touch(events, devices);
-		var pause = new Aabb2D().set(700, 0, 800, 100);
+		var pause = new Aabb2d().set(700, 0, 800, 100);
 		var virtualGamepad = new VirtualGamepad(touch, window, devices, 0, {blockedBounds: [pause]});
 		var gamepads = new Gamepads(events, virtualGamepad);
 		var tilt = new Tilt(events, devices);

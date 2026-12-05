@@ -1,5 +1,5 @@
 #version 300 es
-// Batch2D's own vertex stage: a vertex in the batch's units placed by the view, its texture coordinates and color passed on.
+// Batch2d's own vertex stage: a vertex in the batch's units placed by the view, its texture coordinates and color passed on.
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec4 vertexColor;

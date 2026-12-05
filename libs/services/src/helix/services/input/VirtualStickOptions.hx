@@ -1,6 +1,6 @@
 package helix.services.input;
 
-import helix.geometry.Aabb2D;
+import helix.geometry.Aabb2d;
 import helix.math.Vector2;
 
 /** Represents how one stick of a `VirtualGamepad` starts. An omitted field uses the gamepad's options, or their default. */
@@ -10,7 +10,7 @@ class VirtualStickOptions {
 	@:optional public final enabled:Null<Bool>;
 
 	/** Gets where the stick captures a landing finger. */
-	@:optional public final touchZone:Null<Aabb2D>;
+	@:optional public final touchZone:Null<Aabb2d>;
 
 	/** Gets a value indicating whether the stick reads the tilt in place of a finger (`VirtualStick.tilt`). Defaults to false. */
 	@:optional public final tilt:Null<Bool>;

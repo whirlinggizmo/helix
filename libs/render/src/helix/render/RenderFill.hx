@@ -112,7 +112,7 @@ class RenderFill {
 			values.writeTexture(s, handle, sampling);
 
 	/** Writes a 2D matrix as a `mat3`, by columns. */
-	function matrix2D(u:ShaderUniform, m:Matrix3):Void {
+	function matrix2d(u:ShaderUniform, m:Matrix3):Void {
 		if (!holds(u))
 			return;
 		var f = scratch;

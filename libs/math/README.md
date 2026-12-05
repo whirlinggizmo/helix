@@ -13,11 +13,11 @@ Math for games, in pure Haxe.
 - `Ease`: an easing curve as a value, for a tween or any move from 0 to 1 to take: `Interpolate`'s thirty and a straight line.
 - `Curve`: curves through points or by control points, in 2D and 3D, and moving along them.
 - `Vector2`, `Vector3`, `Vector4`: vectors: positions and directions, their sums, products, lengths, blends and turns.
-- `DistanceField2D`: a grid's distance transform, for distance fields.
+- `DistanceField2d`: a grid's distance transform, for distance fields.
 - `Color`: colors as 0xAARRGGBB integers: their channels, the CSS order, hue, saturation, value and lightness, linear light, mixing,
   laying one over another, tinting, brightening and contrasting.
 - `RectanglePacker`: rectangles packed into an area, as stb_rect_pack packs them (an atlas's images, for example).
-- `Matrix3`, `Matrix4`, `Quaternion`, `Transform2D`, `Transform3D`: transforms, moving, turning, scaling and projecting points,
+- `Matrix3`, `Matrix4`, `Quaternion`, `Transform2d`, `Transform3d`: transforms, moving, turning, scaling and projecting points,
   the same on every target. `EulerOrder` names the order three angles turn in.
 
 Cameras, rays, meshes and the tests on shapes built on these are in [helix-geometry](../geometry/README.md). Tweens along `Ease`'s
@@ -52,5 +52,5 @@ build with `-lib helix-math` alone.
 Portions of `Matrix4` are from [raylib](https://www.raylib.com) 5.5's raymath, by Ramon Santamaria (@raysan5) and its contributors,
 altered; zlib license, `vendor/raylib/LICENSE`.
 `Interpolate`'s spline pieces follow raylib 5.5's rshapes. `RectanglePacker` is
-[stb_rect_pack](https://github.com/nothings/stb) 1.01's skyline packer, by Sean Barrett, ported; public domain. `DistanceField2D` is
+[stb_rect_pack](https://github.com/nothings/stb) 1.01's skyline packer, by Sean Barrett, ported; public domain. `DistanceField2d` is
 Felzenszwalb and Huttenlocher's distance transform ("Distance Transforms of Sampled Functions", 2012).

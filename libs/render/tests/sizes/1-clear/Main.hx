@@ -7,8 +7,8 @@ import helix.render.Renderer;
 /** An application on helix-render and what it is built on, constructing only what it uses, as a game built on them would. */
 @:adds("helix.math.Color", "helix.platform", "helix.platform.adapters.events.dom", "helix.platform.adapters.graphics.webgl2",
 	"helix.platform.adapters.window.dom", "helix.platform.adapters.shared", "helix.platform.adapters.shared.dom", "helix.render.RenderCommand",
-	"helix.render.RenderDraw", "helix.render.RenderPass", "helix.render.RenderPipeline", "helix.render.RenderStream", "helix.render.RenderTarget2D",
-	"helix.render.Renderer", "helix.render.Texture2D", "helix.services.shaders.Shader", "helix.services.shaders.ShaderBlockLayout",
+	"helix.render.RenderDraw", "helix.render.RenderPass", "helix.render.RenderPipeline", "helix.render.RenderStream", "helix.render.RenderTarget2d",
+	"helix.render.Renderer", "helix.render.Texture2d", "helix.services.shaders.Shader", "helix.services.shaders.ShaderBlockLayout",
 	"helix.services.shaders.ShaderPipeline", "helix.services.shaders.ShaderPipelineState", "helix.services.shaders.ShaderNameIds",
 	"helix.services.shaders.ShaderPlace", "helix.services.shaders.ShaderPrograms", "helix.services.shaders.ShaderShape",
 	"helix.services.shaders.ShaderSampler", "helix.services.shaders.ShaderSharedTexture", "helix.services.shaders.ShaderSnapshot",

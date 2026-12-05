@@ -64,14 +64,14 @@ were discarded.
 | An action | a verb | `window.close()`, `audio.stop(voice)`, `assets.read(path, done)` |
 | A count or a limit | a property naming what it counts, ending in `Count`; an array of counts ends in `Counts`; the limit first | `events.gamepadCount`, `graphics.msaaSampleCount`, `graphics.maxMsaaSampleCount`, `wav.channelCount` |
 | How far a sequence runs | `length`, or a name ending in `Length`, in the sequence's own elements (a string's characters, an array's items, a buffer's bytes), its positions 0 to the length less one | `bytes.length`, `bytes(buffer, messageLength, arrivalTime)` |
-| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `Model3D.meshMaterialIndices`, `Mesh3D.indices` |
+| An index | a property naming what it indexes, ending in `Index`; an array of indices ends in `Indices`. A mesh's vertex indices stay `indices`, as glTF and raylib name them | `GltfNode.meshIndex`, `GltfMaterial.baseColorImageIndex`, `Model3d.meshMaterialIndices`, `Mesh3d.indices` |
 | Populate what it's given | a verb, not a property | `camera.computeRay(x, y, ray)`, `node.computeWorld(out)` |
 | A command for what follows in a pass | `applyX(...)` (sokol's word) | `graphics.applyViewport(...)`, `graphics.applyScissor(...)` |
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
 | Remove one or all | one verb, the noun singular and plural, or `X` and `XAll` for a verb of its own; never a bare `clear()`. Emptying a value is `makeEmpty()` | `files.deleteFile(path)` and `deleteFiles()`, `saves.deleteKey(key)` and `deleteKeys()`, `actions.unbind(...)` and `unbindAll()`, `bounds.makeEmpty()` |
 
 - **A parameter containing a count or an index is named as such a property would be:** `window.getMonitorX(monitorIndex)`,
-  `Mesh3D.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
+  `Mesh3d.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
   retains its own noun (`audio.stop(voice)`, `gamepads.getAxis(slot, axis)`, `touch.getX(id)`); a number of bytes is a size, named for
   its unit (`capacityBytes`, `usedBytes`). A count and a length differ: a count is how many of a kind there are, the things apart
   (`boneCount`, `vertexCount`), and a length is how far one sequence runs, indexed from 0 (`messageLength`, the part of a buffer a
@@ -128,16 +128,16 @@ were discarded.
 - **A directory is a directory,** as Haxe's standard library names it (`FileSystem.readDirectory`, `Path.directory`) and as programming
   APIs generally do: in names, doc comments and docs, never "folder" (the desktop's word) or "dir" (an abbreviation):
   `getApplicationDirectory`, `assetDirectory`. Only a third party's own name retains its word.
-- **2D and 3D are named apart:** a type of one kind ends in its kind, whether or not the other kind has a counterpart yet (`Aabb2D` and
-  `Aabb3D`, and as much `Mesh3D`, `Camera2D`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
+- **2D and 3D are named apart:** a type of one kind ends in its kind, whether or not the other kind has a counterpart yet (`Aabb2d` and
+  `Aabb3d`, and as much `Mesh3d`, `Camera2d`), so a name's kind is never guessed, and a counterpart arriving later doesn't rename
   anything. That applies to a type that belongs to one of a kind, and to a family named by a file of one kind. A name whose word already
   fixes its kind drops the ending: `Quaternion`, `Frustum`, `CubeTexture`, `HemisphereLight`, `RectanglePacker`. A vector or a matrix is
   named for its size, as raylib, three.js, Godot and Unity name them: `Vector2` and `Vector3` count components, `Matrix3` and `Matrix4`
   rows. Only what covers both kinds, or isn't of either kind, retains a plain name: a file format, a type both kinds use, which is
-  neutral and lives outside them in the package of its own domain. The kind ends the name (`LayoutDirection2D`, not `Layout2DDirection`).
+  neutral and lives outside them in the package of its own domain. The kind ends the name (`LayoutDirection2d`, not `Layout2dDirection`).
   `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
 - **Words are whole:** short forms (`Vec`, `Mat`, `Quat`, `Rect`, `Box` for a rectangle) aren't used. A box is 3D and a rectangle 2D. An
-  axis-aligned box is an `Aabb2D` or an `Aabb3D`, an oriented one an `Obb2D` or an `Obb3D`. A name containing bounds states their shape
+  axis-aligned box is an `Aabb2d` or an `Aabb3d`, an oriented one an `Obb2d` or an `Obb3d`. A name containing bounds states their shape
   where its type doesn't.
 - **A method computing a value object takes an optional out last and returns the result:** `node.computeBounds()` creates new bounds,
   `node.computeBounds(scratch)` populates scratch and returns it, null meaning there aren't any bounds, not a Bool beside the out. Given
@@ -156,11 +156,14 @@ were discarded.
   (`IGraphics.disposeTexture`, `IAudio.disposeClip`), and the libraries' own C (`helix_dispose`), as .NET, OpenFL, Lime and Heaps name
   it. A member is never named `destroy`, `cleanup` or `shutdown`. `close` is retained where `open` is its pair (`IWindow.close`, a
   device's `helix_audio_open` and `helix_audio_close`); a third party's names (`sg_shutdown`, `SDL_DestroyGPUDevice`) stay theirs.
-- **Capitals:** `2D` and `3D` retain a capital D. Every acronym, abbreviation and product name in a name is written as a word, its first
-  letter alone a capital, as Haxe's standard library writes them (`haxe.Json`, `haxe.Http`, `Xml`, `Utf8`, `Md5`): `Ui`, `Gpu`, `Url`,
+- **Capitals:** a name is upper camel case (a type) or lower camel case (a member), and every part of it is written as a word, its
+  first letter alone a capital: an acronym, an abbreviation, a product name, and the kinds `2d` and `3d` (`Mesh3d`, `Camera2d`,
+  `Font2d`), as Haxe's standard library writes acronyms (`haxe.Json`, `haxe.Http`, `Xml`, `Utf8`, `Md5`): `Ui`, `Gpu`, `Url`, `Html`,
   `id`, `Sdl3`, `Dom`, `WebGl2`, `IndexedDb`. Length doesn't decide it and a name is never an exception, so any name can be written
-  without looking it up. Prose retains a product's own spelling (WebGL2, IndexedDB, SDL3). A familiar API's own names retain its spelling
-  (raylib's `GetFPS`, `GetCollisionRec`). Names it lacks follow the rule, and its names never receive a second spelling.
+  without looking it up. Prose retains its own spelling: 2D, 3D, and a product's (WebGL2, IndexedDB, SDL3, Box2D). A familiar API's own
+  names retain its spelling (raylib's `GetFPS`, `GetCollisionRec`, `Camera3D`). Names it lacks follow the rule, and its names never
+  receive a second spelling. helix-raylib writes `2D` and `3D` as raylib does in its own names too, so its `LoadEmitter3D` reads as
+  raylib's `BeginMode3D` does. A library's type used there retains the library's spelling (`Mesh3d`).
 
 ## Units
 

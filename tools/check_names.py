@@ -5,10 +5,10 @@ and that counts and indices indicate they are (7):
 
   1. Every public type in a package of one kind (a package whose name ends in 2d or 3d: helix.render2d, helix.render3d) ends in that
      kind, a counterpart of the other kind or not, but for those that contain both kinds or don't contain either (NEUTRAL, each with its
-     reason).
-  2. Every public type in a module named for a kind (Node3D.hx, AnimationClip3D.hx) ends in that kind, in every library: a module's
-     subtypes are its kind's too (Attachment3D, Track3D).
-  3. 2D code doesn't name any 3D type: a 2d package's code (its comments aside) doesn't use anything ending in 3D, so a type both kinds
+     reason). A kind is written 2d or 3d in a name, a word as any other (docs/CONVENTIONS.md, Capitals).
+  2. Every public type in a module named for a kind (Node3d.hx, AnimationClip3d.hx) ends in that kind, in every library: a module's
+     subtypes are its kind's too (Attachment3d, Track3d).
+  3. 2D code doesn't name any 3D type: a 2d package's code (its comments aside) doesn't use anything ending in 3d, so a type both kinds
      use is a neutral one, living outside the kinds, and a 2D application never reaches 3D through a name.
   4. A method is never named onX: a call that occurs on its own is an `onX` property (`window.onClose = save`), assigned, not passed to a
      method.
@@ -46,7 +46,7 @@ def declared(path):
 # A comment, line or block, which may name what the code doesn't.
 COMMENT = re.compile(r'//[^\n]*|/\*.*?\*/', re.S)
 # A type of the 3D kind, named in code.
-THREE_D = re.compile(r'\b[A-Z]\w*3D\b')
+THREE_D = re.compile(r'\b[A-Z]\w*3d\b')
 # A method named onX, declared in code.
 ON_METHOD = re.compile(r'\bfunction\s+(on[A-Z]\w*)')
 # A method named clear alone, declared in code.
@@ -162,11 +162,11 @@ def problems():
         package = path.parent.name
         module = path.stem
         for name in declared(path):
-            kind = '2D' if package.endswith('2d') else '3D' if package.endswith('3d') else None
+            kind = '2d' if package.endswith('2d') else '3d' if package.endswith('3d') else None
             if kind and not name.endswith(kind) and name not in NEUTRAL:
                 found.append(f'{relative}: {name} is in helix.{package}: name it {name}{kind}, or list it in NEUTRAL with why')
                 continue
-            for suffix in ('2D', '3D'):
+            for suffix in ('2d', '3d'):
                 if module.endswith(suffix) and not name.endswith(suffix) and name not in NEUTRAL:
                     found.append(f"{relative}: {name} is in {module}'s module: name it {name}{suffix}")
     return found

@@ -6,13 +6,13 @@ is raylib 5.5's API, the calls its refusals name, and the extras an application 
 speed where docs/benchmarks.md records them.
 
 - **helix-render, set aside (DECISIONS 53)** (directory `libs/render/`, packages `helix.render` and `helix.render.effects`; DECISIONS
-  35): built from its agreed API (revision 9) through stage 3 (the renderer and its recorded frame, textures and targets, `Batch2D`,
-  `DrawList2D`, fonts and text, `Batch3D` unlit and lit, lights in three.js's units, shadows), and it isn't drawn on by any engine:
+  35): built from its agreed API (revision 9) through stage 3 (the renderer and its recorded frame, textures and targets, `Batch2d`,
+  `DrawList2d`, fonts and text, `Batch3d` unlit and lit, lights in three.js's units, shadows), and it isn't drawn on by any engine:
   helix-raylib's rebuild on it failed its size and speed gates (DECISIONS 53), and it isn't linked by anything else. It stays on main
   with its checks running, and its stages 4 to 7 (environment maps and the background, post-processing, fog, morph targets) wait for an
   engine that requires it, pulled out of that engine rather than built ahead of it. What was requested of the libraries below it is still
   desired on its own: helix-formats' `GltfMaterial` alpha mode, cutoff, sides, samplers, texture transforms and extensions
-  (`KHR_materials_unlit` done), and morph targets; helix-geometry's second texture coordinates, morph targets, mesh groups and `Aabb3D`
+  (`KHR_materials_unlit` done), and morph targets; helix-geometry's second texture coordinates, morph targets, mesh groups and `Aabb3d`
   through a matrix. Effects (particles, model passes such as outlines, sprite and ground effects, screen effects) start from
   docs/EFFECTS.md, an inventory of the earlier projects' effects, each judged by other engines and by what the jam's entrants write.
 - **The jam, before Gyre's shape is decided:** agents (Sonnet, docs allowed) build the same small 3D top-down survivors-like on
@@ -61,12 +61,12 @@ speed where docs/benchmarks.md records them.
   cuts a scene's count six-fold before the tables must grow.
 - **A masked animation blend, in helix-geometry (DECISIONS 47):** helix-raylib's Models extra blends two clips bone by bone
   (`UpdateModelAnimationMasked`), each bone taking the second clip by a weight of its own, with a mask of a bone and its children
-  (`GetModelBoneMask`). Still desired: the blend in helix-geometry, for an engine above, as `Animation3D` contains a clip's tracks per
-  bone and `Skeleton3D` its rest pose. And a mask of the bones a clip has tracks for, so a clip authored for the legs alone moves the
+  (`GetModelBoneMask`). Still desired: the blend in helix-geometry, for an engine above, as `Animation3d` contains a clip's tracks per
+  bone and `Skeleton3d` its rest pose. And a mask of the bones a clip has tracks for, so a clip authored for the legs alone moves the
   legs alone: a clip without a track for a bone populates it with the rest pose at load, so partial clips dilute each other through a
   single blend. Godot's and Unity's animation trees blend by bone masks.
 - **Lit sprites (DECISIONS 47, 53):** 2D point and directional lights over a sprite run, a region with an optional normal map
-  (Godot's Light2D and CanvasItem normal maps, Unity's 2D lights and lit sprite material, Phaser's Light2D), so a top-down game has a
+  (Godot's Light2d and CanvasItem normal maps, Unity's 2D lights and lit sprite material, Phaser's Light2d), so a top-down game has a
   torch, a flash and a night. For an engine above, not helix-raylib (DECISIONS 60).
 - **raygui on helix-raylib (done, DECISIONS 41):** `helix.raylib.Raygui`, raygui 4.5-dev as raylib 5.5 ships it, every control, its
   style, icons and tooltips, checked against raygui's C by the `raygui`, `raygui_input` and `raygui_values` suites. `.rgs` styles and
@@ -83,7 +83,7 @@ speed where docs/benchmarks.md records them.
   what an adapter would otherwise mishandle silently, once the platform's API is settled.
 - **Assets, resources and objects, as the earlier C frameworks layered them (AGENTS.md's prior art: their resource/object model), as
   plumbing a game never calls.** Each engine retains its own names: helix-raylib's `texture.id` becomes a stable handle its table maps to
-  the current resource; helix-render's `Texture2D`, `GpuModel3D` and `GpuFont2D` are the stable identities, their platform handles
+  the current resource; helix-render's `Texture2d`, `GpuModel3d` and `GpuFont2d` are the stable identities, their platform handles
   internal; the helix-legacy engine's and a three.js layer's objects are their own nodes and meshes. Underneath, an internal registry in
   the services for layer authors: one resource per path (or generator's parameters), reference counted, replaced in place while the
   application runs (the changed file loaded beside the old, swapped at a frame boundary, a failure retaining the old, as `Shaders.watch`
@@ -162,7 +162,7 @@ speed where docs/benchmarks.md records them.
     vertical align (F20); a sprite retaining its sheet and index across a reload (F56); a matrix transform, so skew (F57); a pointer
     that never hovers from a finger (F63); the stage's default font (F66); 3D picking through a function registered when a 3D layer
     is added, not a hardwired 3D renderer (F74); reparenting that preserves the world transform (F44).
-  - helix-render's size ladder: a 2D-only rung (`Batch2D` and text, without `Batch3D` or lighting) and a rung with UI and a pointer
+  - helix-render's size ladder: a 2D-only rung (`Batch2d` and text, without `Batch3d` or lighting) and a rung with UI and a pointer
     (F74).
   - helix-legacy's engine: an event queue (F3); splash, loading screen and transitions executed as halves, suspended until a condition
     (F7-F11, F41, F42); `Collect2D`/`Collect3D` taking a region or factory, a parent and `cancel` (F37, F70, F71); a loader over the

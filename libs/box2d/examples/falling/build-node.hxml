@@ -7,4 +7,4 @@
 -main Main
 -dce full
 -js main.js
---macro helix.box2d.Box2D.copyWasm(".")
+--macro helix.box2d.Box2d.copyWasm(".")

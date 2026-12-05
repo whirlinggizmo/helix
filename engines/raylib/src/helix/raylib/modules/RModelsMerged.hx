@@ -1,7 +1,7 @@
 package helix.raylib.modules;
 
 #if !macro
-import helix.geometry.Mesh3D;
+import helix.geometry.Mesh3d;
 import helix.math.Matrix4;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
@@ -57,7 +57,7 @@ class RModelsMerged {
 
 		// Each group is the meshes of one material but for its diffuse color, in the order the groups' first meshes appear.
 		var groupMaterials:Array<Material> = [],
-			groups:Array<Array<Mesh3D>> = [];
+			groups:Array<Array<Mesh3d>> = [];
 		for (model in models) {
 			var placed = skeleton == null || !hasBones(model) ? placement(model, skeletonTransform) : null;
 			var rewritten = skeleton != null && hasBones(model) ? bonesOnto(model, skeleton) : null;
@@ -164,9 +164,9 @@ class RModelsMerged {
 		return copy;
 	}
 
-	// A mesh's arrays as a Mesh3D, shared but for the colors, which change from bytes to 0 to 1.
-	static function readMesh(mesh:Mesh, keepJoints:Bool):Mesh3D {
-		var part = new Mesh3D();
+	// A mesh's arrays as a Mesh3d, shared but for the colors, which change from bytes to 0 to 1.
+	static function readMesh(mesh:Mesh, keepJoints:Bool):Mesh3d {
+		var part = new Mesh3d();
 		part.positions = mesh.vertices;
 		part.normals = mesh.normals;
 		part.texCoords = mesh.texcoords;
@@ -187,7 +187,7 @@ class RModelsMerged {
 	}
 
 	// The group merged, a mesh without normals assigned raylib's default of (0, 0, 1) where another mesh has normals.
-	static function mergedWithNormals(group:Array<Mesh3D>):Mesh3D {
+	static function mergedWithNormals(group:Array<Mesh3d>):Mesh3d {
 		var anyNormals = false;
 		for (part in group)
 			anyNormals = anyNormals || part.normals != null;
@@ -203,10 +203,10 @@ class RModelsMerged {
 					}
 					part.normals = normals;
 				}
-		return Mesh3D.merge(group);
+		return Mesh3d.merge(group);
 	}
 
-	static function writeMesh(part:Mesh3D):Mesh {
+	static function writeMesh(part:Mesh3d):Mesh {
 		var mesh = new Mesh();
 		mesh.vertexCount = part.vertexCount;
 		mesh.triangleCount = part.triangleCount;
@@ -277,7 +277,7 @@ class RModelsMerged {
 	}
 
 	// Moves each vertex by its bones' moves, blended by its weights, into new arrays: a part's positions and normals are the mesh's own.
-	static function rebind(part:Mesh3D, rebinds:Array<Null<Matrix4>>):Void {
+	static function rebind(part:Mesh3d, rebinds:Array<Null<Matrix4>>):Void {
 		var joints = part.jointIndices, weights = part.weights;
 		var positions = part.positions.copy();
 		var normals = part.normals == null ? null : part.normals.copy();

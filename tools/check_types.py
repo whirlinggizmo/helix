@@ -48,7 +48,7 @@ def targets(web=False):
     # helix-box2d whole, its tests and its examples, on both targets.
     found.append(('box2d js',['-lib','helix-box2d','--macro',"include('helix.box2d')",'-js','build/check_types.js']))
     if not web:found.append(('box2d cpp',['-lib','helix-box2d','--macro',"include('helix.box2d')",'-cpp','build/check_types-cpp']))
-    for directory,main in [(p.parent,'Main') for p in sorted((ROOT/'libs/box2d/examples').glob('*/Main.hx'))]+[(ROOT/'libs/box2d/tests','Box2DTests')]:
+    for directory,main in [(p.parent,'Main') for p in sorted((ROOT/'libs/box2d/examples').glob('*/Main.hx'))]+[(ROOT/'libs/box2d/tests','Box2dTests')]:
         name=f'box2d example {directory.name}' if main=='Main' else 'box2d tests'
         found.append((f'{name} js',['-lib','helix-box2d','-cp',str(directory.relative_to(ROOT)),'-main',main,'-js','build/check_types.js']))
         if not web:found.append((f'{name} cpp',['-lib','helix-box2d','-cp',str(directory.relative_to(ROOT)),'-main',main,'-cpp','build/check_types-cpp']))

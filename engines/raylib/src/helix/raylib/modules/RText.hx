@@ -852,7 +852,7 @@ class RText {
 
 	// raylib's LoadBMFont, from what the fonts service read: its size the line height, without padding, each glyph's offset from the
 	// line's top and its image its part of the atlas.
-	static function fromBmFont(read:helix.services.fonts.Font2D):Font {
+	static function fromBmFont(read:helix.services.fonts.Font2d):Font {
 		var font = new Font(), atlas = read.atlas;
 		font.baseSize = Std.int(read.size);
 		font.glyphCount = read.glyphs.length;

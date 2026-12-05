@@ -35,7 +35,7 @@ function new()
 var brightness(default, set):Float
 var contrast(default, set):Float
 var saturation(default, set):Float
-var lut:Null<Texture2D>
+var lut:Null<Texture2d>
 var lutIntensity(default, set):Float
 ```
 
@@ -52,7 +52,7 @@ var lutIntensity(default, set):Float
 
 Represents FXAA: edges smoothed by their contrast in the encoded frame, an antialiasing for a frame drawn without multisampling.
 
-A render target is multisampled as the screen is unless created with another count (`RenderTarget2D.msaaSampleCount`), so a frame drawn into one requires FXAA only where its count is 1: a phone, an application that doesn't request multisampling, a target created with 1. It works after the resolve, best last.
+A render target is multisampled as the screen is unless created with another count (`RenderTarget2d.msaaSampleCount`), so a frame drawn into one requires FXAA only where its count is 1: a phone, an application that doesn't request multisampling, a target created with 1. It works after the resolve, best last.
 
 ```haxe
 function new()
@@ -66,9 +66,9 @@ function new()
 
 Provides post-processing: a frame drawn into a texture, passed through a chain of screen effects and resolved into the current pass.
 
-An application draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`), whose 3D is then linear light that isn't exposed or tone mapped (`Batch3D`), and calls `draw` with it where the result belongs: the screen's pass, usually, before the HUD. The chain executes in three steps:
+An application draws its scene into a render target, an RGBA16F one for HDR (`Renderer.createRenderTarget(width, height, Rgba16f)`), whose 3D is then linear light that isn't exposed or tone mapped (`Batch3d`), and calls `draw` with it where the result belongs: the screen's pass, usually, before the HUD. The chain executes in three steps:
 
-1. its **linear** effects (`ScreenEffect.linear`: `BloomEffect`, a linear `ShaderEffect`), in their order in `effects`, on linear light; 2. the **resolve**: the renderer's `exposure`, then its `toneMapping`, then the sRGB encode, every chain's, so a chain without effects is the resolve alone; the same pair `Batch3D` applies drawing straight into an sRGB target, read at each `draw`; 3. its **display** effects (`ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`), in their order, on encoded colors, the last drawn into the current pass.
+1. its **linear** effects (`ScreenEffect.linear`: `BloomEffect`, a linear `ShaderEffect`), in their order in `effects`, on linear light; 2. the **resolve**: the renderer's `exposure`, then its `toneMapping`, then the sRGB encode, every chain's, so a chain without effects is the resolve alone; the same pair `Batch3d` applies drawing straight into an sRGB target, read at each `draw`; 3. its **display** effects (`ColorGradeEffect`, `FxaaEffect`, a `ShaderEffect`), in their order, on encoded colors, the last drawn into the current pass.
 
 An RGBA8 source is display colors already: it is decoded for the linear effects and not tone mapped. Each step but the last draws into an intermediate target the chain retains, sized to the source, as a target pass recorded before the current one, so `draw` may be called in the middle of the screen's pass. It doesn't execute a loop or read a clock: the time passed to it is what effects animate by.
 
@@ -80,21 +80,21 @@ renderer.toneMapping = AgX;
 // each frame:
 renderer.beginFrame(width, height, 0xff000000);
 renderer.beginTarget(scene, 0xff000000);
-batch3D.begin(camera);
+batch3d.begin(camera);
 drawWorld();
-batch3D.end();
+batch3d.end();
 renderer.endTarget();
 post.draw(scene, time.elapsed);
-batch2D.begin(); // the HUD, after the resolve, untouched by it
+batch2d.begin(); // the HUD, after the resolve, untouched by it
 drawHud();
-batch2D.end();
+batch2d.end();
 renderer.endFrame();
 ```
 
 ```haxe
 function new(renderer:Renderer)
 final effects:Array<ScreenEffect>
-function draw(source:Texture2D, ?time:Float = 0.):Void
+function draw(source:Texture2d, ?time:Float = 0.):Void
 function dispose():Void
 ```
 
@@ -115,7 +115,7 @@ Represents an effect over a whole frame in a `PostProcess` chain: `BloomEffect`,
 
 An effect of its own extends this, specifies whether it works on linear light (`linear`) and what intermediate targets it requires (`intermediates`), draws into them in `drawIntermediates`, and draws its result in `draw`, both through its `ScreenFrame`.
 
-**A screen shader** (`ShaderEffect`, `ScreenFrame.drawPass`) is compiled by `compileShader` (a fragment stage over the screen triangle) or `compileShaderStages`. The chain populates, by name, what it declares: `sourceTexture` (sampler2D, the frame it reads), `sourceSize` (vec2, its size in texels) and `time` (float, `PostProcess.draw`'s seconds); the view's `linearTarget` (`View3D`) when it includes `<helix/render/shaders/view.glsl>`.
+**A screen shader** (`ShaderEffect`, `ScreenFrame.drawPass`) is compiled by `compileShader` (a fragment stage over the screen triangle) or `compileShaderStages`. The chain populates, by name, what it declares: `sourceTexture` (sampler2D, the frame it reads), `sourceSize` (vec2, its size in texels) and `time` (float, `PostProcess.draw`'s seconds); the view's `linearTarget` (`View3d`) when it includes `<helix/render/shaders/view.glsl>`.
 
 ```haxe
 static macro function compileShader(fragment:String, ?options:haxe.macro.Expr.ExprOf<ShaderOptions>):haxe.macro.Expr.ExprOf<Shader>
@@ -155,12 +155,12 @@ function draw(frame:ScreenFrame):Void
 Represents what a screen effect draws from in a `PostProcess` chain, this frame: the frame it changes, its size, the time, and the intermediate targets it requested.
 
 ```haxe
-final source:Texture2D
+final source:Texture2d
 final width:Int
 final height:Int
 final time:Float
-final intermediates:Array<RenderTarget2D>
-function drawPass(values:ShaderValues, source:Texture2D, ?target:RenderTarget2D):Void
+final intermediates:Array<RenderTarget2d>
+function drawPass(values:ShaderValues, source:Texture2d, ?target:RenderTarget2d):Void
 ```
 
 - `source`: Gets the frame the effect changes: the source, or the step before's result.

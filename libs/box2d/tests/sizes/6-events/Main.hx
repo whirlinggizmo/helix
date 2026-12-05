@@ -1,13 +1,13 @@
 // helix-box2d's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one the contact and sensor events of each step.
 import helix.box2d.*;
-import helix.box2d.Box2D.*;
+import helix.box2d.Box2d.*;
 
 /** An application on helix-box2d alone, constructing only what it uses. */
 @:adds("helix.box2d.B2ContactBeginTouchEvent", "helix.box2d.B2ContactEndTouchEvent", "helix.box2d.B2ContactEvents", "helix.box2d.B2ContactHitEvent",
 	"helix.box2d.B2ContactId", "helix.box2d.B2SensorBeginTouchEvent", "helix.box2d.B2SensorEndTouchEvent", "helix.box2d.B2SensorEvents")
 class Main {
 	static function main():Void {
-		Box2D.loadAsync(() -> {
+		Box2d.loadAsync(() -> {
 			var worldId = b2CreateWorld(b2DefaultWorldDef());
 			var groundDef = b2DefaultBodyDef();
 			groundDef.position = new B2Vec2(0, -10);

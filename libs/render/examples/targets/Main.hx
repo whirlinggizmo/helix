@@ -2,8 +2,8 @@ import helix.platform.IEvents;
 import helix.platform.IGraphics;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
-import helix.render.Batch2D;
-import helix.render.RenderTarget2D;
+import helix.render.Batch2d;
+import helix.render.RenderTarget2d;
 import helix.render.Renderer;
 
 /** Demonstrates helix-render's frame: a render target drawn into, drawn on the screen, then drawn into again in the same frame, so the
@@ -21,8 +21,8 @@ class Main {
 	static var graphics:IGraphics;
 	static var system:ISystem;
 	static var renderer:Renderer;
-	static var batch:Batch2D;
-	static var canvas:RenderTarget2D;
+	static var batch:Batch2d;
+	static var canvas:RenderTarget2d;
 	static var frame = 0;
 	static var framesLeft = -1;
 
@@ -61,7 +61,7 @@ class Main {
 		if (frames != null)
 			framesLeft = Std.parseInt(frames);
 		renderer = new Renderer(graphics);
-		batch = new Batch2D(renderer);
+		batch = new Batch2d(renderer);
 		canvas = renderer.createRenderTarget(160, 160);
 	}
 

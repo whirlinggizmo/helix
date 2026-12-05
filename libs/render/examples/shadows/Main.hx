@@ -1,16 +1,16 @@
-import helix.geometry.Camera3D;
-import helix.geometry.Mesh3D;
+import helix.geometry.Camera3d;
+import helix.geometry.Mesh3d;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
 import helix.platform.IGraphics;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
-import helix.render.Batch3D;
-import helix.render.DirectionalLight3D;
-import helix.render.GpuMesh3D;
-import helix.render.Material3D;
+import helix.render.Batch3d;
+import helix.render.DirectionalLight3d;
+import helix.render.GpuMesh3d;
+import helix.render.Material3d;
 import helix.render.Renderer;
-import helix.render.SpotLight3D;
+import helix.render.SpotLight3d;
 
 /** Demonstrates helix-render's shadows: a turning box and a still pillar over a plane, under a sun casting through two cascades and a
 	spot light casting its own, softer and tinted blue, beside them.
@@ -25,14 +25,14 @@ class Main {
 	static var graphics:IGraphics;
 	static var system:ISystem;
 	static var renderer:Renderer;
-	static var batch:Batch3D;
-	static var ground:GpuMesh3D;
-	static var box:GpuMesh3D;
-	static var pillar:GpuMesh3D;
-	static final camera = new Camera3D();
-	static final floor = new Material3D();
-	static final crate = new Material3D();
-	static final stone = new Material3D();
+	static var batch:Batch3d;
+	static var ground:GpuMesh3d;
+	static var box:GpuMesh3d;
+	static var pillar:GpuMesh3d;
+	static final camera = new Camera3d();
+	static final floor = new Material3d();
+	static final crate = new Material3d();
+	static final stone = new Material3d();
 	static final place = new Matrix4();
 	static var frame = 0;
 	static var framesLeft = -1;
@@ -72,23 +72,23 @@ class Main {
 		if (frames != null)
 			framesLeft = Std.parseInt(frames);
 		renderer = new Renderer(graphics);
-		batch = new Batch3D(renderer);
-		ground = renderer.createMesh(Mesh3D.fromPlane(14, 10, 1, 1));
-		box = renderer.createMesh(Mesh3D.fromBox(1.2, 1.2, 1.2));
-		pillar = renderer.createMesh(Mesh3D.fromBox(.5, 2.4, .5));
+		batch = new Batch3d(renderer);
+		ground = renderer.createMesh(Mesh3d.fromPlane(14, 10, 1, 1));
+		box = renderer.createMesh(Mesh3d.fromBox(1.2, 1.2, 1.2));
+		pillar = renderer.createMesh(Mesh3d.fromBox(.5, 2.4, .5));
 		floor.shading = Lambert;
 		floor.baseColor = 0xffc8c8c0;
 		crate.baseColor = 0xffc07030;
 		crate.roughness = .6;
 		stone.baseColor = 0xff8090a0;
 		stone.roughness = .8;
-		var sun = new DirectionalLight3D();
+		var sun = new DirectionalLight3d();
 		sun.direction.set(1, -2, -.4);
 		sun.intensity = 2.5;
 		sun.castsShadow = true;
 		sun.shadow.distance = 20;
 		sun.shadow.cascadeCount = 2;
-		var spot = new SpotLight3D();
+		var spot = new SpotLight3d();
 		spot.position.set(4, 4, 3);
 		spot.direction.set(-4, -4, -3);
 		spot.setCone(.35, .5);

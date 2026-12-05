@@ -1,18 +1,18 @@
-import helix.geometry.Camera3D;
-import helix.geometry.Mesh3D;
+import helix.geometry.Camera3d;
+import helix.geometry.Mesh3d;
 import helix.math.Matrix4;
 import helix.platform.IEvents;
 import helix.platform.IGraphics;
 import helix.platform.ISystem;
 import helix.platform.IWindow;
-import helix.render.Batch3D;
-import helix.render.DirectionalLight3D;
-import helix.render.GpuMesh3D;
+import helix.render.Batch3d;
+import helix.render.DirectionalLight3d;
+import helix.render.GpuMesh3d;
 import helix.render.HemisphereLight;
-import helix.render.Material3D;
-import helix.render.PointLight3D;
+import helix.render.Material3d;
+import helix.render.PointLight3d;
 import helix.render.Renderer;
-import helix.render.SpotLight3D;
+import helix.render.SpotLight3d;
 
 /** Demonstrates helix-render's lit materials and lights: three spheres shaded Lambert, Phong and MetallicRoughness, a fourth metallic
 	and a fifth with a clear coat, on a ground, under a sun, a hemisphere light of a blue sky over brown ground, a red point light
@@ -28,15 +28,15 @@ class Main {
 	static var graphics:IGraphics;
 	static var system:ISystem;
 	static var renderer:Renderer;
-	static var batch:Batch3D;
-	static var sphere:GpuMesh3D;
-	static var ground:GpuMesh3D;
-	static var cube:GpuMesh3D;
-	static final camera = new Camera3D();
-	static final materials:Array<Material3D> = [];
-	static final floor = new Material3D();
-	static final glowing = new Material3D();
-	static final red = new PointLight3D();
+	static var batch:Batch3d;
+	static var sphere:GpuMesh3d;
+	static var ground:GpuMesh3d;
+	static var cube:GpuMesh3d;
+	static final camera = new Camera3d();
+	static final materials:Array<Material3d> = [];
+	static final floor = new Material3d();
+	static final glowing = new Material3d();
+	static final red = new PointLight3d();
 	static final place = new Matrix4();
 	static var frame = 0;
 	static var framesLeft = -1;
@@ -71,8 +71,8 @@ class Main {
 	}
 
 	// A material of a shading and a color.
-	static function material(shading:helix.render.Shading3D, color:Int):Material3D {
-		var m = new Material3D();
+	static function material(shading:helix.render.Shading3d, color:Int):Material3d {
+		var m = new Material3d();
 		m.shading = shading;
 		m.baseColor = color;
 		return m;
@@ -84,10 +84,10 @@ class Main {
 		if (frames != null)
 			framesLeft = Std.parseInt(frames);
 		renderer = new Renderer(graphics);
-		batch = new Batch3D(renderer);
-		sphere = renderer.createMesh(Mesh3D.fromSphere(.8, 32, 16));
-		ground = renderer.createMesh(Mesh3D.fromPlane(14, 8, 1, 1));
-		cube = renderer.createMesh(Mesh3D.fromBox(.8, .8, .8));
+		batch = new Batch3d(renderer);
+		sphere = renderer.createMesh(Mesh3d.fromSphere(.8, 32, 16));
+		ground = renderer.createMesh(Mesh3d.fromPlane(14, 8, 1, 1));
+		cube = renderer.createMesh(Mesh3d.fromBox(.8, .8, .8));
 		materials.push(material(Lambert, 0xffd0d0d0));
 		var phong = material(Phong, 0xff3060c0);
 		phong.specularColor = 0xff404040;
@@ -109,7 +109,7 @@ class Main {
 		floor.baseColor = 0xff909090;
 		glowing.emissiveColor = 0xffff8020;
 		glowing.emissiveStrength = 2;
-		var sun = new DirectionalLight3D();
+		var sun = new DirectionalLight3d();
 		sun.direction.set(-1, -2, -1);
 		sun.intensity = 2;
 		var sky = new HemisphereLight();
@@ -119,7 +119,7 @@ class Main {
 		red.color = 0xffff3020;
 		red.intensity = 6;
 		red.range = 6;
-		var spot = new SpotLight3D();
+		var spot = new SpotLight3d();
 		spot.position.set(-3.5, 4, 2.2);
 		spot.direction.set(0, -1, 0);
 		spot.setCone(.25, .4);

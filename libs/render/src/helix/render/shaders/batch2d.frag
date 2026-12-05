@@ -1,5 +1,5 @@
 #version 300 es
-// Batch2D's own fragment stage: the texel times the vertex color as stored, decoded from sRGB into a linear target; a distance-field
+// Batch2d's own fragment stage: the texel times the vertex color as stored, decoded from sRGB into a linear target; a distance-field
 // font's edge sharpened.
 precision highp float;
 precision highp int;
