@@ -64,6 +64,10 @@ class Resources {
 	// The resources each open scene requested.
 	final requested = new Map<Int, Array<ResourceEntry>>();
 	var nextScene = 1;
+	// The scene whose requests a request is, by its number, or 0 for the last scene whose requests began. The engine sets it around
+	// each scene's calls, so the current scene's requests remain its own while the next scene's preload is waited for.
+	@:allow(helix.gyre)
+	var requesting = 0;
 	// Changed assets loaded again, applied at the next poll.
 	final arrived:Array<{entry:ResourceEntry, resource:Any}> = [];
 
@@ -284,6 +288,25 @@ class Resources {
 			}
 	}
 
+	// The failures of a scene's requests, each the asset's path and the reason, once each of them is ready or has failed; null while
+	// any of them loads.
+
+	@:allow(helix.gyre)
+	function sceneFailures(scene:Int):Null<Array<String>> {
+		var list = requested.get(scene);
+		if (list == null)
+			throw 'resources: scene $scene\'s requests aren\'t open';
+		var failures = [];
+		for (entry in list)
+			if (!entry.released) {
+				if (entry.failed)
+					failures.push(entry.failure);
+				else if (!entry.ready)
+					return null;
+			}
+		return failures;
+	}
+
 	// An object starts using a resource, which is retained until the object's endUse. The handle 0 is ignored.
 
 	@:allow(helix.gyre)
@@ -319,6 +342,7 @@ class Resources {
 			entry.resource = a.resource;
 			entry.ready = true;
 			entry.failed = false;
+			entry.failure = null;
 			for (listener in replaceListeners.copy())
 				listener(new ResourceHandle(entry.handle), old);
 			if (old != null)
@@ -388,7 +412,8 @@ class Resources {
 			entry.abort = null;
 			pendingCount--;
 			entry.failed = true;
-			Log.warn(described(entry.path, why), "resources");
+			entry.failure = described(entry.path, why);
+			Log.warn(entry.failure, "resources");
 		});
 	}
 
@@ -398,7 +423,7 @@ class Resources {
 			entry.kept = true;
 			return;
 		}
-		var scene = scenes[scenes.length - 1];
+		var scene = requesting != 0 && requested.exists(requesting) ? requesting : scenes[scenes.length - 1];
 		if (entry.scenes.indexOf(scene) < 0) {
 			entry.scenes.push(scene);
 			requested.get(scene).push(entry);

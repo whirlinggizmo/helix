@@ -5,7 +5,10 @@ loop that the engine owns. Gyre is a sibling of helix-raylib. It is built on hel
 not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
-`ResourceHandle`, `AnimationData`, `TextData`) is implemented. The other types are `extern`, without an implementation._
+`ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`. Nodes aren't drawn yet: each frame the view is cleared to the scene's
+background, and a member that waits for the drawing, such as `Camera3d.project`, is refused with an exception. The other types are
+`extern`, without an implementation._
 
 ## What exists
 
@@ -77,11 +80,17 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
    notified that its file changed. The services' types are used unchanged, as a handle doesn't refer to any data until they are
    loaded. It waits for the renderer: the copies on the GPU are to be created, replaced and released by the renderer through the
    registry's internal listeners, and the objects are to count their uses through its internal calls.
-2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
+2. **The loop.** `Application` and `Scene` are built: the window and the services, the fixed steps with their accumulator and the frame
+   capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
+   scene's exit, its nodes, timers and tweens, then the next scene's enter), the saves, the configuration, the random seed, the UI's
+   actions and the suspension. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed load's path and
+   reason are logged rather than displayed on the screen. A suspended group's voices are paused one by one inside Gyre, as
+   helix-services' `AudioGroup` doesn't have a pause.
+3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
-3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
+4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
-4. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
-5. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
+5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
+6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-6. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

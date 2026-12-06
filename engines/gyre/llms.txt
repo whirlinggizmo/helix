@@ -1,6 +1,6 @@
 # Gyre
 
-> Gyre is helix's retained engine, in Haxe (`helix.gyre`). An application is a set of scenes. Each scene has a tree of 3D nodes (`root`), a tree of UI nodes (`ui`) and a camera, and is played by a loop that the engine owns. Gyre is a draft: its types and doc comments, implemented for its resources alone (`Resources`, `ResourceHandle`, `AnimationData`, `TextData`).
+> Gyre is helix's retained engine, in Haxe (`helix.gyre`). An application is a set of scenes. Each scene has a tree of 3D nodes (`root`), a tree of UI nodes (`ui`) and a camera, and is played by a loop that the engine owns. Gyre is a draft: its types and doc comments, implemented for its resources (`Resources`, `ResourceHandle`, `AnimationData`, `TextData`) and its loop (`Application`, `Scene`, and the trees of `Node3d` and `UiNode`). Nodes aren't drawn yet: the view is cleared to `Scene.background`.
 
 ## The rules that name things
 

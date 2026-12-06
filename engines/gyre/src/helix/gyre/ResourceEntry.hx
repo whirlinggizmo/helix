@@ -17,6 +17,8 @@ class ResourceEntry {
 	var resource:Null<Any> = null;
 	var ready = false;
 	var failed = false;
+	// The asset's path and why its load failed, or null.
+	var failure:Null<String> = null;
 	var released = false;
 	// The first load in flight, or null.
 	var abort:Null<Void->Void> = null;

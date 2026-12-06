@@ -81,20 +81,20 @@ new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(ne
 ```haxe
 function new(options:ApplicationOptions)
 var scene(default, null):Scene
-var suspended(default, null):Bool
+var suspended(default, set):Bool
 var suspendedAudio:AudioGroup
-var suspendedNow(null, null):Bool
+var suspendedNow(get, never):Bool
 var suspendWhenUnfocused:Bool
 var assets(default, null):Assets
 var resources(default, null):Resources
 var audio(default, null):Audio
-var touched(null, null):Bool
+var touched(get, never):Bool
 var actions(default, null):Actions
 var screen(default, null):Screen
 var saves(default, null):Saves
 var config(default, null):Config
 var random(default, null):Random
-var fps(null, null):Float
+var fps(get, never):Float
 function run(first:Scene):Void
 function changeScene(next:Scene, ?transition:SceneTransition):Void
 function quit():Void
@@ -146,9 +146,9 @@ Written as an object where one is expected; a field marked `?` may be omitted, f
 final title:String
 final designWidth:Int
 final designHeight:Int
-final fit:ScreenFit
-final fixedStep:Float
-final resizable:Bool
+final fit:ScreenFit = Expand
+final fixedStep:Float = 1 / 60
+final resizable:Bool = true
 ```
 
 - `title`: The window's title.
@@ -237,12 +237,13 @@ Represents the point of view a scene's 3D nodes are drawn from. A scene has one,
 The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the world is framed at every size.
 
 ```haxe
-var fieldOfView:Float
+function new()
+var fieldOfView(default, set):Float
 var near:Float
 var far:Float
 var target(default, null):Node3d
 var followOffset(default, null):Vector3
-var followSmoothing:Float
+var followSmoothing(default, set):Float
 function follow(target:Node3d, offsetX:Float, offsetY:Float, offsetZ:Float):Void
 function isInView(x:Float, y:Float, z:Float, ?margin:Float = 0):Bool
 function computeRay(x:Float, y:Float, ?out:Ray3d):Ray3d
@@ -1035,10 +1036,10 @@ var x:Float
 var y:Float
 var width:Float
 var height:Float
-var opacity:Float
+var opacity(default, set):Float
 var parent(default, null):UiNode
 var children(default, null):Array<UiNode>
-var hovered(null, null):Bool
+var hovered(get, never):Bool
 function setRectangle(x:Float, y:Float, width:Float, height:Float):Void
 function computeRectangle(?out:Aabb2d):Aabb2d
 function add(child:T):T

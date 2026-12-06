@@ -13,69 +13,141 @@ import helix.math.Vector3;
 	A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any
 	frame rate. One changed in `enter` or `update` is drawn as it is. A node added to a tree, or moved with `resetInterpolation`, is
 	drawn at its new place without passing through the places between. */
-extern class Node3d extends Node {
+class Node3d extends Node {
 	/** Creates an empty node at the origin, with an identity transform. */
-	function new();
+	public function new() {
+		super();
+	}
 
 	/** Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place
 		(`node.transform.position.set(0, 1, 0)`). */
-	var transform(default, null):Transform3d;
+	public var transform(default, null):Transform3d = new Transform3d();
 
 	/** Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed
 		elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too. */
-	function resetInterpolation():Void;
+	public function resetInterpolation():Void
+		throw Unbuilt.member("Node3d.resetInterpolation");
 
 	/** Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the
 		application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause
 		menu's 3D preview. */
-	var suspendable:Bool;
+	public var suspendable:Bool = true;
 
 	/** Gets the node's parent, or null when the node isn't in a tree. */
-	var parent(default, null):Node3d;
+	public var parent(default, null):Node3d = null;
 
 	/** Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add`
 		and `remove`. */
-	var children(default, null):Array<Node3d>;
+	public var children(default, null):Array<Node3d> = [];
 
 	/** Adds a node under this one. A node that already has a parent is removed from that parent first.
 
 		@param child  The node to add.
 		@return  The child, so that a node is created, added and assigned in one line. */
-	function add<T:Node3d>(child:T):T;
+	public function add<T:Node3d>(child:T):T {
+		if (refused("add") || child.refused("add"))
+			return child;
+		if ((child : Node3d) == this || child.isAbove(this))
+			throw 'a node can\'t be added under itself';
+		if (child.parent != null)
+			child.parent.remove(child);
+		child.parent = this;
+		children.push(child);
+		return child;
+	}
 
 	/** Removes a node from under this one. A node that isn't a child is ignored.
 
 		@param child  The node to remove. It isn't disposed, and may be added again. */
-	function remove(child:Node3d):Void;
+	public function remove(child:Node3d):Void {
+		if (refused("remove"))
+			return;
+		if (child == null || child.parent != this)
+			return;
+		children.remove(child);
+		child.parent = null;
+	}
 
 	/** Returns the first node under this one that has the provided name. The children are searched before their own children.
 
 		@param name  The name to locate.
 		@return  The node, or null when there isn't one. */
-	function findChild(name:String):Node3d;
+	public function findChild(name:String):Node3d {
+		if (refused("findChild"))
+			return null;
+		for (child in children)
+			if (child.name == name)
+				return child;
+		for (child in children) {
+			var found = child.findChild(name);
+			if (found != null)
+				return found;
+		}
+		return null;
+	}
 
 	/** Returns every node under this one that has the provided name, at any depth.
 
 		@param name  The name to locate.
 		@param out  Optional. The array written to. It is emptied first. Created when omitted.
 		@return  The array, empty when there aren't any. */
-	function findChildren(name:String, ?out:Array<Node3d>):Array<Node3d>;
+	public function findChildren(name:String, ?out:Array<Node3d>):Array<Node3d> {
+		if (out == null)
+			out = [];
+		else
+			out.resize(0);
+		if (!refused("findChildren"))
+			collect(name, out);
+		return out;
+	}
 
 	/** Computes the node's world transform as a matrix.
 
 		@param out  Optional. The matrix written to. Created when omitted.
 		@return  The matrix. */
-	function computeWorld(?out:Matrix4):Matrix4;
+	public function computeWorld(?out:Matrix4):Matrix4
+		throw Unbuilt.member("Node3d.computeWorld");
 
 	/** Computes the node's position in the world.
 
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The position, in world units. */
-	function computeWorldPosition(?out:Vector3):Vector3;
+	public function computeWorldPosition(?out:Vector3):Vector3
+		throw Unbuilt.member("Node3d.computeWorldPosition");
 
 	/** Computes the box in the world that contains everything drawn by the node and the nodes under it.
 
 		@param out  Optional. The box written to. Created when omitted.
 		@return  The box, or null when they don't draw anything. In that case the out is unchanged. */
-	function computeBounds(?out:Aabb3d):Aabb3d;
+	public function computeBounds(?out:Aabb3d):Aabb3d
+		throw Unbuilt.member("Node3d.computeBounds");
+
+	override function disposeTree():Void {
+		if (parent != null)
+			parent.remove(this);
+		for (child in children.copy()) {
+			child.parent = null;
+			child.dispose();
+		}
+		children.resize(0);
+	}
+
+	// Whether this node is above another, at any depth.
+	function isAbove(node:Node3d):Bool {
+		var above = node.parent;
+		while (above != null) {
+			if (above == this)
+				return true;
+			above = above.parent;
+		}
+		return false;
+	}
+
+	// Adds the nodes under this one that have the name, depth first.
+	function collect(name:String, out:Array<Node3d>):Void
+		for (child in children) {
+			if (child.name == name)
+				out.push(child);
+			child.collect(name, out);
+		}
 }

@@ -26,9 +26,11 @@ TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-mat
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests')),
       *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','FontsTests','ScreenTests','ShaderTests')),
-      ('helix-render','RenderTests'),('helix-gyre','ResourcesTests'))
+      ('helix-render','RenderTests'),*(('helix-gyre',m) for m in ('ResourcesTests','ApplicationTests')))
 # The class paths a library's tests add beside its own: Gyre's run over the services' fakes.
 TEST_PATHS={'helix-gyre':['-cp',pins.LIBRARIES['helix-services']/'tests']}
+# The libraries whose tests link SDL3 natively: Gyre's application constructs the platform's adapters, which its tests replace with fakes.
+TEST_SDL3={'helix-gyre'}
 
 def run(args,env=None):subprocess.run(list(map(str,args)),cwd=ROOT,env=env,check=True)
 
@@ -153,7 +155,12 @@ def test(native,audio_device,selected):
         run(args+['-js',f'build/tests/{main}.js','-dce','full'])
         result(['node',f'build/tests/{main}.js'])
         if native:
-            run(args+['-cpp',f'build/tests/{main}-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH])
+            if library in TEST_SDL3:
+                import native_build,sdl3
+                found=sdl3.find()
+                run(args+['-cpp',f'build/tests/{main}-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH],env=native_build.env(found))
+                native_build.place_runtimes(ROOT/'build/tests'/f'{main}-cpp',found)
+            else:run(args+['-cpp',f'build/tests/{main}-cpp','-dce','full','-D','analyzer-optimize','-D',ARCH])
             result([str(ROOT/'build/tests'/f'{main}-cpp'/(f'{main}.exe' if sys.platform=='win32' else main))])
         print(f'{main}: {value["checks"]} checks (interpreter, Node{" and hxcpp" if native else ""})',flush=True)
     if 'helix-platform' in selected:
