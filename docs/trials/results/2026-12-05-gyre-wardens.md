@@ -57,3 +57,22 @@ that stretch to the parent; `cellPadding` for each state; who loads and polls `s
 interpolation; a focused look for a button without a four-state skin; `compileSurface` declared as a function, not a macro, so its
 files weren't checked; whether `tint` and model values reach bound models. By one: moving a playing animation to another layer,
 the emitter's initial state, a resize callback.
+
+## Round 3, at 13133a5e
+
+The draft was changed for round 2's five findings: `Material3d.clone(?shader)`, `Model3d.data` of the same skeleton retaining the
+pose and the bound models, `UiNode.stretch` (`UiStretch`), `UiSkin.cellPaddings`, and the saves loaded before the first scene.
+
+| Entrant | Cost | Time | Turns | Lines | Compile errors |
+|---|---:|---:|---:|---:|---:|
+| round3-1 | $1.06 | 3.7 min | 21 | 1,267 | 0 |
+| round3-2 | $0.87 | 3.5 min | 18 | 1,284 | 0 |
+| round3-3 | $0.92 | 3.6 min | 21 | 1,313 | 0 |
+
+Each used `clone` with the flash shader, swapped a part through `data`, stretched its shade and bars, and gave its pressed state
+`cellPaddings`. None hid a head to own the skeleton, and none raised round 2's findings again.
+
+Found by all three: a call that places a node without interpolation, and what is interpolated; a new emitter's state; a call that
+moves a playing animation to another layer, written by hand each time (`play` and `time` copied). Found by two: `tint` and
+`setFloat` covering a character's bound models; what `lit = false` does with a surface shader; a draw order for `Sprite3d`, for a
+health bar over a head; a modal UI node. All three noted that `compileSurface` didn't check the shaders, as the draft is externs.
