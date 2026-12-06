@@ -1,8 +1,7 @@
 package helix.gyre;
 
 /** Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh or a text, loaded from an asset or
-	created in code. A handle is an integer, so it is stored and compared at the cost of an integer, and it is typed by the resource it refers to
-	(`ResourceHandle<ImageData>`).
+	created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`).
 
 	The handle remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then
 	to the data loaded again when the asset changes in development. A node, a material or a skin that is assigned a handle draws what it
