@@ -128,3 +128,18 @@ pitch, pan and loop, and `play`, `pause`, `resume` and `stop`.
 Each played its effects with `new AudioPlayer` and its music with `AudioPlayer.fromStream`, and none opened a handle or called the
 services' `audio.play`. One was unsure whether a player's `volume` applies to a voice already playing, and one whether a player is
 disposed in `Scene.exit`. Both are now stated in `AudioPlayer`'s doc comments.
+
+## Round 7, at fa471a0c: Gyre's llms.txt
+
+Gyre's one-page `llms.txt` (7 KB) was handed to each entrant, and the brief started there. The draft was otherwise round 6's.
+
+| Entrant | Cost | Time | Turns | Lines | Characters read | Output tokens | Compile errors |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| round7-1 | $1.34 | 6.9 min | 23 | 1,606 | 257k | 60k | 0 |
+| round7-2 | $1.37 | 7.0 min | 23 | 1,522 | 177k | 60k | 0 |
+| round7-3 | $1.25 | 6.3 min | 25 | 1,536 | 247k | 55k | 0 |
+
+Against round 6 (the draft's sources and README alone): about 40% less was read (227k characters against 387k a run), and each
+entrant still opened 4 to 10 of the draft's sources. The cost was the same ($1.32 against $1.37 a run), as the output rose by
+about 60% (58k tokens against 36k), the programs by about 23% (1,555 lines against 1,264), and the time from about 4 to about 7
+minutes. Three runs a round don't show whether the longer programs are a result of the page.
