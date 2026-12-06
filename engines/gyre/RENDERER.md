@@ -1,0 +1,242 @@
+# Gyre's renderer: a proposal
+
+_Note that this is a proposal for review. It isn't built, and each step below is agreed before it's written._
+
+Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that
+helix-raylib, helix-render or helix-legacy already contains is cribbed: copied into Gyre and refactored to Gyre's requirements, not linked. A
+part moves down into a library both engines share once both engines contain it and the two copies agree (DECISIONS 53's rule). Gyre is
+that rule's second engine. This direction reverses DECISIONS 53's line that a retained engine is tried on helix-raylib itself, and a
+DECISIONS entry records it once the proposal is agreed.
+
+The renderer draws the agreed API: the nodes, `Model3d` and `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d`, the lights,
+`Material3d`, `BlendMode` and the `Ui` types. The API doesn't change.
+
+## 1. Where it lives
+
+- **Package `helix.gyre.drawing`**, in `engines/gyre/src/helix/gyre/drawing/`, with its GLSL in `drawing/shaders/`. Every type is
+  internal (`@:noCompletion`, `@:allow(helix.gyre)`, members without `public`), so the API reference doesn't change.
+- **Installed by use, as DECISIONS 95 installs the services.** The application constructs the drawing's core (the frame, the GPU copies,
+  the quad batch). Each other part is installed when first required: the model pass by the first `Model3d`, the sprites by the first
+  `Sprite3d`, the particles by the first `ParticleEmitter3d`, the shadows by the first `castsShadows = true`, the text by the first
+  `UiLabel`, and the lit programs by the first lit material drawn. The frame names a part only through a hook its installation adds, so
+  an application without models doesn't link the mesh uploads or the PBR programs.
+- **From `IGraphics`:** `createTexture` (with its mip levels), `createDataTexture` and `updateTexture` (the bone palette, the particles'
+  records), `createStaticBuffer` (meshes), `createBuffer` and `appendBuffer` (one stream buffer for the frame's instance records and
+  quads), `createShader`, `createPipeline`, `createShadowMap` and `beginShadowPass`, `beginFrame`, `applyViewport`, `applyScissor`,
+  `draw`, `endFrame` and `present`, and the `dispose` calls. Render targets wait for a post effect. `readPixels` is read by the tests.
+- **From the libraries above the platform:** helix-services' `Shader` (the build's compile macro and the reflection) and `Shaders.watch`
+  (surface shaders replaced in development), `ImageData.getMipmaps`, `FontData`'s atlas, `ModelData` and `Screen`'s fit; helix-geometry's
+  frustum, boxes, rays, `Skeleton3d` and `Animation3d`; helix-math's matrices and `Trig`. The shader service's `ShaderPrograms`,
+  `ShaderVariants` and `ShaderPipeline` aren't used: Gyre's programs are few and fixed, and DECISIONS 53 measured that machinery at
+  12 KB raw. A small program table of Gyre's own, cribbed from helix-raylib's `Program`, retains each program's pipelines by state.
+
+## 2. A frame
+
+The loop's fixed steps and `update` run first, as built. The drawing follows, in this order.
+
+1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
+   `Shaders.prepareFrame` replaces the changed surface shaders.
+2. **The walk.** One depth-first walk of `root`. A node's world matrix is computed again only where its transform or a parent's changed
+   (a change count on each transform). A node moved in fixed steps is drawn between its last two steps, by `Application.interpolation`.
+   Animation layers and emitters are advanced by the game's clock, unless their effective `processMode` is paused. The walk collects the
+   visible parts, sprites and emitters, and the lights.
+3. **The camera.** `follow` is applied (smoothed the same at every frame rate, as helix-legacy's `CameraFollow3D`), then the view, the
+   projection for the design size's fit, and the frustum.
+4. **Culling.** Each part's box in the world is tested against the frustum. A skinned part's box is grown from its bones' boxes in the
+   current pose (helix-render's `GpuMesh3d` records a box for each joint). A sprite is tested by its sphere, an emitter by the box its
+   particles can reach.
+5. **Uploads.** The instance records, the bone palette and the particles' records are written before the first pass.
+6. **The shadow pass,** when a light casts shadows (below).
+7. **Opaque.** Parts are sorted by a packed key: program, pipeline state, material, mesh. A run of one mesh and one material is one
+   instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
+   bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
+8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
+   tested and not written. Consecutive items of one mesh and one material still share a draw.
+9. **Additive.** `Add` parts and the emitters, last, sorted by state, as their order doesn't change the sum.
+10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
+    pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's
+    opacity multiplied down its subtree, without depth.
+11. **The overlays.** The Fade transition's quad and the failed-load text, over everything.
+12. `endFrame`, then `present`.
+
+**Lights.** The API has `DirectionalLight3d` and `HemisphereLight`. The frame's lights are written once into a light block that each lit
+draw passes: at most 4 directional lights, the first 4 in the walk's order, and the hemisphere lights summed. A fifth is logged once and
+ignored. A scene without a light is lit by a default sun from above and behind the camera, as `DirectionalLight3d`'s doc states. Lit
+surfaces use the metallic-roughness BRDF of helix-raylib's `pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the
+fragment stage, drawn straight to the screen. Textures are decoded from sRGB in the shader. An unlit material is drawn at its color.
+
+**Shadows.** One light casts: the first `DirectionalLight3d` with `castsShadows`, and another is logged once. Its one map covers the
+square around the camera's target that the API states, `shadowDistance` wide, snapped to the map's texels, so shadows don't crawl as
+the camera moves. The lessons of the earlier C frameworks (AGENTS.md names them) are applied as helix-raylib's `shadows.glsl` already
+applies them:
+
+- the bias is in the map's texels, not in depth units: 1 texel constant, 4 texels scaled by the slope;
+- acne is prevented by a normal-offset lookup of about a texel, larger edge-on, not by pushing the depth;
+- every pixel is sampled through the comparison sampler over a 3 by 3 grid, and the shadow fades over the square's last tenth.
+
+The casters are the opaque parts within the square, drawn by depth-only programs, instanced as in the color pass. A transparent part
+doesn't cast. The check is the earlier frameworks' pillar test: a pillar's shadow starts within 0.06 units of its foot.
+
+**Skinning.** An `AnimationLayer3d` samples helix-geometry's `Animation3d` onto the skeleton, the layers and their cross-fades applied in
+order. Each skinned model's bone matrices, the inverse bind applied, are written into the frame's bone palette: a data texture of four
+texels a bone, uploaded once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are
+still one draw. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once.
+
+**Particles.** As helix-raylib's 3D emitters: births are computed on the CPU from the emitter's own random numbers through `Trig`, so a
+seed produces the same particles on every target. Each birth is a record of texels in a data texture, and an emitter is one instanced
+draw of a quad whose vertex stage computes each particle from its age. An `Alpha` emitter is one item of the transparent sort.
+
+**Text.** A `FontData`'s atlas is a GPU copy like a texture. A label is laid out when its text, font or `wrapWidth` changes, not each
+frame: lines broken at line breaks and wrapped between words, aligned by `alignment`, pairs kerned, and a missing character drawn as `?`,
+then as the font's .notdef (helix-render's `TextLayout` and `GpuFont`). Its glyphs are quads of the UI's batch.
+
+**The Fade transition.** `changeScene(next, Fade(seconds, color))` starts the fade at once. Over the first half, a quad of the color
+covers the view as the current scene plays. The scene changes once the quad is opaque and the next scene's requests are ready, the color
+retained while they load. Over the second half the quad's alpha returns to 0.
+
+**The failed-load screen.** A scene whose request failed isn't entered, as built. Its failures are drawn over the current scene, or over
+the background before the first scene: a dark panel at the top left, a line for each asset's path and reason, in the built-in font.
+They are retained until the next `changeScene`, and logged as now.
+
+## 3. GPU copies of resources
+
+- **A table for each kind, by the handle's slot:** textures (an `ImageData` with its mipmaps), meshes (a `Mesh3d` as one interleaved
+  static buffer and an index buffer, its bounds retained), font atlases, and a `ModelData`'s meshes and images through the same tables.
+- **Created at the first draw,** not at the load, as helix-raylib's `Textures` does, so a resource that isn't drawn doesn't occupy the
+  GPU. A node whose resource isn't ready isn't drawn, and a `Sprite3d` without an image is a white square, as its doc states.
+- **Replaced** through `Resources`' replace listeners (README open point 1): the copy is disposed and created again at its next draw,
+  its handle unchanged, so the nodes follow. A surface shader is replaced through `Shader.reloadListeners`, its programs and pipelines
+  disposed and created again.
+- **Released** through `Resources`' release listeners: the buffers and textures are disposed.
+- **Objects count their uses** through `Resources.beginUse` and `endUse`, as `AudioPlayer` does: a node property that refers to a
+  resource begins its new handle's use and ends the old one's, and `dispose` ends each. A material's texture is counted by the
+  material, and a material belongs to the scene whose code created it (question 3).
+- **A file's meshes receive handles.** `MeshPart3d.meshHandle` is a `ResourceHandle<Mesh3d>`, so `Resources` registers each mesh of a
+  `ModelData` as a resource of its own, retained while the model's data is.
+- **A lost context in a page:** every copy is discarded and created again at its next draw from the data `Resources` retains.
+
+## 4. Shaders
+
+Hand-written GLSL, compiled while the application builds by helix-services' `Shader.compile` over the platform's shader compiler, in
+every dialect. Each feature is a program, not a flag in the fragment stage (DECISIONS 53).
+
+- **Surfaces:** `lit` and `unlit`, each static and skinned, and the shadow's casters, static and skinned: six programs for the
+  engine's default surface. Every draw is instanced, so instancing isn't a variant.
+- **Quads:** one program for the UI and the glyphs (`quad.vert`), and one for `Sprite3d`, facing the camera (`sprite.vert`), over one
+  fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
+- **Particles:** one program, unlit, as the API's particles are.
+- **Includes:** `surface.glsl` (the `Surface` struct and the material's reading, from helix-render's `material.glsl`), `pbr.glsl`,
+  `lights.glsl`, `shadows.glsl`, `skinning.glsl`, `instancing.glsl` and `color.glsl` (sRGB and tone mapping).
+- **`Material3d.compileSurface(path)`** is a macro that compiles the application's file into the templates, its `surface` called after
+  the material is read and before the lights, its optional `vertex` after the skinning. One surface shader produces the six programs,
+  each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are gathered into
+  `helix_uniforms` and written from the material's and the model's values.
+- A material with a normal map and a mesh without tangents receives tangents at the first draw (helix-raylib's `LitProgram`), and a
+  missing normal map is a flat texel.
+
+## 5. What is cribbed
+
+| From | File | Becomes |
+| --- | --- | --- |
+| helix-raylib | `internal/Frame.hx`, its sprite runs (a 52-byte instanced quad record) and `shaders/sprite.vs` | the quad batch for the UI, the glyphs and `Sprite3d` |
+| helix-raylib | `internal/Program.hx` | the program table, pipelines by state |
+| helix-raylib | `internal/Textures.hx`, `internal/MeshGpu.hx` | the GPU copies, created at the first draw, restored after a lost context |
+| helix-raylib | `internal/Skinning.hx`, `shaders/skinning.glsl` | the bone palette and its include |
+| helix-raylib | `shaders/pbr.glsl`, `pbr.vs`, `pbr.fs`, `pbr_vertex.glsl`, `instancing.glsl`, `lights.glsl` | the lit programs, the directional light alone |
+| helix-raylib | `internal/Shadows.hx` (the fit snapped to texels, without cascades), `ShadowSlots.hx`, `shaders/shadows.glsl`, `shadow.fs` | the shadow pass |
+| helix-raylib | `internal/Emitters.hx`, `internal/EmitterDraws.hx`, `shaders/particle.vs`, `particle.fs` | the particles |
+| helix-raylib | `internal/LitProgram.hx`, `internal/Surfaces.hx` | tangents at the first draw, a material's values through a hook |
+| helix-raylib | `internal/DefaultFont.hx` | the built-in font (question 2) |
+| helix-raylib | `modules/RTextureDraws.hx` (the nine-patch) | `UiSkin`'s nine slices |
+| helix-render | `TextLayout.hx`, `GpuFont.hx` | the labels' layout and the font kinds |
+| helix-render | `GpuMesh3d.hx` (each joint's box) | the skinned parts' culling |
+| helix-render | `Batch3d.hx` (instance records, the run sort), `shaders/material.glsl` | the opaque pass and `surface.glsl` |
+| helix-legacy | `render3d/Renderer3D.hx` | the walk: world matrices only where changed, the sort, the records |
+| helix-legacy | `render3d/CameraFollow3D.hx`, `render3d/View3D.hx` | `Camera3d.follow`, `project`, `computeRay` |
+| helix-legacy | `render3d/Sprites3D.hx` | the sprites' sort by blend |
+| helix-legacy | `scene/transition/Fade.hx`, `scene/LoadingScreen.hx` | the Fade quad, the failed-load screen |
+| helix-legacy | `ui/Button.hx`, `ui/Slider.hx`, `ui/TouchStick2D.hx` | `UiButton`, `UiSlider`, `UiStick` |
+| the earlier C renderer | `src/wgr_scene.c` (the radix sort of depths), `docs/HISTORY.md` "Shadows" | the transparent sort, the shadow checks |
+
+Expected to move down into a shared library later, once both engines contain them and the copies agree: the bone palette, the shadow
+fit with `shadows.glsl`, `pbr.glsl` with `lights.glsl`, the particles' simulation and programs, the quad batch, the GPU copies' tables,
+and the text layout. Each moves when the second copy exists, not before.
+
+## 6. Platform changes Gyre would request
+
+1. **An sRGB texture format** (`Rgba8Srgb`). Pros: textures are filtered and minified in linear light, and a sample's decode is the
+   GPU's; WebGL2, sokol_gfx and SDL_GPU each have one. Cons: a format in three adapters and the platform's tests, and mipmaps computed
+   on the CPU must be averaged in linear light (`ImageData.getMipmaps` gains a mode); helix-raylib wouldn't use it, as raylib blends in
+   sRGB. Meanwhile: decoded in the fragment stage, as helix-raylib's PBR shader does.
+2. **Mipmaps generated on the GPU** (`generateMipmaps(texture)`). Pros: a large texture's levels don't occupy the CPU at its first
+   draw. Cons: sokol_gfx doesn't have it (written over GL in the adapter), the levels differ by driver, which the pixel tests notice, and it is
+   a convenience the platform's principles leave to the layer above. Meanwhile: `ImageData.getMipmaps` at the first draw.
+3. **A uniform block shared by a pass's draws.** Pros: the camera and the lights are written once a pass, not with each draw. Cons:
+   SDL_GPU pushes uniforms with each draw, so it would be emulated there, and instancing reduces Gyre's draws. Recommended against
+   until the game rung's draw count is measured. Meanwhile: the block's bytes are passed with each draw.
+
+## 7. What it unblocks
+
+`Node3d.resetInterpolation`, `computeWorld`, `computeWorldPosition` and `computeBounds`; `Camera3d.follow`, `isInView`, `computeRay`
+and `project`; `UiNode.computeRectangle` and `hovered`; the `extern` types (`Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`,
+`DirectionalLight3d`, `HemisphereLight`, `Material3d`, `AnimationLayer3d` and the UI kinds) become classes; the `Fade` transition is
+drawn rather than displayed as a `Cut`; and a failed load is displayed on the screen, as `Scene`'s doc states. `Unbuilt` is deleted
+with the last refusal.
+
+## 8. How it is measured
+
+**Sizes.** A ladder for Gyre in `tools/gen_sizes.py`, `'gyre': (ROOT / 'engines/gyre/tests/sizes', ['-lib', 'helix-gyre'])`, a rung
+added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-text (a label in the built-in font), 4-model (an unlit
+glTF), 5-lit, 6-skinned, 7-shadows, 8-particles, 9-audio, 10-game (a Wardens scene with its UI). The proposed gate: each rung with a
+counterpart in helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against
+6-model, 5-lit against 8-lit, 6-skinned against 7-skinned, 9-audio, 10-game), DECISIONS 39's bar. The shadows and particles rungs
+record their increment. After that, gen_sizes' tolerance applies to every rung. The scenes example measures 21.7 KB gzip today, against
+helix-raylib's 1-window at 36.4.
+
+**Speed.** A contender `tools/speed/contenders/gyre/` for `tools/gen_speed.py`: the bunnymark at 800 by 450, each bunny a `UiImage` moved
+in `update`, and later the robots, each a `Model3d` playing at its own time. Raylib C is the control in every run, on a quiet machine,
+and native times are written from headed runs once the user approves them. The proposed gates: at 200k bunnies Gyre isn't slower than
+raylib C on the same target (11.8 ms in a page and natively on GL), with its ratio to helix-raylib (4.6 and 3.9 ms) reported, a node a
+bunny costing more than a call a bunny; on the robots at 400, within 10% of helix-raylib.
+
+## 9. The order of building it
+
+Each step adds its rung and an example, checked natively on a private display and as a headless page, with pixels read back in its
+tests through a recording `IGraphics` cribbed from helix-render's tests.
+
+1. **The core and the UI's rectangles.** The drawing installed in the frame, the GPU copies' tables with `Resources`' listeners, the
+   quad batch, the layout pass, `UiPanel` (a color), `UiImage`, `UiBar`, `computeRectangle` and `hovered`.
+2. **Text and the overlays.** Font atlases, `UiLabel`, the built-in font, `UiSkin`'s nine slices, `UiButton`, `UiSlider`, `UiStick`,
+   the Fade transition and the failed-load screen. The bunnymark contender is added here.
+3. **The walk and the camera,** without the GPU: world matrices, interpolation, `Node3d`'s computations, `Camera3d`'s view, `follow`,
+   `isInView`, `computeRay` and `project`.
+4. **Models, unlit.** Meshes uploaded, culling, the opaque sort and its instanced runs, `Material3d`'s values, `Model3d.fromMesh`,
+   replacement in place.
+5. **Light.** The PBR programs, `DirectionalLight3d`, `HemisphereLight`, the default sun, tone mapping.
+6. **Transparency and `Sprite3d`.** The back-to-front pass and the additive pass.
+7. **Skinning and animation.** `AnimationLayer3d`, the bone palette, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`. The robots
+   contender is added here.
+8. **Shadows,** with the pillar test.
+9. **Particles.**
+10. **Surface shaders:** `compileSurface`, the model's own values, replacement in development.
+
+## 10. Questions
+
+1. **The package `helix.gyre.drawing`,** matching the refusals' "Gyre's drawing"? Recommended: yes.
+2. **The built-in font.** helix-raylib's 10-pixel bitmap sheet (a few KB, the rasterizer not linked), drawn at twice its size, or a
+   TrueType font at 16 (sharper, with the rasterizer and the font's file in every application with a label). Recommended: the bitmap
+   sheet at 20 design pixels, and `UiLabel`'s doc changed from 16 to 20 first.
+3. **A material's lifetime.** `Material3d` doesn't have a `dispose`. Recommended: a material belongs to the scene whose code created it,
+   as an `AudioPlayer` does, and its texture's use ends with that scene. A file's materials belong to its `ModelData`.
+4. **The bunnymark's bunnies as `UiImage` nodes,** the 2D path Gyre has before its 2D slice? Recommended: yes. `Sprite3d` isn't timed.
+5. **The gates:** each matching rung within 2 KB gzip of helix-raylib's, the bunnymark at 200k not slower than raylib C, and the robots
+   within 10% of helix-raylib. Recommended: these.
+6. **Light limits:** 4 directional lights a frame and one casting shadows, more logged once. Recommended: yes, raised when a scene
+   requires more.
+7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a post effect requires one?
+   Recommended: yes.
+8. **The failed-load screen** drawn over the current scene until the next `changeScene`? Recommended: yes.
+9. **The Fade's timing:** the fade starts at `changeScene`, and the scene changes once the color covers the view and the next scene is
+   ready? Recommended: yes.
+10. **The platform changes:** recommended, the sRGB format proposed once step 5 measures the shader's decode; the GPU mipmaps and the
+    shared uniform block not proposed now.

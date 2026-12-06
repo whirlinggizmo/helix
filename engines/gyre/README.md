@@ -96,8 +96,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    seed, the UI's actions and the scene's pause. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed
    load's path and reason are logged rather than displayed on the screen. An `AudioPlayer` belongs to the scene whose code created it
    and is disposed with it, and a player doesn't continue from one scene to the next: each scene plays its own music (DECISIONS 95).
-3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
-   renderer. They are extracted into a library once Gyre requires them, not designed ahead.
+3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
+   helix-render. [RENDERER.md](RENDERER.md) proposes the renderer: its frame, its GPU copies, its shaders, what it cribs, its
+   measures and its order of building. A part both engines contain moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
