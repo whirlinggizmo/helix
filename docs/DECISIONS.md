@@ -1471,3 +1471,36 @@ Why things are the way they are, numbered, in order.
     imported, beside an application's nodes, UI and physics, where "Group" doesn't state its field. Its neighbours `AudioData`,
     `AudioStream` and `AudioEffects` carry the word. Its members and the calls that return it keep their names: `Audio.createGroup`,
     `Audio.master`, `Voice.group`.
+
+94. **Gyre's scene is paused, and each thing has a `processMode`.** Gyre takes Godot 4's model in place of its draft's suspension.
+    `Scene.paused` stops the scene, and `Scene.pausedNow` is also true while the window is hidden, or unfocused with
+    `Application.pauseWhenUnfocused`. A node and an `AudioPlayer` each have a `processMode`: `Inherit` (as its parent does, the
+    default on a node), `Pausable` (stopped while the scene is paused) or `Always` (run either way). A scene's root counts as `Pausable`.
+    A thing's own `pause()` is its own state, `PlayState.Paused`, and isn't changed by the scene's pause. Rob, 2026-12-06: the draft's
+    two words for stopping, paused and suspended, were awkward.
+
+    Time follows the model engines share. The game reads a clock the loop advances by the frame's delta, by 0 while paused; the UI and
+    what is `Always` read the frame's real delta; time missed while paused is never executed later. Sound is the exception, as it is
+    played on the device's own clock: each `AudioPlayer` stops its own voices and starts them again, so helix-services doesn't know an
+    engine's pause.
+
+    Behaviors are a later and separate slice: an addable `Behavior` class, any number on a node, with typed fields as its parameters,
+    called each step and frame and following its node's `processMode`. `WhenPaused` and `Disabled` are added to `ProcessMode` when
+    something requires them.
+
+    Rejected: `Application.suspended` with `suspendedAudio` (two words, and a group deciding what a pause covers); an
+    `AudioGroup.paused` or `AudioGroup.suspended` in helix-services (an engine's pause placed in the services); `pauseMode`, renamed
+    once nodes execute code; `Stop` and `Continue` as the values, verbs that read as commands sent down the tree; clocks assigned to
+    each object, and a scene stack, each more than a pause requires.
+
+95. **Gyre links only the parts an application requests.** Gyre follows CONVENTIONS' rules on optional collaborators: each
+    `Resources.load…` call installs its own part (`loadModelData` alone names `Models`, and installs its poll, reload and release),
+    `Application` keeps a hook for each optional service in place of a typed field it polls, and a service on `Application` is
+    installed when it is first read. `Resources.preload(path)`, which chose a loader by the path's extension, is removed: a scene calls
+    the typed loads in its `preload`, and is entered once they are ready. Rob, 2026-12-06: Godot's web export carries the whole engine,
+    and Haxe's dead code elimination removes a system only when nothing that always executes names it. The JS size of Gyre's example
+    is measured before and after, and of an application that loads one image.
+
+    With it, two doc comments are corrected to what the loop does: `new Application` opens the window, as SDL opens it when it is
+    created, and `run` starts the loop; and `changeScene` calls the next scene's `preload` and waits for its requests, then the current
+    scene's `exit`, then the next scene's `enter`, so a resource both scenes request isn't loaded again.
