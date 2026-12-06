@@ -6,9 +6,9 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`. Nodes aren't drawn yet: each frame the view is cleared to the scene's
-background, and a member that waits for the drawing, such as `Camera3d.project`, is refused with an exception. The other types are
-`extern`, without an implementation._
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. Nodes aren't drawn yet: each frame the view is cleared to
+the scene's background, and a member that waits for the drawing, such as `Camera3d.project`, is refused with an exception. The other
+types are `extern`, without an implementation._
 
 ## What exists
 
@@ -18,7 +18,7 @@ background, and a member that waits for the drawing, such as `Camera3d.project`,
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
-| Animation | `AnimationLayer3d`, `PlayState` |
+| Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
@@ -37,10 +37,13 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **The loop is owned by the engine.** A scene's `preload`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
-- **The application is suspended, and a single thing is paused.** The animations, emitters, tweens, timers and
-  effects' voices are stopped at once by `Application.suspended`. The UI, its tweens and the music continue, as the effects are
-  played in their own group (`Application.suspendedAudio`). The application is also suspended while its window is hidden. The time that passes
-  while suspended is discarded.
+- **The scene is paused, a thing has a `processMode`, and its own `pause()` is its own state.** `Scene.paused` stops the fixed
+  steps, the timers, `Scene.tweens`, and the animations, emitters and audio players whose `processMode` is `Pausable`. A node's mode is
+  `Inherit` by default and a scene's `root` runs as `Pausable`, so a tree stops as a whole. A node or a player set to `Always` continues,
+  such as a pause menu's 3D preview or the music, and so do the UI and `Scene.uiTweens`. The game's clock (the seconds played) stops
+  while the scene is paused, and the time paused is discarded, not executed later. The scene is also paused while its window is
+  hidden, when every player's voices are stopped. A thing's own `pause()` sets its `PlayState.Paused`, which the scene's pause doesn't
+  change.
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
@@ -82,15 +85,23 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
    registry's internal listeners, and the objects are to count their uses through its internal calls.
 2. **The loop.** `Application` and `Scene` are built: the window and the services, the fixed steps with their accumulator and the frame
    capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
-   scene's exit, its nodes, timers and tweens, then the next scene's enter), the saves, the configuration, the random seed, the UI's
-   actions and the suspension. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed load's path and
-   reason are logged rather than displayed on the screen. A suspended group's voices are paused one by one inside Gyre, as
-   helix-services' `AudioGroup` doesn't have a pause.
+   scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
+   seed, the UI's actions and the scene's pause. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed
+   load's path and reason are logged rather than displayed on the screen. An `AudioPlayer` belongs to the scene whose code created it
+   and is disposed with it. A player that continues from one scene to the next, such as the music, isn't decided yet.
 3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
-6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
+6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+8. **Behaviors, a later slice.** A `Behavior` class added to a node, any number on one node, its parameters its typed fields, called
+   by the engine each step and each frame, and following its node's `processMode`. The modes `WhenPaused` (runs only while the scene
+   is paused) and `Disabled` are added to `ProcessMode` when something requires them.
+9. **Linking only the parts an application requests** (DECISIONS 95), decided and not built yet. Each `Resources.load…` call installs
+   its own part: `loadModelData` alone names `Models`, and installs its poll, reload and release. `Application` keeps a hook for each
+   optional service in place of a typed field it polls, and a service on `Application` is installed when it is first read.
+   `Resources.preload(path)`, which chooses a loader by the path's extension, is removed: a scene calls the typed loads in its
+   `preload`, and is entered once they are ready.

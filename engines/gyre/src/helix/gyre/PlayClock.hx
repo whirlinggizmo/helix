@@ -3,8 +3,8 @@ package helix.gyre;
 import helix.platform.Device;
 import helix.platform.ISystem;
 
-/** The platform's system, its time the seconds the application has played: advanced by each frame that isn't suspended, so a scene's
-	`Time` and its timers stop while the application is suspended, and the time suspended is discarded. The rest is the platform's. */
+/** The game's clock: the platform's system, its time the seconds played, advanced by each frame while the scene isn't paused. A
+	scene's `Time` and its timers stop while the scene is paused, and the time paused is discarded. The rest is the platform's. */
 @:noCompletion
 @:allow(helix.gyre)
 class PlayClock implements ISystem {

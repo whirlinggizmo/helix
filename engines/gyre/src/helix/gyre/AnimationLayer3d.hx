@@ -2,9 +2,9 @@ package helix.gyre;
 
 /** Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. It is stopped where it is
-	while the application
-	is suspended, unless its model isn't suspendable. Its state is still `Playing` while it is stopped that way. */
+	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's
+	`Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still
+	`Playing`. */
 extern class AnimationLayer3d {
 	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is
 		changed by `setBone`. */

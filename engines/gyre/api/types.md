@@ -20,7 +20,7 @@ var animations(default, null):Array<Animation3d>
 
 Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. It is stopped where it is while the application is suspended, unless its model isn't suspendable. Its state is still `Playing` while it is stopped that way.
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`.
 
 ```haxe
 var bone(default, null):String
@@ -81,10 +81,7 @@ new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(ne
 ```haxe
 function new(options:ApplicationOptions)
 var scene(default, null):Scene
-var suspended(default, set):Bool
-var suspendedAudio:AudioGroup
-var suspendedNow(get, never):Bool
-var suspendWhenUnfocused:Bool
+var pauseWhenUnfocused:Bool
 var assets(default, null):Assets
 var resources(default, null):Resources
 var audio(default, null):Audio
@@ -103,18 +100,10 @@ function quit():Void
 - `new`: Creates the window and the services. The window is opened when `run` is called.
   - `options`: The title, the design size and the fixed step.
 - `scene`: Gets the current scene, or null before `run` is called.
-- `suspended`: Gets or sets a value indicating whether the application is suspended, which is how a game is paused as a whole. One thing, such as an animation layer, is paused. The whole application is suspended. False by default.
-  While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu remains usable. The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and `Scene.tweens`, and the voices of `suspendedAudio` are stopped where they are. A voice played in that group while suspended is started when the suspension ends. The UI and `Scene.uiTweens` aren't suspended.
-
-  The time that passes while suspended is discarded, not executed later. Each thing's own clock is stopped, and the application continues from where it was stopped.
-
-  A node whose `suspendable` is false continues, with every node under it. A voice in a group outside `suspendedAudio` continues, such as the music.
-- `suspendedAudio`: Gets or sets the group whose voices are stopped while the application is suspended. `audio.master` by default, so every voice is stopped. A game whose music continues while it's paused plays its effects in a group of its own and sets this to that group (`application.suspendedAudio = effects`). While the window is hidden, every voice is stopped, whatever the group.
-- `suspendedNow`: Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while `suspendWhenUnfocused` is set. Each reason suspends the application as `suspended` does. The value of `suspended` isn't changed.
-- `suspendWhenUnfocused`: Gets or sets a value indicating whether the application is suspended while its window isn't focused. False by default.
+- `pauseWhenUnfocused`: Gets or sets a value indicating whether the current scene is paused while the window isn't focused (`Scene.pausedNow`). False by default.
 - `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
-- `audio`: Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an `AudioPlayer`.
+- `audio`: Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an `AudioPlayer`. A voice played through `audio` directly isn't stopped by the scene's pause or by the window's hiding.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
 - `actions`: Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button.
 - `screen`: Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`).
@@ -164,9 +153,11 @@ final resizable:Bool = true
 
 Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
 
-A player is an object, the application's own, and its sound is a resource, assigned by its handle. A sound whose handle isn't ready when it's played is started once it is ready. Each `play` of a sound's data starts another voice while the ones before it play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again. The player's voices are stopped where they are while the application is suspended, when their group is under `Application.suspendedAudio`.
+A player is an object, the application's own, and its sound is a resource, assigned by its handle. A sound whose handle isn't ready when it's played is started once it is ready. Each `play` of a sound's data starts another voice while the ones before it play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again.
 
-A player isn't disposed with a scene, so music continues from one scene to the next. A scene's own players are disposed in its `exit`.
+A player belongs to the scene whose code creates it: in its `preload`, `enter`, `fixedUpdate`, `update` or `exit`, or in a timer's or a tween's callback. The player is disposed with that scene unless `dispose` is called sooner. A voice played through `Application.audio` directly doesn't belong to a scene.
+
+While the scene is paused, the voices of a player whose `processMode` is `Pausable` are stopped where they are and continue once the pause ends, the player's `state` still `Playing`. A `play` while the scene is paused starts once the pause ends. While the window is hidden, every player's voices are stopped in the same way, whatever its `processMode`.
 
 ```haxe
 import helix.gyre.AudioPlayer;
@@ -176,6 +167,7 @@ shot.group = effects;
 shot.play();
 
 var music = AudioPlayer.fromStream(resources.loadAudioStream("assets/sounds/music.ogg"));
+music.processMode = Always;
 music.loop = true;
 music.volume = 0.5;
 music.play();
@@ -184,13 +176,14 @@ music.play();
 ```haxe
 function new(?audioDataHandle:ResourceHandle<AudioData>)
 static function fromStream(audioStreamHandle:ResourceHandle<AudioStream>):AudioPlayer
-var audioDataHandle:ResourceHandle<AudioData>
-var audioStreamHandle:ResourceHandle<AudioStream>
+var audioDataHandle(default, set):ResourceHandle<AudioData>
+var audioStreamHandle(default, set):ResourceHandle<AudioStream>
 var group:AudioGroup
-var volume:Float
-var pitch:Float
-var pan:Float
+var volume(default, set):Float
+var pitch(default, set):Float
+var pan(default, set):Float
 var loop:Bool
+var processMode:ProcessMode
 var state(default, null):PlayState
 function play():Void
 function pause():Void
@@ -199,24 +192,27 @@ function stop():Void
 function dispose():Void
 ```
 
-- `new`: Creates a player, `Stopped`.
+- `new`: Creates a player, `Stopped`, that belongs to the scene whose code runs.
   - `audioDataHandle`: Optional. The handle of the sound's data, from `Resources.loadAudioData` or `Resources.createAudioData`. A player without a sound isn't heard.
-- `fromStream`: Creates a player of a stream, which is read from its asset as it plays, as music is.
+  - throws `String`: When a scene's code isn't running.
+- `fromStream`: Creates a player of a stream, which is read from its asset as it plays, as music is. The player belongs to the scene whose code runs.
   - `audioStreamHandle`: The stream's handle, from `Resources.loadAudioStream`.
   - returns: The player.
-- `audioDataHandle`: Gets or sets the handle of the sound's data, or null. A change applies to the voices started after it.
-- `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, or null. Setting it stops the stream's voice.
+  - throws `String`: When a scene's code isn't running.
+- `audioDataHandle`: Gets or sets the handle of the sound's data, the handle 0 when the player is created without one. A change applies to the voices started after it.
+- `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, the handle 0 for a player of a sound's data. Setting it stops the stream's voice.
 - `group`: Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to the voices started after it.
 - `volume`: Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices playing.
-- `pitch`: Gets or sets the pitch of the player's voices, as a factor of the sound's own. 1 by default. A change is heard at once on the voices playing.
+- `pitch`: Gets or sets the pitch of the player's voices, as a factor of the sound's own, from 0.25 to 4, clamped. 1 by default. A change is heard at once on the voices playing.
 - `pan`: Gets or sets where the player's voices are heard, from -1 at the left to 1 at the right, clamped. 0 by default. A change is heard at once on the voices playing.
-- `loop`: Gets or sets a value indicating whether a voice starts again at its end. False by default.
-- `state`: Gets the player's state. It is `Playing` while one of its voices plays, and `Complete` once the last has ended.
-- `play`: Plays the sound from its start. Another voice is started for a sound's data, and a stream's voice is started again.
-- `pause`: Pauses the player's voices where they are.
+- `loop`: Gets or sets a value indicating whether a voice starts again at its end. False by default. A change applies to the voices started after it.
+- `processMode`: Gets or sets the player's process mode: whether its voices stop while the scene is paused. `Pausable` by default. `Always` is set on a player heard while the scene is paused, such as the music. `Inherit` is the scene's own mode, `Pausable`.
+- `state`: Gets the player's state. It is `Playing` while one of its voices plays or waits to start, also while the scene's pause stops the voices, and `Complete` once the last has ended. It is `Paused` after `pause` alone.
+- `play`: Plays the sound from its start. Another voice is started for a sound's data, and a stream's voice is started again. The voices of a paused player are stopped first. A sound whose handle isn't ready, or a player whose voices the scene's pause stops, starts once the sound is ready and the pause has ended.
+- `pause`: Pauses the player's voices where they are. The state is `Paused` until `resume`, `play` or `stop`, and the scene's pause doesn't change it.
 - `resume`: Continues the paused voices.
 - `stop`: Stops the player's voices.
-- `dispose`: Stops the player's voices and releases its use of its sound. The player isn't used after it.
+- `dispose`: Stops the player's voices and releases its use of its sound. The player isn't used after it: a call on a disposed player is refused and logged. A player is disposed with its scene, so this is called only for a player released while the scene plays.
 
 ## BlendMode
 
@@ -554,7 +550,7 @@ A transform changed in `Scene.fixedUpdate` is drawn interpolated between its las
 function new()
 var transform(default, null):Transform3d
 function resetInterpolation():Void
-var suspendable:Bool
+var processMode:ProcessMode
 var parent(default, null):Node3d
 var children(default, null):Array<Node3d>
 function add(child:T):T
@@ -569,7 +565,8 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `new`: Creates an empty node at the origin, with an identity transform.
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(0, 1, 0)`).
 - `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
-- `suspendable`: Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause menu's 3D preview.
+- `processMode`: Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the scene is paused. `Inherit` by default.
+  A node at `Inherit` runs as its parent does, and a scene's `root` runs as `Pausable`, so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
@@ -600,7 +597,7 @@ function computeBounds(?out:Aabb3d):Aabb3d
 
 Represents many small particles moved by the engine: sparks, dust, smoke.
 
-One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one draw. Particles are moved in the world, not with the emitter. A suspendable emitter is stopped where it is while the application is suspended.
+One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
 
 ```haxe
 function new(capacity:Int)
@@ -658,8 +655,18 @@ Specifies the state of something that plays over time: an animation layer, a par
 
 - `Stopped`: It hasn't been started, or it was stopped.
 - `Playing`: It is playing.
-- `Paused`: It was paused by its own `pause`, and remains where it was. The state isn't changed by the application's suspension.
+- `Paused`: It was paused by its own `pause`, and remains where it was. The scene's pause doesn't change the state, and it remains `Paused` after the scene's pause ends.
 - `Complete`: Its end was reached and it isn't looping.
+
+## ProcessMode
+
+*enum* in [`engines/gyre/src/helix/gyre/ProcessMode.hx`](../src/helix/gyre/ProcessMode.hx), `import helix.gyre.ProcessMode;`
+
+Specifies whether a node or an audio player runs while its scene is paused (`Scene.paused`).
+
+- `Inherit`: It runs as its parent does. A node at the top of a tree, such as a scene's `root`, and an audio player run as `Pausable`.
+- `Pausable`: It stops while the scene is paused, where it is, and continues from there once the pause ends.
+- `Always`: It runs whether the scene is paused or not, such as a pause menu's 3D preview or its music.
 
 ## ResourceHandle<T>
 
@@ -795,6 +802,8 @@ var root(default, null):Node3d
 var camera(default, null):Camera3d
 var ui(default, null):UiNode
 var background:Int
+var paused:Bool
+var pausedNow(get, never):Bool
 var time(default, null):Time
 var tweens(default, null):Tweens
 var uiTweens(default, null):Tweens
@@ -811,16 +820,21 @@ function exit():Void
 - `camera`: Gets the camera the 3D nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
 - `ui`: Gets the root of the scene's UI, which is drawn over the 3D nodes and laid out in the design size.
 - `background`: Gets or sets the color the view is cleared to before the 3D nodes are drawn, `0xAARRGGBB`. Dark grey by default.
-- `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are stopped while the application is suspended, and cancelled when the scene is exited.
-- `tweens`: Gets the scene's tweens. They are stopped while the application is suspended, and disposed when the scene is exited.
-- `uiTweens`: Gets the UI's tweens. They continue while the application is suspended, as the UI does, such as a card sliding in on a pause menu, and are disposed when the scene is exited.
+- `paused`: Gets or sets a value indicating whether the scene is paused, which is how a game is paused as a whole. False by default, and set to false when the scene is entered.
+  While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node whose `Node3d.processMode` is `Pausable`, and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later. The UI, `uiTweens`, and the nodes and players whose `processMode` is `Always` continue.
+
+  A thing's own `pause` is its own state (`PlayState.Paused`), which the scene's pause doesn't change.
+- `pausedNow`: Gets a value indicating whether the scene is paused now, for any reason. The reasons are: `paused` is true, the window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while `Application.pauseWhenUnfocused` is set. Each reason pauses the scene as `paused` does, and the value of `paused` is unchanged. While the window is hidden, the voices of every `AudioPlayer` are stopped too, whatever its `processMode`.
+- `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are read on the game's clock, the seconds played, so they stop while the scene is paused, and they are cancelled when the scene is exited.
+- `tweens`: Gets the scene's tweens. They are advanced by the seconds played, so they stop while the scene is paused, and they are disposed when the scene is exited.
+- `uiTweens`: Gets the UI's tweens. They are advanced by the real seconds, so they continue while the scene is paused, as the UI does, such as a card sliding in on a pause menu, and they are disposed when the scene is exited.
 - `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed on the screen. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
 - `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.
-- `fixedUpdate`: Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame. It isn't called while the application is suspended. Empty by default.
+- `fixedUpdate`: Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame. Not called while the scene is paused. Empty by default.
   - `step`: The step's length in seconds, `ApplicationOptions.fixedStep`.
-- `update`: Advances what isn't simulated by fixed steps: input that opens menus, the camera, the UI. Called once a frame, also while the application is suspended. Empty by default.
-  - `delta`: The seconds since the last frame, 0 while the application is suspended.
+- `update`: Advances what isn't simulated by fixed steps: input that opens menus, the camera, the UI. Called once a frame, also while the scene is paused. Empty by default.
+  - `delta`: The seconds played since the last frame, 0 while the scene is paused.
 - `exit`: Releases what the scene created outside its nodes. Called when the scene is replaced or the application quits, before the scene's nodes are disposed. Empty by default.
 
 ## SceneTransition

@@ -33,6 +33,9 @@ speed where docs/benchmarks.md records them.
   beside its helix-legacy build. Whether Gyre retains helix-legacy's API or folds its useful parts (the app's lifecycle, a retained UI, tweens,
   transitions, the autopilot) into a three.js-style engine on the same scene is the jam's question (DECISIONS 40). Whatever of the
   scene proves engine-neutral moves down into a library of its own once a second engine requires it, as `Images` did.
+- **Gyre's behaviors, a later slice (DECISIONS 94):** an addable `Behavior` class, any number on a node, its typed fields its
+  parameters, called by the engine each step and each frame, and following its node's `processMode`. `WhenPaused` and `Disabled` are
+  added to `ProcessMode` when something requires them.
 - **helix-raylib (DECISIONS 16, 19, 20, 21, 38, 72, 75):** raylib's API over the services, merged to `main`. Every raylib 5.5 function is
   in. A page waits where the application calls `EndDrawing`, `WaitTime`, the file calls, the clipboard's and the screen reads, as a
   native build does (DECISIONS 72, 75). raylib's loads are synchronous: natively they read the file during the call, and in a page they

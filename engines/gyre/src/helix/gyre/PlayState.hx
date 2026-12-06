@@ -8,7 +8,8 @@ enum PlayState {
 	/** It is playing. */
 	Playing;
 
-	/** It was paused by its own `pause`, and remains where it was. The state isn't changed by the application's suspension. */
+	/** It was paused by its own `pause`, and remains where it was. The scene's pause doesn't change the state, and it remains `Paused`
+		after the scene's pause ends. */
 	Paused;
 
 	/** Its end was reached and it isn't looping. */

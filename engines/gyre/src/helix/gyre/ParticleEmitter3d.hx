@@ -3,8 +3,8 @@ package helix.gyre;
 /** Represents many small particles moved by the engine: sparks, dust, smoke.
 
 	One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one
-	draw. Particles are moved in the world, not with the emitter. A suspendable emitter is stopped where it is while the application
-	is suspended. */
+	draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is
+	paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged. */
 extern class ParticleEmitter3d extends Node3d {
 	/** Creates an emitter, `Playing`. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
 		world units a second.

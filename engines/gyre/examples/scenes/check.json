@@ -1,7 +1,7 @@
 {
   "what": "The first scene's blue background.",
   "printed": [
-    "the first scene: Enter or Space enters the second, P suspends"
+    "the first scene: Enter or Space enters the second, P pauses"
   ],
   "points": [
     {"x": 400, "y": 300, "color": [29, 53, 87], "tolerance": 3}

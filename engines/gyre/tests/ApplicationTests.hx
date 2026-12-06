@@ -1,9 +1,12 @@
 import haxe.io.Bytes;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
+import helix.gyre.AudioPlayer;
 import helix.gyre.Camera3d;
 import helix.gyre.FixedSteps;
 import helix.gyre.Node3d;
+import helix.gyre.PlayState;
+import helix.gyre.ProcessMode;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
 import helix.gyre.UiNode;
@@ -76,14 +79,45 @@ class LoggedScene extends Scene {
 		calls.push('$label exit');
 }
 
+/** A scene whose code is provided by the test: its preload, its enter and its update, each called with the scene. */
+class CodeScene extends Scene {
+	/** Gets or sets the code called in preload, or null. */
+	public var onPreload:CodeScene->Void = null;
+
+	/** Gets or sets the code called in enter, or null. */
+	public var onEnter:CodeScene->Void = null;
+
+	/** Gets or sets the code called in update, or null. */
+	public var onUpdate:CodeScene->Void = null;
+
+	/** Creates a scene without code. */
+	public function new() {
+		super();
+	}
+
+	override public function preload(resources:Resources):Void
+		if (onPreload != null)
+			onPreload(this);
+
+	override public function enter():Void
+		if (onEnter != null)
+			onEnter(this);
+
+	override public function update(delta:Float):Void
+		if (onUpdate != null)
+			onUpdate(this);
+}
+
 /** Checks Gyre's `Application` over the platform's fakes and the services' own, its clock moved by hand: the fixed steps' accumulator
 	and its fraction, the frame's time capped at a quarter of a second, the saves loaded before the first scene's preload, the first
 	scene entered once its requests are ready, the view cleared to the scene's background, a scene change in its order (the next scene's
 	preload, its requests waited for, the current scene's exit, its nodes, timers and tweens, its requests ended, the next scene's enter)
-	retaining a resource both request, a failed load preventing the enter, suspension (fixed steps skipped, update with 0, the scene's
-	timers and tweens stopped, the UI's tweens continuing, the time suspended discarded, the voices of `suspendedAudio` paused and
-	resumed, every voice while hidden, unfocused with `suspendWhenUnfocused`), the random seed from the option `seed`, the UI's actions,
-	`touched`, `fps`, and `quit`; and the node trees: add, remove, a node moved between parents, dispose. */
+	retaining a resource both request, a failed load preventing the enter, the scene's pause (fixed steps skipped, update with 0, the
+	scene's timers and tweens stopped, the UI's tweens continuing, the time paused discarded, `pausedNow` while hidden and while
+	unfocused with `pauseWhenUnfocused`, a scene entered unpaused), the random seed from the option `seed`, the UI's actions, `touched`,
+	`fps`, and `quit`; the node trees (add, remove, a node moved between parents, dispose, the process mode resolved through the
+	parents); and `AudioPlayer` over the services' fake output (its voices, volume, pitch and pan, a play waiting for its sound, the
+	scene's pause and its own, `Always`, the hidden window, a stream, `Complete`, dispose, and disposal with its scene). */
 @:access(helix.gyre)
 @:access(helix.services.audio)
 class ApplicationTests {
@@ -195,12 +229,151 @@ class ApplicationTests {
 		check(label.parent == ui && label.opacity == 1, "a UI node's tree, its opacity clamped");
 		ui.dispose();
 		check(label.disposed && ui.children.length == 0, "a UI node is disposed with its parent");
+		var top = new Node3d(),
+			middle = top.add(new Node3d()),
+			leaf = middle.add(new Node3d());
+		check(leaf.processMode == Inherit && leaf.effectiveProcessMode() == Pausable, "a tree left at Inherit runs as Pausable");
+		middle.processMode = Always;
+		check(leaf.effectiveProcessMode() == Always && top.effectiveProcessMode() == Pausable, "a node inherits the mode above it");
+		leaf.processMode = Pausable;
+		check(leaf.effectiveProcessMode() == Pausable, "a node's own mode overrides its parent's");
 	}
 
 	// One frame, the clock moved first.
 	static function frame(app:Application, seconds:Float):Bool {
 		system.now += seconds;
 		return app.frame();
+	}
+
+	// The fake output's voice behind a services' voice.
+	static function fake(voice:helix.services.audio.Voice):FakeAudio.FakeVoice
+		return output.voices.get(voice.id);
+
+	static function playingCount():Int
+		return [for (v in output.voices) if (v.playing) v].length;
+
+	static function players():Void {
+		Application.createPlatform = fakes;
+		var app = new Application({title: "Players", designWidth: 320, designHeight: 180});
+		var refused = try {
+			new AudioPlayer();
+			false;
+		} catch (_:Dynamic)
+			true;
+		check(refused, "a player created outside a scene's code is refused");
+		files.files.set("late.wav", Bytes.ofString("late"));
+		files.files.set("music.ogg", Bytes.ofString("music"));
+		var scene = new CodeScene();
+		var shot:AudioPlayer = null,
+			music:AudioPlayer = null,
+			menu:AudioPlayer = null,
+			late:AudioPlayer = null;
+		scene.onPreload = s -> {
+			shot = new AudioPlayer(app.resources.loadAudioData("beep.wav"));
+		};
+		scene.onEnter = s -> {
+			music = AudioPlayer.fromStream(app.resources.loadAudioStream("music.ogg"));
+			menu = new AudioPlayer(shot.audioDataHandle);
+			menu.processMode = Always;
+		};
+		app.start(scene);
+		for (_ in 0...8)
+			frame(app, .01);
+		check(app.scene == scene && shot != null && music != null, "players created in preload and enter");
+		check(shot.state == Stopped && shot.audioDataHandle.ready, "a player is created Stopped, its sound ready after preload");
+
+		// Voices, each play another.
+		shot.volume = 2;
+		shot.pitch = 2;
+		shot.pan = -3;
+		shot.play();
+		shot.play();
+		check(shot.voices.length == 2 && playingCount() == 2, "each play of a sound's data starts another voice");
+		var first = fake(shot.voices[0]);
+		check(first.volume == 1 && first.pitch == 2 && first.pan == -1, "a voice starts at the player's clamped volume, pitch and pan");
+		shot.volume = .5;
+		check(fake(shot.voices[1]).volume == .5, "a change of volume is heard on the voices playing");
+		check(shot.state == Playing, "Playing");
+
+		// The scene's pause.
+		scene.paused = true;
+		frame(app, .1);
+		check(fake(shot.voices[0]).paused && fake(shot.voices[1]).paused, "a pausable player's voices are stopped while the scene is paused");
+		check(shot.state == Playing, "its state still reads Playing");
+		shot.play();
+		check(shot.voices.length == 2 && shot.waiting == 1, "a play while paused waits");
+		menu.play();
+		check(menu.voices.length == 1 && !fake(menu.voices[0]).paused, "an Always player plays while the scene is paused");
+		scene.paused = false;
+		frame(app, .1);
+		check(shot.voices.length == 3 && !fake(shot.voices[0]).paused, "the pause ends: the voices continue and the waiting play starts");
+
+		// Its own pause.
+		shot.pause();
+		check(shot.state == Paused && fake(shot.voices[2]).paused, "pause pauses the voices, state Paused");
+		scene.paused = true;
+		frame(app, .1);
+		scene.paused = false;
+		frame(app, .1);
+		check(shot.state == Paused && fake(shot.voices[0]).paused, "a player paused itself stays paused after the scene's pause");
+		shot.resume();
+		check(shot.state == Playing && !fake(shot.voices[0]).paused, "resume continues it");
+
+		// The window hidden.
+		events.next.push(Hidden);
+		frame(app, .1);
+		check(fake(menu.voices[0]).paused && fake(shot.voices[0]).paused, "every player's voices are stopped while the window is hidden");
+		events.next.push(Shown);
+		frame(app, .1);
+		check(!fake(menu.voices[0]).paused && !fake(shot.voices[0]).paused, "shown again, they continue");
+
+		// A sound that isn't ready yet, and Complete.
+		scene.onUpdate = s -> {
+			if (late == null) {
+				late = new AudioPlayer(app.resources.loadAudioData("late.wav"));
+				late.play();
+			}
+		};
+		frame(app, .1);
+		check(late != null && late.state == Playing && late.voices.length == 0, "a play of a sound that isn't ready waits");
+		for (_ in 0...6)
+			frame(app, .01);
+		check(late.voices.length == 1, "and starts once the sound is ready");
+		fake(late.voices[0]).playing = false;
+		frame(app, .01);
+		check(late.state == Complete, "Complete once the last voice has ended");
+
+		// A stream.
+		music.loop = true;
+		music.play();
+		check(music.voices.length == 1 && music.voices[0].stream != null, "a stream plays");
+		var firstStream = music.voices[0];
+		music.play();
+		check(music.voices.length == 1 && music.voices[0] != firstStream && !firstStream.playing, "a stream's play starts its voice again");
+		check(fake(music.voices[0]).loop, "loop applies to the voice started");
+
+		// dispose, and the scene's end.
+		var data = shot.audioDataHandle;
+		var voice = shot.voices[0];
+		shot.dispose();
+		check(!voice.playing && scene.players.indexOf(shot) < 0, "dispose stops the voices and leaves the scene");
+		var errors = 0;
+		var listener = (level:LogLevel, _:String) -> if (level == LogLevel.Error) errors++;
+		Log.listen(listener);
+		shot.play();
+		Log.unlisten(listener);
+		check(errors == 1, "a call on a disposed player is refused and logged");
+		check(data.ready, "the sound is retained while the scene requests it");
+		var streamVoice = music.voices[0];
+		var next = new CodeScene();
+		app.changeScene(next);
+		for (_ in 0...4)
+			frame(app, .01);
+		check(app.scene == next && music.disposed && menu.disposed && !streamVoice.playing, "a scene's players are disposed with it");
+		check(try {
+			data.ready;
+			false;
+		} catch (_:Dynamic) true, "and their sounds are released");
 	}
 
 	static function main():Void {
@@ -219,7 +392,7 @@ class ApplicationTests {
 			fixedStep: .1
 		});
 		check(app.scene == null, "the scene is null before run");
-		check(app.suspendedAudio == app.audio.master && !app.suspended && !app.suspendedNow, "not suspended, every voice suspendable");
+		check(!app.pauseWhenUnfocused, "the window's focus doesn't pause by default");
 		var bound = app.actions.getBindings("ui-press");
 		check(bound.filter(b -> b.equals(Binding.Keyboard(Key.Enter))).length == 1, "ui-press is bound to Enter");
 		check(bound.filter(b -> b.equals(Binding.Keyboard(Key.Space)) || b.equals(Binding.Gamepad(3, GamepadButton.South))).length == 2,
@@ -250,38 +423,30 @@ class ApplicationTests {
 		check(calls.filter(c -> c == "a fixedUpdate").length == 3, "a stall's frame is capped at 0.25 s: 2.5 steps and the half left");
 		check(calls[calls.length - 1] == "a update 0.25", "update receives the capped seconds");
 
-		// Suspension.
+		// The scene's pause.
 		var fired = 0;
 		a.time.after(.5, () -> fired++);
 		var tween = a.tweens.add(new FloatTween(0, 1, 1));
 		var uiTween = a.uiTweens.add(new FloatTween(0, 1, 1));
-		var effects = app.audio.createGroup();
 		var data:AudioData = app.audio.createAudioData(Bytes.alloc(64), 1);
-		var shot = app.audio.play(data, effects);
-		var music = app.audio.play(data, null);
-		var held = app.audio.play(data, effects);
-		held.paused = true;
-		app.suspendedAudio = effects;
+		var direct = app.audio.play(data, null);
 		frame(app, .1);
-		app.suspended = true;
-		check(app.suspendedNow, "suspendedNow follows suspended");
+		check(!a.paused && !a.pausedNow, "the scene isn't paused");
+		a.paused = true;
+		check(a.pausedNow, "pausedNow follows paused");
 		calls.resize(0);
 		var before = tween.value;
 		for (_ in 0...10)
 			frame(app, .1);
-		check(calls.filter(c -> c == "a fixedUpdate").length == 0, "the fixed steps aren't executed while suspended");
-		check(calls.filter(c -> c == "a update 0").length == 10, "update is called with 0 each frame while suspended");
+		check(calls.filter(c -> c == "a fixedUpdate").length == 0, "the fixed steps aren't executed while paused");
+		check(calls.filter(c -> c == "a update 0").length == 10, "update is called with 0 each frame while paused");
 		check(fired == 0 && tween.value == before, "the scene's timers and tweens are stopped");
 		check(uiTween.value > .9, "the UI's tweens continue");
-		check(shot.paused && !music.paused, "the voices of suspendedAudio are paused, the others continue");
-		var late = app.audio.play(data, effects);
-		frame(app, .1);
-		check(late.paused, "a voice started while suspended waits for the suspension's end");
-		app.suspended = false;
+		check(!direct.paused, "a voice played through the audio directly isn't stopped by the pause");
+		a.paused = false;
 		calls.resize(0);
 		frame(app, .1);
-		check(calls.filter(c -> c == "a fixedUpdate").length == 0, "the frame after the suspension discards its time");
-		check(!shot.paused && !late.paused && held.paused, "the voices resume, but one the application paused");
+		check(calls.filter(c -> c == "a fixedUpdate").length == 0, "the frame after the pause discards its time");
 		frame(app, .1);
 		check(calls.filter(c -> c == "a fixedUpdate").length == 1 && fired == 0, "the time continues from where it was stopped");
 		for (_ in 0...4)
@@ -291,21 +456,22 @@ class ApplicationTests {
 		// The window hidden, and unfocused.
 		events.next.push(Hidden);
 		var cleared = graphics.cleared.length;
+		calls.resize(0);
 		frame(app, .1);
-		check(app.suspendedNow && !app.suspended, "a hidden window suspends the application, suspended unchanged");
-		check(shot.paused && music.paused, "every voice is paused while the window is hidden");
+		check(a.pausedNow && !a.paused, "a hidden window pauses the scene, paused unchanged");
+		check(calls.filter(c -> c == "a update 0").length == 1, "update receives 0 while hidden");
 		check(graphics.cleared.length == cleared, "a hidden window isn't drawn");
 		events.next.push(Shown);
 		frame(app, .1);
-		check(!app.suspendedNow && !music.paused && !shot.paused, "shown again, the voices resume");
+		check(!a.pausedNow, "shown again, the scene isn't paused");
 		events.next.push(FocusLost);
 		frame(app, .1);
-		check(!app.suspendedNow, "unfocused doesn't suspend by default");
-		app.suspendWhenUnfocused = true;
-		check(app.suspendedNow, "unfocused suspends with suspendWhenUnfocused");
+		check(!a.pausedNow, "unfocused doesn't pause by default");
+		app.pauseWhenUnfocused = true;
+		check(a.pausedNow, "unfocused pauses with pauseWhenUnfocused");
 		events.next.push(FocusGained);
 		frame(app, .1);
-		check(!app.suspendedNow, "focused again");
+		check(!a.pausedNow, "focused again");
 
 		// touched, fps, random.
 		check(!app.touched, "not touched yet");
@@ -322,6 +488,7 @@ class ApplicationTests {
 		var own = app.resources.loadImageData("a.png");
 		check(shared.ready && own.ready, "the first scene's resources are ready");
 		var b = new LoggedScene("b", ["shared.png", "b.png"]);
+		b.paused = true;
 		app.changeScene(b);
 		calls.resize(0);
 		frame(app, .1);
@@ -338,6 +505,8 @@ class ApplicationTests {
 			own.ready;
 			false;
 		} catch (_:Dynamic) true, "the current scene's other resources are released");
+
+		check(!b.paused, "a scene entered starts unpaused");
 
 		// A failed load prevents the enter.
 		var c = new LoggedScene("c", ["bad.png"]);
@@ -373,6 +542,8 @@ class ApplicationTests {
 		var expected = new Random(42).next();
 		check(again.random.next() == expected, "the random numbers are seeded from the option seed");
 		check(seeded.random != null, "and from the clock without it");
+
+		players();
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

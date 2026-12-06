@@ -21,6 +21,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Node3d](types.md#node3d)
   - [ParticleEmitter3d](types.md#particleemitter3d)
   - [PlayState](types.md#playstate)
+  - [ProcessMode](types.md#processmode)
   - [ResourceHandle](types.md#resourcehandlet)
   - [Resources](types.md#resources)
   - [Scene](types.md#scene)

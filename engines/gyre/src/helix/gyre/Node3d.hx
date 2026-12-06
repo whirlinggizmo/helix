@@ -28,10 +28,12 @@ class Node3d extends Node {
 	public function resetInterpolation():Void
 		throw Unbuilt.member("Node3d.resetInterpolation");
 
-	/** Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the
-		application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause
-		menu's 3D preview. */
-	public var suspendable:Bool = true;
+	/** Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the
+		scene is paused. `Inherit` by default.
+
+		A node at `Inherit` runs as its parent does, and a scene's `root` runs as `Pausable`, so a tree left at `Inherit` stops as a
+		whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview. */
+	public var processMode:ProcessMode = Inherit;
 
 	/** Gets the node's parent, or null when the node isn't in a tree. */
 	public var parent(default, null):Node3d = null;
@@ -130,6 +132,20 @@ class Node3d extends Node {
 			child.dispose();
 		}
 		children.resize(0);
+	}
+
+	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or `Pausable` at the
+	// top of its tree. The drawing step's animations and emitters follow it.
+
+	@:allow(helix.gyre)
+	function effectiveProcessMode():ProcessMode {
+		var node = this;
+		while (node != null) {
+			if (node.processMode != Inherit)
+				return node.processMode;
+			node = node.parent;
+		}
+		return Pausable;
 	}
 
 	// Whether this node is above another, at any depth.

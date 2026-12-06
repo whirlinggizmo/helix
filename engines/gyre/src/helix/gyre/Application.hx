@@ -6,7 +6,6 @@ import helix.platform.GamepadButton;
 import helix.platform.Key;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
-import helix.services.audio.AudioGroup;
 import helix.services.config.Config;
 import helix.services.fonts.Fonts;
 import helix.services.images.Images;
@@ -87,8 +86,6 @@ class Application {
 		fonts = new Fonts(platform.rasterizer, assets, images);
 		models = new Models(assets, images);
 		audio = new Audio(platform.output, platform.audioDecoder, assets, system);
-		suspendedAudio = audio.master;
-		voices = new SuspendedVoices(audio);
 		saves = new Saves(platform.saveFiles);
 		resources = new Resources(assets, images, fonts, models, audio);
 	}
@@ -96,34 +93,9 @@ class Application {
 	/** Gets the current scene, or null before `run` is called. */
 	public var scene(default, null):Scene = null;
 
-	/** Gets or sets a value indicating whether the application is suspended, which is how a game is paused as a whole. One
-		thing, such as an animation layer, is paused. The whole application is suspended. False by default.
-
-		While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu remains usable.
-		The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and `Scene.tweens`, and
-		the voices of `suspendedAudio` are stopped where they are. A voice played in that group while suspended is started when the
-		suspension ends. The UI and `Scene.uiTweens` aren't suspended.
-
-		The time that passes while suspended is discarded, not executed later. Each thing's own clock is stopped, and the application
-		continues from where it was stopped.
-
-		A node whose `suspendable` is false continues, with every node under it. A voice in a group outside `suspendedAudio` continues,
-		such as the music. */
-	public var suspended(default, set):Bool = false;
-
-	/** Gets or sets the group whose voices are stopped while the application is suspended. `audio.master` by default, so every voice
-		is stopped. A game whose music continues while it's paused plays its effects in a group of its own and sets this to that
-		group (`application.suspendedAudio = effects`). While the window is hidden, every voice is stopped, whatever the group. */
-	public var suspendedAudio:AudioGroup;
-
-	/** Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the
-		window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while
-		`suspendWhenUnfocused` is set.
-		Each reason suspends the application as `suspended` does. The value of `suspended` isn't changed. */
-	public var suspendedNow(get, never):Bool;
-
-	/** Gets or sets a value indicating whether the application is suspended while its window isn't focused. False by default. */
-	public var suspendWhenUnfocused:Bool = false;
+	/** Gets or sets a value indicating whether the current scene is paused while the window isn't focused (`Scene.pausedNow`). False
+		by default. */
+	public var pauseWhenUnfocused:Bool = false;
 
 	/** Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead. */
 	public var assets(default, null):Assets;
@@ -132,7 +104,7 @@ class Application {
 	public var resources(default, null):Resources;
 
 	/** Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an
-		`AudioPlayer`. */
+		`AudioPlayer`. A voice played through `audio` directly isn't stopped by the scene's pause or by the window's hiding. */
 	public var audio(default, null):Audio;
 
 	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
@@ -228,9 +200,8 @@ class Application {
 	final steps:FixedSteps;
 	// The frame's real time, capped at a quarter of a second (`Time.maxDelta`), and the frames a second.
 	final frameTime:Time;
-	// The seconds played, which the scenes' timers read.
+	// The game's clock, the seconds played, which the scenes' timers read.
 	final playClock:PlayClock;
-	final voices:SuspendedVoices;
 	final keyboard:Keyboard;
 	final mouse:Mouse;
 	final gamepads:Gamepads;
@@ -241,8 +212,8 @@ class Application {
 	var hidden = false;
 	var focused = true;
 	var wasTouched = false;
-	// Whether the last frame was suspended: the next frame's time was spent suspended, and is discarded.
-	var wasSuspended = false;
+	// Whether the last frame was paused: the next frame's time was spent paused, and is discarded.
+	var wasPaused = false;
 	// The first scene, until the saves are loaded.
 	var first:Null<Scene> = null;
 	var savesLoaded = false;
@@ -261,11 +232,19 @@ class Application {
 	function get_interpolation():Float
 		return steps.fraction;
 
-	function set_suspended(value:Bool):Bool
-		return suspended = value;
+	// Whether the window pauses the scene: hidden, or unfocused while pauseWhenUnfocused is set.
+	@:allow(helix.gyre)
+	var pausesScene(get, never):Bool;
 
-	function get_suspendedNow():Bool
-		return suspended || hidden || (suspendWhenUnfocused && !focused);
+	function get_pausesScene():Bool
+		return hidden || (pauseWhenUnfocused && !focused);
+
+	// Whether the window is hidden, which stops every audio player's voices.
+	@:allow(helix.gyre)
+	var windowHidden(get, never):Bool;
+
+	function get_windowHidden():Bool
+		return hidden;
 
 	function get_touched():Bool
 		return wasTouched;
@@ -296,22 +275,25 @@ class Application {
 		if (ended)
 			return false;
 		poll();
-		var suspendedFrame = suspendedNow;
-		voices.apply(suspendedFrame && !hidden ? suspendedAudio : null, hidden);
-		// A frame after a suspended one is discarded too: its time was spent suspended.
-		var delta = suspendedFrame || wasSuspended ? 0 : frameTime.realDelta;
-		wasSuspended = suspendedFrame;
+		var pausedFrame = scene != null ? scene.pausedNow : pausesScene;
+		if (scene != null)
+			updatePlayers(scene);
+		if (next != null)
+			updatePlayers(next);
+		// The game's clock: a frame after a paused one is discarded too, as its time was spent paused.
+		var delta = pausedFrame || wasPaused ? 0 : frameTime.realDelta;
+		wasPaused = pausedFrame;
 		playClock.seconds += delta;
 		if (scene != null) {
-			resources.requesting = scene.requests;
+			running(scene);
 			scene.time.poll();
 			for (_ in 0...steps.advance(delta))
 				scene.fixedUpdate(options.fixedStep);
-			if (!suspendedFrame)
+			if (!pausedFrame)
 				scene.tweens.update(delta);
 			scene.uiTweens.update(frameTime.realDelta);
 			scene.update(delta);
-			resources.requesting = 0;
+			running(null);
 		}
 		if (!hidden) {
 			var shown = scene != null ? scene : next != null ? next : first;
@@ -321,6 +303,17 @@ class Application {
 			graphics.present();
 		}
 		return endFrame();
+	}
+
+	// A scene's audio players matched to the pause and the window: their voices stopped or continued, and their waiting plays started.
+	function updatePlayers(of:Scene):Void
+		for (player in of.players)
+			player.update();
+
+	// The scene whose code runs from now, or null after it: its requests are the resources', and an audio player created is its own.
+	function running(code:Null<Scene>):Void {
+		Scene.running = code;
+		resources.requesting = code != null ? code.requests : 0;
 	}
 
 	// The platform and the services polled, and the frame's events read.
@@ -379,19 +372,19 @@ class Application {
 			requested = null;
 			next.requests = resources.beginSceneRequests();
 			next.time = new Time(playClock);
-			resources.requesting = next.requests;
+			next.owner = this;
+			running(next);
 			next.preload(resources);
-			resources.requesting = 0;
+			running(null);
 			if (abandoned != null)
-				resources.endSceneRequests(abandoned.requests);
+				discard(abandoned);
 		}
 		if (next != null) {
 			var failures = resources.sceneFailures(next.requests);
 			if (failures != null && failures.length > 0) {
 				for (failure in failures)
 					Log.error('the scene isn\'t entered, as a resource its preload requested failed to load: $failure', "gyre");
-				resources.endSceneRequests(next.requests);
-				next.time.dispose();
+				discard(next);
 				next = null;
 			} else if (failures != null) {
 				var entering = next;
@@ -401,19 +394,21 @@ class Application {
 				scene = entering;
 				steps.reset();
 				entering.application = this;
-				resources.requesting = entering.requests;
+				entering.paused = false;
+				running(entering);
 				entering.enter();
-				resources.requesting = 0;
+				running(null);
 			}
 		}
 		return true;
 	}
 
-	// A scene's exit called, its nodes disposed, its timers cancelled and its tweens disposed, then its requests ended.
+	// A scene's exit called, its nodes and audio players disposed, its timers cancelled and its tweens disposed, then its requests ended.
 	function leave(left:Scene):Void {
-		resources.requesting = left.requests;
+		running(left);
 		left.exit();
-		resources.requesting = 0;
+		running(null);
+		disposePlayers(left);
 		left.root.dispose();
 		left.ui.dispose();
 		left.time.dispose();
@@ -422,12 +417,22 @@ class Application {
 		resources.endSceneRequests(left.requests);
 	}
 
+	// A scene that wasn't entered: its audio players disposed, its timers cancelled and its requests ended.
+	function discard(unentered:Scene):Void {
+		disposePlayers(unentered);
+		unentered.time.dispose();
+		resources.endSceneRequests(unentered.requests);
+	}
+
+	function disposePlayers(of:Scene):Void
+		while (of.players.length > 0)
+			of.players[of.players.length - 1].dispose();
+
 	// The current scene exited, the next scene's requests ended, the saves written and every resource released.
 	function end():Void {
 		ended = true;
 		if (next != null) {
-			resources.endSceneRequests(next.requests);
-			next.time.dispose();
+			discard(next);
 			next = null;
 		}
 		if (scene != null)
