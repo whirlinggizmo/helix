@@ -76,3 +76,22 @@ Found by all three: a call that places a node without interpolation, and what is
 moves a playing animation to another layer, written by hand each time (`play` and `time` copied). Found by two: `tint` and
 `setFloat` covering a character's bound models; what `lit = false` does with a surface shader; a draw order for `Sprite3d`, for a
 health bar over a head; a modal UI node. All three noted that `compileSurface` didn't check the shaders, as the draft is externs.
+
+## Round 4, at 8b168e03
+
+The draft was changed for round 3's three findings: interpolation stated with `Node3d.resetInterpolation`, a new emitter `Playing`
+with bursts in every state, and `AnimationLayer3d.setBone`.
+
+| Entrant | Cost | Time | Turns | Lines | Compile errors |
+|---|---:|---:|---:|---:|---:|
+| round4-1 | $0.91 | 3.7 min | 18 | 1,269 | 0 |
+| round4-2 | $1.01 | 3.6 min | 22 | 1,253 | 0 |
+| round4-3 | $0.94 | 3.6 min | 16 | 1,226 | 0 |
+
+Each placed its pooled nodes with `resetInterpolation`, moved its attack between layers with `setBone`, and burst a new emitter.
+None raised round 3's findings again.
+
+What remains is spread: a health bar in the world, or a draw order for `Sprite3d` (all three); a shader, `tint` and values set on a
+model's every part and bound model in one call (two, and two in round 3); a modal UI node (two); what `lit = false` does with a
+surface shader (two); pooling nodes (two); an animation played once that stops its layer or returns to the one before (two). The
+trials of the draft stop here: the next findings require Gyre to be built and run.
