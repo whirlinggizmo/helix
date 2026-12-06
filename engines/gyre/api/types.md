@@ -199,8 +199,8 @@ function dispose():Void
   - `audioStreamHandle`: The stream's handle, from `Resources.loadAudioStream`.
   - returns: The player.
   - throws `String`: When a scene's code isn't running.
-- `audioDataHandle`: Gets or sets the handle of the sound's data, the handle 0 when the player is created without one. A change applies to the voices started after it.
-- `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, the handle 0 for a player of a sound's data. Setting it stops the stream's voice.
+- `audioDataHandle`: Gets or sets the handle of the sound's data, `ResourceHandle.none` when the player is created without one. A change applies to the voices started after it.
+- `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, `ResourceHandle.none` for a player of a sound's data. Setting it stops the stream's voice.
 - `group`: Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to the voices started after it.
 - `volume`: Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices playing.
 - `pitch`: Gets or sets the pitch of the player's voices, as a factor of the sound's own, from 0.25 to 4, clamped. 1 by default. A change is heard at once on the voices playing.
@@ -674,7 +674,7 @@ Specifies whether a node or an audio player runs while its scene is paused (`Sce
 
 Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh or a text, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`).
 
-A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its properties is refused with an exception. The handle 0 doesn't refer to any resource: it isn't ready, it hasn't failed, and its resource is null.
+A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its properties is refused with an exception. `ResourceHandle.none` doesn't refer to any resource, and is a property's value without one. A handle isn't null: null assigned or passed where a handle is expected is refused as the application builds, on every target.
 
 ```haxe
 import helix.gyre.ResourceHandle;
@@ -684,11 +684,13 @@ var sprite = root.add(new Sprite3d(heroHandle));
 ```
 
 ```haxe
+static inline var none:ResourceHandle<Void>
 var ready(get, never):Bool
 var failed(get, never):Bool
 var resource(get, never):Null<T>
 ```
 
+- `none`: The handle that doesn't refer to any resource. It isn't ready, it hasn't failed, and its resource is null. It is assigned to a handle of any type (`sprite.imageHandle = ResourceHandle.none`).
 - `ready`: Gets a value indicating whether the resource is ready: its asset is loaded, or it was created in code. False while the asset loads, and after its load has failed. A resource requested during `Scene.preload` is ready in `enter`.
 - `failed`: Gets a value indicating whether the resource's asset failed to load. The failure is logged with the asset's path and the reason.
 - `resource`: Gets the resource itself, or null while its asset loads and after its load has failed. It is seldom required: the objects have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape.
@@ -770,7 +772,7 @@ function release(handle:ResourceHandle<T>):Void
   - returns: The sound's handle.
 - `release`: Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't valid after that. A loaded resource is released by the scenes, and doesn't require it.
   - `handle`: The resource's handle, from a `create` call.
-  - throws `String`: A handle of a loaded resource, a handle already passed to `release`, the handle 0, or a released resource's handle.
+  - throws `String`: A handle of a loaded resource, a handle already passed to `release`, `ResourceHandle.none`, or a released resource's handle.
 
 ## Scene
 

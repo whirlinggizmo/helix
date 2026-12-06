@@ -64,13 +64,13 @@ class AudioPlayer {
 			this.audioDataHandle = audioDataHandle;
 	}
 
-	/** Gets or sets the handle of the sound's data, the handle 0 when the player is created without one. A change applies to the
+	/** Gets or sets the handle of the sound's data, `ResourceHandle.none` when the player is created without one. A change applies to the
 		voices started after it. */
-	public var audioDataHandle(default, set):ResourceHandle<AudioData> = new ResourceHandle(0);
+	public var audioDataHandle(default, set):ResourceHandle<AudioData> = ResourceHandle.none;
 
-	/** Gets or sets the handle of the stream played in place of a sound's data, the handle 0 for a player of a sound's data. Setting it
+	/** Gets or sets the handle of the stream played in place of a sound's data, `ResourceHandle.none` for a player of a sound's data. Setting it
 		stops the stream's voice. */
-	public var audioStreamHandle(default, set):ResourceHandle<AudioStream> = new ResourceHandle(0);
+	public var audioStreamHandle(default, set):ResourceHandle<AudioStream> = ResourceHandle.none;
 
 	/** Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to
 		the voices started after it. */

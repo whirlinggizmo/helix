@@ -7,8 +7,8 @@ package helix.gyre;
 	the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application
 	works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it
 	refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its
-	properties is refused with an exception. The handle 0 doesn't refer to any resource: it isn't ready, it hasn't failed, and its
-	resource is null.
+	properties is refused with an exception. `ResourceHandle.none` doesn't refer to any resource, and is a property's value without
+	one. A handle isn't null: null assigned or passed where a handle is expected is refused as the application builds, on every target.
 
 	```haxe
 	import helix.gyre.ResourceHandle;
@@ -17,6 +17,10 @@ package helix.gyre;
 	var sprite = root.add(new Sprite3d(heroHandle));
 	``` */
 abstract ResourceHandle<T>(Int) {
+	/** The handle that doesn't refer to any resource. It isn't ready, it hasn't failed, and its resource is null. It is assigned to a
+		handle of any type (`sprite.imageHandle = ResourceHandle.none`). */
+	public static inline final none:ResourceHandle<Void> = cast 0;
+
 	/** Gets a value indicating whether the resource is ready: its asset is loaded, or it was created in code. False while the asset
 		loads, and after its load has failed. A resource requested during `Scene.preload` is ready in `enter`. */
 	public var ready(get, never):Bool;
@@ -32,6 +36,10 @@ abstract ResourceHandle<T>(Int) {
 	@:allow(helix.gyre)
 	inline function new(value:Int)
 		this = value;
+
+	// `ResourceHandle.none`, as a handle of any type.
+	@:from static inline function fromNone<T>(none:ResourceHandle<Void>):ResourceHandle<T>
+		return cast none;
 
 	// The integer, for the registry's own calls.
 

@@ -245,12 +245,12 @@ class Resources {
 		valid after that. A loaded resource is released by the scenes, and doesn't require it.
 
 		@param handle  The resource's handle, from a `create` call.
-		@throws String  A handle of a loaded resource, a handle already passed to `release`, the handle 0, or a released resource's
+		@throws String  A handle of a loaded resource, a handle already passed to `release`, `ResourceHandle.none`, or a released resource's
 			handle. */
 	public function release<T>(handle:ResourceHandle<T>):Void {
 		var entry = ResourceTable.entryOf(handle.toInt());
 		if (entry == null)
-			throw 'resources: release requires a resource\'s handle, not 0';
+			throw 'resources: release requires a resource\'s handle, not ResourceHandle.none';
 		if (entry.path != null)
 			throw 'resources: ${entry.path} is loaded, and is released once the scenes that request it end';
 		if (!entry.claimed)
@@ -307,7 +307,7 @@ class Resources {
 		return failures;
 	}
 
-	// An object starts using a resource, which is retained until the object's endUse. The handle 0 is ignored.
+	// An object starts using a resource, which is retained until the object's endUse. `ResourceHandle.none` is ignored.
 
 	@:allow(helix.gyre)
 	function beginUse<T>(handle:ResourceHandle<T>):Void {
@@ -316,7 +316,7 @@ class Resources {
 			entry.uses++;
 	}
 
-	// An object stops using a resource, which is released unless a scene, another object or the application retains it. The handle 0 is ignored.
+	// An object stops using a resource, which is released unless a scene, another object or the application retains it. `ResourceHandle.none` is ignored.
 
 	@:allow(helix.gyre)
 	function endUse<T>(handle:ResourceHandle<T>):Void {

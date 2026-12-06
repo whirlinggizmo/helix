@@ -1,0 +1,3 @@
+# What every build on -lib helix-gyre needs beyond its class path (src/helix/gyre/macros/NullHandles.hx): null refused where a
+# ResourceHandle is expected, on every target.
+--macro helix.gyre.macros.NullHandles.register()

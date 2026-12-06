@@ -133,7 +133,7 @@ def checks(selected):
     return found+[tool('check_docs')]
 
 def test(native,audio_device,selected):
-    """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, helix-raylib's tests on Node; and with
+    """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, Gyre's refused applications for JS and natively, helix-raylib's tests on Node; and with
     native each library's tests, Trig's bits, helix-jolt's and helix-box2d's tests in hxcpp with their digests compared to Node's,
     Trig with the define and helix-raylib's tests in hxcpp, the
     vectors' allocation in hxcpp's C++, and the platform's C tests (SDL3's dummy audio driver)."""
@@ -174,6 +174,7 @@ def test(native,audio_device,selected):
     if 'helix-math' in selected:trig(native)
     if 'helix-jolt' in selected:jolt_tests(native)
     if 'helix-box2d' in selected:box2d_tests(native)
+    if 'helix-gyre' in selected:gyre_refused()
     if 'helix-raylib' in selected:raylib_tests(native)
     if native and 'helix-math' in selected:vector_allocation()
     if native and 'helix-platform' in selected:
@@ -248,6 +249,22 @@ def refused(base):
     if done.returncode==0 or 'requires a system platform' not in done.stderr:sys.exit(f'PageSys (-js): built, or not Haxe\'s error\n{done.stderr}')
     print('PageSys: a page without the define doesn\'t have Sys',flush=True)
     run(['haxe',*base,*named('AsyncTests'),'-main','AsyncTests','-cpp','build/tests/AsyncTests-typed','--no-output','-D','helix-raylib-portable-sys'])
+
+# Where each application in engines/gyre/tests/refused must be refused, each a line and its characters.
+GYRE_REFUSED={'NullHandles':('10: characters 47-51','17: characters 10-14','20: characters 41-45','21: characters 11-15','22: characters 8-12',
+    '23: characters 68-72','25: characters 28-32')}
+
+def gyre_refused():
+    """Each application in engines/gyre/tests/refused refused for JS and natively (typed alone): null where a ResourceHandle is expected,
+    at each of its places and nowhere else."""
+    for main,places in GYRE_REFUSED.items():
+        for target in (['-js',f'build/tests/{main}.js'],['-cpp',f'build/tests/{main}-cpp']):
+            done=subprocess.run(['haxe','-lib','helix-gyre',*named(main),'-cp','engines/gyre/tests/refused','-main',main,*target,'--no-output'],
+                cwd=ROOT,capture_output=True,text=True,encoding='utf-8')
+            found=[l for l in done.stderr.splitlines() if "null isn't a ResourceHandle" in l]
+            missing=[p for p in places if not any(f'{main}.hx:{p} :' in l for l in found)]
+            if done.returncode==0 or missing or len(found)!=len(places):sys.exit(f'{main} ({target[0]}): built, or refusals missing or extra: {missing}\n{done.stderr}')
+        print(f'{main}: {len(places)} refusals (JS and native)',flush=True)
 
 def raylib_tests(native):
     """helix-raylib's tests on Node, and with native in hxcpp: on graphics of their own, without a window."""

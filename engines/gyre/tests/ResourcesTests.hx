@@ -180,8 +180,8 @@ class ResourcesTests {
 		check(resources.loadImageData("hero.png") == hero, "a second request for the same path returns the same handle");
 		check(!hero.ready && !hero.failed && hero.resource == null, "a handle is valid at once, not ready and without data");
 		check(resources.pendingCount == 2, "the text and the image are pending, counted once each");
-		var none:ResourceHandle<ImageData> = new ResourceHandle(0);
-		check(!none.ready && !none.failed && none.resource == null, "the handle 0 doesn't refer to any resource");
+		var none:ResourceHandle<ImageData> = ResourceHandle.none;
+		check(none.toInt() == 0 && !none.ready && !none.failed && none.resource == null, "ResourceHandle.none doesn't refer to any resource");
 		pump();
 		check(hero.ready && !hero.failed && hero.resource.width == 2, "ready once the services deliver");
 		check(notes.ready && notes.resource.text == "{}", "a text read");

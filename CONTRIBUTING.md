@@ -58,8 +58,8 @@ or a library it's built on, changed.
   `gen_sizes --check --library <library>...` their size ladders. `check_adapters` follows helix-platform, and `gen_raylib`, `gen_jolt` and
   `gen_box2d` with `--check` follow their library. With `--all` the two check every library, without `--library`. Trig's bits and the vectors'
   allocation follow helix-math, the shader compiler's tests and the platform's native C tests (the audio and events tests) follow
-  helix-platform, the manifest's tests follow helix-services, and helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
-  library.
+  helix-platform, the manifest's tests follow helix-services, helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
+  library, and so do the applications each engine refuses to build (`engines/<engine>/tests/refused`).
 - The tools that execute a library's examples follow the same rule, by library: `tools/test_platform.py` for helix-platform,
   `tools/test_services.py` for helix-services, `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
   `tools/test_raylib_pages.py` for helix-raylib, each run when its library or one it's built on changed.

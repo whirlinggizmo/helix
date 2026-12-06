@@ -1504,3 +1504,10 @@ Why things are the way they are, numbered, in order.
     With it, two doc comments are corrected to what the loop does: `new Application` opens the window, as SDL opens it when it is
     created, and `run` starts the loop; and `changeScene` calls the next scene's `preload` and waits for its requests, then the current
     scene's `exit`, then the next scene's `enter`, so a resource both scenes request isn't loaded again.
+
+96. **A Gyre handle isn't null.** `ResourceHandle.none` is the handle that doesn't refer to any resource, the value 0, and is
+    assigned to a handle of any type. null written where a handle is expected is refused as the application builds, on every target: a
+    macro the library's `extraParams.hxml` executes reads the typed code (assignments, variables and fields, arguments, returns and an
+    object's fields) and reports each. hxcpp refused it already, as a handle is an integer, while JS and the interpreter accepted it
+    and the handle then read as null. Rob, 2026-12-06: tested earlier, `= 0` failed on every target and `cast 0` compiled everywhere.
+    Rejected: `@:notNull` on the abstract, which JS ignores; a sentence in the doc comment in place of a refusal.
