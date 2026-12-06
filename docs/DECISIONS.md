@@ -1505,6 +1505,15 @@ Why things are the way they are, numbered, in order.
     created, and `run` starts the loop; and `changeScene` calls the next scene's `preload` and waits for its requests, then the current
     scene's `exit`, then the next scene's `enter`, so a resource both scenes request isn't loaded again.
 
+    Sound follows the same rule. `Application.audio` is removed, and replaced by `masterAudio` and `createAudioGroup(?parent)`, so
+    every sound is played by an `AudioPlayer`, and the audio is installed by the first player or group. A scene owns its audio as it
+    owns every other object: a player belongs to its scene and is disposed with it, an application doesn't own a player, and each scene
+    plays its own music. `Resources.createAudioData` takes the samples and their channels, as the services' `Audio` isn't reached
+    otherwise. The saves and touch are read from the application's start, so each is installed as the application starts when the
+    application names `Application.saves` or `Application.touched` (a class's `__init__` adds the start hook, as CONVENTIONS describes
+    for helix-raylib's drops). Rob, 2026-12-06: a music player continuing into the next scene was the open point, and is answered by
+    the scene owning its objects. Rejected: an application-owned player, which a scene's pause and disposal wouldn't cover.
+
 96. **A Gyre handle isn't null.** `ResourceHandle.none` is the handle that doesn't refer to any resource, the value 0, and is
     assigned to a handle of any type. null written where a handle is expected is refused as the application builds, on every target: a
     macro the library's `extraParams.hxml` executes reads the typed code (assignments, variables and fields, arguments, returns and an

@@ -22,7 +22,7 @@ types are `extern`, without an implementation._
 | Sound | `AudioPlayer` |
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
-Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`, `AudioStream`, `Voice`, `AudioGroup`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
+Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioStream`, `AudioGroup`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
 `Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
 
 [llms.txt](llms.txt) is a one-page summary for agents: the rules that name things, an application, and each type's members.
@@ -32,7 +32,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 - **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
   and particles of one kind are one emitter. Batches aren't written by the application.
 - **Resources are held by handles, nodes are Haxe objects.** `Resources` holds every resource, loaded or made in code, and returns a
-  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data. An application works with handles: an object is assigned one
+  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data. `ResourceHandle.none` doesn't refer to any resource, and a handle
+  isn't null (DECISIONS 96). An application works with handles: an object is assigned one
   (`imageHandle`, `fontHandle`, `modelDataHandle`) and has the properties the application reads. A node is an object,
   released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
@@ -61,7 +62,13 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   reference the shared meshes, and the file is read once. `Resources` returns resources alone, and an object is constructed. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
   `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
 - **A sound is played by an object.** An `AudioPlayer` is assigned a sound's handle and has the group, volume, pitch, pan and loop,
-  as a sprite has its image's handle and its size. A player in the world, heard from where it is, is a later `AudioPlayer3d`.
+  as a sprite has its image's handle and its size. Every sound is played by a player, and a player belongs to its scene as its nodes
+  do: it is disposed with the scene, and each scene plays its own music. The groups are `Application.masterAudio` and those of
+  `Application.createAudioGroup`. A player in the world, heard from where it is, is a later `AudioPlayer3d`.
+- **An application includes only the parts it uses.** A service on `Application` is installed when it is first read, and each
+  `Resources` load installs what reads its kind (`loadModelData` alone includes the model readers), so the loop names a part only
+  through a hook its installation adds. The saves and touch, read from the application's start, are installed as it starts when the
+  application reads them anywhere. A scene requests its resources with the typed loads in its `preload`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
   `modelDataHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
@@ -88,7 +95,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
    scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
    seed, the UI's actions and the scene's pause. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed
    load's path and reason are logged rather than displayed on the screen. An `AudioPlayer` belongs to the scene whose code created it
-   and is disposed with it. A player that continues from one scene to the next, such as the music, isn't decided yet.
+   and is disposed with it, and a player doesn't continue from one scene to the next: each scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
@@ -100,8 +107,3 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 8. **Behaviors, a later slice.** A `Behavior` class added to a node, any number on one node, its parameters its typed fields, called
    by the engine each step and each frame, and following its node's `processMode`. The modes `WhenPaused` (runs only while the scene
    is paused) and `Disabled` are added to `ProcessMode` when something requires them.
-9. **Linking only the parts an application requests** (DECISIONS 95), decided and not built yet. Each `Resources.load…` call installs
-   its own part: `loadModelData` alone names `Models`, and installs its poll, reload and release. `Application` keeps a hook for each
-   optional service in place of a typed field it polls, and a service on `Application` is installed when it is first read.
-   `Resources.preload(path)`, which chooses a loader by the path's extension, is removed: a scene calls the typed loads in its
-   `preload`, and is entered once they are ready.

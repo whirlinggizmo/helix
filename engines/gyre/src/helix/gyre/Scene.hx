@@ -16,7 +16,7 @@ import helix.tweens.Tweens;
 
 	class PlayScene extends Scene {
 		override function preload(resources:Resources) {
-			resources.preload("assets/models/barrel.glb");
+			resources.loadModelData("assets/models/barrel.glb");
 		}
 
 		override function enter() {

@@ -4,22 +4,20 @@ import haxe.io.Bytes;
 import helix.formats.text.Utf8Text;
 import helix.geometry.Mesh3d;
 import helix.log.Log;
-import helix.services.assets.Assets;
-import helix.services.audio.Audio;
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
 import helix.services.fonts.FontData;
-import helix.services.fonts.Fonts;
 import helix.services.images.ImageData;
-import helix.services.images.Images;
 import helix.services.models.ModelData;
-import helix.services.models.Models;
 
 /** Provides an application's resources, loaded from its assets: a model's data, animations, images, sounds, fonts and text.
 
 	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice,
 	is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each
 	`Model3d` placed in a scene is an object.
+
+	Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls
+	that kind's load: `loadModelData` alone includes the glTF and OBJ readers.
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
 	assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn
@@ -48,11 +46,8 @@ class Resources {
 	/** Gets the count of resources requested that aren't ready yet and haven't failed. */
 	public var pendingCount(default, null):Int = 0;
 
-	final assets:Assets;
-	final images:Images;
-	final fonts:Fonts;
-	final models:Models;
-	final audio:Audio;
+	// The application whose parts a load installs: the assets, the images, the fonts, the models or the audio.
+	final owner:Application;
 	// The resources loaded from a path, by kind and key.
 	final shared = new Map<String, ResourceEntry>();
 	// The resources created in code, by the data each was created with.
@@ -81,41 +76,11 @@ class Resources {
 	@:allow(helix.gyre)
 	final replaceListeners:Array<(handle:ResourceHandle<Dynamic>, old:Null<Any>) -> Void> = [];
 
-	// Created by the engine over the services it constructed, which it polls.
+	// Created by the application, which constructs and polls the services each load requires.
 
 	@:allow(helix.gyre)
-	function new(assets:Assets, images:Images, fonts:Fonts, models:Models, audio:Audio) {
-		this.assets = assets;
-		this.images = images;
-		this.fonts = fonts;
-		this.models = models;
-		this.audio = audio;
-	}
-
-	/** Requests an asset's resources without creating any object, so they are ready when they are first used. An asset requested
-		during `Scene.preload` is ready before that scene's `enter` is called.
-
-		The extension chooses the call: `.gltf`, `.glb` and `.obj` are `loadModelData`, `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tga` and
-		`.gif` are `loadImageData`, `.wav`, `.ogg`, `.mp3` and `.flac` are `loadAudioData`, and `.txt`, `.json`, `.csv` and `.xml` are
-		`loadTextData`, matched without regard to case. A font is rasterized at a size, and is requested with `loadFontData`.
-
-		@param path  The asset's path, relative to the application's directory.
-		@throws String  Another extension, `.ttf` and `.otf` included. */
-	public function preload(path:String):Void {
-		switch extension(path) {
-			case "gltf" | "glb" | "obj":
-				loadModelData(path);
-			case "png" | "jpg" | "jpeg" | "bmp" | "tga" | "gif":
-				loadImageData(path);
-			case "wav" | "ogg" | "mp3" | "flac":
-				loadAudioData(path);
-			case "txt" | "json" | "csv" | "xml":
-				loadTextData(path);
-			case "ttf" | "otf":
-				throw 'resources: preload doesn\'t request a font, which is rasterized at a size: request $path with loadFontData(path, size)';
-			case _:
-				throw 'resources: preload doesn\'t request the asset $path by its extension: request it with its load call, such as loadTextData';
-		}
+	function new(owner:Application) {
+		this.owner = owner;
 	}
 
 	/** Requests a model's data from a glTF (`.gltf` or `.glb`) or OBJ (`.obj`) asset: its meshes, textures, skeleton and animations,
@@ -130,6 +95,7 @@ class Resources {
 			case "obj": false;
 			case _: throw 'resources: loadModelData reads a .gltf, .glb or .obj asset, not $path';
 		}
+		var models = owner.useModels();
 		return new ResourceHandle(request('model $path', path,
 			(delivered, failed) -> gltf ? models.loadGltf(path, delivered, failed) : models.loadObj(path, delivered, failed),
 			model -> (model : ModelData).dispose(), true));
@@ -148,6 +114,7 @@ class Resources {
 				throw 'resources: loadAnimationData reads a .gltf or .glb asset, not $path';
 		}
 		// The model's images are decoded with it, and released once its animations are retained.
+		var models = owner.useModels();
 		return new ResourceHandle(request('animations $path', path, (delivered, failed) -> models.loadGltf(path, model -> {
 			var animations = new AnimationData(model.animations);
 			model.dispose();
@@ -160,6 +127,7 @@ class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@return  The sound's data. */
 	public function loadAudioData(path:String):ResourceHandle<AudioData> {
+		var audio = owner.useAudio();
 		return new ResourceHandle(request('audio $path', path, (delivered, failed) -> audio.load(path, delivered, failed),
 			data -> audio.unload((data : AudioData)), true));
 	}
@@ -170,6 +138,7 @@ class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@return  The stream. */
 	public function loadAudioStream(path:String):ResourceHandle<AudioStream> {
+		var audio = owner.useAudio();
 		var entry = new ResourceEntry(path, null, (delivered, failed) -> audio.stream(path, delivered, failed),
 			stream -> audio.unloadStream((stream : AudioStream)));
 		add(entry);
@@ -182,6 +151,7 @@ class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@return  The image. */
 	public function loadImageData(path:String):ResourceHandle<ImageData> {
+		var images = owner.useImages();
 		return new ResourceHandle(request('image $path', path, (delivered, failed) -> images.load(path, delivered, failed), _ -> {}, true));
 	}
 
@@ -193,6 +163,7 @@ class Resources {
 		@param size  The font's size, in design pixels.
 		@return  The font. */
 	public function loadFontData(path:String, size:Int):ResourceHandle<FontData> {
+		var fonts = owner.useFonts();
 		return new ResourceHandle(request('font $size $path', path, (delivered, failed) -> fonts.load(path, size, CODEPOINTS, delivered, failed), _ -> {},
 			true));
 	}
@@ -204,6 +175,7 @@ class Resources {
 		@param path  The asset's path, relative to the application's directory.
 		@return  The text resource. */
 	public function loadTextData(path:String):ResourceHandle<TextData> {
+		var assets = owner.useAssets();
 		return new ResourceHandle(request('text $path', path, (delivered, failed) -> assets.read(path, bytes -> {
 			var text = try decodeText(bytes) catch (e:String) {
 				failed(e);
@@ -232,13 +204,17 @@ class Resources {
 		return new ResourceHandle(create(image, _ -> {}));
 	}
 
-	/** Retains a sound created in code, such as one from `Audio.createAudioData`, as a resource. A second call with the same data returns
-		the same handle. Once released, the data is unloaded (`Audio.unload`).
+	/** Creates a sound from samples and retains it as a resource, stored whole as a loaded sound is. Each call creates another sound.
+		Once released, the sound's memory is released.
 
-		@param data  The sound's data.
-		@return  The sound's handle. */
-	public function createAudioData(data:AudioData):ResourceHandle<AudioData> {
-		return new ResourceHandle(create(data, d -> audio.unload((d : AudioData))));
+		@param samples  32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo. The samples are copied, and a partial frame at
+			the end is ignored.
+		@param channelCount  The channels, 1 (mono) or 2 (stereo).
+		@return  The sound's handle.
+		@throws String  When channelCount isn't 1 or 2, or the samples don't contain a whole frame. */
+	public function createAudioData(samples:Bytes, channelCount:Int):ResourceHandle<AudioData> {
+		var audio = owner.useAudio();
+		return new ResourceHandle(create(audio.createAudioData(samples, channelCount), d -> audio.unload((d : AudioData))));
 	}
 
 	/** Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't
@@ -369,7 +345,7 @@ class Resources {
 			add(entry);
 			if (watched) {
 				var watching = entry;
-				entry.unwatch = assets.watch(path, _ -> reload(watching));
+				entry.unwatch = owner.useAssets().watch(path, _ -> reload(watching));
 			}
 		}
 		attribute(entry);

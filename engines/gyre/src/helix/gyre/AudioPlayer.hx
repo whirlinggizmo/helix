@@ -13,9 +13,10 @@ import helix.services.audio.Voice;
 	ready when it's played is started once it is ready. Each `play` of a sound's data starts another voice while the ones before it
 	play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again.
 
-	A player belongs to the scene whose code creates it: in its `preload`, `enter`, `fixedUpdate`, `update` or `exit`, or in a timer's
-	or a tween's callback. The player is disposed with that scene unless `dispose` is called sooner. A voice played through
-	`Application.audio` directly doesn't belong to a scene.
+	Every sound is played by a player, and a player belongs to the scene whose code creates it: in its `preload`, `enter`,
+	`fixedUpdate`, `update` or `exit`, or in a timer's or a tween's callback. The player is disposed with that scene unless `dispose` is
+	called sooner, as the scene's nodes are. A player doesn't continue into the next scene: each scene plays its own music. The first
+	player, or the first group (`Application.createAudioGroup`), installs the application's audio.
 
 	While the scene is paused, the voices of a player whose `processMode` is `Pausable` are stopped where they are and continue once
 	the pause ends, the player's `state` still `Playing`. A `play` while the scene is paused starts once the pause ends. While the
@@ -56,8 +57,14 @@ class AudioPlayer {
 		var running = Scene.running;
 		if (running == null || running.owner == null)
 			throw 'an AudioPlayer is created by a scene\'s code (preload, enter, fixedUpdate, update, exit, or a timer\'s or tween\'s callback), and belongs to that scene';
+		if (Application.updatePlayers == null) {
+			Application.updatePlayers = scene -> for (player in scene.players)
+				player.update();
+			Application.disposePlayers = scene -> while (scene.players.length > 0)
+				scene.players[scene.players.length - 1].dispose();
+		}
 		scene = running;
-		audio = running.owner.audio;
+		audio = running.owner.useAudio();
 		resources = running.owner.resources;
 		scene.players.push(this);
 		if (audioDataHandle != null)
@@ -72,7 +79,7 @@ class AudioPlayer {
 		stops the stream's voice. */
 	public var audioStreamHandle(default, set):ResourceHandle<AudioStream> = ResourceHandle.none;
 
-	/** Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to
+	/** Gets or sets the group the player's voices are played in, or null for `Application.masterAudio`. Null by default. A change applies to
 		the voices started after it. */
 	public var group:AudioGroup = null;
 

@@ -25,7 +25,8 @@ class Main {
 class PlayScene extends Scene {
 	var warden:Model3d;
 	override function preload(resources:Resources) {
-		resources.preload("assets/characters/Adventurer_Head.glb");
+		resources.loadModelData("assets/characters/Adventurer_Head.glb");
+		resources.loadAnimationData("assets/characters/Animations.glb");
 	}
 	override function enter() {
 		var resources = application.resources;
@@ -40,13 +41,13 @@ class PlayScene extends Scene {
 }
 ```
 
-A resource requested in `preload` is ready in `enter`. A transform changed in `fixedUpdate` is drawn interpolated. `resetInterpolation()` places a node at once.
+A resource requested in `preload` is ready in `enter`. An application includes only the parts it uses: a service on `Application` is installed when it is first read, and each `Resources` load installs what reads its kind, so an application that never loads a model doesn't include the model readers. A transform changed in `fixedUpdate` is drawn interpolated. `resetInterpolation()` places a node at once.
 
 ## Types
 
-- **`Application`:** `scene`, `resources`, `audio`, `actions`, `screen`, `saves`, `config`, `random`, `assets`, `fps`, `touched`, `pauseWhenUnfocused`, `run(first)`, `changeScene(next, ?transition)`, `quit()`.
+- **`Application`:** `scene`, `resources`, `masterAudio`, `createAudioGroup(?parent)`, `actions`, `screen`, `saves`, `config`, `random`, `assets`, `fps`, `touched`, `pauseWhenUnfocused`, `run(first)`, `changeScene(next, ?transition)`, `quit()`.
 - **`Scene`:** `application`, `root`, `camera`, `ui`, `background`, `paused`, `pausedNow`, `time` and `tweens` (on the seconds played), `uiTweens` (on the real seconds). Overridden: `preload(resources)`, `enter()`, `fixedUpdate(step)`, `update(delta)`, `exit()`.
-- **`Resources`:** `loadModelData`, `loadAnimationData`, `loadAudioData`, `loadAudioStream`, `loadImageData`, `loadFontData(path, size)`, `loadTextData`, `preload(path)`, `pendingCount`. For a resource created in code: `createMesh3d(mesh)`, `createImageData(image)`, `createAudioData(data)`, `release(handle)`.
+- **`Resources`:** `loadModelData`, `loadAnimationData`, `loadAudioData`, `loadAudioStream`, `loadImageData`, `loadFontData(path, size)`, `loadTextData`, `pendingCount`. For a resource created in code: `createMesh3d(mesh)`, `createImageData(image)`, `createAudioData(samples, channelCount)`, `release(handle)`.
 - **`Node3d`:** `transform` (`position`, `rotation`, `scale`, set in place), `parent`, `children`, `name`, `visible`, `processMode`, `add(child)`, `remove(child)`, `findChild(name)`, `computeWorld(?out)`, `computeWorldPosition(?out)`, `computeBounds(?out)`, `resetInterpolation()`, `dispose()`.
 - **`Model3d`:** `modelDataHandle`, `parts` (each a `MeshPart3d` with `meshHandle`, `material`, `visible`), `tint`, `material`, `base`, `layers`, `animationNames`, `addAnimations(animationDataHandle)`, `createLayer(bone)`, `bindSkeleton(owner)`, `createBoneNode(bone)`, `computeBoneWorld(bone, ?out)`, `setFloat`/`setVector`/`setColor(name, …)` for a shader value of this model alone, `Model3d.fromMesh(meshHandle, ?material)`.
 - **`AnimationLayer3d`:** `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone(bone)`, `pause()`, `resume()`, `stop()`, `animationName`, `state`, `time`, `speed`, `weight`, `onComplete`.
@@ -55,14 +56,14 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 - **`DirectionalLight3d`:** `color`, `intensity`, `castsShadows`, `shadowDistance`. **`HemisphereLight`:** `skyColor`, `groundColor`, `intensity`.
 - **`ParticleEmitter3d(capacity)`:** `rate`, `lifetime`, `minSpeed`, `maxSpeed`, `spread`, `gravity`, `size`, `color`, `endColor`, `blend`, `burst(count, x, y, z, ?color)`.
 - **`Material3d`:** `color`, `textureHandle`, `metallic`, `roughness`, `emissive`, `lit`, `blend`, `clone(?shader)`, `setFloat`/`setVector`/`setColor(name, …)`, `Material3d.compileSurface(path)` for a GLSL `void surface(inout Surface s)`.
-- **`AudioPlayer`:** `audioDataHandle`, `audioStreamHandle`, `group`, `volume`, `pitch`, `pan`, `loop`, `processMode` (`Pausable` by default), `state`, `play()`, `pause()`, `resume()`, `stop()`, `dispose()`, `AudioPlayer.fromStream(audioStreamHandle)`. Each `play()` of a sound's data starts another voice. A player belongs to the scene whose code creates it and is disposed with it.
+- **`AudioPlayer`:** `audioDataHandle`, `audioStreamHandle`, `group`, `volume`, `pitch`, `pan`, `loop`, `processMode` (`Pausable` by default), `state`, `play()`, `pause()`, `resume()`, `stop()`, `dispose()`, `AudioPlayer.fromStream(audioStreamHandle)`. Each `play()` of a sound's data starts another voice. A player belongs to the scene whose code creates it and is disposed with it, so each scene plays its own music.
 - **`UiNode`:** `anchor` (`UiAnchor`), `stretch` (`UiStretch`), `x`, `y`, `width`, `height`, `opacity`, `visible`, `hovered`, `add(child)`, `remove(child)`, `setRectangle(…)`.
 - **UI kinds:** `UiPanel(?skin)`, `UiLabel(text, ?fontHandle)`, `UiImage(imageHandle)`, `UiBar` (`value`), `UiButton(text, ?skin, ?fontHandle)` (`onPress`, `action`, `enabled`, `focusable`, `focus()`), `UiSlider(min, max, ?step)` (`value`, `onChange`), `UiStick(left, right, up, down)`. A `UiSkin` is `{imageHandle, left, top, right, bottom, ?cellHeight, ?cellPaddings}`.
 
 ## From helix's libraries, unchanged
 
 - **Input** is read through `application.actions` (helix-services' `Actions`), by an action's name. The UI's actions `ui-up`, `ui-down`, `ui-left`, `ui-right` and `ui-press` are bound already.
-- **Sound groups** are helix-services' (`application.audio.master`, `application.audio.createGroup()`), with `volume`, `muted` and `fadeTo`. A player is assigned a group (`player.group`). The scene's pause stops the voices of each pausable `AudioPlayer`, and the window's hiding every player's. A voice played through `application.audio` directly isn't stopped by either.
+- **Sound groups** are helix-services' `AudioGroup` (`application.masterAudio`, `application.createAudioGroup()`), with `volume`, `muted` and `fadeTo`. Every sound is played by an `AudioPlayer`, which is assigned a group (`player.group`). The scene's pause stops the voices of each pausable player, and the window's hiding every player's.
 - **Also:** `Saves`, `Config`, `Screen`, `Time` and its timers (helix-services), `Tweens` (helix-tweens), `Random`, vectors and matrices (helix-math), `Mesh3d`, `Aabb3d`, `Ray3d` (helix-geometry).
 
 ## Not provided

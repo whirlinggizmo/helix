@@ -6,6 +6,7 @@ import helix.platform.GamepadButton;
 import helix.platform.Key;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
+import helix.services.audio.AudioGroup;
 import helix.services.config.Config;
 import helix.services.fonts.Fonts;
 import helix.services.images.Images;
@@ -14,7 +15,6 @@ import helix.services.input.Binding;
 import helix.services.input.Gamepads;
 import helix.services.input.Keyboard;
 import helix.services.input.Mouse;
-import helix.services.input.Touch;
 import helix.services.models.Models;
 import helix.services.saves.Saves;
 import helix.services.screen.Screen;
@@ -25,6 +25,9 @@ import helix.services.time.Time;
 	One `Application` is constructed, and `run` is called with its first scene. The loop is owned by the application from then on.
 	Each frame the input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` is called once, and
 	the scene is drawn. A frame's time is capped at a quarter of a second, so a backlog of steps isn't executed after a long stall.
+
+	An application includes only the parts it uses. A service on `Application` is constructed when it is first read, and a part of
+	`Resources` when its first load is requested, so an application that never loads a model doesn't include the code that reads one.
 
 	In a page, the frames are requested from the browser. A phone's browser discards a page's WebGL context in the background. The
 	context is restored when the page is displayed again: every texture, mesh and shader is created again in place, and the nodes are
@@ -40,15 +43,13 @@ import helix.services.time.Time;
 	}
 	``` */
 class Application {
-	/** Creates the window and the services. The window is opened when `run` is called.
+	/** Opens the window, at the design size natively, and creates the loop. The scenes are played once `run` is called.
 
 		@param options  The title, the design size and the fixed step. */
 	public function new(options:ApplicationOptions) {
 		this.options = options;
 		platform = createPlatform();
-		var system = platform.system;
 		var window = platform.window;
-		var events = platform.events;
 		window.title = options.title;
 		#if !js
 		window.requestSize(options.designWidth, options.designHeight);
@@ -58,36 +59,9 @@ class Application {
 		}
 		#end
 		steps = new FixedSteps(options.fixedStep);
-		frameTime = new Time(system);
-		playClock = new PlayClock(system);
-		config = new Config(system);
-		random = new Random(config.hasOption("seed") ? config.getInt("seed", 0) : clockSeed(system));
-		screen = new Screen(window, events, {designWidth: options.designWidth, designHeight: options.designHeight, fit: options.fit});
-		keyboard = new Keyboard(events, platform.keyboard);
-		mouse = new Mouse(events, platform.mouse);
-		gamepads = new Gamepads(events, platform.gamepads);
-		touch = new Touch(events, platform.touch);
-		actions = new Actions([keyboard, gamepads, mouse]);
-		// The UI's actions: the arrow keys, Enter and Space, and each gamepad slot's directional pad and bottom button.
-		actions.bind("ui-up", Binding.Keyboard(Key.Up));
-		actions.bind("ui-down", Binding.Keyboard(Key.Down));
-		actions.bind("ui-left", Binding.Keyboard(Key.Left));
-		actions.bind("ui-right", Binding.Keyboard(Key.Right));
-		actions.bind("ui-press", Binding.Keyboard(Key.Enter), Binding.Keyboard(Key.Space));
-		for (slot in 0...GAMEPAD_SLOTS) {
-			actions.bind("ui-up", Binding.Gamepad(slot, GamepadButton.Up));
-			actions.bind("ui-down", Binding.Gamepad(slot, GamepadButton.Down));
-			actions.bind("ui-left", Binding.Gamepad(slot, GamepadButton.Left));
-			actions.bind("ui-right", Binding.Gamepad(slot, GamepadButton.Right));
-			actions.bind("ui-press", Binding.Gamepad(slot, GamepadButton.South));
-		}
-		assets = new Assets(platform.sources);
-		images = new Images(platform.imageDecoder, assets);
-		fonts = new Fonts(platform.rasterizer, assets, images);
-		models = new Models(assets, images);
-		audio = new Audio(platform.output, platform.audioDecoder, assets, system);
-		saves = new Saves(platform.saveFiles);
-		resources = new Resources(assets, images, fonts, models, audio);
+		frameTime = new Time(platform.system);
+		playClock = new PlayClock(platform.system);
+		resources = new Resources(this);
 	}
 
 	/** Gets the current scene, or null before `run` is called. */
@@ -98,14 +72,14 @@ class Application {
 	public var pauseWhenUnfocused:Bool = false;
 
 	/** Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead. */
-	public var assets(default, null):Assets;
+	public var assets(get, never):Assets;
 
 	/** Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets. */
 	public var resources(default, null):Resources;
 
-	/** Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an
-		`AudioPlayer`. A voice played through `audio` directly isn't stopped by the scene's pause or by the window's hiding. */
-	public var audio(default, null):Audio;
+	/** Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every
+		`AudioPlayer`. */
+	public var masterAudio(get, never):AudioGroup;
 
 	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
 	public var touched(get, never):Bool;
@@ -113,29 +87,38 @@ class Application {
 	/** Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its
 		name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound
 		to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button. */
-	public var actions(default, null):Actions;
+	public var actions(get, never):Actions;
 
 	/** Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`). */
-	public var screen(default, null):Screen;
+	public var screen(get, never):Screen;
 
 	/** Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory
-		natively. They are loaded before the first scene's `preload` is called, so they are read at once, and written when the
-		application ends. `saves.flush` writes them sooner. */
-	public var saves(default, null):Saves;
+		natively. In an application that reads them, they are loaded before the first scene's `preload` is called, so they are read at
+		once, and written when the application ends. `saves.flush` writes them sooner. */
+	public var saves(get, never):Saves;
 
 	/** Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200`
 		and `?enemies=200` are read alike. */
-	public var config(default, null):Config;
+	public var config(get, never):Config;
 
 	/** Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock
 		otherwise. The same seed produces the same numbers on every target. */
-	public var random(default, null):Random;
+	public var random(get, never):Random;
 
 	/** Gets the frames drawn a second, averaged over the last half second. */
 	public var fps(get, never):Float;
 
-	/** Opens the window and starts the loop with the first scene. In a page, this returns at once and each frame is requested from
-		the browser. Natively, it returns once the application has quit.
+	/** Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its
+		`group`.
+
+		@param parent  Optional. The group it is under. `masterAudio` by default.
+		@return  The group, at volume 1. */
+	public function createAudioGroup(?parent:AudioGroup):AudioGroup {
+		return useAudio().createGroup(parent);
+	}
+
+	/** Starts the loop with the first scene. In a page, this returns at once and each frame is requested from the browser. Natively,
+		it returns once the application has quit.
 
 		@param first  The first scene. The resources requested in its `preload` are ready before its `enter` is called. */
 	public function run(first:Scene):Void {
@@ -161,9 +144,9 @@ class Application {
 		#end
 	}
 
-	/** Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The
-		resources requested in the next scene's `preload` are then loaded, and its `enter` is called. A resource that both scenes request
-		isn't loaded again.
+	/** Replaces the current scene at the end of the frame. The next scene's `preload` is called, and the current scene plays on while
+		the resources it requested load. Then the current scene's `exit` is called and its nodes and audio players are disposed, and the
+		next scene's `enter` is called. A resource that both scenes request isn't loaded again.
 
 		@param next  The scene to play.
 		@param transition  Optional. How the change is displayed. `Cut` by default. */
@@ -195,6 +178,24 @@ class Application {
 	@:allow(helix.gyre)
 	static var createPlatform:Void->ApplicationPlatform = ApplicationPlatform.create;
 
+	// What every application installs as it starts, each added by a part's __init__ when the application names that part: the saves
+	// loaded, touch's events. Without an initial value, as hxcpp resets a static's initial value after the __init__s.
+	static var starting:Null<Array<Application->Void>>;
+
+	@:allow(helix.gyre)
+	static function installOnStart(install:Application->Void):Void {
+		if (starting == null)
+			starting = [];
+		starting.push(install);
+	}
+
+	// A scene's audio players matched to the pause and the window, and a scene's audio players disposed, each installed by the first
+	// AudioPlayer, so an application without one doesn't include the audio. Without an initial value, as the hooks above.
+	@:allow(helix.gyre)
+	static var updatePlayers:Null<Scene->Void>;
+	@:allow(helix.gyre)
+	static var disposePlayers:Null<Scene->Void>;
+
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
 	final steps:FixedSteps;
@@ -202,21 +203,34 @@ class Application {
 	final frameTime:Time;
 	// The game's clock, the seconds played, which the scenes' timers read.
 	final playClock:PlayClock;
-	final keyboard:Keyboard;
-	final mouse:Mouse;
-	final gamepads:Gamepads;
-	final touch:Touch;
-	final images:Images;
-	final fonts:Fonts;
-	final models:Models;
+	// What each frame polls after the platform's polled adapters, in the order the parts were installed.
+	final polls:Array<Void->Void> = [];
+	// What the application's end releases, in the order the parts were installed, released last first.
+	final disposals:Array<Void->Void> = [];
+	// What the application's end flushes: the saves, once they are installed.
+	final endings:Array<Void->Void> = [];
+	// Polls the writes still in flight and returns whether any remains, once the saves are installed.
+	var writing:Null<Void->Bool> = null;
+	// The loads the first scene waits for before its preload: the saves'.
+	var startLoads = 0;
+	// The parts installed, each constructed by the first call that uses it.
+	var installedAssets:Null<Assets> = null;
+	var installedImages:Null<Images> = null;
+	var installedFonts:Null<Fonts> = null;
+	var installedModels:Null<Models> = null;
+	var installedAudio:Null<Audio> = null;
+	var installedSaves:Null<Saves> = null;
+	var installedActions:Null<Actions> = null;
+	var installedScreen:Null<Screen> = null;
+	var installedConfig:Null<Config> = null;
+	var installedRandom:Null<Random> = null;
 	var hidden = false;
 	var focused = true;
 	var wasTouched = false;
 	// Whether the last frame was paused: the next frame's time was spent paused, and is discarded.
 	var wasPaused = false;
-	// The first scene, until the saves are loaded.
+	// The first scene, until the start's loads are ready.
 	var first:Null<Scene> = null;
-	var savesLoaded = false;
 	// The scene changeScene requested, until the end of the frame.
 	var requested:Null<Scene> = null;
 	// The next scene, from its preload until its requests are ready.
@@ -246,13 +260,184 @@ class Application {
 	function get_windowHidden():Bool
 		return hidden;
 
-	function get_touched():Bool
+	function get_touched():Bool {
+		ApplicationTouch.install(this);
 		return wasTouched;
+	}
 
 	function get_fps():Float
 		return frameTime.fps;
 
-	// Starts the application with its first scene, entered once the saves are loaded and its preload's requests are ready.
+	function get_assets():Assets
+		return useAssets();
+
+	function get_masterAudio():AudioGroup
+		return useAudio().master;
+
+	function get_saves():Saves
+		return ApplicationSaves.install(this);
+
+	function get_config():Config {
+		if (installedConfig == null)
+			installedConfig = new Config(platform.system);
+		return installedConfig;
+	}
+
+	function get_random():Random {
+		if (installedRandom == null)
+			installedRandom = new Random(config.hasOption("seed") ? config.getInt("seed", 0) : clockSeed(platform.system));
+		return installedRandom;
+	}
+
+	function get_screen():Screen {
+		if (installedScreen == null) {
+			var screen = new Screen(platform.window, platform.events, {
+				designWidth: options.designWidth,
+				designHeight: options.designHeight,
+				fit: options.fit
+			});
+			polls.push(screen.poll);
+			installedScreen = screen;
+		}
+		return installedScreen;
+	}
+
+	// The keyboard, the mouse and the gamepads, each polled, and the actions over them with the UI's bound.
+	function get_actions():Actions {
+		if (installedActions != null)
+			return installedActions;
+		platform.useInput();
+		var events = platform.events;
+		var keyboard = new Keyboard(events, platform.keyboard);
+		var mouse = new Mouse(events, platform.mouse);
+		var gamepads = new Gamepads(events, platform.gamepads);
+		polls.push(() -> {
+			keyboard.poll();
+			mouse.poll();
+			gamepads.poll();
+		});
+		var actions = new Actions([keyboard, gamepads, mouse]);
+		// The UI's actions: the arrow keys, Enter and Space, and each gamepad slot's directional pad and bottom button.
+		actions.bind("ui-up", Binding.Keyboard(Key.Up));
+		actions.bind("ui-down", Binding.Keyboard(Key.Down));
+		actions.bind("ui-left", Binding.Keyboard(Key.Left));
+		actions.bind("ui-right", Binding.Keyboard(Key.Right));
+		actions.bind("ui-press", Binding.Keyboard(Key.Enter), Binding.Keyboard(Key.Space));
+		for (slot in 0...GAMEPAD_SLOTS) {
+			actions.bind("ui-up", Binding.Gamepad(slot, GamepadButton.Up));
+			actions.bind("ui-down", Binding.Gamepad(slot, GamepadButton.Down));
+			actions.bind("ui-left", Binding.Gamepad(slot, GamepadButton.Left));
+			actions.bind("ui-right", Binding.Gamepad(slot, GamepadButton.Right));
+			actions.bind("ui-press", Binding.Gamepad(slot, GamepadButton.South));
+		}
+		installedActions = actions;
+		return actions;
+	}
+
+	// The assets, read from the platform's sources, polled and released at the end.
+
+	@:allow(helix.gyre)
+	function useAssets():Assets {
+		if (installedAssets == null) {
+			var assets = new Assets(platform.useSources());
+			polls.push(assets.poll);
+			disposals.push(assets.dispose);
+			installedAssets = assets;
+		}
+		return installedAssets;
+	}
+
+	// The images, decoded by the platform's decoder.
+
+	@:allow(helix.gyre)
+	function useImages():Images {
+		if (installedImages == null) {
+			var decoder = platform.useImageDecoder();
+			var images = new Images(decoder, useAssets());
+			polls.push(() -> {
+				decoder.poll();
+				images.poll();
+			});
+			disposals.push(images.dispose);
+			installedImages = images;
+		}
+		return installedImages;
+	}
+
+	// The fonts, rasterized by the platform's rasterizer.
+
+	@:allow(helix.gyre)
+	function useFonts():Fonts {
+		if (installedFonts == null) {
+			var rasterizer = platform.useRasterizer();
+			var fonts = new Fonts(rasterizer, useAssets(), useImages());
+			polls.push(rasterizer.poll);
+			installedFonts = fonts;
+		}
+		return installedFonts;
+	}
+
+	// The models' readers.
+
+	@:allow(helix.gyre)
+	function useModels():Models {
+		if (installedModels == null)
+			installedModels = new Models(useAssets(), useImages());
+		return installedModels;
+	}
+
+	// The audio, over the platform's output and decoder.
+
+	@:allow(helix.gyre)
+	function useAudio():Audio {
+		if (installedAudio == null) {
+			platform.useAudio();
+			var output = platform.output, decoder = platform.audioDecoder;
+			var audio = new Audio(output, decoder, useAssets(), platform.system);
+			polls.push(() -> {
+				decoder.poll();
+				output.poll();
+				audio.poll();
+			});
+			disposals.push(() -> {
+				audio.dispose();
+				output.dispose();
+			});
+			installedAudio = audio;
+		}
+		return installedAudio;
+	}
+
+	// The saves, written to the platform's data directory: loaded as the first scene waits, polled, flushed at the end and released.
+
+	@:allow(helix.gyre)
+	function useSaves():Saves {
+		if (installedSaves != null)
+			return installedSaves;
+		var saves = new Saves(platform.useSaveFiles());
+		installedSaves = saves;
+		startLoads++;
+		saves.load(() -> startLoads--, why -> {
+			Log.warn('the saves weren\'t loaded, and start empty: $why', "gyre");
+			startLoads--;
+		});
+		polls.push(saves.poll);
+		endings.push(() -> saves.flush());
+		writing = () -> {
+			saves.poll();
+			return saves.pending;
+		};
+		disposals.push(saves.dispose);
+		return saves;
+	}
+
+	// Touch's adapter, which adds its events to the frame's.
+
+	@:allow(helix.gyre)
+	function useTouch():Void
+		platform.useTouch();
+
+	// Starts the application with its first scene, entered once the start's loads are ready and its preload's requests are.
 
 	@:allow(helix.gyre)
 	function start(first:Scene):Void {
@@ -261,10 +446,9 @@ class Application {
 		if (this.first != null || scene != null || next != null)
 			throw 'run is called once';
 		this.first = first;
-		saves.load(() -> savesLoaded = true, why -> {
-			Log.warn('the saves weren\'t loaded, and start empty: $why', "gyre");
-			savesLoaded = true;
-		});
+		if (starting != null)
+			for (install in starting)
+				install(this);
 	}
 
 	// Executes one frame: the input and the services polled, the scene's fixed steps and its update, the view cleared to its
@@ -276,10 +460,12 @@ class Application {
 			return false;
 		poll();
 		var pausedFrame = scene != null ? scene.pausedNow : pausesScene;
-		if (scene != null)
-			updatePlayers(scene);
-		if (next != null)
-			updatePlayers(next);
+		if (updatePlayers != null) {
+			if (scene != null)
+				updatePlayers(scene);
+			if (next != null)
+				updatePlayers(next);
+		}
 		// The game's clock: a frame after a paused one is discarded too, as its time was spent paused.
 		var delta = pausedFrame || wasPaused ? 0 : frameTime.realDelta;
 		wasPaused = pausedFrame;
@@ -305,11 +491,6 @@ class Application {
 		return endFrame();
 	}
 
-	// A scene's audio players matched to the pause and the window: their voices stopped or continued, and their waiting plays started.
-	function updatePlayers(of:Scene):Void
-		for (player in of.players)
-			player.update();
-
 	// The scene whose code runs from now, or null after it: its requests are the resources', and an audio player created is its own.
 	function running(code:Null<Scene>):Void {
 		Scene.running = code;
@@ -320,21 +501,7 @@ class Application {
 	function poll():Void {
 		var events = platform.events;
 		events.poll();
-		for (polled in platform.polled)
-			polled.poll();
-		platform.imageDecoder.poll();
-		platform.rasterizer.poll();
-		platform.audioDecoder.poll();
-		platform.output.poll();
-		keyboard.poll();
-		mouse.poll();
-		gamepads.poll();
-		touch.poll();
-		screen.poll();
-		assets.poll();
-		images.poll();
-		audio.poll();
-		saves.poll();
+		pollServices();
 		frameTime.poll();
 		for (event in events.events)
 			switch event {
@@ -355,6 +522,16 @@ class Application {
 		resources.poll();
 	}
 
+	// The platform's polled adapters, then each installed part.
+
+	@:allow(helix.gyre)
+	function pollServices():Void {
+		for (polled in platform.polled)
+			polled.poll();
+		for (poll in polls)
+			poll();
+	}
+
 	// The end of a frame: the application ended, or the next scene's preload called, or the next scene entered once its requests are
 	// ready.
 	function endFrame():Bool {
@@ -362,7 +539,7 @@ class Application {
 			end();
 			return false;
 		}
-		if (first != null && savesLoaded) {
+		if (first != null && startLoads == 0) {
 			requested = first;
 			first = null;
 		}
@@ -408,7 +585,8 @@ class Application {
 		running(left);
 		left.exit();
 		running(null);
-		disposePlayers(left);
+		if (disposePlayers != null)
+			disposePlayers(left);
 		left.root.dispose();
 		left.ui.dispose();
 		left.time.dispose();
@@ -419,16 +597,13 @@ class Application {
 
 	// A scene that wasn't entered: its audio players disposed, its timers cancelled and its requests ended.
 	function discard(unentered:Scene):Void {
-		disposePlayers(unentered);
+		if (disposePlayers != null)
+			disposePlayers(unentered);
 		unentered.time.dispose();
 		resources.endSceneRequests(unentered.requests);
 	}
 
-	function disposePlayers(of:Scene):Void
-		while (of.players.length > 0)
-			of.players[of.players.length - 1].dispose();
-
-	// The current scene exited, the next scene's requests ended, the saves written and every resource released.
+	// The current scene exited, the next scene's requests ended, every resource released and the saves flushed.
 	function end():Void {
 		ended = true;
 		if (next != null) {
@@ -438,44 +613,45 @@ class Application {
 		if (scene != null)
 			leave(scene);
 		resources.dispose();
-		saves.flush();
+		for (ending in endings)
+			ending();
 	}
 
 	// Polls until the saves are written, then releases the services and the platform and closes the window. In a page, each frame polls
 	// once until the saves are written.
 	function drain():Void {
 		#if js
-		if (saves.pending) {
-			pollWrites();
+		if (pollWrites()) {
 			js.Browser.window.requestAnimationFrame(_ -> drain());
 			return;
 		}
 		#else
 		var until = platform.system.getTime() + 5;
-		while (saves.pending && platform.system.getTime() < until) {
-			pollWrites();
+		while (pollWrites() && platform.system.getTime() < until)
 			Sys.sleep(.001);
-		}
 		#end
 		dispose();
 	}
 
-	function pollWrites():Void {
+	// The platform's polled adapters and the saves' writes polled. Returns whether a write remains in flight.
+
+	@:allow(helix.gyre)
+	function pollWrites():Bool {
+		if (writing == null)
+			return false;
 		for (polled in platform.polled)
 			polled.poll();
-		saves.poll();
+		return writing();
 	}
 
-	// The services and the platform released, and the window closed where the application owns one. In a page the graphics are
-	// retained, so the last frame remains on the canvas.
+	// The parts and the platform released, and the window closed where the application owns one. In a page the graphics are retained,
+	// so the last frame remains on the canvas.
 
 	@:allow(helix.gyre)
 	function dispose():Void {
-		saves.dispose();
-		audio.dispose();
-		images.dispose();
-		assets.dispose();
-		platform.output.dispose();
+		var i = disposals.length;
+		while (i-- > 0)
+			disposals[i]();
 		#if !js
 		platform.graphics.dispose();
 		#end

@@ -16,7 +16,6 @@ import helix.math.Random;
 import helix.platform.GamepadButton;
 import helix.platform.Key;
 import helix.services.assets.FileSystemSource;
-import helix.services.audio.AudioData;
 import helix.services.input.Binding;
 import helix.tweens.FloatTween;
 
@@ -108,7 +107,8 @@ class CodeScene extends Scene {
 			onUpdate(this);
 }
 
-/** Checks Gyre's `Application` over the platform's fakes and the services' own, its clock moved by hand: the fixed steps' accumulator
+/** Checks Gyre's `Application` over the platform's fakes and the services' own, its clock moved by hand: each service installed when
+	first read (the actions, the audio by a group, the saves as the application starts), the fixed steps' accumulator
 	and its fraction, the frame's time capped at a quarter of a second, the saves loaded before the first scene's preload, the first
 	scene entered once its requests are ready, the view cleared to the scene's background, a scene change in its order (the next scene's
 	preload, its requests waited for, the current scene's exit, its nodes, timers and tweens, its requests ended, the next scene's enter)
@@ -116,7 +116,7 @@ class CodeScene extends Scene {
 	scene's timers and tweens stopped, the UI's tweens continuing, the time paused discarded, `pausedNow` while hidden and while
 	unfocused with `pauseWhenUnfocused`, a scene entered unpaused), the random seed from the option `seed`, the UI's actions, `touched`,
 	`fps`, and `quit`; the node trees (add, remove, a node moved between parents, dispose, the process mode resolved through the
-	parents); and `AudioPlayer` over the services' fake output (its voices, volume, pitch and pan, a play waiting for its sound, the
+	parents); and `AudioPlayer` over the services' fake output (its group, its voices, volume, pitch and pan, a play waiting for its sound, the
 	scene's pause and its own, `Always`, the hidden window, a stream, `Complete`, dispose, and disposal with its scene). */
 @:access(helix.gyre)
 @:access(helix.services.audio)
@@ -255,6 +255,10 @@ class ApplicationTests {
 	static function players():Void {
 		Application.createPlatform = fakes;
 		var app = new Application({title: "Players", designWidth: 320, designHeight: 180});
+		check(app.installedAudio == null, "the audio isn't installed before a player or a group");
+		var songs = app.createAudioGroup();
+		check(app.installedAudio != null && songs.parent == app.masterAudio, "a group installs the audio, under masterAudio");
+		check(app.createAudioGroup(songs).parent == songs, "a group under another");
 		var refused = try {
 			new AudioPlayer();
 			false;
@@ -275,6 +279,7 @@ class ApplicationTests {
 			music = AudioPlayer.fromStream(app.resources.loadAudioStream("music.ogg"));
 			menu = new AudioPlayer(shot.audioDataHandle);
 			menu.processMode = Always;
+			music.group = songs;
 		};
 		app.start(scene);
 		for (_ in 0...8)
@@ -351,6 +356,7 @@ class ApplicationTests {
 		music.play();
 		check(music.voices.length == 1 && music.voices[0] != firstStream && !firstStream.playing, "a stream's play starts its voice again");
 		check(fake(music.voices[0]).loop, "loop applies to the voice started");
+		check(music.voices[0].group == songs, "a player's voices play in its group");
 
 		// dispose, and the scene's end.
 		var data = shot.audioDataHandle;
@@ -392,8 +398,11 @@ class ApplicationTests {
 			fixedStep: .1
 		});
 		check(app.scene == null, "the scene is null before run");
+		check(app.installedAudio == null && app.installedSaves == null && app.installedActions == null && app.installedScreen == null,
+			"a service isn't installed before it is read");
 		check(!app.pauseWhenUnfocused, "the window's focus doesn't pause by default");
 		var bound = app.actions.getBindings("ui-press");
+		check(app.installedActions != null && app.installedAudio == null, "the actions are installed when first read");
 		check(bound.filter(b -> b.equals(Binding.Keyboard(Key.Enter))).length == 1, "ui-press is bound to Enter");
 		check(bound.filter(b -> b.equals(Binding.Keyboard(Key.Space)) || b.equals(Binding.Gamepad(3, GamepadButton.South))).length == 2,
 			"and to Space and a gamepad's bottom button");
@@ -401,6 +410,7 @@ class ApplicationTests {
 		var a = new LoggedScene("a", ["a.png", "shared.png"]);
 		a.background = 0xff112233;
 		app.start(a);
+		check(app.installedSaves != null, "the saves are installed as the application starts, as it reads them");
 		frame(app, .01);
 		check(calls.indexOf("a preload") < 0 || app.saves.loaded, "the first scene's preload waits for the saves");
 		for (_ in 0...6)
@@ -428,8 +438,6 @@ class ApplicationTests {
 		a.time.after(.5, () -> fired++);
 		var tween = a.tweens.add(new FloatTween(0, 1, 1));
 		var uiTween = a.uiTweens.add(new FloatTween(0, 1, 1));
-		var data:AudioData = app.audio.createAudioData(Bytes.alloc(64), 1);
-		var direct = app.audio.play(data, null);
 		frame(app, .1);
 		check(!a.paused && !a.pausedNow, "the scene isn't paused");
 		a.paused = true;
@@ -442,7 +450,6 @@ class ApplicationTests {
 		check(calls.filter(c -> c == "a update 0").length == 10, "update is called with 0 each frame while paused");
 		check(fired == 0 && tween.value == before, "the scene's timers and tweens are stopped");
 		check(uiTween.value > .9, "the UI's tweens continue");
-		check(!direct.paused, "a voice played through the audio directly isn't stopped by the pause");
 		a.paused = false;
 		calls.resize(0);
 		frame(app, .1);

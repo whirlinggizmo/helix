@@ -66,6 +66,8 @@ Represents an application: its window, its loop, its services and the scene bein
 
 One `Application` is constructed, and `run` is called with its first scene. The loop is owned by the application from then on. Each frame the input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` is called once, and the scene is drawn. A frame's time is capped at a quarter of a second, so a backlog of steps isn't executed after a long stall.
 
+An application includes only the parts it uses. A service on `Application` is constructed when it is first read, and a part of `Resources` when its first load is requested, so an application that never loads a model doesn't include the code that reads one.
+
 In a page, the frames are requested from the browser. A phone's browser discards a page's WebGL context in the background. The context is restored when the page is displayed again: every texture, mesh and shader is created again in place, and the nodes are drawn as before.
 
 ```haxe
@@ -82,38 +84,42 @@ new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(ne
 function new(options:ApplicationOptions)
 var scene(default, null):Scene
 var pauseWhenUnfocused:Bool
-var assets(default, null):Assets
+var assets(get, never):Assets
 var resources(default, null):Resources
-var audio(default, null):Audio
+var masterAudio(get, never):AudioGroup
 var touched(get, never):Bool
-var actions(default, null):Actions
-var screen(default, null):Screen
-var saves(default, null):Saves
-var config(default, null):Config
-var random(default, null):Random
+var actions(get, never):Actions
+var screen(get, never):Screen
+var saves(get, never):Saves
+var config(get, never):Config
+var random(get, never):Random
 var fps(get, never):Float
+function createAudioGroup(?parent:AudioGroup):AudioGroup
 function run(first:Scene):Void
 function changeScene(next:Scene, ?transition:SceneTransition):Void
 function quit():Void
 ```
 
-- `new`: Creates the window and the services. The window is opened when `run` is called.
+- `new`: Opens the window, at the design size natively, and creates the loop. The scenes are played once `run` is called.
   - `options`: The title, the design size and the fixed step.
 - `scene`: Gets the current scene, or null before `run` is called.
 - `pauseWhenUnfocused`: Gets or sets a value indicating whether the current scene is paused while the window isn't focused (`Scene.pausedNow`). False by default.
 - `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
-- `audio`: Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an `AudioPlayer`. A voice played through `audio` directly isn't stopped by the scene's pause or by the window's hiding.
+- `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
 - `actions`: Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button.
 - `screen`: Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`).
-- `saves`: Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory natively. They are loaded before the first scene's `preload` is called, so they are read at once, and written when the application ends. `saves.flush` writes them sooner.
+- `saves`: Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory natively. In an application that reads them, they are loaded before the first scene's `preload` is called, so they are read at once, and written when the application ends. `saves.flush` writes them sooner.
 - `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
 - `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
 - `fps`: Gets the frames drawn a second, averaged over the last half second.
-- `run`: Opens the window and starts the loop with the first scene. In a page, this returns at once and each frame is requested from the browser. Natively, it returns once the application has quit.
+- `createAudioGroup`: Creates a group of sounds, such as the music or the effects, with its own volume. An `AudioPlayer` is assigned it as its `group`.
+  - `parent`: Optional. The group it is under. `masterAudio` by default.
+  - returns: The group, at volume 1.
+- `run`: Starts the loop with the first scene. In a page, this returns at once and each frame is requested from the browser. Natively, it returns once the application has quit.
   - `first`: The first scene. The resources requested in its `preload` are ready before its `enter` is called.
-- `changeScene`: Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The resources requested in the next scene's `preload` are then loaded, and its `enter` is called. A resource that both scenes request isn't loaded again.
+- `changeScene`: Replaces the current scene at the end of the frame. The next scene's `preload` is called, and the current scene plays on while the resources it requested load. Then the current scene's `exit` is called and its nodes and audio players are disposed, and the next scene's `enter` is called. A resource that both scenes request isn't loaded again.
   - `next`: The scene to play.
   - `transition`: Optional. How the change is displayed. `Cut` by default.
 - `quit`: Ends the application at the end of the frame. The current scene's `exit` is called first.
@@ -155,7 +161,7 @@ Represents a sound the application plays: a sound's data or a stream, with its g
 
 A player is an object, the application's own, and its sound is a resource, assigned by its handle. A sound whose handle isn't ready when it's played is started once it is ready. Each `play` of a sound's data starts another voice while the ones before it play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again.
 
-A player belongs to the scene whose code creates it: in its `preload`, `enter`, `fixedUpdate`, `update` or `exit`, or in a timer's or a tween's callback. The player is disposed with that scene unless `dispose` is called sooner. A voice played through `Application.audio` directly doesn't belong to a scene.
+Every sound is played by a player, and a player belongs to the scene whose code creates it: in its `preload`, `enter`, `fixedUpdate`, `update` or `exit`, or in a timer's or a tween's callback. The player is disposed with that scene unless `dispose` is called sooner, as the scene's nodes are. A player doesn't continue into the next scene: each scene plays its own music. The first player, or the first group (`Application.createAudioGroup`), installs the application's audio.
 
 While the scene is paused, the voices of a player whose `processMode` is `Pausable` are stopped where they are and continue once the pause ends, the player's `state` still `Playing`. A `play` while the scene is paused starts once the pause ends. While the window is hidden, every player's voices are stopped in the same way, whatever its `processMode`.
 
@@ -201,7 +207,7 @@ function dispose():Void
   - throws `String`: When a scene's code isn't running.
 - `audioDataHandle`: Gets or sets the handle of the sound's data, `ResourceHandle.none` when the player is created without one. A change applies to the voices started after it.
 - `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, `ResourceHandle.none` for a player of a sound's data. Setting it stops the stream's voice.
-- `group`: Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to the voices started after it.
+- `group`: Gets or sets the group the player's voices are played in, or null for `Application.masterAudio`. Null by default. A change applies to the voices started after it.
 - `volume`: Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices playing.
 - `pitch`: Gets or sets the pitch of the player's voices, as a factor of the sound's own, from 0.25 to 4, clamped. 1 by default. A change is heard at once on the voices playing.
 - `pan`: Gets or sets where the player's voices are heard, from -1 at the left to 1 at the right, clamped. 0 by default. A change is heard at once on the voices playing.
@@ -703,6 +709,8 @@ Provides an application's resources, loaded from its assets: a model's data, ani
 
 An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice, is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each `Model3d` placed in a scene is an object.
 
+Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers.
+
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
 There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`). Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in code hasn't been released, and is released after that, with its copy on the GPU. A request is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's are released, so a resource both scenes request isn't loaded again. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
@@ -713,7 +721,6 @@ A changed asset is loaded again once the assets are notified of the change (`Ass
 
 ```haxe
 var pendingCount(default, null):Int
-function preload(path:String):Void
 function loadModelData(path:String):ResourceHandle<ModelData>
 function loadAnimationData(path:String):ResourceHandle<AnimationData>
 function loadAudioData(path:String):ResourceHandle<AudioData>
@@ -723,16 +730,11 @@ function loadFontData(path:String, size:Int):ResourceHandle<FontData>
 function loadTextData(path:String):ResourceHandle<TextData>
 function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
 function createImageData(image:ImageData):ResourceHandle<ImageData>
-function createAudioData(data:AudioData):ResourceHandle<AudioData>
+function createAudioData(samples:haxe.io.Bytes, channelCount:Int):ResourceHandle<AudioData>
 function release(handle:ResourceHandle<T>):Void
 ```
 
 - `pendingCount`: Gets the count of resources requested that aren't ready yet and haven't failed.
-- `preload`: Requests an asset's resources without creating any object, so they are ready when they are first used. An asset requested during `Scene.preload` is ready before that scene's `enter` is called.
-  - `path`: The asset's path, relative to the application's directory.
-  - throws `String`: Another extension, `.ttf` and `.otf` included.
-
-  The extension chooses the call: `.gltf`, `.glb` and `.obj` are `loadModelData`, `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tga` and `.gif` are `loadImageData`, `.wav`, `.ogg`, `.mp3` and `.flac` are `loadAudioData`, and `.txt`, `.json`, `.csv` and `.xml` are `loadTextData`, matched without regard to case. A font is rasterized at a size, and is requested with `loadFontData`.
 - `loadModelData`: Requests a model's data from a glTF (`.gltf` or `.glb`) or OBJ (`.obj`) asset: its meshes, textures, skeleton and animations, shared by every `Model3d` created with it.
   - `path`: The asset's path, relative to the application's directory.
   - returns: The model's data's handle.
@@ -767,9 +769,11 @@ function release(handle:ResourceHandle<T>):Void
 - `createImageData`: Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and its copy on the GPU is counted and released as a loaded one is. A second call with the same image returns the same handle.
   - `image`: The image.
   - returns: The image's handle.
-- `createAudioData`: Retains a sound created in code, such as one from `Audio.createAudioData`, as a resource. A second call with the same data returns the same handle. Once released, the data is unloaded (`Audio.unload`).
-  - `data`: The sound's data.
+- `createAudioData`: Creates a sound from samples and retains it as a resource, stored whole as a loaded sound is. Each call creates another sound. Once released, the sound's memory is released.
+  - `samples`: 32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo. The samples are copied, and a partial frame at the end is ignored.
+  - `channelCount`: The channels, 1 (mono) or 2 (stereo).
   - returns: The sound's handle.
+  - throws `String`: When channelCount isn't 1 or 2, or the samples don't contain a whole frame.
 - `release`: Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't valid after that. A loaded resource is released by the scenes, and doesn't require it.
   - `handle`: The resource's handle, from a `create` call.
   - throws `String`: A handle of a loaded resource, a handle already passed to `release`, `ResourceHandle.none`, or a released resource's handle.
@@ -788,7 +792,7 @@ import helix.gyre.Resources;
 
 class PlayScene extends Scene {
 override function preload(resources:Resources) {
-resources.preload("assets/models/barrel.glb");
+resources.loadModelData("assets/models/barrel.glb");
 }
 
 override function enter() {

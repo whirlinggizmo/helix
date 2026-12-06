@@ -4,19 +4,17 @@ import helix.gyre.ResourceHandle;
 import helix.gyre.Resources;
 import helix.log.Log;
 import helix.log.LogLevel;
-import helix.services.assets.Assets;
+import helix.gyre.Application;
+import helix.gyre.ApplicationPlatform;
 import helix.services.assets.FileSystemSource;
-import helix.services.audio.Audio;
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
-import helix.services.fonts.Fonts;
 import helix.services.images.ImageData;
-import helix.services.images.Images;
-import helix.services.models.Models;
 
-/** Checks Gyre's `Resources` over the services' fakes: one handle for each path, valid at once and ready once the services deliver; a
+/** Checks Gyre's `Resources` over the services' fakes, in an application over the platform's: each part installed by the first load
+	that uses it (the assets by a text, the images by an image, the fonts, the models and the audio by theirs); one handle for each path, valid at once and ready once the services deliver; a
 	failed load logged with its path; a font for each path and size; a stream for each request; models by extension, a glTF's animations
-	and a text's UTF-8; `preload` by extension and its refusals; resources created in code, retained until `release` and while an object
+	and a text's UTF-8; resources created in code, retained until `release` and while an object
 	uses them; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
 	releasing the rest through their services, a load in flight aborted; a changed asset loaded beside the old and swapped at the poll,
 	a failed change retaining the old, and a failed asset becoming ready once changed; and `dispose` releasing every resource. */
@@ -150,20 +148,25 @@ class ResourcesTests {
 		var decoder = new FakeImageDecoder();
 		var rasterizer = new FakeFontRasterizer();
 		var output = new FakeAudio();
-		var assets = new Assets([new FileSystemSource(files)]);
-		var images = new Images(decoder, assets);
-		var audio = new Audio(output, output, assets, new FakeSystem());
-		var resources = new Resources(assets, images, new Fonts(rasterizer, assets, images), new Models(assets, images), audio);
+		Application.createPlatform = () -> ({
+			window: new FakeWindow(),
+			events: new FakeEvents(),
+			graphics: new FakeGraphics(),
+			system: new FakeSystem(),
+			polled: [files],
+			output: output,
+			audioDecoder: output,
+			imageDecoder: decoder,
+			rasterizer: rasterizer,
+			sources: [new FileSystemSource(files)]
+		} : ApplicationPlatform);
+		var app = new Application({title: "Resources", designWidth: 320, designHeight: 180});
+		var resources = app.resources;
+		check(app.installedAssets == null && app.installedImages == null && app.installedAudio == null,
+			"an application doesn't install any part before a load");
 		function pump()
-			for (_ in 0...8) {
-				files.poll();
-				assets.poll();
-				decoder.poll();
-				images.poll();
-				rasterizer.poll();
-				output.poll();
-				audio.poll();
-			}
+			for (_ in 0...8)
+				app.pollServices();
 		var warnings:Array<String> = [];
 		Log.listen((level, line) -> if (level == LogLevel.Warning) warnings.push(line));
 		var released:Array<{handle:Int, resource:Null<Any>}> = [];
@@ -173,9 +176,12 @@ class ResourcesTests {
 
 		// Before any scene's requests: retained while the application runs.
 		var notes = resources.loadTextData("notes.json");
+		check(app.installedAssets != null && app.installedImages == null, "a text installs the assets alone");
 
 		var first = resources.beginSceneRequests();
 		var hero = resources.loadImageData("hero.png");
+		check(app.installedImages != null && app.installedFonts == null && app.installedModels == null && app.installedAudio == null,
+			"an image installs the images alone");
 		check(hero.toInt() != 0, "a handle isn't 0");
 		check(resources.loadImageData("hero.png") == hero, "a second request for the same path returns the same handle");
 		check(!hero.ready && !hero.failed && hero.resource == null, "a handle is valid at once, not ready and without data");
@@ -199,6 +205,7 @@ class ResourcesTests {
 
 		// A font for each path and size.
 		var small = resources.loadFontData("ui.ttf", 16);
+		check(app.installedFonts != null && app.installedModels == null, "a font installs the fonts");
 		var large = resources.loadFontData("ui.ttf", 24);
 		check(resources.loadFontData("ui.ttf", 16) == small, "the same path and size share a handle");
 		check(small != large, "another size is another resource");
@@ -209,6 +216,7 @@ class ResourcesTests {
 
 		// A stream for each request; sound data shared.
 		var music = resources.loadAudioStream("music.ogg");
+		check(app.installedAudio != null && app.installedModels == null, "a stream installs the audio");
 		var again = resources.loadAudioStream("music.ogg");
 		var jump = resources.loadAudioData("jump.wav");
 		check(music != again, "each stream request is its own resource");
@@ -221,6 +229,7 @@ class ResourcesTests {
 		var levelText = resources.loadTextData("level.txt");
 		var junk = resources.loadTextData("binary.txt");
 		var house = resources.loadModelData("house.obj");
+		check(app.installedModels != null, "a model installs the models");
 		var rigged = resources.loadModelData("rig.gltf");
 		var kicks = resources.loadAnimationData("rig.gltf");
 		check(refused(() -> resources.loadModelData("house.fbx")), "a model of another extension is refused");
@@ -234,16 +243,6 @@ class ResourcesTests {
 			&& kicks.resource.animations.length == 1
 			&& kicks.resource.animations[0].name == "Kick", "a glTF's animations read");
 		check(kicks.toInt() != rigged.toInt(), "a file's animations and its model are resources apart");
-
-		// preload by extension.
-		resources.preload("hero.png");
-		check(resources.pendingCount == 0, "preload of a requested path doesn't load it again");
-		resources.preload("other.png");
-		check(resources.pendingCount == 1, "preload requests an image by its extension");
-		check(refused(() -> resources.preload("ui.ttf")), "preload refuses a font, which has a size");
-		check(refused(() -> resources.preload("thing.xyz")), "preload refuses an unknown extension");
-		pump();
-		check(resources.loadImageData("other.png").ready, "the preloaded image is ready when it is requested");
 
 		// Resources created in code.
 		var sphere = Mesh3d.fromSphere(1, 8, 6);
@@ -268,9 +267,12 @@ class ResourcesTests {
 		resources.endUse(boxHandle);
 		check(refused(() -> boxHandle.ready), "released once the object stops using it");
 		check(refused(() -> resources.endUse(hero)), "endUse without beginUse is refused");
-		var samples = Bytes.alloc(16);
-		var clip = audio.createAudioData(samples, 1);
-		var clipHandle = resources.createAudioData(clip);
+		var clipHandle = resources.createAudioData(Bytes.alloc(16), 1);
+		var clip = clipHandle.resource;
+		check(clipHandle.ready && clip.channelCount == 1, "a sound created from samples is ready at once");
+		var another = resources.createAudioData(Bytes.alloc(16), 1);
+		check(another != clipHandle, "each call creates another sound");
+		resources.release(another);
 		resources.release(clipHandle);
 		check(clip.unloaded, "created sound data is unloaded through the audio once released");
 
@@ -306,7 +308,7 @@ class ResourcesTests {
 
 		// A changed asset loaded again, swapped at the poll.
 		files.files.set("hero.png", Bytes.ofString("3x3"));
-		assets.notifyChanged("hero.png");
+		app.assets.notifyChanged("hero.png");
 		pump();
 		check(hero.resource.width == 2, "the old data remains until the poll");
 		resources.poll();
@@ -315,7 +317,7 @@ class ResourcesTests {
 			&& replaced[0].handle == hero.toInt()
 			&& (replaced[0].old : ImageData).width == 2, "the replace listeners are called");
 		files.files.set("hero.png", Bytes.ofString("junk"));
-		assets.notifyChanged("hero.png");
+		app.assets.notifyChanged("hero.png");
 		pump();
 		resources.poll();
 		check(hero.resource.width == 3 && hero.ready && !hero.failed, "a failed change retains the old data");
@@ -324,12 +326,12 @@ class ResourcesTests {
 		pump();
 		check(broken.failed, "a failed asset");
 		files.files.set("bad.png", Bytes.ofString("4x4"));
-		assets.notifyChanged("bad.png");
+		app.assets.notifyChanged("bad.png");
 		pump();
 		resources.poll();
 		check(broken.ready && !broken.failed && broken.resource.width == 4, "a failed asset becomes ready once changed");
 		files.files.set("level.txt", Bytes.ofString("again"));
-		assets.notifyChanged("level.txt");
+		app.assets.notifyChanged("level.txt");
 		pump();
 		resources.poll();
 		check(refused(() -> levelText.ready), "a released resource isn't loaded again");
