@@ -15,6 +15,7 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState` |
+| Sound | `AudioPlayer` |
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`, `AudioStream`, `Voice`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
@@ -50,6 +51,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its parts
   reference the shared meshes, and the file is read once. `Resources` returns resources alone, and an object is constructed. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
   `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
+- **A sound is played by an object.** An `AudioPlayer` is assigned a sound's handle and has the group, volume, pitch, pan and loop,
+  as a sprite has its image's handle and its size. A player in the world, heard from where it is, is a later `AudioPlayer3d`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
   `modelDataHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains

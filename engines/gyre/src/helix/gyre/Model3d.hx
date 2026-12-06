@@ -40,7 +40,9 @@ extern class Model3d extends Node3d {
 	/** Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a
 		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
 		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
-		jump. Data of another skeleton discards them. */
+		jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is
+		set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is
+		ready otherwise. */
 	var modelDataHandle:ResourceHandle<ModelData>;
 
 	/** Creates a model with one part: a mesh the application generated, drawn with a material.

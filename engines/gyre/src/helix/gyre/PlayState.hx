@@ -1,6 +1,6 @@
 package helix.gyre;
 
-/** Specifies the state of something that plays over time: an animation layer, a particle emitter. */
+/** Specifies the state of something that plays over time: an animation layer, a particle emitter, an audio player. */
 enum PlayState {
 	/** It hasn't been started, or it was stopped. */
 	Stopped;
