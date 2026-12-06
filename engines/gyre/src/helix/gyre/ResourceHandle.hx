@@ -17,7 +17,7 @@ package helix.gyre;
 	``` */
 extern abstract ResourceHandle<T>(Int) {
 	/** Gets a value indicating whether the resource is ready: its asset is loaded, or it was created in code. False while the asset
-		loads, and after its load has failed. A resource requested during `Scene.load` is ready in `enter`. */
+		loads, and after its load has failed. A resource requested during `Scene.preload` is ready in `enter`. */
 	var ready(get, never):Bool;
 
 	/** Gets a value indicating whether the resource's asset failed to load. The failure is logged with the asset's path and the

@@ -6,7 +6,7 @@ import helix.tweens.Tweens;
 /** Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the
 	code that controls it.
 
-	This class is extended, and the methods a scene requires are overridden. Resources are requested in `load`, and each is ready when
+	This class is extended, and the methods a scene requires are overridden. Resources are requested in `preload`, and each is ready when
 	`enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
 	drawn.
 
@@ -15,7 +15,7 @@ import helix.tweens.Tweens;
 	import helix.gyre.Resources;
 
 	class PlayScene extends Scene {
-		override function load(resources:Resources) {
+		override function preload(resources:Resources) {
 			resources.preload("assets/models/barrel.glb");
 		}
 
@@ -60,9 +60,9 @@ extern class Scene {
 		on the screen. Empty by default.
 
 		@param resources  The application's resources, which are also available later as `application.resources`. */
-	function load(resources:Resources):Void;
+	function preload(resources:Resources):Void;
 
-	/** Creates the scene's nodes and initializes its state. Called once the resources requested in `load` are ready. Empty by
+	/** Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by
 		default. */
 	function enter():Void;
 

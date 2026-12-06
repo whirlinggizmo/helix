@@ -24,7 +24,7 @@ class Main {
 
 class PlayScene extends Scene {
 	var warden:Model3d;
-	override function load(resources:Resources) {
+	override function preload(resources:Resources) {
 		resources.preload("assets/characters/Adventurer_Head.glb");
 	}
 	override function enter() {
@@ -36,15 +36,16 @@ class PlayScene extends Scene {
 	}
 	override function fixedUpdate(step:Float) {} // the simulation, in fixed steps
 	override function update(delta:Float) {}     // once a frame, also while suspended
+	override function exit() {}                  // releases what the scene created outside its nodes
 }
 ```
 
-A resource requested in `load` is ready in `enter`. A transform changed in `fixedUpdate` is drawn interpolated. `resetInterpolation()` places a node at once.
+A resource requested in `preload` is ready in `enter`. A transform changed in `fixedUpdate` is drawn interpolated. `resetInterpolation()` places a node at once.
 
 ## Types
 
 - **`Application`:** `scene`, `resources`, `audio`, `actions`, `screen`, `saves`, `config`, `random`, `assets`, `fps`, `touched`, `suspended`, `suspendedNow`, `suspendWhenUnfocused`, `suspendedAudio`, `run(first)`, `changeScene(next, ?transition)`, `quit()`.
-- **`Scene`:** `application`, `root`, `camera`, `ui`, `background`, `time`, `tweens`, `uiTweens`. Overridden: `load(resources)`, `enter()`, `fixedUpdate(step)`, `update(delta)`, `exit()`.
+- **`Scene`:** `application`, `root`, `camera`, `ui`, `background`, `time`, `tweens`, `uiTweens`. Overridden: `preload(resources)`, `enter()`, `fixedUpdate(step)`, `update(delta)`, `exit()`.
 - **`Resources`:** `loadModelData`, `loadAnimationData`, `loadAudioData`, `loadAudioStream`, `loadImageData`, `loadFontData(path, size)`, `loadTextData`, `preload(path)`, `pendingCount`. For a resource created in code: `createMesh3d(mesh)`, `createImageData(image)`, `createAudioData(data)`, `release(handle)`.
 - **`Node3d`:** `transform` (`position`, `rotation`, `scale`, set in place), `parent`, `children`, `name`, `visible`, `suspendable`, `add(child)`, `remove(child)`, `findChild(name)`, `computeWorld(?out)`, `computeWorldPosition(?out)`, `computeBounds(?out)`, `resetInterpolation()`, `dispose()`.
 - **`Model3d`:** `modelDataHandle`, `parts` (each a `MeshPart3d` with `meshHandle`, `material`, `visible`), `tint`, `material`, `base`, `layers`, `animationNames`, `addAnimations(animationDataHandle)`, `createLayer(bone)`, `bindSkeleton(owner)`, `createBoneNode(bone)`, `computeBoneWorld(bone, ?out)`, `setFloat`/`setVector`/`setColor(name, …)` for a shader value of this model alone, `Model3d.fromMesh(meshHandle, ?material)`.

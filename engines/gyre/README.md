@@ -32,7 +32,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   (`imageHandle`, `fontHandle`, `modelDataHandle`) and has the properties the application reads. A node is an object,
   released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
-- **The loop is owned by the engine.** A scene's `load`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
+- **The loop is owned by the engine.** A scene's `preload`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
 - **The application is suspended, and a single thing is paused.** The animations, emitters, tweens, timers and
   effects' voices are stopped at once by `Application.suspended`. The UI, its tweens and the music continue, as the effects are
   played in their own group (`Application.suspendedAudio`). The application is also suspended while its window is hidden. The time that passes

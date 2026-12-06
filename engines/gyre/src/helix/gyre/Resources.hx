@@ -15,7 +15,7 @@ import helix.services.models.ModelData;
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
 	assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn
-	as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.load` is ready before that scene's
+	as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's
 	`enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
@@ -32,7 +32,7 @@ extern class Resources {
 	var pendingCount(default, null):Int;
 
 	/** Requests an asset's resources without creating any object, so they are ready when they are first used. An asset requested
-		during `Scene.load` is ready before that scene's `enter` is called.
+		during `Scene.preload` is ready before that scene's `enter` is called.
 
 		@param path  The asset's path, relative to the application's directory. */
 	function preload(path:String):Void;

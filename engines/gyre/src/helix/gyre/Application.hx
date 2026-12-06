@@ -88,7 +88,7 @@ extern class Application {
 	var screen(default, null):Screen;
 
 	/** Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory
-		natively. They are loaded before the first scene's `load` is called, so they are read at once, and written when the
+		natively. They are loaded before the first scene's `preload` is called, so they are read at once, and written when the
 		application ends. `saves.flush` writes them sooner. */
 	var saves(default, null):Saves;
 
@@ -106,11 +106,11 @@ extern class Application {
 	/** Opens the window and starts the loop with the first scene. In a page, this returns at once and each frame is requested from
 		the browser. Natively, it returns once the application has quit.
 
-		@param first  The first scene. The resources requested in its `load` are ready before its `enter` is called. */
+		@param first  The first scene. The resources requested in its `preload` are ready before its `enter` is called. */
 	function run(first:Scene):Void;
 
 	/** Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The
-		resources requested in the next scene's `load` are then loaded, and its `enter` is called. A resource that both scenes request
+		resources requested in the next scene's `preload` are then loaded, and its `enter` is called. A resource that both scenes request
 		isn't loaded again.
 
 		@param next  The scene to play.
