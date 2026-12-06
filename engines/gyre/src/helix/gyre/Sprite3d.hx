@@ -11,10 +11,10 @@ extern class Sprite3d extends Node3d {
 		@param image  Optional. The image. A white square is drawn when omitted, which suits a bar drawn in a single color.
 		@param width  Optional. The width, in world units. 1 by default.
 		@param height  Optional. The height, in world units. 1 by default. */
-	function new(?image:ImageData, width:Float = 1, height:Float = 1);
+	function new(?image:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1);
 
 	/** Gets or sets the image, or null for a white square. */
-	var image:ImageData;
+	var image:ResourceHandle<ImageData>;
 
 	/** Gets or sets the width, in world units. */
 	var width:Float;

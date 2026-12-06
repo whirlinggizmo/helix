@@ -7,10 +7,10 @@ extern class UiImage extends UiNode {
 	/** Creates a node drawing an image at the image's size.
 
 		@param image  The image. */
-	function new(image:ImageData);
+	function new(image:ResourceHandle<ImageData>);
 
 	/** Gets or sets the image. */
-	var image:ImageData;
+	var image:ResourceHandle<ImageData>;
 
 	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
 	var color:Int;

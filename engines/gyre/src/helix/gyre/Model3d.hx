@@ -34,20 +34,20 @@ extern class Model3d extends Node3d {
 	/** Creates a model.
 
 		@param data  Optional. The model's data, from `Resources.loadModelData`. A model without data doesn't have parts. */
-	function new(?data:ModelData);
+	function new(?data:ResourceHandle<ModelData>);
 
 	/** Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a
 		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
 		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
 		jump. Data of another skeleton discards them. */
-	var data:ModelData;
+	var data:ResourceHandle<ModelData>;
 
 	/** Creates a model with one part: a mesh the application generated, drawn with a material.
 
-		@param mesh  The mesh, such as `Mesh3d.fromPlane(40, 40, 1, 1)` or `Mesh3d.fromSphere(0.1, 8, 6)`.
+		@param mesh  The mesh, retained by `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
 		@param material  Optional. The material. A new `Material3d` is created when omitted.
 		@return  The model. */
-	static function fromMesh(mesh:Mesh3d, ?material:Material3d):Model3d;
+	static function fromMesh(mesh:ResourceHandle<Mesh3d>, ?material:Material3d):Model3d;
 
 	/** Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready. */
 	var parts(default, null):Array<MeshPart3d>;
@@ -74,7 +74,7 @@ extern class Model3d extends Node3d {
 		added once the resource is ready, and added again when it is replaced.
 
 		@param from  The animations, from `Resources.loadAnimationData`. Their bones' names are matched to this model's. */
-	function addAnimations(from:AnimationData):Void;
+	function addAnimations(from:ResourceHandle<AnimationData>):Void;
 
 	/** Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack
 		is played on the upper body while the legs are posed by `base`.

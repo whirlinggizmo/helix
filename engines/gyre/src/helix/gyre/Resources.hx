@@ -3,6 +3,7 @@ package helix.gyre;
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
 import helix.services.fonts.FontData;
+import helix.geometry.Mesh3d;
 import helix.services.images.ImageData;
 import helix.services.models.ModelData;
 
@@ -12,18 +13,20 @@ import helix.services.models.ModelData;
 	is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each
 	`Model3d` placed in a scene is an object.
 
-	A resource is requested at any time, and is returned at once. It is usable while it loads: until it is ready, a model's meshes aren't
-	drawn,
-	an image is drawn as a checkered placeholder, and a sound that is played is started once it is ready. A resource requested during
-	`Scene.load` is ready before that scene's `enter` is called.
+	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
+	assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn
+	as a checkered placeholder. Its data is read with `get`. A resource requested during `Scene.load` is ready before that scene's
+	`enter` is called.
 
-	There is one resource for each path. A second request for the same path returns the same resource, and the file isn't loaded
-	again. A resource is retained while a current scene has requested it or an object uses it, and is released after that. A resource is
-	replaced on an object by assigning another (`model.parts[0].mesh = other`).
+	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
+	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`).
+	Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in
+	code hasn't been released, and is released after that, with its copy on the GPU. A resource is replaced on an object by assigning
+	another handle (`model.parts[0].mesh = other`).
 
-	A failed load is logged with the asset's path and the reason, and the resource remains a placeholder. In development, a changed
-	asset is loaded again and its resource is replaced in place at the start of a frame, so every object that uses the resource
-	displays the new contents. The old contents are retained when the new ones fail to load. */
+	A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data. In development, a changed asset is
+	loaded again and its handle refers to the new data from the start of a frame, so every object that uses it displays the new
+	contents. The old data is retained when the new fails to load. */
 extern class Resources {
 	/** Gets the count of resources requested that aren't ready yet and haven't failed. */
 	var pendingCount(default, null):Int;
@@ -38,56 +41,70 @@ extern class Resources {
 		created with it.
 
 		@param path  The asset's path, relative to the application's directory.
-		@return  The model's data. */
-	function loadModelData(path:String):ModelData;
+		@return  The model's data's handle. */
+	function loadModelData(path:String):ResourceHandle<ModelData>;
 
 	/** Requests the animations of a glTF asset, to be played by a model created from another asset (`Model3d.addAnimations`).
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The animations. */
-	function loadAnimationData(path:String):AnimationData;
+	function loadAnimationData(path:String):ResourceHandle<AnimationData>;
 
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or QOA asset, decoded whole.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The sound's data. */
-	function loadAudioData(path:String):AudioData;
+	function loadAudioData(path:String):ResourceHandle<AudioData>;
 
 	/** Requests a sound that is streamed from its asset as it plays, for music. A stream isn't shared: each request returns a stream
 		of its own.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The stream. */
-	function loadAudioStream(path:String):AudioStream;
+	function loadAudioStream(path:String):ResourceHandle<AudioStream>;
 
 	/** Requests an image from a PNG, QOI or GIF asset, uploaded as a texture.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The image. */
-	function loadImageData(path:String):ImageData;
+	function loadImageData(path:String):ResourceHandle<ImageData>;
 
 	/** Requests a font from a TrueType asset, rasterized at a size. There is one resource for each path and size.
 
 		@param path  The asset's path, relative to the application's directory.
 		@param size  The font's size, in design pixels.
 		@return  The font. */
-	function loadFontData(path:String, size:Int):FontData;
+	function loadFontData(path:String, size:Int):ResourceHandle<FontData>;
 
 	/** Requests the text of an asset, read as UTF-8.
 
 		@param path  The asset's path, relative to the application's directory.
 		@return  The text resource. */
-	function loadTextData(path:String):TextData;
+	function loadTextData(path:String):ResourceHandle<TextData>;
 
-	/** Returns whether a resource is ready: its asset is loaded, and the placeholder has been replaced.
+	/** Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so its copy on the GPU is counted and
+		released as a loaded one is. One mesh used by many nodes is retained once.
 
-		@param resource  A resource returned by one of this class's requests.
-		@return  False while the resource loads, and after its load has failed. */
-	function isReady(resource:Any):Bool;
+		@param mesh  The mesh.
+		@return  The mesh's handle. */
+	function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>;
 
-	/** Returns whether a resource's load has failed. The path and the reason were logged when it failed.
+	/** Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and its copy on the GPU is
+		counted and released as a loaded one is.
 
-		@param resource  A resource returned by one of this class's requests.
-		@return  False while the resource loads, and once it is ready. */
-	function isFailed(resource:Any):Bool;
+		@param image  The image.
+		@return  The image's handle. */
+	function createImageData(image:ImageData):ResourceHandle<ImageData>;
+
+	/** Retains a sound created in code, such as one from `Audio.createAudioData`, as a resource.
+
+		@param data  The sound's data.
+		@return  The sound's handle. */
+	function createAudioData(data:AudioData):ResourceHandle<AudioData>;
+
+	/** Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't
+		valid after that. A loaded resource is released by the scenes, and doesn't require it.
+
+		@param handle  The resource's handle, from a `create` call. */
+	function release<T>(handle:ResourceHandle<T>):Void;
 }

@@ -8,13 +8,13 @@ extern class UiLabel extends UiNode {
 
 		@param text  The text.
 		@param font  Optional. The font, from `Resources.loadFontData`. A built-in font at 16 design pixels is used when omitted. */
-	function new(text:String, ?font:FontData);
+	function new(text:String, ?font:ResourceHandle<FontData>);
 
 	/** Gets or sets the text. A new line is started at each line break. */
 	var text:String;
 
 	/** Gets or sets the font. */
-	var font:FontData;
+	var font:ResourceHandle<FontData>;
 
 	/** Gets or sets the text's color, `0xAARRGGBB`. White by default. */
 	var color:Int;

@@ -10,7 +10,7 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextData`, `AnimationData` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
@@ -24,7 +24,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 
 - **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
   and particles of one kind are one emitter. Batches aren't written by the application.
-- **Haxe objects, released with `dispose`.** Handles aren't used inside the engine.
+- **Resources are held by handles, nodes are Haxe objects.** `Resources` holds every resource, loaded or made in code, and returns a
+  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that refers to the current data (`get`). A node is an object,
+  released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **The loop is owned by the engine.** A scene's `load`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
 - **The application is suspended, and a single thing is paused.** The animations, emitters, tweens, timers and
@@ -38,8 +40,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`).
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
   one for each path: a mesh, a texture, a skeleton, an animation, a decoded sound. An object is the application's own, and uses resources.
-  A resource is requested at any time from `Resources`, and is usable while it loads. It is released once a current scene hasn't
-  requested it and an object doesn't use it.
+  A resource is requested at any time from `Resources`, and its handle is usable while it loads. A resource made in code is held the
+  same way. Each is released, with its copy on the GPU, once a current scene hasn't requested it, an object doesn't use it, and one
+  made in code was released by the application.
 - **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
   A kind is a class on one of them with its own data alone.
 - **An asset, its resources, and objects.** A glTF file is an asset. The meshes, textures, skeleton and animations read from it are
@@ -59,9 +62,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 
 ## Open points
 
-1. **The resource registry.** `Resources` is the application's view of the registry that helix's ROADMAP plans in the services: one
-   resource for each path, counted, usable while it loads, replaced in place. The registry doesn't exist yet. The services'
-   `ModelData`, `AudioData`, `ImageData` and `FontData` would have to permit a placeholder state.
+1. **The resource registry.** `Resources` is Gyre's own registry: one resource for each path, counted, its handle usable while it
+   loads and referring to new data when its asset changes. The services' types are used unchanged, as a handle refers to nothing
+   until they are loaded. helix's ROADMAP places a registry in the services, and is to follow this choice.
 2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
