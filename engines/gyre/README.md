@@ -7,8 +7,8 @@ not on helix-raylib.
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
 the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. Nodes aren't drawn yet: each frame the view is cleared to
-the scene's background, and a member that waits for the drawing, such as `Camera3d.project`, is refused with an exception. The other
-types are `extern`, without an implementation._
+the scene's background, and a member that waits for the renderer, such as `Camera3d.project` or `Resources.createMaterial3d`, is
+refused with an exception. The other types are `extern`, without an implementation._
 
 ## What exists
 
@@ -16,7 +16,7 @@ types are `extern`, without an implementation._
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| Lights | `DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight` |
+| Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |
@@ -31,11 +31,11 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 
 - **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
   and particles of one kind are one emitter. Batches aren't written by the application.
-- **Resources are held by handles, nodes are Haxe objects.** `Resources` holds every resource, loaded or made in code, and returns a
-  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data. `ResourceHandle.none` doesn't refer to any resource, and a handle
-  isn't null (DECISIONS 96). An application works with handles: an object is assigned one
-  (`imageHandle`, `fontHandle`, `modelDataHandle`) and has the properties the application reads. A node is an object,
-  released with `dispose`.
+- **Resources are referred to by handles, nodes are Haxe objects.** `Resources` retains every resource, loaded or created in code,
+  and returns a typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data.
+  `ResourceHandle.none` doesn't refer to any resource, and a handle isn't null (DECISIONS 96). An application works with handles: an
+  object is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`, `materialHandle`) and has the properties the application
+  reads. A node is an object, released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **The loop is owned by the engine.** A scene's `preload`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
 - **The scene is paused, a thing has a `processMode`, and its own `pause()` is its own state.** `Scene.paused` stops the fixed
@@ -49,18 +49,21 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
-  a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`).
-- **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
-  one for each path: a mesh, a texture, a skeleton, an animation, a decoded sound. An object is the application's own, and uses resources.
-  A resource is requested at any time from `Resources`, and its handle is usable while it loads. A resource made in code is held the
-  same way. Each is released, with its copy on the GPU, once a current scene hasn't requested it, an object doesn't use it, and one
-  made in code was released by the application.
+  a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`, then
+  `Resources.createShader`).
+- **Assets, resources and objects.** An asset is a file the application ships. A resource is reusable data, loaded or created in
+  code, shared through a handle and counted by its users (DECISIONS 98): a mesh, a texture, a skeleton, an animation, a decoded sound,
+  a material, a surface shader. A loaded one is one for each path. An object is the application's own, and uses resources. A resource
+  is requested or created at any time through `Resources`, and its handle is usable while it loads. The scene whose code requests or
+  creates it retains it, and so does each object assigned it, a material included for its texture and its shader. It is
+  released with its last use, with its copy on the GPU. `Resources.release` ends a scene's use of one created in code early.
 - **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
   A kind is a class on one of them with its own data alone.
-- **An asset, its resources, and objects.** A glTF file is an asset. The meshes, textures, skeleton and animations read from it are
-  resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its parts
-  reference the shared meshes, and the file is read once. `Resources` returns resources alone, and an object is constructed. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
-  `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
+- **An asset, its resources, and objects.** A glTF file is an asset. The meshes, materials, textures, skeleton and animations read from
+  it are resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its
+  parts refer to the shared meshes and materials, and the file is read once. `Resources` returns resources alone, and an object is
+  constructed. A part's mesh or material is replaced on one model alone, a copy of a file's material created with
+  `Resources.cloneMaterial3d`. A generated mesh is placed with `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
 - **A sound is played by an object.** An `AudioPlayer` is assigned a sound's handle and has the group, volume, pitch, pan and loop,
   as a sprite has its image's handle and its size. Every sound is played by a player, and a player belongs to its scene as its nodes
   do: it is disposed with the scene, and each scene plays its own music. The groups are `Application.masterAudio` and those of
@@ -70,9 +73,10 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   through a hook its installation adds. The saves and touch, read from the application's start, are installed as it starts when the
   application reads them anywhere. A scene requests its resources with the typed loads in its `preload`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
-  `modelDataHandle`. The name is the resource's, with `Handle` after it.
+  `modelDataHandle`, `materialHandle`, `shaderHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
-  (`Mesh3d`, `ImageData`, `Skeleton3d`).
+  (`Mesh3d`, `ImageData`, `Skeleton3d`). A material created in code is `Material3d`, not `MaterialData`: `Data` names what a
+  services loader decodes from a file (the stage rule). The directional, point and spot lights share `Light3d`.
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **`Camera3d` is Gyre's node,** and helix-geometry's projection is also `Camera3d`. A Gyre application imports Gyre's. If both are
@@ -85,20 +89,23 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 ## Open points
 
 1. **The resource registry.** `Resources` is Gyre's own registry, and is built: one resource for each path (a font's for each path
-   and size, a stream's for each request), counted by the scenes that request it, the objects that use it and the application's claim on
-   one created in code, its handle usable while it loads, and its data replaced in place at a frame's start when the assets are
-   notified that its file changed. The services' types are used unchanged, as a handle doesn't refer to any data until they are
-   loaded. It waits for the renderer: the copies on the GPU are to be created, replaced and released by the renderer through the
-   registry's internal listeners, and the objects are to count their uses through its internal calls.
+   and size, a stream's for each request), counted by the scenes whose code requests or creates it and the objects that use it, its
+   handle usable while it loads, and its data replaced in place at a frame's start when the assets are notified that its file changed.
+   The services' types are used unchanged, as a handle doesn't refer to any data until they are loaded. Meshes, images, sounds and
+   surface shaders are created in code. It waits for the renderer: the materials (`createMaterial3d`, `cloneMaterial3d`, and a file's
+   materials and meshes registered with its model's data) are refused until `Material3d` is built, the copies on the GPU are to be
+   created, replaced and released by the renderer through the registry's internal listeners, and the objects are to count their uses
+   through its internal calls.
 2. **The loop.** `Application` and `Scene` are built: the window and the services, the fixed steps with their accumulator and the frame
    capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
    scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
-   seed, the UI's actions and the scene's pause. It waits for the drawing: a `Fade` transition is displayed as a `Cut`, and a failed
+   seed, the UI's actions and the scene's pause. It waits for the renderer: a `Fade` transition is displayed as a `Cut`, and a failed
    load's path and reason are logged rather than displayed on the screen. An `AudioPlayer` belongs to the scene whose code created it
    and is disposed with it, and a player doesn't continue from one scene to the next: each scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
-   helix-render. [RENDERER.md](RENDERER.md) proposes the renderer: its frame, its GPU copies, its shaders, what it cribs, its
-   measures and its order of building. A part both engines contain moves into a shared library once the two copies agree.
+   helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
+   its shaders, what it cribs, its measures and its order of building, and its open question, the fonts. A part both engines contain
+   moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.

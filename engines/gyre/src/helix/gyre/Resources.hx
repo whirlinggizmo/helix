@@ -9,12 +9,14 @@ import helix.services.audio.AudioStream;
 import helix.services.fonts.FontData;
 import helix.services.images.ImageData;
 import helix.services.models.ModelData;
+import helix.services.shaders.Shader;
 
-/** Provides an application's resources, loaded from its assets: a model's data, animations, images, sounds, fonts and text.
+/** Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts and text),
+	and those created in code (meshes, images, sounds, surface shaders and materials).
 
-	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice,
-	is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each
-	`Model3d` placed in a scene is an object.
+	An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and
+	counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an
+	asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
 	Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls
 	that kind's load: `loadModelData` alone includes the glTF and OBJ readers.
@@ -25,12 +27,15 @@ import helix.services.models.ModelData;
 	during `Scene.preload` is ready before that scene's `enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
-	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`).
-	Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in
-	code hasn't been released, and is released after that, with its copy on the GPU. A request is the current scene's, wherever it is
-	issued: in `preload`, `enter` or `update`. A resource requested before the first scene's `preload` is retained while the application
-	runs. On a scene change, the next scene's requests are issued before the current scene's are released, so a resource both scenes
-	request isn't loaded again. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`,
+	`createShader`, `createMaterial3d`, `cloneMaterial3d`). Every resource is counted alike. The scene whose code requests or creates it
+	retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, or a material
+	using a texture or a shader. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture
+	and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter`
+	or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene
+	change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded
+	again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning
+	another handle (`model.parts[0].meshHandle = other`).
 
 	A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -185,9 +190,9 @@ class Resources {
 		}, failed), _ -> {}, true));
 	}
 
-	/** Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so its copy on the GPU is counted and
-		released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same
-		handle.
+	/** Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are
+		counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns
+		the same handle.
 
 		@param mesh  The mesh.
 		@return  The mesh's handle. */
@@ -195,8 +200,8 @@ class Resources {
 		return new ResourceHandle(create(mesh, _ -> {}));
 	}
 
-	/** Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and its copy on the GPU is
-		counted and released as a loaded one is. A second call with the same image returns the same handle.
+	/** Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and it and its copy on the
+		GPU are counted and released as a loaded one is. A second call with the same image returns the same handle.
 
 		@param image  The image.
 		@return  The image's handle. */
@@ -205,7 +210,7 @@ class Resources {
 	}
 
 	/** Creates a sound from samples and retains it as a resource, stored whole as a loaded sound is. Each call creates another sound.
-		Once released, the sound's memory is released.
+		Once the sound is released, its memory is released.
 
 		@param samples  32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo. The samples are copied, and a partial frame at
 			the end is ignored.
@@ -217,21 +222,63 @@ class Resources {
 		return new ResourceHandle(create(audio.createAudioData(samples, channelCount), d -> audio.unload((d : AudioData))));
 	}
 
-	/** Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't
-		valid after that. A loaded resource is released by the scenes, and doesn't require it.
+	/** Retains a surface shader as a resource, so materials share it and its programs on the GPU are counted and released as a loaded
+		resource is. A second call with the same shader returns the same handle. In development, the shader is replaced in place when its
+		file changes, and its handle remains the same.
 
-		@param handle  The resource's handle, from a `create` call.
-		@throws String  A handle of a loaded resource, a handle already passed to `release`, `ResourceHandle.none`, or a released resource's
-			handle. */
+		```haxe
+		var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+		```
+
+		@param shader  The shader, from `Material3d.compileSurface`.
+		@return  The shader's handle, for `createMaterial3d` and `cloneMaterial3d`. */
+	public function createShader(shader:Shader):ResourceHandle<Shader> {
+		return new ResourceHandle(create(shader, _ -> {}));
+	}
+
+	/** Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is
+		ready at once (`materialHandle.resource.color = 0xFFFF0000`). The material retains its shader and its texture.
+
+		@param shaderHandle  Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values
+			alone.
+		@return  The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle` and `Model3d.fromMesh`. */
+	public function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
+		throw Unbuilt.member("Resources.createMaterial3d");
+	}
+
+	/** Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one
+		isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
+
+		@param materialHandle  The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part
+			(`MeshPart3d.materialHandle`).
+		@param shaderHandle  Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's
+			own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
+		@return  The copy's handle.
+		@throws String  `ResourceHandle.none`, or a released material's handle. */
+	public function cloneMaterial3d(materialHandle:ResourceHandle<Material3d>, ?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
+		throw Unbuilt.member("Resources.cloneMaterial3d");
+	}
+
+	/** Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application
+		that creates resources over a long scene. For a resource created before the first scene's `preload`, the application's use
+		ends. The resource is released at once, unless an object retains it, and its handle isn't valid after that. A loaded resource is
+		released by its scenes, and doesn't require it.
+
+		@param handle  The resource's handle, from a `create` or `clone` call.
+		@throws String  A handle of a loaded resource, a handle whose scene's use has ended already, `ResourceHandle.none`, or a released
+			resource's handle. */
 	public function release<T>(handle:ResourceHandle<T>):Void {
 		var entry = ResourceTable.entryOf(handle.toInt());
 		if (entry == null)
 			throw 'resources: release requires a resource\'s handle, not ResourceHandle.none';
 		if (entry.path != null)
 			throw 'resources: ${entry.path} is loaded, and is released once the scenes that request it end';
-		if (!entry.claimed)
-			throw 'resources: handle ${handle.toInt()} was released already';
-		entry.claimed = false;
+		if (entry.scenes.length == 0 && !entry.kept)
+			throw 'resources: the scenes\' use of handle ${handle.toInt()} has ended already';
+		for (scene in entry.scenes)
+			requested.get(scene).remove(entry);
+		entry.scenes.resize(0);
+		entry.kept = false;
 		settle(entry);
 	}
 
@@ -352,7 +399,7 @@ class Resources {
 		return entry.handle;
 	}
 
-	// A resource created in code, retained by the application until release.
+	// A resource created in code, its use the current scene's as a request is, or the application's before any scene's.
 	function create(resource:{}, dispose:Any->Void):Int {
 		if (resource == null)
 			throw 'resources: a create call requires the resource, not null';
@@ -365,7 +412,7 @@ class Resources {
 			ResourceTable.allocate(entry);
 			entries.push(entry);
 		}
-		entry.claimed = true;
+		attribute(entry);
 		return entry.handle;
 	}
 

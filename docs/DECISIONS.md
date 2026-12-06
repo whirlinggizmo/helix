@@ -1520,3 +1520,41 @@ Why things are the way they are, numbered, in order.
     object's fields) and reports each. hxcpp refused it already, as a handle is an integer, while JS and the interpreter accepted it
     and the handle then read as null. Rob, 2026-12-06: tested earlier, `= 0` failed on every target and `cast 0` compiled everywhere.
     Rejected: `@:notNull` on the abstract, which JS ignores; a sentence in the doc comment in place of a refusal.
+
+97. **Gyre draws on helix-platform directly, not on helix-raylib or helix-render.** It reverses 53's line that a retained engine is
+    tried on helix-raylib itself. Gyre's renderer, `helix.gyre.renderer` (engines/gyre/RENDERER.md), draws on `IGraphics` as
+    helix-raylib does. Code that helix-raylib, helix-render or helix-legacy already contains is cribbed into it: copied and refactored
+    to Gyre's requirements, not linked. 53's rule stands, and Gyre is its second engine: a layer shared between engines is extracted
+    once the second engine exists, so a part moves down into a library both engines share once both contain it and the two copies
+    agree. The parts expected to move are the bone palette, the shadow fits with `shadows.glsl`, `pbr.glsl` with `lights.glsl`, the
+    lights' scoring and the split of an instanced draw by place, the particles, the quad batch, the GPU copies' tables and the text
+    layout. Each moves when its second copy exists, not before. Rob, 2026-12-06: the proposal agreed, its questions decided but the
+    fonts. Gyre's sizes are gated against helix-raylib's matching rungs (within 2 KB gzip, 39's bar), its bunnymark at 200k against
+    raylib C, and its robots within 10% of helix-raylib.
+
+    Rejected: Gyre on helix-raylib, which places raylib's API, its globals and its rlgl-shaped `Frame` between a retained scene and the
+    platform, so an application carries both designs, as 53 measured for helix-render under helix-raylib; and Gyre on helix-render,
+    set aside by 53 after failing its gates.
+
+98. **A resource is reusable data, loaded or created in code, shared through a handle and counted by its users.** Gyre's definition
+    is widened from the data loaded from an asset to wgrender-c's: any data an object uses that is shared, whether a file was read
+    for it or code generated it. Rob, 2026-12-06: a material and generated data are shared and counted as loaded data is. A
+    `Material3d` is a resource: `Resources.createMaterial3d(?shaderHandle)` returns a
+    `ResourceHandle<Material3d>`, whose resource is set by the application. The scene whose code creates it retains it, and so does each model
+    or part it's assigned to (`Model3d.materialHandle`, `MeshPart3d.materialHandle`), and it is released with its last
+    use, its uses of its texture and its surface shader ending then. A model file's materials are resources too, shared by every model
+    created with the file's data, and a copy for one model is another created resource (`Resources.cloneMaterial3d`, which replaces
+    `Material3d.clone`). The name stays `Material3d`: `Data` is the stage rule's name for what a services loader decodes from a file
+    (91), and a material isn't that.
+
+    The same rule covers other generated data. A mesh created in code is `Resources.createMesh3d`, placed with `Model3d.fromMesh`. A
+    surface shader is retained with `Resources.createShader`, from `Material3d.compileSurface`, which stays a static macro as a Haxe
+    macro can't be a member. A render target follows when a post effect requires one. A resource created in code is counted as a
+    loaded one is: the scene whose code creates it retains it in place of the application's claim, `Resources.release` ends that
+    early, and one created before the first scene's `preload` is retained until `release`. It answers RENDERER.md's question 3. The
+    creation of materials is refused until the renderer builds `Material3d` (its step 4). The counting of created resources and
+    `createShader` are built.
+
+    Rejected: a material as an object owned by the scene whose code created it, RENDERER's recommendation, which counts a file's
+    materials and an application's apart; `MaterialData`; a `dispose` on `Material3d`; and `Resources.release` as the only end of a
+    created resource's life, which a scene change didn't reach.

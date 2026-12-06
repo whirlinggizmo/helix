@@ -7,7 +7,7 @@ extern class UiLabel extends UiNode {
 	/** Creates a label.
 
 		@param text  The text.
-		@param fontHandle  Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 16 design pixels is used when omitted. */
+		@param fontHandle  Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 20 design pixels is used when omitted. */
 	function new(text:String, ?fontHandle:ResourceHandle<FontData>);
 
 	/** Gets or sets the text. A new line is started at each line break. */

@@ -7,9 +7,14 @@ import helix.services.shaders.Shader;
 /** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
 	provides.
 
-	A material is shared by every node it's assigned to, and a change applies to all of them. A value for one model alone is
-	set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`clone`). A file's material
-	is shaded by a surface shader through a copy too (`part.material.clone(flashShader)`).
+	A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and
+	its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model or part it's
+	assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's
+	materials are resources too, shared by every model created with that file's data.
+
+	A material is shared by every model it's assigned to, and a change applies to all of them. A value for one model alone is set on
+	that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's
+	material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
 	A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values
 	are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The
@@ -36,34 +41,31 @@ import helix.services.shaders.Shader;
 	```haxe
 	import helix.gyre.Material3d;
 
-	var flashing = new Material3d(Material3d.compileSurface("shaders/flash.glsl"));
-	flashing.setFloat("flash", 1);
+	var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+	var flashing = resources.createMaterial3d(flashHandle);
+	flashing.resource.setFloat("flash", 1);
 	``` */
 extern class Material3d {
 	/** Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and
 		line. In development, the shader is compiled again in place when its file changes.
 
 		@param path  The shader's file, relative to the build file.
-		@return  The shader, for `new Material3d`. */
+		@return  The shader, for `Resources.createShader`. */
 	static function compileSurface(path:String):Shader;
 
-	/** Creates a material: white, rough and not metallic, opaque, and lit.
+	// Created by `Resources.createMaterial3d` and `cloneMaterial3d`, and for a model file's materials.
+	@:allow(helix.gyre)
+	private function new(?shaderHandle:ResourceHandle<Shader>);
 
-		@param shader  Optional. A surface shader from `compileSurface`. When omitted, the material is shaded by its values alone. */
-	function new(?shader:Shader);
-
-	/** Creates a copy of the material: its shader, its values and its textures, those read from a model's file included. A change
-		to one isn't applied to the other.
-
-		@param shader  Optional. A surface shader from `compileSurface`, which shades the copy in place of the material's own. Every
-			value and texture is retained, so a file's material is flashed or tinted by a shader without losing its maps.
-		@return  The copy. */
-	function clone(?shader:Shader):Material3d;
+	/** Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains
+		it. */
+	var shaderHandle(default, null):ResourceHandle<Shader>;
 
 	/** Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default. */
 	var color:Int;
 
-	/** Gets or sets the base color's texture, or null when there isn't one. Null by default. */
+	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
+		it. */
 	var textureHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */

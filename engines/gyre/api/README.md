@@ -14,6 +14,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Camera3d](types.md#camera3d)
   - [DirectionalLight3d](types.md#directionallight3d)
   - [HemisphereLight](types.md#hemispherelight)
+  - [Light3d](types.md#light3d)
   - [Material3d](types.md#material3d)
   - [MeshPart3d](types.md#meshpart3d)
   - [Model3d](types.md#model3d)

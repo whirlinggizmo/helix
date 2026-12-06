@@ -13,7 +13,7 @@ extern class Sprite3d extends Node3d {
 		@param height  Optional. The height, in world units. 1 by default. */
 	function new(?imageHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1);
 
-	/** Gets or sets the image, or null for a white square. */
+	/** Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. */
 	var imageHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets the width, in world units. */

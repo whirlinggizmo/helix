@@ -30,9 +30,8 @@ class ResourceEntry {
 	final scenes:Array<Int> = [];
 	// The objects using it.
 	var uses = 0;
-	// Whether the application retains a resource created in code (until `Resources.release`).
-	var claimed = false;
-	// Whether it was requested before any scene's requests were open, so it is retained while the application runs.
+	// Whether it was requested or created before any scene's requests were open, so it is retained while the application runs, or until
+	// `Resources.release` for one created in code.
 	var kept = false;
 
 	function new(path:Null<String>, key:Null<String>, load:Null<(delivered:Any->Void, failed:String->Void)->(Void->Void)>, dispose:Any->Void) {
@@ -44,5 +43,5 @@ class ResourceEntry {
 
 	// Whether a scene, an object or the application retains it.
 	function retained():Bool
-		return scenes.length > 0 || uses > 0 || claimed || kept;
+		return scenes.length > 0 || uses > 0 || kept;
 }

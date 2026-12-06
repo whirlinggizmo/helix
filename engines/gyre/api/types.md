@@ -282,25 +282,20 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 
 ## DirectionalLight3d
 
-*class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](../src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Node3d`
+*class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](../src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Light3d`
 
 Represents a light from far away in one direction, such as the sun.
 
 Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black.
 
+With `castsShadows`, shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
+
 ```haxe
 function new()
-var color:Int
-var intensity:Float
-var castsShadows:Bool
 var shadowDistance:Float
 ```
 
 - `new`: Creates a white light at an intensity of 1, pointing down.
-- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
-- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color.
-- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
-  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 - `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units. 30 by default.
 
 ## HemisphereLight
@@ -323,13 +318,33 @@ var intensity:Float
 - `groundColor`: Gets or sets the color from below, `0xAARRGGBB`.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 0.3 by default.
 
+## Light3d
+
+*class* in [`engines/gyre/src/helix/gyre/Light3d.hx`](../src/helix/gyre/Light3d.hx), `import helix.gyre.Light3d;`, extends `Node3d`
+
+Represents a light placed in a scene: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. Each draw is lit by the 8 lights reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
+
+4 lights of any kind cast shadows at most, the first 4 in the scene's tree order with `castsShadows` set. A fifth light with `castsShadows` set is logged once and drawn without shadows.
+
+```haxe
+var color:Int
+var intensity:Float
+var castsShadows:Bool
+```
+
+- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
+- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
+
 ## Material3d
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](../src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
 
-A material is shared by every node it's assigned to, and a change applies to all of them. A value for one model alone is set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`clone`). A file's material is shaded by a surface shader through a copy too (`part.material.clone(flashShader)`).
+A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model or part it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
+
+A material is shared by every model it's assigned to, and a change applies to all of them. A value for one model alone is set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
 A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The function changes the fields of `s`:
 
@@ -351,14 +366,14 @@ s.emissive += vec3(flash);
 ```haxe
 import helix.gyre.Material3d;
 
-var flashing = new Material3d(Material3d.compileSurface("shaders/flash.glsl"));
-flashing.setFloat("flash", 1);
+var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+var flashing = resources.createMaterial3d(flashHandle);
+flashing.resource.setFloat("flash", 1);
 ```
 
 ```haxe
-function new(?shader:Shader)
 static function compileSurface(path:String):Shader
-function clone(?shader:Shader):Material3d
+var shaderHandle(default, null):ResourceHandle<Shader>
 var color:Int
 var textureHandle:ResourceHandle<ImageData>
 var metallic:Float
@@ -374,16 +389,12 @@ function setColor(name:String, color:Int):Void
 function getColor(name:String):Int
 ```
 
-- `new`: Creates a material: white, rough and not metallic, opaque, and lit.
-  - `shader`: Optional. A surface shader from `compileSurface`. When omitted, the material is shaded by its values alone.
 - `compileSurface`: Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and line. In development, the shader is compiled again in place when its file changes.
   - `path`: The shader's file, relative to the build file.
-  - returns: The shader, for `new Material3d`.
-- `clone`: Creates a copy of the material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other.
-  - `shader`: Optional. A surface shader from `compileSurface`, which shades the copy in place of the material's own. Every value and texture is retained, so a file's material is flashed or tinted by a shader without losing its maps.
-  - returns: The copy.
+  - returns: The shader, for `Resources.createShader`.
+- `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
 - `color`: Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default.
-- `textureHandle`: Gets or sets the base color's texture, or null when there isn't one. Null by default.
+- `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default.
@@ -419,12 +430,12 @@ Represents one part of a `Model3d`: a mesh drawn with a material.
 
 ```haxe
 var meshHandle:ResourceHandle<Mesh3d>
-var material:Material3d
+var materialHandle:ResourceHandle<Material3d>
 var visible:Bool
 ```
 
-- `meshHandle`: Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone.
-- `material`: Gets or sets the material the mesh is drawn with. It is shared with the other models loaded from the same file until another material is assigned.
+- `meshHandle`: Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone. The part retains it.
+- `materialHandle`: Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). The part retains it.
 - `visible`: Gets or sets a value indicating whether the part is drawn. True by default.
 
 ## Model3d
@@ -433,7 +444,7 @@ var visible:Bool
 
 Represents a model placed in a scene: its parts, each a mesh drawn with a material, lit by the scene's lights, and the pose of its skeleton when it has one.
 
-A model is an object, the application's own. A glTF file is an asset, and the meshes, textures, skeleton and animations read from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A part's mesh or material is replaced on one model without a change to the others.
+A model is an object, the application's own. A glTF file is an asset, and the meshes, materials, textures, skeleton and animations read from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A part's mesh or material is replaced on one model without a change to the others.
 
 Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
 
@@ -454,11 +465,11 @@ warden.createLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
 
 ```haxe
 function new(?modelDataHandle:ResourceHandle<ModelData>)
-static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?material:Material3d):Model3d
+static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d
 var modelDataHandle:ResourceHandle<ModelData>
 var parts(default, null):Array<MeshPart3d>
 var tint:Int
-var material:Material3d
+var materialHandle:ResourceHandle<Material3d>
 var base(default, null):AnimationLayer3d
 var layers(default, null):Array<AnimationLayer3d>
 var animationNames(default, null):Array<String>
@@ -477,14 +488,14 @@ function getColor(name:String):Int
 
 - `new`: Creates a model.
   - `modelDataHandle`: Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one doesn't have parts.
-- `fromMesh`: Creates a model with one part: a mesh the application generated, drawn with a material.
+- `fromMesh`: Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
   - `meshHandle`: The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
-  - `material`: Optional. The material. A new `Material3d` is created when omitted.
+  - `materialHandle`: Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created with `createMaterial3d`'s defaults, used by this model alone and released with it.
   - returns: The model.
-- `modelDataHandle`: Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
+- `modelDataHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
 - `parts`: Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are drawn as authored.
-- `material`: Gets or sets a material used for every part in place of the part's own, or null for each part's own. Null by default.
+- `materialHandle`: Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is the default. The model retains it.
 - `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton.
 - `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
 - `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
@@ -667,26 +678,21 @@ Specifies the state of something that plays over time: an animation layer, a par
 
 ## PointLight3d
 
-*class* in [`engines/gyre/src/helix/gyre/PointLight3d.hx`](../src/helix/gyre/PointLight3d.hx), `import helix.gyre.PointLight3d;`, extends `Node3d`
+*class* in [`engines/gyre/src/helix/gyre/PointLight3d.hx`](../src/helix/gyre/PointLight3d.hx), `import helix.gyre.PointLight3d;`, extends `Light3d`
 
 Represents a light shining every way from one place, such as a lamp or a torch.
 
 Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`. Each draw is lit by the 8 lights reaching its bounds most, scored by brightness (color times intensity) and by the falloff at the bounds' nearest point. A short `range` on each of many lamps lights each draw by the lamps near it.
 
+With `castsShadows`, shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's cost.
+
 ```haxe
 function new()
-var color:Int
-var intensity:Float
 var range:Float
-var castsShadows:Bool
 ```
 
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units.
-- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
-- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light 1 world unit away is drawn at its own color.
 - `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
-- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's cost.
-  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 
 ## ProcessMode
 
@@ -702,7 +708,7 @@ Specifies whether a node or an audio player runs while its scene is paused (`Sce
 
 *abstract* in [`engines/gyre/src/helix/gyre/ResourceHandle.hx`](../src/helix/gyre/ResourceHandle.hx), `import helix.gyre.ResourceHandle;`
 
-Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh or a text, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`).
+Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a surface shader or a material, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`). The scene whose code requests or creates a resource retains it, and so does each object assigned the handle. The resource is released with its last use.
 
 A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its properties is refused with an exception. `ResourceHandle.none` doesn't refer to any resource, and is a property's value without one. A handle isn't null: null assigned or passed where a handle is expected is refused as the application builds, on every target.
 
@@ -723,21 +729,21 @@ var resource(get, never):Null<T>
 - `none`: The handle that doesn't refer to any resource. It isn't ready, it hasn't failed, and its resource is null. It is assigned to a handle of any type (`sprite.imageHandle = ResourceHandle.none`).
 - `ready`: Gets a value indicating whether the resource is ready: its asset is loaded, or it was created in code. False while the asset loads, and after its load has failed. A resource requested during `Scene.preload` is ready in `enter`.
 - `failed`: Gets a value indicating whether the resource's asset failed to load. The failure is logged with the asset's path and the reason.
-- `resource`: Gets the resource itself, or null while its asset loads and after its load has failed. It is seldom required: the objects have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape.
+- `resource`: Gets the resource itself, or null while its asset loads and after its load has failed. It is seldom required: the objects have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape, and to set a material's values (`materialHandle.resource.color = 0xFFFF0000`).
 
 ## Resources
 
 *class* in [`engines/gyre/src/helix/gyre/Resources.hx`](../src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
 
-Provides an application's resources, loaded from its assets: a model's data, animations, images, sounds, fonts and text.
+Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts and text), and those created in code (meshes, images, sounds, surface shaders and materials).
 
-An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice, is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each `Model3d` placed in a scene is an object.
+An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
 Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers.
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
-There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`). Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in code hasn't been released, and is released after that, with its copy on the GPU. A request is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's are released, so a resource both scenes request isn't loaded again. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, or a material using a texture or a shader. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -755,6 +761,9 @@ function loadTextData(path:String):ResourceHandle<TextData>
 function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
 function createImageData(image:ImageData):ResourceHandle<ImageData>
 function createAudioData(samples:haxe.io.Bytes, channelCount:Int):ResourceHandle<AudioData>
+function createShader(shader:Shader):ResourceHandle<Shader>
+function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d>
+function cloneMaterial3d(materialHandle:ResourceHandle<Material3d>, ?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d>
 function release(handle:ResourceHandle<T>):Void
 ```
 
@@ -787,20 +796,35 @@ function release(handle:ResourceHandle<T>):Void
   - returns: The text resource.
 
   A byte-order mark at the start is skipped. An asset that isn't UTF-8 text fails to load, the first byte that isn't logged.
-- `createMesh3d`: Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so its copy on the GPU is counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
+- `createMesh3d`: Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
   - `mesh`: The mesh.
   - returns: The mesh's handle.
-- `createImageData`: Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and its copy on the GPU is counted and released as a loaded one is. A second call with the same image returns the same handle.
+- `createImageData`: Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and it and its copy on the GPU are counted and released as a loaded one is. A second call with the same image returns the same handle.
   - `image`: The image.
   - returns: The image's handle.
-- `createAudioData`: Creates a sound from samples and retains it as a resource, stored whole as a loaded sound is. Each call creates another sound. Once released, the sound's memory is released.
+- `createAudioData`: Creates a sound from samples and retains it as a resource, stored whole as a loaded sound is. Each call creates another sound. Once the sound is released, its memory is released.
   - `samples`: 32-bit float PCM at 44100 Hz, -1 to 1, interleaved when stereo. The samples are copied, and a partial frame at the end is ignored.
   - `channelCount`: The channels, 1 (mono) or 2 (stereo).
   - returns: The sound's handle.
   - throws `String`: When channelCount isn't 1 or 2, or the samples don't contain a whole frame.
-- `release`: Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't valid after that. A loaded resource is released by the scenes, and doesn't require it.
-  - `handle`: The resource's handle, from a `create` call.
-  - throws `String`: A handle of a loaded resource, a handle already passed to `release`, `ResourceHandle.none`, or a released resource's handle.
+- `createShader`: Retains a surface shader as a resource, so materials share it and its programs on the GPU are counted and released as a loaded resource is. A second call with the same shader returns the same handle. In development, the shader is replaced in place when its file changes, and its handle remains the same.
+  - `shader`: The shader, from `Material3d.compileSurface`.
+  - returns: The shader's handle, for `createMaterial3d` and `cloneMaterial3d`.
+
+  ```haxe
+  var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+  ```
+- `createMaterial3d`: Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is ready at once (`materialHandle.resource.color = 0xFFFF0000`). The material retains its shader and its texture.
+  - `shaderHandle`: Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values alone.
+  - returns: The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle` and `Model3d.fromMesh`.
+- `cloneMaterial3d`: Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
+  - `materialHandle`: The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part (`MeshPart3d.materialHandle`).
+  - `shaderHandle`: Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
+  - returns: The copy's handle.
+  - throws `String`: `ResourceHandle.none`, or a released material's handle.
+- `release`: Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application that creates resources over a long scene. For a resource created before the first scene's `preload`, the application's use ends. The resource is released at once, unless an object retains it, and its handle isn't valid after that. A loaded resource is released by its scenes, and doesn't require it.
+  - `handle`: The resource's handle, from a `create` or `clone` call.
+  - throws `String`: A handle of a loaded resource, a handle whose scene's use has ended already, `ResourceHandle.none`, or a released resource's handle.
 
 ## Scene
 
@@ -880,30 +904,25 @@ Specifies how a change of scene is displayed.
 
 ## SpotLight3d
 
-*class* in [`engines/gyre/src/helix/gyre/SpotLight3d.hx`](../src/helix/gyre/SpotLight3d.hx), `import helix.gyre.SpotLight3d;`, extends `Node3d`
+*class* in [`engines/gyre/src/helix/gyre/SpotLight3d.hx`](../src/helix/gyre/SpotLight3d.hx), `import helix.gyre.SpotLight3d;`, extends `Light3d`
 
 Represents a light shining in a cone from one place, such as a flashlight or a stage light.
 
 Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is full within `innerAngle` and fades to zero at `outerAngle`. The light dims with the square of the distance and fades to zero at its `range`. Each draw is lit by the 8 lights reaching its bounds most, scored by brightness (color times intensity), by the falloff at the bounds' nearest point, and by the cone.
 
+With `castsShadows`, shadows are cast within the cone out to `range`, at the cost of one depth pass.
+
 ```haxe
 function new()
-var color:Int
-var intensity:Float
 var range:Float
 var innerAngle:Float
 var outerAngle:Float
-var castsShadows:Bool
 ```
 
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units, pointing down, its cone full to π/6 and fading out at π/4.
-- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
-- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light 1 world unit away within the inner cone is drawn at its own color.
 - `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
 - `innerAngle`: Gets or sets the angle from the cone's middle within which the light is full, in radians, from 0 to `outerAngle`, clamped. π/6 by default.
 - `outerAngle`: Gets or sets the angle from the cone's middle at which the light fades to zero, in radians, from 0 to just under π/2, clamped. π/4 by default.
-- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast within the cone out to `range`, at the cost of one depth pass.
-  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 
 ## Sprite3d
 
@@ -932,7 +951,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `imageHandle`: Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
-- `imageHandle`: Gets or sets the image, or null for a white square.
+- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
 - `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
@@ -1084,7 +1103,7 @@ var alignment:Float
 
 - `new`: Creates a label.
   - `text`: The text.
-  - `fontHandle`: Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 16 design pixels is used when omitted.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 20 design pixels is used when omitted.
 - `text`: Gets or sets the text. A new line is started at each line break.
 - `fontHandle`: Gets or sets the font.
 - `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.

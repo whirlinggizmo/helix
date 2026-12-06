@@ -1,7 +1,9 @@
 package helix.gyre;
 
-/** Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh or a text, loaded from an asset or
-	created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`).
+/** Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a surface shader or a
+	material, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to
+	(`ResourceHandle<ImageData>`). The scene whose code requests or creates a resource retains it, and so does each object assigned the
+	handle. The resource is released with its last use.
 
 	A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while
 	the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application
@@ -30,7 +32,8 @@ abstract ResourceHandle<T>(Int) {
 	public var failed(get, never):Bool;
 
 	/** Gets the resource itself, or null while its asset loads and after its load has failed. It is seldom required: the objects
-		have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape. */
+		have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape, and
+		to set a material's values (`materialHandle.resource.color = 0xFFFF0000`). */
 	public var resource(get, never):Null<T>;
 
 	@:allow(helix.gyre)

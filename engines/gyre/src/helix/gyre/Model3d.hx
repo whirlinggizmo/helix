@@ -8,8 +8,9 @@ import helix.services.models.ModelData;
 /** Represents a model placed in a scene: its parts, each a mesh drawn with a material, lit by the scene's lights, and the pose of its
 	skeleton when it has one.
 
-	A model is an object, the application's own. A glTF file is an asset, and the meshes, textures, skeleton and animations read from it
-	are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A part's mesh or material is replaced on one model without a change to the others.
+	A model is an object, the application's own. A glTF file is an asset, and the meshes, materials, textures, skeleton and animations read
+	from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A
+	part's mesh or material is replaced on one model without a change to the others.
 
 	Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
 
@@ -37,7 +38,7 @@ extern class Model3d extends Node3d {
 			doesn't have parts. */
 	function new(?modelDataHandle:ResourceHandle<ModelData>);
 
-	/** Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a
+	/** Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a
 		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
 		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
 		jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is
@@ -45,12 +46,13 @@ extern class Model3d extends Node3d {
 		ready otherwise. */
 	var modelDataHandle:ResourceHandle<ModelData>;
 
-	/** Creates a model with one part: a mesh the application generated, drawn with a material.
+	/** Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
 
 		@param meshHandle  The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
-		@param material  Optional. The material. A new `Material3d` is created when omitted.
+		@param materialHandle  Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created
+			with `createMaterial3d`'s defaults, used by this model alone and released with it.
 		@return  The model. */
-	static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?material:Material3d):Model3d;
+	static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d;
 
 	/** Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready. */
 	var parts(default, null):Array<MeshPart3d>;
@@ -59,8 +61,9 @@ extern class Model3d extends Node3d {
 		drawn as authored. */
 	var tint:Int;
 
-	/** Gets or sets a material used for every part in place of the part's own, or null for each part's own. Null by default. */
-	var material:Material3d;
+	/** Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is
+		the default. The model retains it. */
+	var materialHandle:ResourceHandle<Material3d>;
 
 	/** Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton. */
 	var base(default, null):AnimationLayer3d;

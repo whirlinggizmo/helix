@@ -1,7 +1,7 @@
 # Roadmap
 
 The order (DECISIONS 40, 53, 60): raygui on helix-raylib (done, DECISIONS 41), then helix-render's stages 1 to 3 (done, and set aside,
-DECISIONS 53), then a retained-mode engine tried on helix-raylib, Gyre's or a three.js-style one as the jam decides. helix-raylib itself
+DECISIONS 53), then Gyre, a retained engine drawing on helix-platform directly (DECISIONS 97). helix-raylib itself
 is raylib 5.5's API, the calls its refusals name, and the extras an application opts into (DECISIONS 60, 61). Whatever follows preserves helix-raylib's size and
 speed where docs/benchmarks.md records them.
 
@@ -22,17 +22,11 @@ speed where docs/benchmarks.md records them.
   2026-11-06, three a side, a tie but for a quarter less reading on helix-raylib, with the play pass, timing at 200 and the change task
   left. It compared two of our own APIs: the harder control is helix-legacy's docs/TRIAL.md, the same game as a clean room on plain
   TypeScript, on Three.js, Pixi, OpenFL and Godot, to which helix-raylib is added, with this spec in place of the draft's game.
-- **A retained-mode engine on helix-raylib (DECISIONS 53), then Gyre's shape.** The scene (a stage, 2D and 3D nodes, transforms,
-  hierarchy, the walk that culls, gathers lights and sorts, picking), ported from helix-legacy's scene code rather than designed anew, issues
-  raylib's calls each frame as three.js does under its graph: the speed and size measured for `DrawTexturePro` and `DrawMesh` are
-  its, raylib's holders are its GPU handles, and what raylib lacks is the engine's own (DECISIONS 60). The sketch is done
-  (commit 02e9c1b): a thin graph issuing raylib's calls, and nine gaps, unbuilt. Timed
-  against the robots contender, the tree, cull and sort cost 6 to 8% at 400 robots with helix-math's matrices, 30 to 43% with raymath's
-  allocating ones, so the graph retains helix-math's. Gyre is helix-legacy's game-level API (app, loader, UI, transitions, animator, autopilot) on that
-  scene and the services, so its users retain the API they know; the test is one of helix-legacy's games ported, its effort and its size
-  beside its helix-legacy build. Whether Gyre retains helix-legacy's API or folds its useful parts (the app's lifecycle, a retained UI, tweens,
-  transitions, the autopilot) into a three.js-style engine on the same scene is the jam's question (DECISIONS 40). Whatever of the
-  scene proves engine-neutral moves down into a library of its own once a second engine requires it, as `Images` did.
+- **Gyre's renderer (DECISIONS 97, 98):** engines/gyre/RENDERER.md, agreed but for its fonts (question 2), built in its ten steps,
+  each with its size rung and an example. Gyre draws on helix-platform's `IGraphics` as helix-raylib does, its code cribbed from
+  helix-raylib, helix-render and helix-legacy, and a part both engines contain moves down into a shared library once the copies agree.
+  Timed against the robots contender, a scene's tree, cull and sort cost 6 to 8% at 400 robots with helix-math's
+  matrices and 30 to 43% with raymath's allocating ones, so Gyre's walk uses helix-math's.
 - **Gyre's behaviors, a later slice (DECISIONS 94):** an addable `Behavior` class, any number on a node, its typed fields its
   parameters, called by the engine each step and each frame, and following its node's `processMode`. `WhenPaused` and `Disabled` are
   added to `ProcessMode` when something requires them.

@@ -10,12 +10,14 @@ import helix.services.assets.FileSystemSource;
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
 import helix.services.images.ImageData;
+import helix.services.shaders.Shader;
 
 /** Checks Gyre's `Resources` over the services' fakes, in an application over the platform's: each part installed by the first load
 	that uses it (the assets by a text, the images by an image, the fonts, the models and the audio by theirs); one handle for each path, valid at once and ready once the services deliver; a
 	failed load logged with its path; a font for each path and size; a stream for each request; models by extension, a glTF's animations
-	and a text's UTF-8; resources created in code, retained until `release` and while an object
-	uses them; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
+	and a text's UTF-8; resources created in code (meshes, sounds and surface shaders), retained while their scene runs, until
+	`release`, and while an object uses them, and one created before any scene retained until `release`; the materials' creation refused
+	until the renderer is built; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
 	releasing the rest through their services, a load in flight aborted; a changed asset loaded beside the old and swapped at the poll,
 	a failed change retaining the old, and a failed asset becoming ready once changed; and `dispose` releasing every resource. */
 @:access(helix.gyre)
@@ -176,6 +178,8 @@ class ResourcesTests {
 
 		// Before any scene's requests: retained while the application runs.
 		var notes = resources.loadTextData("notes.json");
+		var early = Mesh3d.fromBox(2, 2, 2);
+		var earlyHandle = resources.createMesh3d(early);
 		check(app.installedAssets != null && app.installedImages == null, "a text installs the assets alone");
 
 		var first = resources.beginSceneRequests();
@@ -264,6 +268,7 @@ class ResourcesTests {
 		resources.release(boxHandle);
 		check(boxHandle.ready, "a created resource an object uses is retained after release");
 		check(refused(() -> resources.release(boxHandle)), "a second release is refused");
+		check(!refused(() -> boxHandle.ready), "a release refused leaves the resource retained");
 		resources.endUse(boxHandle);
 		check(refused(() -> boxHandle.ready), "released once the object stops using it");
 		check(refused(() -> resources.endUse(hero)), "endUse without beginUse is refused");
@@ -275,6 +280,16 @@ class ResourcesTests {
 		resources.release(another);
 		resources.release(clipHandle);
 		check(clip.unloaded, "created sound data is unloaded through the audio once released");
+		var flash:Shader = Type.createEmptyInstance(Shader);
+		var flashHandle = resources.createShader(flash);
+		check(flashHandle.ready && flashHandle.resource == flash, "a surface shader is ready at once");
+		check(resources.createShader(flash) == flashHandle, "the same shader returns the same handle");
+		check(refused(() -> resources.createMaterial3d(flashHandle)), "a material's creation waits for the renderer");
+		check(refused(() -> resources.createMaterial3d()), "a material without a shader too");
+		var kept = Mesh3d.fromPlane(1, 1, 1, 1);
+		var keptHandle = resources.createMesh3d(kept);
+		var dropped = Mesh3d.fromPlane(2, 2, 1, 1);
+		var droppedHandle = resources.createMesh3d(dropped);
 
 		// A scene change: the next scene's requests, then the first's end.
 		resources.beginUse(house);
@@ -283,6 +298,7 @@ class ResourcesTests {
 		check(resources.loadImageData("hero.png") == hero
 			&& hero.ready
 			&& hero.resource == heroImage, "a resource both scenes request isn't loaded again");
+		check(resources.createMesh3d(kept) == keptHandle, "a mesh created again by the next scene returns the same handle");
 		check(resources.pendingCount == 0, "it isn't pending");
 		released.resize(0);
 		resources.endSceneRequests(first);
@@ -290,6 +306,10 @@ class ResourcesTests {
 		check(house.ready, "a resource an object uses is retained");
 		check(notes.ready, "a resource requested before any scene is retained");
 		check(refused(() -> jump.ready) && refused(() -> music.ready) && refused(() -> kicks.ready), "the first scene's other resources are released");
+		check(keptHandle.ready, "a resource both scenes create is retained");
+		check(refused(() -> droppedHandle.ready) && refused(() -> flashHandle.ready), "the first scene's created resources are released with it");
+		check(released.filter(r -> r.handle == droppedHandle.toInt()).length == 1, "the release listeners are called for a created resource");
+		check(earlyHandle.ready, "a resource created before any scene is retained");
 		check(released.filter(r -> r.handle == jump.toInt()).length == 1, "the release listeners are called for each");
 		check((released.filter(r -> r.handle == jump.toInt())[0].resource : AudioData).unloaded, "sound data is unloaded through the audio");
 		check((released.filter(r -> r.handle == music.toInt())[0].resource : AudioStream).unloaded, "a stream is unloaded through the audio");
@@ -336,11 +356,15 @@ class ResourcesTests {
 		resources.poll();
 		check(refused(() -> levelText.ready), "a released resource isn't loaded again");
 
+		resources.release(earlyHandle);
+		check(refused(() -> earlyHandle.ready), "release ends the application's use of a resource created before any scene");
+
 		// The application ends.
 		released.resize(0);
 		resources.dispose();
 		check(refused(() -> hero.ready) && refused(() -> notes.ready) && refused(() -> jumpAgain.ready), "dispose releases every resource");
-		check(released.length == 4, "the release listeners are called for each");
+		check(refused(() -> keptHandle.ready), "dispose releases a created resource");
+		check(released.length == 5, "the release listeners are called for each");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
