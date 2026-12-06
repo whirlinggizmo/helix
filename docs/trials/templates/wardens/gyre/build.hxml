@@ -1,0 +1,9 @@
+-lib helix-services
+-lib helix-tweens
+-cp docs/gyre/src
+-cp .
+-main Main
+-dce full
+-js main.js
+-D helix-company=helix-trials
+-D helix-product=wardens

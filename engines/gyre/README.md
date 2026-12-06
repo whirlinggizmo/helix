@@ -49,6 +49,10 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   (`Mesh3d`, `ImageData`, `Skeleton3d`).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
+- **`Camera3d` is Gyre's node,** and helix-geometry's projection is also `Camera3d`. A Gyre application imports Gyre's. If both are
+  imported, the compiler refuses the ambiguous name.
+- **The UI's types keep the `Ui` prefix without `2d`,** as "Ui" states their kind.
+- **`loop` is a `Bool`** on `AnimationLayer3d.play`, as on the services' `Audio.play`. An enum would replace both together.
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
   application is an actual game.
 
@@ -66,9 +70,4 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
    a change to those libraries.
 6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-7. **`Camera3d` twice.** Gyre's camera is `Camera3d`, as helix-geometry's projection is. A Gyre application imports Gyre's. If both
-   are imported, the compiler refuses the ambiguous name.
-8. **The UI's names.** The UI's types keep the `Ui` prefix without `2d`, as "Ui" fixes their kind.
-9. **A bare `Bool` for `loop`.** `AnimationLayer3d.play` accepts `loop:Bool`, as the services' `Audio.play` does. An enum is
-   preferred elsewhere, and both would change together.
-10. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

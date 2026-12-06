@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs one entrant of the native blind trial (../README.md): claude -p in its own directory, on a private display, with no sound.
 
-    python3 run_entrant.py <entrant directory> --helix <checkout> [--engine helix|c|three] [--extras] [--page] [--trial <variant>]
+    python3 run_entrant.py <entrant directory> --helix <checkout> [--engine helix|c|three|gyre] [--extras] [--page] [--trial <variant>]
         [--game <folder>]
         [--model sonnet] [--hours 3] [--command CMD]
 
@@ -16,6 +16,10 @@ The entrant directory is made, and must not be there yet unless --command is giv
   bundles the game with esbuild and runs it in headless Chromium, Playwright's own, on SwiftShader), an empty src/, and three/package.json
   and package-lock.json, three.js and esbuild installed from them (npm ci) into the entrant's own node_modules, to which it may add from
   npm. No raylib files.
+- gyre (Gyre's draft, in Haxe, compiled for JavaScript and not run): gyre/brief.md as brief.md, gyre/build.hxml, the checkout's
+  engines/gyre/README.md and its sources in docs/gyre/ (the draft's types and doc comments, on the build's class path), and the API
+  references of helix-services, helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services'
+  llms.txt. No raylib files.
 raylib's files are copied from the release tools/test_raylib_parity.py fetches and builds. A directory inside a git repository is refused,
 as the entrant would see its commit messages.
 
@@ -100,8 +104,25 @@ def filled(brief, entrant):
     return brief.replace('{DIR}', str(entrant)).replace('{DATA}', str(data))
 
 
-def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False):
+# The libraries whose API references a Gyre entrant is given: those Gyre's draft names, and the platform under them.
+GYRE_LIBRARIES = ('services', 'tweens', 'math', 'geometry', 'platform')
+
+def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, helix=None):
     """Makes the entrant's directory from the game's files and raylib 5.5's, or from another trial's variant."""
+    if engine == 'gyre':
+        entrant.mkdir(parents=True)
+        (entrant / 'brief.md').write_text(filled(brief_of(game, 'gyre', 'brief.md'), entrant), encoding='utf-8')
+        shutil.copy(WARDENS / 'gyre' / 'build.hxml', entrant / 'build.hxml')
+        named(entrant)
+        game_files(entrant, game)
+        (entrant / 'docs/gyre').mkdir(parents=True)
+        shutil.copy(helix / 'engines/gyre/README.md', entrant / 'docs/gyre/README.md')
+        shutil.copytree(helix / 'engines/gyre/src', entrant / 'docs/gyre/src')
+        for library in GYRE_LIBRARIES:
+            shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)
+            if (helix / 'libs' / library / 'llms.txt').exists():
+                shutil.copy(helix / 'libs' / library / 'llms.txt', entrant / 'docs' / library / 'llms.txt')
+        return
     if engine == 'three':
         entrant.mkdir(parents=True)
         brief = brief_of(game, 'three', 'brief.md')
@@ -207,7 +228,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('entrant', type=Path)
     parser.add_argument('--helix', type=Path, required=True)
-    parser.add_argument('--engine', choices=('helix', 'c', 'three'), default='helix')
+    parser.add_argument('--engine', choices=('helix', 'c', 'three', 'gyre'), default='helix')
     parser.add_argument('--model', default='sonnet')
     parser.add_argument('--hours', type=float, default=3)
     parser.add_argument('--trial', type=Path)
@@ -233,7 +254,7 @@ def main():
         if args.page and (args.engine != 'helix' or args.trial):
             sys.exit('run_entrant: --page is for a helix-raylib entrant of a game')
         make(entrant, args.engine, args.trial.resolve() if args.trial else None,
-             helix / 'engines/raylib/api' if args.extras or args.page else None, args.game.resolve(), args.page)
+             helix / 'engines/raylib/api' if args.extras or args.page else None, args.game.resolve(), args.page, helix)
     elif not args.command:
         sys.exit(f'run_entrant: {entrant} is there already; an entrant starts from a directory of its own')
 
