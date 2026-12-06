@@ -6,7 +6,8 @@ package helix.gyre;
 	while the application
 	is suspended, unless its model isn't suspendable. Its state is still `Playing` while it is stopped that way. */
 extern class AnimationLayer3d {
-	/** Gets the name of the bone the layer starts at, or null for `Model3d.base`, the layer that poses every bone. */
+	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is
+		changed by `setBone`. */
 	var bone(default, null):String;
 
 	/** Gets the name of the animation playing, or null when the layer is stopped. */
@@ -35,6 +36,14 @@ extern class AnimationLayer3d {
 		@param loop  Optional. Whether the animation loops. True by default.
 		@return  False when the model doesn't contain the animation. In that case the layer is unchanged. */
 	function play(animationName:String, blendSeconds:Float = 0.2, loop:Bool = true):Bool;
+
+	/** Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the
+		upper body when the character starts to move. The bones it gains or loses are blended in or out.
+
+		@param bone  The name of the bone the layer starts at, or null for every bone.
+		@param blendSeconds  Optional. The seconds over which the change is blended. 0.2 by default.
+		@return  False when the skeleton doesn't contain the bone. In that case the layer is unchanged. */
+	function setBone(bone:String, blendSeconds:Float = 0.2):Bool;
 
 	/** Pauses the animation where it is. */
 	function pause():Void;

@@ -8,7 +8,11 @@ import helix.math.Vector3;
 /** Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
 	A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's
-	world transform. */
+	world transform.
+
+	A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any
+	frame rate. One changed in `enter` or `update` is drawn as it is. A node added to a tree, or moved with `resetInterpolation`, is
+	drawn at its new place without passing through the places between. */
 extern class Node3d extends Node {
 	/** Creates an empty node at the origin, with an identity transform. */
 	function new();
@@ -16,6 +20,10 @@ extern class Node3d extends Node {
 	/** Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place
 		(`node.transform.position.set(0, 1, 0)`). */
 	var transform(default, null):Transform3d;
+
+	/** Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed
+		elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too. */
+	function resetInterpolation():Void;
 
 	/** Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the
 		application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause

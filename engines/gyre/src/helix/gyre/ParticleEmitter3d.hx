@@ -6,7 +6,7 @@ package helix.gyre;
 	draw. Particles are moved in the world, not with the emitter. A suspendable emitter is stopped where it is while the application
 	is suspended. */
 extern class ParticleEmitter3d extends Node3d {
-	/** Creates an emitter. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
+	/** Creates an emitter, `Playing`. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
 		world units a second.
 
 		@param capacity  The maximum count of particles alive at once. The oldest particle is replaced by one emitted past the
@@ -19,8 +19,8 @@ extern class ParticleEmitter3d extends Node3d {
 	/** Gets the count of particles alive. */
 	var particleCount(default, null):Int;
 
-	/** Gets the emitter's state. It is `Playing` while particles are emitted at `rate`. A burst is emitted in every state but
-		`Stopped`. */
+	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in
+		every state. */
 	var state(default, null):PlayState;
 
 	/** Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are
@@ -58,7 +58,7 @@ extern class ParticleEmitter3d extends Node3d {
 	/** Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow. */
 	var blend:BlendMode;
 
-	/** Emits particles at once, at a point in the world.
+	/** Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `rate` of 0.
 
 		@param count  The count of particles to emit.
 		@param x  The point's x, in world units.
