@@ -36,8 +36,10 @@ extern class Model3d extends Node3d {
 		@param data  Optional. The model's data, from `Resources.loadModelData`. A model without data doesn't have parts. */
 	function new(?data:ModelData);
 
-	/** Gets or sets the data the model is created from, or null. When it is set, the parts, the layers and the animations of the
-		data before it are discarded, with a material or a mesh replaced on a part. */
+	/** Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a
+		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
+		playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a
+		jump. Data of another skeleton discards them. */
 	var data:ModelData;
 
 	/** Creates a model with one part: a mesh the application generated, drawn with a material.

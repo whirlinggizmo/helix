@@ -14,16 +14,20 @@ extern class UiNode extends Node {
 	/** Gets or sets which point of the node is placed at the same point of its parent. `TopLeft` by default. */
 	var anchor:UiAnchor;
 
+	/** Gets or sets which of the node's sizes follow its parent's, so a shade, a bar or a touch area spans the window. `None` by
+		default. A stretched size is set each frame, and its offset is the margin on each side. */
+	var stretch:UiStretch;
+
 	/** Gets or sets the node's offset from its anchor, in design pixels, positive to the right. */
 	var x:Float;
 
 	/** Gets or sets the node's offset from its anchor, in design pixels, positive downward. */
 	var y:Float;
 
-	/** Gets or sets the node's width, in design pixels. */
+	/** Gets or sets the node's width, in design pixels. It is set each frame while `stretch` spans the width. */
 	var width:Float;
 
-	/** Gets or sets the node's height, in design pixels. */
+	/** Gets or sets the node's height, in design pixels. It is set each frame while `stretch` spans the height. */
 	var height:Float;
 
 	/** Gets or sets how opaque the node and the nodes under it are, from 0 to 1, clamped. 1 by default. */

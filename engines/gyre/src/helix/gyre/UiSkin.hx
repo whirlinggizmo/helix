@@ -28,8 +28,7 @@ extern class UiSkin {
 		height, and the one cell is used for every state. */
 	@:optional public final cellHeight:Int;
 
-	/** The count of transparent rows at the bottom of each cell, which aren't drawn. It is used for a state drawn shorter than its cell.
-		Optional. 0 by
-		default. */
-	@:optional public final cellPadding:Int;
+	/** The count of transparent rows at the bottom of each state's cell, which aren't drawn, in the states' order. A pressed state
+		drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. 0 for every state by default. */
+	@:optional public final cellPaddings:Array<Int>;
 }

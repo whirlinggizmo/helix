@@ -87,7 +87,8 @@ extern class Application {
 	var screen(default, null):Screen;
 
 	/** Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory
-		natively. */
+		natively. They are loaded before the first scene's `load` is called, so they are read at once, and written when the
+		application ends. `saves.flush` writes them sooner. */
 	var saves(default, null):Saves;
 
 	/** Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200`
