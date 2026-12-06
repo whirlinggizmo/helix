@@ -46,7 +46,7 @@ The loop's fixed steps and `update` run first, as built. The drawing follows, in
    current pose (helix-render's `GpuMesh3d` records a box for each joint). A sprite is tested by its sphere, an emitter by the box its
    particles can reach.
 5. **Uploads.** The instance records, the bone palette and the particles' records are written before the first pass.
-6. **The shadow pass,** when a light casts shadows (below).
+6. **The shadow passes,** one for each light that casts shadows (below).
 7. **Opaque.** Parts are sorted by a packed key: program, pipeline state, material, mesh. A run of one mesh and one material is one
    instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
    bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
@@ -65,10 +65,11 @@ ignored. A scene without a light is lit by a default sun from above and behind t
 surfaces use the metallic-roughness BRDF of helix-raylib's `pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the
 fragment stage, drawn straight to the screen. Textures are decoded from sRGB in the shader. An unlit material is drawn at its color.
 
-**Shadows.** One light casts: the first `DirectionalLight3d` with `castsShadows`, and another is logged once. Its one map covers the
-square around the camera's target that the API states, `shadowDistance` wide, snapped to the map's texels, so shadows don't crawl as
-the camera moves. The lessons of the earlier C frameworks (AGENTS.md names them) are applied as helix-raylib's `shadows.glsl` already
-applies them:
+**Shadows.** Each of the 4 directional lights may cast (decided): every `DirectionalLight3d` with `castsShadows` among them has its own
+map, a tile of one shared shadow texture, and its own depth pass, so a second caster costs another pass only when an application turns
+it on. Each map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the map's
+texels, so shadows don't crawl as the camera moves. The lessons of the earlier C frameworks (AGENTS.md names them) are applied as
+helix-raylib's `shadows.glsl` already applies them:
 
 - the bias is in the map's texels, not in depth units: 1 texel constant, 4 texels scaled by the slope;
 - acne is prevented by a normal-offset lookup of about a texel, larger edge-on, not by pushing the depth;
@@ -231,8 +232,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 4. **The bunnymark's bunnies as `UiImage` nodes,** the 2D path Gyre has before its 2D slice? Recommended: yes. `Sprite3d` isn't timed.
 5. **The gates:** each matching rung within 2 KB gzip of helix-raylib's, the bunnymark at 200k not slower than raylib C, and the robots
    within 10% of helix-raylib. Recommended: these.
-6. **Light limits:** 4 directional lights a frame and one casting shadows, more logged once. Recommended: yes, raised when a scene
-   requires more.
+6. **Light limits:** decided, 4 directional lights a frame, each of them able to cast shadows, a fifth logged once.
 7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a post effect requires one?
    Recommended: yes.
 8. **The failed-load screen** drawn over the current scene until the next `changeScene`? Recommended: yes.
