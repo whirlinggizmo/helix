@@ -7,7 +7,8 @@ import helix.services.shaders.Shader;
 /** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
 	provides.
 
-	A material is shared by every node it's assigned to, and a change applies to all of them.
+	A material is shared by every node it's assigned to, and a change applies to all of them. A value for one model alone is
+	set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`clone`).
 
 	A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values
 	are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The
@@ -49,6 +50,12 @@ extern class Material3d {
 
 		@param shader  Optional. A surface shader from `compileSurface`. When omitted, the material is shaded by its values alone. */
 	function new(?shader:Shader);
+
+	/** Creates a copy of the material: its shader, its values and its textures, those read from a model's file included. A change
+		to one isn't applied to the other.
+
+		@return  The copy. */
+	function clone():Material3d;
 
 	/** Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default. */
 	var color:Int;

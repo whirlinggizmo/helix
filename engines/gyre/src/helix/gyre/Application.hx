@@ -3,6 +3,7 @@ package helix.gyre;
 import helix.math.Random;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
+import helix.services.audio.Group;
 import helix.services.config.Config;
 import helix.services.input.Actions;
 import helix.services.saves.Saves;
@@ -40,16 +41,21 @@ extern class Application {
 		thing, such as an animation layer, is paused. The whole application is suspended. False by default.
 
 		While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu remains usable.
-		The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and tweens, and every
-		suspendable voice are stopped where they are. A voice played while suspended is started when the suspension ends. The UI isn't
-		suspended.
+		The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and `Scene.tweens`, and
+		the voices of `suspendedAudio` are stopped where they are. A voice played in that group while suspended is started when the
+		suspension ends. The UI and `Scene.uiTweens` aren't suspended.
 
 		The time that passes while suspended is discarded, not executed later. Each thing's own clock is stopped, and the application
 		continues from where it was stopped.
 
-		A node whose `suspendable` is false continues, with every node under it. A voice or a tween marked as not suspendable also
-		continues, such as the music or a fade. */
+		A node whose `suspendable` is false continues, with every node under it. A voice in a group outside `suspendedAudio` continues,
+		such as the music. */
 	var suspended(default, set):Bool;
+
+	/** Gets or sets the group whose voices are stopped while the application is suspended. `audio.master` by default, so every voice
+		is stopped. A game whose music continues while it's paused plays its effects in a group of its own and sets this to that
+		group (`application.suspendedAudio = effects`). While the window is hidden, every voice is stopped, whatever the group. */
+	var suspendedAudio:Group;
 
 	/** Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the
 		window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while

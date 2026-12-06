@@ -27,8 +27,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 - **Haxe objects, released with `dispose`.** Handles aren't used inside the engine.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **The loop is owned by the engine.** A scene's `load`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
-- **The application is suspended, and a single thing is paused.** Every suspendable voice, animation, emitter, tween and timer is
-  stopped at once by `Application.suspended`. The application is also suspended while its window is hidden. The time that passes
+- **The application is suspended, and a single thing is paused.** The animations, emitters, tweens, timers and
+  effects' voices are stopped at once by `Application.suspended`. The UI, its tweens and the music continue, as the effects are
+  played in their own group (`Application.suspendedAudio`). The application is also suspended while its window is hidden. The time that passes
   while suspended is discarded.
 - **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
@@ -66,8 +67,6 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 4. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
-5. **Suspendable voices and tweens.** A `suspendable` flag is required on the services' `Voice` and on the tweens' `Tween`, which is
-   a change to those libraries.
-6. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
+5. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+6. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

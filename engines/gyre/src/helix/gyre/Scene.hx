@@ -51,6 +51,10 @@ extern class Scene {
 	/** Gets the scene's tweens. They are stopped while the application is suspended, and disposed when the scene is exited. */
 	var tweens(default, null):Tweens;
 
+	/** Gets the UI's tweens. They continue while the application is suspended, as the UI does, such as a card sliding in on a pause
+		menu, and are disposed when the scene is exited. */
+	var uiTweens(default, null):Tweens;
+
 	/** Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready
 		when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed
 		on the screen. Empty by default.
