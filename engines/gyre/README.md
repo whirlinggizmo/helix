@@ -10,7 +10,7 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextData` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `DirectionalLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
@@ -36,14 +36,14 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
   a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`).
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is the shared data loaded from an asset,
-  one for each path: a mesh, a texture, a skeleton, a clip, a decoded sound. An object is the application's own, and uses resources.
+  one for each path: a mesh, a texture, a skeleton, an animation, a decoded sound. An object is the application's own, and uses resources.
   A resource is requested at any time from `Resources`, and is usable while it loads. It is released once a current scene hasn't
   requested it and an object doesn't use it.
 - **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
   A kind is a class on one of them with its own data alone.
-- **An asset, its resources, and objects.** A glTF file is an asset. The meshes, textures, skeleton and clips read from it are
-  resources, shared and counted. A `Model3d` is an object: each `resources.loadModel3d(path)` returns a new one, its parts referencing
-  the shared meshes, and the file is read once. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
+- **An asset, its resources, and objects.** A glTF file is an asset. The meshes, textures, skeleton and animations read from it are
+  resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its parts
+  reference the shared meshes, and the file is read once. `Resources` returns resources alone, and an object is constructed. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
   `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
   (`Mesh3d`, `ImageData`, `Skeleton3d`).

@@ -20,7 +20,7 @@ import helix.tweens.Tweens;
 		}
 
 		override function enter() {
-			root.add(application.resources.loadModel3d("assets/models/barrel.glb"));
+			root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 		}
 	}
 	``` */

@@ -140,8 +140,8 @@ were discarded.
   its glyphs and laid-out text are drawn in 2D and on a surface in 3D alike (`FontData`, `Glyph`, `TextLayout`, `GpuFont`), and a
   model, the data read from a model file, is plain too (`ModelData`, `ModelImage`, `GpuModel`): a kind on it would be read as the kind
   of its images. An engine's model placed in a scene is of a kind (Gyre's `Model3d`). A service is named for its field, plural, without
-  a kind (`Models`, `Fonts`). A call that loads a resource, or creates an object from an asset, is `load` with the type's whole name
-  (`loadModel3d`, `loadFontData`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
+  a kind (`Models`, `Fonts`). A call that loads a resource is `load` with the type's whole name
+  (`loadModelData`, `loadFontData`). `tools/check_names.py` checks it, its lists of the plain ones each giving the reason.
 - **What a service loads from a file is its `Data` (the stage rule):** the type a helix-services loader returns is the service's name in
   the singular with `Data` after it, without a kind: `ImageData`, `FontData`, `ModelData`, `AudioData`. `Data` marks the loaded stage:
   a file's contents decoded in memory, before anything is prepared for the GPU or placed in a scene. What the data contains is named for

@@ -4,8 +4,9 @@ import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
 import helix.services.fonts.FontData;
 import helix.services.images.ImageData;
+import helix.services.models.ModelData;
 
-/** Provides an application's resources, loaded from its assets: meshes, images, sounds, fonts and text, and the models that use them.
+/** Provides an application's resources, loaded from its assets: a model's data, animations, images, sounds, fonts and text.
 
 	An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice,
 	is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each
@@ -33,12 +34,18 @@ extern class Resources {
 		@param path  The asset's path, relative to the application's directory. */
 	function preload(path:String):Void;
 
-	/** Creates a model from a glTF or OBJ asset. Each call returns a new model, and the asset is read once: its meshes, textures,
-		skeleton and clips are resources shared by every model loaded from it.
+	/** Requests a model's data from a glTF or OBJ asset: its meshes, textures, skeleton and animations, shared by every `Model3d`
+		created with it.
 
 		@param path  The asset's path, relative to the application's directory.
-		@return  The model, an object of its own. Its parts are empty until the asset is loaded. */
-	function loadModel3d(path:String):Model3d;
+		@return  The model's data. */
+	function loadModelData(path:String):ModelData;
+
+	/** Requests the animations of a glTF asset, to be played by a model created from another asset (`Model3d.addAnimations`).
+
+		@param path  The asset's path, relative to the application's directory.
+		@return  The animations. */
+	function loadAnimationData(path:String):AnimationData;
 
 	/** Requests a sound from a WAV, Ogg Vorbis, MP3 or QOA asset, decoded whole.
 
