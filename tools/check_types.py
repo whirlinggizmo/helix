@@ -55,6 +55,10 @@ def targets(web=False):
     # helix-raylib whole, on both targets: its modules, internals and extras, which the entry points above don't reach.
     found.append(('raylib js',['-lib','helix-raylib','--macro',"include('helix.raylib')",'-js','build/check_types.js']))
     if not web:found.append(('raylib cpp',['-lib','helix-raylib','--macro',"include('helix.raylib')",'-cpp','build/check_types-cpp']))
+    # Gyre whole, on both targets, and its tests on the interpreter over the services' fakes.
+    found.append(('gyre js',['-lib','helix-gyre','--macro',"include('helix.gyre')",'-js','build/check_types.js']))
+    if not web:found.append(('gyre cpp',['-lib','helix-gyre','--macro',"include('helix.gyre')",'-cpp','build/check_types-cpp']))
+    for main in sorted(p.stem for p in (ROOT/'engines/gyre/tests').glob('*Tests.hx')):found.append((f'gyre {main}',['-lib','helix-gyre','-cp','engines/gyre/tests','-cp','libs/services/tests','-main',main,'--interp']))
     # The size ladder's rungs, the browser's (tools/gen_sizes.py builds them so).
     for library in ('platform','services','render'):
         for rung in sorted((ROOT/'libs'/library/'tests/sizes').glob('*/Main.hx')):

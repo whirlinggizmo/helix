@@ -1,0 +1,350 @@
+import haxe.io.Bytes;
+import helix.geometry.Mesh3d;
+import helix.gyre.ResourceHandle;
+import helix.gyre.Resources;
+import helix.log.Log;
+import helix.log.LogLevel;
+import helix.services.assets.Assets;
+import helix.services.assets.FileSystemSource;
+import helix.services.audio.Audio;
+import helix.services.audio.AudioData;
+import helix.services.audio.AudioStream;
+import helix.services.fonts.Fonts;
+import helix.services.images.ImageData;
+import helix.services.images.Images;
+import helix.services.models.Models;
+
+/** Checks Gyre's `Resources` over the services' fakes: one handle for each path, valid at once and ready once the services deliver; a
+	failed load logged with its path; a font for each path and size; a stream for each request; models by extension, a glTF's animations
+	and a text's UTF-8; `preload` by extension and its refusals; resources created in code, retained until `release` and while an object
+	uses them; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
+	releasing the rest through their services, a load in flight aborted; a changed asset loaded beside the old and swapped at the poll,
+	a failed change retaining the old, and a failed asset becoming ready once changed; and `dispose` releasing every resource. */
+@:access(helix.gyre)
+@:access(helix.services.audio)
+class ResourcesTests {
+	static var checks = 0;
+
+	static function check(value:Bool, message:String):Void {
+		if (!value)
+			throw message;
+		checks++;
+	}
+
+	// Whether a call is refused with an exception.
+	static function refused(f:Void->Void):Bool {
+		try
+			f()
+		catch (e:Dynamic)
+			return true;
+		return false;
+	}
+
+	// A rig in one .gltf: an armature above a hip and a knee, a skinned triangle, and an animation "Kick" turning the knee.
+	static function rig():String {
+		var b = new haxe.io.BytesOutput();
+		for (v in [0., 0, 0, 1, 0, 0, 0, 1, 0])
+			b.writeFloat(v);
+		for (j in [0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0])
+			b.writeByte(j);
+		for (w in [.5, .5, 0, 0, 1, 0, 0, 0, .25, .75, 0, 0])
+			b.writeFloat(w);
+		for (t in [0., 2])
+			b.writeFloat(t);
+		for (r in [0., 0, 0, 1, 0, 0, 1, 0])
+			b.writeFloat(r);
+		var document:Dynamic = {
+			asset: {version: "2.0"},
+			scene: 0,
+			scenes: [{nodes: [0]}],
+			nodes: ([
+				{name: "armature", children: [1, 3]},
+				{name: "hip", translation: [0, 1, 0], children: [2]},
+				{name: "knee", translation: [0, 1, 0]},
+				{name: "body", mesh: 0, skin: 0}
+			] : Array<Dynamic>),
+			skins: [{joints: [2, 1]}],
+			meshes: [
+				{primitives: [({attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}} : Dynamic)]}
+			],
+			animations: [
+				{
+					name: "Kick",
+					channels: [{sampler: 0, target: {node: 2, path: "rotation"}}],
+					samplers: [{input: 3, output: 4}]
+				}
+			],
+			buffers: [
+				{byteLength: 136, uri: "data:application/octet-stream;base64," + haxe.crypto.Base64.encode(b.getBytes())}
+			],
+			bufferViews: ([
+				{buffer: 0, byteOffset: 0, byteLength: 36},
+				{buffer: 0, byteOffset: 36, byteLength: 12},
+				{buffer: 0, byteOffset: 48, byteLength: 48},
+				{buffer: 0, byteOffset: 96, byteLength: 8},
+				{buffer: 0, byteOffset: 104, byteLength: 32}
+			] : Array<Dynamic>),
+			accessors: ([
+				{
+					bufferView: 0,
+					componentType: 5126,
+					count: 3,
+					type: "VEC3"
+				},
+				{
+					bufferView: 1,
+					componentType: 5121,
+					count: 3,
+					type: "VEC4"
+				},
+				{
+					bufferView: 2,
+					componentType: 5126,
+					count: 3,
+					type: "VEC4"
+				},
+				{
+					bufferView: 3,
+					componentType: 5126,
+					count: 2,
+					type: "SCALAR"
+				},
+				{
+					bufferView: 4,
+					componentType: 5126,
+					count: 2,
+					type: "VEC4"
+				}
+			] : Array<Dynamic>)
+		};
+		return haxe.Json.stringify(document);
+	}
+
+	static function main():Void {
+		var files = new FakeFileSystem();
+		for (path => text in [
+			"hero.png" => "2x2",
+			"bad.png" => "junk",
+			"late.png" => "1x1",
+			"other.png" => "5x5",
+			"ui.ttf" => "font",
+			"jump.wav" => "jump",
+			"music.ogg" => "music",
+			"notes.json" => "{}",
+			"house.obj" => "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+			"rig.gltf" => rig()
+		])
+			files.files.set(path, Bytes.ofString(text));
+		var text = Bytes.ofString("h\u00E9llo");
+		var level = Bytes.alloc(3 + text.length);
+		level.set(0, 0xEF);
+		level.set(1, 0xBB);
+		level.set(2, 0xBF);
+		level.blit(3, text, 0, text.length);
+		files.files.set("level.txt", level);
+		var binary = Bytes.alloc(3);
+		binary.set(0, 0x41);
+		binary.set(1, 0xFF);
+		binary.set(2, 0x41);
+		files.files.set("binary.txt", binary);
+		var decoder = new FakeImageDecoder();
+		var rasterizer = new FakeFontRasterizer();
+		var output = new FakeAudio();
+		var assets = new Assets([new FileSystemSource(files)]);
+		var images = new Images(decoder, assets);
+		var audio = new Audio(output, output, assets, new FakeSystem());
+		var resources = new Resources(assets, images, new Fonts(rasterizer, assets, images), new Models(assets, images), audio);
+		function pump()
+			for (_ in 0...8) {
+				files.poll();
+				assets.poll();
+				decoder.poll();
+				images.poll();
+				rasterizer.poll();
+				output.poll();
+				audio.poll();
+			}
+		var warnings:Array<String> = [];
+		Log.listen((level, line) -> if (level == LogLevel.Warning) warnings.push(line));
+		var released:Array<{handle:Int, resource:Null<Any>}> = [];
+		resources.releaseListeners.push((handle, resource) -> released.push({handle: handle.toInt(), resource: resource}));
+		var replaced:Array<{handle:Int, old:Null<Any>}> = [];
+		resources.replaceListeners.push((handle, old) -> replaced.push({handle: handle.toInt(), old: old}));
+
+		// Before any scene's requests: retained while the application runs.
+		var notes = resources.loadTextData("notes.json");
+
+		var first = resources.beginSceneRequests();
+		var hero = resources.loadImageData("hero.png");
+		check(hero.toInt() != 0, "a handle isn't 0");
+		check(resources.loadImageData("hero.png") == hero, "a second request for the same path returns the same handle");
+		check(!hero.ready && !hero.failed && hero.resource == null, "a handle is valid at once, not ready and without data");
+		check(resources.pendingCount == 2, "the text and the image are pending, counted once each");
+		var none:ResourceHandle<ImageData> = new ResourceHandle(0);
+		check(!none.ready && !none.failed && none.resource == null, "the handle 0 doesn't refer to any resource");
+		pump();
+		check(hero.ready && !hero.failed && hero.resource.width == 2, "ready once the services deliver");
+		check(notes.ready && notes.resource.text == "{}", "a text read");
+		check(resources.pendingCount == 0, "the count is 0 once both are delivered");
+
+		// A failed load.
+		var bad = resources.loadImageData("bad.png");
+		var missing = resources.loadAudioData("missing.wav");
+		pump();
+		check(bad.failed && !bad.ready && bad.resource == null, "a failed load is failed, without data");
+		check(missing.failed, "a missing asset fails");
+		check(warnings.filter(w -> w.indexOf("bad.png") >= 0).length == 1, "the failure is logged with the path");
+		check(warnings.filter(w -> w.indexOf("missing.wav") >= 0).length == 1, "a missing asset is logged with the path");
+		check(resources.pendingCount == 0, "a failed load isn't pending");
+
+		// A font for each path and size.
+		var small = resources.loadFontData("ui.ttf", 16);
+		var large = resources.loadFontData("ui.ttf", 24);
+		check(resources.loadFontData("ui.ttf", 16) == small, "the same path and size share a handle");
+		check(small != large, "another size is another resource");
+		pump();
+		check(small.ready && small.resource.size == 16 && large.resource.size == 24, "each font rasterized at its size");
+		check(small.resource.getGlyph("A".code) != null
+			&& small.resource.getGlyph(0xE9) != null, "printable ASCII and Latin-1 rasterized");
+
+		// A stream for each request; sound data shared.
+		var music = resources.loadAudioStream("music.ogg");
+		var again = resources.loadAudioStream("music.ogg");
+		var jump = resources.loadAudioData("jump.wav");
+		check(music != again, "each stream request is its own resource");
+		check(resources.loadAudioData("jump.wav") == jump, "sound data is shared");
+		pump();
+		check(music.ready && again.ready && music.resource != again.resource, "two streams opened");
+		check(jump.ready && jump.resource.path == "jump.wav", "sound data decoded");
+
+		// Text, models and animations.
+		var levelText = resources.loadTextData("level.txt");
+		var junk = resources.loadTextData("binary.txt");
+		var house = resources.loadModelData("house.obj");
+		var rigged = resources.loadModelData("rig.gltf");
+		var kicks = resources.loadAnimationData("rig.gltf");
+		check(refused(() -> resources.loadModelData("house.fbx")), "a model of another extension is refused");
+		check(refused(() -> resources.loadAnimationData("house.obj")), "animations are read from glTF alone");
+		pump();
+		check(levelText.ready && levelText.resource.text == "h\u00E9llo", "a text decoded as UTF-8, its byte-order mark skipped");
+		check(junk.failed && warnings.filter(w -> w.indexOf("binary.txt") >= 0).length == 1, "bytes that aren't UTF-8 fail the load");
+		check(house.ready && house.resource.meshes.length == 1, "an OBJ model read");
+		check(rigged.ready && rigged.resource.skeleton != null, "a glTF model read");
+		check(kicks.ready
+			&& kicks.resource.animations.length == 1
+			&& kicks.resource.animations[0].name == "Kick", "a glTF's animations read");
+		check(kicks.toInt() != rigged.toInt(), "a file's animations and its model are resources apart");
+
+		// preload by extension.
+		resources.preload("hero.png");
+		check(resources.pendingCount == 0, "preload of a requested path doesn't load it again");
+		resources.preload("other.png");
+		check(resources.pendingCount == 1, "preload requests an image by its extension");
+		check(refused(() -> resources.preload("ui.ttf")), "preload refuses a font, which has a size");
+		check(refused(() -> resources.preload("thing.xyz")), "preload refuses an unknown extension");
+		pump();
+		check(resources.loadImageData("other.png").ready, "the preloaded image is ready when it is requested");
+
+		// Resources created in code.
+		var sphere = Mesh3d.fromSphere(1, 8, 6);
+		var mesh = resources.createMesh3d(sphere);
+		check(mesh.ready && mesh.resource == sphere, "a created resource is ready at once");
+		check(resources.createMesh3d(sphere) == mesh, "the same mesh returns the same handle");
+		check(refused(() -> resources.release(hero)), "release refuses a loaded resource's handle");
+		resources.release(mesh);
+		check(refused(() -> mesh.ready), "a released resource's handle is refused");
+		check(released.length == 1
+			&& released[0].handle == mesh.toInt()
+			&& (released[0].resource : Mesh3d) == sphere, "the release listeners are called");
+		check(refused(() -> resources.release(mesh)), "a released handle is refused by release");
+		var box = Mesh3d.fromBox(1, 1, 1);
+		var boxHandle = resources.createMesh3d(box);
+		check(boxHandle.toInt() != mesh.toInt(), "the slot's next handle isn't the released one");
+		check(refused(() -> mesh.resource), "the released handle remains refused once its slot is reused");
+		resources.beginUse(boxHandle);
+		resources.release(boxHandle);
+		check(boxHandle.ready, "a created resource an object uses is retained after release");
+		check(refused(() -> resources.release(boxHandle)), "a second release is refused");
+		resources.endUse(boxHandle);
+		check(refused(() -> boxHandle.ready), "released once the object stops using it");
+		check(refused(() -> resources.endUse(hero)), "endUse without beginUse is refused");
+		var samples = Bytes.alloc(16);
+		var clip = audio.createAudioData(samples, 1);
+		var clipHandle = resources.createAudioData(clip);
+		resources.release(clipHandle);
+		check(clip.unloaded, "created sound data is unloaded through the audio once released");
+
+		// A scene change: the next scene's requests, then the first's end.
+		resources.beginUse(house);
+		var heroImage = hero.resource;
+		var second = resources.beginSceneRequests();
+		check(resources.loadImageData("hero.png") == hero
+			&& hero.ready
+			&& hero.resource == heroImage, "a resource both scenes request isn't loaded again");
+		check(resources.pendingCount == 0, "it isn't pending");
+		released.resize(0);
+		resources.endSceneRequests(first);
+		check(hero.ready, "a resource the next scene requested is retained");
+		check(house.ready, "a resource an object uses is retained");
+		check(notes.ready, "a resource requested before any scene is retained");
+		check(refused(() -> jump.ready) && refused(() -> music.ready) && refused(() -> kicks.ready), "the first scene's other resources are released");
+		check(released.filter(r -> r.handle == jump.toInt()).length == 1, "the release listeners are called for each");
+		check((released.filter(r -> r.handle == jump.toInt())[0].resource : AudioData).unloaded, "sound data is unloaded through the audio");
+		check((released.filter(r -> r.handle == music.toInt())[0].resource : AudioStream).unloaded, "a stream is unloaded through the audio");
+		var jumpAgain = resources.loadAudioData("jump.wav");
+		check(jumpAgain != jump && !jumpAgain.ready && resources.pendingCount == 1, "a released path requested again loads again");
+		pump();
+		check(jumpAgain.ready, "and is ready once delivered");
+		resources.endUse(house);
+		check(refused(() -> house.ready), "released once the object stops using it");
+		var third = resources.beginSceneRequests();
+		var late = resources.loadImageData("late.png");
+		resources.endSceneRequests(third);
+		check(refused(() -> late.ready) && resources.pendingCount == 0, "a load in flight is aborted when it is released");
+		pump();
+		check(refused(() -> resources.endSceneRequests(third)), "a scene's requests end once");
+
+		// A changed asset loaded again, swapped at the poll.
+		files.files.set("hero.png", Bytes.ofString("3x3"));
+		assets.notifyChanged("hero.png");
+		pump();
+		check(hero.resource.width == 2, "the old data remains until the poll");
+		resources.poll();
+		check(hero.resource.width == 3 && hero.ready, "the handle refers to the new data after the poll");
+		check(replaced.length == 1
+			&& replaced[0].handle == hero.toInt()
+			&& (replaced[0].old : ImageData).width == 2, "the replace listeners are called");
+		files.files.set("hero.png", Bytes.ofString("junk"));
+		assets.notifyChanged("hero.png");
+		pump();
+		resources.poll();
+		check(hero.resource.width == 3 && hero.ready && !hero.failed, "a failed change retains the old data");
+		check(warnings.filter(w -> w.indexOf("hero.png") >= 0 && w.indexOf("retains") >= 0).length == 1, "a failed change is logged with the path");
+		var broken = resources.loadImageData("bad.png");
+		pump();
+		check(broken.failed, "a failed asset");
+		files.files.set("bad.png", Bytes.ofString("4x4"));
+		assets.notifyChanged("bad.png");
+		pump();
+		resources.poll();
+		check(broken.ready && !broken.failed && broken.resource.width == 4, "a failed asset becomes ready once changed");
+		files.files.set("level.txt", Bytes.ofString("again"));
+		assets.notifyChanged("level.txt");
+		pump();
+		resources.poll();
+		check(refused(() -> levelText.ready), "a released resource isn't loaded again");
+
+		// The application ends.
+		released.resize(0);
+		resources.dispose();
+		check(refused(() -> hero.ready) && refused(() -> notes.ready) && refused(() -> jumpAgain.ready), "dispose releases every resource");
+		check(released.length == 4, "the release listeners are called for each");
+
+		var report = haxe.Json.stringify({passed: true, checks: checks});
+		#if js
+		js.Syntax.code("console.log({0})", report);
+		#else
+		Sys.println(report);
+		#end
+	}
+}

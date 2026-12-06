@@ -1,0 +1,46 @@
+package helix.gyre;
+
+/** A resource as `Resources` retains it: its data, its state and what retains it. */
+@:noCompletion
+@:allow(helix.gyre)
+class ResourceEntry {
+	// The handle, set when the entry is allocated.
+	var handle = 0;
+	// The asset's path, or null for a resource created in code.
+	final path:Null<String>;
+	// The key it is shared by in its registry, or null for a stream or a resource created in code.
+	final key:Null<String>;
+	// Starts a load: the data delivered, or the reason it failed; returns the abort. Null for a resource created in code.
+	final load:Null<(delivered:Any->Void, failed:String->Void)->(Void->Void)>;
+	// Releases data through the service that owns it.
+	final dispose:Any->Void;
+	var resource:Null<Any> = null;
+	var ready = false;
+	var failed = false;
+	var released = false;
+	// The first load in flight, or null.
+	var abort:Null<Void->Void> = null;
+	// A load of the changed file in flight, or null.
+	var reloadAbort:Null<Void->Void> = null;
+	// Stops the watch of the asset, or null when it isn't watched.
+	var unwatch:Null<Void->Void> = null;
+	// The scenes whose requests include it, by their numbers.
+	final scenes:Array<Int> = [];
+	// The objects using it.
+	var uses = 0;
+	// Whether the application retains a resource created in code (until `Resources.release`).
+	var claimed = false;
+	// Whether it was requested before any scene's requests were open, so it is retained while the application runs.
+	var kept = false;
+
+	function new(path:Null<String>, key:Null<String>, load:Null<(delivered:Any->Void, failed:String->Void)->(Void->Void)>, dispose:Any->Void) {
+		this.path = path;
+		this.key = key;
+		this.load = load;
+		this.dispose = dispose;
+	}
+
+	// Whether a scene, an object or the application retains it.
+	function retained():Bool
+		return scenes.length > 0 || uses > 0 || claimed || kept;
+}

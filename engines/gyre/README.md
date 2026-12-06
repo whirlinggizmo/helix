@@ -4,7 +4,8 @@ Gyre is helix's retained engine. An application is a set of scenes, each a tree 
 loop that the engine owns. Gyre is a sibling of helix-raylib. It is built on helix's libraries (math, geometry, services, tweens),
 not on helix-raylib.
 
-_Note that this is a draft API: types and doc comments, without an implementation. It is agreed before any of it is built._
+_Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
+`ResourceHandle`, `AnimationData`, `TextData`) is implemented. The other types are `extern`, without an implementation._
 
 ## What exists
 
@@ -70,9 +71,12 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 
 ## Open points
 
-1. **The resource registry.** `Resources` is Gyre's own registry: one resource for each path, counted, its handle usable while it
-   loads and referring to new data when its asset changes. The services' types are used unchanged, as a handle refers to nothing
-   until they are loaded. helix's ROADMAP places a registry in the services, and is to follow this choice.
+1. **The resource registry.** `Resources` is Gyre's own registry, and is built: one resource for each path (a font's for each path
+   and size, a stream's for each request), counted by the scenes that request it, the objects that use it and the application's claim on
+   one created in code, its handle usable while it loads, and its data replaced in place at a frame's start when the assets are
+   notified that its file changed. The services' types are used unchanged, as a handle doesn't refer to any data until they are
+   loaded. It waits for the renderer: the copies on the GPU are to be created, replaced and released by the renderer through the
+   registry's internal listeners, and the objects are to count their uses through its internal calls.
 2. **What Gyre draws through.** helix-raylib draws through the platform directly, and parts of that code would be shared by Gyre's
    renderer. They are extracted into a library once Gyre requires them, not designed ahead.
 3. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The

@@ -26,7 +26,9 @@ TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-mat
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests')),
       *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','FontsTests','ScreenTests','ShaderTests')),
-      ('helix-render','RenderTests'))
+      ('helix-render','RenderTests'),('helix-gyre','ResourcesTests'))
+# The class paths a library's tests add beside its own: Gyre's run over the services' fakes.
+TEST_PATHS={'helix-gyre':['-cp',pins.LIBRARIES['helix-services']/'tests']}
 
 def run(args,env=None):subprocess.run(list(map(str,args)),cwd=ROOT,env=env,check=True)
 
@@ -146,7 +148,7 @@ def test(native,audio_device,selected):
         check_hxcpp()
     for library,main in TESTS:
         if library not in selected:continue
-        args=['haxe','-lib',library,'-cp',pins.LIBRARIES[library]/'tests','-main',main,*named(main)]
+        args=['haxe','-lib',library,'-cp',pins.LIBRARIES[library]/'tests',*TEST_PATHS.get(library,[]),'-main',main,*named(main)]
         value=result(args+['--interp'])
         run(args+['-js',f'build/tests/{main}.js','-dce','full'])
         result(['node',f'build/tests/{main}.js'])

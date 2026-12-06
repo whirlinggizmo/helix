@@ -1,0 +1,1180 @@
+# helix.gyre
+
+[Back to the library](README.md)
+
+## AnimationData
+
+*class* in [`engines/gyre/src/helix/gyre/AnimationData.hx`](../src/helix/gyre/AnimationData.hx), `import helix.gyre.AnimationData;`
+
+Represents the animations of a glTF asset, requested from `Resources.loadAnimationData`. A model plays them by name once they are added to it (`Model3d.addAnimations`).
+
+```haxe
+var animations(default, null):Array<Animation3d>
+```
+
+- `animations`: Gets the animations, in the asset's order. The array is the resource's own.
+
+## AnimationLayer3d
+
+*class* in [`engines/gyre/src/helix/gyre/AnimationLayer3d.hx`](../src/helix/gyre/AnimationLayer3d.hx), `import helix.gyre.AnimationLayer3d;`
+
+Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
+
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. It is stopped where it is while the application is suspended, unless its model isn't suspendable. Its state is still `Playing` while it is stopped that way.
+
+```haxe
+var bone(default, null):String
+var animationName(default, null):String
+var state(default, null):PlayState
+var time:Float
+var speed:Float
+var weight:Float
+var onComplete:String -> Void
+function play(animationName:String, ?blendSeconds:Float = 0.2, ?loop:Bool = true):Bool
+function setBone(bone:String, ?blendSeconds:Float = 0.2):Bool
+function pause():Void
+function resume():Void
+function stop(?blendSeconds:Float = 0.2):Void
+```
+
+- `bone`: Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is changed by `setBone`.
+- `animationName`: Gets the name of the animation playing, or null when the layer is stopped.
+- `state`: Gets the layer's state.
+- `time`: Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped.
+- `speed`: Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0.
+- `weight`: Gets or sets how strongly the layer's pose replaces the pose of the layers before it, from 0 to 1, clamped. 1 by default.
+- `onComplete`: Gets or sets the function called with the animation's name when an animation that doesn't loop reaches its end, or null. Null by default.
+- `play`: Plays an animation from its start, blended from the pose before it.
+  - `animationName`: The animation's name, as listed by `Model3d.animationNames`.
+  - `blendSeconds`: Optional. The seconds over which the pose before it is blended out. 0.2 by default.
+  - `loop`: Optional. Whether the animation loops. True by default.
+  - returns: False when the model doesn't contain the animation. In that case the layer is unchanged.
+- `setBone`: Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the upper body when the character starts to move. The bones it gains or loses are blended in or out.
+  - `bone`: The name of the bone the layer starts at, or null for every bone.
+  - `blendSeconds`: Optional. The seconds over which the change is blended. 0.2 by default.
+  - returns: False when the skeleton doesn't contain the bone. In that case the layer is unchanged.
+- `pause`: Pauses the animation where it is.
+- `resume`: Continues a paused animation.
+- `stop`: Stops the animation. The layer is blended out, so that only the layers before it are applied.
+  - `blendSeconds`: Optional. The seconds over which the layer is blended out. 0.2 by default.
+
+## Application
+
+*class* in [`engines/gyre/src/helix/gyre/Application.hx`](../src/helix/gyre/Application.hx), `import helix.gyre.Application;`
+
+Represents an application: its window, its loop, its services and the scene being played.
+
+One `Application` is constructed, and `run` is called with its first scene. The loop is owned by the application from then on. Each frame the input is read, `Scene.fixedUpdate` is called once for each fixed step due, `Scene.update` is called once, and the scene is drawn. A frame's time is capped at a quarter of a second, so a backlog of steps isn't executed after a long stall.
+
+In a page, the frames are requested from the browser. A phone's browser discards a page's WebGL context in the background. The context is restored when the page is displayed again: every texture, mesh and shader is created again in place, and the nodes are drawn as before.
+
+```haxe
+import helix.gyre.Application;
+
+class Main {
+static function main() {
+new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(new TitleScene());
+}
+}
+```
+
+```haxe
+function new(options:ApplicationOptions)
+var scene(default, null):Scene
+var suspended(default, null):Bool
+var suspendedAudio:AudioGroup
+var suspendedNow(null, null):Bool
+var suspendWhenUnfocused:Bool
+var assets(default, null):Assets
+var resources(default, null):Resources
+var audio(default, null):Audio
+var touched(null, null):Bool
+var actions(default, null):Actions
+var screen(default, null):Screen
+var saves(default, null):Saves
+var config(default, null):Config
+var random(default, null):Random
+var fps(null, null):Float
+function run(first:Scene):Void
+function changeScene(next:Scene, ?transition:SceneTransition):Void
+function quit():Void
+```
+
+- `new`: Creates the window and the services. The window is opened when `run` is called.
+  - `options`: The title, the design size and the fixed step.
+- `scene`: Gets the current scene, or null before `run` is called.
+- `suspended`: Gets or sets a value indicating whether the application is suspended, which is how a game is paused as a whole. One thing, such as an animation layer, is paused. The whole application is suspended. False by default.
+  While suspended, frames are still drawn and `Scene.update` is still called with a delta of 0, so a pause menu remains usable. The fixed steps aren't executed. The animations and particles of suspendable nodes, the scene's timers and `Scene.tweens`, and the voices of `suspendedAudio` are stopped where they are. A voice played in that group while suspended is started when the suspension ends. The UI and `Scene.uiTweens` aren't suspended.
+
+  The time that passes while suspended is discarded, not executed later. Each thing's own clock is stopped, and the application continues from where it was stopped.
+
+  A node whose `suspendable` is false continues, with every node under it. A voice in a group outside `suspendedAudio` continues, such as the music.
+- `suspendedAudio`: Gets or sets the group whose voices are stopped while the application is suspended. `audio.master` by default, so every voice is stopped. A game whose music continues while it's paused plays its effects in a group of its own and sets this to that group (`application.suspendedAudio = effects`). While the window is hidden, every voice is stopped, whatever the group.
+- `suspendedNow`: Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while `suspendWhenUnfocused` is set. Each reason suspends the application as `suspended` does. The value of `suspended` isn't changed.
+- `suspendWhenUnfocused`: Gets or sets a value indicating whether the application is suspended while its window isn't focused. False by default.
+- `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
+- `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
+- `audio`: Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played by an `AudioPlayer`.
+- `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
+- `actions`: Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button.
+- `screen`: Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`).
+- `saves`: Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory natively. They are loaded before the first scene's `preload` is called, so they are read at once, and written when the application ends. `saves.flush` writes them sooner.
+- `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
+- `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
+- `fps`: Gets the frames drawn a second, averaged over the last half second.
+- `run`: Opens the window and starts the loop with the first scene. In a page, this returns at once and each frame is requested from the browser. Natively, it returns once the application has quit.
+  - `first`: The first scene. The resources requested in its `preload` are ready before its `enter` is called.
+- `changeScene`: Replaces the current scene at the end of the frame. The current scene's `exit` is called and its nodes are disposed. The resources requested in the next scene's `preload` are then loaded, and its `enter` is called. A resource that both scenes request isn't loaded again.
+  - `next`: The scene to play.
+  - `transition`: Optional. How the change is displayed. `Cut` by default.
+- `quit`: Ends the application at the end of the frame. The current scene's `exit` is called first.
+  _Note that a page can't close its own tab: in a page the loop is stopped and the last frame remains on the canvas._
+
+## ApplicationOptions
+
+*class* in [`engines/gyre/src/helix/gyre/ApplicationOptions.hx`](../src/helix/gyre/ApplicationOptions.hx), `import helix.gyre.ApplicationOptions;`
+
+Represents the settings an `Application` is constructed with.
+
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
+
+```haxe
+{title:String, designWidth:Int, designHeight:Int, ?fit:ScreenFit, ?fixedStep:Float, ?resizable:Bool}
+```
+
+```haxe
+final title:String
+final designWidth:Int
+final designHeight:Int
+final fit:ScreenFit
+final fixedStep:Float
+final resizable:Bool
+```
+
+- `title`: The window's title.
+- `designWidth`: The design width, in design pixels. UI nodes are laid out in this width, and the 3D view is framed for it.
+- `designHeight`: The design height, in design pixels.
+- `fit`: How the design size is fitted to the window. Optional. `Expand` by default: the view is scaled to fit, and the extra width or height is displayed rather than bordered.
+- `fixedStep`: The length of a fixed step, in seconds. Optional, 1/60 by default. `Scene.fixedUpdate` is called once a step, as many times a frame as the frame's time requires.
+- `resizable`: Whether the window may be resized. Optional, true by default.
+
+## AudioPlayer
+
+*class* in [`engines/gyre/src/helix/gyre/AudioPlayer.hx`](../src/helix/gyre/AudioPlayer.hx), `import helix.gyre.AudioPlayer;`
+
+Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
+
+A player is an object, the application's own, and its sound is a resource, assigned by its handle. A sound whose handle isn't ready when it's played is started once it is ready. Each `play` of a sound's data starts another voice while the ones before it play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again. The player's voices are stopped where they are while the application is suspended, when their group is under `Application.suspendedAudio`.
+
+A player isn't disposed with a scene, so music continues from one scene to the next. A scene's own players are disposed in its `exit`.
+
+```haxe
+import helix.gyre.AudioPlayer;
+
+var shot = new AudioPlayer(resources.loadAudioData("assets/sounds/shot.wav"));
+shot.group = effects;
+shot.play();
+
+var music = AudioPlayer.fromStream(resources.loadAudioStream("assets/sounds/music.ogg"));
+music.loop = true;
+music.volume = 0.5;
+music.play();
+```
+
+```haxe
+function new(?audioDataHandle:ResourceHandle<AudioData>)
+static function fromStream(audioStreamHandle:ResourceHandle<AudioStream>):AudioPlayer
+var audioDataHandle:ResourceHandle<AudioData>
+var audioStreamHandle:ResourceHandle<AudioStream>
+var group:AudioGroup
+var volume:Float
+var pitch:Float
+var pan:Float
+var loop:Bool
+var state(default, null):PlayState
+function play():Void
+function pause():Void
+function resume():Void
+function stop():Void
+function dispose():Void
+```
+
+- `new`: Creates a player, `Stopped`.
+  - `audioDataHandle`: Optional. The handle of the sound's data, from `Resources.loadAudioData` or `Resources.createAudioData`. A player without a sound isn't heard.
+- `fromStream`: Creates a player of a stream, which is read from its asset as it plays, as music is.
+  - `audioStreamHandle`: The stream's handle, from `Resources.loadAudioStream`.
+  - returns: The player.
+- `audioDataHandle`: Gets or sets the handle of the sound's data, or null. A change applies to the voices started after it.
+- `audioStreamHandle`: Gets or sets the handle of the stream played in place of a sound's data, or null. Setting it stops the stream's voice.
+- `group`: Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to the voices started after it.
+- `volume`: Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices playing.
+- `pitch`: Gets or sets the pitch of the player's voices, as a factor of the sound's own. 1 by default. A change is heard at once on the voices playing.
+- `pan`: Gets or sets where the player's voices are heard, from -1 at the left to 1 at the right, clamped. 0 by default. A change is heard at once on the voices playing.
+- `loop`: Gets or sets a value indicating whether a voice starts again at its end. False by default.
+- `state`: Gets the player's state. It is `Playing` while one of its voices plays, and `Complete` once the last has ended.
+- `play`: Plays the sound from its start. Another voice is started for a sound's data, and a stream's voice is started again.
+- `pause`: Pauses the player's voices where they are.
+- `resume`: Continues the paused voices.
+- `stop`: Stops the player's voices.
+- `dispose`: Stops the player's voices and releases its use of its sound. The player isn't used after it.
+
+## BlendMode
+
+*enum* in [`engines/gyre/src/helix/gyre/BlendMode.hx`](../src/helix/gyre/BlendMode.hx), `import helix.gyre.BlendMode;`
+
+Specifies how a surface's color is combined with what's drawn behind it.
+
+- `Opaque`: What's behind the surface is covered. The surface's alpha is ignored.
+- `Alpha`: The surface is mixed with what's behind it by its alpha.
+- `Add`: The surface's color, scaled by its alpha, is added to what's behind it, so that crossing surfaces glow.
+
+## Camera3d
+
+*class* in [`engines/gyre/src/helix/gyre/Camera3d.hx`](../src/helix/gyre/Camera3d.hx), `import helix.gyre.Camera3d;`, extends `Node3d`
+
+Represents the point of view a scene's 3D nodes are drawn from. A scene has one, `Scene.camera`.
+
+The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the world is framed at every size.
+
+```haxe
+var fieldOfView:Float
+var near:Float
+var far:Float
+var target(default, null):Node3d
+var followOffset(default, null):Vector3
+var followSmoothing:Float
+function follow(target:Node3d, offsetX:Float, offsetY:Float, offsetZ:Float):Void
+function isInView(x:Float, y:Float, z:Float, ?margin:Float = 0):Bool
+function computeRay(x:Float, y:Float, ?out:Ray3d):Ray3d
+function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
+```
+
+- `fieldOfView`: Gets or sets the vertical field of view, in radians, from 0.01 to 3, clamped. π/4 by default.
+- `near`: Gets or sets the nearest distance drawn, in world units. 0.1 by default.
+- `far`: Gets or sets the farthest distance drawn, in world units. 1000 by default.
+- `target`: Gets the node followed, or null when the camera isn't following one.
+- `followOffset`: Gets the camera's offset from the node followed, in world units. It is read and set in place (`camera.followOffset.set(0, 11.5, 8)`).
+- `followSmoothing`: Gets or sets how many seconds the camera requires to cover most of the distance to the followed node. 0.15 by default. At 0 the camera is moved at once. A negative value is clamped to 0.
+- `follow`: Follows a node. Each frame the camera is moved toward the node's drawn position plus `followOffset`, and rotated to face the node. The drawn position is used, so a node moved in fixed steps is followed without a judder.
+  - `target`: The node to follow, or null to stop following.
+  - `offsetX`: The camera's offset from the node on x, in world units.
+  - `offsetY`: The offset on y.
+  - `offsetZ`: The offset on z.
+- `isInView`: Returns whether a point in the world is in the camera's view.
+  - `x`: The point's x, in world units.
+  - `y`: The point's y.
+  - `z`: The point's z.
+  - `margin`: Optional. A point this far outside the view is still counted as in view, in world units. 0 by default.
+- `computeRay`: Computes the ray from the camera through a point of the design size, for picking.
+  - `x`: The point's x, in design pixels.
+  - `y`: The point's y, in design pixels.
+  - `out`: Optional. The ray written to. Created when omitted.
+  - returns: The ray.
+- `project`: Computes where a point in the world is drawn, in design pixels, so that a UI node can be placed over it.
+  - `x`: The point's x, in world units.
+  - `y`: The point's y.
+  - `z`: The point's z.
+  - `out`: Optional. The vector written to. Created when omitted. Its z is the depth, which is below 0 or above 1 when the point is outside the view.
+  - returns: The point.
+
+## DirectionalLight3d
+
+*class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](../src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Node3d`
+
+Represents a light from far away in one direction, such as the sun.
+
+Its direction is the node's forward direction, which is set with `transform.lookAt`. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black.
+
+```haxe
+function new()
+var color:Int
+var intensity:Float
+var castsShadows:Bool
+var shadowDistance:Float
+```
+
+- `new`: Creates a white light at an intensity of 1, pointing down.
+- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color.
+- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast in a square around the camera's target, `shadowDistance` wide.
+- `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units. 30 by default.
+
+## HemisphereLight
+
+*class* in [`engines/gyre/src/helix/gyre/HemisphereLight.hx`](../src/helix/gyre/HemisphereLight.hx), `import helix.gyre.HemisphereLight;`, extends `Node3d`
+
+Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
+
+Its position and rotation are ignored.
+
+```haxe
+function new()
+var skyColor:Int
+var groundColor:Int
+var intensity:Float
+```
+
+- `new`: Creates a light at an intensity of 0.3, its sky color a pale blue and its ground color a dark brown.
+- `skyColor`: Gets or sets the color from above, `0xAARRGGBB`.
+- `groundColor`: Gets or sets the color from below, `0xAARRGGBB`.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 0.3 by default.
+
+## Material3d
+
+*class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](../src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
+
+Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
+
+A material is shared by every node it's assigned to, and a change applies to all of them. A value for one model alone is set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`clone`). A file's material is shaded by a surface shader through a copy too (`part.material.clone(flashShader)`).
+
+A surface shader is a GLSL file with one function, `void surface(inout Surface s)`. It is called after the material's own values are read and before the lights are applied, so the surface is still lit, skinned and instanced as with the engine's shader. The function changes the fields of `s`:
+
+- `vec3 albedo` and `float alpha`: the base color and its opacity, in linear light.
+- `vec3 normal`: the normal in world space, normalized.
+- `float metallic` and `float roughness`, each from 0 to 1.
+- `vec3 emissive`: the light the surface emits, in linear light, added after the lights.
+
+These are provided to read: `s.worldPosition` and `s.modelPosition`, `s.uv`, `s.cameraPosition` and `gyre_time()`, in seconds. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`) and set with `setFloat`, `setVector` and `setColor`.
+
+```glsl
+uniform float flash;
+
+void surface(inout Surface s) {
+s.emissive += vec3(flash);
+}
+```
+
+```haxe
+import helix.gyre.Material3d;
+
+var flashing = new Material3d(Material3d.compileSurface("shaders/flash.glsl"));
+flashing.setFloat("flash", 1);
+```
+
+```haxe
+function new(?shader:Shader)
+static function compileSurface(path:String):Shader
+function clone(?shader:Shader):Material3d
+var color:Int
+var textureHandle:ResourceHandle<ImageData>
+var metallic:Float
+var roughness:Float
+var emissive:Int
+var lit:Bool
+var blend:BlendMode
+function setFloat(name:String, value:Float):Void
+function getFloat(name:String):Float
+function setVector(name:String, x:Float, y:Float, z:Float):Void
+function getVector(name:String, ?out:Vector3):Vector3
+function setColor(name:String, color:Int):Void
+function getColor(name:String):Int
+```
+
+- `new`: Creates a material: white, rough and not metallic, opaque, and lit.
+  - `shader`: Optional. A surface shader from `compileSurface`. When omitted, the material is shaded by its values alone.
+- `compileSurface`: Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and line. In development, the shader is compiled again in place when its file changes.
+  - `path`: The shader's file, relative to the build file.
+  - returns: The shader, for `new Material3d`.
+- `clone`: Creates a copy of the material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other.
+  - `shader`: Optional. A surface shader from `compileSurface`, which shades the copy in place of the material's own. Every value and texture is retained, so a file's material is flashed or tinted by a shader without losing its maps.
+  - returns: The copy.
+- `color`: Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default.
+- `textureHandle`: Gets or sets the base color's texture, or null when there isn't one. Null by default.
+- `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
+- `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
+- `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default.
+- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color.
+- `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
+- `setFloat`: Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
+  - `name`: The uniform's name in the shader.
+  - `value`: The value.
+- `getFloat`: Returns a float uniform of the material's shader, as it was last set.
+  - `name`: The uniform's name in the shader.
+  - returns: The value, or 0 for a uniform that wasn't set.
+- `setVector`: Sets a vec3 uniform of the material's shader.
+  - `name`: The uniform's name in the shader.
+  - `x`: The first component.
+  - `y`: The second component.
+  - `z`: The third component.
+- `getVector`: Returns a vec3 uniform of the material's shader, as it was last set.
+  - `name`: The uniform's name in the shader.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The vector, which is zero for a uniform that wasn't set.
+- `setColor`: Sets a vec4 uniform of the material's shader from a color, which is converted to linear light.
+  - `name`: The uniform's name in the shader.
+  - `color`: The color, `0xAARRGGBB`.
+- `getColor`: Returns a color uniform of the material's shader, as it was last set.
+  - `name`: The uniform's name in the shader.
+  - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set.
+
+## MeshPart3d
+
+*class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](../src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
+
+Represents one part of a `Model3d`: a mesh drawn with a material.
+
+```haxe
+var meshHandle:ResourceHandle<Mesh3d>
+var material:Material3d
+var visible:Bool
+```
+
+- `meshHandle`: Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone.
+- `material`: Gets or sets the material the mesh is drawn with. It is shared with the other models loaded from the same file until another material is assigned.
+- `visible`: Gets or sets a value indicating whether the part is drawn. True by default.
+
+## Model3d
+
+*class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](../src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
+
+Represents a model placed in a scene: its parts, each a mesh drawn with a material, lit by the scene's lights, and the pose of its skeleton when it has one.
+
+A model is an object, the application's own. A glTF file is an asset, and the meshes, textures, skeleton and animations read from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A part's mesh or material is replaced on one model without a change to the others.
+
+Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
+
+A skinned model is posed by animations, played by its layers (`base`, `createLayer`). The animations in its own data are played by name, and those of another file are added (`addAnimations`). A character built from several files, each a model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
+
+```haxe
+import helix.gyre.Model3d;
+
+var warden = root.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Head.glb")));
+var body = warden.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Body.glb")));
+body.bindSkeleton(warden);
+var sword = warden.add(new Model3d(resources.loadModelData("assets/characters/Sword.glb")));
+sword.bindSkeleton(warden);
+warden.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+warden.base.play("CharacterArmature|Run");
+warden.createLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
+```
+
+```haxe
+function new(?modelDataHandle:ResourceHandle<ModelData>)
+static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?material:Material3d):Model3d
+var modelDataHandle:ResourceHandle<ModelData>
+var parts(default, null):Array<MeshPart3d>
+var tint:Int
+var material:Material3d
+var base(default, null):AnimationLayer3d
+var layers(default, null):Array<AnimationLayer3d>
+var animationNames(default, null):Array<String>
+function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void
+function createLayer(bone:String):AnimationLayer3d
+function bindSkeleton(owner:Model3d):Bool
+function createBoneNode(bone:String):Node3d
+function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4
+function setFloat(name:String, value:Float):Void
+function getFloat(name:String):Float
+function setVector(name:String, x:Float, y:Float, z:Float):Void
+function getVector(name:String, ?out:Vector3):Vector3
+function setColor(name:String, color:Int):Void
+function getColor(name:String):Int
+```
+
+- `new`: Creates a model.
+  - `modelDataHandle`: Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one doesn't have parts.
+- `fromMesh`: Creates a model with one part: a mesh the application generated, drawn with a material.
+  - `meshHandle`: The mesh's handle, from `Resources.createMesh3d`, such as `resources.createMesh3d(Mesh3d.fromPlane(40, 40, 1, 1))`.
+  - `material`: Optional. The material. A new `Material3d` is created when omitted.
+  - returns: The model.
+- `modelDataHandle`: Gets or sets the data the model is created from, or null. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
+- `parts`: Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready.
+- `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are drawn as authored.
+- `material`: Gets or sets a material used for every part in place of the part's own, or null for each part's own. Null by default.
+- `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton.
+- `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
+- `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
+- `addAnimations`: Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are added once the resource is ready, and added again when it is replaced.
+  - `animationDataHandle`: The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's.
+- `createLayer`: Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
+  - `bone`: The name of the bone the layer starts at.
+  - returns: The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone.
+- `bindSkeleton`: Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers are then ignored. A model bound to itself, or with `null`, is posed by its own layers again.
+  - `owner`: The model whose pose is followed, or null.
+  - returns: False when this model doesn't have a skin or a mesh under a bone, or the owner's skeleton doesn't contain a bone it requires. In that case the model is unchanged.
+- `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
+  - `bone`: The bone's name.
+  - returns: The node, a child of the model, or null when the skeleton doesn't contain the bone.
+- `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.
+  - `bone`: The bone's name.
+  - `out`: Optional. The matrix written to. Created when omitted.
+  - returns: The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged.
+- `setFloat`: Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with the same mesh and material are still drawn as one instanced draw, each with its own value. A uniform a shader doesn't declare is ignored.
+  - `name`: The uniform's name in the shader.
+  - `value`: The value.
+- `getFloat`: Returns a float uniform set on this model.
+  - `name`: The uniform's name in the shader.
+  - returns: The value, or 0 for a uniform that wasn't set on this model.
+- `setVector`: Sets a vec3 uniform of this model's surface shaders for this model alone, over its materials' value of that name.
+  - `name`: The uniform's name in the shader.
+  - `x`: The first component.
+  - `y`: The second component.
+  - `z`: The third component.
+- `getVector`: Returns a vec3 uniform set on this model.
+  - `name`: The uniform's name in the shader.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The vector, which is zero for a uniform that wasn't set on this model.
+- `setColor`: Sets a vec4 uniform of this model's surface shaders from a color for this model alone, over its materials' value of that name. The color is converted to linear light.
+  - `name`: The uniform's name in the shader.
+  - `color`: The color, `0xAARRGGBB`.
+- `getColor`: Returns a color uniform set on this model.
+  - `name`: The uniform's name in the shader.
+  - returns: The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set on this model.
+
+## Node
+
+*class* in [`engines/gyre/src/helix/gyre/Node.hx`](../src/helix/gyre/Node.hx), `import helix.gyre.Node;`
+
+Represents what every node shares, in a 3D tree (`Node3d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
+
+A node doesn't have a transform. `Node3d` and `UiNode` each add their own, and each accepts children of its own kind only. A node is the application's own object: it isn't shared, and it is released with `dispose`. The resources it uses, such as a mesh or an image, are shared. Every flag on a node applies to the node and to every node under it.
+
+```haxe
+var name:String
+var visible:Bool
+function dispose():Void
+```
+
+- `name`: Gets or sets the node's name, which is matched by `findChild` and `findChildren`. Empty by default.
+- `visible`: Gets or sets a value indicating whether the node and the nodes under it are drawn. True by default. Their animation and particles continue while they aren't drawn.
+- `dispose`: Removes the node from its parent and releases it and every node under it. The resources they used are released once another object doesn't use them. A disposed node can't be used again: a call on one is refused and logged. A node in a scene is disposed with the scene, so this is called only for a node removed while the scene plays.
+
+## Node3d
+
+*class* in [`engines/gyre/src/helix/gyre/Node3d.hx`](../src/helix/gyre/Node3d.hx), `import helix.gyre.Node3d;`, extends `Node`
+
+Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
+
+A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's world transform.
+
+A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
+
+```haxe
+function new()
+var transform(default, null):Transform3d
+function resetInterpolation():Void
+var suspendable:Bool
+var parent(default, null):Node3d
+var children(default, null):Array<Node3d>
+function add(child:T):T
+function remove(child:Node3d):Void
+function findChild(name:String):Node3d
+function findChildren(name:String, ?out:Array<Node3d>):Array<Node3d>
+function computeWorld(?out:Matrix4):Matrix4
+function computeWorldPosition(?out:Vector3):Vector3
+function computeBounds(?out:Aabb3d):Aabb3d
+```
+
+- `new`: Creates an empty node at the origin, with an identity transform.
+- `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(0, 1, 0)`).
+- `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
+- `suspendable`: Gets or sets a value indicating whether the animation and particles of the node and the nodes under it are stopped while the application is suspended. True by default. It is set to false on a node that continues while suspended, such as a pause menu's 3D preview.
+- `parent`: Gets the node's parent, or null when the node isn't in a tree.
+- `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
+- `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
+  - `child`: The node to add.
+  - returns: The child, so that a node is created, added and assigned in one line.
+- `remove`: Removes a node from under this one. A node that isn't a child is ignored.
+  - `child`: The node to remove. It isn't disposed, and may be added again.
+- `findChild`: Returns the first node under this one that has the provided name. The children are searched before their own children.
+  - `name`: The name to locate.
+  - returns: The node, or null when there isn't one.
+- `findChildren`: Returns every node under this one that has the provided name, at any depth.
+  - `name`: The name to locate.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+- `computeWorld`: Computes the node's world transform as a matrix.
+  - `out`: Optional. The matrix written to. Created when omitted.
+  - returns: The matrix.
+- `computeWorldPosition`: Computes the node's position in the world.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The position, in world units.
+- `computeBounds`: Computes the box in the world that contains everything drawn by the node and the nodes under it.
+  - `out`: Optional. The box written to. Created when omitted.
+  - returns: The box, or null when they don't draw anything. In that case the out is unchanged.
+
+## ParticleEmitter3d
+
+*class* in [`engines/gyre/src/helix/gyre/ParticleEmitter3d.hx`](../src/helix/gyre/ParticleEmitter3d.hx), `import helix.gyre.ParticleEmitter3d;`, extends `Node3d`
+
+Represents many small particles moved by the engine: sparks, dust, smoke.
+
+One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one draw. Particles are moved in the world, not with the emitter. A suspendable emitter is stopped where it is while the application is suspended.
+
+```haxe
+function new(capacity:Int)
+var capacity(default, null):Int
+var particleCount(default, null):Int
+var state(default, null):PlayState
+var rate:Float
+var lifetime:Float
+var minSpeed:Float
+var maxSpeed:Float
+var spread:Float
+var gravity:Float
+var size:Float
+var color:Int
+var endColor:Int
+var blend:BlendMode
+function burst(count:Int, x:Float, y:Float, z:Float, ?color:Int):Void
+function play():Void
+function pause():Void
+function resume():Void
+function stop():Void
+```
+
+- `new`: Creates an emitter, `Playing`. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2 world units a second.
+  - `capacity`: The maximum count of particles alive at once. The oldest particle is replaced by one emitted past the capacity.
+- `capacity`: Gets the maximum count of particles alive at once.
+- `particleCount`: Gets the count of particles alive.
+- `state`: Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in every state.
+- `rate`: Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are emitted by `burst` alone.
+- `lifetime`: Gets or sets how long a particle lasts, in seconds. 1 by default.
+- `minSpeed`: Gets or sets the minimum speed a particle starts at, in world units a second. 1 by default.
+- `maxSpeed`: Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default.
+- `spread`: Gets or sets the width of the cone that particles start in, in radians around the emitter's up direction, from 0 to π, clamped. π/4 by default. At π, particles are emitted in every direction.
+- `gravity`: Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as they would on Earth, where a world unit is a meter.
+- `size`: Gets or sets a particle's size, in world units. 0.1 by default.
+- `color`: Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default.
+- `endColor`: Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's lifetime. A transparent white by default, so particles fade out.
+- `blend`: Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow.
+- `burst`: Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `rate` of 0.
+  - `count`: The count of particles to emit.
+  - `x`: The point's x, in world units.
+  - `y`: The point's y.
+  - `z`: The point's z.
+  - `color`: Optional. The particles' color, `0xAARRGGBB`, used in place of `color` for this burst.
+- `play`: Starts emitting at `rate`.
+- `pause`: Pauses the particles where they are.
+- `resume`: Continues a paused emitter.
+- `stop`: Stops emitting and removes the particles alive.
+
+## PlayState
+
+*enum* in [`engines/gyre/src/helix/gyre/PlayState.hx`](../src/helix/gyre/PlayState.hx), `import helix.gyre.PlayState;`
+
+Specifies the state of something that plays over time: an animation layer, a particle emitter, an audio player.
+
+- `Stopped`: It hasn't been started, or it was stopped.
+- `Playing`: It is playing.
+- `Paused`: It was paused by its own `pause`, and remains where it was. The state isn't changed by the application's suspension.
+- `Complete`: Its end was reached and it isn't looping.
+
+## ResourceHandle<T>
+
+*abstract* in [`engines/gyre/src/helix/gyre/ResourceHandle.hx`](../src/helix/gyre/ResourceHandle.hx), `import helix.gyre.ResourceHandle;`
+
+Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh or a text, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`).
+
+A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its properties is refused with an exception. The handle 0 doesn't refer to any resource: it isn't ready, it hasn't failed, and its resource is null.
+
+```haxe
+import helix.gyre.ResourceHandle;
+
+var heroHandle:ResourceHandle<ImageData> = resources.loadImageData("assets/hero.png");
+var sprite = root.add(new Sprite3d(heroHandle));
+```
+
+```haxe
+var ready(get, never):Bool
+var failed(get, never):Bool
+var resource(get, never):Null<T>
+```
+
+- `ready`: Gets a value indicating whether the resource is ready: its asset is loaded, or it was created in code. False while the asset loads, and after its load has failed. A resource requested during `Scene.preload` is ready in `enter`.
+- `failed`: Gets a value indicating whether the resource's asset failed to load. The failure is logged with the asset's path and the reason.
+- `resource`: Gets the resource itself, or null while its asset loads and after its load has failed. It is seldom required: the objects have the properties an application reads. It is read for the data alone, such as a mesh's vertices for a collision shape.
+
+## Resources
+
+*class* in [`engines/gyre/src/helix/gyre/Resources.hx`](../src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
+
+Provides an application's resources, loaded from its assets: a model's data, animations, images, sounds, fonts and text.
+
+An asset is a file the application ships. A resource is the shared data loaded from an asset. An object, such as a node or a voice, is the application's own, and uses resources. A glTF file is an asset, the meshes and textures read from it are resources, and each `Model3d` placed in a scene is an object.
+
+Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
+
+There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`). Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in code hasn't been released, and is released after that, with its copy on the GPU. A request is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's are released, so a resource both scenes request isn't loaded again. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+
+A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
+
+A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF or OBJ file names, such as its buffer or a texture, isn't detected. A stream isn't loaded again.
+
+```haxe
+var pendingCount(default, null):Int
+function preload(path:String):Void
+function loadModelData(path:String):ResourceHandle<ModelData>
+function loadAnimationData(path:String):ResourceHandle<AnimationData>
+function loadAudioData(path:String):ResourceHandle<AudioData>
+function loadAudioStream(path:String):ResourceHandle<AudioStream>
+function loadImageData(path:String):ResourceHandle<ImageData>
+function loadFontData(path:String, size:Int):ResourceHandle<FontData>
+function loadTextData(path:String):ResourceHandle<TextData>
+function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
+function createImageData(image:ImageData):ResourceHandle<ImageData>
+function createAudioData(data:AudioData):ResourceHandle<AudioData>
+function release(handle:ResourceHandle<T>):Void
+```
+
+- `pendingCount`: Gets the count of resources requested that aren't ready yet and haven't failed.
+- `preload`: Requests an asset's resources without creating any object, so they are ready when they are first used. An asset requested during `Scene.preload` is ready before that scene's `enter` is called.
+  - `path`: The asset's path, relative to the application's directory.
+  - throws `String`: Another extension, `.ttf` and `.otf` included.
+
+  The extension chooses the call: `.gltf`, `.glb` and `.obj` are `loadModelData`, `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tga` and `.gif` are `loadImageData`, `.wav`, `.ogg`, `.mp3` and `.flac` are `loadAudioData`, and `.txt`, `.json`, `.csv` and `.xml` are `loadTextData`, matched without regard to case. A font is rasterized at a size, and is requested with `loadFontData`.
+- `loadModelData`: Requests a model's data from a glTF (`.gltf` or `.glb`) or OBJ (`.obj`) asset: its meshes, textures, skeleton and animations, shared by every `Model3d` created with it.
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The model's data's handle.
+  - throws `String`: Another extension.
+- `loadAnimationData`: Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset (`Model3d.addAnimations`).
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The animations.
+  - throws `String`: Another extension.
+- `loadAudioData`: Requests a sound from a WAV, Ogg Vorbis, MP3 or FLAC asset, decoded whole.
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The sound's data.
+- `loadAudioStream`: Requests a sound that is streamed from its asset as it plays, for music. A stream isn't shared: each request returns a stream of its own.
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The stream.
+- `loadImageData`: Requests an image from a PNG, JPEG, BMP, TGA or GIF asset (its first frame), uploaded as a texture.
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The image.
+- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized at a size. There is one resource for each path and size.
+  - `path`: The asset's path, relative to the application's directory.
+  - `size`: The font's size, in design pixels.
+  - returns: The font.
+
+  The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).
+- `loadTextData`: Requests the text of an asset, read as UTF-8.
+  - `path`: The asset's path, relative to the application's directory.
+  - returns: The text resource.
+
+  A byte-order mark at the start is skipped. An asset that isn't UTF-8 text fails to load, the first byte that isn't logged.
+- `createMesh3d`: Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so its copy on the GPU is counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
+  - `mesh`: The mesh.
+  - returns: The mesh's handle.
+- `createImageData`: Retains an image created in code as a resource, so it is drawn by a sprite, a UI image or a material, and its copy on the GPU is counted and released as a loaded one is. A second call with the same image returns the same handle.
+  - `image`: The image.
+  - returns: The image's handle.
+- `createAudioData`: Retains a sound created in code, such as one from `Audio.createAudioData`, as a resource. A second call with the same data returns the same handle. Once released, the data is unloaded (`Audio.unload`).
+  - `data`: The sound's data.
+  - returns: The sound's handle.
+- `release`: Releases the application's claim on a resource created in code. It is released once an object doesn't use it, and its handle isn't valid after that. A loaded resource is released by the scenes, and doesn't require it.
+  - `handle`: The resource's handle, from a `create` call.
+  - throws `String`: A handle of a loaded resource, a handle already passed to `release`, the handle 0, or a released resource's handle.
+
+## Scene
+
+*class* in [`engines/gyre/src/helix/gyre/Scene.hx`](../src/helix/gyre/Scene.hx), `import helix.gyre.Scene;`
+
+Represents one part of an application, such as a game's title, its play or its game over, with the nodes it displays and the code that controls it.
+
+This class is extended, and the methods a scene requires are overridden. Resources are requested in `preload`, and each is ready when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is drawn.
+
+```haxe
+import helix.gyre.Scene;
+import helix.gyre.Resources;
+
+class PlayScene extends Scene {
+override function preload(resources:Resources) {
+resources.preload("assets/models/barrel.glb");
+}
+
+override function enter() {
+root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
+}
+}
+```
+
+```haxe
+function new()
+var application(default, null):Application
+var root(default, null):Node3d
+var camera(default, null):Camera3d
+var ui(default, null):UiNode
+var background:Int
+var time(default, null):Time
+var tweens(default, null):Tweens
+var uiTweens(default, null):Tweens
+function preload(resources:Resources):Void
+function enter():Void
+function fixedUpdate(step:Float):Void
+function update(delta:Float):Void
+function exit():Void
+```
+
+- `new`: Creates a scene. Its nodes are created in `enter`, once the application and the scene's resources are available.
+- `application`: Gets the application playing this scene, or null before the scene is entered.
+- `root`: Gets the root of the scene's 3D nodes.
+- `camera`: Gets the camera the 3D nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
+- `ui`: Gets the root of the scene's UI, which is drawn over the 3D nodes and laid out in the design size.
+- `background`: Gets or sets the color the view is cleared to before the 3D nodes are drawn, `0xAARRGGBB`. Dark grey by default.
+- `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are stopped while the application is suspended, and cancelled when the scene is exited.
+- `tweens`: Gets the scene's tweens. They are stopped while the application is suspended, and disposed when the scene is exited.
+- `uiTweens`: Gets the UI's tweens. They continue while the application is suspended, as the UI does, such as a card sliding in on a pause menu, and are disposed when the scene is exited.
+- `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed on the screen. Empty by default.
+  - `resources`: The application's resources, which are also available later as `application.resources`.
+- `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.
+- `fixedUpdate`: Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame. It isn't called while the application is suspended. Empty by default.
+  - `step`: The step's length in seconds, `ApplicationOptions.fixedStep`.
+- `update`: Advances what isn't simulated by fixed steps: input that opens menus, the camera, the UI. Called once a frame, also while the application is suspended. Empty by default.
+  - `delta`: The seconds since the last frame, 0 while the application is suspended.
+- `exit`: Releases what the scene created outside its nodes. Called when the scene is replaced or the application quits, before the scene's nodes are disposed. Empty by default.
+
+## SceneTransition
+
+*enum* in [`engines/gyre/src/helix/gyre/SceneTransition.hx`](../src/helix/gyre/SceneTransition.hx), `import helix.gyre.SceneTransition;`
+
+Specifies how a change of scene is displayed.
+
+- `Cut`: The next scene is displayed at once.
+- `Fade(seconds:Float, color:Int)`: The view is faded to a color and back.
+  - `seconds`: The length of the whole transition: half fading out, half fading in.
+  - `color`: The color faded through, `0xAARRGGBB`.
+
+## Sprite3d
+
+*class* in [`engines/gyre/src/helix/gyre/Sprite3d.hx`](../src/helix/gyre/Sprite3d.hx), `import helix.gyre.Sprite3d;`, extends `Node3d`
+
+Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
+
+Its size is in world units and isn't changed by the camera's distance. Sprites with the same image are drawn as one batch.
+
+```haxe
+function new(?imageHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1)
+var imageHandle:ResourceHandle<ImageData>
+var width:Float
+var height:Float
+var color:Int
+var anchorX:Float
+var anchorY:Float
+var regionX:Int
+var regionY:Int
+var regionWidth:Int
+var regionHeight:Int
+function setRegion(x:Int, y:Int, width:Int, height:Int):Void
+```
+
+- `new`: Creates a sprite.
+  - `imageHandle`: Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
+  - `width`: Optional. The width, in world units. 1 by default.
+  - `height`: Optional. The height, in world units. 1 by default.
+- `imageHandle`: Gets or sets the image, or null for a white square.
+- `width`: Gets or sets the width, in world units.
+- `height`: Gets or sets the height, in world units.
+- `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
+- `anchorX`: Gets or sets the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by default. A bar that shrinks from its right has an anchor of 0.
+- `anchorY`: Gets or sets the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by default.
+- `regionX`: Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionY`: Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionWidth`: Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default.
+- `regionHeight`: Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default.
+- `setRegion`: Sets all four values of the region at once, for an image that contains several.
+  - `x`: The region's left, in the image's pixels.
+  - `y`: The region's top.
+  - `width`: The region's width.
+  - `height`: The region's height.
+
+## TextData
+
+*class* in [`engines/gyre/src/helix/gyre/TextData.hx`](../src/helix/gyre/TextData.hx), `import helix.gyre.TextData;`
+
+Represents a text resource: the text of a file, requested from `Resources.loadTextData`.
+
+```haxe
+var text(default, null):String
+```
+
+- `text`: Gets the file's text, read as UTF-8.
+
+## UiAnchor
+
+*enum* in [`engines/gyre/src/helix/gyre/UiAnchor.hx`](../src/helix/gyre/UiAnchor.hx), `import helix.gyre.UiAnchor;`
+
+Specifies which point of a UI node is placed at the same point of its parent.
+
+A node anchored `TopRight` with an x of -16 and a y of 16 has its top right corner 16 design pixels in from its parent's top right corner, and remains there when the window is resized.
+
+- `TopLeft`
+- `Top`
+- `TopRight`
+- `Left`
+- `Center`
+- `Right`
+- `BottomLeft`
+- `Bottom`
+- `BottomRight`
+
+## UiBar
+
+*class* in [`engines/gyre/src/helix/gyre/UiBar.hx`](../src/helix/gyre/UiBar.hx), `import helix.gyre.UiBar;`, extends `UiNode`
+
+Represents a bar filled from its left to a fraction of its width: experience, health, loading.
+
+```haxe
+function new()
+var value:Float
+var color:Int
+var backgroundColor:Int
+```
+
+- `new`: Creates an empty bar.
+- `value`: Gets or sets how full the bar is, from 0 to 1, clamped. 0 by default.
+- `color`: Gets or sets the filled part's color, `0xAARRGGBB`. White by default.
+- `backgroundColor`: Gets or sets the empty part's color, `0xAARRGGBB`. A transparent black by default.
+
+## UiButton
+
+*class* in [`engines/gyre/src/helix/gyre/UiButton.hx`](../src/helix/gyre/UiButton.hx), `import helix.gyre.UiButton;`, extends `UiNode`
+
+Represents a button, which is pressed by a click, by a tap, or by the UI's actions while it has the focus.
+
+Nodes added under a button (an icon, more labels) are drawn on it and are pressed with it, so a card is a button. The focus is moved among the visible, enabled, focusable buttons and sliders by the "ui-up", "ui-down", "ui-left" and "ui-right" actions, to the nearest one in that direction. The focused button is pressed by "ui-press".
+
+```haxe
+function new(text:String, ?skin:UiSkin, ?fontHandle:ResourceHandle<FontData>)
+var text:String
+var textColor:Int
+var skin:UiSkin
+var enabled:Bool
+var onPress:() -> Void
+var action:String
+var focusable:Bool
+var focused(null, null):Bool
+function focus():Void
+```
+
+- `new`: Creates a button.
+  - `text`: The text drawn centered on the button. Empty for a button that displays only the nodes under it.
+  - `skin`: Optional. The skin, with its four states. A flat grey rectangle is drawn when omitted.
+  - `fontHandle`: Optional. The handle of the text's font. The built-in font is used when omitted.
+- `text`: Gets or sets the text drawn centered on the button.
+- `textColor`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
+- `skin`: Gets or sets the skin, or null for a flat grey rectangle.
+- `enabled`: Gets or sets a value indicating whether the button can be pressed. True by default. A button that can't be pressed is drawn in its disabled state and is skipped by the focus.
+- `onPress`: Gets or sets the function called when the button is pressed, or null. It is called during the frame's input, before `Scene.update`.
+- `action`: Gets or sets the name of an action that is down while the button is held, or null. Null by default. A touch button with an action behaves as a key bound to that action. A finger on the button isn't read as a touch of the play area.
+- `focusable`: Gets or sets a value indicating whether the focus reaches the button. True by default. A touch button over play, such as a pause button with an `action`, is set to false, so the UI's actions don't focus and press it during play.
+- `focused`: Gets a value indicating whether the button has the focus.
+- `focus`: Moves the focus to this button.
+
+## UiImage
+
+*class* in [`engines/gyre/src/helix/gyre/UiImage.hx`](../src/helix/gyre/UiImage.hx), `import helix.gyre.UiImage;`, extends `UiNode`
+
+Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
+
+```haxe
+function new(imageHandle:ResourceHandle<ImageData>)
+var imageHandle:ResourceHandle<ImageData>
+var color:Int
+var regionX:Int
+var regionY:Int
+var regionWidth:Int
+var regionHeight:Int
+function setRegion(x:Int, y:Int, width:Int, height:Int):Void
+function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
+```
+
+- `new`: Creates a node drawing an image at the image's size.
+  - `imageHandle`: The image's handle.
+- `imageHandle`: Gets or sets the image.
+- `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
+- `regionX`: Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionY`: Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionWidth`: Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default.
+- `regionHeight`: Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default.
+- `setRegion`: Sets all four values of the region at once. The node's size remains unchanged.
+  - `x`: The region's left, in the image's pixels.
+  - `y`: The region's top.
+  - `width`: The region's width.
+  - `height`: The region's height.
+- `setCell`: Sets the region of the image drawn to one cell of a grid of equal cells, for an icon in an atlas. The node's size remains unchanged.
+  - `cellIndex`: The cell's index, counted from the top left along each row.
+  - `cellWidth`: A cell's width, in the image's pixels.
+  - `cellHeight`: A cell's height, in the image's pixels.
+
+## UiLabel
+
+*class* in [`engines/gyre/src/helix/gyre/UiLabel.hx`](../src/helix/gyre/UiLabel.hx), `import helix.gyre.UiLabel;`, extends `UiNode`
+
+Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set.
+
+```haxe
+function new(text:String, ?fontHandle:ResourceHandle<FontData>)
+var text:String
+var fontHandle:ResourceHandle<FontData>
+var color:Int
+var wrapWidth:Float
+var alignment:Float
+```
+
+- `new`: Creates a label.
+  - `text`: The text.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 16 design pixels is used when omitted.
+- `text`: Gets or sets the text. A new line is started at each line break.
+- `fontHandle`: Gets or sets the font.
+- `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
+- `wrapWidth`: Gets or sets the width that text is wrapped at, in design pixels. 0 by default. At 0, text isn't wrapped.
+- `alignment`: Gets or sets where each line is placed across the label's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the right. 0 by default.
+
+## UiNode
+
+*class* in [`engines/gyre/src/helix/gyre/UiNode.hx`](../src/helix/gyre/UiNode.hx), `import helix.gyre.UiNode;`, extends `Node`
+
+Represents a rectangle in a scene's UI, placed relative to a point of its parent, and the UI nodes under it.
+
+The root's rectangle is the visible part of the design size, so a node anchored to a corner remains at that corner of the window. Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent, in the order they were added. A node that isn't visible doesn't receive input.
+
+```haxe
+function new()
+var anchor:UiAnchor
+var stretch:UiStretch
+var x:Float
+var y:Float
+var width:Float
+var height:Float
+var opacity:Float
+var parent(default, null):UiNode
+var children(default, null):Array<UiNode>
+var hovered(null, null):Bool
+function setRectangle(x:Float, y:Float, width:Float, height:Float):Void
+function computeRectangle(?out:Aabb2d):Aabb2d
+function add(child:T):T
+function remove(child:UiNode):Void
+```
+
+- `new`: Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0.
+- `anchor`: Gets or sets which point of the node is placed at the same point of its parent. `TopLeft` by default.
+- `stretch`: Gets or sets which of the node's sizes follow its parent's, so a shade, a bar or a touch area spans the window. `None` by default. A stretched size is set each frame, and its offset is the margin on each side.
+- `x`: Gets or sets the node's offset from its anchor, in design pixels, positive to the right.
+- `y`: Gets or sets the node's offset from its anchor, in design pixels, positive downward.
+- `width`: Gets or sets the node's width, in design pixels. It is set each frame while `stretch` spans the width.
+- `height`: Gets or sets the node's height, in design pixels. It is set each frame while `stretch` spans the height.
+- `opacity`: Gets or sets how opaque the node and the nodes under it are, from 0 to 1, clamped. 1 by default.
+- `parent`: Gets the node's parent, or null when the node isn't in a tree.
+- `children`: Gets the nodes under this one, in the order they are drawn. The array is the node's own. It is changed only through `add` and `remove`.
+- `hovered`: Gets a value indicating whether a pointer or a finger is over the node this frame.
+- `setRectangle`: Sets the node's offset from its anchor and its size at once.
+  - `x`: The offset to the right, in design pixels.
+  - `y`: The offset downward, in design pixels.
+  - `width`: The width, in design pixels.
+  - `height`: The height, in design pixels.
+- `computeRectangle`: Computes the node's rectangle on the screen, after its anchor and the anchors of its parents are applied.
+  - `out`: Optional. The rectangle written to. Created when omitted.
+  - returns: The rectangle, in design pixels from the design size's top left.
+- `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
+  - `child`: The node to add.
+  - returns: The child.
+- `remove`: Removes a node from under this one. A node that isn't a child is ignored.
+  - `child`: The node to remove. It isn't disposed.
+
+## UiPanel
+
+*class* in [`engines/gyre/src/helix/gyre/UiPanel.hx`](../src/helix/gyre/UiPanel.hx), `import helix.gyre.UiPanel;`, extends `UiNode`
+
+Represents a rectangle drawn with a nine-slice skin, or filled with a color: a menu's background, a card.
+
+```haxe
+function new(?skin:UiSkin)
+var skin:UiSkin
+var color:Int
+```
+
+- `new`: Creates a panel.
+  - `skin`: Optional. The skin. The panel is filled with `color` when omitted.
+- `skin`: Gets or sets the skin, or null to fill the panel with `color`.
+- `color`: Gets or sets the color that the skin is multiplied by, or that the panel is filled with, `0xAARRGGBB`. White by default.
+
+## UiSkin
+
+*class* in [`engines/gyre/src/helix/gyre/UiSkin.hx`](../src/helix/gyre/UiSkin.hx), `import helix.gyre.UiSkin;`
+
+Represents a nine-slice image that a panel or a button is drawn with. Its corners are drawn at their size, its edges are stretched along their length, and its middle is stretched both ways.
+
+A button's skin contains its four states stacked from the top, each `cellHeight` pixels tall: normal, focused, pressed and disabled.
+
+Written as an object where one is expected; a field marked `?` may be omitted, for its default:
+
+```haxe
+{imageHandle:ResourceHandle<ImageData>, left:Int, top:Int, right:Int, bottom:Int, ?cellHeight:Int, ?cellPaddings:Array<Int>}
+```
+
+```haxe
+final imageHandle:ResourceHandle<ImageData>
+final left:Int
+final top:Int
+final right:Int
+final bottom:Int
+final cellHeight:Int
+final cellPaddings:Array<Int>
+```
+
+- `imageHandle`: The image.
+- `left`: The width of the left edge that isn't stretched, in the image's pixels.
+- `top`: The height of the top edge that isn't stretched, in the image's pixels.
+- `right`: The width of the right edge that isn't stretched, in the image's pixels.
+- `bottom`: The height of the bottom edge that isn't stretched, in the image's pixels.
+- `cellHeight`: The height of one state's cell, in the image's pixels, for a button's skin. Optional. By default it is the image's height, and the one cell is used for every state.
+- `cellPaddings`: The count of transparent rows at the bottom of each state's cell, which aren't drawn, in the states' order. A pressed state drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. 0 for every state by default.
+
+## UiSlider
+
+*class* in [`engines/gyre/src/helix/gyre/UiSlider.hx`](../src/helix/gyre/UiSlider.hx), `import helix.gyre.UiSlider;`, extends `UiNode`
+
+Represents a value chosen by dragging a handle along a track, or by "ui-left" and "ui-right" while the slider has the focus.
+
+```haxe
+function new(min:Float, max:Float, ?step:Float)
+var value:Float
+var min(default, null):Float
+var max(default, null):Float
+var enabled:Bool
+var trackSkin:UiSkin
+var handleSkin:UiSkin
+var onChange:Float -> Void
+```
+
+- `new`: Creates a slider at its minimum value.
+  - `min`: The minimum value.
+  - `max`: The maximum value.
+  - `step`: Optional. The amount the value is moved by "ui-left" and "ui-right". A tenth of the range by default.
+- `value`: Gets or sets the value, from `min` to `max`, clamped.
+- `min`: Gets the minimum value.
+- `max`: Gets the maximum value.
+- `enabled`: Gets or sets a value indicating whether the slider can be moved. True by default. A slider that can't be moved is drawn greyed and is skipped by the focus.
+- `trackSkin`: Gets or sets the track's skin, or null for a flat track.
+- `handleSkin`: Gets or sets the handle's skin, or null for a flat handle.
+- `onChange`: Gets or sets the function called with the value when the value is changed by the player, or null. It isn't called when `value` is assigned.
+
+## UiStick
+
+*class* in [`engines/gyre/src/helix/gyre/UiStick.hx`](../src/helix/gyre/UiStick.hx), `import helix.gyre.UiStick;`, extends `UiNode`
+
+Represents an on-screen stick for touch. The stick is displayed where a finger lands on the node's rectangle, away from any button. Four actions are set by how far the finger is moved from there, as a gamepad's stick sets them.
+
+When the finger is lifted, the stick is hidden and the actions are released. The actions are the ones bound to the keys and the gamepad's stick (`actions.computeVector("left", "right", "up", "down")`), so the application reads touch, keys and a gamepad the same way.
+
+```haxe
+function new(left:String, right:String, up:String, down:String)
+var radius:Float
+```
+
+- `new`: Creates a stick that sets four actions.
+  - `left`: The action set by moving left.
+  - `right`: The action set by moving right.
+  - `up`: The action set by moving up.
+  - `down`: The action set by moving down.
+- `radius`: Gets or sets the distance the finger is moved to push the stick fully, in design pixels. 60 by default.
+
+## UiStretch
+
+*enum* in [`engines/gyre/src/helix/gyre/UiStretch.hx`](../src/helix/gyre/UiStretch.hx), `import helix.gyre.UiStretch;`
+
+Specifies which of a UI node's sizes follow its parent's (`UiNode.stretch`).
+
+- `None`: The node's width and height are its own.
+- `Width`: The width spans the parent's, less `x` on each side.
+- `Height`: The height spans the parent's, less `y` on each side.
+- `Both`: Both, as `Width` and `Height` do.

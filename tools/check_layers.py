@@ -46,11 +46,12 @@ LAYERS = [
     ('helix-services', 'libs/services/src', ['helix.services'], ['helix-platform', 'helix-formats', 'helix-geometry', 'helix-math', 'helix-log']),
     ('helix-render', 'libs/render/src', ['helix.render'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-geometry', 'helix-math', 'helix-log']),
     ('helix-raylib', 'engines/raylib/src', ['helix.raylib'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log']),
+    ('helix-gyre', 'engines/gyre/src', ['helix.gyre'], ['helix-services', 'helix-platform', 'helix-formats', 'helix-tweens', 'helix-geometry', 'helix-math', 'helix-log']),
 ]
 # Each library's tests and examples, subject to its layer too: they build with that library alone (an engine's examples, with what they
 # add).
 TESTS = {'helix-math': ['libs/math/tests'], 'helix-geometry': ['libs/geometry/tests'], 'helix-tweens': ['libs/tweens/tests'], 'helix-log': ['libs/log/tests'], 'helix-formats': ['libs/formats/tests'], 'helix-platform': ['libs/platform/tests', 'libs/platform/examples'],
-         'helix-services': ['libs/services/tests'], 'helix-render': ['libs/render/tests', 'libs/render/examples'], 'helix-raylib': ['engines/raylib/examples']}
+         'helix-services': ['libs/services/tests'], 'helix-render': ['libs/render/tests', 'libs/render/examples'], 'helix-raylib': ['engines/raylib/examples'], 'helix-gyre': ['engines/gyre/tests']}
 # The interfaces in helix.platform shared between interfaces (rule 3): IPollable, the poll an application calls each frame, and
 # IDecodedImage, an image the decoder gives for the graphics to upload.
 SHARED = {'IPollable', 'IDecodedImage'}

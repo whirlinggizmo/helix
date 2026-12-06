@@ -33,7 +33,7 @@ worktree.
 
 ```
 libs/<library>/    the libraries (math, log, geometry, tweens, formats, platform, services, render): haxelib.json, README.md, src/, tests/ (and examples/, vendor/)
-engines/<engine>/  the engines over them (raylib), laid out as a library is (and parity/)
+engines/<engine>/  the engines over them (raylib, gyre), laid out as a library is (and parity/)
 tools/             the repository's checks and helpers, never shipped
 docs/              the plan, the specs, conventions, architecture, the API reference and the benchmarks
 build/             scratch: the repository's haxelib, SDL3, hxcpp's output (ignored)

@@ -1,0 +1,12 @@
+{
+	"name": "helix-gyre",
+	"url": "https://github.com/whirlinggizmo/helix",
+	"license": "BSD",
+	"tags": ["game", "engine", "3d", "js", "cpp"],
+	"description": "helix's retained engine: scenes of 3D and UI nodes, over helix-services.",
+	"version": "0.1.0",
+	"classPath": "src/",
+	"releasenote": "First release.",
+	"contributors": ["whirlinggizmo"],
+	"dependencies": {"helix-services": "", "helix-platform": "", "helix-formats": "", "helix-geometry": "", "helix-tweens": "", "helix-math": "", "helix-log": ""}
+}

@@ -1,12 +1,12 @@
 # Gyre
 
-> Gyre is helix's retained engine, in Haxe (`helix.gyre`). An application is a set of scenes. Each scene has a tree of 3D nodes (`root`), a tree of UI nodes (`ui`) and a camera, and is played by a loop that the engine owns. Gyre is a draft: its types and doc comments, without an implementation.
+> Gyre is helix's retained engine, in Haxe (`helix.gyre`). An application is a set of scenes. Each scene has a tree of 3D nodes (`root`), a tree of UI nodes (`ui`) and a camera, and is played by a loop that the engine owns. Gyre is a draft: its types and doc comments, implemented for its resources alone (`Resources`, `ResourceHandle`, `AnimationData`, `TextData`).
 
 ## The rules that name things
 
 - **Asset, resource, object.** An asset is a file. A resource is the shared data loaded from it. An object is the application's own: a node, a material, an audio player.
 - **An application works with handles.** `Resources` returns a `ResourceHandle<T>` at once, valid while its asset loads. A handle is assigned to an object, and the object has the properties to read. A handle has `ready`, `failed` and `resource`, which is seldom required.
-- **A property or parameter that refers to a resource ends in `Handle`:** `modelDataHandle`, `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`, `audioDataHandle`, `audioStreamHandle`, `animationDataHandle`.
+- **A property or parameter that refers to a resource ends in Handle:** `modelDataHandle`, `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`, `audioDataHandle`, `audioStreamHandle`, `animationDataHandle`.
 - **A load is `load` with the type's whole name,** and returns the handle of that type: `loadImageData` returns `ResourceHandle<ImageData>`.
 - **An object is constructed** and named for its kind: `new Model3d(handle)`, `new Sprite3d(handle)`, `new AudioPlayer(handle)`.
 - **A value is a property.** A call that fills an optional `out` is `computeX(?out)`. A call issued by the engine is an `onX` property.
