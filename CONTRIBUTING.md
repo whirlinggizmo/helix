@@ -49,11 +49,14 @@ or a library it's built on, changed.
 - `python3 helix.py test` selects the libraries from the files changed against main (the merge base of HEAD and main, and the working
   tree's uncommitted and new files), and prints the selection and the files and dependencies that selected it. A file that isn't any
   library's (`helix.py`, `tools/`, `dependencies.json`, `hxformat.json`, the CI workflows) selects every library, as the tools serve them
-  all. Files under `docs/` and Markdown files don't select any. `helix.py test <library>...` tests those named (`helix-services`, or its
-  directory's name, `services`) and their dependents, `--all` every library, as CI runs it, and `--dry-run` prints the selection without
-  running anything.
-- The tools' checks run every time, whatever is selected: `check_adapters`, `check_layers`, `check_names`, `check_tools`, `gen_raylib`,
-  `gen_jolt` and `gen_box2d` with `--check`, `gen_apidoc --check`, `gen_sizes --check` and `check_docs`. Trig's bits and the vectors'
+  all. So does `docs/sizes.json`, the size ladders' baseline. Other files under `docs/` and Markdown files don't select any, but a
+  library's API pages (its `api/`) select it. `helix.py test <library>...` tests those named (`helix-services`, or its directory's name,
+  `services`) and their dependents, `--all` every library, as CI runs it, and `--dry-run` prints the selection and the tools' checks
+  without running anything.
+- Four of the tools' checks span every library and run every time: `check_layers`, `check_names`, `check_tools` and `check_docs`. The
+  others follow the selection. `gen_apidoc --check --library <library>...` checks the selected libraries' `api/` and `llms.txt`, and
+  `gen_sizes --check --library <library>...` their size ladders. `check_adapters` follows helix-platform, and `gen_raylib`, `gen_jolt` and
+  `gen_box2d` with `--check` follow their library. With `--all` the two check every library, without `--library`. Trig's bits and the vectors'
   allocation follow helix-math, the shader compiler's tests and the platform's native C tests (the audio and events tests) follow
   helix-platform, the manifest's tests follow helix-services, and helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
   library.
@@ -163,11 +166,11 @@ helix-raylib does the same for an application built with that define.
 | `tools/cli.py` | The Python tools' argument parsing (a module) |
 | `tools/cli.cjs` | The Node tools' argument parsing (a module) |
 | `tools/format_source.py` | haxe-formatter over the libraries (`--check` only checks) |
-| `tools/gen_apidoc.py` | The API reference from the doc comments: each library's `api/` (committed) and `build/api` (`--check`), with each library's `llms.txt` compared with it |
+| `tools/gen_apidoc.py` | The API reference from the doc comments: each library's `api/` (committed) and `build/api` (`--check`, and `--library` for some libraries alone), with each library's `llms.txt` compared with it |
 | `tools/build_pages.py` | The GitHub Pages site in `build/site`: the API reference's HTML at `api/`. The pages workflow deploys it |
 | `tools/gen_jolt.py` | helix-jolt's files generated from Jolt Physics: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/jolt/files.xml`), and `wasm/jolt.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_box2d.py` | helix-box2d's files generated from Box2D: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/box2d/files.xml`), the calls between Haxe and Box2D generated from Box2D's `api/box2d_api.json` (`internal/hb.c`, `hb.h`, `Hb.hx`, `Calls.hx`, `Init.hx`, `Dispatch.hx`), and `wasm/box2d.wasm` built by Emscripten (`--check`: the sources, the list and the calls are current) |
-| `tools/gen_sizes.py` | Each library's and engine's web size ladder (`<directory>/tests/sizes`) against `docs/sizes.json` (`--write` regenerates it and `docs/benchmarks.md`'s web sizes, `--check`), and with `--check` what each rung links against what its `@:adds` declares |
+| `tools/gen_sizes.py` | Each library's and engine's web size ladder (`<directory>/tests/sizes`) against `docs/sizes.json` (`--write` regenerates it and `docs/benchmarks.md`'s web sizes, `--check`), and with `--check` what each rung links against what its `@:adds` declares (`--library` for some libraries' ladders alone) |
 | `tools/gen_speed.py` | helix-raylib's speed and size against raylib C, Godot, three.js (in a page and in Electron), Lime and helix-legacy on the same applications (`tools/speed/contenders`), when requested, never in CI: the contenders whose rows are stale, or `--all`; `--write` regenerates `docs/speed.json`, `docs/benchmarks.md`'s speed tables and its charts, once the machine is quiet and the control steady |
 | `tools/gen_raylib.py` | helix-raylib's `Raylib.hx`, `Raymath.hx`, `Rlgl.hx` and the `extras` modules: forwards to each function of its sections (`engines/raylib/src/helix/raylib/modules`, read through `haxe -xml`), by section (`--check`) |
 | `tools/speed/run_page.cjs` | One page run in Chromium on the GPU (headless, or `--headed`), or in Electron (`--electron`), ANGLE over Vulkan or GL, printing the application's JSON line and the files fetched (executed by `gen_speed.py`) |

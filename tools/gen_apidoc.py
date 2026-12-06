@@ -18,7 +18,9 @@ Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and 
 never as text (docs/CONVENTIONS.md, Tools). A @:structInit class is presented as the object an application writes, each field with its
 default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed
 with its reference (helix.py test runs it). A library's llms.txt, its one-page summary for agents, is compared with the reference in both
-runs: a signature it gives is a line of the reference, and a type it names is a library's."""
+runs: a signature it gives is a line of the reference, and a type it names is a library's. --check --library helix-services, given once
+for each library, describes only those libraries' packages and checks only their api/ and llms.txt (helix.py test gives the libraries
+it selected). A name of another library is then read from that library's committed api/."""
 import json
 import re
 import os
@@ -32,6 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import pins  # noqa: E402
+from check_layers import LAYERS  # noqa: E402
 pins.use_haxelib()
 OUT=ROOT/'build/api'
 # The adapters: each compiles on its own target alone, so each target's description contains its own, and the reference presents both.
@@ -67,16 +70,20 @@ def adapter_packages(target):
             ADAPTER_TARGETS[package]='js' if js else 'cpp'
     return [p for p,t in ADAPTER_TARGETS.items() if t==target]
 
-def describe(target):
-    """Haxe's XML description of package helix for one target, with that target's adapters."""
+def describe(target,libraries=None):
+    """Haxe's XML description of libraries' packages (every library's without libraries) for one target, with that target's adapters
+    when they include helix-platform. A type of another library is described too when theirs refer to it."""
+    if libraries is None:libraries=list(pins.LIBRARIES)
     output=OUT/'xml'/f'{target}.xml';output.parent.mkdir(parents=True,exist_ok=True)
     # The tools run in the compiler or Haxe's interpreter, not on a target; an application meets ShaderCompiler alone, its compile a
     # macro.
     ignore=[ADAPTERS+'*','helix.platform.tools']
-    macro="include('helix',true,["+",".join(f"'{p}'" for p in ignore)+"])"
-    args=['haxe',*sum((['-lib',name] for name in pins.LIBRARIES),[]),'--macro',macro,'-xml',str(output),'-D','doc-gen',*NAMED,'--no-output']
-    args+=['helix.platform.tools.ShaderCompiler']
-    for package in adapter_packages(target):args+=['--macro',f"include('{package}')"]
+    roots=roots_of(libraries)
+    args=['haxe',*sum((['-lib',name] for name in pins.LIBRARIES),[]),'-xml',str(output),'-D','doc-gen',*NAMED,'--no-output']
+    for root in roots:args+=['--macro',f"include('{root}',true,["+",".join(f"'{p}'" for p in ignore)+"])"]
+    if 'helix-platform' in libraries:
+        args+=['helix.platform.tools.ShaderCompiler']
+        for package in adapter_packages(target):args+=['--macro',f"include('{package}')"]
     args+=['-js',str(OUT/'unused.js')] if target=='js' else ['-cpp',str(OUT/'unused-cpp')]
     subprocess.run(args,cwd=ROOT,check=True)
 
@@ -120,9 +127,19 @@ def adapter(path):
     """Whether a type is an adapter's, described on its own target alone."""
     return path.startswith(ADAPTERS+'.')
 
-def same_on_both(js,cpp):
-    """Fails unless both targets describe the same documented types, each with the same public members as written; the adapters aside."""
-    a={p:n for p,n in public_types(js).items() if not adapter(p)};b={p:n for p,n in public_types(cpp).items() if not adapter(p)}
+def roots_of(libraries):
+    """The package roots libraries own (check_layers' LAYERS): helix.services for helix-services."""
+    return [root for library,_,owned,_ in LAYERS if library in libraries for root in owned]
+
+def within(path,roots):
+    """Whether a type's path is in one of the package roots."""
+    return any(path.startswith(root+'.') for root in roots)
+
+def same_on_both(js,cpp,roots):
+    """Fails unless both targets describe the same documented types of the package roots, each with the same public members as written;
+    the adapters aside. A type of another library is described where a target's code refers to it, which may differ between targets."""
+    a={p:n for p,n in public_types(js).items() if not adapter(p) and within(p,roots)}
+    b={p:n for p,n in public_types(cpp).items() if not adapter(p) and within(p,roots)}
     differ=[f'{p}: only on {"js" if p in a else "cpp"}' for p in sorted(set(a)^set(b))]
     for path in sorted(set(a)&set(b)):
         known=set(a)
@@ -265,14 +282,14 @@ def doc_lines(node,indent=''):
     if remarks:lines+=(['']+remarks.split('\n') if lines else remarks.split('\n'))
     return [indent+l if l else '' for l in lines]
 
-def macro_signatures():
+def macro_signatures(roots):
     """Every macro function's signature, {(class, name): signature}, as declared: the description doesn't assign a macro function a line
     and types its arguments as Dynamic, so the classes with a static without a line are compiled once more with tools/haxe/Fields.hx's
     build macro, which reads their fields as the compiler parsed them. Its ExprOf<T> arguments are presented as the T the application
     passes and its result as the T the application receives, a bare Expr, which doesn't return anything to the application, as Void; a
-    last Array<Expr>, which takes any arguments, as ...name."""
+    last Array<Expr>, which takes any arguments, as ...name. Only the classes in the package roots are read."""
     root=ET.parse(OUT/'xml/js.xml').getroot()
-    classes=sorted(c.get('path') for c in root if c.tag=='class' and c.get('interface')!='1' and (c.get('path') or '').startswith('helix.')
+    classes=sorted(c.get('path') for c in root if c.tag=='class' and c.get('interface')!='1' and within(c.get('path') or '',roots)
                    and any(f.get('static')=='1' and f.get('set')=='method' and f.get('line') is None for f in c))
     if not classes:return {}
     fields=OUT/'xml/macro-fields.json'
@@ -675,14 +692,33 @@ def includes_page():
 # Who a name belongs to when it isn't helix's: the doc writes it after its owner (raylib's `LoadOBJ`, MTL's `Kd`).
 OWNERS=r"(?:raylib(?: [\d.]+)?|rlgl|raygui|raymath|rlights|MTL|glTF)'s? $"
 
-def unknown_names(xml,pages):
-    """The names helix-raylib's pages give in backticks that aren't in any library's reference: (page, name) pairs. A name is one an
-    application would call or write, a type, function or constant, starting with a capital. One after its owner (OWNERS) is another's.
-    One the shader includes declare is in shaders.md. `String` is Haxe's own, the type a refusal throws."""
-    known={'String'}
+def known_names(xml,libraries):
+    """The names a doc may give of the libraries' types: each public type's path and short name, and its members' and values' names. The
+    description's types for libraries, and for every other library its committed api/, which is current when libraries contain every
+    library a change affects (helix.py test's selection): the type an import line names, and the member a signature line of its fenced
+    blocks or a list item names."""
+    known=set()
     for node in public_types(xml).values():
         known.update((node.get('path'),node.get('path').split('.')[-1]))
         known.update(c.tag for c in node.iter())
+    for name,directory in pins.LIBRARIES.items():
+        if name in libraries:continue
+        for page in sorted((directory/'api').glob('*.md')):
+            fenced=False
+            for line in page.read_text(encoding='utf-8').splitlines():
+                if line.startswith('```'):fenced=not fenced;continue
+                found=re.findall(r'\b(?:function|var|final)\s+(\w+)',line) if fenced else re.findall(r'`import ((?:\w+\.)*(\w+));`',line)
+                for f in found:known.update(f if isinstance(f,tuple) else (f,))
+                item=None if fenced else re.match(r'\s*- `(?:\w+\.)?(\w+)',line)
+                if item:known.add(item.group(1))
+                if line.startswith('Values: '):known.update(re.findall(r'`(\w+)`',line))
+    return known
+
+def unknown_names(xml,pages,libraries):
+    """The names helix-raylib's pages give in backticks that aren't in any library's reference: (page, name) pairs. A name is one an
+    application would call or write, a type, function or constant, starting with a capital. One after its owner (OWNERS) is another's.
+    One the shader includes declare is in shaders.md. `String` is Haxe's own, the type a refusal throws."""
+    known={'String'}|known_names(xml,libraries)
     known.update(re.findall(r'\w+',pages['engines/raylib/api/shaders.md']))
     unknown=[]
     for name,text in sorted(pages.items()):
@@ -700,17 +736,15 @@ def unknown_names(xml,pages):
 # Haxe's own types, which a library's llms.txt may name beside the libraries' own.
 HAXE_TYPES={'Array','Bool','Dynamic','Float','Int','String','Void','haxe.io.Bytes'}
 
-def stale_summaries(xml,pages):
+def stale_summaries(xml,pages,libraries):
     """The problems of each library's llms.txt, the one-page summary beside its api/, as (file, line, message). A line of a fenced block
     beginning `function ` or `var ` is a line of the reference's block for its type: the type a `// Type` line in the block names, or
     else the type the nearest heading above names. A backticked name starting with a capital outside the blocks is a public type of a
     library (its name or its full path), with members or values after it that a library has, or one of Haxe's own (HAXE_TYPES)."""
-    known=set(HAXE_TYPES)
-    for node in public_types(xml).values():
-        known.update((node.get('path'),node.get('path').split('.')[-1]))
-        known.update(c.tag for c in node.iter())
+    known=set(HAXE_TYPES)|known_names(xml,libraries)
     found=[]
-    for directory in pins.LIBRARIES.values():
+    for name,directory in pins.LIBRARIES.items():
+        if name not in libraries:continue
         summary=directory/'llms.txt'
         if not summary.is_file():continue
         file=summary.relative_to(ROOT).as_posix();api=(directory/'api').relative_to(ROOT).as_posix()+'/'
@@ -750,7 +784,13 @@ def stale_summaries(xml,pages):
 def main():
     import cli
     p=cli.parser(__doc__);p.add_argument('--check',action='store_true',help="don't write anything; fail when a library's api/ isn't what the sources give")
-    generate(check=p.parse_args().check)
+    p.add_argument('--library',action='append',metavar='LIBRARY',help="with --check, check only this library's api/ and llms.txt (helix-services), given once for each library")
+    a=p.parse_args()
+    if a.library is not None:
+        unknown=[name for name in a.library if name not in pins.LIBRARIES]
+        if unknown:p.error(f'{", ".join(unknown)} isn\'t a library here. The known ones: {", ".join(pins.LIBRARIES)}')
+        if not a.check:p.error('--library requires --check: the reference is written whole')
+    generate(check=a.check,libraries=a.library)
 
 # The libraries with defines of their own: their haxelib, the macro registering them, and an example.
 DEFINES={'helix.math':('helix-math','helix.math.macros.Defines','-D helix-math-standard-trig'),
@@ -769,24 +809,37 @@ def defines_section(env,library,macro,example):
         lines.append(f'- `{define["define"]}{params}`: {define["doc"]}')
     return '\n'.join(lines)+'\n'
 
-def written():
-    """The API pages in the checkout, each library's api/*.md, from the checkout's root."""
-    return [p.relative_to(ROOT).as_posix() for d in pins.LIBRARIES.values() for p in sorted((d/'api').glob('*.md'))]
+def written(libraries=None):
+    """The API pages in the checkout, each library's api/*.md (or each of libraries'), from the checkout's root."""
+    return [p.relative_to(ROOT).as_posix() for name,d in pins.LIBRARIES.items() if libraries is None or name in libraries for p in sorted((d/'api').glob('*.md'))]
 
-def generate(check=False):
+def owned(page,libraries):
+    """Whether a page, from the checkout's root, is in the api/ directory of one of libraries."""
+    return any(page.startswith((pins.LIBRARIES[name]/'api').relative_to(ROOT).as_posix()+'/') for name in libraries)
+
+def generate(check=False,libraries=None):
     """Each library's api/ and the HTML in build/api from the doc comments; with check, doesn't write anything and fails when an api/ isn't what they give.
-    What another tool calls (tools/build_pages.py): main reads the command line, this doesn't."""
+    With libraries too, a check of those libraries' api/ and llms.txt alone. What another tool calls (tools/build_pages.py): main reads the
+    command line, this doesn't."""
+    every=libraries is None
+    if every:libraries=list(pins.LIBRARIES)
+    elif not check:raise ValueError('generate: libraries requires check, as the reference is written whole')
+    if not libraries:
+        print('gen_apidoc: the libraries given don\'t contain any');return
     version=json.loads((ROOT/'dependencies.json').read_text(encoding='utf-8'))['dox']
     env=dict(os.environ,HAXELIB_PATH=str(ROOT/'build/haxelib'));(ROOT/'build/haxelib').mkdir(parents=True,exist_ok=True)
     # dox generates the HTML alone: a check (the Markdown, from Haxe's own description) doesn't require an install.
     if not check and not (ROOT/'build/haxelib/dox'/version.replace('.',',')).is_dir():subprocess.run(['haxelib','--always','install','dox',version],env=env,check=True,stdout=subprocess.DEVNULL)
     if OUT.exists() and not check:shutil.rmtree(OUT)
-    describe('js');describe('cpp')
+    # Both targets described at once: each is a compiler of its own, writing its own files.
+    if 'helix-platform' in libraries:adapter_packages('js')
+    with ThreadPoolExecutor(2) as pool:list(pool.map(lambda target:describe(target,libraries),('js','cpp')))
     global MACROS,LAYOUT
-    MACROS=macro_signatures()
-    import gen_raylib
-    LAYOUT=gen_raylib.layout()
-    same_on_both(OUT/'xml/js.xml',OUT/'xml/cpp.xml')
+    MACROS=macro_signatures(roots_of(libraries))
+    if 'helix-raylib' in libraries:
+        import gen_raylib
+        LAYOUT=gen_raylib.layout()
+    same_on_both(OUT/'xml/js.xml',OUT/'xml/cpp.xml',roots_of(libraries))
     merged(OUT/'xml/js.xml',OUT/'xml/cpp.xml',OUT/'xml/api.xml')
     native={p for p in public_types(OUT/'xml/cpp.xml') if adapter(p)}
     # A visible type is its own file, so it's imported by its own path (import helix.scene.transitions.Fade): one in another type's module is
@@ -797,17 +850,19 @@ def generate(check=False):
     if leaked:sys.exit('gen_apidoc: visible members name hidden (@:noCompletion) types; hide or privatize the member, or unhide the type:\n  '+'\n  '.join(leaked))
     pages=markdown(OUT/'xml/api.xml',native)
     for library,(name,macro,example) in DEFINES.items():
-        pages[Path(package_file(library)).with_name('defines.md').as_posix()]=defines_section(env,name,macro,example)
+        if name in libraries:pages[Path(package_file(library)).with_name('defines.md').as_posix()]=defines_section(env,name,macro,example)
+    # The pages of another library's types described with libraries' are partial, so they're left out.
+    if not every:pages={name:text for name,text in pages.items() if owned(name,libraries)}
     # A departure from raylib is addressed where it's encountered: every name a doc or a refusal gives is one the application can look up.
-    unknown=unknown_names(OUT/'xml/api.xml',pages)
+    unknown=unknown_names(OUT/'xml/api.xml',pages,libraries) if 'helix-raylib' in libraries else []
     if unknown:sys.exit("gen_apidoc: helix-raylib's docs name what isn't in any reference; name what the application uses, or the name's owner "
                         "(raylib's `LoadOBJ`):\n  "+'\n  '.join(f'{n} in {p}' for p,n in unknown))
     # A library's llms.txt repeats signatures from its reference, so it moves with the library as the reference does.
-    summaries=stale_summaries(OUT/'xml/api.xml',pages)
+    summaries=stale_summaries(OUT/'xml/api.xml',pages,libraries)
     if summaries:sys.exit('gen_apidoc: an llms.txt differs from the reference:\n  '+'\n  '.join(f'{f}:{n}: {m}' for f,n,m in summaries))
     if check:
         stale=[name for name,text in pages.items() if not (ROOT/name).is_file() or (ROOT/name).read_text(encoding='utf-8')!=text]
-        extra=[name for name in written() if name not in pages]
+        extra=[name for name in written(libraries) if name not in pages]
         if stale or extra:
             # The first differing lines of each stale page, so a check failing on another system reports what differs there.
             import difflib
@@ -816,7 +871,7 @@ def generate(check=False):
                     diff=list(difflib.unified_diff((ROOT/name).read_text(encoding='utf-8').splitlines(),pages[name].splitlines(),'committed '+name,'generated '+name,lineterm='',n=1))
                     print('\n'.join(diff[:40]),flush=True)
             sys.exit('gen_apidoc: the API pages are stale ('+', '.join(stale+extra)+'); run python3 tools/gen_apidoc.py and commit it')
-        print('gen_apidoc: the API pages are current');return
+        print('gen_apidoc: the API pages are current'+('' if every else ' ('+', '.join(libraries)+')'));return
     for name in written():
         if name not in pages:(ROOT/name).unlink()
     for name,text in pages.items():(ROOT/name).parent.mkdir(parents=True,exist_ok=True);(ROOT/name).write_text(text,encoding='utf-8')

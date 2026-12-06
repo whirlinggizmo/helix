@@ -1,11 +1,13 @@
 """The front door for the checks: the tools, the libraries' tests, and the native tests. Python owns external tools; HXML owns Haxe
 settings. The platform's examples and graphics tests on the GPU are tools/test_platform.py's; type checks alone tools/check_types.py's.
 
-`test` runs the tools' checks every time, and the tests of the libraries a change can affect: those its files belong to and every library
-above that depends on one of them (tools/check_layers.py's LAYERS). Without names, the change is what differs from main (its merge base
-with HEAD, and the working tree's uncommitted and new files). A file that isn't any library's (helix.py, tools/, dependencies.json, the
-CI workflow) selects every library, and docs/ and Markdown files don't select any. Names (helix-services, or services) select those
-libraries and their dependents, and --all every library. --dry-run prints the selection and its reasons without running anything."""
+`test` runs the checks and tests of the libraries a change can affect: those its files belong to and every library above that depends on
+one of them (tools/check_layers.py's LAYERS). The checks spanning every library run every time. Without names, the change is what
+differs from main (its merge base with HEAD, and the working tree's uncommitted and new files). A file that isn't any library's
+(helix.py, tools/, dependencies.json, the CI workflow, the size ladders' baseline docs/sizes.json) selects every library. docs/ and
+Markdown files don't select any, except a library's API pages (its api/), which select it. Names (helix-services, or services) select
+those libraries and their dependents, and --all every library. --dry-run prints the selection, its reasons and the tools' checks
+without running anything."""
 import argparse
 import json
 import os
@@ -41,6 +43,9 @@ TESTED={library for library,_ in TESTS}|{'helix-jolt','helix-box2d','helix-rayli
 # Each library's and engine's directory (libs/<name>, engines/<name>), from LAYERS, and its tests' directories (check_layers' TESTS): a
 # changed file belongs to the library whose directory contains it.
 HOMES={**{Path(directory).parent.as_posix():library for library,directory,_,_ in LAYERS},**{d:library for library,dirs in LAYER_TESTS.items() for d in dirs}}
+
+# The size ladders' baseline (tools/gen_sizes.py), in docs/ but read by a check.
+SIZES_BASELINE='docs/sizes.json'
 
 def library_named(name):
     """The library or engine name designates in LAYERS, its haxelib's name (helix-services) or its directory's (services); None for any
@@ -85,7 +90,10 @@ def select(names,every):
         owners,outside,documents={},[],[]
         for f in files:
             home=max((h for h in HOMES if f.startswith(h+'/')),key=len,default=None)
-            if f.endswith('.md') or (home is None and f.startswith('docs/')):documents.append(f)
+            # A library's API pages are its reference, which gen_apidoc checks with it, and the ladders' baseline serves every library's.
+            reference=home is not None and f.startswith(home+'/api/')
+            if f==SIZES_BASELINE:outside.append(f)
+            elif (f.endswith('.md') and not reference) or (home is None and f.startswith('docs/')):documents.append(f)
             elif home is None:outside.append(f)
             else:owners.setdefault(HOMES[home],[]).append(f)
         reasons=[f'{len(files)} file{"" if len(files)==1 else "s"} changed {where}']
@@ -94,7 +102,7 @@ def select(names,every):
             if library in owners:reasons.append(f'  {library}: {listed(owners[library])}')
         if documents:reasons.append(f'  docs and Markdown, beside the tools\' checks alone: {listed(documents)}')
         if outside:
-            reasons.append(f'  not any library\'s, so every library (the tools serve them all): {listed(outside)}')
+            reasons.append(f'  not any library\'s, so every library (the tools and the ladders\' baseline serve them all): {listed(outside)}')
             return everything,reasons
         named_libraries=list(owners)
         selected=dependents(named_libraries)
@@ -102,24 +110,30 @@ def select(names,every):
         if library in selected and library not in named_libraries:reasons.append(f'  {library}: depends on {", ".join(u for u in uses if u in selected)}')
     return selected,reasons
 
+def checks(selected):
+    """The tools' checks for a selection, each a command line. Every time: the layers' check, the names' check (tools/check_names.py), the
+    tools' check (tools/check_tools.py) and the doc comments' check (tools/check_docs.py), which span every library. For the libraries
+    selected: the API reference's check (tools/gen_apidoc.py --check) of their api/ and llms.txt, the size ladders' check
+    (tools/gen_sizes.py --check) of their ladders, the adapter rule's check (tools/check_adapters.py) with helix-platform, and the
+    generated files' checks with their library (gen_raylib with helix-raylib, gen_jolt with helix-jolt, gen_box2d with helix-box2d). With
+    every library selected, gen_apidoc and gen_sizes check every library, as they do without --library."""
+    def tool(name,*args):return [sys.executable,f'tools/{name}.py',*args]
+    every=set(selected)>={library for library,_,_,_ in LAYERS}
+    # The libraries the reference and the ladders know: an engine without either isn't given to them.
+    libraries=[] if every else [arg for library in selected if library in pins.LIBRARIES for arg in ('--library',library)]
+    found=[tool('check_layers'),tool('check_names'),tool('check_tools')]
+    if 'helix-platform' in selected:found.append(tool('check_adapters'))
+    for library,name in (('helix-raylib','gen_raylib'),('helix-jolt','gen_jolt'),('helix-box2d','gen_box2d')):
+        if library in selected:found.append(tool(name,'--check'))
+    if every or libraries:found+=[tool('gen_apidoc','--check',*libraries),tool('gen_sizes','--check',*libraries)]
+    return found+[tool('check_docs')]
+
 def test(native,audio_device,selected):
-    """Every time: the adapter rule's check, the layers' check, the names' check (tools/check_names.py), the tools' check
-    (tools/check_tools.py), the API reference's check (tools/gen_apidoc.py --check), the generated files' checks (gen_raylib, gen_jolt,
-    gen_box2d), the size ladder's check (tools/gen_sizes.py --check), the doc comments' check (tools/check_docs.py). For each library in
-    selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, helix-raylib's tests on Node; and with
+    """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, helix-raylib's tests on Node; and with
     native each library's tests, Trig's bits, helix-jolt's and helix-box2d's tests in hxcpp with their digests compared to Node's,
     Trig with the define and helix-raylib's tests in hxcpp, the
     vectors' allocation in hxcpp's C++, and the platform's C tests (SDL3's dummy audio driver)."""
-    run([sys.executable,'tools/check_adapters.py'])
-    run([sys.executable,'tools/check_layers.py'])
-    run([sys.executable,'tools/check_names.py'])
-    run([sys.executable,'tools/check_tools.py'])
-    run([sys.executable,'tools/gen_raylib.py','--check'])
-    run([sys.executable,'tools/gen_jolt.py','--check'])
-    run([sys.executable,'tools/gen_box2d.py','--check'])
-    run([sys.executable,'tools/gen_apidoc.py','--check'])
-    run([sys.executable,'tools/gen_sizes.py','--check'])
-    run([sys.executable,'tools/check_docs.py'])
+    for command in checks(selected):run(command)
     untested=[library for library in selected if library not in TESTED]
     if untested:print(f'helix.py test: {", ".join(untested)} selected, but helix.py doesn\'t list any test of {"its" if len(untested)==1 else "theirs"}',flush=True)
     if not selected:
@@ -341,13 +355,14 @@ def main():
     tests=sub.add_parser('test',help="Run the tools' checks, and the tests of the libraries a change can affect (or those named, or --all); --native adds the libraries' tests in hxcpp and the platform's C tests")
     tests.add_argument('libraries',nargs='*',metavar='library',help='a library or engine (helix-services, or services), tested with every library depending on it; without any, those the changes against main belong to')
     tests.add_argument('--all',action='store_true',help='test every library, whatever changed (CI)')
-    tests.add_argument('--dry-run',action='store_true',help='print the selection and its reasons, without running anything')
+    tests.add_argument('--dry-run',action='store_true',help='print the selection, its reasons and the tools\' checks, without running anything')
     tests.add_argument('--native',action='store_true');tests.add_argument('--audio-device',action='store_true',help='with --native, probe the audio device too (doesn\'t produce any sound; follows helix-platform)')
     a=p.parse_args()
     if a.audio_device and not a.native:p.error('--audio-device requires --native')
     if a.all and a.libraries:p.error('--all selects every library: name libraries or pass --all, not both')
     selected,reasons=select(a.libraries,a.all)
     print('helix.py test: '+(', '.join(selected) if selected else 'the tools\' checks alone, not any library'),*reasons,sep='\n',flush=True)
+    print('The tools\' checks:',*('  '+' '.join(c[1:]) for c in checks(selected)),sep='\n',flush=True)
     if not a.dry_run:test(a.native,a.audio_device,selected)
 
 if __name__=='__main__':main()

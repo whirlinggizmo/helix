@@ -4,7 +4,7 @@ before and constructing only what it uses, so a rung's increment is what its fea
 full, the analyzer's optimizations; a haxelib path containing this checkout's libraries), in docs/benchmarks.md's web sizes; and a check
 against the committed baseline, docs/sizes.json. A library adds its ladder to LADDERS as it moves.
 
-    python3 tools/gen_sizes.py [--write] [--check]
+    python3 tools/gen_sizes.py [--write] [--check] [--library LIBRARY]...
 
 For each rung: its JavaScript raw, gzip -9 and brotli -q 11 (when the brotli tool is there), and the same of the WebAssembly module its
 library fetches beside it (WASM: helix-jolt's and helix-box2d's, one module for every rung); what the rung adds over the one before; and
@@ -17,7 +17,9 @@ what a game ships with Haxe alone (Terser, when a build runs it, takes some 15% 
   --check  measure and compare with the baseline: a rung more than TOLERANCE larger (gzip) fails; one smaller requests a new baseline
            with --write. And check what each rung links (links(), docs/CONVENTIONS.md "An application links only what it names"): a
            library class that isn't declared in the @:adds of any rung's Main up to it, a declaration it doesn't link, run-time type
-           inspection linked, or a library's @:keep fails. helix.py test executes it.
+           inspection linked, or a library's @:keep fails. helix.py test executes it, with --library for each library it selected.
+  --library  measure only the ladders built on this library (helix-services, its haxelib's name), given once for each library. A
+           library without a ladder doesn't add any. --write measures every ladder, so it refuses --library.
 
 Standard library only."""
 import argparse
@@ -230,15 +232,21 @@ def links(ladder):
     return list(dict.fromkeys(problems))
 
 
-def measure():
-    """Every rung of every ladder measured: {ladder: {name: {adds, raw, gzip, brotli, packages}}}."""
+def library(ladder):
+    """The library a ladder's rungs are built on, its haxelib's name."""
+    args = LADDERS[ladder][1]
+    return args[args.index('-lib') + 1]
+
+
+def measure(ladders):
+    """Every rung of each of ladders measured: {ladder: {name: {adds, raw, gzip, brotli, packages}}}."""
     haxelib = Path(tempfile.mkdtemp(prefix='helix-sizes-'))
     try:
         for name, path in LIBRARIES.items():
             (haxelib / name).mkdir()
             (haxelib / name / '.dev').write_text(str(path), encoding='utf-8')
         results = {}
-        for ladder in LADDERS:
+        for ladder in ladders:
             results[ladder] = {}
             for rung in rungs(ladder):
                 out = build(ladder, rung, haxelib)
@@ -371,8 +379,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--library', action='append', metavar='LIBRARY',
+                        help='measure only the ladders built on this library (helix-services), given once for each library')
     a = parser.parse_args()
-    results = measure()
+    if a.library is not None:
+        unknown = [name for name in a.library if name not in LIBRARIES]
+        if unknown:
+            parser.error(f'{", ".join(unknown)} isn\'t a library here. The known ones: {", ".join(LIBRARIES)}')
+        if a.write:
+            parser.error('--write measures every ladder, so it refuses --library')
+    ladders = [ladder for ladder in LADDERS if a.library is None or library(ladder) in a.library]
+    results = measure(ladders)
+    if not ladders:
+        print('gen_sizes: the libraries given don\'t have any ladder')
     for ladder, rows in results.items():
         for name, row in rows.items():
             print(f'{ladder:9} {name:13} raw {kb(row["raw"]):>7} KB  gzip {kb(row["gzip"]):>6} KB  brotli {kb(row["brotli"]):>6} KB'
