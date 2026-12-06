@@ -3,7 +3,10 @@ package helix.gyre;
 import helix.math.Random;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
+import helix.services.audio.AudioData;
+import helix.services.audio.AudioStream;
 import helix.services.audio.Group;
+import helix.services.audio.Voice;
 import helix.services.config.Config;
 import helix.services.input.Actions;
 import helix.services.saves.Saves;
@@ -72,8 +75,29 @@ extern class Application {
 	/** Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets. */
 	var resources(default, null):Resources;
 
-	/** Gets the audio service. Sounds are requested from `resources` and played with `audio.play`. */
+	/** Gets the audio service: its groups, their volumes and fades. Sounds are requested from `resources` and played with
+		`playAudio` and `playAudioStream`. */
 	var audio(default, null):Audio;
+
+	/** Plays a sound from its handle. A sound that isn't ready isn't heard: the voice returned has already ended. A sound requested
+		during `Scene.load` is ready in `enter`.
+
+		@param audioDataHandle  The sound's handle, from `Resources.loadAudioData` or `Resources.createAudioData`.
+		@param group  Optional. The group the voice is played in. `audio.master` when omitted.
+		@param loop  Optional. Whether the sound loops. False by default.
+		@param volume  Optional. The voice's volume, from 0 to 1. 1 by default.
+		@return  The voice. */
+	function playAudio(audioDataHandle:ResourceHandle<AudioData>, ?group:Group, loop:Bool = false, volume:Float = 1.):Voice;
+
+	/** Plays a stream from its handle, as music is played. A stream that isn't ready isn't heard: the voice returned has already
+		ended. A stream requested during `Scene.load` is ready in `enter`.
+
+		@param audioStreamHandle  The stream's handle, from `Resources.loadAudioStream`.
+		@param group  Optional. The group the voice is played in. `audio.master` when omitted.
+		@param loop  Optional. Whether the stream loops. False by default.
+		@param volume  Optional. The voice's volume, from 0 to 1. 1 by default.
+		@return  The voice. */
+	function playAudioStream(audioStreamHandle:ResourceHandle<AudioStream>, ?group:Group, loop:Bool = false, volume:Float = 1.):Voice;
 
 	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
 	var touched(get, never):Bool;

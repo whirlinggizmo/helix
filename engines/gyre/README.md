@@ -75,7 +75,4 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 4. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
 5. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-6. **A sound played from its handle.** `Audio.play` is the services' and accepts `AudioData`, so a sound is played with
-   `audio.play(shotHandle.resource)`, which is ready for a sound requested in `Scene.load`. A call that accepts the handle, and starts
-   the voice once the sound is ready, is to be added to Gyre.
-7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+6. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
