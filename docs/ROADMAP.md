@@ -84,11 +84,12 @@ speed where docs/benchmarks.md records them.
 - **Assets, resources and objects, as the earlier C frameworks layered them (AGENTS.md's prior art: their resource/object model), as
   plumbing a game never calls.** Each engine retains its own names: helix-raylib's `texture.id` becomes a stable handle its table maps to
   the current resource; helix-render's `Texture2d`, `GpuModel` and `GpuFont` are the stable identities, their platform handles
-  internal; the helix-legacy engine's and a three.js layer's objects are their own nodes and meshes. Underneath, an internal registry in
-  the services for layer authors: one resource per path (or generator's parameters), reference counted, replaced in place while the
+  internal; the helix-legacy engine's and a three.js layer's objects are their own nodes and meshes. The registry is each engine's own,
+  not the services': each engine's lifetime differs (Gyre's per scene, raylib's an explicit unload), and an engine's handle refers to
+  nothing, then to the services' data, then to the data loaded again, so the services' types don't require a placeholder state (Gyre's
+  `ResourceHandle<T>`, decided 2026-12-05). What a registry provides: one resource per path (or generator's parameters), reference counted, replaced in place while the
   application runs (the changed file loaded beside the old, swapped at a frame boundary, a failure retaining the old, as `Shaders.watch`
-  replaces a shader), a placeholder while it first loads. Linked only by an application that loads or watches that kind; a game doesn't
-  read anything new. What each kind shares, as the earlier C frameworks' keyed resources did and as helix-raylib's textures already do
+  replaces a shader), a handle that refers to nothing while it first loads. What each kind shares, as the earlier C frameworks' keyed resources did and as helix-raylib's textures already do
   (`Textures.byPath`, counted by holders, DECISIONS 25): a model file's decoded meshes and their GPU buffers, loaded twice or a hundred
   times one resident copy; an animation file's decoded clips (every frame's pose of every bone, never written once loaded, so the
   plainest case; today each load decodes its own); a font file's atlas texture and glyph table at a size; a sound file's decoded wave,
@@ -97,8 +98,8 @@ speed where docs/benchmarks.md records them.
   per-load records stay as its API has them; the sharing is underneath. After the jam, which measures the engine as it is.
 - **A file's text, read through the assets.** `Assets.readText(path, read)` is added beside `read`: the file's bytes are decoded as
   UTF-8 (`Utf8Text`), with a byte-order mark and an invalid sequence handled in one stated way, and a `String` is delivered. Every
-  engine above the services would otherwise write its own. A type isn't added for it. A text that is usable while it loads (Gyre's
-  draft has `TextData`) is added with the registry above, as it is the registry's placeholder that requires a type.
+  engine above the services would otherwise write its own. A type isn't added for it. A text usable while it loads is an
+  engine's handle to it (Gyre's `ResourceHandle<TextData>`).
 - **A pack of an application's assets, deferred:** one file created at build time from an asset directory, downloaded with a page or
   installed beside a native application, and opened as a read-only file system. A `ManifestCache` accepts it as shipped files, so a
   packed file at the hash the server's manifest lists is read from the pack, and only a changed file is downloaded. A page's first visit
