@@ -1,6 +1,6 @@
 Build the game in `{DIR}/spec.md` in Haxe, using **Gyre**, helix's retained engine.
 
-- **Gyre.** An application is a set of scenes, each a tree of 3D nodes and a tree of UI nodes, played by a loop that the engine owns. Gyre is a draft: its types and doc comments, without an implementation, so the program is compiled, not run. Learn it from `{DIR}/docs/gyre/README.md` and its sources in `{DIR}/docs/gyre/src/helix/gyre/`, whose doc comments are its spec. Don't change them.
+- **Gyre.** An application is a set of scenes, each a tree of 3D nodes and a tree of UI nodes, played by a loop that the engine owns. Gyre is a draft: its types and doc comments, without an implementation, so the program is compiled, not run. Start with `{DIR}/docs/gyre/llms.txt`, a one-page summary. Its README is `{DIR}/docs/gyre/README.md`, and its sources are in `{DIR}/docs/gyre/src/helix/gyre/`, whose doc comments are its spec. Don't change them.
 - **The libraries under it.** Gyre uses helix's libraries unchanged: helix-services (sounds, input actions, saves, images, fonts, models), helix-tweens, helix-math and helix-geometry, with helix-platform under them. Their API references are in `{DIR}/docs/<library>/`, and `{DIR}/docs/services/llms.txt` is a one-page summary of helix-services.
 - **Docs:** read nothing else about Gyre or the libraries: no library sources, no other documentation, no web.
 - **Assets:** the game's files are in `{DIR}/assets/`. The program names them by their paths from this directory, as `"assets/characters/Adventurer_Body.glb"`.

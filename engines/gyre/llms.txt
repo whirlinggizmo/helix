@@ -1,0 +1,74 @@
+# Gyre
+
+> Gyre is helix's retained engine, in Haxe (`helix.gyre`). An application is a set of scenes. Each scene has a tree of 3D nodes (`root`), a tree of UI nodes (`ui`) and a camera, and is played by a loop that the engine owns. Gyre is a draft: its types and doc comments, without an implementation.
+
+## The rules that name things
+
+- **Asset, resource, object.** An asset is a file. A resource is the shared data loaded from it. An object is the application's own: a node, a material, an audio player.
+- **An application works with handles.** `Resources` returns a `ResourceHandle<T>` at once, valid while its asset loads. A handle is assigned to an object, and the object has the properties to read. A handle has `ready`, `failed` and `resource`, which is seldom required.
+- **A property or parameter that refers to a resource ends in `Handle`:** `modelDataHandle`, `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`, `audioDataHandle`, `audioStreamHandle`, `animationDataHandle`.
+- **A load is `load` with the type's whole name,** and returns the handle of that type: `loadImageData` returns `ResourceHandle<ImageData>`.
+- **An object is constructed** and named for its kind: `new Model3d(handle)`, `new Sprite3d(handle)`, `new AudioPlayer(handle)`.
+- **A value is a property.** A call that fills an optional `out` is `computeX(?out)`. A call issued by the engine is an `onX` property.
+- **What plays over time** has `play`, `pause`, `resume`, `stop` and a `PlayState` (`Stopped`, `Playing`, `Paused`, `Complete`): `AnimationLayer3d`, `ParticleEmitter3d`, `AudioPlayer`.
+- **Colors** are `0xAARRGGBB` integers. Paths are relative to the application's directory.
+
+## An application
+
+```haxe
+class Main {
+	static function main() {
+		new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(new PlayScene());
+	}
+}
+
+class PlayScene extends Scene {
+	var warden:Model3d;
+	override function load(resources:Resources) {
+		resources.preload("assets/characters/Adventurer_Head.glb");
+	}
+	override function enter() {
+		var resources = application.resources;
+		warden = root.add(new Model3d(resources.loadModelData("assets/characters/Adventurer_Head.glb")));
+		warden.addAnimations(resources.loadAnimationData("assets/characters/Animations.glb"));
+		warden.base.play("CharacterArmature|Run");
+		camera.follow(warden, 0, 11, 8);
+	}
+	override function fixedUpdate(step:Float) {} // the simulation, in fixed steps
+	override function update(delta:Float) {}     // once a frame, also while suspended
+}
+```
+
+A resource requested in `load` is ready in `enter`. A transform changed in `fixedUpdate` is drawn interpolated. `resetInterpolation()` places a node at once.
+
+## Types
+
+- **`Application`:** `scene`, `resources`, `audio`, `actions`, `screen`, `saves`, `config`, `random`, `assets`, `fps`, `touched`, `suspended`, `suspendedNow`, `suspendWhenUnfocused`, `suspendedAudio`, `run(first)`, `changeScene(next, ?transition)`, `quit()`.
+- **`Scene`:** `application`, `root`, `camera`, `ui`, `background`, `time`, `tweens`, `uiTweens`. Overridden: `load(resources)`, `enter()`, `fixedUpdate(step)`, `update(delta)`, `exit()`.
+- **`Resources`:** `loadModelData`, `loadAnimationData`, `loadAudioData`, `loadAudioStream`, `loadImageData`, `loadFontData(path, size)`, `loadTextData`, `preload(path)`, `pendingCount`. For a resource created in code: `createMesh3d(mesh)`, `createImageData(image)`, `createAudioData(data)`, `release(handle)`.
+- **`Node3d`:** `transform` (`position`, `rotation`, `scale`, set in place), `parent`, `children`, `name`, `visible`, `suspendable`, `add(child)`, `remove(child)`, `findChild(name)`, `computeWorld(?out)`, `computeWorldPosition(?out)`, `computeBounds(?out)`, `resetInterpolation()`, `dispose()`.
+- **`Model3d`:** `modelDataHandle`, `parts` (each a `MeshPart3d` with `meshHandle`, `material`, `visible`), `tint`, `material`, `base`, `layers`, `animationNames`, `addAnimations(animationDataHandle)`, `createLayer(bone)`, `bindSkeleton(owner)`, `createBoneNode(bone)`, `computeBoneWorld(bone, ?out)`, `setFloat`/`setVector`/`setColor(name, …)` for a shader value of this model alone, `Model3d.fromMesh(meshHandle, ?material)`.
+- **`AnimationLayer3d`:** `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone(bone)`, `pause()`, `resume()`, `stop()`, `animationName`, `state`, `time`, `speed`, `weight`, `onComplete`.
+- **`Sprite3d`:** `imageHandle`, `width`, `height`, `color`, `anchorX`, `anchorY`, `setRegion(x, y, width, height)`.
+- **`Camera3d`:** `fieldOfView`, `near`, `far`, `follow(target, offsetX, offsetY, offsetZ)`, `followSmoothing`, `isInView(x, y, z)`, `computeRay(x, y, ?out)`, `project(x, y, z, ?out)`.
+- **`DirectionalLight3d`:** `color`, `intensity`, `castsShadows`, `shadowDistance`. **`HemisphereLight`:** `skyColor`, `groundColor`, `intensity`.
+- **`ParticleEmitter3d(capacity)`:** `rate`, `lifetime`, `minSpeed`, `maxSpeed`, `spread`, `gravity`, `size`, `color`, `endColor`, `blend`, `burst(count, x, y, z, ?color)`.
+- **`Material3d`:** `color`, `textureHandle`, `metallic`, `roughness`, `emissive`, `lit`, `blend`, `clone(?shader)`, `setFloat`/`setVector`/`setColor(name, …)`, `Material3d.compileSurface(path)` for a GLSL `void surface(inout Surface s)`.
+- **`AudioPlayer`:** `audioDataHandle`, `audioStreamHandle`, `group`, `volume`, `pitch`, `pan`, `loop`, `state`, `AudioPlayer.fromStream(audioStreamHandle)`. Each `play()` of a sound's data starts another voice.
+- **`UiNode`:** `anchor` (`UiAnchor`), `stretch` (`UiStretch`), `x`, `y`, `width`, `height`, `opacity`, `visible`, `hovered`, `add(child)`, `remove(child)`, `setRectangle(…)`.
+- **UI kinds:** `UiPanel(?skin)`, `UiLabel(text, ?fontHandle)`, `UiImage(imageHandle)`, `UiBar` (`value`), `UiButton(text, ?skin, ?fontHandle)` (`onPress`, `action`, `enabled`, `focusable`, `focus()`), `UiSlider(min, max, ?step)` (`value`, `onChange`), `UiStick(left, right, up, down)`. A `UiSkin` is `{imageHandle, left, top, right, bottom, ?cellHeight, ?cellPaddings}`.
+
+## From helix's libraries, unchanged
+
+- **Input** is read through `application.actions` (helix-services' `Actions`), by an action's name. The UI's actions `ui-up`, `ui-down`, `ui-left`, `ui-right` and `ui-press` are bound already.
+- **Sound groups** are helix-services' (`application.audio.master`, `application.audio.createGroup()`), with `volume`, `muted` and `fadeTo`. The voices of `suspendedAudio` are stopped while the application is suspended.
+- **Also:** `Saves`, `Config`, `Screen`, `Time` and its timers (helix-services), `Tweens` (helix-tweens), `Random`, vectors and matrices (helix-math), `Mesh3d`, `Aabb3d`, `Ray3d` (helix-geometry).
+
+## Not provided
+
+Collision and physics, 2D sprites and maps, a modal UI node, node pooling, and a bar in the world. An application writes its own.
+
+## More
+
+- [The README](README.md): the choices the draft makes, and its open points.
+- [The sources](src/helix/gyre/): each type's doc comments are its spec.

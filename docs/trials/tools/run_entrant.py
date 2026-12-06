@@ -17,7 +17,7 @@ The entrant directory is made, and must not be there yet unless --command is giv
   and package-lock.json, three.js and esbuild installed from them (npm ci) into the entrant's own node_modules, to which it may add from
   npm. No raylib files.
 - gyre (Gyre's draft, in Haxe, compiled for JavaScript and not run): gyre/brief.md as brief.md, gyre/build.hxml, the checkout's
-  engines/gyre/README.md and its sources in docs/gyre/ (the draft's types and doc comments, on the build's class path), and the API
+  engines/gyre/README.md, its llms.txt and its sources in docs/gyre/ (the draft's types and doc comments, on the build's class path), and the API
   references of helix-services, helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services'
   llms.txt. No raylib files.
 raylib's files are copied from the release tools/test_raylib_parity.py fetches and builds. A directory inside a git repository is refused,
@@ -117,6 +117,8 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         game_files(entrant, game)
         (entrant / 'docs/gyre').mkdir(parents=True)
         shutil.copy(helix / 'engines/gyre/README.md', entrant / 'docs/gyre/README.md')
+        if (helix / 'engines/gyre/llms.txt').exists():
+            shutil.copy(helix / 'engines/gyre/llms.txt', entrant / 'docs/gyre/llms.txt')
         shutil.copytree(helix / 'engines/gyre/src', entrant / 'docs/gyre/src')
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)

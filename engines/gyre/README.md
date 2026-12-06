@@ -21,6 +21,8 @@ _Note that this is a draft API: types and doc comments, without an implementatio
 Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`, `AudioStream`, `Voice`, `Group`, `Saves`, `Screen`, `Config`, `Time`, `Tweens`,
 `Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
 
+[llms.txt](llms.txt) is a one-page summary for agents: the rules that name things, an application, and each type's members.
+
 ## The choices this draft makes
 
 - **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
