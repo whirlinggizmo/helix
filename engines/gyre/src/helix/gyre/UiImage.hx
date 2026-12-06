@@ -6,11 +6,11 @@ import helix.services.images.ImageData;
 extern class UiImage extends UiNode {
 	/** Creates a node drawing an image at the image's size.
 
-		@param image  The image. */
-	function new(image:ResourceHandle<ImageData>);
+		@param imageHandle  The image's handle. */
+	function new(imageHandle:ResourceHandle<ImageData>);
 
 	/** Gets or sets the image. */
-	var image:ResourceHandle<ImageData>;
+	var imageHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
 	var color:Int;

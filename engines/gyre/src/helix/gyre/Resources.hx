@@ -15,14 +15,14 @@ import helix.services.models.ModelData;
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
 	assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn
-	as a checkered placeholder. Its data is read with `get`. A resource requested during `Scene.load` is ready before that scene's
+	as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.load` is ready before that scene's
 	`enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
 	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`).
 	Every resource is counted alike: it is retained while a current scene has requested it, an object uses it, or a resource created in
 	code hasn't been released, and is released after that, with its copy on the GPU. A resource is replaced on an object by assigning
-	another handle (`model.parts[0].mesh = other`).
+	another handle (`model.parts[0].meshHandle = other`).
 
 	A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data. In development, a changed asset is
 	loaded again and its handle refers to the new data from the start of a frame, so every object that uses it displays the new

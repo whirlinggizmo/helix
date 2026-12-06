@@ -8,13 +8,13 @@ import helix.services.images.ImageData;
 extern class Sprite3d extends Node3d {
 	/** Creates a sprite.
 
-		@param image  Optional. The image. A white square is drawn when omitted, which suits a bar drawn in a single color.
+		@param imageHandle  Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
 		@param width  Optional. The width, in world units. 1 by default.
 		@param height  Optional. The height, in world units. 1 by default. */
-	function new(?image:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1);
+	function new(?imageHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1);
 
 	/** Gets or sets the image, or null for a white square. */
-	var image:ResourceHandle<ImageData>;
+	var imageHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets the width, in world units. */
 	var width:Float;

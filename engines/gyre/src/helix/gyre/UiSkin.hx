@@ -10,7 +10,7 @@ import helix.services.images.ImageData;
 @:structInit
 extern class UiSkin {
 	/** The image. */
-	public final image:ResourceHandle<ImageData>;
+	public final imageHandle:ResourceHandle<ImageData>;
 
 	/** The width of the left edge that isn't stretched, in the image's pixels. */
 	public final left:Int;

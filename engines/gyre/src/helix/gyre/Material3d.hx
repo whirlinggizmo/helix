@@ -64,7 +64,7 @@ extern class Material3d {
 	var color:Int;
 
 	/** Gets or sets the base color's texture, or null when there isn't one. Null by default. */
-	var texture:ResourceHandle<ImageData>;
+	var textureHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */
 	var metallic:Float;

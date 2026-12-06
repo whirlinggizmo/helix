@@ -25,7 +25,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 - **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
   and particles of one kind are one emitter. Batches aren't written by the application.
 - **Resources are held by handles, nodes are Haxe objects.** `Resources` holds every resource, loaded or made in code, and returns a
-  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that refers to the current data (`get`). A node is an object,
+  typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data. An application works with handles: an object is assigned one
+  (`imageHandle`, `fontHandle`, `modelDataHandle`) and has the properties the application reads. A node is an object,
   released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
 - **The loop is owned by the engine.** A scene's `load`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
@@ -49,6 +50,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
   resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its parts
   reference the shared meshes, and the file is read once. `Resources` returns resources alone, and an object is constructed. A part's mesh or material is replaced on one model alone. A generated mesh is placed with
   `Model3d.fromMesh`. A skinned model is posed by its own layers, and a model from another file of the same skeleton is bound to it.
+- **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
+  `modelDataHandle`. The name is the resource's, with `Handle` after it.
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
   (`Mesh3d`, `ImageData`, `Skeleton3d`).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
@@ -72,4 +75,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `Audio`, `AudioData`,
 4. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
 5. **Orientation.** For the application to be suspended while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
-6. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
+6. **A sound played from its handle.** `Audio.play` is the services' and accepts `AudioData`, so a sound is played with
+   `audio.play(shotHandle.resource)`, which is ready for a sound requested in `Scene.load`. A call that accepts the handle, and starts
+   the voice once the sound is ready, is to be added to Gyre.
+7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
