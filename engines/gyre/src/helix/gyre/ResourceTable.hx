@@ -17,7 +17,8 @@ class ResourceTable {
 
 	// A slot for an entry, and the entry's handle.
 	static function allocate(entry:ResourceEntry):Int {
-		var slot = freeSlots.length > 0 ? freeSlots.pop() : entries.length;
+		// Typed Int: a pop is Null<Int>, which hxcpp boxes.
+		var slot:Int = freeSlots.length > 0 ? (freeSlots.pop() : Int) : entries.length;
 		if (slot == entries.length) {
 			if (slot >= INDEX_MASK)
 				throw 'resources: more than ${INDEX_MASK} resources are retained at once';
