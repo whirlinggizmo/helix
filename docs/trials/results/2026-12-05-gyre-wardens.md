@@ -35,3 +35,25 @@ before the first scene. By one: a layer's animation length, moving a playing ani
 the camera, which way models face, and the `Model3d` example's bone "Spine", which this skeleton doesn't have (`Abdomen`).
 
 Not answered: whether any program works, as nothing ran.
+
+## Round 2, at 56817a0e
+
+The draft was changed for round 1's five agreed findings: `Application.suspendedAudio` and `Scene.uiTweens`, a value per model
+(`Model3d.setFloat` and its kin) and `Material3d.clone`, `bindSkeleton` for a weapon file's mesh under a bone, `UiButton.focusable`,
+and the example's bone `Abdomen`.
+
+| Entrant | Cost | Time | Turns | Lines | Compile errors |
+|---|---:|---:|---:|---:|---:|
+| round2-1 | $0.83 | 3.4 min | 18 | 1,239 | 0 |
+| round2-2 | $0.99 | 3.8 min | 22 | 1,320 | 0 |
+| round2-3 | $0.91 | 3.6 min | 18 | 1,292 | 0 |
+
+Each paused with `suspended` and its effects in `suspendedAudio`, flashed with `setFloat`, bound its weapon with `bindSkeleton`, and
+kept its touch buttons out of the focus. None raised round 1's findings again.
+
+Found by all three: a surface shader can't be given to a file's material (`clone` keeps its shader), so the flash's materials were
+built by hand, losing the maps `Material3d` doesn't expose; a model that is a skeleton alone (five of six over both rounds); UI anchors
+that stretch to the parent; `cellPadding` for each state; who loads and polls `saves`. Found by two: moving a node without
+interpolation; a focused look for a button without a four-state skin; `compileSurface` declared as a function, not a macro, so its
+files weren't checked; whether `tint` and model values reach bound models. By one: moving a playing animation to another layer,
+the emitter's initial state, a resize callback.
