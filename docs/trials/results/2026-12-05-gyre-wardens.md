@@ -95,3 +95,21 @@ What remains is spread: a health bar in the world, or a draw order for `Sprite3d
 model's every part and bound model in one call (two, and two in round 3); a modal UI node (two); what `lit = false` does with a
 surface shader (two); pooling nodes (two); an animation played once that stops its layer or returns to the one before (two). The
 trials of the draft stop here: the next findings require Gyre to be built and run.
+
+## Round 5, at cebf3c0e: handles
+
+After round 4 the draft's resources became handles: `Resources` is Gyre's own registry and returns a `ResourceHandle<T>`, valid at
+once, with the properties `ready`, `failed` and `resource`. A property that refers to a resource is named as a handle
+(`modelDataHandle`, `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`), a resource created in code is retained by
+`createMesh3d` and its kin, and a sound is played from its handle (`Application.playAudio`, `playAudioStream`).
+
+| Entrant | Cost | Time | Turns | Lines | Compile errors |
+|---|---:|---:|---:|---:|---:|
+| round5-1 | $1.01 | 3.4 min | 18 | 1,239 | 0 |
+| round5-2 | $0.97 | 3.7 min | 20 | 1,249 | 0 |
+| round5-3 | $0.90 | 3.2 min | 18 | 1,061 | 0 |
+
+Each worked with handles alone: none read `resource`, `ready` or `failed`. Each held its generated meshes with `createMesh3d`,
+assigned `imageHandle` and `modelDataHandle`, and played its sounds with `playAudio` and `playAudioStream`. None wrote a guess about
+a handle. Two asked whether a bound model stays bound when its own `modelDataHandle` is set (the doc states the owner's case), and
+two whether a model's parts exist at once for data that is ready.
