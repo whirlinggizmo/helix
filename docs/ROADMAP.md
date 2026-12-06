@@ -112,7 +112,11 @@ speed where docs/benchmarks.md records them.
   platform has remained stable through a second consumer and is versioned.
 - **Audio effects, low priority:** the API is agreed and committed (`IAudioEffects`, `AudioEffect`, PLATFORM.md's plan, and helix-services'
   `AudioEffects`, `Effect` and `Analyser` with their bodies unimplemented). Still to build: the two adapters (`WebAudioEffectsAdapter`,
-  `Sdl3MixerAudioEffectsAdapter`) and the services' bodies, for an engine above. raylib doesn't have effects of its own, so helix-raylib
+  `Sdl3MixerAudioEffectsAdapter`) and the services' bodies, for an engine above. Before they are built, the services' `Effect` is to
+  become an object for each kind of effect, with properties: a base class `AudioEffect` (its group, `bypassed`) and a class for each
+  kind (`LowPassEffect`, `ReverbEffect`, `DelayEffect`), as helix-render's `BloomEffect` is a `ScreenEffect`. A property is then clamped
+  to its range, an effect can't be set to another kind, and an application doesn't name the platform's enum. How an effect is faded
+  is decided with it. raylib doesn't have effects of its own, so helix-raylib
   doesn't have a call for them (DECISIONS 60). Its applications write them as audio processors (`AttachAudioStreamProcessor`,
   `AttachAudioMixedProcessor`), which helix-raylib refuses, as they execute on the audio thread.
 - **A compiled shader per dialect, low priority (DECISIONS 54):** `CompileShaderFile` writes every dialect into one file, so a page
