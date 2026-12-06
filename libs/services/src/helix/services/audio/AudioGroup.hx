@@ -5,18 +5,18 @@ package helix.services.audio;
 	A voice is heard at its own volume times the volume of its group and of each group above it. It is silent while any of those groups
 	is muted. */
 @:allow(helix.services.audio)
-class Group {
+class AudioGroup {
 	final audio:Audio;
 	var fade:Null<Fade> = null;
 
 	@:allow(helix.services.audio)
-	function new(audio:Audio, parent:Null<Group>) {
+	function new(audio:Audio, parent:Null<AudioGroup>) {
 		this.audio = audio;
 		this.parent = parent;
 	}
 
 	/** Gets the group this one is under, or null for `Audio.master`. */
-	public var parent(default, null):Null<Group>;
+	public var parent(default, null):Null<AudioGroup>;
 
 	/** Gets or sets the group's volume, 0 to 1. Defaults to 1. Setting it ends a fade. */
 	public var volume(default, set):Float = 1;

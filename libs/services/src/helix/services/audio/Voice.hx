@@ -18,7 +18,7 @@ class Voice {
 	var sent = -1.;
 
 	@:allow(helix.services.audio)
-	function new(audio:Audio, output:IAudio, id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:Group, volume:Float) {
+	function new(audio:Audio, output:IAudio, id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:AudioGroup, volume:Float) {
 		this.audio = audio;
 		this.output = output;
 		this.id = id;
@@ -36,7 +36,7 @@ class Voice {
 	public var stream(default, null):Null<AudioStream>;
 
 	/** Gets the group it plays in. */
-	public var group(default, null):Group;
+	public var group(default, null):AudioGroup;
 
 	/** Gets a value indicating whether the voice is playing or paused. It is false once the voice ended or was stopped. */
 	public var playing(get, never):Bool;

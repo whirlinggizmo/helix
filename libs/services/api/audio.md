@@ -11,7 +11,7 @@ Represents a reading of what a group plays (`AudioEffects.addAnalyser`), for a l
 It reads what was heard at the last `AudioEffects.poll`. Natively that is up to one output block late.
 
 ```haxe
-var group(default, null):Group
+var group(default, null):AudioGroup
 var frameCount(default, null):Int
 var framesPassed(get, never):Float
 function getSamples(into:haxe.io.Bytes):Int
@@ -54,14 +54,14 @@ audio.master.muted = true;
 
 ```haxe
 function new(output:IAudio, decoder:IAudioDecoder, assets:Assets, system:ISystem)
-var master(default, null):Group
-function createGroup(?parent:Group):Group
+var master(default, null):AudioGroup
+function createGroup(?parent:AudioGroup):AudioGroup
 function load(path:String, loaded:AudioData -> Void, ?failed:String -> Void):() -> Void
 function stream(path:String, opened:AudioStream -> Void, ?failed:String -> Void):() -> Void
 function createAudioData(samples:haxe.io.Bytes, channelCount:Int):AudioData
 function createSampleQueue(channelCount:Int, sampleRate:Int):SampleQueue
-function play(data:AudioData, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
-function playStream(stream:AudioStream, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
+function play(data:AudioData, ?group:AudioGroup, ?loop:Bool = false, ?volume:Float = 1.):Voice
+function playStream(stream:AudioStream, ?group:AudioGroup, ?loop:Bool = false, ?volume:Float = 1.):Voice
 function unload(data:AudioData):Void
 function unloadStream(stream:AudioStream):Void
 function poll():Void
@@ -166,8 +166,8 @@ var level = meter.getLevel();
 
 ```haxe
 function new(audio:Audio, effects:IAudioEffects)
-function add(group:Group, effect:AudioEffect):Effect
-function addAnalyser(group:Group, frameCount:Int):Analyser
+function add(group:AudioGroup, effect:AudioEffect):Effect
+function addAnalyser(group:AudioGroup, frameCount:Int):Analyser
 function poll():Void
 function dispose():Void
 ```
@@ -187,6 +187,29 @@ function dispose():Void
   - throws `String`: When the frame count isn't a power of two from 32 to 32768.
 - `poll`: Steps the effects' fades and delivers what the analysers stored. The application calls it once a frame.
 - `dispose`: Removes every effect and analyser. Every voice is heard without effects again.
+
+## AudioGroup
+
+*class* in [`libs/services/src/helix/services/audio/AudioGroup.hx`](../src/helix/services/audio/AudioGroup.hx), `import helix.services.audio.AudioGroup;`
+
+Represents voices whose volume is set together, such as the music or the effects (`Audio.createGroup`).
+
+A voice is heard at its own volume times the volume of its group and of each group above it. It is silent while any of those groups is muted.
+
+```haxe
+var parent(default, null):Null<AudioGroup>
+var volume(default, set):Float
+var muted:Bool
+function fadeTo(volume:Float, seconds:Float, ?done:() -> Void):Void
+```
+
+- `parent`: Gets the group this one is under, or null for `Audio.master`.
+- `volume`: Gets or sets the group's volume, 0 to 1. Defaults to 1. Setting it ends a fade.
+- `muted`: Gets or sets a value indicating whether the group's voices are silent. Defaults to false. Their volumes are unchanged.
+- `fadeTo`: Fades the group's volume to another over some real time, on a curve the ear hears as even (in decibels).
+  - `volume`: The volume to end at, 0 to 1.
+  - `seconds`: The fade's length, in real seconds. 0 or less sets the volume at once.
+  - `done`: Optional. Called once the volume is reached, unless another fade or a set volume ends the fade first.
 
 ## AudioStream
 
@@ -212,7 +235,7 @@ var duration(get, never):Float
 Represents an effect on what a group plays (`AudioEffects.add`), until it is removed.
 
 ```haxe
-var group(default, null):Group
+var group(default, null):AudioGroup
 var settings(default, set):AudioEffect
 var bypassed(default, set):Bool
 function fadeTo(settings:AudioEffect, seconds:Float, ?done:() -> Void):Void
@@ -229,29 +252,6 @@ function remove():Void
   - `done`: Optional. Called once they are reached, unless another fade or set settings end the fade first.
   - throws `String`: For another kind, or a setting outside its range.
 - `remove`: Removes it from its group. Its members don't change anything after.
-
-## Group
-
-*class* in [`libs/services/src/helix/services/audio/Group.hx`](../src/helix/services/audio/Group.hx), `import helix.services.audio.Group;`
-
-Represents voices whose volume is set together, such as the music or the effects (`Audio.createGroup`).
-
-A voice is heard at its own volume times the volume of its group and of each group above it. It is silent while any of those groups is muted.
-
-```haxe
-var parent(default, null):Null<Group>
-var volume(default, set):Float
-var muted:Bool
-function fadeTo(volume:Float, seconds:Float, ?done:() -> Void):Void
-```
-
-- `parent`: Gets the group this one is under, or null for `Audio.master`.
-- `volume`: Gets or sets the group's volume, 0 to 1. Defaults to 1. Setting it ends a fade.
-- `muted`: Gets or sets a value indicating whether the group's voices are silent. Defaults to false. Their volumes are unchanged.
-- `fadeTo`: Fades the group's volume to another over some real time, on a curve the ear hears as even (in decibels).
-  - `volume`: The volume to end at, 0 to 1.
-  - `seconds`: The fade's length, in real seconds. 0 or less sets the volume at once.
-  - `done`: Optional. Called once the volume is reached, unless another fade or a set volume ends the fade first.
 
 ## SampleQueue
 
@@ -273,7 +273,7 @@ queue.queueSamples(more());
 ```haxe
 function queueSamples(samples:haxe.io.Bytes):Void
 var queuedFrameCount(get, never):Int
-function play(?group:Group, ?volume:Float = 1.):Voice
+function play(?group:AudioGroup, ?volume:Float = 1.):Voice
 function dispose():Void
 ```
 
@@ -303,7 +303,7 @@ Once it has ended, its members don't change anything and `playing` is false.
 ```haxe
 var data(default, null):Null<AudioData>
 var stream(default, null):Null<AudioStream>
-var group(default, null):Group
+var group(default, null):AudioGroup
 var playing(get, never):Bool
 var volume(default, set):Float
 var pitch(default, set):Float

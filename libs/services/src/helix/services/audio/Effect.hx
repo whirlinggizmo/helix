@@ -9,7 +9,7 @@ class Effect {
 	function new() {}
 
 	/** Gets the group whose voices it changes. */
-	public var group(default, null):Group;
+	public var group(default, null):AudioGroup;
 
 	/** Gets or sets the effect's settings, of the same kind as when it was added. A change is ramped over a few milliseconds, so one
 		applied each frame doesn't click. Setting it ends a fade.

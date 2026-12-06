@@ -11,7 +11,7 @@ class Analyser {
 	function new() {}
 
 	/** Gets the group it reads. */
-	public var group(default, null):Group;
+	public var group(default, null):AudioGroup;
 
 	/** Gets how many of the latest frames it retains. */
 	public var frameCount(default, null):Int;

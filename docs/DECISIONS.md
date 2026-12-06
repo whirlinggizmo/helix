@@ -1466,3 +1466,8 @@ Why things are the way they are, numbered, in order.
     $0.25).
 
     Not shown: whether a warning alone changes what an agent writes.
+
+93. **A group of voices is an `AudioGroup`.** helix-services' `Group` is `AudioGroup`, with every caller. A type is read where it is
+    imported, beside an application's nodes, UI and physics, where "Group" doesn't state its field. Its neighbours `AudioData`,
+    `AudioStream` and `AudioEffects` carry the word. Its members and the calls that return it keep their names: `Audio.createGroup`,
+    `Audio.master`, `Voice.group`.

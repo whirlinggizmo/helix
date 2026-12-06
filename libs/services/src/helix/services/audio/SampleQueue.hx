@@ -60,7 +60,7 @@ class SampleQueue {
 		@param volume  Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
 		@return  The voice.
 		@throws String  When the queue is disposed. */
-	public function play(?group:Group, volume = 1.):Voice {
+	public function play(?group:AudioGroup, volume = 1.):Voice {
 		if (disposed)
 			throw 'play on a disposed queue';
 		// The output ends the earlier voice itself, retaining the samples, which stopping it would discard.

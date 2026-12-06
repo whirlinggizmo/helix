@@ -32,7 +32,7 @@ class Audio implements IPollable {
 	final decoder:IAudioDecoder;
 	final assets:Assets;
 	final system:ISystem;
-	final groups:Array<Group> = [];
+	final groups:Array<AudioGroup> = [];
 	final clips:Array<AudioData> = [];
 	final streams:Array<AudioStream> = [];
 	// What unloads every stream, installed by the first `stream`, so `dispose` doesn't link any of the output's streaming in an
@@ -53,19 +53,19 @@ class Audio implements IPollable {
 		this.decoder = decoder;
 		this.assets = assets;
 		this.system = system;
-		master = new Group(this, null);
+		master = new AudioGroup(this, null);
 		groups.push(master);
 	}
 
 	/** Gets the group that every other group is under. Its volume and `muted` apply to every voice. */
-	public var master(default, null):Group;
+	public var master(default, null):AudioGroup;
 
 	/** Creates a group, such as music or effects, with its own volume.
 
 		@param parent  Optional. The group it is under. Defaults to `master`.
 		@return  The group, at volume 1. */
-	public function createGroup(?parent:Group):Group {
-		var group = new Group(this, parent == null ? master : parent);
+	public function createGroup(?parent:AudioGroup):AudioGroup {
+		var group = new AudioGroup(this, parent == null ? master : parent);
 		groups.push(group);
 		return group;
 	}
@@ -174,7 +174,7 @@ class Audio implements IPollable {
 		@param volume  Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
 		@return  The voice, which changes or stops the sound.
 		@throws String  When the data is null or unloaded. */
-	public function play(data:AudioData, ?group:Group, loop = false, volume = 1.):Voice {
+	public function play(data:AudioData, ?group:AudioGroup, loop = false, volume = 1.):Voice {
 		if (data == null || data.unloaded)
 			throw data == null ? 'play requires audio data' : '${data.path} is unloaded';
 		if (group == null)
@@ -191,7 +191,7 @@ class Audio implements IPollable {
 		@param volume  Optional. The voice's own volume, 0 to 1, before its groups' volumes apply. Defaults to 1.
 		@return  The voice, which changes or stops the sound.
 		@throws String  When the stream is null or unloaded. */
-	public function playStream(stream:AudioStream, ?group:Group, loop = false, volume = 1.):Voice {
+	public function playStream(stream:AudioStream, ?group:AudioGroup, loop = false, volume = 1.):Voice {
 		if (stream == null || stream.unloaded)
 			throw stream == null ? 'playStream requires a stream' : '${stream.path} is unloaded';
 		if (group == null)
@@ -203,7 +203,7 @@ class Audio implements IPollable {
 	// A queue's voice, in its group (SampleQueue.play).
 
 	@:allow(helix.services.audio)
-	function start(queue:SampleQueue, group:Null<Group>, volume:Float):Voice {
+	function start(queue:SampleQueue, group:Null<AudioGroup>, volume:Float):Voice {
 		if (group == null)
 			group = master;
 		var heard = heardIn(group, volume);
@@ -217,7 +217,7 @@ class Audio implements IPollable {
 		queues.remove(queue);
 	}
 
-	function voiceOf(id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:Group, volume:Float, heard:Float):Voice {
+	function voiceOf(id:Int, data:Null<AudioData>, stream:Null<AudioStream>, group:AudioGroup, volume:Float, heard:Float):Voice {
 		var voice = new Voice(this, output, id, data, stream, group, volume);
 		voice.sent = heard;
 		if (id != 0)
@@ -225,7 +225,7 @@ class Audio implements IPollable {
 		return voice;
 	}
 
-	static function heardIn(group:Group, volume:Float):Float {
+	static function heardIn(group:AudioGroup, volume:Float):Float {
 		var heard = volume * group.heard();
 		return heard > 0 ? (heard < 1 ? heard : 1) : 0;
 	}

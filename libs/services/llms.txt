@@ -36,10 +36,10 @@ Delivers `AudioData` (`load`) and `AudioStream` (`stream`). Playing either gives
 function new(output:IAudio, decoder:IAudioDecoder, assets:Assets, system:ISystem)
 function load(path:String, loaded:AudioData -> Void, ?failed:String -> Void):() -> Void
 function stream(path:String, opened:AudioStream -> Void, ?failed:String -> Void):() -> Void
-function play(data:AudioData, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
-function playStream(stream:AudioStream, ?group:Group, ?loop:Bool = false, ?volume:Float = 1.):Voice
-var master(default, null):Group
-function createGroup(?parent:Group):Group
+function play(data:AudioData, ?group:AudioGroup, ?loop:Bool = false, ?volume:Float = 1.):Voice
+function playStream(stream:AudioStream, ?group:AudioGroup, ?loop:Bool = false, ?volume:Float = 1.):Voice
+var master(default, null):AudioGroup
+function createGroup(?parent:AudioGroup):AudioGroup
 // Voice
 var volume(default, set):Float
 var pitch(default, set):Float
@@ -98,7 +98,7 @@ function every(seconds:Float, f:() -> Void):Timer
 ```
 
 - `Key` is `helix.platform.Key` (`Space`, `Enter`, `Escape`, `A` and so on). `DomKeyboardAdapter` is constructed with `{events: domEvents}`, the `DomEventsAdapter` itself.
-- `Group` is `audio.master` or one from `audio.createGroup()`.
+- `AudioGroup` is `audio.master` or one from `audio.createGroup()`.
 - `Audio.load` decodes a whole sound into memory, for short sounds played often. `Audio.stream` reads a sound from its file as it plays, for music.
 
 ## Naming rules
@@ -119,6 +119,7 @@ function every(seconds:Float, f:() -> Void):Timer
 | Font | `FontData` |
 | Model | `ModelData` |
 | A sound instance or channel | `Voice` |
+| A bus or mixer group | `AudioGroup` |
 
 Image, Sound, Music, Font and Model aren't types here.
 

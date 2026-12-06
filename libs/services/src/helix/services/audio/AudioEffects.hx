@@ -37,7 +37,7 @@ class AudioEffects implements IPollable {
 		@param effect  The effect and its settings.
 		@return  The effect.
 		@throws String  When a setting is outside its range. */
-	public function add(group:Group, effect:AudioEffect):Effect {
+	public function add(group:AudioGroup, effect:AudioEffect):Effect {
 		throw new NotImplementedException();
 	}
 
@@ -47,7 +47,7 @@ class AudioEffects implements IPollable {
 		@param frameCount  How many of the latest frames it retains, a power of two from 32 to 32768. 1024 is about a frame's worth at 60 Hz.
 		@return  The analyser.
 		@throws String  When the frame count isn't a power of two from 32 to 32768. */
-	public function addAnalyser(group:Group, frameCount:Int):Analyser {
+	public function addAnalyser(group:AudioGroup, frameCount:Int):Analyser {
 		throw new NotImplementedException();
 	}
 
