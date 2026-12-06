@@ -41,7 +41,27 @@ build/             scratch: the repository's haxelib, SDL3, hxcpp's output (igno
 
 ## Checks
 
-Fast ones with each step, the full ones at a milestone:
+Fast ones with each step, the full ones at a milestone. Each library and each engine is tested as its own thing: a change tests the
+libraries it touched and every library above that depends on one of them, read from `tools/check_layers.py`'s `LAYERS`. A change in
+libs/services tests services, render and helix-raylib, and one in libs/math everything built on math. helix-raylib is tested only when it,
+or a library it's built on, changed.
+
+- `python3 helix.py test` selects the libraries from the files changed against main (the merge base of HEAD and main, and the working
+  tree's uncommitted and new files), and prints the selection and the files and dependencies that selected it. A file that isn't any
+  library's (`helix.py`, `tools/`, `dependencies.json`, `hxformat.json`, the CI workflows) selects every library, as the tools serve them
+  all. Files under `docs/` and Markdown files don't select any. `helix.py test <library>...` tests those named (`helix-services`, or its
+  directory's name, `services`) and their dependents, `--all` every library, as CI runs it, and `--dry-run` prints the selection without
+  running anything.
+- The tools' checks run every time, whatever is selected: `check_adapters`, `check_layers`, `check_names`, `check_tools`, `gen_raylib`,
+  `gen_jolt` and `gen_box2d` with `--check`, `gen_apidoc --check`, `gen_sizes --check` and `check_docs`. Trig's bits and the vectors'
+  allocation follow helix-math, the shader compiler's tests and the platform's native C tests (the audio and events tests) follow
+  helix-platform, the manifest's tests follow helix-services, and helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
+  library.
+- The tools that execute a library's examples follow the same rule, by library: `tools/test_platform.py` for helix-platform,
+  `tools/test_services.py` for helix-services, `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
+  `tools/test_raylib_pages.py` for helix-raylib, each run when its library or one it's built on changed.
+
+When each executes:
 
 - After an API change: `python3 tools/check_types.py --no-output`, every entry point of every library on its targets, in seconds.
 - Before a commit: `python3 helix.py test`, `python3 tools/format_source.py --check`, `python3 tools/check_docs.py`. A commit touching doc
@@ -49,12 +69,14 @@ Fast ones with each step, the full ones at a milestone:
 - A change touching helix-raylib's `Runtime`, `Frame` or what the native adapters are built over also receives one native parity suite,
   `python3 tools/test_raylib_parity.py shapes2d`. The unit suite and a page run don't open a native window, so a native-only fault passes
   them.
-- At the end of a feature: the native builds, `tools/test_platform.py`, `tools/test_services.py`, `tools/test_render.py` and
-  `tools/test_raylib_parity.py`.
+- At the end of a feature: the native builds (`python3 helix.py test --native`), and of `tools/test_platform.py`,
+  `tools/test_services.py`, `tools/test_render.py` and `tools/test_raylib_parity.py` those the rule selects.
 
 ```console
-python3 helix.py test                       # the tools' checks, the size ladders, each library's tests, Trig's bits across targets
-python3 helix.py test --native              # also each library's tests in hxcpp and the platform's native C tests
+python3 helix.py test                       # the tools' checks, the size ladders, and the tests of the libraries the change can affect
+python3 helix.py test --native              # also those libraries' tests in hxcpp and, for the platform, its native C tests
+python3 helix.py test services              # helix-services and every library depending on it (render, helix-raylib)
+python3 helix.py test --all --dry-run       # every library (as CI runs it); --dry-run prints the selection alone
 python3 tools/check_types.py --no-output    # type-check every entry point of every library on its targets
 python3 tools/test_platform.py --browser <chromium>   # the platform's examples and GPU tests, natively on a private display and in Chromium
 python3 tools/test_services.py --browser <chromium>   # the services' examples, natively on a private display and in Chromium
@@ -131,7 +153,7 @@ helix-raylib does the same for an application built with that define.
 
 | Tool | What it does |
 |---|---|
-| `helix.py` | The front door: `test [--native] [--audio-device]` executes the tools' checks, each library's tests on the interpreter and Node, the shader compiler's tests, Trig's bits across targets, and with `--native` the libraries' tests in hxcpp and the platform's native C tests |
+| `helix.py` | The front door: `test [library...] [--all] [--dry-run] [--native] [--audio-device]` executes the tools' checks, and for the libraries the change against main can affect (or those named and their dependents, or `--all`) their tests on the interpreter and Node, the shader compiler's tests, Trig's bits across targets, and with `--native` their tests in hxcpp and the platform's native C tests |
 | `tools/check_adapters.py` | The adapter rule (docs/ARCHITECTURE.md) on `libs/platform/src/helix/platform` and its adapters |
 | `tools/check_docs.py` | Every public type and member has a doc comment; only DECISIONS.md and AGENTS.md name the earlier frameworks |
 | `tools/check_layers.py` | Each library names only itself and what it's built on, and a library never reaches an engine; the platform's interfaces don't name each other |

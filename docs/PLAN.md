@@ -24,7 +24,7 @@ engines/             the engines, each an API an application is written in
 ```
 
 A library imports only the libraries below it that it's built on, and a library never reaches an engine (`tools/check_layers.py`);
-an engine's tests execute on every change to the libraries (`helix.py test`), so a library's change that breaks an engine is detected in
+an engine's tests execute on every change to a library it's built on (`helix.py test`), so a library's change that breaks an engine is detected in
 the same commit. A library is split out only where someone could use it without what it's built on: assets, input, audio and time
 require each other, so they're one library, services, with a package each. Each becomes a repository of its own, an engine pinning a
 library's version, once the platform has remained stable through a second consumer and is versioned.

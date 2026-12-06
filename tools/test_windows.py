@@ -5,7 +5,7 @@
 
 Packs the working tree (tracked files and new ones git doesn't ignore) with the node tools (build/tools/node_modules, plain JavaScript).
 It copies the archive with scp into a scratch directory in the remote user's profile and runs each --then there as `python TOOL ARGS` in
-the copied tree (default: helix.py test --native, which builds the platform's examples' and tests' native targets where the tools allow
+the copied tree (default: helix.py test --native --all, which tests every library and builds the platform's examples' and tests' native targets where the tools allow
 it). The scratch directory and the archive are deleted afterwards, also when a step fails, unless --keep.
 
 --env sets a variable for every step (SDL_GPU_DRIVER=vulkan, for example).
@@ -27,7 +27,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ()
 OPTIONAL = ('build/tools/node_modules',)
-DEFAULT = ['helix.py test --native']
+DEFAULT = ['helix.py test --native --all']
 
 
 def working_tree():

@@ -1,8 +1,9 @@
 # CI: the libraries' checks on Linux, Windows and macOS.
 #
-# - On every push and pull request (not for docs alone), on each system: the tools' checks, each library's tests on the interpreter and
-#   Node, Trig's bits on the interpreter, Node and hxcpp, and on Linux the platform's C tests (they build with cc and SDL3); Linux also
-#   type-checks every entry point on both targets and checks formatting and doc comments.
+# - On every push and pull request (not for docs alone), on each system: the tools' checks, every library's tests on the interpreter and
+#   Node (helix.py test --all, not the libraries a change selects), Trig's bits on the interpreter, Node and hxcpp, and on Linux the
+#   platform's C tests (they build with cc and SDL3); Linux also type-checks every entry point on both targets and checks formatting and
+#   doc comments.
 # - Daily and on demand, on Linux: the platform's examples and graphics tests on the GPU (tools/test_platform.py), natively in a
 #   private X display (SDL_GPU's Vulkan through Mesa's software driver, lavapipe) and in a headless Chromium.
 # - On demand, any branch, one system or all: `gh workflow run ci.yml --ref <branch> -f systems=<all|linux|windows|macos|browser>`,
@@ -85,7 +86,7 @@ jobs:
       - name: The tools' checks, the libraries' tests, Trig's bits on every target, the platform's C tests (Linux)
         env:
           SDL_AUDIO_DRIVER: dummy
-        run: python helix.py test --native
+        run: python helix.py test --native --all
       - name: Every entry point type-checked on both targets
         if: runner.os == 'Linux'
         run: python tools/check_types.py
