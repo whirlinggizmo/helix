@@ -1,7 +1,7 @@
 # Gyre's renderer: a proposal
 
 _Note that this is a proposal for review. It isn't built, and each step below is agreed before it's written. The questions in section
-10 are decided but for the fonts (question 2)._
+10 are decided._
 
 Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that
 helix-raylib, helix-render or helix-legacy already contains is cribbed: copied into Gyre and refactored to Gyre's requirements, not linked. A
@@ -260,13 +260,13 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 ## 10. Questions
 
 1. **The package:** decided, `helix.gyre.renderer`. Its refusals read "waits for Gyre's renderer".
-2. **Fonts (open).** The built-in font stays helix-raylib's small bitmap sheet, drawn at 20 design pixels (`UiLabel`'s doc states
-   20), so a label needs neither the rasterizer nor a font file. An application usually brings its own font, often
-   JetBrainsMono-Regular.ttf, 274 KB as a file, and a TrueType font links the font service and its rasterizer, 7.1 and 5.2 KB raw in
-   helix-render's 3-text rung. Proposed: a tool that renders a TrueType font at build time into the BMFont format that
-   `Fonts.loadBmFont` already reads, or into a distance-field atlas, so an application ships that in place of the TTF and the
-   rasterizer isn't linked. Loading a TTF stays available. Recommended: the tool, with BMFont first, and `Resources.loadFontData`
-   reading a `.fnt` by its extension, as `loadModelData` chooses its reader. The tool isn't built until this is agreed.
+2. **Fonts:** decided. The built-in font is helix-raylib's bitmap sheet, drawn at 20 design pixels (`UiLabel`'s doc states 20), so a
+   label needs neither a rasterizer nor a font file. A font baked ahead is read without the rasterizer: `tools/build_font.py` bakes a
+   TrueType or OpenType font at given sizes into a BMFont's `.fnt` and a PNG page (or a distance-field atlas), with the native
+   rasterizer's glyphs, and `Resources.loadBmFontData` reads it through the assets and the images alone. JetBrainsMono-Regular.ttf at
+   20 pixels bakes into a 16.7 KB `.fnt` and an 11.3 KB page (1.8 and 11.0 KB gzip), against the TTF's 274 KB (129 KB gzip). A TrueType
+   font stays available behind its own load, `Resources.loadFontData(path, size)`, whose first call installs the services' `Fonts` and
+   the platform's rasterizer.
 3. **A material's lifetime:** decided by the resource's definition (DECISIONS 98). A material is a resource created through
    `Resources.createMaterial3d` or `cloneMaterial3d`. The scene whose code creates it retains it, and so does each model or part it's assigned
    to, and it is released with its last use, its uses of its texture and its shader ending then. A file's materials

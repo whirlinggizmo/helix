@@ -16,6 +16,11 @@ extern class Sprite3d extends Node3d {
 	/** Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. */
 	var imageHandle:ResourceHandle<ImageData>;
 
+	/** Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the
+		image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has
+		one, is drawn in place of the image. The sprite retains it. */
+	var materialHandle:ResourceHandle<Material3d>;
+
 	/** Gets or sets the width, in world units. */
 	var width:Float;
 

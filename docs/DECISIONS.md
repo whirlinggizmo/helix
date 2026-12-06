@@ -1558,3 +1558,20 @@ Why things are the way they are, numbered, in order.
     Rejected: a material as an object owned by the scene whose code created it, RENDERER's recommendation, which counts a file's
     materials and an application's apart; `MaterialData`; a `dispose` on `Material3d`; and `Resources.release` as the only end of a
     created resource's life, which a scene change didn't reach.
+
+99. **Gyre reads a baked font without the rasterizer.** `Resources.loadBmFontData(path)` reads a BMFont's `.fnt` and its PNG pages
+    through the assets and the images alone, and doesn't construct the services' `Fonts`, whose constructor takes the platform's
+    rasterizer. Its assembly is cribbed from `Fonts.loadBmFont` (`BmFontReader`), and moves into a shared library once a second engine
+    requires it (53's rule). helix-services is unchanged. `loadFontData(path, size)` keeps reading TrueType and OpenType, and its first
+    call installs `Fonts` and the rasterizer. `tools/build_font.py` bakes a font at given sizes into a `.fnt` and a gray page, or a
+    distance-field atlas: the native rasterizer's glyphs (helix-platform's stb_truetype adapter), packed by `Fonts.packFont` as
+    `Fonts.load` packs them, then read back through `Fonts.loadBmFont` and compared. The built-in font is helix-raylib's bitmap sheet at
+    20 design pixels. It answers RENDERER.md's question 2. `Sprite3d` gains `materialHandle`, counted as 98 counts a model's. Rob,
+    2026-12-06: baked fonts in Gyre without the rasterizer, a tool to bake them, and TTF behind its own load.
+
+    Measured, a page that loads one font in a scene's `preload` (-dce full, the analyzer's optimizations): a baked font 129.2 KB raw,
+    28.7 KB gzip, without `Fonts` or a rasterizer; a TrueType font 145.5 KB raw, 31.7 KB gzip, with both. JetBrainsMono-Regular.ttf
+    (274 KB) at 20 pixels bakes into 28 KB, 12.8 KB gzip. A BMFont holds whole pixels, so an advance of 9.09 pixels is 9.
+
+    Rejected: `loadFontData` choosing its reader by the path's extension (RENDERER's recommendation), which links every reader into an
+    application (CONVENTIONS: a library chooses from what the application wrote).

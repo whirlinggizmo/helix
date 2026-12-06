@@ -8,8 +8,8 @@ import helix.services.shaders.Shader;
 	provides.
 
 	A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and
-	its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model or part it's
-	assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's
+	its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite
+	it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's
 	materials are resources too, shared by every model created with that file's data.
 
 	A material is shared by every model it's assigned to, and a change applies to all of them. A value for one model alone is set on

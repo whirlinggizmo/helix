@@ -14,7 +14,8 @@ import helix.services.shaders.Shader;
 
 /** Checks Gyre's `Resources` over the services' fakes, in an application over the platform's: each part installed by the first load
 	that uses it (the assets by a text, the images by an image, the fonts, the models and the audio by theirs); one handle for each path, valid at once and ready once the services deliver; a
-	failed load logged with its path; a font for each path and size; a stream for each request; models by extension, a glTF's animations
+	failed load logged with its path; a BMFont read through the assets and the images without installing the fonts, its pages stacked, a
+	missing page and a .fnt without a page failing, and a changed .fnt replaced in place; a font for each path and size; a stream for each request; models by extension, a glTF's animations
 	and a text's UTF-8; resources created in code (meshes, sounds and surface shaders), retained while their scene runs, until
 	`release`, and while an object uses them, and one created before any scene retained until `release`; the materials' creation refused
 	until the renderer is built; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
@@ -132,7 +133,14 @@ class ResourcesTests {
 			"music.ogg" => "music",
 			"notes.json" => "{}",
 			"house.obj" => "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
-			"rig.gltf" => rig()
+			"rig.gltf" => rig(),
+			// A BMFont of two pages, as FontsTests' fixture: a kerning pair, an invalid-character glyph, a character on each page.
+			"fonts/pixel.fnt" =>
+			'info face="Pixel" size=8\ncommon lineHeight=10 base=8 scaleW=4 scaleH=4 pages=2\npage id=0 file="pixel_0.png"\npage id=1 file="pixel_1.png"\nkernings count=1\nkerning first=65 second=66 amount=-1\nchars count=3\nchar id=-1 x=0 y=0 width=2 height=3 xoffset=0 yoffset=3 xadvance=3 page=0 chnl=15\nchar id=65 x=0 y=0 width=3 height=4 xoffset=1 yoffset=2 xadvance=4 page=0 chnl=15\nchar id=66 x=1 y=1 width=2 height=2 xoffset=0 yoffset=3 xadvance=3 page=1 chnl=15\n',
+			"fonts/pixel_0.png" => "4x4",
+			"fonts/pixel_1.png" => "4x4",
+			"fonts/torn.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4 pages=1\npage id=0 file="gone.png"\n',
+			"fonts/blank.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4\n'
 		])
 			files.files.set(path, Bytes.ofString(text));
 		var text = Bytes.ofString("h\u00E9llo");
@@ -206,6 +214,26 @@ class ResourcesTests {
 		check(warnings.filter(w -> w.indexOf("bad.png") >= 0).length == 1, "the failure is logged with the path");
 		check(warnings.filter(w -> w.indexOf("missing.wav") >= 0).length == 1, "a missing asset is logged with the path");
 		check(resources.pendingCount == 0, "a failed load isn't pending");
+
+		// A font baked into a BMFont, read without the rasterizer.
+		var pixel = resources.loadBmFontData("fonts/pixel.fnt");
+		check(app.installedImages != null && app.installedFonts == null, "a BMFont installs the assets and the images, not the fonts");
+		check(resources.loadBmFontData("fonts/pixel.fnt") == pixel, "a second request for the same .fnt returns the same handle");
+		check(!pixel.ready && resources.pendingCount == 1, "a BMFont is pending until its pages are decoded");
+		var torn = resources.loadBmFontData("fonts/torn.fnt");
+		var blank = resources.loadBmFontData("fonts/blank.fnt");
+		pump();
+		check(pixel.ready && pixel.resource.atlas.width == 4 && pixel.resource.atlas.height == 8, "a BMFont's two pages stacked onto one atlas");
+		var b = pixel.resource.getGlyph(66);
+		check(b.x == 1 && b.y == 5 && b.offsetY == -5 && b.advance == 3, "a character on the second page: below the first, offset from the baseline");
+		check(pixel.resource.size == 10 && pixel.resource.ascent == 8 && pixel.resource.descent == -2, "its size its line height, its ascent its base");
+		check(pixel.resource.kind == Coverage && pixel.resource.getKerning(65, 66) == -1 && pixel.resource.notdef.advance == 3,
+			"its kerning pairs and its invalid-character glyph");
+		check(torn.failed
+			&& warnings.filter(w -> w.indexOf("gone.png") >= 0).length == 1, "a missing page fails the font, logged with the page's path");
+		check(blank.failed
+			&& warnings.filter(w -> w.indexOf("fonts/blank.fnt") >= 0).length == 1, "a .fnt without a page fails, logged with its path");
+		check(app.installedFonts == null && resources.pendingCount == 0, "the fonts remain uninstalled");
 
 		// A font for each path and size.
 		var small = resources.loadFontData("ui.ttf", 16);
@@ -305,7 +333,8 @@ class ResourcesTests {
 		check(hero.ready, "a resource the next scene requested is retained");
 		check(house.ready, "a resource an object uses is retained");
 		check(notes.ready, "a resource requested before any scene is retained");
-		check(refused(() -> jump.ready) && refused(() -> music.ready) && refused(() -> kicks.ready), "the first scene's other resources are released");
+		check(refused(() -> jump.ready) && refused(() -> music.ready) && refused(() -> kicks.ready) && refused(() -> pixel.ready),
+			"the first scene's other resources are released");
 		check(keptHandle.ready, "a resource both scenes create is retained");
 		check(refused(() -> droppedHandle.ready) && refused(() -> flashHandle.ready), "the first scene's created resources are released with it");
 		check(released.filter(r -> r.handle == droppedHandle.toInt()).length == 1, "the release listeners are called for a created resource");
@@ -350,6 +379,18 @@ class ResourcesTests {
 		pump();
 		resources.poll();
 		check(broken.ready && !broken.failed && broken.resource.width == 4, "a failed asset becomes ready once changed");
+		var title = resources.loadBmFontData("fonts/pixel.fnt");
+		pump();
+		var titleFont = title.resource;
+		files.files.set("fonts/pixel.fnt",
+			Bytes.ofString('common lineHeight=12 base=9 scaleW=4 scaleH=4 pages=1\npage id=0 file="pixel_0.png"\nchar id=65 x=0 y=0 width=3 height=4 xoffset=1 yoffset=2 xadvance=4 page=0\n'));
+		app.assets.notifyChanged("fonts/pixel.fnt");
+		pump();
+		check(title.resource == titleFont, "a changed BMFont retains its data until the poll");
+		replaced.resize(0);
+		resources.poll();
+		check(title.ready && title.resource.size == 12 && title.resource.atlas.height == 4, "a changed BMFont is read again and replaced in place");
+		check(replaced.length == 1 && replaced[0].old == (titleFont : Any), "the replace listeners are called with the old font");
 		files.files.set("level.txt", Bytes.ofString("again"));
 		app.assets.notifyChanged("level.txt");
 		pump();
@@ -364,7 +405,7 @@ class ResourcesTests {
 		resources.dispose();
 		check(refused(() -> hero.ready) && refused(() -> notes.ready) && refused(() -> jumpAgain.ready), "dispose releases every resource");
 		check(refused(() -> keptHandle.ready), "dispose releases a created resource");
-		check(released.length == 5, "the release listeners are called for each");
+		check(released.length == 6, "the release listeners are called for each");
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

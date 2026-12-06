@@ -69,7 +69,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   do: it is disposed with the scene, and each scene plays its own music. The groups are `Application.masterAudio` and those of
   `Application.createAudioGroup`. A player in the world, heard from where it is, is a later `AudioPlayer3d`.
 - **An application includes only the parts it uses.** A service on `Application` is installed when it is first read, and each
-  `Resources` load installs what reads its kind (`loadModelData` alone includes the model readers), so the loop names a part only
+  `Resources` load installs what reads its kind (`loadModelData` alone includes the model readers, and `loadFontData` alone the font
+  rasterizer, which a font baked into a BMFont, read by `loadBmFontData`, doesn't require), so the loop names a part only
   through a hook its installation adds. The saves and touch, read from the application's start, are installed as it starts when the
   application reads them anywhere. A scene requests its resources with the typed loads in its `preload`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
@@ -104,7 +105,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    and is disposed with it, and a player doesn't continue from one scene to the next: each scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
-   its shaders, what it cribs, its measures and its order of building, and its open question, the fonts. A part both engines contain
+   its shaders, what it cribs, its measures and its order of building. Its questions are decided. For the fonts, the built-in font is
+   helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by `tools/build_font.py` is read without a rasterizer
+   (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.

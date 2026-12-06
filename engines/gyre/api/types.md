@@ -342,7 +342,7 @@ var castsShadows:Bool
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
 
-A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model or part it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
+A material is a resource. It is created through `Resources.createMaterial3d` and referred to by a `ResourceHandle<Material3d>`, and its values are set through the handle's resource. The scene whose code creates it retains it, and so does each model, part or sprite it's assigned to. It is released with its last use, and its uses of its texture and its shader end then. A model file's materials are resources too, shared by every model created with that file's data.
 
 A material is shared by every model it's assigned to, and a change applies to all of them. A value for one model alone is set on that model (`Model3d.setFloat`), and a material changed for some models alone is a copy (`Resources.cloneMaterial3d`). A file's material is shaded by a surface shader through a copy too (`resources.cloneMaterial3d(part.materialHandle, flashHandle)`).
 
@@ -739,7 +739,7 @@ Provides an application's resources: those loaded from its assets (a model's dat
 
 An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
-Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers.
+Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, and `loadFontData` alone the font rasterizer.
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
@@ -747,7 +747,7 @@ There is one resource for each path. A second request for the same path returns 
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
-A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF or OBJ file names, such as its buffer or a texture, isn't detected. A stream isn't loaded again.
+A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't detected. A stream isn't loaded again.
 
 ```haxe
 var pendingCount(default, null):Int
@@ -757,6 +757,7 @@ function loadAudioData(path:String):ResourceHandle<AudioData>
 function loadAudioStream(path:String):ResourceHandle<AudioStream>
 function loadImageData(path:String):ResourceHandle<ImageData>
 function loadFontData(path:String, size:Int):ResourceHandle<FontData>
+function loadBmFontData(path:String):ResourceHandle<FontData>
 function loadTextData(path:String):ResourceHandle<TextData>
 function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
 function createImageData(image:ImageData):ResourceHandle<ImageData>
@@ -785,12 +786,17 @@ function release(handle:ResourceHandle<T>):Void
 - `loadImageData`: Requests an image from a PNG, JPEG, BMP, TGA or GIF asset (its first frame), uploaded as a texture.
   - `path`: The asset's path, relative to the application's directory.
   - returns: The image.
-- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized at a size. There is one resource for each path and size.
+- `loadFontData`: Requests a font from a TrueType or OpenType asset, rasterized at a size as the application runs. There is one resource for each path and size. The first call includes the platform's font rasterizer in the application. A font baked ahead (`loadBmFontData`) doesn't.
   - `path`: The asset's path, relative to the application's directory.
   - `size`: The font's size, in design pixels.
   - returns: The font.
 
   The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).
+- `loadBmFontData`: Requests a font baked ahead into a BMFont: its `.fnt` in the text format, and its pages, PNG images the `.fnt` names beside it. The glyphs are read as they were baked, so the application doesn't include a font rasterizer. `tools/build_font.py` bakes a TrueType or OpenType font so.
+  - `path`: The `.fnt` asset's path, relative to the application's directory.
+  - returns: The font.
+
+  The font's size is the `.fnt`'s line height, and its ascent the `.fnt`'s base. A page that is gray and opaque everywhere is read as coverage, white with the gray as alpha. Only the `.fnt` is watched: a changed page isn't detected.
 - `loadTextData`: Requests the text of an asset, read as UTF-8.
   - `path`: The asset's path, relative to the application's directory.
   - returns: The text resource.
@@ -816,7 +822,7 @@ function release(handle:ResourceHandle<T>):Void
   ```
 - `createMaterial3d`: Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is ready at once (`materialHandle.resource.color = 0xFFFF0000`). The material retains its shader and its texture.
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values alone.
-  - returns: The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle` and `Model3d.fromMesh`.
+  - returns: The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and `Model3d.fromMesh`.
 - `cloneMaterial3d`: Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
   - `materialHandle`: The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part (`MeshPart3d.materialHandle`).
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
@@ -935,6 +941,7 @@ Its size is in world units and isn't changed by the camera's distance. Sprites w
 ```haxe
 function new(?imageHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1)
 var imageHandle:ResourceHandle<ImageData>
+var materialHandle:ResourceHandle<Material3d>
 var width:Float
 var height:Float
 var color:Int
@@ -952,6 +959,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
 - `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it.
+- `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has one, is drawn in place of the image. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
 - `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
