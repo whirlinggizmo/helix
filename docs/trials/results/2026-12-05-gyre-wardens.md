@@ -113,3 +113,18 @@ Each worked with handles alone: none read `resource`, `ready` or `failed`. Each 
 assigned `imageHandle` and `modelDataHandle`, and played its sounds with `playAudio` and `playAudioStream`. None wrote a guess about
 a handle. Two asked whether a bound model stays bound when its own `modelDataHandle` is set (the doc states the owner's case), and
 two whether a model's parts exist at once for data that is ready.
+
+## Round 6, at 92aa7a4b: a sound played by an object
+
+`AudioPlayer` replaced `Application.playAudio` and `playAudioStream`: an object assigned a sound's handle, with its group, volume,
+pitch, pan and loop, and `play`, `pause`, `resume` and `stop`.
+
+| Entrant | Cost | Time | Turns | Lines | Compile errors |
+|---|---:|---:|---:|---:|---:|
+| round6-1 | $1.53 | 3.8 min | 20 | 1,291 | 0 |
+| round6-2 | $1.42 | 4.5 min | 22 | 1,276 | 0 |
+| round6-3 | $1.17 | 3.4 min | 19 | 1,225 | 0 |
+
+Each played its effects with `new AudioPlayer` and its music with `AudioPlayer.fromStream`, and none opened a handle or called the
+services' `audio.play`. One was unsure whether a player's `volume` applies to a voice already playing, and one whether a player is
+disposed in `Scene.exit`. Both are now stated in `AudioPlayer`'s doc comments.

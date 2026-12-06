@@ -11,6 +11,9 @@ import helix.services.audio.Group;
 	play on, so a shot fired often overlaps itself. A stream has a single voice, and `play` starts it again. The player's voices are
 	stopped where they are while the application is suspended, when their group is under `Application.suspendedAudio`.
 
+	A player isn't disposed with a scene, so music continues from one scene to the next. A scene's own players are disposed in its
+	`exit`.
+
 	```haxe
 	import helix.gyre.AudioPlayer;
 
@@ -46,13 +49,16 @@ extern class AudioPlayer {
 		the voices started after it. */
 	var group:Group;
 
-	/** Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. */
+	/** Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices
+		playing. */
 	var volume:Float;
 
-	/** Gets or sets the pitch of the player's voices, as a factor of the sound's own. 1 by default. */
+	/** Gets or sets the pitch of the player's voices, as a factor of the sound's own. 1 by default. A change is heard at once on
+		the voices playing. */
 	var pitch:Float;
 
-	/** Gets or sets where the player's voices are heard, from -1 at the left to 1 at the right, clamped. 0 by default. */
+	/** Gets or sets where the player's voices are heard, from -1 at the left to 1 at the right, clamped. 0 by default. A
+		change is heard at once on the voices playing. */
 	var pan:Float;
 
 	/** Gets or sets a value indicating whether a voice starts again at its end. False by default. */
