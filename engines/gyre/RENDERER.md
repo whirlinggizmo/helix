@@ -45,8 +45,10 @@ The loop's fixed steps and `update` run first, as built. The drawing follows, in
 4. **Culling.** Each part's box in the world is tested against the frustum. A skinned part's box is grown from its bones' boxes in the
    current pose (helix-render's `GpuMesh3d` records a box for each joint). A sprite is tested by its sphere, an emitter by the box its
    particles can reach.
-5. **Uploads.** The instance records, the bone palette and the particles' records are written before the first pass.
-6. **The shadow passes,** one for each light that casts shadows (below).
+5. **Runs, lights and uploads.** The parts are sorted into runs by the keys of steps 7 to 9. Each draw's 8 lights are chosen
+   (below), and an instanced run that more than 8 lights reach is split by place. The instance records, the bone palette and the
+   particles' records are then written before the first pass.
+6. **The shadow passes.** A depth pass for each directional or spot light that casts shadows, and six for each point light (below).
 7. **Opaque.** Parts are sorted by a packed key: program, pipeline state, material, mesh. A run of one mesh and one material is one
    instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
    bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
@@ -59,24 +61,41 @@ The loop's fixed steps and `update` run first, as built. The drawing follows, in
 11. **The overlays.** The Fade transition's quad and the failed-load text, over everything.
 12. `endFrame`, then `present`.
 
-**Lights.** The API has `DirectionalLight3d` and `HemisphereLight`. The frame's lights are written once into a light block that each lit
-draw passes: at most 4 directional lights, the first 4 in the walk's order, and the hemisphere lights summed. A fifth is logged once and
-ignored. A scene without a light is lit by a default sun from above and behind the camera, as `DirectionalLight3d`'s doc states. Lit
-surfaces use the metallic-roughness BRDF of helix-raylib's `pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the
-fragment stage, drawn straight to the screen. Textures are decoded from sRGB in the shader. An unlit material is drawn at its color.
+**Lights.** The API has `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight`, as helix-raylib's Lighting extra
+has its directional, point and spot lights. The walk collects the lights, and each draw is lit by the 8 that reach it most, scored
+against its bounds as helix-raylib's `SceneLights` scores them:
 
-**Shadows.** Each of the 4 directional lights may cast (decided): every `DirectionalLight3d` with `castsShadows` among them has its own
-map, a tile of one shared shadow texture, and its own depth pass, so a second caster costs another pass only when an application turns
-it on. Each map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the map's
-texels, so shadows don't crawl as the camera moves. The lessons of the earlier C frameworks (AGENTS.md names them) are applied as
-helix-raylib's `shadows.glsl` already applies them:
+- a light's score is its brightness (its color's luminance times its intensity), times its falloff at the bounds' nearest point, times
+  a spot light's cone toward the bounds' sphere;
+- the falloff is the shaders' inverse square, faded to zero at the light's `range`, and zero past the range;
+- a directional light reaches everything, scored by its brightness alone.
+
+An instanced run is scored against the bounds of all its instances. When more than 8 lights reach them, the run is split by place into
+runs of their own, each lit by the 8 reaching its part most. The chosen lights are written into each draw's light block. The hemisphere
+lights are summed into one sky and one ground color, written once for the frame. A scene without any light is lit by a default sun
+from above and behind the camera, as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's
+`pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the fragment stage, drawn straight to the screen. Textures are
+decoded from sRGB in the shader. An unlit material is drawn at its color.
+
+**Shadows.** At most 4 lights cast shadows, of any kind (decided): the first 4 in the tree's order with `castsShadows` set. A fifth is
+logged once and drawn without shadows, as each light's `castsShadows` doc states. The casting lights' maps are tiles of one shared
+shadow texture, and each map is its own depth pass. A light's passes are added only while its `castsShadows` is set:
+
+- a directional light's map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the
+  map's texels, so shadows don't crawl as the camera moves;
+- a spot light's map is one perspective view of its cone, out to its `range`;
+- a point light's shadow renders six faces, one for each axis, out to its `range`, at about six times a directional light's cost.
+
+The lessons of the earlier C frameworks (AGENTS.md names them) are applied as helix-raylib's `shadows.glsl` already applies them:
 
 - the bias is in the map's texels, not in depth units: 1 texel constant, 4 texels scaled by the slope;
 - acne is prevented by a normal-offset lookup of about a texel, larger edge-on, not by pushing the depth;
-- every pixel is sampled through the comparison sampler over a 3 by 3 grid, and the shadow fades over the square's last tenth.
+- every pixel is sampled through the comparison sampler over a 3 by 3 grid, and a directional light's shadow fades over the square's
+  last tenth.
 
-The casters are the opaque parts within the square, drawn by depth-only programs, instanced as in the color pass. A transparent part
-doesn't cast. The check is the earlier frameworks' pillar test: a pillar's shadow starts within 0.06 units of its foot.
+The casters are the opaque parts within a map's view, drawn by depth-only programs, instanced as in the color pass. A transparent part
+doesn't cast. The check is the earlier frameworks' pillar test: a pillar's shadow starts within 0.06 units of its foot, under a
+directional light and under a spot light.
 
 **Skinning.** An `AnimationLayer3d` samples helix-geometry's `Animation3d` onto the skeleton, the layers and their cross-fades applied in
 order. Each skinned model's bone matrices, the inverse bind applied, are written into the frame's bone palette: a data texture of four
@@ -127,7 +146,9 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
   fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
 - **Particles:** one program, unlit, as the API's particles are.
 - **Includes:** `surface.glsl` (the `Surface` struct and the material's reading, from helix-render's `material.glsl`), `pbr.glsl`,
-  `lights.glsl`, `shadows.glsl`, `skinning.glsl`, `instancing.glsl` and `color.glsl` (sRGB and tone mapping).
+  `lights.glsl` (a draw's 8 lights of the three kinds, their falloff and cones, and the hemisphere's sum), `shadows.glsl` (a
+  directional or spot light's map and a point light's six faces), `skinning.glsl`, `instancing.glsl` and `color.glsl` (sRGB and tone
+  mapping).
 - **`Material3d.compileSurface(path)`** is a macro that compiles the application's file into the templates, its `surface` called after
   the material is read and before the lights, its optional `vertex` after the skinning. One surface shader produces the six programs,
   each compiled with `ShaderOptions.file` so `Shaders.watch` replaces it in development. Its loose uniforms are gathered into
@@ -143,8 +164,10 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 | helix-raylib | `internal/Program.hx` | the program table, pipelines by state |
 | helix-raylib | `internal/Textures.hx`, `internal/MeshGpu.hx` | the GPU copies, created at the first draw, restored after a lost context |
 | helix-raylib | `internal/Skinning.hx`, `shaders/skinning.glsl` | the bone palette and its include |
-| helix-raylib | `shaders/pbr.glsl`, `pbr.vs`, `pbr.fs`, `pbr_vertex.glsl`, `instancing.glsl`, `lights.glsl` | the lit programs, the directional light alone |
-| helix-raylib | `internal/Shadows.hx` (the fit snapped to texels, without cascades), `ShadowSlots.hx`, `shaders/shadows.glsl`, `shadow.fs` | the shadow pass |
+| helix-raylib | `extras/Lighting.hx`, `extras/Light.hx` (the rule for which lights reach a draw, the falloff and cone) | `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` |
+| helix-raylib | `internal/SceneLights.hx` (the 8 lights a draw by score, an instanced draw split by place) | the lights' choice for each draw and run |
+| helix-raylib | `shaders/pbr.glsl`, `pbr.vs`, `pbr.fs`, `pbr_vertex.glsl`, `instancing.glsl`, `lights.glsl` | the lit programs, with the three kinds of light |
+| helix-raylib | `internal/Shadows.hx` (a directional fit snapped to texels without cascades, a spot light's cone, a point light's six faces), `ShadowSlots.hx`, `shaders/shadows.glsl`, `shadow.fs` | the shadow passes, 4 casters |
 | helix-raylib | `internal/Emitters.hx`, `internal/EmitterDraws.hx`, `shaders/particle.vs`, `particle.fs` | the particles |
 | helix-raylib | `internal/LitProgram.hx`, `internal/Surfaces.hx` | tangents at the first draw, a material's values through a hook |
 | helix-raylib | `internal/DefaultFont.hx` | the built-in font (question 2) |
@@ -160,8 +183,8 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 | the earlier C renderer | `src/wgr_scene.c` (the radix sort of depths), `docs/HISTORY.md` "Shadows" | the transparent sort, the shadow checks |
 
 Expected to move down into a shared library later, once both engines contain them and the copies agree: the bone palette, the shadow
-fit with `shadows.glsl`, `pbr.glsl` with `lights.glsl`, the particles' simulation and programs, the quad batch, the GPU copies' tables,
-and the text layout. Each moves when the second copy exists, not before.
+fits of the three kinds of light with `shadows.glsl`, `pbr.glsl` with `lights.glsl`, the lights' scoring and the split of an instanced
+draw by place, the particles' simulation and programs, the quad batch, the GPU copies' tables, and the text layout. Each moves when the second copy exists, not before.
 
 ## 6. Platform changes Gyre would request
 
@@ -180,9 +203,9 @@ and the text layout. Each moves when the second copy exists, not before.
 
 `Node3d.resetInterpolation`, `computeWorld`, `computeWorldPosition` and `computeBounds`; `Camera3d.follow`, `isInView`, `computeRay`
 and `project`; `UiNode.computeRectangle` and `hovered`; the `extern` types (`Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`,
-`DirectionalLight3d`, `HemisphereLight`, `Material3d`, `AnimationLayer3d` and the UI kinds) become classes; the `Fade` transition is
-drawn rather than displayed as a `Cut`; and a failed load is displayed on the screen, as `Scene`'s doc states. `Unbuilt` is deleted
-with the last refusal.
+`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight`, `Material3d`, `AnimationLayer3d` and the UI kinds) become
+classes; the `Fade` transition is drawn rather than displayed as a `Cut`; and a failed load is displayed on the screen, as `Scene`'s
+doc states. `Unbuilt` is deleted with the last refusal.
 
 ## 8. How it is measured
 
@@ -213,11 +236,12 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    `isInView`, `computeRay` and `project`.
 4. **Models, unlit.** Meshes uploaded, culling, the opaque sort and its instanced runs, `Material3d`'s values, `Model3d.fromMesh`,
    replacement in place.
-5. **Light.** The PBR programs, `DirectionalLight3d`, `HemisphereLight`, the default sun, tone mapping.
+5. **Light.** The PBR programs, `DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight`, the 8 lights a draw by score
+   and the split by place, the default sun, tone mapping.
 6. **Transparency and `Sprite3d`.** The back-to-front pass and the additive pass.
 7. **Skinning and animation.** `AnimationLayer3d`, the bone palette, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`. The robots
    contender is added here.
-8. **Shadows,** with the pillar test.
+8. **Shadows,** the three kinds and 4 casters, with the pillar test.
 9. **Particles.**
 10. **Surface shaders:** `compileSurface`, the model's own values, replacement in development.
 
@@ -232,7 +256,10 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 4. **The bunnymark's bunnies as `UiImage` nodes,** the 2D path Gyre has before its 2D slice? Recommended: yes. `Sprite3d` isn't timed.
 5. **The gates:** each matching rung within 2 KB gzip of helix-raylib's, the bunnymark at 200k not slower than raylib C, and the robots
    within 10% of helix-raylib. Recommended: these.
-6. **Light limits:** decided, 4 directional lights a frame, each of them able to cast shadows, a fifth logged once.
+6. **Light limits:** decided. Directional, point and spot lights, as helix-raylib's Lighting extra has them. Each draw is lit by the 8
+   lights that reach it most, scored as helix-raylib scores them, and an instanced draw that more than 8 reach splits by place. The
+   hemisphere lights are summed. At most 4 lights of any kind cast shadows, a fifth with `castsShadows` logged once and drawn
+   without shadows.
 7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a post effect requires one?
    Recommended: yes.
 8. **The failed-load screen** drawn over the current scene until the next `changeScene`? Recommended: yes.

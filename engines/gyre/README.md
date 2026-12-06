@@ -16,7 +16,7 @@ types are `extern`, without an implementation._
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| Lights | `DirectionalLight3d`, `HemisphereLight` |
+| Lights | `DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |

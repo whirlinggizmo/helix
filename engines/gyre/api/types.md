@@ -286,7 +286,7 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 
 Represents a light from far away in one direction, such as the sun.
 
-Its direction is the node's forward direction, which is set with `transform.lookAt`. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black.
+Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black.
 
 ```haxe
 function new()
@@ -299,7 +299,8 @@ var shadowDistance:Float
 - `new`: Creates a white light at an intensity of 1, pointing down.
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color.
-- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast in a square around the camera's target, `shadowDistance` wide.
+- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
+  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 - `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units. 30 by default.
 
 ## HemisphereLight
@@ -308,7 +309,7 @@ var shadowDistance:Float
 
 Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
-Its position and rotation are ignored.
+Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights that reach each draw most.
 
 ```haxe
 function new()
@@ -664,6 +665,29 @@ Specifies the state of something that plays over time: an animation layer, a par
 - `Paused`: It was paused by its own `pause`, and remains where it was. The scene's pause doesn't change the state, and it remains `Paused` after the scene's pause ends.
 - `Complete`: Its end was reached and it isn't looping.
 
+## PointLight3d
+
+*class* in [`engines/gyre/src/helix/gyre/PointLight3d.hx`](../src/helix/gyre/PointLight3d.hx), `import helix.gyre.PointLight3d;`, extends `Node3d`
+
+Represents a light shining every way from one place, such as a lamp or a torch.
+
+Its position is the node's. Its rotation is ignored. The light dims with the square of the distance and fades to zero at its `range`. Each draw is lit by the 8 lights reaching its bounds most, scored by brightness (color times intensity) and by the falloff at the bounds' nearest point. A short `range` on each of many lamps lights each draw by the lamps near it.
+
+```haxe
+function new()
+var color:Int
+var intensity:Float
+var range:Float
+var castsShadows:Bool
+```
+
+- `new`: Creates a white light at an intensity of 1, reaching 10 world units.
+- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light 1 world unit away is drawn at its own color.
+- `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
+- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's cost.
+  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
+
 ## ProcessMode
 
 *enum* in [`engines/gyre/src/helix/gyre/ProcessMode.hx`](../src/helix/gyre/ProcessMode.hx), `import helix.gyre.ProcessMode;`
@@ -853,6 +877,33 @@ Specifies how a change of scene is displayed.
 - `Fade(seconds:Float, color:Int)`: The view is faded to a color and back.
   - `seconds`: The length of the whole transition: half fading out, half fading in.
   - `color`: The color faded through, `0xAARRGGBB`.
+
+## SpotLight3d
+
+*class* in [`engines/gyre/src/helix/gyre/SpotLight3d.hx`](../src/helix/gyre/SpotLight3d.hx), `import helix.gyre.SpotLight3d;`, extends `Node3d`
+
+Represents a light shining in a cone from one place, such as a flashlight or a stage light.
+
+Its position is the node's, and its direction is the node's forward direction, which is set with `transform.lookAt`. The cone is full within `innerAngle` and fades to zero at `outerAngle`. The light dims with the square of the distance and fades to zero at its `range`. Each draw is lit by the 8 lights reaching its bounds most, scored by brightness (color times intensity), by the falloff at the bounds' nearest point, and by the cone.
+
+```haxe
+function new()
+var color:Int
+var intensity:Float
+var range:Float
+var innerAngle:Float
+var outerAngle:Float
+var castsShadows:Bool
+```
+
+- `new`: Creates a white light at an intensity of 1, reaching 10 world units, pointing down, its cone full to π/6 and fading out at π/4.
+- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
+- `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light 1 world unit away within the inner cone is drawn at its own color.
+- `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
+- `innerAngle`: Gets or sets the angle from the cone's middle within which the light is full, in radians, from 0 to `outerAngle`, clamped. π/6 by default.
+- `outerAngle`: Gets or sets the angle from the cone's middle at which the light fades to zero, in radians, from 0 to just under π/2, clamped. π/4 by default.
+- `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Shadows are cast within the cone out to `range`, at the cost of one depth pass.
+  4 lights of any kind cast shadows at most, the first 4 in the scene's tree order. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 
 ## Sprite3d
 
