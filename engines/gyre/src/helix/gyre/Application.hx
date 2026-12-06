@@ -3,7 +3,7 @@ package helix.gyre;
 import helix.math.Random;
 import helix.services.assets.Assets;
 import helix.services.audio.Audio;
-import helix.services.audio.Group;
+import helix.services.audio.AudioGroup;
 import helix.services.config.Config;
 import helix.services.input.Actions;
 import helix.services.saves.Saves;
@@ -55,7 +55,7 @@ extern class Application {
 	/** Gets or sets the group whose voices are stopped while the application is suspended. `audio.master` by default, so every voice
 		is stopped. A game whose music continues while it's paused plays its effects in a group of its own and sets this to that
 		group (`application.suspendedAudio = effects`). While the window is hidden, every voice is stopped, whatever the group. */
-	var suspendedAudio:Group;
+	var suspendedAudio:AudioGroup;
 
 	/** Gets a value indicating whether the application is suspended now, for any reason. The reasons are: `suspended` is true, the
 		window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while

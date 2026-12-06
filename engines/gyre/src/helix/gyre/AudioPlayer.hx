@@ -2,7 +2,7 @@ package helix.gyre;
 
 import helix.services.audio.AudioData;
 import helix.services.audio.AudioStream;
-import helix.services.audio.Group;
+import helix.services.audio.AudioGroup;
 
 /** Represents a sound the application plays: a sound's data or a stream, with its group, volume, pitch, pan and loop.
 
@@ -47,7 +47,7 @@ extern class AudioPlayer {
 
 	/** Gets or sets the group the player's voices are played in, or null for `audio.master`. Null by default. A change applies to
 		the voices started after it. */
-	var group:Group;
+	var group:AudioGroup;
 
 	/** Gets or sets the volume of the player's voices, from 0 to 1, clamped. 1 by default. A change is heard at once on the voices
 		playing. */
