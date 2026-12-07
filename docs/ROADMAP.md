@@ -27,6 +27,10 @@ speed where docs/benchmarks.md records them.
   helix-raylib, helix-render and helix-legacy, and a part both engines contain moves down into a shared library once the copies agree.
   Timed against the robots contender, a scene's tree, cull and sort cost 6 to 8% at 400 robots with helix-math's
   matrices and 30 to 43% with raymath's allocating ones, so Gyre's walk uses helix-math's.
+- **A batch node for Gyre's 2D slice:** one node holding many quads, which an application writes each frame (`UiImageBatch` in the
+  UI, later `SpriteBatch2d`), so a scene of very many sprites doesn't keep a node for each. It is a sprite batch beside retained sprites,
+  as other retained engines provide: three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where
+  Gyre's bunnymark walks, places and records a `UiImage` for each (6.76 ms). Its API is agreed as types with doc comments before it is built.
 - **Gyre's behaviors, a later slice (DECISIONS 94):** an addable `Behavior` class, any number on a node, its typed fields its
   parameters, called by the engine each step and each frame, and following its node's `processMode`. `WhenPaused` and `Disabled` are
   added to `ProcessMode` when something requires them.
