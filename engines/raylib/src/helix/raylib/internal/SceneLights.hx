@@ -10,8 +10,9 @@ import helix.services.shaders.ShaderUniform;
 	rest of them off.
 
 	A light's score is its brightness (the luminance of its color times its intensity), times its falloff at the bounds' nearest point
-	(the shaders' inverse square windowed to zero at its range, zero past the range, and zero for a light without one), times a spot
-	light's cone toward the bounds' sphere, unless the light is inside it. A directional light scores its brightness everywhere.
+	(the shaders' inverse square windowed to zero at its range, and zero past the range), times a spot light's cone toward the bounds'
+	sphere, unless the light is inside it. A point or spot light without a range isn't attenuated, and scores its brightness, times a
+	spot light's cone, at any distance. A directional light scores its brightness everywhere.
 
 	Linked only by an application calling `CreateLight`, whose first call sets the draws' hooks (`RModels.lighting`, `Frame.lighting`). */
 @:noCompletion
