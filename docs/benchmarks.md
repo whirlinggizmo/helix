@@ -153,7 +153,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from c83e51a1 2026-12-06 with Haxe 4.3.7.
+Measured from 4a7976a6 2026-12-07 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -433,41 +433,43 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 
 ### helix-gyre
 
-Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), each adding one feature to the one before, from a scene cleared each frame: what a feature costs is its row's increment, gzip; brotli in brackets. A rung is added with each step of the renderer (engines/gyre/RENDERER.md): its UI's rectangles bring the UI's pass, the quad batch and its shader, the images' GPU copies, and the assets and the image decoder its image loads through. Gyre's bytes are counted as the engine and its renderer.
+Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), each adding one feature to the one before, from a scene cleared each frame: what a feature costs is its row's increment, gzip; brotli in brackets. A rung is added with each step of the renderer (engines/gyre/RENDERER.md): its UI's rectangles bring the UI's pass, the quad batch and its shader, the images' GPU copies, and the assets and the image decoder its image loads through, and with its load the failed-load screen and the built-in font it draws in; its text the label and its layout. Gyre's bytes are counted as the engine and its renderer.
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-window | a scene cleared: the application, its loop and the renderer's frame | 66.0 | 14.4 (12.7) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the images' GPU copies, the assets and the image decoder | 191.6 | 41.5 (35.2) | +27.1 |
+| 1-window | a scene cleared: the application, its loop and the renderer's frame | 66.6 | 14.5 (12.8) |  |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder, and the failed-load screen a load installs with the built-in font it draws in | 209.0 | 46.3 (39.1) | +31.8 |
+| 3-text | a label in the built-in font: the label, its layout | 213.8 | 47.3 (40.0) | +1.0 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
-| package | 1-window | 2-ui |
-|---|---:|---:|
-| platform/graphics | 14.3 | 41.2 |
-| gyre | 17.1 | 30.4 |
-| haxe metadata | 11.1 | 20.1 |
-| services/assets | 0.0 | 18.3 |
-| services/shaders | 0.0 | 13.4 |
-| gyre/renderer | 0.6 | 13.1 |
-| std/js | 4.9 | 9.8 |
-| platform/shared | 4.1 | 6.5 |
-| services/screen | 0.0 | 5.5 |
-| platform/http | 0.0 | 5.5 |
-| tweens | 4.1 | 4.1 |
-| platform/events | 3.7 | 3.7 |
-| platform/filesystem | 0.0 | 3.2 |
-| services/images | 0.0 | 2.7 |
-| services/time | 2.6 | 2.6 |
-| platform | 0.1 | 2.5 |
-| platform/window | 0.9 | 2.1 |
-| platform/imagedecoder | 0.0 | 1.8 |
-| log | 1.3 | 1.4 |
-| std/haxe | 0.4 | 1.3 |
-| std/core | 0.0 | 1.3 |
-| application | 0.1 | 0.5 |
-| math | 0.3 | 0.3 |
-| platform/system | 0.2 | 0.3 |
+| package | 1-window | 2-ui | 3-text |
+|---|---:|---:|---:|
+| platform/graphics | 14.3 | 41.2 | 41.2 |
+| gyre | 17.5 | 31.0 | 33.7 |
+| gyre/renderer | 0.9 | 27.9 | 29.6 |
+| haxe metadata | 11.1 | 20.6 | 20.9 |
+| services/assets | 0.0 | 18.3 | 18.3 |
+| services/shaders | 0.0 | 13.4 | 13.4 |
+| std/js | 4.9 | 9.8 | 9.8 |
+| platform/shared | 4.1 | 6.5 | 6.5 |
+| services/screen | 0.0 | 5.5 | 5.5 |
+| platform/http | 0.0 | 5.5 | 5.5 |
+| tweens | 4.1 | 4.1 | 4.1 |
+| platform/events | 3.7 | 3.7 | 3.7 |
+| platform/filesystem | 0.0 | 3.2 | 3.2 |
+| services/images | 0.0 | 2.7 | 2.7 |
+| services/time | 2.6 | 2.6 | 2.6 |
+| platform | 0.1 | 2.5 | 2.5 |
+| platform/window | 0.9 | 2.1 | 2.1 |
+| platform/imagedecoder | 0.0 | 1.8 | 1.8 |
+| services/fonts | 0.0 | 1.5 | 1.5 |
+| log | 1.3 | 1.4 | 1.4 |
+| std/haxe | 0.4 | 1.3 | 1.3 |
+| std/core | 0.0 | 1.3 | 1.3 |
+| application | 0.1 | 0.5 | 0.6 |
+| math | 0.3 | 0.3 | 0.3 |
+| platform/system | 0.2 | 0.3 | 0.3 |
 
 ### helix-jolt
 

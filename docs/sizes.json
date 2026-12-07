@@ -1,5 +1,5 @@
 {
- "commit": "c83e51a1 2026-12-06",
+ "commit": "4a7976a6 2026-12-07",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1255,11 +1255,11 @@
   "gyre": {
    "1-window": {
     "adds": "a scene cleared: the application, its loop and the renderer's frame",
-    "raw": 67563,
-    "gzip": 14707,
-    "brotli": 12971,
+    "raw": 68176,
+    "gzip": 14811,
+    "brotli": 13076,
     "packages": {
-     "gyre": 17548,
+     "gyre": 17899,
      "platform/graphics": 14647,
      "haxe metadata": 11385,
      "std/js": 5026,
@@ -1268,8 +1268,8 @@
      "platform/events": 3789,
      "services/time": 2698,
      "log": 1296,
+     "gyre/renderer": 906,
      "platform/window": 890,
-     "gyre/renderer": 644,
      "std/haxe": 414,
      "math": 347,
      "platform/system": 174,
@@ -1278,17 +1278,17 @@
     }
    },
    "2-ui": {
-    "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the images' GPU copies, the assets and the image decoder",
-    "raw": 196198,
-    "gzip": 42467,
-    "brotli": 36061,
+    "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder, and the failed-load screen a load installs with the built-in font it draws in",
+    "raw": 213969,
+    "gzip": 47407,
+    "brotli": 40064,
     "packages": {
      "platform/graphics": 42142,
-     "gyre": 31150,
-     "haxe metadata": 20582,
+     "gyre": 31763,
+     "gyre/renderer": 28521,
+     "haxe metadata": 21091,
      "services/assets": 18708,
      "services/shaders": 13706,
-     "gyre/renderer": 13393,
      "std/js": 10010,
      "platform/shared": 6675,
      "services/screen": 5638,
@@ -1301,10 +1301,44 @@
      "platform": 2555,
      "platform/window": 2106,
      "platform/imagedecoder": 1843,
+     "services/fonts": 1508,
      "log": 1482,
      "std/haxe": 1361,
-     "std/core": 1310,
+     "std/core": 1323,
      "application": 541,
+     "math": 347,
+     "platform/system": 329
+    }
+   },
+   "3-text": {
+    "adds": "a label in the built-in font: the label, its layout",
+    "raw": 218932,
+    "gzip": 48426,
+    "brotli": 40929,
+    "packages": {
+     "platform/graphics": 42142,
+     "gyre": 34527,
+     "gyre/renderer": 30308,
+     "haxe metadata": 21422,
+     "services/assets": 18708,
+     "services/shaders": 13706,
+     "std/js": 10010,
+     "platform/shared": 6677,
+     "services/screen": 5638,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "platform/filesystem": 3284,
+     "services/images": 2764,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1843,
+     "services/fonts": 1508,
+     "log": 1482,
+     "std/haxe": 1361,
+     "std/core": 1323,
+     "application": 620,
      "math": 347,
      "platform/system": 329
     }
