@@ -1,14 +1,22 @@
+import haxe.io.Bytes;
 import helix.raylib.*;
 import helix.raylib.Raylib.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
+import helix.services.assets.Assets;
+import helix.services.assets.FileSystemSource;
+import helix.services.fonts.Fonts;
+import helix.services.images.Images;
 import helix.services.screen.Screen;
 
 /** Checks the text functions when provided a null font, as an application's font is until its `...Async` load's `loaded` is called, on
 	graphics that don't retain anything: the draws and `MeasureTextEx` refused, the reason logged the first time alone, not drawing
 	anything and measuring 0 by 0; `IsFontValid` false; the glyph lookups returning index 0, an empty glyph and an empty rectangle; and a
-	font without a texture drawn as the default font, as before. Executed by helix.py test on Node and natively. */
+	font without a texture drawn as the default font, as before. A BMFont whose .fnt has a `distanceField` line of msdf, mtsdf or an sdf
+	of range 8 is loaded as raylib's LoadBMFont loads it, an ordinary glyph atlas, by `LoadFontAsync` and by `LoadFont` once ensured,
+	while the services' `Fonts.loadBmFont` still refuses the same files. Executed by helix.py test on Node and natively. */
 @:access(helix.raylib.internal.Frame)
+@:access(helix.raylib.internal.Runtime)
 class FontTests {
 	static var checks = 0;
 
@@ -23,6 +31,68 @@ class FontTests {
 		var before = Runtime.frame.sprites;
 		draw();
 		return Runtime.frame.sprites - before;
+	}
+
+	// Polls the services and calls the work left for later until done returns true.
+	static function pump(done:Void->Bool):Void {
+		for (_ in 0...1000) {
+			if (done())
+				return;
+			Runtime.pollAll();
+			var now = Runtime.waiting;
+			Runtime.waiting = [];
+			for (f in now)
+				f();
+		}
+		throw "never completed";
+	}
+
+	// A BMFont whose .fnt names a distance field, loaded as raylib loads it: the line skipped, the page an ordinary glyph atlas.
+	static function distanceFields():Void {
+		var files = new FakeFileSystem(), decoder = new FakeImageDecoder();
+		var head = 'info face="Field" size=8\ncommon lineHeight=10 base=8 scaleW=4 scaleH=4 pages=1\npage id=0 file="field_0.png"\n',
+			chars = 'chars count=2\nchar id=65 x=0 y=0 width=3 height=4 xoffset=1 yoffset=2 xadvance=4 page=0 chnl=15\n'
+				+ 'char id=66 x=1 y=1 width=2 height=2 xoffset=0 yoffset=3 xadvance=3 page=0 chnl=15\n';
+		var fields = [
+			"msdf" => "msdf distanceRange=4",
+			"mtsdf" => "mtsdf distanceRange=4",
+			"wide" => "sdf distanceRange=8"
+		];
+		for (name => field in fields)
+			files.files.set('fonts/$name.fnt', Bytes.ofString(head + 'distanceField fieldType=$field\n' + chars));
+		files.files.set("fonts/field_0.png", Bytes.ofString("4x4"));
+		Runtime.assets = new Assets([new FileSystemSource(files)]);
+		Runtime.decoding = new Images(decoder, Runtime.assets);
+		Runtime.fontRasterizer = new FakeFontRasterizer();
+		for (polled in ([files, decoder, Runtime.assets, Runtime.decoding] : Array<helix.platform.IPollable>))
+			Runtime.polled.push(polled);
+
+		function loaded(font:Font, name:String):Void {
+			check(font != null && font.baseSize == 10 && font.glyphCount == 2, '$name: loaded, its line height and glyphs');
+			check(font.glyphs[0].value == 65 && font.glyphs[0].offsetX == 1 && font.glyphs[0].offsetY == 2 && font.glyphs[0].advanceX == 4,
+				'$name: a glyph as the .fnt places it');
+			check(font.recs[1].x == 1 && font.recs[1].y == 1 && font.recs[1].width == 2 && font.recs[1].height == 2, '$name: a glyph\'s rectangle');
+			check(font.texture.width == 4 && font.texture.height == 4, '$name: the page as the atlas');
+		}
+		for (name in fields.keys()) {
+			var font:Font = null;
+			LoadFontAsync('fonts/$name.fnt', f -> font = f, e -> throw '$name: $e');
+			pump(() -> font != null);
+			loaded(font, 'LoadFontAsync, $name');
+		}
+		var ensured = false;
+		helix.raylib.extras.Assets.EnsureAssetAsync("fonts/mtsdf.fnt", () -> ensured = true, e -> throw e);
+		pump(() -> ensured);
+		loaded(LoadFont("fonts/mtsdf.fnt"), "LoadFont once ensured, mtsdf");
+
+		// The services' own read refuses them still, naming the field.
+		var fonts = new Fonts(Runtime.fontRasterizer, Runtime.assets, Runtime.decoding);
+		for (name => named in ["msdf" => "msdf", "mtsdf" => "mtsdf", "wide" => "range of 8"]) {
+			var why:String = null;
+			fonts.loadBmFont('fonts/$name.fnt', _ -> throw 'the services loaded fonts/$name.fnt', m -> why = m);
+			pump(() -> why != null);
+			check(why.indexOf(named) >= 0, 'Fonts.loadBmFont refuses fonts/$name.fnt, by its $named: $why');
+		}
 	}
 
 	static function main():Void {
@@ -92,6 +162,8 @@ class FontTests {
 			"GetGlyphAtlasRec: out populated with the glyph's rectangle");
 		copied.width = -1;
 		check(copied != own && own.width == atlas.width, "GetGlyphAtlasRec: a copy, changed without changing the font");
+
+		distanceFields();
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

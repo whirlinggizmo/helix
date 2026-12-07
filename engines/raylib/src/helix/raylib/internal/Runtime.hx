@@ -827,7 +827,8 @@ class Runtime {
 		return gesturesService;
 	}
 
-	/** Returns the fonts service, created when first requested, over the platform's font rasterizer, the assets and the images. */
+	/** Returns the fonts service, created when first requested, over the platform's font rasterizer, the assets and the images. A
+		.fnt is read through `FontAssets`, without its `distanceField` line, as raylib reads one. */
 	public static function fonts():helix.services.fonts.Fonts {
 		imaging();
 		if (fontsService == null) {
@@ -839,7 +840,7 @@ class Runtime {
 				#end
 				polled.push(fontRasterizer);
 			}
-			fontsService = new helix.services.fonts.Fonts(fontRasterizer, assets, decoding);
+			fontsService = new helix.services.fonts.Fonts(fontRasterizer, new FontAssets(assets), decoding);
 		}
 		return fontsService;
 	}
