@@ -146,11 +146,11 @@ class UiNode extends Node {
 	// The top of a tree placed: a scene's UI over the visible part of the design size, another tree's top at its own offset and size.
 	function placeTop():Void {
 		if (scene != null && scene.owner != null) {
-			var screen = scene.owner.screen;
-			laidLeft = screen.visibleX;
-			laidTop = screen.visibleY;
-			laidWidth = screen.visibleWidth;
-			laidHeight = screen.visibleHeight;
+			var window = scene.owner.window;
+			laidLeft = window.visibleX;
+			laidTop = window.visibleY;
+			laidWidth = window.visibleWidth;
+			laidHeight = window.visibleHeight;
 			return;
 		}
 		laidLeft = x;

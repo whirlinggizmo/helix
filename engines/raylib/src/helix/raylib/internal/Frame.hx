@@ -196,7 +196,7 @@ class Frame {
 	/** Whether the next draws blend as `blend` specifies, rlgl's `rlEnableColorBlend`; when not, they draw over what is there. */
 	public var colorBlend = true;
 
-	/** The screen's top left, in the pixels drawing is in: the visible area's (`helix.services.screen.Screen.visibleX`), negative where a
+	/** The screen's top left, in the pixels drawing is in: the visible area's (`helix.services.window.Window.visibleX`), negative where a
 		fit grows the design, 0 without one. Render textures start at 0. */
 	public var originX = 0.;
 
@@ -2083,7 +2083,7 @@ class FrameReads {
 }
 
 /** Fits the screen to the window under a design size (`helix.raylib.extras.Screen`): each frame, the screen's pass is drawn into a
-	render target and copied into the screen's viewport (`helix.services.screen.Screen.viewportX`), the bars around it in `barColor`. Only
+	render target and copied into the screen's viewport (`helix.services.window.Window.viewportX`), the bars around it in `barColor`. Only
 	`SetScreenFit` reaches it, so an application that doesn't set a fit doesn't link any of it. */
 @:noCompletion
 @:allow(helix.raylib)

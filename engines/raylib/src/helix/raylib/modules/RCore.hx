@@ -975,7 +975,7 @@ class RCore {
 		@param y  The place down. */
 	static function SetMousePosition(x:Int, y:Int):Void {
 		var mouse = Runtime.mouse(), adapter = Runtime.mouseAdapter;
-		if (!adapter.setPosition(Runtime.screen.toScreenX(x), Runtime.screen.toScreenY(y))) {
+		if (!adapter.setPosition(Runtime.screen.toFramebufferX(x), Runtime.screen.toFramebufferY(y))) {
 			if (!adapter.canSetPosition()) {
 				if (!warnedMousePage)
 					Runtime.log(LOG_WARNING, "INPUT: SetMousePosition can't move the cursor: a page doesn't allow an application to move it");

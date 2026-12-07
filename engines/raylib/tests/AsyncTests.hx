@@ -5,7 +5,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.Runtime;
 import helix.services.input.Mouse;
 import helix.services.input.Touch;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks helix-raylib's Async requests, raylib's window and cursor requests, and writes over fakes (services' `FakeWindow`, `FakeEvents`, `FakeDevices` and
 	`FakeFileSystem`, and a clipboard here): each reports once, at a later poll and never during its call, `done` once the platform
@@ -64,7 +64,7 @@ class AsyncTests {
 		window = new FakeWindow();
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 		devices = new FakeDevices();
 		Runtime.mouseAdapter = devices;
 		Runtime.mouseService = new Mouse(Runtime.events, devices);

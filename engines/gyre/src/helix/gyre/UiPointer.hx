@@ -2,7 +2,7 @@ package helix.gyre;
 
 import helix.platform.IEvents;
 import helix.platform.MouseButton;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** The pointer a UI node's `hovered` and the UI's input read: where the mouse is while it is over the window and its left button, and
 	where each finger is, read from each frame's events. A finger lifted this frame still counts for that frame, so a tap is over its node.
@@ -12,7 +12,7 @@ import helix.services.screen.Screen;
 @:allow(helix.gyre)
 class UiPointer {
 	final events:IEvents;
-	final screen:Screen;
+	final window:Window;
 	// The mouse's position in framebuffer pixels, and whether it is over the window.
 	var mouseX = 0.;
 	var mouseY = 0.;
@@ -30,9 +30,9 @@ class UiPointer {
 	// The fingers lifted this frame, removed at the next poll.
 	final lifted:Array<Int> = [];
 
-	function new(events:IEvents, screen:Screen) {
+	function new(events:IEvents, window:Window) {
 		this.events = events;
-		this.screen = screen;
+		this.window = window;
 	}
 
 	// Reads the frame's events: the mouse's moves, presses and leaving, and the fingers' touches.
@@ -95,7 +95,7 @@ class UiPointer {
 
 	// Whether a framebuffer position is within a rectangle of design pixels, its right and bottom edges excluded.
 	function within(x:Float, y:Float, left:Float, top:Float, right:Float, bottom:Float):Bool {
-		var designX = screen.toDesignX(x), designY = screen.toDesignY(y);
+		var designX = window.toDesignX(x), designY = window.toDesignY(y);
 		return designX >= left && designX < right && designY >= top && designY < bottom;
 	}
 

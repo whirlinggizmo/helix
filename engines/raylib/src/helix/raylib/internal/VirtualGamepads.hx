@@ -182,9 +182,9 @@ private class Stick {
 	// Sets the stick's radius, zone and fixed base in framebuffer pixels.
 	public function place():Void {
 		var screen = Runtime.screen;
-		stick.radius = radius * (screen.toScreenX(1) - screen.toScreenX(0));
+		stick.radius = radius * (screen.toFramebufferX(1) - screen.toFramebufferX(0));
 		stick.touchZone = zone != null ? toFramebuffer(zone, zoneBounds) : null;
-		stick.fixedBasePosition = fixed != null ? base.set(screen.toScreenX(fixed.x), screen.toScreenY(fixed.y)) : null;
+		stick.fixedBasePosition = fixed != null ? base.set(screen.toFramebufferX(fixed.x), screen.toFramebufferY(fixed.y)) : null;
 	}
 
 	// Draws the stick pressed, a fixed stick at rest, or its hint at its home, fainter: each part its image, or its shapes.
@@ -213,7 +213,7 @@ private class Stick {
 
 	public static function toFramebuffer(r:Rectangle, out:Aabb2d):Aabb2d {
 		var screen = Runtime.screen;
-		return out.set(screen.toScreenX(r.x), screen.toScreenY(r.y), screen.toScreenX(r.x + r.width), screen.toScreenY(r.y + r.height));
+		return out.set(screen.toFramebufferX(r.x), screen.toFramebufferY(r.y), screen.toFramebufferX(r.x + r.width), screen.toFramebufferY(r.y + r.height));
 	}
 
 	public static function faded(color:Color, by:Float):Color
@@ -270,9 +270,9 @@ private class Button {
 	public function place():Void {
 		var screen = Runtime.screen, position = own.position;
 		if (position != null)
-			center.set(screen.toScreenX(position.x), screen.toScreenY(position.y));
+			center.set(screen.toFramebufferX(position.x), screen.toFramebufferY(position.y));
 		if (button != null)
-			button.radius = radius * (screen.toScreenX(1) - screen.toScreenX(0));
+			button.radius = radius * (screen.toFramebufferX(1) - screen.toFramebufferX(0));
 	}
 
 	// Draws the button's image, or its ring and its disc while down, then the label, in the gamepad's font, shrunk to fit the button.

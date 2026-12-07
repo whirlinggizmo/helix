@@ -3,7 +3,7 @@ import helix.platform.IExport;
 import helix.raylib.Raylib.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks `TakeScreenshot` on graphics that read back two pixels, its files passed to the test. The first call, before anything is drawn
 	on the screen, returns at once, and its screenshot is of the next frame, written as that frame ends. From then on the frames are
@@ -83,7 +83,7 @@ class Screenshots {
 		var window = new FakeWindow();
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 
 		// The first, before the frame draws: of the frame as it ends.
 		BeginDrawing();

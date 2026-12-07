@@ -8,7 +8,7 @@ import helix.services.input.Gamepads;
 import helix.services.input.Mouse;
 import helix.services.input.Tilt;
 import helix.services.input.Touch;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks `extras.VirtualGamepad` over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): unplugged until the
 	first touch; then gamepad 0, virtual, its left stick read through `GetGamepadAxisMovement`; a finger holding a stick not affecting
@@ -36,7 +36,7 @@ class VirtualGamepadExtraTests {
 		Runtime.system = new FakeSystem();
 		Runtime.window = window;
 		Runtime.events = events;
-		Runtime.screen = new Screen(window, events);
+		Runtime.screen = new Window(window, events);
 		var touch = new Touch(events, devices);
 		Runtime.touchService = touch;
 		Runtime.mouseService = new Mouse(events, devices);
@@ -121,7 +121,7 @@ class VirtualGamepadExtraTests {
 		frame([TouchDown(7, 470, 300)]);
 		check(IsGamepadButtonDown(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN), "a design's pixels: the center and radius scaled to the framebuffer's");
 		frame([TouchUp(7, 470, 300)]);
-		Runtime.screen = new Screen(window, events);
+		Runtime.screen = new Window(window, events);
 
 		// The default diamond, 3.5 radii in from the bottom-right corner, each face button 1.6 radii from its center; a button off the
 		// diamond without a position is up; a stick that isn't visible still reads; and the read-backs.

@@ -38,7 +38,6 @@ speed where docs/benchmarks.md records them.
   itself: the loads from memory, `LoadShader` from GLSL, rlgl's GL handles, and what a page can't perform. Next: reloading and
   placeholders under raylib's own names (the assets, resources and objects below). A `Future` of our own over the callbacks,
   cross-target, may serve the managed layer, as Haxe doesn't have one (`js.lib.Promise` is the browser's alone).
-- **The services' `Screen` named `Window`,** as helix's own libraries use the accurate word; helix-raylib retains raylib's.
 - **What an engine costs agents, against raylib C:** Wardens built from its spec costs $2.40 a run in C and $2.51 on helix-raylib
   (docs/trials/results/2026-11-15-wardens-baseline.md). A page build's ensure and the shaders compiled at build time don't cost anything
   once a brief states so (docs/trials/results/2026-11-15-wardens-cost.md). Next is Lanternholm (docs/trials/templates/lanternholm), a

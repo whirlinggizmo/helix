@@ -33,7 +33,7 @@ class UiInput {
 			collect(root);
 		}
 		var pointer = application.usePointer(),
-			screen = application.screen,
+			window = application.window,
 			actions = application.actions;
 		application.uiActions.startFrame();
 		// A control that left the tree, or that can't be pressed now, releases its pointer without a press.
@@ -49,10 +49,10 @@ class UiInput {
 		for (c in controls)
 			c.pointerOver = pointer.isOver(c.laidLeft, c.laidTop, c.laidLeft + c.laidWidth, c.laidTop + c.laidHeight);
 		if (pointer.mousePressed)
-			press(MOUSE, screen.toDesignX(pointer.mouseX), screen.toDesignY(pointer.mouseY), false);
+			press(MOUSE, window.toDesignX(pointer.mouseX), window.toDesignY(pointer.mouseY), false);
 		for (k in 0...pointer.fingerIds.length)
 			if (pointer.fingerPressed[k])
-				press(pointer.fingerIds[k], screen.toDesignX(pointer.fingerXs[k]), screen.toDesignY(pointer.fingerYs[k]), true);
+				press(pointer.fingerIds[k], window.toDesignX(pointer.fingerXs[k]), window.toDesignY(pointer.fingerYs[k]), true);
 		// Each pointer down on a control drags it, and lifting it releases the control.
 		i = grabbed.length;
 		while (i-- > 0) {
@@ -70,7 +70,7 @@ class UiInput {
 					lifted = pointer.isFingerLifted(k);
 				}
 			}
-			var designX = screen.toDesignX(x), designY = screen.toDesignY(y);
+			var designX = window.toDesignX(x), designY = window.toDesignY(y);
 			c.pointerDrag(designX, designY);
 			if (lifted) {
 				c.grabbedBy = NONE;

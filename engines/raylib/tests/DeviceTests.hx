@@ -6,7 +6,7 @@ import helix.raylib.extras.Device.*;
 import helix.raylib.internal.Runtime;
 import helix.services.input.Tilt;
 import helix.services.input.Touch;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks what `extras.Device` reports about the device and the page over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and
 	`FakeDevices`, and a window here that locks the screen one way up): the safe area in the screen's coordinates, a design's among them;
@@ -56,7 +56,7 @@ class DeviceTests {
 		events = new FakeEvents();
 		Runtime.window = window;
 		Runtime.events = events;
-		Runtime.screen = new Screen(window, events);
+		Runtime.screen = new Window(window, events);
 
 		// The safe area, in the screen's coordinates: the window's logical pixels, or a design's.
 		window.insetLeft = 40;
@@ -71,7 +71,7 @@ class DeviceTests {
 		safe = GetWindowSafeArea();
 		check(safe.x == 20 && safe.y == 10 && safe.width == 380 && safe.height == 275 && GetScreenWidth() == 400,
 			'the safe area in a design\'s pixels, as GetScreenWidth: $safe');
-		Runtime.screen = new Screen(window, events);
+		Runtime.screen = new Window(window, events);
 		window.insetLeft = window.insetTop = window.insetBottom = 0;
 		safe = GetWindowSafeArea();
 		check(safe.x == 0 && safe.y == 0 && safe.width == 800 && safe.height == 600, 'without insets, the whole window: $safe');

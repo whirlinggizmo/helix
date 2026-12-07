@@ -18,7 +18,7 @@ import helix.services.input.Keyboard;
 import helix.services.input.Mouse;
 import helix.services.models.Models;
 import helix.services.saves.Saves;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 import helix.services.time.Time;
 
 /** Represents an application: its window, its loop, its services and the scene being played.
@@ -50,13 +50,13 @@ class Application {
 	public function new(options:ApplicationOptions) {
 		this.options = options;
 		platform = createPlatform();
-		var window = platform.window;
-		window.title = options.title;
+		var platformWindow = platform.window;
+		platformWindow.title = options.title;
 		#if !js
-		window.requestSize(options.designWidth, options.designHeight);
+		platformWindow.requestSize(options.designWidth, options.designHeight);
 		if (!options.resizable) {
-			window.requestMinimumSize(options.designWidth, options.designHeight);
-			window.requestMaximumSize(options.designWidth, options.designHeight);
+			platformWindow.requestMinimumSize(options.designWidth, options.designHeight);
+			platformWindow.requestMaximumSize(options.designWidth, options.designHeight);
 		}
 		#end
 		steps = new FixedSteps(options.fixedStep);
@@ -91,8 +91,9 @@ class Application {
 		to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button. */
 	public var actions(get, never):Actions;
 
-	/** Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`). */
-	public var screen(get, never):Screen;
+	/** Gets the window as the application draws in it: the design size, its fit to the window, and fullscreen
+		(`window.requestFullscreen`). It is the services' `Window`, over the platform's. */
+	public var window(get, never):Window;
 
 	/** Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory
 		natively. In an application that reads them, they are loaded before the first scene's `preload` is called, so they are read at
@@ -235,7 +236,7 @@ class Application {
 	var installedAudio:Null<Audio> = null;
 	var installedSaves:Null<Saves> = null;
 	var installedActions:Null<Actions> = null;
-	var installedScreen:Null<Screen> = null;
+	var installedWindow:Null<Window> = null;
 	var installedConfig:Null<Config> = null;
 	var installedRandom:Null<Random> = null;
 	var installedPointer:Null<UiPointer> = null;
@@ -315,17 +316,17 @@ class Application {
 		return installedRandom;
 	}
 
-	function get_screen():Screen {
-		if (installedScreen == null) {
-			var screen = new Screen(platform.window, platform.events, {
+	function get_window():Window {
+		if (installedWindow == null) {
+			var window = new Window(platform.window, platform.events, {
 				designWidth: options.designWidth,
 				designHeight: options.designHeight,
 				fit: options.fit
 			});
-			polls.push(screen.poll);
-			installedScreen = screen;
+			polls.push(window.poll);
+			installedWindow = window;
 		}
-		return installedScreen;
+		return installedWindow;
 	}
 
 	// The keyboard, the mouse and the gamepads, each polled, and the actions over them with the UI's bound.
@@ -466,7 +467,7 @@ class Application {
 		if (installedPointer == null) {
 			platform.useMouse();
 			platform.useTouch();
-			var pointer = new UiPointer(platform.events, screen);
+			var pointer = new UiPointer(platform.events, window);
 			polls.push(pointer.poll);
 			pointer.poll();
 			installedPointer = pointer;

@@ -464,7 +464,7 @@ class Renderer {
 	/** Sets the rectangle of the current pass that the following draws occupy, until `resetViewport` or the pass's end.
 
 		A `Batch2d` without a camera then measures from the viewport's top left, and a `Batch3d` reads its aspect from it, so a split
-		screen or a design size fitted to the window (helix-services' `Screen.viewportX` and the rest) is drawn by setting it. It applies
+		screen or a design size fitted to the window (helix-services' `Window.viewportX` and the rest) is drawn by setting it. It applies
 		at the next `begin` of a batch, and setting it while a batch is open throws.
 		@param x  The left edge, in the pass's pixels from its left.
 		@param y  The top edge, in the pass's pixels from its top.

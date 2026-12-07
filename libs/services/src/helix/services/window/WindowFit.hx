@@ -1,11 +1,11 @@
-package helix.services.screen;
+package helix.services.window;
 
-/** Specifies how `Screen` fits its design size to the window. The design is centred in the window under each, and its scale is a whole
-	number when `Screen.integerScale` is set. */
+/** Specifies how `Window` fits its design size to the window. The design is centred in the window under each, and its scale is a whole
+	number when `Window.integerScale` is set. */
 #if !macro
 @:build(helix.platform.macros.EnumNames.build())
 #end
-enum abstract ScreenFit(Int) {
+enum abstract WindowFit(Int) {
 	/** Scaled as large as it fits whole, preserving its shape; bars occupy the rest. */
 	var Keep = 0;
 

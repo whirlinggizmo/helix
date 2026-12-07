@@ -129,8 +129,9 @@ function every(seconds:Float, f:() -> Void):Timer
 | Model | `ModelData` |
 | A sound instance or channel | `Voice` |
 | A bus or mixer group | `AudioGroup` |
+| A screen, or a design resolution fitted to the window | `Window` |
 
-Image, Sound, Music, Font and Model aren't types here.
+Image, Sound, Music, Font, Model and Screen aren't types here.
 
 ## More
 

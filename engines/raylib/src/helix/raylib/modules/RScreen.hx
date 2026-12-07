@@ -7,7 +7,7 @@ import helix.raylib.extras.Screen.*;
 import helix.raylib.internal.Frame.FrameFit;
 import helix.raylib.internal.Runtime;
 import helix.raylib.internal.ScreenText;
-import helix.services.screen.ScreenFit;
+import helix.services.window.WindowFit;
 #end
 
 /** Provides the screen's design size, fitted to the window, that raylib 5.5 doesn't have a call for.

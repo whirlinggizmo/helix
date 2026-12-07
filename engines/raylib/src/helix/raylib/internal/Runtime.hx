@@ -105,8 +105,9 @@ class Runtime {
 
 	public static var hidden = false;
 
-	/** The screen: the window's resizes and its fullscreen, created with the window. */
-	public static var screen:Null<helix.services.screen.Screen> = null;
+	/** The screen, as raylib's screen functions read it: the services' window over the platform's, with the window's resizes and its
+		fullscreen, created with the window. */
+	public static var screen:Null<helix.services.window.Window> = null;
 
 	/** Whether the screen's fullscreen was requested as a borderless window (`ToggleBorderlessWindowed`), which raylib distinguishes
 		from fullscreen: true only while the screen is fullscreen. */
@@ -749,7 +750,7 @@ class Runtime {
 		log(helix.raylib.Raylib.LOG_INFO, '    > Version:  ${device.version}');
 		log(helix.raylib.Raylib.LOG_INFO, '    > GLSL:     ${device.shadingLanguage}');
 		frame = new Frame(graphics);
-		screen = new helix.services.screen.Screen(window, events);
+		screen = new helix.services.window.Window(window, events);
 		devices.push(screen);
 		time = new Time(system);
 		// raylib's frame time isn't capped: a frame that lasted a second reports so.

@@ -1,7 +1,7 @@
 import helix.raylib.Raylib.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 import helix.services.time.Time;
 
 /** Checks the calls a page waits for (helix-raylib's Wait), written as raylib's applications write them: a loop calling `EndDrawing()`
@@ -42,7 +42,7 @@ class WaitTests {
 		var window = new FakeWindow();
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 		var files = new FakeFileSystem();
 		Runtime.polled.push(files);
 		var shipped = new FakeFileSystem();

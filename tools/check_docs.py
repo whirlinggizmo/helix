@@ -43,7 +43,7 @@ SUMMARY_GETS=re.compile(r'@param\s+\w+(?:\s+Gets(?: or sets)?\b)?|/\*\*\s*Gets(?
 FENCED=re.compile(r'```.*?```',re.S)
 LICENCE=re.compile(r'Permission is hereby granted|public domain',re.I)
 # A body put to sleep (Box2D's and Jolt's term); picking (selecting with a pointer); the hold gesture (raylib's GESTURE_HOLD); a
-# window shown or hidden (its event); a stick worn by use; the screen fits keep, keep width and keep height (`ScreenFit`); and a key,
+# window shown or hidden (its event); a stick worn by use; the screen fits keep, keep width and keep height (`WindowFit`); and a key,
 # button, stick or device a person holds (a key held, a finger holding a stick, a phone held upright), which is literal.
 TERMS=re.compile(r'\b(?:puts?|putting|Putting|Puts) (?:a body |the body |it |islands |that whole island )?to sleep|\bput to sleep|'
                  r'\bpicking\b|\b(?:a|the) hold\b|\bhold gestures?\b|\bshown, hidden\b|\bworn stick\b|'

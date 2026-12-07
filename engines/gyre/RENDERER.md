@@ -28,7 +28,7 @@ resources, created through `Resources` and counted by their users (DECISIONS 98)
   quads), `createShader`, `createPipeline`, `createShadowMap` and `beginShadowPass`, `beginFrame`, `applyViewport`, `applyScissor`,
   `draw`, `endFrame` and `present`, and the `dispose` calls. Render targets wait for a post effect. `readPixels` is read by the tests.
 - **From the libraries above the platform:** helix-services' `Shader` (the build's compile macro and the reflection) and `Shaders.watch`
-  (surface shaders replaced in development), `ImageData.getMipmaps`, `FontData`'s atlas, `ModelData` and `Screen`'s fit; helix-geometry's
+  (surface shaders replaced in development), `ImageData.getMipmaps`, `FontData`'s atlas, `ModelData` and `Window`'s fit; helix-geometry's
   frustum, boxes, rays, `Skeleton3d` and `Animation3d`; helix-math's matrices and `Trig`. The shader service's `ShaderPrograms`,
   `ShaderVariants` and `ShaderPipeline` aren't used: Gyre's programs are few and fixed, and DECISIONS 53 measured that machinery at
   12 KB raw. A small program table of Gyre's own, cribbed from helix-raylib's `Program`, retains each program's pipelines by state.

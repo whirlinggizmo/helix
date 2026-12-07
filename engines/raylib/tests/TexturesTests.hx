@@ -10,7 +10,7 @@ import helix.raylib.modules.RTextureAtlases;
 import helix.raylib.modules.RCore;
 import helix.raylib.modules.RGui;
 import helix.raylib.modules.RTextureFills;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks `extras.Textures` and the fills `extras.GuiSkins` draws with it, on graphics that don't retain anything: a stretched
 	`DrawTextureNPatchEx` drawing what `DrawTextureNPatch` draws, its tiles repeated or fitted; a fill across drawing `DrawTexturePro`'s
@@ -94,7 +94,7 @@ class TexturesTests {
 		window.logicalHeight = 720;
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 		Runtime.frame.begin(64, 64);
 		var texture = LoadTextureFromImage(GenImageColor(64, 32, WHITE));
 		var zero = new Vector2(0, 0);

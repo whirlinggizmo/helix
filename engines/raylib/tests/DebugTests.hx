@@ -7,7 +7,7 @@ import helix.raylib.internal.Frame;
 import helix.raylib.internal.Models;
 import helix.raylib.internal.Runtime;
 import helix.raylib.modules.RDebug;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 import helix.services.time.Time;
 
 /** Checks helix-raylib's debug drawing (`helix.raylib.extras.Debug`), on graphics that don't retain anything: a skeleton's lines end
@@ -102,7 +102,7 @@ class DebugTests {
 		var window = new FakeWindow();
 		window.logicalHeight = height;
 		Runtime.window = window;
-		Runtime.screen = new Screen(window, new FakeEvents());
+		Runtime.screen = new Window(window, new FakeEvents());
 	}
 
 	static function main():Void {

@@ -1,6 +1,6 @@
 package helix.gyre;
 
-import helix.services.screen.ScreenFit;
+import helix.services.window.WindowFit;
 
 /** Represents the settings an `Application` is constructed with. */
 @:structInit
@@ -16,7 +16,7 @@ class ApplicationOptions {
 
 	/** How the design size is fitted to the window. Optional. `Expand` by default: the view is scaled to fit, and the extra width or
 		height is displayed rather than bordered. */
-	public final fit:ScreenFit = Expand;
+	public final fit:WindowFit = Expand;
 
 	/** The length of a fixed step, in seconds. Optional, 1/60 by default. `Scene.fixedUpdate` is called once a step, as many times
 		a frame as the frame's time requires. */

@@ -1,4 +1,4 @@
-package helix.services.screen;
+package helix.services.window;
 
 import haxe.Json;
 import helix.platform.IEvents;
@@ -6,10 +6,10 @@ import helix.platform.IPollable;
 import helix.platform.IWindow;
 import helix.services.saves.Saves;
 
-/** Provides the window as a game draws to it: a design size fitted to the window, fullscreen requested with the windowed size and
-	place to return to, whether the window was resized, and the window preserved as it was between runs.
+/** Provides the window as an application draws in it: a design size fitted to the window, fullscreen requested with the windowed size
+	and place to return to, whether the window was resized, and the window preserved as it was between runs.
 
-	The application constructs one over its `IWindow` and `IEvents`, and calls `poll` once a frame. Without a design size, the design is
+	The application constructs one over the platform's window (`IWindow`) and `IEvents`, and calls `poll` once a frame. Without a design size, the design is
 	the window's own logical size. With one, the design is centred in the window, and a game draws the visible area (`visibleX` to
 	`visibleHeight`, design pixels) into the viewport (`viewportX` to `viewportHeight`, framebuffer pixels, for
 	`IGraphics.applyViewport`). The visible area is the design itself, or more around it where the fit grows it (`visibleX` and
@@ -19,14 +19,14 @@ import helix.services.saves.Saves;
 	canvas resized between frames is detected before the next poll.
 
 	```haxe
-	var screen = new Screen(window, events, {designWidth: 320, designHeight: 180, fit: Keep, integerScale: true});
+	var window = new Window(platformWindow, events, {designWidth: 320, designHeight: 180, fit: Keep, integerScale: true});
 	// each frame:
-	screen.poll();
-	var x = screen.toDesignX(mouse.x), y = screen.toDesignY(mouse.y);
-	if (keyboard.isKeyPressed(F11)) screen.requestFullscreen(!screen.fullscreen);
+	window.poll();
+	var x = window.toDesignX(mouse.x), y = window.toDesignY(mouse.y);
+	if (keyboard.isKeyPressed(F11)) window.requestFullscreen(!window.fullscreen);
 	``` */
-class Screen implements IPollable {
-	final window:IWindow;
+class Window implements IPollable {
+	final platformWindow:IWindow;
 	final events:IEvents;
 	// The window's size and place when last windowed, to return to; and whether it was fullscreen at the last poll.
 	var windowedWidth:Int;
@@ -46,24 +46,24 @@ class Screen implements IPollable {
 	var laidHeight = -1;
 	var laidRatio = 0.0;
 
-	/** Creates the screen over the window, its design and fit as the options specify.
+	/** Creates the window over the platform's window, its design and fit as the options specify.
 
-		@param window  The window.
+		@param window  The platform's window.
 		@param events  The platform's events, whose last `poll` this one reads.
 		@param options  Optional. The design size and how it fits. By default there isn't a design size. */
-	public function new(window:IWindow, events:IEvents, ?options:ScreenOptions) {
-		this.window = window;
+	public function new(window:IWindow, events:IEvents, ?options:WindowOptions) {
+		this.platformWindow = window;
 		this.events = events;
-		var o:ScreenOptions = options != null ? options : {};
+		var o:WindowOptions = options != null ? options : {};
 		designWidth = o.designWidth;
 		designHeight = o.designHeight;
 		fit = o.fit;
 		integerScale = o.integerScale;
-		windowedWidth = window.width;
-		windowedHeight = window.height;
-		windowedX = window.x;
-		windowedY = window.y;
-		wasFullscreen = window.fullscreen;
+		windowedWidth = platformWindow.width;
+		windowedHeight = platformWindow.height;
+		windowedX = platformWindow.x;
+		windowedY = platformWindow.y;
+		wasFullscreen = platformWindow.fullscreen;
 		layout();
 	}
 
@@ -74,9 +74,9 @@ class Screen implements IPollable {
 	public var designHeight(default, null):Int;
 
 	/** Gets how the design fits the window. */
-	public var fit(default, null):ScreenFit;
+	public var fit(default, null):WindowFit;
 
-	/** Gets whether the design is scaled by a whole number (`ScreenOptions.integerScale`). */
+	/** Gets whether the design is scaled by a whole number (`WindowOptions.integerScale`). */
 	public var integerScale(default, null):Bool;
 
 	/** Sets the design size and how it fits the window; 0 by 0 clears it.
@@ -88,7 +88,7 @@ class Screen implements IPollable {
 			largest that fits, or under `Cover` the smallest that covers. A window smaller than the design displays the design smaller,
 			not at a whole multiple. A fit growing the design grows it by whole design pixels, alike on both sides, and what is left is
 			bars. `Stretch` ignores it. Defaults to false. */
-	public function setDesignSize(width:Int, height:Int, fit:ScreenFit, integerScale = false):Void {
+	public function setDesignSize(width:Int, height:Int, fit:WindowFit, integerScale = false):Void {
 		designWidth = width > 0 ? width : 0;
 		designHeight = height > 0 ? height : 0;
 		this.fit = fit;
@@ -187,25 +187,25 @@ class Screen implements IPollable {
 	public var safeAreaX(get, never):Float;
 
 	function get_safeAreaX():Float
-		return clampX(toDesignX(window.safeAreaX * window.pixelRatio));
+		return clampX(toDesignX(platformWindow.safeAreaX * platformWindow.pixelRatio));
 
 	/** Gets the top edge of the safe area, in design pixels. `safeAreaX` describes the safe area. */
 	public var safeAreaY(get, never):Float;
 
 	function get_safeAreaY():Float
-		return clampY(toDesignY(window.safeAreaY * window.pixelRatio));
+		return clampY(toDesignY(platformWindow.safeAreaY * platformWindow.pixelRatio));
 
 	/** Gets the safe area's width, in design pixels. `safeAreaX` describes the safe area. */
 	public var safeAreaWidth(get, never):Float;
 
 	function get_safeAreaWidth():Float
-		return clampX(toDesignX((window.safeAreaX + window.safeAreaWidth) * window.pixelRatio)) - safeAreaX;
+		return clampX(toDesignX((platformWindow.safeAreaX + platformWindow.safeAreaWidth) * platformWindow.pixelRatio)) - safeAreaX;
 
 	/** Gets the safe area's height, in design pixels. `safeAreaX` describes the safe area. */
 	public var safeAreaHeight(get, never):Float;
 
 	function get_safeAreaHeight():Float
-		return clampY(toDesignY((window.safeAreaY + window.safeAreaHeight) * window.pixelRatio)) - safeAreaY;
+		return clampY(toDesignY((platformWindow.safeAreaY + platformWindow.safeAreaHeight) * platformWindow.pixelRatio)) - safeAreaY;
 
 	// A design position clamped to the visible area.
 	function clampX(x:Float):Float
@@ -232,14 +232,14 @@ class Screen implements IPollable {
 
 		@param x  The position, in design pixels.
 		@return  The position, in framebuffer pixels from the left. */
-	public function toScreenX(x:Float):Float
+	public function toFramebufferX(x:Float):Float
 		return viewportX + (x - visibleX) * scaleX;
 
 	/** Returns where a design position down is on the framebuffer.
 
 		@param y  The position, in design pixels.
 		@return  The position, in framebuffer pixels from the top. */
-	public function toScreenY(y:Float):Float
+	public function toFramebufferY(y:Float):Float
 		return viewportY + (y - visibleY) * scaleY;
 
 	/** Gets whether the window was resized this frame, by the player, the OS or a request. */
@@ -249,7 +249,7 @@ class Screen implements IPollable {
 	public var fullscreen(get, never):Bool;
 
 	function get_fullscreen():Bool
-		return window.fullscreen;
+		return platformWindow.fullscreen;
 
 	/** Requests fullscreen or a window. Leaving fullscreen restores the size and place the window last had.
 
@@ -259,14 +259,14 @@ class Screen implements IPollable {
 		@param failed  Optional. Receives the reason when it is refused.
 		@return  Whether the request was sent: false where the window can't be fullscreen. */
 	public function requestFullscreen(enabled:Bool, ?done:Void->Void, ?failed:String->Void):Bool
-		return window.requestFullscreen(enabled, done, failed);
+		return platformWindow.requestFullscreen(enabled, done, failed);
 
 	/** Preserves the window's size, place and fullscreen between runs, in the saves under a key: what was stored is requested now, and
 		what changes is stored as it does. The saves aren't required to have been read: what was stored is requested once they are.
 
 		@param saves  The saves.
-		@param key  Optional. The key it is stored under. Defaults to "screen". */
-	public function remember(saves:Saves, key = "screen"):Void {
+		@param key  Optional. The key it is stored under. Defaults to "window". */
+	public function remember(saves:Saves, key = "window"):Void {
 		var mine = ++remembering, kept = "";
 		keeping = full -> {
 			if (!saves.loaded)
@@ -294,11 +294,11 @@ class Screen implements IPollable {
 			windowedHeight = was.height;
 			windowedX = was.x;
 			windowedY = was.y;
-			window.requestSize(windowedWidth, windowedHeight);
-			if (window.canMove())
-				window.requestPosition(windowedX, windowedY);
-			if (was.fullscreen == true && window.canFullscreen())
-				window.requestFullscreen(true);
+			platformWindow.requestSize(windowedWidth, windowedHeight);
+			if (platformWindow.canMove())
+				platformWindow.requestPosition(windowedX, windowedY);
+			if (was.fullscreen == true && platformWindow.canFullscreen())
+				platformWindow.requestFullscreen(true);
 		}, _ -> {});
 	}
 
@@ -312,16 +312,16 @@ class Screen implements IPollable {
 					resized = true;
 				case _:
 			}
-		var full = window.fullscreen;
-		if (!full && wasFullscreen && (window.width != windowedWidth || window.height != windowedHeight)) {
-			restore(answered -> window.requestSize(windowedWidth, windowedHeight, answered, _ -> answered()));
-			if (window.canMove())
-				restore(answered -> window.requestPosition(windowedX, windowedY, answered, _ -> answered()));
+		var full = platformWindow.fullscreen;
+		if (!full && wasFullscreen && (platformWindow.width != windowedWidth || platformWindow.height != windowedHeight)) {
+			restore(answered -> platformWindow.requestSize(windowedWidth, windowedHeight, answered, _ -> answered()));
+			if (platformWindow.canMove())
+				restore(answered -> platformWindow.requestPosition(windowedX, windowedY, answered, _ -> answered()));
 		} else if (!full && restoring == 0) {
-			windowedWidth = window.width;
-			windowedHeight = window.height;
-			windowedX = window.x;
-			windowedY = window.y;
+			windowedWidth = platformWindow.width;
+			windowedHeight = platformWindow.height;
+			windowedX = platformWindow.x;
+			windowedY = platformWindow.y;
 		}
 		wasFullscreen = full;
 		layout();
@@ -339,19 +339,22 @@ class Screen implements IPollable {
 	// The fit worked out again when the window's framebuffer or pixel ratio changed since it last was: a page's canvas is resized
 	// between frames, before the poll.
 	function follow():Void {
-		if (window.framebufferWidth != laidWidth || window.framebufferHeight != laidHeight || window.pixelRatio != laidRatio)
+		if (platformWindow.framebufferWidth != laidWidth
+			|| platformWindow.framebufferHeight != laidHeight
+			|| platformWindow.pixelRatio != laidRatio)
 			layout();
 	}
 
 	// Where the design is placed in the framebuffer, as the fit specifies: its scale, the visible area around it, centred, and the
 	// viewport displaying that area.
 	function layout():Void {
-		var fw = window.framebufferWidth, fh = window.framebufferHeight;
+		var fw = platformWindow.framebufferWidth,
+			fh = platformWindow.framebufferHeight;
 		laidWidth = fw;
 		laidHeight = fh;
-		laidRatio = window.pixelRatio;
+		laidRatio = platformWindow.pixelRatio;
 		if (designWidth == 0 || designHeight == 0) {
-			scaleX = scaleY = window.pixelRatio;
+			scaleX = scaleY = platformWindow.pixelRatio;
 			visibleX = visibleY = 0;
 			visibleWidth = fw / scaleX;
 			visibleHeight = fh / scaleY;

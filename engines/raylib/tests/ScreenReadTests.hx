@@ -5,7 +5,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.Rlgl.*;
 import helix.raylib.internal.Frame;
 import helix.raylib.internal.Runtime;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 import helix.services.time.Time;
 
 /** Checks the screen reads that wait, `LoadImageFromTexture` and `LoadImageFromScreen`, on graphics that paint each target and the
@@ -77,7 +77,7 @@ class ScreenReads {
 		window.ratio = 2;
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 		var red = new Color(200, 0, 0, 255);
 
 		// A render texture drawn, then read, while the frame's screen pass waits for the frame's end.

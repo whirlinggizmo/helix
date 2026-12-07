@@ -3,7 +3,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.Runtime;
 import helix.services.input.Mouse;
 import helix.services.input.Touch;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks a finger read as the mouse over fakes (services' `FakeSystem`, `FakeWindow`, `FakeEvents` and `FakeDevices`): a finger down
 	sets the left button down at its position, its lift releases it, and a finger landing and lifting within a frame presses and releases
@@ -26,7 +26,7 @@ class TouchTests {
 		Runtime.system = new FakeSystem();
 		Runtime.window = window;
 		Runtime.events = events;
-		Runtime.screen = new Screen(window, events);
+		Runtime.screen = new Window(window, events);
 		Runtime.touchService = new Touch(events, devices);
 		Runtime.mouseService = new Mouse(events, devices);
 		function frame(?list:Array<helix.platform.Event>) {

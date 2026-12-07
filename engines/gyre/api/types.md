@@ -89,7 +89,7 @@ var resources(default, null):Resources
 var masterAudio(get, never):AudioGroup
 var touched(get, never):Bool
 var actions(get, never):Actions
-var screen(get, never):Screen
+var window(get, never):Window
 var saves(get, never):Saves
 var config(get, never):Config
 var random(get, never):Random
@@ -109,7 +109,7 @@ function quit():Void
 - `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
 - `actions`: Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button.
-- `screen`: Gets the screen: the design size, its fit to the window, and fullscreen (`screen.requestFullscreen`).
+- `window`: Gets the window as the application draws in it: the design size, its fit to the window, and fullscreen (`window.requestFullscreen`). It is the services' `Window`, over the platform's.
 - `saves`: Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory natively. In an application that reads them, they are loaded before the first scene's `preload` is called, so they are read at once, and written when the application ends. `saves.flush` writes them sooner.
 - `config`: Gets the options the application was started with: the command line natively, and the page's query in a page. `--enemies=200` and `?enemies=200` are read alike.
 - `random`: Gets the application's random number generator. It is seeded from the option `seed` when that is provided, and from the clock otherwise. The same seed produces the same numbers on every target.
@@ -136,14 +136,14 @@ Represents the settings an `Application` is constructed with.
 Written as an object where one is expected; a field marked `?` may be omitted, for its default:
 
 ```haxe
-{title:String, designWidth:Int, designHeight:Int, ?fit:ScreenFit, ?fixedStep:Float, ?resizable:Bool}
+{title:String, designWidth:Int, designHeight:Int, ?fit:WindowFit, ?fixedStep:Float, ?resizable:Bool}
 ```
 
 ```haxe
 final title:String
 final designWidth:Int
 final designHeight:Int
-final fit:ScreenFit = Expand
+final fit:WindowFit = Expand
 final fixedStep:Float = 1 / 60
 final resizable:Bool = true
 ```

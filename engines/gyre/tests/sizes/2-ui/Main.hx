@@ -12,7 +12,7 @@ import helix.gyre.UiPanel;
 	"helix.services.fonts.Glyph", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi",
 	"helix.platform.adapters.imagedecoder.canvas", "helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets",
 	"helix.services.assets.CacheDecision", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource",
-	"helix.services.assets.StoredCopies", "helix.services.images", "helix.services.screen", "helix.services.shaders", "helix.services.shaders.compiled")
+	"helix.services.assets.StoredCopies", "helix.services.images", "helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new UiScene());

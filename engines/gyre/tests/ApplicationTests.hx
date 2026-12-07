@@ -398,7 +398,7 @@ class ApplicationTests {
 			fixedStep: .1
 		});
 		check(app.scene == null, "the scene is null before run");
-		check(app.installedAudio == null && app.installedSaves == null && app.installedActions == null && app.installedScreen == null,
+		check(app.installedAudio == null && app.installedSaves == null && app.installedActions == null && app.installedWindow == null,
 			"a service isn't installed before it is read");
 		check(!app.pauseWhenUnfocused, "the window's focus doesn't pause by default");
 		var bound = app.actions.getBindings("ui-press");

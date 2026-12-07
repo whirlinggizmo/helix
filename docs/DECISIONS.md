@@ -1575,3 +1575,15 @@ Why things are the way they are, numbered, in order.
 
     Rejected: `loadFontData` choosing its reader by the path's extension (RENDERER's recommendation), which links every reader into an
     application (CONVENTIONS: a library chooses from what the application wrote).
+
+100. **helix names the window and the display accurately; helix-raylib keeps raylib's words.** A screen, or a display, is the physical
+     output: a monitor, a laptop's panel, a phone's screen. A window is the box the application runs in. raylib flips the two: its
+     `GetScreenWidth` is the window's drawing area, and its `GetMonitor*` read the displays. Rob, 2026-12-07: helix's own libraries and
+     Gyre use the accurate words, and helix-raylib retains raylib's names and behaviour, mapping them internally. helix-platform's
+     `IWindow` names its outputs displays (`displayCount`, `displayIndex`, `requestDisplayIndex`, `getDisplayName`, `getDisplayX`,
+     `getDisplayY`, `getDisplayWidth`, `getDisplayHeight`, `getDisplayRefreshRate`), as SDL3, Apple and Windows do, since a phone's
+     screen or a laptop's panel isn't a monitor. helix-services' `Screen` (a design size fitted to the window, its viewport and safe
+     area, fullscreen requests) describes the window, so it is `Window` in `helix.services.window`, with `WindowOptions` and
+     `WindowFit`, constructed over the platform's `IWindow` as `Screen` was. Its `toScreenX` and `toScreenY` return framebuffer
+     positions and are `toFramebufferX` and `toFramebufferY`, the pair of `toDesignX` and `toDesignY`. Gyre's `application.screen` is
+     `application.window`. helix-raylib's `Screen` extra, its `GetScreen*` and `GetMonitor*` are unchanged.

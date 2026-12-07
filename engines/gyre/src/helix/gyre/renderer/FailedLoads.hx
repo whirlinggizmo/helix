@@ -26,19 +26,19 @@ class FailedLoads {
 		var lines = application.failedLoads;
 		if (lines.length == 0)
 			return;
-		var renderer = application.renderer, screen = application.screen;
-		var viewportHeight = screen.viewportHeight;
-		renderer.graphics.applyViewport(screen.viewportX, renderer.frameHeight - screen.viewportY - viewportHeight, screen.viewportWidth, viewportHeight);
+		var renderer = application.renderer, window = application.window;
+		var viewportHeight = window.viewportHeight;
+		renderer.graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
 		var quads = renderer.useQuads();
-		quads.begin(screen.visibleX, screen.visibleY, screen.visibleWidth, screen.visibleHeight);
+		quads.begin(window.visibleX, window.visibleY, window.visibleWidth, window.visibleHeight);
 		var font = DefaultFont.font(), scale = Text.BUILT_IN_SCALE;
 		var codes = [];
 		for (line in lines)
-			wrap(font, Text.codes(line), screen.visibleWidth - 2 * (MARGIN + PADDING), scale, codes);
+			wrap(font, Text.codes(line), window.visibleWidth - 2 * (MARGIN + PADDING), scale, codes);
 		var widest = 0.;
 		for (c in codes)
 			widest = Math.max(widest, Text.widthOf(font, c, 0, c.length, scale));
-		var left = screen.visibleX + MARGIN, top = screen.visibleY + MARGIN;
+		var left = window.visibleX + MARGIN, top = window.visibleY + MARGIN;
 		UiPass.fill(renderer, left, top, left + widest + 2 * PADDING, top + Text.heightOf(font, codes.length, scale) + 2 * PADDING, PANEL, 1);
 		for (i in 0...codes.length)
 			Text.drawLine(renderer, font, GpuFonts.BUILT_IN, codes[i], 0, codes[i].length, left

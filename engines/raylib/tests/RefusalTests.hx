@@ -2,7 +2,7 @@ import helix.raylib.Raylib.*;
 import helix.raylib.internal.Runtime;
 import helix.services.input.Gamepads;
 import helix.services.input.Mouse;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks helix-raylib's warnings when the platform refuses a request: `SetMousePosition` where the cursor can't be moved (a page) and where
 	the system refuses, and `SetGamepadVibration` on a gamepad that can't shake. Each warns once a run for each reason, however often it is
@@ -25,7 +25,7 @@ class RefusalTests {
 		SetTraceLogCallback((level, text) -> if (level == LOG_WARNING) warnings.push(text));
 		var events = new FakeEvents();
 		Runtime.events = events;
-		Runtime.screen = new Screen(new FakeWindow(), events);
+		Runtime.screen = new Window(new FakeWindow(), events);
 
 		var granting = new FakeDevices();
 		use(granting);

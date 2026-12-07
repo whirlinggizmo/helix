@@ -7,7 +7,7 @@ import helix.services.assets.Assets;
 import helix.services.assets.FileSystemSource;
 import helix.services.fonts.Fonts;
 import helix.services.images.Images;
-import helix.services.screen.Screen;
+import helix.services.window.Window;
 
 /** Checks the text functions when provided a null font, as an application's font is until its `...Async` load's `loaded` is called, on
 	graphics that don't retain anything: the draws and `MeasureTextEx` refused, the reason logged the first time alone, not drawing
@@ -117,7 +117,7 @@ class FontTests {
 		var window = new FakeWindow();
 		Runtime.window = window;
 		Runtime.events = new FakeEvents();
-		Runtime.screen = new Screen(window, Runtime.events);
+		Runtime.screen = new Window(window, Runtime.events);
 		Runtime.frame.begin(64, 64);
 		var none:Font = null, at = new Vector2(0, 0);
 

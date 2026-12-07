@@ -235,7 +235,7 @@ class FontsTests {
 		check(!abortedLoad, "an aborted load doesn't call back");
 
 		var distance:helix.services.fonts.FontKind = Distance,
-			fit:helix.services.screen.ScreenFit = KeepWidth;
+			fit:helix.services.window.WindowFit = KeepWidth;
 		check('$distance $fit' == "Distance KeepWidth", "the enums print as their names: $distance $fit");
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
