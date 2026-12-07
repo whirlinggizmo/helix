@@ -12,7 +12,8 @@ int helix_surface_width(void);
 int helix_surface_height(void);
 /** The samples a pixel the window requested (1 without multisampling): what pipelines drawing to the screen are created for. */
 int helix_surface_samples(void);
-/** Whether presenting waits for the display's refresh (1) or presents the frame at once (0), as the window was opened. */
+/** Whether presenting waits for the display's refresh (1) or presents the frame at once (0): the window's setting now, which a
+    graphics adapter presenting for itself applies at its next present. */
 int helix_surface_vsync(void);
 /** Presents the GL frame drawn to framebuffer 0 and waits for the display: the window's swap (the GL graphics adapter's present). */
 void helix_surface_present(void);

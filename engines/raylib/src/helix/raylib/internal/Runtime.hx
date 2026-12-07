@@ -722,17 +722,17 @@ class Runtime {
 		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({
 			graphics: Gpu,
 			msaaSampleCount: samples,
-			vsync: vsync,
 			transparent: transparent
 		});
+		window.vsync = vsync;
 		graphics = new helix.platform.adapters.graphics.sdl3gpu.Sdl3GpuGraphicsAdapter();
 		#else
 		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({
 			graphics: Gl,
 			msaaSampleCount: samples,
-			vsync: vsync,
 			transparent: transparent
 		});
+		window.vsync = vsync;
 		graphics = new helix.platform.adapters.graphics.sokol.SokolGraphicsAdapter();
 		#end
 		eventsAdapter = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();

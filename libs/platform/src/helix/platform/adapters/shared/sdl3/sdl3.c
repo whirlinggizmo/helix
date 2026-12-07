@@ -29,7 +29,7 @@ static int samples=1,focused=1,vsync=1;
 /* GL's wait for the display. On Windows, where the compositor (DWM) presents the frame (windowed, and in SDL's fullscreen too, a
    borderless window at the desktop's mode), the swap interval is 0 and the swap waits on the compositor (DwmFlush), as GLFW does in a
    window: a GL driver may busy-wait inside a vsynced swap there (Intel's did, a whole core at 60 frames a second). Elsewhere the swap
-   waits (interval 1). A window opened without vsync swaps at once (interval 0) and doesn't wait on anything. */
+   waits (interval 1). A window whose vsync is off swaps at once (interval 0) and doesn't wait on anything. */
 static int compositor_waits;
 static void swap_interval(void){
 #if defined(_WIN32)
@@ -59,12 +59,12 @@ static int open_gl(int sample_count,SDL_WindowFlags flags){
 
 /* Opens the window, requesting sample_count samples a pixel (1: without multisampling), with a GL context made current (with_gl) or
    without one (SDL_GPU claims the window and creates its own multisampled textures), see-through where the drawn alpha is below 1 when
-   transparent, where the window system allows it. 0 when SDL or the window can't be had. Windows is informed that the application isn't
-   DPI aware, so sizes are logical pixels. */
-int helix_sdl3_open(int sample_count,int with_gl,int with_vsync,int transparent){
+   transparent, where the window system allows it, presenting with vsync. 0 when SDL or the window can't be had. Windows is informed that
+   the application isn't DPI aware, so sizes are logical pixels. */
+int helix_sdl3_open(int sample_count,int with_gl,int transparent){
  SDL_WindowFlags flags=SDL_WINDOW_RESIZABLE|(transparent?SDL_WINDOW_TRANSPARENT:0);
  if(window)return 1;
- vsync=with_vsync!=0;
+ vsync=1;
  SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS","unaware");
  if(!SDL_Init(SDL_INIT_VIDEO)){fprintf(stderr,"HeliX SDL3: %s\n",SDL_GetError());return 0;}
  if(with_gl){
@@ -85,6 +85,12 @@ void helix_sdl3_close(void){
  SDL_Quit();
 }
 void *helix_sdl3_window(void){return window;}
+/* Whether presenting waits for the display's refresh: GL's swap interval set at once, and SDL_GPU's present mode at its next present
+   (helix_surface_vsync). */
+void helix_sdl3_set_vsync(int value){
+ vsync=value!=0;
+ if(context)swap_interval();
+}
 int helix_sdl3_is_open(void){return window!=NULL;}
 int helix_sdl3_focused(void){return focused;}
 void helix_sdl3_set_focused(int value){focused=value!=0;}

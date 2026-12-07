@@ -579,9 +579,6 @@ def run_native(command, directory, display, mode, where):
     seconds = (PAGE_SECONDS if where == 'native-electron' else NATIVE_SECONDS)['ramp' if is_ramp(mode) else 'count'] + 120
     env = dict(display, SDL_AUDIO_DRIVER='dummy')
     env.pop('DBUS_SESSION_BUS_ADDRESS', None)
-    if (OUT / 'gyre') in Path(directory).parents:
-        # Gyre's window presents with vsync and doesn't have an option to turn it off: the GL drivers' own switches do (NVIDIA's and Mesa's).
-        env.update({'__GL_SYNC_TO_VBLANK': '0', 'vblank_mode': '0'})
     try:
         done = subprocess.run(command, cwd=directory, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=seconds)
     except subprocess.TimeoutExpired:

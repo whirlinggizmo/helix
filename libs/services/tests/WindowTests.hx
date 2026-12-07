@@ -4,7 +4,7 @@ import helix.services.window.Window;
 /** Checks the services' Window over a fake platform window: without a design (the window's own size, at its pixel ratio), the framebuffer followed as it
 	changes before the poll; a design preserved whole, its safe area in design pixels, scaled by a whole number, stretched, grown each
 	way and covering the window, centred, and positions both ways; a resize detected for one frame; leaving fullscreen reverting to the
-	windowed size and place; and the window retained between runs. */
+	windowed size and place; vsync set on the platform's window; and the window retained between runs. */
 class WindowTests {
 	static var checks = 0;
 
@@ -104,6 +104,12 @@ class WindowTests {
 		frame();
 		check(platformWindow.logicalWidth == 700 && platformWindow.logicalHeight == 600 && platformWindow.left == 40 && platformWindow.top == 30,
 			"leaving fullscreen: returned to the windowed size and place");
+
+		check(window.vsync && platformWindow.vsync, "vsync on by default");
+		window.vsync = false;
+		check(!window.vsync && !platformWindow.vsync, "vsync turned off on the platform's window");
+		window.vsync = true;
+		check(window.vsync && platformWindow.vsync, "vsync turned on again");
 
 		var files = new FakeFileSystem();
 		var saves = new Saves(files);

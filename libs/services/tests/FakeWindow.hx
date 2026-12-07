@@ -185,6 +185,15 @@ class FakeWindow implements IWindow {
 	public function requestVisible(visible:Bool, ?done:Void->Void, ?failed:String->Void):Bool
 		return later("visible", () -> shown = visible, done, failed);
 
+	/** Gets or sets whether presenting waits for the display: true until set. */
+	@:isVar public var vsync(get, set):Bool = true;
+
+	function get_vsync():Bool
+		return vsync;
+
+	function set_vsync(value:Bool):Bool
+		return vsync = value;
+
 	public var displayCount(get, never):Int;
 
 	function get_displayCount():Int

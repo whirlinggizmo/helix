@@ -302,6 +302,15 @@ class DomWindowAdapter implements IWindow {
 		return answer(() -> true, "", done, failed);
 	}
 
+	// The browser paces the frames.
+	public var vsync(get, set):Bool;
+
+	function get_vsync():Bool
+		return true;
+
+	function set_vsync(value:Bool):Bool
+		return true;
+
 	public var displayCount(get, never):Int;
 
 	function get_displayCount():Int

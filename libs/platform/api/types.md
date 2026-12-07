@@ -1629,6 +1629,7 @@ function getDisplayY(displayIndex:Int):Int
 function getDisplayWidth(displayIndex:Int):Int
 function getDisplayHeight(displayIndex:Int):Int
 function getDisplayRefreshRate(displayIndex:Int):Float
+var vsync(get, set):Bool
 function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:haxe.io.Bytes) -> Void, failed:String -> Void):Void
 function canClose():Bool
 function close():Void
@@ -1770,6 +1771,8 @@ var onClose(default, set):Null<() -> Void>
 - `getDisplayRefreshRate`: Returns how many times a second a display presents a new picture.
   - `displayIndex`: The display, 0 to `displayCount` - 1.
   - returns: The refresh rate in hertz, or 0 where it isn't known, as in a page.
+- `vsync`: Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the owner's loop. True by default.
+  False presents each frame as soon as it is drawn, and the frame may tear. Natively a change applies from the next frame presented. In a page it is always true and a change is ignored, as the browser paces the frames.
 - `readDroppedFile`: Reads a file dropped on the window, one the last `FilesDropped` event counted.
   - `fileIndex`: The file, 0 to the event's count - 1.
   - `maxBytes`: The largest file to read; a larger one fails.

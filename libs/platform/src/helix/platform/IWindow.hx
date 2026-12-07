@@ -264,6 +264,13 @@ interface IWindow {
 		@return  The refresh rate in hertz, or 0 where it isn't known, as in a page. */
 	function getDisplayRefreshRate(displayIndex:Int):Float;
 
+	/** Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the owner's loop. True by
+		default.
+
+		False presents each frame as soon as it is drawn, and the frame may tear. Natively a change applies from the next frame presented.
+		In a page it is always true and a change is ignored, as the browser paces the frames. */
+	var vsync(get, set):Bool;
+
 	/** Reads a file dropped on the window, one the last `FilesDropped` event counted.
 
 		One of `read` or `failed` is called once, never during the call: natively at the next `IEvents.poll`, in a page once the browser

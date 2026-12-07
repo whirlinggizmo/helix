@@ -6,9 +6,9 @@
 
 *class* in [`libs/services/src/helix/services/window/Window.hx`](../src/helix/services/window/Window.hx), `import helix.services.window.Window;`, implements `IPollable`
 
-Provides the window as an application draws in it: a design size fitted to the window, fullscreen requested with the windowed size and place to return to, whether the window was resized, and the window preserved as it was between runs.
+Provides the window as an application draws in it: a design size fitted to the window, fullscreen requested with the windowed size and place to return to, whether the window was resized, vsync, and the window preserved as it was between runs.
 
-The application constructs one over the platform's window (`IWindow`) and `IEvents`, and calls `poll` once a frame. Without a design size, the design is the window's own logical size. With one, the design is centred in the window, and a game draws the visible area (`visibleX` to `visibleHeight`, design pixels) into the viewport (`viewportX` to `viewportHeight`, framebuffer pixels, for `IGraphics.applyViewport`). The visible area is the design itself, or more around it where the fit grows it (`visibleX` and `visibleY` negative), or less where `Cover` cuts its edges off. The game converts the mouse's or a finger's framebuffer position to design pixels with `toDesignX` and `toDesignY`. A HUD lays out inside the safe area (`safeAreaX` to `safeAreaHeight`, design pixels), clear of a phone's notch and bars. The sizes, scales and viewport follow the window's framebuffer as it is when read, so a page's canvas resized between frames is detected before the next poll.
+The application constructs one over the platform's window (`IWindow`) and `IEvents`, and calls `poll` once a frame. Without a design size, the design is the window's own logical size. With one, the design is centred in the window. The visible area (`visibleX` to `visibleHeight`, design pixels) is drawn into the viewport (`viewportX` to `viewportHeight`, framebuffer pixels, for `IGraphics.applyViewport`). The visible area is the design itself, or more around it where the fit grows it (`visibleX` and `visibleY` negative), or less where `Cover` cuts its edges off. The mouse's or a finger's framebuffer position is converted to design pixels with `toDesignX` and `toDesignY`. A HUD is laid out inside the safe area (`safeAreaX` to `safeAreaHeight`, design pixels), clear of a phone's notch and bars. The sizes, scales and viewport follow the window's framebuffer as it is when read, and a page's canvas resized between frames is detected before the next poll.
 
 ```haxe
 var window = new Window(platformWindow, events, {designWidth: 320, designHeight: 180, fit: Keep, integerScale: true});
@@ -46,6 +46,7 @@ function toFramebufferY(y:Float):Float
 var resized(default, null):Bool
 var fullscreen(get, never):Bool
 function requestFullscreen(enabled:Bool, ?done:() -> Void, ?failed:String -> Void):Bool
+var vsync(get, set):Bool
 function remember(saves:Saves, ?key:String = "window"):Void
 function poll():Void
 ```
@@ -99,6 +100,7 @@ function poll():Void
   - returns: Whether the request was sent: false where the window can't be fullscreen.
 
   The result arrives later, at the lambdas, and `fullscreen` reflects it once the request completes.
+- `vsync`: Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the loop (`IWindow.vsync`). True by default. False presents each frame as soon as it is drawn, and the frame may tear. In a page it is always true, as the browser paces the frames.
 - `remember`: Preserves the window's size, place and fullscreen between runs, in the saves under a key: what was stored is requested now, and what changes is stored as it does. The saves aren't required to have been read: what was stored is requested once they are.
   - `saves`: The saves.
   - `key`: Optional. The key it is stored under. Defaults to "window".

@@ -2,9 +2,11 @@
    device requested, the first press alone arrives, then SDL discards the devices' events; with them requested, events pushed through SDL
    are returned by a poll as records in order, with the platform's codes; the window's focus, visibility and close arrive as events; and
    an SDL virtual gamepad, attached and detached while running, connects in a slot and reads as the W3C standard layout. A virtual
-   gamepad uses SDL's identity mapping, so this checks the adapter's translation, not SDL's controller database or a real gamepad. */
+   gamepad uses SDL's identity mapping, so this checks the adapter's translation, not SDL's controller database or a real gamepad. The
+   window's vsync is checked too: on as the window opens, then turned off and on again (helix_sdl3_set_vsync, helix_surface_vsync). */
 #include "events_sdl3.h"
 #include "sdl3.h"
+#include "surface.h"
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdio.h>
@@ -30,7 +32,12 @@ static void key(SDL_Scancode scancode, int down, int repeat) {
 
 int main(void) {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
-    CHECK(helix_sdl3_open(1, 0, 1, 0));
+    CHECK(helix_sdl3_open(1, 0, 0));
+    CHECK(helix_surface_vsync());
+    helix_sdl3_set_vsync(0);
+    CHECK(!helix_surface_vsync());
+    helix_sdl3_set_vsync(1);
+    CHECK(helix_surface_vsync());
     helix_events_setup();
     helix_events_poll();
     while (helix_events_next()) {}

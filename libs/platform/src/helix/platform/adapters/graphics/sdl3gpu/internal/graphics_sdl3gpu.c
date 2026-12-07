@@ -201,19 +201,28 @@ static ID3DBlob *dxbc(const char *hlsl,const char *target){
 }
 #endif
 
+/* The window's vsync (helix_surface_vsync) as the swapchain's present mode, and the setting it was applied for. With vsync, SDL's VSYNC.
+   Without it, presenting doesn't wait: IMMEDIATE where the window has it, else MAILBOX (doesn't wait for anything, but doesn't tear),
+   else VSYNC, which every window has. */
+static int presented_vsync=1;
+static void present_mode(void){
+ presented_vsync=helix_surface_vsync();
+ const SDL_GPUPresentMode mode=presented_vsync?SDL_GPU_PRESENTMODE_VSYNC:
+  SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_IMMEDIATE)?SDL_GPU_PRESENTMODE_IMMEDIATE:
+  SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_MAILBOX)?SDL_GPU_PRESENTMODE_MAILBOX:SDL_GPU_PRESENTMODE_VSYNC;
+ if(!SDL_SetGPUSwapchainParameters(device,window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR,mode))
+  fprintf(stderr,"HeliX SDL_GPU: the present mode can't be set: %s\n",SDL_GetError());
+}
+
 int helix_sdl3gpu_setup(void){
  window=(SDL_Window*)helix_surface_window();
  device=SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV|SDL_GPU_SHADERFORMAT_MSL|SDL_GPU_SHADERFORMAT_DXBC,SDL_GetHintBoolean("HELIX_GPU_DEBUG",false),NULL);
  if(!device){fprintf(stderr,"HeliX SDL_GPU: a device can't be created: %s\n",SDL_GetError());return 0;}
  if(!window||!SDL_ClaimWindowForGPUDevice(device,window)){fprintf(stderr,"HeliX SDL_GPU: the window can't be claimed: %s\n",SDL_GetError());
   SDL_DestroyGPUDevice(device);device=NULL;return 0;}
- /* Without vsync, presenting doesn't wait: IMMEDIATE where the window has it, else MAILBOX (doesn't wait for anything, but doesn't
-    tear), else SDL's VSYNC, which every window has. */
- if(!helix_surface_vsync()){
-  const SDL_GPUPresentMode mode=SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_IMMEDIATE)?SDL_GPU_PRESENTMODE_IMMEDIATE:
-   SDL_WindowSupportsGPUPresentMode(device,window,SDL_GPU_PRESENTMODE_MAILBOX)?SDL_GPU_PRESENTMODE_MAILBOX:SDL_GPU_PRESENTMODE_VSYNC;
-  SDL_SetGPUSwapchainParameters(device,window,SDL_GPU_SWAPCHAINCOMPOSITION_SDR,mode);
- }
+ /* A claimed window presents with SDL's VSYNC. */
+ presented_vsync=1;
+ if(!helix_surface_vsync())present_mode();
  const SDL_GPUShaderFormat formats=SDL_GetGPUShaderFormats(device);
  shader_format=formats&SDL_GPU_SHADERFORMAT_SPIRV?SDL_GPU_SHADERFORMAT_SPIRV:formats&SDL_GPU_SHADERFORMAT_MSL?SDL_GPU_SHADERFORMAT_MSL:SDL_GPU_SHADERFORMAT_DXBC;
  /* Depth: 32-bit float where it can be drawn into and sampled, else 24-bit; both are depth alone. */
@@ -1019,10 +1028,11 @@ static void release_pipeline(int slot){
  const uint32_t generation=pipelines[slot].generation;memset(&pipelines[slot],0,sizeof pipelines[slot]);pipelines[slot].generation=generation;
 }
 /* Displays the frame: the screen texture copied to the window's swapchain, acquired as the display allows (the wait that paces the loop,
-   unless the window was opened without vsync),
-   when the window has one to give (it doesn't while minimized). */
+   unless the window's vsync is off, its present mode set again first when the setting changed), when the window has one to give (it
+   doesn't while minimized). */
 void helix_present(void){
  if(!device||!frame_ended)return;
+ if(helix_surface_vsync()!=presented_vsync)present_mode();
  SDL_GPUCommandBuffer *present=SDL_AcquireGPUCommandBuffer(device);
  if(!present)return;
  SDL_GPUTexture *swapchain=NULL;Uint32 w=0,h=0;

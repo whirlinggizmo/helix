@@ -38,7 +38,10 @@ class Bunny {
 **/
 class Main {
 	static function main():Void {
-		new Application({title: "gyre bunnymark", designWidth: 800, designHeight: 450, resizable: false}).run(new BunnyScene());
+		var application = new Application({title: "gyre bunnymark", designWidth: 800, designHeight: 450, resizable: false});
+		// Natively unpaced, as every contender is timed: presenting doesn't wait for the display.
+		application.window.vsync = false;
+		application.run(new BunnyScene());
 	}
 }
 
