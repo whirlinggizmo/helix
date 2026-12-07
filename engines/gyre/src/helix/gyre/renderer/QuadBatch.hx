@@ -6,21 +6,37 @@ import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
-/** Gyre's quad batch: the UI's rectangles, and later its glyphs and `Sprite3d`, each a 52-byte record of its four corners, its region of
-	a texture and its color, drawn as instances of one quad. Consecutive quads of one texture and one sampling are one run, and a run is
-	one draw. The records of a frame are appended to one stream buffer. Cribbed from helix-raylib's `Frame` (its sprite runs) and
-	`shaders/sprite.vs`. */
+/** Gyre's quad batch: the UI's rectangles and glyphs, and later `Sprite3d`, each a 52-byte record of its four corners, its region of a
+	texture and its color, drawn as instances of one quad. Consecutive quads of one texture, one sampling and one program are one run, and
+	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
+	of their own (`quad.vert` and `quad_distance.frag`), installed by `Resources.loadBmFontData`, so an application that doesn't load a
+	baked font doesn't link it. Cribbed from helix-raylib's `Frame` (its sprite runs) and `shaders/sprite.vs`. */
 @:noCompletion
 @:allow(helix.gyre)
 class QuadBatch {
 	// A record's bytes: four corners' x and y, the region's u0, v0, u1 and v1 as floats, and the color as four bytes.
 	static inline final RECORD_BYTES = 52;
 
+	// The distance-field program's shader, set by the first load of a baked font. Without an initial value, as hxcpp resets a static's
+	// initial value after the __init__s.
+	static var distanceShader:Null<Void->Shader>;
+
+	// Installs the distance-field program's shader, called by each load that can deliver a distance-field font.
+	static function installDistance():Void {
+		if (distanceShader == null)
+			distanceShader = () -> Shader.compile("shaders/quad.vert", "shaders/quad_distance.frag");
+	}
+
 	final graphics:IGraphics;
 	var records = Bytes.alloc(RECORD_BYTES * 256);
+	#if js
+	// The records' floats, written through a view rather than Bytes.setFloat; created again when the records grow.
+	var floats = new js.lib.Float32Array(Bytes.alloc(0).getData());
+	#end
 	var count = 0;
-	// The runs: each one's texture, sampling, first record and record count.
+	// The runs: each one's texture, sampling, program (0 the quads', 1 the distance field's), first record and record count.
 	final runTextures:Array<Int> = [];
+	final runPrograms:Array<Int> = [];
 	final runSamplings:Array<Int> = [];
 	final runFirsts:Array<Int> = [];
 	final runCounts:Array<Int> = [];
@@ -38,9 +54,13 @@ class QuadBatch {
 	// The 1x1 white texture a rectangle of a color is drawn with; 0 until first used, and after a lost context.
 	var whiteTexture = 0;
 	var program:Null<Program> = null;
-	// The uniform block quadView is written to, and its offset.
-	var viewBlock:Null<Bytes> = null;
-	var viewOffset = 0;
+	// The distance-field program, created at its first run.
+	var distanceProgram:Null<Program> = null;
+	// The view the quads are placed in: quadView's four values.
+	var viewScaleX = 1.;
+	var viewScaleY = 1.;
+	var viewOffsetX = 0.;
+	var viewOffsetY = 0.;
 	final textures = [0];
 	final samplings:Array<Sampling> = [Sampling.LINEAR];
 	final buffers = [0, 0];
@@ -64,30 +84,38 @@ class QuadBatch {
 		return whiteTexture;
 	}
 
-	// Starts the quads drawn in a view: a rectangle of design pixels (from left, top, of width by height) drawn over the pass's
-	// viewport. The buffers a larger one replaced are disposed.
-	function begin(left:Float, top:Float, width:Float, height:Float):Void {
+	// Starts a frame's quads: the buffers a larger one replaced in the last frame are disposed.
+	function startFrame():Void {
 		for (b in retired)
 			graphics.disposeBuffer(b);
 		retired.resize(0);
 		appended = 0;
-		useProgram();
-		viewBlock.setFloat(viewOffset, 2 / width);
-		viewBlock.setFloat(viewOffset + 4, -2 / height);
-		viewBlock.setFloat(viewOffset + 8, -1 - 2 * left / width);
-		viewBlock.setFloat(viewOffset + 12, 1 + 2 * top / height);
+	}
+
+	// Starts the quads drawn in a view: a rectangle (from left, top, of width by height) drawn over the pass's viewport, in design pixels
+	// for the UI. A pass flushes its quads before the next begins.
+	function begin(left:Float, top:Float, width:Float, height:Float):Void {
+		viewScaleX = 2 / width;
+		viewScaleY = -2 / height;
+		viewOffsetX = -1 - 2 * left / width;
+		viewOffsetY = 1 + 2 * top / height;
 	}
 
 	// Adds a quad of a texture's region, its corners at left, top, right and bottom in design pixels, multiplied by a color,
-	// 0xAARRGGBB, with its alpha multiplied by opacity.
+	// 0xAARRGGBB, with its alpha multiplied by opacity. A distance-field glyph is drawn through the distance-field program.
 	function add(texture:Int, sampling:Sampling, left:Float, top:Float, right:Float, bottom:Float, u0:Float, v0:Float, u1:Float, v1:Float, color:Int,
-			opacity:Float):Void {
+			opacity:Float, distance = false):Void {
 		var alpha = Math.round((color >>> 24) * opacity);
 		if (alpha <= 0)
 			return;
-		if (runCount == 0 || runTextures[runCount - 1] != texture || runSamplings[runCount - 1] != (sampling : Int)) {
+		var programIndex = distance ? 1 : 0;
+		if (runCount == 0
+			|| runTextures[runCount - 1] != texture
+			|| runSamplings[runCount - 1] != (sampling : Int)
+			|| runPrograms[runCount - 1] != programIndex) {
 			runTextures[runCount] = texture;
 			runSamplings[runCount] = sampling;
+			runPrograms[runCount] = programIndex;
 			runFirsts[runCount] = count;
 			runCounts[runCount] = 0;
 			runCount++;
@@ -98,26 +126,53 @@ class QuadBatch {
 			var grown = Bytes.alloc(records.length * 2);
 			grown.blit(0, records, 0, at);
 			records = grown;
+			#if js
+			floats = new js.lib.Float32Array(records.getData());
+			#end
 		}
-		var r = records;
+		#if js
+		if (floats.length == 0)
+			floats = new js.lib.Float32Array(records.getData());
+		#end
 		// The corners in raylib's order: the top left, the bottom left, the bottom right, the top right.
-		r.setFloat(at, left);
-		r.setFloat(at + 4, top);
-		r.setFloat(at + 8, left);
-		r.setFloat(at + 12, bottom);
-		r.setFloat(at + 16, right);
-		r.setFloat(at + 20, bottom);
-		r.setFloat(at + 24, right);
-		r.setFloat(at + 28, top);
-		r.setFloat(at + 32, u0);
-		r.setFloat(at + 36, v0);
-		r.setFloat(at + 40, u1);
-		r.setFloat(at + 44, v1);
-		r.set(at + 48, (color >> 16) & 0xff);
-		r.set(at + 49, (color >> 8) & 0xff);
-		r.set(at + 50, color & 0xff);
-		r.set(at + 51, alpha > 255 ? 255 : alpha);
+		put(at, left);
+		put(at + 4, top);
+		put(at + 8, left);
+		put(at + 12, bottom);
+		put(at + 16, right);
+		put(at + 20, bottom);
+		put(at + 24, right);
+		put(at + 28, top);
+		put(at + 32, u0);
+		put(at + 36, v0);
+		put(at + 40, u1);
+		put(at + 44, v1);
+		putByte(at + 48, (color >> 16) & 0xff);
+		putByte(at + 49, (color >> 8) & 0xff);
+		putByte(at + 50, color & 0xff);
+		putByte(at + 51, alpha > 255 ? 255 : alpha);
 		count++;
+	}
+
+	// Writes a float into the records where add reserved room for it: natively without Bytes.setFloat's bounds check and call, in a page
+	// through the records' float view. Cribbed from helix-raylib's Frame.
+	inline function put(at:Int, value:Float):Void {
+		#if cpp
+		untyped __global__.__hxcpp_memory_set_float(records.getData(), at, value);
+		#elseif js
+		floats[at >> 2] = value;
+		#else
+		records.setFloat(at, value);
+		#end
+	}
+
+	// Writes a byte into the records.
+	inline function putByte(at:Int, value:Int):Void {
+		#if cpp
+		untyped __global__.__hxcpp_memory_set_byte(records.getData(), at, value);
+		#else
+		records.set(at, value);
+		#end
 	}
 
 	// Draws the quads added since the last flush, a run a draw, and starts again empty.
@@ -146,15 +201,16 @@ class QuadBatch {
 			indices = graphics.createStaticBuffer(order, 24, true);
 		}
 		var offset = graphics.appendBuffer(buffer, records, bytes);
-		var p = useProgram();
-		var pipeline = p.pipeline(0, createPipeline);
 		buffers[0] = corners;
 		buffers[1] = buffer;
 		offsets[1] = offset;
 		for (i in 0...runCount) {
+			var p = runPrograms[i] == 0 ? useProgram() : useDistanceProgram();
+			writeView(p);
 			textures[0] = runTextures[i];
 			samplings[0] = cast runSamplings[i];
-			graphics.draw(pipeline, buffers, offsets, indices, 0, 6, runFirsts[i], runCounts[i], textures, samplings, p.uniforms);
+			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, runFirsts[i], runCounts[i], textures,
+				samplings, p.uniforms);
 		}
 		count = 0;
 		runCount = 0;
@@ -162,17 +218,30 @@ class QuadBatch {
 
 	// The program, created on its first use.
 	function useProgram():Program {
-		if (program == null) {
+		if (program == null)
 			program = new Program(graphics, shader());
-			viewBlock = program.blockOf("quadView");
-			viewOffset = program.offsetOf("quadView");
-		}
 		return program;
 	}
 
-	// The pipeline: the corner numbers, then the records as instances, blended over the view by their alpha, without depth.
-	function createPipeline(shaderHandle:Int):Int {
-		var s = program.shader;
+	// The distance-field program, created at its first run.
+	function useDistanceProgram():Program {
+		if (distanceProgram == null)
+			distanceProgram = new Program(graphics, distanceShader());
+		return distanceProgram;
+	}
+
+	// The view written into a program's quadView.
+	function writeView(p:Program):Void {
+		var block = p.blockOf("quadView"), at = p.offsetOf("quadView");
+		block.setFloat(at, viewScaleX);
+		block.setFloat(at + 4, viewScaleY);
+		block.setFloat(at + 8, viewOffsetX);
+		block.setFloat(at + 12, viewOffsetY);
+	}
+
+	// A program's pipeline: the corner numbers, then the records as instances, blended over the view by their alpha, without depth.
+	function createPipeline(p:Program, shaderHandle:Int):Int {
+		var s = p.shader;
 		return graphics.createPipeline({
 			shader: shaderHandle,
 			buffers: [

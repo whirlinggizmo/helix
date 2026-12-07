@@ -122,6 +122,8 @@ function quit():Void
 - `changeScene`: Replaces the current scene at the end of the frame. The next scene's `preload` is called, and the current scene plays on while the resources it requested load. Then the current scene's `exit` is called and its nodes and audio players are disposed, and the next scene's `enter` is called. A resource that both scenes request isn't loaded again.
   - `next`: The scene to play.
   - `transition`: Optional. How the change is displayed. `Cut` by default.
+
+  A `Fade` starts at once: over its first half the view is covered by its color as the current scene plays, and the scene changes once the color covers the view and the next scene's resources are ready, the color retained while they load. Over its second half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene, and the failed loads are listed over it until the next `changeScene`.
 - `quit`: Ends the application at the end of the frame. The current scene's `exit` is called first.
   _Note that a page can't close its own tab: in a page the loop is stopped and the last frame remains on the canvas._
 
@@ -1033,14 +1035,14 @@ Nodes added under a button (an icon, more labels) are drawn on it and are presse
 
 ```haxe
 function new(text:String, ?skin:UiSkin, ?fontHandle:ResourceHandle<FontData>)
-var text:String
+var text(get, set):String
 var textColor:Int
-var skin:UiSkin
+var skin(default, set):UiSkin
 var enabled:Bool
 var onPress:() -> Void
-var action:String
+var action(default, set):String
 var focusable:Bool
-var focused(null, null):Bool
+var focused(get, never):Bool
 function focus():Void
 ```
 
@@ -1102,18 +1104,20 @@ function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 
 Represents one or more lines of text. Its size follows its text, unless `wrapWidth` is set.
 
+The text is laid out again only when its text, its font or its wrap width changes. Lines are broken at line breaks and, with a wrap width, wrapped between words, and a word wider than the wrap width is broken between its characters. A character the font lacks is drawn as its `?`. The label uses its font's resource while the font is assigned. While its font loads, the label isn't drawn. After the font's load failed, the label is drawn in the built-in font in magenta, so the failure stands out.
+
 ```haxe
 function new(text:String, ?fontHandle:ResourceHandle<FontData>)
-var text:String
-var fontHandle:ResourceHandle<FontData>
+var text(get, set):String
+var fontHandle(get, set):ResourceHandle<FontData>
 var color:Int
-var wrapWidth:Float
-var alignment:Float
+var wrapWidth(get, set):Float
+var alignment(default, set):Float
 ```
 
 - `new`: Creates a label.
   - `text`: The text.
-  - `fontHandle`: Optional. The font's handle, from `Resources.loadFontData`. A built-in font at 20 design pixels is used when omitted.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. A built-in font at 20 design pixels is used when omitted.
 - `text`: Gets or sets the text. A new line is started at each line break.
 - `fontHandle`: Gets or sets the font.
 - `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
@@ -1185,7 +1189,7 @@ var color:Int
 
 - `new`: Creates a panel.
   - `skin`: Optional. The skin. The panel is filled with `color` when omitted.
-- `skin`: Gets or sets the skin, or null to fill the panel with `color`.
+- `skin`: Gets or sets the skin, or null to fill the panel with `color`. A skin with states is drawn in its first.
 - `color`: Gets or sets the color that the skin is multiplied by, or that the panel is filled with, `0xAARRGGBB`. White by default.
 
 ## UiSkin
@@ -1226,14 +1230,16 @@ final cellPaddings:Array<Int> = null
 
 Represents a value chosen by dragging a handle along a track, or by "ui-left" and "ui-right" while the slider has the focus.
 
+The track spans the slider's rectangle, and the handle is half as wide as the slider is tall. A press on the track moves the handle there, and dragging moves it with the pointer.
+
 ```haxe
 function new(min:Float, max:Float, ?step:Float)
-var value:Float
+var value(default, set):Float
 var min(default, null):Float
 var max(default, null):Float
 var enabled:Bool
-var trackSkin:UiSkin
-var handleSkin:UiSkin
+var trackSkin(default, set):UiSkin
+var handleSkin(default, set):UiSkin
 var onChange:Float -> Void
 ```
 

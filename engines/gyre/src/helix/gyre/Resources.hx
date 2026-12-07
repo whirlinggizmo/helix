@@ -188,6 +188,7 @@ class Resources {
 		@return  The font. */
 	public function loadBmFontData(path:String):ResourceHandle<FontData> {
 		var assets = owner.useAssets(), images = owner.useImages();
+		helix.gyre.renderer.QuadBatch.installDistance();
 		return new ResourceHandle(request('bmfont $path', path, (delivered, failed) -> BmFontReader.load(assets, images, path, delivered, failed), _ -> {},
 			true));
 	}
@@ -456,8 +457,9 @@ class Resources {
 		return entry.handle;
 	}
 
-	// The entry allocated and its first load started.
+	// The entry allocated and its first load started, and the failed-load screen installed, as a load can fail.
 	function add(entry:ResourceEntry):Void {
+		helix.gyre.renderer.FailedLoads.install(owner);
 		entry.registry = this;
 		ResourceTable.allocate(entry);
 		entries.push(entry);

@@ -4,7 +4,9 @@ import helix.platform.*;
 /** Stands in for the GPU in Gyre's renderer tests, as `RecordingGraphics` does, and draws the quad batch's runs into pixels the test
 	reads back (`readPixels(0)`): the screen cleared to its color, then each draw's instances, its records' corners placed through its
 	`quadView` uniform into the viewport, each pixel whose centre a quad covers set to the texel nearest it multiplied by the record's
-	color, blended by its alpha. A quad's corners are read as a rectangle, as the UI's are. */
+	color, blended by its alpha. A quad's corners are read as a rectangle, as the UI's are. A program whose fragment stage reads `fwidth`
+	(the distance-field program) draws a texel whose alpha is at least a half as opaque, and one below it as clear, a distance field's edge
+	at its outline. */
 class PixelGraphics extends RecordingGraphics {
 	// The texels of each texture created, by handle: its top level.
 	final texels = new Map<Int, {width:Int, height:Int, pixels:Bytes}>();
@@ -59,13 +61,14 @@ class PixelGraphics extends RecordingGraphics {
 		var d = draws[draws.length - 1];
 		var view = quadView(d.pipeline.shader, uniforms);
 		var texture = texels.get(textures[0]);
+		var distance = shaders.get(d.pipeline.shader).glsl300es.fragment.indexOf("fwidth") >= 0;
 		var base = d.bufferOffsets.length > 1 ? d.bufferOffsets[1] : 0;
 		for (i in 0...instanceCount) {
 			var at = base + (firstInstanceIndex + i) * 52;
 			var r = d.instances;
 			fill(toPixelX(r.getFloat(at), view), toPixelY(r.getFloat(at + 4), view), toPixelX(r.getFloat(at + 16), view), toPixelY(r.getFloat(at + 20), view),
 				r.getFloat(at + 32), r.getFloat(at + 36), r.getFloat(at + 40), r.getFloat(at + 44), texture, r.get(at + 48), r.get(at + 49), r.get(at + 50),
-				r.get(at + 51));
+				r.get(at + 51), distance);
 		}
 	}
 
@@ -108,7 +111,7 @@ class PixelGraphics extends RecordingGraphics {
 
 	// The pixels whose centres a rectangle covers, the nearest texel multiplied by the color, blended by its alpha.
 	function fill(left:Float, top:Float, right:Float, bottom:Float, u0:Float, v0:Float, u1:Float, v1:Float, texture:{width:Int, height:Int, pixels:Bytes},
-			red:Int, green:Int, blue:Int, alpha:Int):Void {
+			red:Int, green:Int, blue:Int, alpha:Int, distance:Bool):Void {
 		var firstRow = Std.int(Math.max(0, Math.floor(top))),
 			lastRow = Std.int(Math.min(frameHeight, Math.ceil(bottom)));
 		var firstColumn = Std.int(Math.max(0, Math.floor(left))),
@@ -123,7 +126,10 @@ class PixelGraphics extends RecordingGraphics {
 				var tx = Std.int(Math.min(texture.width - 1, Math.max(0, Math.floor(u * texture.width))));
 				var ty = Std.int(Math.min(texture.height - 1, Math.max(0, Math.floor(v * texture.height))));
 				var t = (ty * texture.width + tx) * 4;
-				var a = texture.pixels.get(t + 3) * alpha / (255 * 255);
+				var texelAlpha = texture.pixels.get(t + 3);
+				if (distance)
+					texelAlpha = texelAlpha >= 128 ? 255 : 0;
+				var a = texelAlpha * alpha / (255 * 255);
 				var at = (py * frameWidth + px) * 4;
 				for (c in 0...3) {
 					var source = texture.pixels.get(t + c) * [red, green, blue][c] / 255;

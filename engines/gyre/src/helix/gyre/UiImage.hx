@@ -178,10 +178,24 @@ class UiImage extends UiNode {
 			}
 			return;
 		}
-		var x = regionX, y = regionY;
+		// The region read from the image fetched here, as the region's getters each fetch it again.
+		var x:Int, y:Int, w:Int, h:Int;
+		if (cellIndex < 0) {
+			x = regionLeft;
+			y = regionTop;
+			w = regionColumns >= 0 ? regionColumns : image.width;
+			h = regionRows >= 0 ? regionRows : image.height;
+		} else {
+			var columns = cellWidth > 0 ? Std.int(image.width / cellWidth) : 0;
+			x = columns > 0 ? (cellIndex % columns) * cellWidth : 0;
+			y = columns > 0 ? Std.int(cellIndex / columns) * cellHeight : 0;
+			w = cellWidth;
+			h = cellHeight;
+		}
+		var width = image.width, height = image.height;
 		renderer.useQuads()
-			.add(renderer.useImages().texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / image.width, y / image.height,
-				(x + regionWidth) / image.width, (y + regionHeight) / image.height, color, opacity);
+			.add(renderer.useImages().texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / width, y / height, (x + w) / width,
+				(y + h) / height, color, opacity);
 	}
 
 	// The node's use of its image ended with the node.

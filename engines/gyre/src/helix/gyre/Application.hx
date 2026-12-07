@@ -150,17 +150,22 @@ class Application {
 		the resources it requested load. Then the current scene's `exit` is called and its nodes and audio players are disposed, and the
 		next scene's `enter` is called. A resource that both scenes request isn't loaded again.
 
+		A `Fade` starts at once: over its first half the view is covered by its color as the current scene plays, and the scene changes
+		once the color covers the view and the next scene's resources are ready, the color retained while they load. Over its second
+		half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene, and the failed
+		loads are listed over it until the next `changeScene`.
+
 		@param next  The scene to play.
 		@param transition  Optional. How the change is displayed. `Cut` by default. */
-	public function changeScene(next:Scene, ?transition:SceneTransition):Void {
-		if (next == null)
-			throw 'changeScene requires a scene, not null';
-		switch transition {
-			case Fade(_, _):
-				Log.warn('the Fade transition is displayed as a Cut until Gyre draws', "gyre");
-			case _:
-		}
-		requested = next;
+	public inline function changeScene(next:Scene, ?transition:SceneTransition):Void {
+		// Inlined, so an application whose transitions are constant links the Fade only when it names one.
+		if (transition != null)
+			switch transition {
+				case Fade(seconds, color):
+					SceneFade.start(this, seconds, color);
+				case Cut:
+			}
+		request(next);
 	}
 
 	/** Ends the application at the end of the frame. The current scene's `exit` is called first.
@@ -179,6 +184,11 @@ class Application {
 	// What the application is constructed over: the target's adapters, or a test's fakes.
 	@:allow(helix.gyre)
 	static var createPlatform:Void->ApplicationPlatform = ApplicationPlatform.create;
+
+	// The UI's input, installed by the first button, slider or stick: the pointer's presses, the focus and the controls' actions, read
+	// before a frame's fixed steps. Without an initial value, as the hooks below.
+	@:allow(helix.gyre)
+	static var updateUi:Null<(application:Application, scene:Scene) -> Void>;
 
 	// What every application installs as it starts, each added by a part's __init__ when the application names that part: the saves
 	// loaded, touch's events. Without an initial value, as hxcpp resets a static's initial value after the __init__s.
@@ -242,6 +252,17 @@ class Application {
 	var next:Null<Scene> = null;
 	var quitting = false;
 	var ended = false;
+	// The failed loads of the last scene that wasn't entered, each an asset's path and the reason, until the next changeScene.
+	@:allow(helix.gyre)
+	var failedLoads:Array<String> = [];
+	// The Fade in progress, set by SceneFade: advanced by each frame's real seconds, and whether it delays the scene's change.
+	@:allow(helix.gyre)
+	var advanceFade:Null<Float->Void> = null;
+	@:allow(helix.gyre)
+	var holdsScene:Null<Void->Bool> = null;
+	// The UI's actions, a device of the actions' own that the buttons and sticks set.
+	@:allow(helix.gyre)
+	var uiActions:Null<UiActions> = null;
 
 	// The fraction of a fixed step that has passed since the last step, 0 to 1, by which a node moved in fixed steps is drawn between its
 	// last two steps.
@@ -321,7 +342,8 @@ class Application {
 			mouse.poll();
 			gamepads.poll();
 		});
-		var actions = new Actions([keyboard, gamepads, mouse]);
+		uiActions = new UiActions();
+		var actions = new Actions([uiActions, keyboard, gamepads, mouse]);
 		// The UI's actions: the arrow keys, Enter and Space, and each gamepad slot's directional pad and bottom button.
 		actions.bind("ui-up", Binding.Keyboard(Key.Up));
 		actions.bind("ui-down", Binding.Keyboard(Key.Down));
@@ -472,6 +494,16 @@ class Application {
 				install(this);
 	}
 
+	// The next scene requested, played from the end of the frame; the failed loads listed until then are cleared.
+
+	@:allow(helix.gyre)
+	function request(next:Scene):Void {
+		if (next == null)
+			throw 'changeScene requires a scene, not null';
+		failedLoads = [];
+		requested = next;
+	}
+
 	// Executes one frame: the input and the services polled, the scene's fixed steps and its update, the view cleared to its
 	// background and the scene's UI drawn, and at the end the scene changed or the application ended. Returns false once it has ended.
 
@@ -480,6 +512,8 @@ class Application {
 		if (ended)
 			return false;
 		poll();
+		if (advanceFade != null)
+			advanceFade(frameTime.realDelta);
 		var pausedFrame = scene != null ? scene.pausedNow : pausesScene;
 		if (updatePlayers != null) {
 			if (scene != null)
@@ -493,6 +527,8 @@ class Application {
 		playClock.seconds += delta;
 		if (scene != null) {
 			running(scene);
+			if (updateUi != null)
+				updateUi(this, scene);
 			scene.time.poll();
 			for (_ in 0...steps.advance(delta))
 				scene.fixedUpdate(options.fixedStep);
@@ -581,9 +617,10 @@ class Application {
 			if (failures != null && failures.length > 0) {
 				for (failure in failures)
 					Log.error('the scene isn\'t entered, as a resource its preload requested failed to load: $failure', "gyre");
+				failedLoads = failures;
 				discard(next);
 				next = null;
-			} else if (failures != null) {
+			} else if (failures != null && (holdsScene == null || !holdsScene())) {
 				var entering = next;
 				next = null;
 				if (scene != null)

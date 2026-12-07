@@ -315,8 +315,9 @@ INTRODUCTIONS = {
              'Applications on Gyre, helix\'s retained engine (`engines/gyre/tests/sizes/`), each adding one feature to the one before, '
              'from a scene cleared each frame: what a feature costs is its row\'s increment, gzip; brotli in brackets. A rung is added '
              'with each step of the renderer (engines/gyre/RENDERER.md): its UI\'s rectangles bring the UI\'s pass, the quad batch and '
-             'its shader, the images\' GPU copies, and the assets and the image decoder its image loads through. Gyre\'s bytes are '
-             'counted as the engine and its renderer.'),
+             'its shader, the images\' GPU copies, and the assets and the image decoder its image loads through, and with its load the '
+             'failed-load screen and the built-in font it draws in; its text the label and its layout. Gyre\'s bytes are counted as the '
+             'engine and its renderer.'),
     'jolt': ('helix-jolt',
              'Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js\'s API to the one before, '
              'from a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `jolt.wasm` '

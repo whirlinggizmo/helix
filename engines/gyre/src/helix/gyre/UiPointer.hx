@@ -1,11 +1,13 @@
 package helix.gyre;
 
 import helix.platform.IEvents;
+import helix.platform.MouseButton;
 import helix.services.screen.Screen;
 
-/** The pointer a UI node's `hovered` reads: where the mouse is while it is over the window, and where each finger is, read from each
-	frame's events. A finger lifted this frame still counts for that frame, so a tap is over its node. Installed by the first read of a
-	node's `hovered` (`Application.usePointer`), so an application that doesn't read it doesn't include it. */
+/** The pointer a UI node's `hovered` and the UI's input read: where the mouse is while it is over the window and its left button, and
+	where each finger is, read from each frame's events. A finger lifted this frame still counts for that frame, so a tap is over its node.
+	Installed by the first read of a node's `hovered` or the first control (`Application.usePointer`), so an application that doesn't read
+	it doesn't include it. */
 @:noCompletion
 @:allow(helix.gyre)
 class UiPointer {
@@ -15,10 +17,16 @@ class UiPointer {
 	var mouseX = 0.;
 	var mouseY = 0.;
 	var mouseOver = false;
+	// Whether the mouse's left button is down, and whether it was pressed or released this frame.
+	var mouseDown = false;
+	var mousePressed = false;
+	var mouseReleased = false;
 	// The fingers down, or lifted this frame: their ids and positions in framebuffer pixels.
 	final fingerIds:Array<Int> = [];
 	final fingerXs:Array<Float> = [];
 	final fingerYs:Array<Float> = [];
+	// Whether each finger landed this frame.
+	final fingerPressed:Array<Bool> = [];
 	// The fingers lifted this frame, removed at the next poll.
 	final lifted:Array<Int> = [];
 
@@ -32,15 +40,37 @@ class UiPointer {
 		for (id in lifted)
 			removeFinger(id);
 		lifted.resize(0);
+		for (i in 0...fingerPressed.length)
+			fingerPressed[i] = false;
+		mousePressed = mouseReleased = false;
 		for (event in events.events)
 			switch event {
-				case MouseMove(x, y) | MouseDown(_, x, y) | MouseUp(_, x, y):
+				case MouseMove(x, y):
 					mouseX = x;
 					mouseY = y;
 					mouseOver = true;
+				case MouseDown(button, x, y):
+					mouseX = x;
+					mouseY = y;
+					mouseOver = true;
+					if (button == MouseButton.Left && !mouseDown) {
+						mouseDown = true;
+						mousePressed = true;
+					}
+				case MouseUp(button, x, y):
+					mouseX = x;
+					mouseY = y;
+					mouseOver = true;
+					if (button == MouseButton.Left && mouseDown) {
+						mouseDown = false;
+						mouseReleased = true;
+					}
 				case MouseLeave:
 					mouseOver = false;
-				case TouchDown(id, x, y) | TouchMove(id, x, y):
+				case TouchDown(id, x, y):
+					placeFinger(id, x, y);
+					fingerPressed[fingerIds.indexOf(id)] = true;
+				case TouchMove(id, x, y):
 					placeFinger(id, x, y);
 				case TouchUp(id, x, y):
 					placeFinger(id, x, y);
@@ -59,6 +89,10 @@ class UiPointer {
 		return false;
 	}
 
+	// Whether a finger, by its index, was lifted this frame.
+	function isFingerLifted(index:Int):Bool
+		return lifted.indexOf(fingerIds[index]) >= 0;
+
 	// Whether a framebuffer position is within a rectangle of design pixels, its right and bottom edges excluded.
 	function within(x:Float, y:Float, left:Float, top:Float, right:Float, bottom:Float):Bool {
 		var designX = screen.toDesignX(x), designY = screen.toDesignY(y);
@@ -71,6 +105,7 @@ class UiPointer {
 			fingerIds.push(id);
 			fingerXs.push(x);
 			fingerYs.push(y);
+			fingerPressed.push(false);
 			return;
 		}
 		fingerXs[i] = x;
@@ -84,5 +119,6 @@ class UiPointer {
 		fingerIds.splice(i, 1);
 		fingerXs.splice(i, 1);
 		fingerYs.splice(i, 1);
+		fingerPressed.splice(i, 1);
 	}
 }

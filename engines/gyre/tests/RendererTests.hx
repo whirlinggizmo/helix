@@ -4,7 +4,15 @@ import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
+import helix.gyre.SceneTransition;
 import helix.gyre.UiBar;
+import helix.gyre.UiButton;
+import helix.gyre.UiLabel;
+import helix.gyre.UiSkin;
+import helix.gyre.UiSlider;
+import helix.gyre.UiStick;
+import helix.gyre.renderer.DefaultFont;
+import helix.platform.Key;
 import helix.gyre.UiImage;
 import helix.gyre.UiNode;
 import helix.gyre.UiPanel;
@@ -22,6 +30,9 @@ class DrawnScene extends Scene {
 	/** Gets or sets the code called in update, or null. */
 	public var onUpdate:DrawnScene->Void = null;
 
+	/** Gets or sets the code called in exit, or null. */
+	public var onExit:DrawnScene->Void = null;
+
 	/** Creates a scene without code. */
 	public function new() {
 		super();
@@ -38,6 +49,10 @@ class DrawnScene extends Scene {
 	override public function update(delta:Float):Void
 		if (onUpdate != null)
 			onUpdate(this);
+
+	override public function exit():Void
+		if (onExit != null)
+			onExit(this);
 }
 
 /** Checks Gyre's renderer over the platform's fakes and a stand-in GPU that draws the quads into pixels (`PixelGraphics`): the frame
@@ -48,6 +63,7 @@ class DrawnScene extends Scene {
 	its first draw, replaced when its asset changes, created again after a lost context and released with its resource; a panel's skin
 	refused until the nine slices are built; and an application without UI kinds drawing only its background. */
 @:access(helix.gyre)
+@:access(helix.gyre.renderer)
 class RendererTests {
 	static var checks = 0;
 
@@ -62,12 +78,14 @@ class RendererTests {
 	static var events:FakeEvents;
 	static var graphics:PixelGraphics;
 	static var files:FakeFileSystem;
+	static var decoder:PaintedDecoder;
 
 	static function fakes():ApplicationPlatform {
 		system = new FakeSystem();
 		events = new FakeEvents();
 		graphics = new PixelGraphics();
 		files = new FakeFileSystem();
+		decoder = new PaintedDecoder();
 		var window = new FakeWindow();
 		// The design size's window, natively requested at that size, at a pixel ratio of 2.
 		window.logicalWidth = 100;
@@ -75,7 +93,22 @@ class RendererTests {
 		window.ratio = 2;
 		var devices = new FakeDevices();
 		var saves = new FakeFileSystem();
-		for (path => text in ["a.png" => "2x2", "b.png" => "4x4", "bad.png" => "junk"])
+		for (path => text in [
+			"a.png" => "2x2",
+			"b.png" => "4x4",
+			"bad.png" => "junk",
+			"late.png" => "4x4 ff0000ff",
+			// A baked font: an "A" and a "?" on an opaque white page, read as coverage at 255.
+			"fonts/solid.fnt" => 'common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="solid_0.png"\n$GLYPHS',
+			"fonts/solid_0.png" => "8x8 ffffffff",
+			// A distance-field font: the same glyphs on a page of 200, inside the outline everywhere.
+			"fonts/field.fnt" =>
+			'common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="field_0.png"\n${GLYPHS}distanceField fieldType=sdf distanceRange=4\n',
+			"fonts/field_0.png" => "8x8 ffc8c8c8",
+			"fonts/held.fnt" => 'common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="held_0.png"\n$GLYPHS',
+			"fonts/held_0.png" => "8x8 ffffffff",
+			"fonts/gone.fnt" => 'common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="missing.png"\n$GLYPHS'
+		])
 			files.files.set(path, Bytes.ofString(text));
 		return {
 			window: window,
@@ -86,12 +119,15 @@ class RendererTests {
 			mouse: devices,
 			gamepads: devices,
 			touch: devices,
-			imageDecoder: new FakeImageDecoder(),
+			imageDecoder: decoder,
 			saveFiles: saves,
 			sources: [new FileSystemSource(files)],
 			polled: [files, saves]
 		};
 	}
+
+	// The baked fonts' glyphs: an "A" 4 by 6 and a "?" 3 by 6, each 2 pixels below the top of a line 10 high.
+	static inline final GLYPHS = 'chars count=2\nchar id=65 x=0 y=0 width=4 height=6 xoffset=0 yoffset=2 xadvance=5 page=0 chnl=15\nchar id=63 x=4 y=0 width=3 height=6 xoffset=0 yoffset=2 xadvance=4 page=0 chnl=15\n';
 
 	// One frame, the clock moved first.
 	static function frame(app:Application):Bool {
@@ -135,6 +171,555 @@ class RendererTests {
 		check(graphics.log[0] == "begin screen 200 150 clear FF336699" && graphics.log[graphics.log.length - 1] == "end screen",
 			"a frame is cleared to the scene's background");
 		check(graphics.draws.length == 0 && graphics.pixelAt(100, 75) == 0xff336699, "a UI without nodes that draw draws only the background");
+	}
+
+	// The application the step's checks run, constructed over the fakes by started.
+	static var app:Application;
+
+	// An application over the fakes at a design of 100 by 75 drawn at 200 by 150, its first scene entered, its background dark grey.
+	static function started(onEnter:DrawnScene->Void, ?onPreload:DrawnScene->Void):DrawnScene {
+		Application.createPlatform = fakes;
+		app = new Application({title: "Renderer", designWidth: 100, designHeight: 75});
+		var scene = new DrawnScene();
+		scene.background = 0xff202020;
+		scene.onEnter = onEnter;
+		scene.onPreload = onPreload;
+		app.start(scene);
+		for (_ in 0...6)
+			frame(app);
+		check(app.scene == scene, "the scene is entered");
+		return scene;
+	}
+
+	// The frame's pixel at a design pixel's centre.
+	static function at(x:Float, y:Float):Int
+		return graphics.pixelAt(Std.int(x * 2 + 1), Std.int(y * 2 + 1));
+
+	// The left edges of the quads drawn this frame whose top is at a design y.
+	static function leftsAt(top:Float):Array<Float> {
+		var lefts = [];
+		for (d in graphics.draws)
+			for (i in 0...d.instanceCount) {
+				var record = (d.bufferOffsets[1] + (d.firstInstance + i) * 52);
+				if (Math.abs(d.instances.getFloat(record + 4) - top) < .01)
+					lefts.push(d.instances.getFloat(record));
+			}
+		return lefts;
+	}
+
+	// The built-in font's width of a text at 20 design pixels: each glyph's width and the pixel after it, twice.
+	static function builtInWidth(text:String):Float {
+		var width = 0.;
+		for (c in new haxe.iterators.StringIteratorUnicode(text))
+			width += (DefaultFont.WIDTHS[c - 32] + 1) * 2;
+		return width;
+	}
+
+	// Whether the built-in font's sheet sets a texel.
+	static function sheetBit(x:Int, y:Int):Bool {
+		var index = y * 128 + x;
+		return (DefaultFont.BITS[index >> 5] >>> (index & 31)) & 1 == 1;
+	}
+
+	// The pointer's events at a design pixel, in framebuffer pixels.
+	static function mouseAt(x:Float, y:Float):Void
+		events.next.push(MouseMove(x * 2, y * 2));
+
+	static function mouseDown(x:Float, y:Float):Void
+		events.next.push(MouseDown(Left, x * 2, y * 2));
+
+	static function mouseUp(x:Float, y:Float):Void
+		events.next.push(MouseUp(Left, x * 2, y * 2));
+
+	// A key pressed and released over two frames.
+	static function tap(key:Key):Void {
+		events.next.push(KeyDown(key, false));
+		frame(app);
+		events.next.push(KeyUp(key));
+		frame(app);
+	}
+
+	static function labels():Void {
+		var label:UiLabel = null,
+			wrapped:UiLabel = null,
+			lines:UiLabel = null,
+			broken:UiLabel = null,
+			right:UiLabel = null,
+			lacking:UiLabel = null;
+		started(s -> {
+			label = s.ui.add(new UiLabel("Hi"));
+			label.setRectangle(4, 4, 0, 0);
+			wrapped = s.ui.add(new UiLabel("aa bb cc"));
+			wrapped.wrapWidth = builtInWidth("aa bb");
+			wrapped.setRectangle(4, 30, 0, 0);
+			wrapped.visible = false;
+			lines = s.ui.add(new UiLabel("one\ntwo"));
+			lines.visible = false;
+			broken = s.ui.add(new UiLabel("abcdefgh"));
+			broken.wrapWidth = builtInWidth("abc");
+			broken.visible = false;
+			lacking = s.ui.add(new UiLabel("\u0100"));
+			lacking.visible = false;
+		});
+		check(app.renderer.drawFailures == null, "an application that doesn't load anything doesn't install the failed-load screen");
+		graphics.forget();
+		frame(app);
+		check(label.width == builtInWidth("Hi") && label.height == 20,
+			'the built-in font sizes a label to its text at 20 design pixels (${label.width} by ${label.height})');
+		// Every design pixel of the label: its glyph's texel at twice its size, white where the sheet's bit is set.
+		var font = DefaultFont.font(), pen = 4, wrong = 0, lit = 0;
+		for (c in [for (c in new haxe.iterators.StringIteratorUnicode("Hi")) c]) {
+			var g = font.getGlyph(c);
+			for (y in 0...20)
+				for (x in 0...Std.int(g.advance * 2)) {
+					var on = x < g.width * 2 && sheetBit(g.x + (x >> 1), g.y + (y >> 1));
+					var pixel = at(pen + x, 4 + y);
+					if (pixel != (on ? 0xffffffff : 0xff202020))
+						wrong++;
+					if (on)
+						lit++;
+				}
+			pen += Std.int(g.advance * 2);
+		}
+		check(wrong == 0 && lit > 20, 'the built-in font\'s glyphs are drawn at 20 design pixels, each texel 2 by 2 ($wrong pixels wrong of $lit lit)');
+		check(texturesOf(128, 128) == 1, "the built-in font's atlas is one texture");
+
+		// Laid out only when its text, font or wrap width changes.
+		var first = label.label.layout.lines[0];
+		label.color = 0xff00ff00;
+		label.alignment = 1;
+		frame(app);
+		check(label.label.layout.lines[0] == first, "a label isn't laid out again when its text doesn't change");
+		label.text = "Hi there";
+		frame(app);
+		check(label.label.layout.lines[0] != first
+			&& label.width == builtInWidth("Hi there"), "a label is laid out again when its text changes");
+
+		// Wrapping and line breaks.
+		wrapped.visible = lines.visible = broken.visible = lacking.visible = true;
+		wrapped.alignment = 1;
+		graphics.forget();
+		frame(app);
+		check(wrapped.label.layout.lines.length == 2 && wrapped.width == builtInWidth("aa bb") && wrapped.height == 42,
+			'a label wraps between words at its wrap width, a line 22 below the one above (${wrapped.height})');
+		check(lines.label.layout.lines.length == 2 && lines.width == builtInWidth("one"), "a line break starts a new line");
+		var widths = broken.label.layout.widths;
+		check(broken.label.layout.lines.length >= 3 && widths.filter(w -> w > broken.wrapWidth).length == 0,
+			"a word wider than the wrap width is broken between its characters");
+		var second = leftsAt(30 + 22);
+		check(second.length > 0 && Lambda.fold(second, Math.min, 999.) == 4 + builtInWidth("aa bb") - builtInWidth("cc"),
+			"a line aligned at 1 ends at the label's right");
+		check(lacking.width == builtInWidth("?"), "a character the font lacks is drawn as its ?");
+	}
+
+	static function bakedFonts():Void {
+		var baked:UiLabel = null,
+			field:UiLabel = null,
+			held:UiLabel = null,
+			gone:UiLabel = null;
+		var scene = started(s -> {
+			baked = s.ui.add(new UiLabel("AA", app.resources.loadBmFontData("fonts/solid.fnt")));
+			baked.setRectangle(10, 10, 0, 0);
+			baked.color = 0xff00ff00;
+			field = s.ui.add(new UiLabel("A?", app.resources.loadBmFontData("fonts/field.fnt")));
+			field.setRectangle(10, 30, 0, 0);
+			field.color = 0xff0000ff;
+		}, s -> {
+			app.resources.loadBmFontData("fonts/solid.fnt");
+			app.resources.loadBmFontData("fonts/field.fnt");
+		});
+		check(app.renderer.drawFailures != null, "a load installs the failed-load screen");
+		graphics.forget();
+		frame(app);
+		check(baked.width == 10 && baked.height == 10, 'a baked font sizes its label from its advances and its line (${baked.width} by ${baked.height})');
+		check(at(11, 13) == 0xff00ff00 && at(13, 17) == 0xff00ff00 && at(16, 13) == 0xff00ff00, "a baked font's glyphs are drawn from its page");
+		check(at(11, 11) == 0xff202020 && at(14, 13) == 0xff202020, "between and above its glyphs the background remains");
+		check(texturesOf(8, 8) == 2, "each font's atlas is one texture, created at its first draw");
+		var distance = graphics.draws.filter(d -> graphics.shaders.get(d.pipeline.shader).glsl300es.fragment.indexOf("fwidth") >= 0);
+		check(distance.length == 1 && distance[0].instanceCount == 2, "a distance-field font's glyphs are drawn through the distance-field program");
+		check(at(11, 33) == 0xff0000ff && at(16, 33) == 0xff0000ff, "and drawn inside their outline");
+
+		// A font that loads isn't drawn, and one whose load failed is drawn in the built-in font in magenta.
+		decoder.hold = true;
+		scene.onUpdate = s -> {
+			held = s.ui.add(new UiLabel("A", app.resources.loadBmFontData("fonts/held.fnt")));
+			held.setRectangle(50, 10, 0, 0);
+			gone = s.ui.add(new UiLabel("A", app.resources.loadBmFontData("fonts/gone.fnt")));
+			gone.setRectangle(50, 40, 0, 0);
+			s.onUpdate = null;
+		};
+		for (_ in 0...4)
+			frame(app);
+		check(held.width == 0 && at(51, 13) == 0xff202020, "a label whose font loads isn't drawn or sized");
+		check(gone.fontHandle.failed && gone.width == builtInWidth("A") && at(51, 46) == 0xffff00ff,
+			"a label whose font failed is drawn in the built-in font in magenta");
+		decoder.hold = false;
+		for (_ in 0...3)
+			frame(app);
+		check(held.width == 5 && at(51, 13) == 0xffffffff, "and drawn in its font once it is ready");
+		var entry = helix.gyre.ResourceTable.entryOf(held.fontHandle.toInt());
+		check(entry.uses == 1, "a label uses its font's resource");
+		held.dispose();
+		check(entry.uses == 0, "and ends the use when disposed");
+	}
+
+	// A 6 by 6 image: 2 by 2 corners red, the edges between them green, the middle blue.
+	static function nineImage():ImageData {
+		var pixels = Bytes.alloc(6 * 6 * 4);
+		for (y in 0...6)
+			for (x in 0...6) {
+				var edgeX = x < 2 || x >= 4, edgeY = y < 2 || y >= 4;
+				var color = edgeX && edgeY ? 0xffff0000 : edgeX || edgeY ? 0xff00ff00 : 0xff0000ff;
+				var at = (y * 6 + x) * 4;
+				pixels.set(at, (color >> 16) & 0xff);
+				pixels.set(at + 1, (color >> 8) & 0xff);
+				pixels.set(at + 2, color & 0xff);
+				pixels.set(at + 3, 255);
+			}
+		return new ImageData("", 6, 6, pixels);
+	}
+
+	// A button's skin of four states, each a cell 4 high of one color, top to bottom: normal, focused, pressed, disabled.
+	static final STATES = [0xff800000, 0xff008000, 0xff000080, 0xff808000];
+
+	static function statesImage():ImageData {
+		var pixels = Bytes.alloc(4 * 16 * 4);
+		for (y in 0...16)
+			for (x in 0...4) {
+				var color = STATES[y >> 2], at = (y * 4 + x) * 4;
+				pixels.set(at, (color >> 16) & 0xff);
+				pixels.set(at + 1, (color >> 8) & 0xff);
+				pixels.set(at + 2, color & 0xff);
+				pixels.set(at + 3, 255);
+			}
+		return new ImageData("", 4, 16, pixels);
+	}
+
+	static function skins():Void {
+		var panel:UiPanel = null, small:UiPanel = null;
+		var handle:helix.gyre.ResourceHandle<ImageData> = helix.gyre.ResourceHandle.none;
+		started(s -> {
+			handle = app.resources.createImageData(nineImage());
+			var skin:UiSkin = {
+				imageHandle: handle,
+				left: 2,
+				top: 2,
+				right: 2,
+				bottom: 2
+			};
+			panel = s.ui.add(new UiPanel(skin));
+			panel.setRectangle(10, 10, 20, 12);
+			small = s.ui.add(new UiPanel(skin));
+			small.setRectangle(40, 10, 2, 2);
+		});
+		graphics.forget();
+		frame(app);
+		check(at(10, 10) == 0xffff0000 && at(11, 11) == 0xffff0000 && at(29, 21) == 0xffff0000 && at(28, 10) == 0xffff0000,
+			"a skin's corners are drawn at their size");
+		check(at(12, 10) == 0xff00ff00 && at(27, 11) == 0xff00ff00 && at(10, 15) == 0xff00ff00 && at(20, 21) == 0xff00ff00,
+			"its edges are stretched along their length");
+		check(at(12, 12) == 0xff0000ff && at(20, 15) == 0xff0000ff && at(27, 19) == 0xff0000ff, "its middle is stretched both ways");
+		check(at(9, 10) == 0xff202020 && at(30, 15) == 0xff202020, "within the panel's rectangle");
+		check(at(40, 10) == 0xffff0000 && at(41, 11) == 0xffff0000 && graphics.pixelAt(81, 21) == 0xffff0000,
+			"a panel smaller than the skin's edges shrinks them in proportion");
+		var entry = helix.gyre.ResourceTable.entryOf(handle.toInt());
+		check(entry.uses == 2, "each panel uses its skin's image");
+		small.skin = null;
+		check(entry.uses == 1, "and ends the use when the skin is replaced");
+		panel.color = 0xff808080;
+		frame(app);
+		check(near(at(20, 15), 0xff000080), "a skin is multiplied by the panel's color");
+	}
+
+	static function buttons():Void {
+		var plain:UiButton = null,
+			skinned:UiButton = null,
+			touch:UiButton = null;
+		var presses:Array<Int> = [], updates = 0, skinnedPresses = 0;
+		var scene = started(s -> {
+			plain = s.ui.add(new UiButton("Go"));
+			plain.setRectangle(10, 10, 40, 20);
+			plain.onPress = () -> presses.push(updates);
+			var skin:UiSkin = {
+				imageHandle: app.resources.createImageData(statesImage()),
+				left: 1,
+				top: 1,
+				right: 1,
+				bottom: 1,
+				cellHeight: 4,
+				cellPaddings: [0, 0, 1, 0]
+			};
+			skinned = s.ui.add(new UiButton("", skin));
+			skinned.setRectangle(10, 40, 40, 10);
+			skinned.onPress = () -> skinnedPresses++;
+			touch = s.ui.add(new UiButton(""));
+			touch.setRectangle(60, 10, 20, 20);
+			touch.action = "jump";
+			touch.focusable = false;
+		});
+		scene.onUpdate = s -> updates++;
+		graphics.forget();
+		frame(app);
+		check(at(11, 11) == 0xff5a5a5a && at(11, 41) == STATES[0], "a button is drawn in its normal state, flat or from its skin's first cell");
+		var white = 0;
+		for (x in 10...50)
+			for (y in 10...30)
+				if (at(x, y) == 0xffffffff)
+					white++;
+		check(white > 10, "its text is drawn on it in the built-in font");
+		var lefts = leftsAt(10).filter(x -> x > 10 && x < 50);
+		check(lefts.length == 2
+			&& Lambda.fold(lefts, Math.min, 999.) == Math.round(10 + (40 - builtInWidth("Go")) / 2), 'centred (${lefts})');
+
+		// The pointer over it, down, and up: pressed on its release over it, before the scene's update.
+		mouseAt(12, 12);
+		frame(app);
+		check(at(11, 11) == 0xff787878 && plain.hovered, "a button under the pointer is drawn in its focused state");
+		mouseDown(12, 12);
+		frame(app);
+		check(at(11, 11) == 0xff3c3c3c && presses.length == 0, "a button under a pointer down is drawn pressed and isn't pressed yet");
+		mouseUp(12, 12);
+		frame(app);
+		check(presses.length == 1 && presses[0] == updates - 1, 'a button is pressed when the pointer lifts over it, before the scene\'s update (${presses})');
+		mouseDown(12, 12);
+		frame(app);
+		mouseAt(90, 70);
+		frame(app);
+		mouseUp(90, 70);
+		frame(app);
+		check(presses.length == 1, "a pointer lifted away from the button doesn't press it");
+
+		// The skin's states.
+		mouseAt(12, 42);
+		frame(app);
+		check(at(11, 41) == STATES[1], "a skinned button under the pointer is drawn from its focused cell");
+		mouseDown(12, 42);
+		frame(app);
+		check(at(11, 41) == STATES[2] && at(11, 49) == 0xff202020 && at(11, 48) == STATES[2], "pressed, from its pressed cell, a row shorter by its padding");
+		mouseUp(12, 42);
+		frame(app);
+		check(skinnedPresses == 1, "a skinned button is pressed too");
+		skinned.enabled = false;
+		mouseDown(12, 42);
+		frame(app);
+		mouseUp(12, 42);
+		frame(app);
+		check(at(11, 41) == STATES[3] && skinnedPresses == 1, "a disabled button is drawn from its disabled cell and isn't pressed");
+		plain.enabled = false;
+		frame(app);
+		check(at(11, 11) == 0xff464646, "a disabled flat button is drawn in its disabled grey");
+		plain.enabled = skinned.enabled = true;
+		mouseAt(95, 70);
+		frame(app);
+
+		// An action, down while a finger is on the button.
+		events.next.push(TouchDown(5, 140, 40));
+		frame(app);
+		check(app.actions.isDown("jump") && app.actions.isPressed("jump"), "a button's action is pressed as a finger lands on it");
+		frame(app);
+		check(app.actions.isDown("jump") && !app.actions.isPressed("jump"), "and down while the finger stays");
+		events.next.push(TouchUp(5, 140, 40));
+		frame(app);
+		check(!app.actions.isDown("jump") && app.actions.isReleased("jump"), "and released as it lifts");
+		frame(app);
+
+		// The focus, moved by the UI's actions among the focusable buttons, and "ui-press".
+		check(!plain.focused, "the focus isn't on any button at first");
+		tap(Down);
+		check(plain.focused, "ui-down focuses the first focusable button");
+		check(at(11, 11) == 0xff787878, "a focused button is drawn in its focused state");
+		tap(Down);
+		check(skinned.focused && !plain.focused, "ui-down moves the focus to the nearest button below");
+		tap(Right);
+		check(skinned.focused, "a button that isn't focusable is skipped");
+		tap(Up);
+		check(plain.focused, "ui-up moves it back");
+		var before = presses.length;
+		tap(Enter);
+		check(presses.length == before + 1, "ui-press presses the focused button");
+		skinned.focus();
+		check(skinned.focused && !plain.focused, "focus() moves the focus");
+		skinned.enabled = false;
+		frame(app);
+		check(!skinned.focused, "a disabled button loses the focus");
+		touch.dispose();
+		check(app.actions.getBindings("jump").length == 0, "a disposed button's action is unbound");
+	}
+
+	static function sliders():Void {
+		var slider:UiSlider = null;
+		var changes:Array<Float> = [];
+		started(s -> {
+			slider = s.ui.add(new UiSlider(0, 10));
+			slider.setRectangle(10, 50, 50, 10);
+			slider.onChange = v -> changes.push(v);
+		});
+		check(slider.value == 0 && slider.min == 0 && slider.max == 10, "a slider starts at its minimum");
+		mouseDown(35, 55);
+		frame(app);
+		check(slider.value == 5 && changes.length == 1 && changes[0] == 5, 'a press on the track moves the handle there (${slider.value})');
+		mouseAt(100, 55);
+		frame(app);
+		check(slider.value == 10, "dragging moves it with the pointer, clamped to the maximum");
+		mouseUp(100, 55);
+		frame(app);
+		mouseAt(0, 0);
+		frame(app);
+		tap(Down);
+		check(slider.value == 10, "the focus reaches a slider");
+		tap(Left);
+		check(slider.value == 9 && changes[changes.length - 1] == 9, "ui-left moves a focused slider by its step, a tenth of its range");
+		var count = changes.length;
+		slider.value = 3;
+		check(slider.value == 3 && changes.length == count, "an assigned value doesn't call onChange");
+		slider.value = -4;
+		check(slider.value == 0, "an assigned value is clamped");
+		slider.value = 3;
+		graphics.forget();
+		frame(app);
+		// The handle, 5 wide, at 0.3 of the 45 it travels; the track's middle third filled to the handle.
+		check(at(25, 55) != 0xff202020 && (at(25, 55) == 0xffffffff || at(25, 55) == 0xffd0d0d0), "the handle is drawn at the value");
+		check(at(12, 55) == 0xff8a8a8a && at(50, 55) == 0xff3c3c3c && at(12, 51) == 0xff202020, "the track is filled to the handle");
+		slider.enabled = false;
+		mouseDown(50, 55);
+		frame(app);
+		check(slider.value == 3, "a disabled slider isn't moved");
+		mouseUp(50, 55);
+		frame(app);
+	}
+
+	static function sticks():Void {
+		var stick:UiStick = null, button:UiButton = null;
+		started(s -> {
+			stick = s.ui.add(new UiStick("left", "right", "up", "down"));
+			stick.stretch = Both;
+			stick.radius = 30;
+			button = s.ui.add(new UiButton(""));
+			button.setRectangle(0, 0, 20, 20);
+		});
+		graphics.forget();
+		frame(app);
+		check(at(50, 40) == 0xff202020, "a stick isn't drawn until a finger lands on it");
+		events.next.push(TouchDown(1, 100, 80));
+		frame(app);
+		check((at(50, 40 - 27) & 0xff) > 0x60 && (at(50, 40 - 15) & 0xff) == 0x20, "a ring is drawn where the finger lands, its radius the stick's");
+		check((at(50, 40) & 0xff) > 0x80, "and a knob under the finger");
+		check(app.actions.getValue("right") == 0, "a finger that hasn't moved doesn't set an action");
+		events.next.push(TouchMove(1, 130, 80));
+		frame(app);
+		check(Math.abs(app.actions.getValue("right") - .5) < 1e-6 && app.actions.getValue("left") == 0,
+			"a finger moved half the radius sets its action to a half");
+		var v = app.actions.computeVector("left", "right", "up", "down");
+		check(Math.abs(v.x - .5) < 1e-6 && v.y == 0, "read as a gamepad's stick is");
+		events.next.push(TouchMove(1, 100, 80 - 400));
+		frame(app);
+		check(app.actions.getValue("up") == 1 && app.actions.isDown("up"), "beyond the radius, fully");
+		events.next.push(TouchUp(1, 100, 80 - 400));
+		frame(app);
+		check(app.actions.getValue("up") == 0 && !app.actions.isDown("up") && at(50, 40) == 0xff202020,
+			"a lifted finger hides the stick and releases its actions");
+		events.next.push(TouchDown(2, 20, 20));
+		frame(app);
+		check(stick.grabbedBy == -2, "a finger that lands on a button isn't the stick's");
+		events.next.push(TouchUp(2, 20, 20));
+		frame(app);
+	}
+
+	static function fades():Void {
+		var order:Array<String> = [];
+		var first = started(s -> {});
+		first.onExit = s -> order.push("exit first");
+		var next = new DrawnScene();
+		next.background = 0xff406080;
+		next.onEnter = s -> order.push("enter next");
+		app.changeScene(next, Fade(1, 0xff000000));
+		var frames = 0;
+		while (app.scene != next && frames < 100) {
+			frame(app);
+			frames++;
+			if (frames == 15)
+				check(near(at(50, 40), 0xff101010), 'the Fade covers the view as the current scene plays (${StringTools.hex(at(50, 40))})');
+		}
+		check(frames >= 30 && frames <= 31, 'the scene changes once the color covers the view, at its half ($frames frames)');
+		check(at(50, 40) == 0xff000000, "the frame it changes in is covered");
+		check(order.join(", ") == "exit first, enter next", "the current scene exits, then the next enters");
+		// The frame after the change detects it, and starts the second half.
+		for (_ in 0...16)
+			frame(app);
+		check(near(at(50, 40), 0xff203040), 'over its second half the color uncovers the next scene (${StringTools.hex(at(50, 40))})');
+		for (_ in 0...15)
+			frame(app);
+		check(at(50, 40) == 0xff406080 && app.renderer.drawFade == null, "and is removed once it has");
+
+		// The color retained while the next scene's resources load.
+		var slow = new DrawnScene();
+		slow.background = 0xff808080;
+		slow.onPreload = s -> app.resources.loadImageData("late.png");
+		decoder.hold = true;
+		app.changeScene(slow, Fade(.2, 0xff000000));
+		for (_ in 0...20)
+			frame(app);
+		check(app.scene == next && at(50, 40) == 0xff000000, "the color is retained while the next scene's resources load");
+		decoder.hold = false;
+		for (_ in 0...3)
+			frame(app);
+		check(app.scene == slow, "the scene changes once they are ready");
+		for (_ in 0...10)
+			frame(app);
+		check(at(50, 40) == 0xff808080, "and the color uncovers it");
+
+		// A failed load: the color uncovers the current scene.
+		var failing = new DrawnScene();
+		failing.onPreload = s -> app.resources.loadImageData("bad.png");
+		app.changeScene(failing, Fade(.2, 0xff000000));
+		for (_ in 0...30)
+			frame(app);
+		check(app.scene == slow && app.failedLoads.length == 1 && at(97, 70) == 0xff808080,
+			"a scene whose load failed isn't entered, and the color uncovers the current one");
+	}
+
+	static function failedLoads():Void {
+		var current = started(s -> {});
+		var failing = new DrawnScene();
+		failing.onPreload = s -> {
+			app.resources.loadImageData("bad.png");
+			app.resources.loadImageData("a.png");
+		};
+		app.changeScene(failing);
+		for (_ in 0...4)
+			frame(app);
+		check(app.scene == current
+			&& app.failedLoads.join("|") == "bad.png: not an image", 'the failed loads are listed (${app.failedLoads})');
+		check(near(at(9, 9), 0xff121212), 'a dark panel at the top left (${StringTools.hex(at(9, 9))})');
+		var white = 0;
+		for (x in 16...60)
+			for (y in 16...36)
+				if (at(x, y) == 0xffffffff)
+					white++;
+		var below = 0;
+		for (x in 16...60)
+			for (y in 38...58)
+				if (at(x, y) == 0xffffffff)
+					below++;
+		check(white > 20 && below > 20 && at(97, 9) == 0xff202020,
+			"the failure in white text in the built-in font, wrapped between words to the visible width");
+		frame(app);
+		check(near(at(9, 9), 0xff121212), "the list remains while the current scene plays");
+		app.changeScene(new DrawnScene());
+		for (_ in 0...3)
+			frame(app);
+		check(app.failedLoads.length == 0 && at(9, 9) == 0xff202020, "until the next changeScene");
+
+		// Before the first scene: over the background.
+		Application.createPlatform = fakes;
+		app = new Application({title: "Renderer", designWidth: 100, designHeight: 75});
+		var unentered = new DrawnScene();
+		unentered.onPreload = s -> app.resources.loadImageData("bad.png");
+		app.start(unentered);
+		for (_ in 0...6)
+			frame(app);
+		check(app.scene == null && app.failedLoads.length == 1 && near(at(9, 9), 0xff0e0e0e),
+			"a first scene that failed lists its failures over the background");
 	}
 
 	static function main():Void {
@@ -332,20 +917,6 @@ class RendererTests {
 		check(graphics.pixelAt(199, 5) == 0xffffffff, "the last of them drawn");
 		many.dispose();
 
-		// A panel's skin waits for the nine slices.
-		var refused = try {
-			panel.skin = {
-				imageHandle: helix.gyre.ResourceHandle.none,
-				left: 4,
-				top: 4,
-				right: 4,
-				bottom: 4
-			};
-			false;
-		} catch (_:Dynamic)
-			true;
-		check(refused && panel.skin == null, "a panel's skin is refused until the nine slices are built");
-
 		// Released with the resource: the node disposed, and the scene's requests ended.
 		var ready = texturesOf(3, 3);
 		app.changeScene(new DrawnScene());
@@ -359,6 +930,16 @@ class RendererTests {
 		} catch (_:Dynamic)
 			true;
 		check(refusedRead, "the scene's created image is released with it");
+
+		// The text and the overlays, after the checks above, as the controls install the UI's input for every application after them.
+		labels();
+		bakedFonts();
+		skins();
+		buttons();
+		sliders();
+		sticks();
+		fades();
+		failedLoads();
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

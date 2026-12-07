@@ -1,0 +1,34 @@
+{
+  "what": "The second scene, green, entered through the Fade, and the third scene's failed load listed in a dark panel at the top left over it.",
+  "printed": [
+    "the first scene fades to the second",
+    "the second scene is entered, and requests a scene whose asset is missing"
+  ],
+  "nativeFrames": 4000,
+  "errors": [
+    "status of 404",
+    "isn't entered"
+  ],
+  "points": [
+    {
+      "x": 780,
+      "y": 300,
+      "color": [
+        42,
+        157,
+        143
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 21,
+      "y": 21,
+      "color": [
+        19,
+        33,
+        31
+      ],
+      "tolerance": 3
+    }
+  ]
+}

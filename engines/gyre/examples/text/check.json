@@ -1,0 +1,58 @@
+{
+  "what": "The band with its title, the paragraph, the line aligned right, and HELIX at the bottom left, its H's stem and crossbar, at a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the text: a title, a wrapped paragraph, a line aligned right, and a word"
+  ],
+  "points": [
+    {
+      "x": 10,
+      "y": 10,
+      "color": [
+        38,
+        70,
+        83
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 41,
+      "y": 511,
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 55,
+      "y": 517,
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 51,
+      "y": 511,
+      "color": [
+        29,
+        53,
+        87
+      ],
+      "tolerance": 3
+    },
+    {
+      "x": 780,
+      "y": 580,
+      "color": [
+        29,
+        53,
+        87
+      ],
+      "tolerance": 3
+    }
+  ]
+}

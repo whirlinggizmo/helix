@@ -177,8 +177,66 @@ class UiNode extends Node {
 		laidHeight = height;
 	}
 
-	// What a kind sets before it is placed: an image's size once it is ready.
+	// What a kind sets before it is placed: an image's size once it is ready, a label's from its text.
 	function prepare():Void {}
+
+	// The kinds of control the UI's input reads: not a control, a button or a slider (which the focus reaches), and a stick.
+	static inline final NOT_CONTROL = 0;
+	static inline final FOCUSABLE_CONTROL = 1;
+	static inline final STICK_CONTROL = 2;
+
+	// What kind of control the node is, set by a control's constructor.
+	var controlKind = NOT_CONTROL;
+	// Whether the pointer is over the control this frame, set by the UI's input.
+	var pointerOver = false;
+	// The pointer down on the control: the mouse (-1), a finger's id, or -2 while a pointer isn't down on it.
+	var grabbedBy = -2;
+	// The control the focus is on, on the top node of a tree; null when the focus isn't on any.
+	var focusedNode:Null<UiNode> = null;
+
+	// Whether the focus reaches the control now: a button or slider that is enabled, and a button that is focusable.
+	function canFocus():Bool
+		return false;
+
+	// Whether a pointer can press the control now: an enabled button or slider.
+	function canPress():Bool
+		return true;
+
+	// A pointer pressed on the control, at a place in design pixels.
+	function pointerPress(x:Float, y:Float):Void {}
+
+	// The pointer down on the control, at a place in design pixels, each frame until it lifts.
+	function pointerDrag(x:Float, y:Float):Void {}
+
+	// The pointer lifted, over the control or not, or released as the control left the tree or can't be pressed (over false).
+	function pointerRelease(over:Bool):Void {}
+
+	// Moves a focused slider's value by its step in a direction across, -1 or 1. Returns whether the control used the direction.
+	function stepFocused(direction:Int):Bool
+		return false;
+
+	// The focused control pressed by "ui-press".
+	function activate():Void {}
+
+	// Sets the control's actions for this frame through the UI's device, bound to the application's actions at its first frame;
+	// pressDown is whether "ui-press" is down while the focus is on it.
+	function updateActions(device:UiActions, actions:helix.services.input.Actions, pressDown:Bool):Void {}
+
+	// A skin's image used in place of another's, for a node's skin property.
+	static function useSkin(old:Null<UiSkin>, value:Null<UiSkin>):Void {
+		if (value != null)
+			Resources.beginObjectUse(value.imageHandle);
+		if (old != null)
+			Resources.endObjectUse(old.imageHandle);
+	}
+
+	// The top node of the node's tree.
+	function topNode():UiNode {
+		var top = this;
+		while (top.parent != null)
+			top = top.parent;
+		return top;
+	}
 
 	// Draws the node's own rectangle, its alpha multiplied by opacity, at the place `place` set. A node of each kind that draws overrides
 	// it.

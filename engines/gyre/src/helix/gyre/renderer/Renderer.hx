@@ -2,11 +2,13 @@ package helix.gyre.renderer;
 
 import helix.platform.IGraphics;
 
-/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`, cleared to the scene's background, then the scene's UI over it.
+/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`, cleared to the scene's background, then the scene's UI over it, then
+	the overlays: the Fade transition's color and the failed loads' list.
 
-	The application constructs it, and its parts are installed by use: the GPU copies of the images by the first image drawn, the quad
-	batch by the first quad, and the UI's pass by the first UI node that draws (`UiPass.install`), so an application without one doesn't
-	link the layout pass or the quad batch. */
+	The application constructs it, and its parts are installed by use: the GPU copies of the images by the first image drawn, the fonts'
+	atlases by the first glyph, the quad batch by the first quad, the UI's pass by the first UI node that draws (`UiPass.install`), the
+	Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by the first load (`FailedLoads`), so an application without one
+	doesn't link it. */
 @:noCompletion
 @:allow(helix.gyre)
 class Renderer {
@@ -21,22 +23,35 @@ class Renderer {
 	var frameHeight = 1;
 	var installedImages:Null<GpuImages> = null;
 	var installedQuads:Null<QuadBatch> = null;
+	var installedFonts:Null<GpuFonts> = null;
+	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.
+	var drawFade:Null<Void->Void> = null;
+	var drawFailures:Null<Void->Void> = null;
 	// What each part installed creates again after a lost context, in the order the parts were installed: a hook each part adds, so
 	// the frame doesn't name a part.
 	final restores:Array<Void->Void> = [];
+	// What each part installed starts each frame with, a hook as restores are.
+	final starts:Array<Void->Void> = [];
 
 	function new(graphics:IGraphics, resources:Resources) {
 		this.graphics = graphics;
 		this.resources = resources;
 	}
 
-	// Draws a frame: the view cleared to the background, then the scene's UI when a scene is entered, then the frame ended and presented.
+	// Draws a frame: the view cleared to the background, then the scene's UI when a scene is entered, then the overlays, then the frame
+	// ended and presented.
 	function drawFrame(scene:Null<Scene>, background:Int, width:Int, height:Int):Void {
 		frameWidth = width;
 		frameHeight = height;
 		graphics.beginFrame(width, height, background);
+		for (start in starts)
+			start();
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
+		if (drawFade != null)
+			drawFade();
+		if (drawFailures != null)
+			drawFailures();
 		graphics.endFrame();
 		graphics.present();
 	}
@@ -56,9 +71,62 @@ class Renderer {
 		if (installedQuads == null) {
 			var quads = new QuadBatch(graphics);
 			restores.push(quads.restored);
+			starts.push(quads.startFrame);
 			installedQuads = quads;
 		}
 		return installedQuads;
+	}
+
+	// The GPU copies of the fonts' atlases, installed by the first glyph drawn.
+	function useFonts():GpuFonts {
+		if (installedFonts == null) {
+			var fonts = new GpuFonts(graphics, resources);
+			restores.push(fonts.restored);
+			installedFonts = fonts;
+		}
+		return installedFonts;
+	}
+
+	// The disk's and the ring's textures a stick is drawn with, 64 by 64, created at their first use; 0 until then.
+	var diskTexture = 0;
+	var ringTexture = 0;
+	// Whether a lost context forgets the disks' textures, set at their first use.
+	var disksRestored = false;
+
+	// The texture of a white disk (ring false) or a white ring a twelfth of its size thick (ring true), its edge antialiased, created at
+	// its first use.
+	function useDisk(ring:Bool):Int {
+		if (diskTexture == 0) {
+			if (!disksRestored) {
+				disksRestored = true;
+				restores.push(() -> diskTexture = ringTexture = 0);
+			}
+			diskTexture = graphics.createTexture(DISK_SIZE, DISK_SIZE, [disk(false)]);
+			ringTexture = graphics.createTexture(DISK_SIZE, DISK_SIZE, [disk(true)]);
+		}
+		return ring ? ringTexture : diskTexture;
+	}
+
+	static inline final DISK_SIZE = 64;
+
+	// A disk's or a ring's texels: white, each texel's coverage as alpha.
+	static function disk(ring:Bool):haxe.io.Bytes {
+		var pixels = haxe.io.Bytes.alloc(DISK_SIZE * DISK_SIZE * 4),
+			centre = DISK_SIZE / 2,
+			outer = centre - 1,
+			inner = outer - DISK_SIZE / 12;
+		for (y in 0...DISK_SIZE)
+			for (x in 0...DISK_SIZE) {
+				var dx = x + .5 - centre, dy = y + .5 - centre;
+				var d = Math.sqrt(dx * dx + dy * dy);
+				var a = Math.max(0, Math.min(1, outer - d + .5));
+				if (ring)
+					a = Math.min(a, Math.max(0, Math.min(1, d - inner + .5)));
+				var at = (y * DISK_SIZE + x) * 4;
+				pixels.fill(at, 3, 255);
+				pixels.set(at + 3, Math.round(a * 255));
+			}
+		return pixels;
 	}
 
 	// After a lost context (`GraphicsRestored`): every texture and static buffer is created again at its next use.

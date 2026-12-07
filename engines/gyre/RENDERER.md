@@ -1,6 +1,6 @@
 # Gyre's renderer: a proposal
 
-_Note that this is a proposal for review. Each step below is agreed before it's written, and step 1 is built. The questions in section
+_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 and 2 are built. The questions in section
 10 are decided._
 
 Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that

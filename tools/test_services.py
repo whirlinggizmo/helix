@@ -3,8 +3,9 @@
 (libs/services/examples/<name>, engines/raylib/examples/<name> or engines/gyre/examples/<name>), each built from its own hxml files, run
 natively on a private display (Linux, SDL3's dummy audio driver) and in headless Chromium by default, as tools/test_platform.py runs the
 platform's. Each states in its check.json what its native run prints and what its page displays (points and the colors expected there,
-each within a tolerance per channel), and, where it waits on time, how many frames a native run lasts (nativeFrames, 60 by default), as
-the private display doesn't pace them: a frame there takes about a quarter of a millisecond. A native run's data and cache directories
+each within a tolerance per channel), where it waits on time, how many frames a native run lasts (nativeFrames, 60 by default), as
+the private display doesn't pace them: a frame there takes about a quarter of a millisecond, and the console errors its page is meant to
+cause, each by a part of it (errors), such as an asset it requests that isn't there. A native run's data and cache directories
 are under build/results/<library>/<name>/, never the user's own (XDG_DATA_HOME and XDG_CACHE_HOME; APPDATA and LOCALAPPDATA on Windows).
 Exits 1 on any failure.
 
@@ -54,7 +55,8 @@ def example(name, browser):
     dirs = {'XDG_DATA_HOME': str(home / 'data'), 'XDG_CACHE_HOME': str(home / 'cache'), 'APPDATA': str(home / 'data'),
             'LOCALAPPDATA': str(home / 'cache')}
     # helix-raylib's CloseWindow clears a page's canvas, so its pages run on until the screenshot.
-    return run(name, directory, 'Main', browser, native_run, page_run, frames, dirs, page_quits=LIBRARY != 'raylib')
+    return run(name, directory, 'Main', browser, native_run, page_run, frames, dirs, expected_errors=expected.get('errors', ()),
+               page_quits=LIBRARY != 'raylib')
 
 
 def main():
