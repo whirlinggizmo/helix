@@ -30,17 +30,21 @@ class QuadBatch {
 	final graphics:IGraphics;
 	var records = Bytes.alloc(RECORD_BYTES * 256);
 	#if js
-	// The records' floats, written through a view rather than Bytes.setFloat; created again when the records grow.
-	var floats = new js.lib.Float32Array(Bytes.alloc(0).getData());
+	// The records' floats and colors, written through views rather than Bytes.setFloat; created again when the records grow.
+	var floats:js.lib.Float32Array;
+	var words:js.lib.Uint32Array;
 	#end
 	var count = 0;
-	// The runs: each one's texture, sampling, program (0 the quads', 1 the distance field's), first record and record count.
+	// The runs: each one's texture, sampling, program (0 the quads', 1 the distance field's) and first record.
 	final runTextures:Array<Int> = [];
 	final runPrograms:Array<Int> = [];
 	final runSamplings:Array<Int> = [];
 	final runFirsts:Array<Int> = [];
-	final runCounts:Array<Int> = [];
 	var runCount = 0;
+	// The last run's texture, sampling and program, -1 without a run, so a quad of the same run is added without reading the arrays.
+	var lastTexture = -1;
+	var lastSampling = -1;
+	var lastProgram = -1;
 	// The stream buffer the records are appended to, and its capacity in bytes; 0 until the first flush.
 	var buffer = 0;
 	var capacity = 0;
@@ -68,6 +72,10 @@ class QuadBatch {
 
 	function new(graphics:IGraphics) {
 		this.graphics = graphics;
+		#if js
+		floats = new js.lib.Float32Array(records.getData());
+		words = new js.lib.Uint32Array(records.getData());
+		#end
 	}
 
 	// The quads' shader: quad.vert and quad.frag, compiled as the application builds.
@@ -109,18 +117,13 @@ class QuadBatch {
 		if (alpha <= 0)
 			return;
 		var programIndex = distance ? 1 : 0;
-		if (runCount == 0
-			|| runTextures[runCount - 1] != texture
-			|| runSamplings[runCount - 1] != (sampling : Int)
-			|| runPrograms[runCount - 1] != programIndex) {
-			runTextures[runCount] = texture;
-			runSamplings[runCount] = sampling;
-			runPrograms[runCount] = programIndex;
+		if (texture != lastTexture || (sampling : Int) != lastSampling || programIndex != lastProgram) {
+			runTextures[runCount] = lastTexture = texture;
+			runSamplings[runCount] = lastSampling = sampling;
+			runPrograms[runCount] = lastProgram = programIndex;
 			runFirsts[runCount] = count;
-			runCounts[runCount] = 0;
 			runCount++;
 		}
-		runCounts[runCount - 1]++;
 		var at = count * RECORD_BYTES;
 		if (at + RECORD_BYTES > records.length) {
 			var grown = Bytes.alloc(records.length * 2);
@@ -128,12 +131,9 @@ class QuadBatch {
 			records = grown;
 			#if js
 			floats = new js.lib.Float32Array(records.getData());
+			words = new js.lib.Uint32Array(records.getData());
 			#end
 		}
-		#if js
-		if (floats.length == 0)
-			floats = new js.lib.Float32Array(records.getData());
-		#end
 		// The corners in raylib's order: the top left, the bottom left, the bottom right, the top right.
 		put(at, left);
 		put(at + 4, top);
@@ -147,10 +147,8 @@ class QuadBatch {
 		put(at + 36, v0);
 		put(at + 40, u1);
 		put(at + 44, v1);
-		putByte(at + 48, (color >> 16) & 0xff);
-		putByte(at + 49, (color >> 8) & 0xff);
-		putByte(at + 50, color & 0xff);
-		putByte(at + 51, alpha > 255 ? 255 : alpha);
+		// The color's bytes red, green, blue and alpha in memory, one little-endian word.
+		putWord(at + 48, ((alpha > 255 ? 255 : alpha) << 24) | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
 		count++;
 	}
 
@@ -166,12 +164,14 @@ class QuadBatch {
 		#end
 	}
 
-	// Writes a byte into the records.
-	inline function putByte(at:Int, value:Int):Void {
+	// Writes a 32-bit word into the records, little-endian, as setInt32 writes it.
+	inline function putWord(at:Int, value:Int):Void {
 		#if cpp
-		untyped __global__.__hxcpp_memory_set_byte(records.getData(), at, value);
+		untyped __global__.__hxcpp_memory_set_i32(records.getData(), at, value);
+		#elseif js
+		words[at >> 2] = value;
 		#else
-		records.set(at, value);
+		records.setInt32(at, value);
 		#end
 	}
 
@@ -209,11 +209,14 @@ class QuadBatch {
 			writeView(p);
 			textures[0] = runTextures[i];
 			samplings[0] = cast runSamplings[i];
-			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, runFirsts[i], runCounts[i], textures,
-				samplings, p.uniforms);
+			var first = runFirsts[i],
+				last = i + 1 < runCount ? runFirsts[i + 1] : count;
+			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings,
+				p.uniforms);
 		}
 		count = 0;
 		runCount = 0;
+		lastTexture = lastSampling = lastProgram = -1;
 	}
 
 	// The program, created on its first use.

@@ -163,6 +163,14 @@ class UiNode extends Node {
 	// then the node's anchor matched to the same point of the parent's, and its offset added.
 	function place(left:Float, top:Float, parentWidth:Float, parentHeight:Float):Void {
 		prepare();
+		// The usual node: its offset from its parent's top left.
+		if (anchor == TopLeft && stretch == None) {
+			laidLeft = left + x;
+			laidTop = top + y;
+			laidWidth = width;
+			laidHeight = height;
+			return;
+		}
 		if (stretch == Width || stretch == Both) {
 			width = Math.max(0, parentWidth - 2 * x);
 			laidLeft = left + x;

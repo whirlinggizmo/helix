@@ -139,6 +139,9 @@ draws in.
   its handle unchanged, so the nodes follow. A surface shader is replaced through `Shader.reloadListeners`, its programs and pipelines
   disposed and created again, its handle unchanged.
 - **Released** through `Resources`' release listeners: the buffers and textures are disposed.
+- **Resolved once a node:** a `UiImage` retains the texture and the region it drew, and resolves them again only after its image,
+  region or cell changes, or after the copies change (a replacement, a release, a lost context), so a frame doesn't look its image up
+  through the registry and the table again.
 - **Objects count their uses** through `Resources.beginUse` and `endUse`, as `AudioPlayer` does: a node property that refers to a
   resource begins its new handle's use and ends the old one's, and `dispose` ends each. A material is a resource (DECISIONS 98,
   question 3): the scene whose code creates it retains it, and so does each model or part it's assigned to, and it is released

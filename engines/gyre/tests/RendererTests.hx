@@ -61,7 +61,8 @@ class DrawnScene extends Scene {
 	their stretch and the design size's fit, and drawn in tree order as runs of one texture, an opacity multiplied down its subtree, a
 	node that isn't visible skipped, and 300 quads one draw from a grown buffer; `computeRectangle`; `hovered` from the mouse and a finger, a hidden parent's child not hovered;
 	an image's size set once it is ready, an image left undrawn while it loads and drawn magenta after its load failed, its region and cells; the GPU copy of an image created at
-	its first draw, replaced when its asset changes, created again after a lost context and released with its resource; a panel's skin
+	its first draw, replaced when its asset changes, created again after a lost context and released with its resource, and a node drawing
+	the texture it resolved until its image, its region, its cell or the copies change (a hot reload, a lost context, another's release); a panel's skin
 	refused until the nine slices are built; and an application without UI kinds drawing only its background. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
@@ -736,6 +737,69 @@ class RendererTests {
 			"a first scene that failed lists its failures over the background");
 	}
 
+	static function cachedTextures():Void {
+		var reloaded:UiImage = null, kept:UiImage = null, gone:UiImage = null;
+		var keptHandle:helix.gyre.ResourceHandle<ImageData> = helix.gyre.ResourceHandle.none;
+		var goneHandle:helix.gyre.ResourceHandle<ImageData> = helix.gyre.ResourceHandle.none;
+		var scene = started(s -> {
+			reloaded = s.ui.add(new UiImage(app.resources.loadImageData("late.png")));
+			reloaded.setRectangle(10, 10, 10, 10);
+			keptHandle = app.resources.createImageData(ImageData.filled(2, 2, 0xffffff00));
+			kept = s.ui.add(new UiImage(keptHandle));
+			kept.setRectangle(30, 10, 10, 10);
+			goneHandle = app.resources.createImageData(ImageData.filled(2, 2, 0xff00ffff));
+			gone = s.ui.add(new UiImage(goneHandle));
+			gone.setRectangle(50, 10, 10, 10);
+		}, s -> app.resources.loadImageData("late.png"));
+		frame(app);
+		check(at(15, 15) == 0xff0000ff && at(35, 15) == 0xffffff00 && at(55, 15) == 0xff00ffff, "each image is drawn with its texture");
+		var first = reloaded.drawnTexture;
+		frame(app);
+		check(reloaded.drawnTexture == first && at(15, 15) == 0xff0000ff, "a node draws the texture it resolved until something changes");
+
+		// A changed asset: the node draws the new copy.
+		files.files.set("late.png", Bytes.ofString("4x2 ff00ff00"));
+		app.assets.notifyChanged("late.png");
+		for (_ in 0...3)
+			frame(app);
+		check(reloaded.drawnTexture != first && at(15, 15) == 0xff00ff00, "after a hot reload the node draws the new image's copy");
+		check(reloaded.drawnV1 == 1 && reloaded.drawnU1 == 1, "its region read from the new image");
+
+		// The region changed: its texture coordinates follow.
+		reloaded.setRegion(0, 0, 2, 1);
+		frame(app);
+		check(reloaded.drawnU1 == .5 && reloaded.drawnV1 == .5, 'a changed region is drawn at once (${reloaded.drawnU1}, ${reloaded.drawnV1})');
+		reloaded.setCell(1, 2, 2);
+		frame(app);
+		check(reloaded.drawnU0 == .5 && reloaded.drawnU1 == 1, "and a changed cell");
+
+		// A lost context: each node draws the texture created again.
+		var keptTexture = kept.drawnTexture,
+			reloadedTexture = reloaded.drawnTexture;
+		events.next.push(GraphicsRestored);
+		frame(app);
+		check(kept.drawnTexture != keptTexture
+			&& reloaded.drawnTexture != reloadedTexture
+			&& at(35, 15) == 0xffffff00
+			&& at(15, 15) == 0xff00ff00,
+			"after a lost context each node draws its image's new copy");
+
+		// Another image released: the other nodes draw their own textures, and a new image its own.
+		keptTexture = kept.drawnTexture;
+		gone.dispose();
+		app.resources.release(goneHandle);
+		var added = scene.ui.add(new UiImage(app.resources.createImageData(ImageData.filled(2, 2, 0xffff00ff))));
+		added.setRectangle(50, 30, 10, 10);
+		frame(app);
+		check(kept.drawnTexture == keptTexture && at(35, 15) == 0xffffff00 && at(55, 15) == 0xff202020 && at(55, 35) == 0xffff00ff,
+			"after another image's release the nodes draw their own textures");
+
+		// The node's image replaced: the node draws the new one.
+		kept.imageHandle = added.imageHandle;
+		frame(app);
+		check(kept.drawnTexture == added.drawnTexture && at(35, 15) == 0xffff00ff, "a node assigned another image draws it");
+	}
+
 	static function main():Void {
 		background();
 		Application.createPlatform = fakes;
@@ -954,6 +1018,7 @@ class RendererTests {
 		sticks();
 		fades();
 		failedLoads();
+		cachedTextures();
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

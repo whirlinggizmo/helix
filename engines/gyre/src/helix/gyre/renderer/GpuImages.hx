@@ -10,12 +10,17 @@ import helix.services.images.ImageData;
 @:noCompletion
 @:allow(helix.gyre)
 class GpuImages {
+	// Changed each time a copy is disposed or every copy is forgotten, and by each new table, so a node that retains the texture it last
+	// drew resolves its image again only after a change. Shared by every table, so a value is never another table's.
+	static var version = 0;
+
 	final graphics:IGraphics;
 	// The GPU texture of each image's handle.
 	final copies = new Map<Int, Int>();
 
 	function new(graphics:IGraphics, resources:Resources) {
 		this.graphics = graphics;
+		version++;
 		resources.replaceListeners.push((handle, _) -> forget(handle.toInt()));
 		resources.releaseListeners.push((handle, _) -> forget(handle.toInt()));
 	}
@@ -41,10 +46,12 @@ class GpuImages {
 			return;
 		copies.remove(key);
 		graphics.disposeTexture(copy);
+		version++;
 	}
 
 	// After a lost context: the platform has disposed every texture, and each copy is created again at its next draw.
 	function restored():Void {
 		copies.clear();
+		version++;
 	}
 }

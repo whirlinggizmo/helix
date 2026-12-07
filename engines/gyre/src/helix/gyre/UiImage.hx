@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.gyre.renderer.GpuImages;
 import helix.gyre.renderer.Renderer;
 import helix.gyre.renderer.UiPass;
 import helix.platform.Sampling;
@@ -51,6 +52,7 @@ class UiImage extends UiNode {
 		@param width  The region's width.
 		@param height  The region's height. */
 	public function setRegion(x:Int, y:Int, width:Int, height:Int):Void {
+		drawnVersion = -1;
 		cellIndex = -1;
 		regionLeft = x;
 		regionTop = y;
@@ -65,6 +67,7 @@ class UiImage extends UiNode {
 		@param cellWidth  A cell's width, in the image's pixels.
 		@param cellHeight  A cell's height, in the image's pixels. */
 	public function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void {
+		drawnVersion = -1;
 		this.cellIndex = cellIndex < 0 ? 0 : cellIndex;
 		this.cellWidth = cellWidth;
 		this.cellHeight = cellHeight;
@@ -81,6 +84,14 @@ class UiImage extends UiNode {
 	var cellIndex = -1;
 	var cellWidth = 0;
 	var cellHeight = 0;
+	// The texture last drawn and its region in texture coordinates, retained while the GPU copies' version is drawnVersion: -1 until the
+	// first draw, and after the image, the region or the cell changes.
+	var drawnVersion = -1;
+	var drawnTexture = 0;
+	var drawnU0 = 0.;
+	var drawnV0 = 0.;
+	var drawnU1 = 1.;
+	var drawnV1 = 1.;
 
 	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
 		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
@@ -88,6 +99,7 @@ class UiImage extends UiNode {
 		Resources.beginObjectUse(value);
 		var old = imageHandle;
 		imageHandle = value;
+		drawnVersion = -1;
 		Resources.endObjectUse(old);
 		return value;
 	}
@@ -165,20 +177,28 @@ class UiImage extends UiNode {
 	}
 
 	// The region of the image's copy on the GPU stretched over the node. The node isn't drawn while its image loads, and is a magenta
-	// rectangle after the load failed.
+	// rectangle after the load failed. The texture and the region are resolved again only after the GPU copies or the node changed.
 	override function draw(renderer:Renderer, opacity:Float):Void {
-		if (imageHandle.toInt() == 0)
-			return;
-		var right = laidLeft + laidWidth, bottom = laidTop + laidHeight;
-		var image = imageHandle.resource;
-		if (image == null) {
-			if (imageHandle.failed) {
+		if (drawnVersion != GpuImages.version && !resolve(renderer)) {
+			if (imageHandle.toInt() != 0 && imageHandle.failed) {
 				var quads = renderer.useQuads();
-				quads.add(quads.white(), Sampling.NEAREST, laidLeft, laidTop, right, bottom, 0, 0, 1, 1, 0xffff00ff, opacity);
+				quads.add(quads.white(), Sampling.NEAREST, laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight, 0, 0, 1, 1, 0xffff00ff, opacity);
 			}
 			return;
 		}
-		// The region read from the image fetched here, as the region's getters each fetch it again.
+		renderer.useQuads()
+			.add(drawnTexture, Sampling.LINEAR, laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight, drawnU0, drawnV0, drawnU1, drawnV1, color,
+				opacity);
+	}
+
+	// The image's texture and the region in texture coordinates retained for the draws that follow. Returns false while the image isn't
+	// ready.
+	function resolve(renderer:Renderer):Bool {
+		if (imageHandle.toInt() == 0)
+			return false;
+		var image = imageHandle.resource;
+		if (image == null)
+			return false;
 		var x:Int, y:Int, w:Int, h:Int;
 		if (cellIndex < 0) {
 			x = regionLeft;
@@ -193,9 +213,13 @@ class UiImage extends UiNode {
 			h = cellHeight;
 		}
 		var width = image.width, height = image.height;
-		renderer.useQuads()
-			.add(renderer.useImages().texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / width, y / height, (x + w) / width,
-				(y + h) / height, color, opacity);
+		drawnTexture = renderer.useImages().texture(imageHandle);
+		drawnU0 = x / width;
+		drawnV0 = y / height;
+		drawnU1 = (x + w) / width;
+		drawnV1 = (y + h) / height;
+		drawnVersion = GpuImages.version;
+		return true;
 	}
 
 	// The node's use of its image ended with the node.

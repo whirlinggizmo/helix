@@ -39,7 +39,8 @@ class UiPass {
 			if (shown <= 0)
 				continue;
 			child.draw(renderer, shown);
-			drawChildren(child, renderer, shown);
+			if (child.children.length > 0)
+				drawChildren(child, renderer, shown);
 		}
 	}
 
