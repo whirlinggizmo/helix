@@ -91,7 +91,14 @@ class FontBaker {
 		FileSystem.createDirectory(directory);
 		var out = FileSystem.fullPath(directory);
 		var stat = FileSystem.stat(fontPath);
-		var stamp = [fontPath, '${stat.size}', '${stat.mtime.getTime()}', codepoints, sizes.join(" ")].join("|");
+		var stamp = [
+			version(),
+			fontPath,
+			'${stat.size}',
+			'${stat.mtime.getTime()}',
+			codepoints,
+			sizes.join(" ")
+		].join("|");
 		var files = [
 			for (size in sizes)
 				for (extension in ["fnt", "png"])
@@ -139,6 +146,19 @@ class FontBaker {
 	}
 
 	// This library's source directory, which names the baker's build directory, so each copy of the library builds its own.
+	// The baker's version: a hash of the sources that decide what it writes, so a changed baker bakes every font again.
+	static function version():String {
+		var sources = [
+			for (path in [
+				"helix/services/tools/FontBaker.hx",
+				"helix/services/fonts/Fonts.hx",
+				"helix/platform/adapters/fontrasterizer/stb/StbFontRasterizerAdapter.hx"
+			])
+				File.getContent(Context.resolvePath(path))
+		];
+		return haxe.crypto.Sha256.encode(sources.join("\n")).substr(0, 12);
+	}
+
 	static function library():String
 		return Path.directory(Path.directory(Path.directory(Path.directory(FileSystem.fullPath(Context.resolvePath("helix/services/tools/FontBaker.hx"))))));
 	#end
