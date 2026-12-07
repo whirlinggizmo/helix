@@ -10,7 +10,7 @@ typedef FontBakeOptions = {
 	final ?codepoints:String;
 
 	/** Whether the glyphs are signed distances to their outlines (`FontKind.Distance`) in place of coverage. Optional; false by default.
-		The files are then named `<name>-<size>-distance`, and the `.fnt` contains msdf-bmfont-xml's line
-		`distanceField fieldType=sdf distanceRange=4`. */
+		The files are then named `<name>-<size>-distance`, and the `.fnt` ends with msdf-bmfont-xml's line
+		`distanceField fieldType=sdf distanceRange=4`, after the glyphs and kerning pairs, where raylib's LoadBMFont ignores it. */
 	final ?distanceField:Bool;
 }

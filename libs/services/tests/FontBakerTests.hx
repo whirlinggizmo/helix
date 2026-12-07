@@ -3,8 +3,8 @@ import helix.services.tools.FontBaker;
 
 /** Checks `FontBaker.bake` in a build: JetBrains Mono (helix-formats' `tests/assets`) baked at 20 as coverage, and at 20 and 32 as signed
 	distances of printable ASCII, into build/tests/fonts while this test compiles, each font read back natively by the baker; then the
-	files read here: each `.fnt`'s face, size, page and characters, and the distance field's line. Executed by helix.py test --native on
-	the interpreter, as the baker requires hxcpp. */
+	files read here: each `.fnt`'s face, size, page and characters, and the distance field's line, the last. Executed by helix.py test
+	--native on the interpreter, as the baker requires hxcpp. */
 class FontBakerTests {
 	static var checks = 0;
 
@@ -39,6 +39,9 @@ class FontBakerTests {
 			check(distance.face == "mono" && distance.size == size && distance.chars.length == 95,
 				'the distance font at $size: its name, size and printable ASCII');
 			check(distance.fieldType == "sdf" && distance.distanceRange == 4, 'the distance font at $size: msdf-bmfont-xml\'s sdf line, a range of 4');
+			var lines = StringTools.trim(sys.io.File.getContent('build/tests/fonts/mono-$size-distance.fnt')).split("\n");
+			check(StringTools.startsWith(lines[3], "chars count=") && StringTools.startsWith(lines[lines.length - 1], "distanceField "),
+				'the distance font at $size: "chars count" after the page, as raylib reads it, and the distance field\'s line last');
 		}
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		Sys.println(report);

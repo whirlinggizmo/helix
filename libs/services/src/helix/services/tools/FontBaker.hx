@@ -202,7 +202,8 @@ class FontBaker {
 
 	// The .fnt: its line height the ascent to the descent, its base the ascent, each glyph's place and advance, and the kerning pairs, in
 	// whole pixels as the format has them. A distance field's line is msdf-bmfont-xml's: stb_truetype's distances, 64 a texel around 128,
-	// span 4 texels, FontKind.Distance's, and each glyph is padded by 4 texels.
+	// span 4 texels, FontKind.Distance's, and each glyph is padded by 4 texels. The line is the last, as raylib's LoadBMFont reads the
+	// lines by position and expects "chars count" after the pages.
 	static function fnt(font:FontData, name:String, size:Int, page:String, distance:Bool):String {
 		var base = Math.round(font.ascent),
 			lineHeight = Math.round(font.ascent - font.descent),
@@ -212,8 +213,6 @@ class FontBaker {
 			'common lineHeight=$lineHeight base=$base scaleW=${font.atlas.width} scaleH=${font.atlas.height} pages=1 packed=0 alphaChnl=0 redChnl=0 greenChnl=0 blueChnl=0',
 			'page id=0 file="$page"'
 		];
-		if (distance)
-			lines.push("distanceField fieldType=sdf distanceRange=4");
 		lines.push('chars count=${font.glyphs.length}');
 		for (g in font.glyphs)
 			lines.push('char id=${g.codepoint} x=${g.x} y=${g.y} width=${g.width} height=${g.height} xoffset=${Math.round(g.offsetX)} '
@@ -224,6 +223,8 @@ class FontBaker {
 			for (k in pairs)
 				lines.push('kerning first=${k.first} second=${k.second} amount=${Math.round(k.amount)}');
 		}
+		if (distance)
+			lines.push("distanceField fieldType=sdf distanceRange=4");
 		return lines.join("\n") + "\n";
 	}
 
