@@ -1,6 +1,7 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb2d;
 import helix.gyre.Application;
+import helix.gyre.ApplicationOptions;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.Resources;
 import helix.gyre.Scene;
@@ -80,7 +81,7 @@ class RendererTests {
 	static var files:FakeFileSystem;
 	static var decoder:PaintedDecoder;
 
-	static function fakes():ApplicationPlatform {
+	static function fakes(?options:ApplicationOptions):ApplicationPlatform {
 		system = new FakeSystem();
 		events = new FakeEvents();
 		graphics = new PixelGraphics();

@@ -59,12 +59,13 @@ static int open_gl(int sample_count,SDL_WindowFlags flags){
 
 /* Opens the window, requesting sample_count samples a pixel (1: without multisampling), with a GL context made current (with_gl) or
    without one (SDL_GPU claims the window and creates its own multisampled textures), see-through where the drawn alpha is below 1 when
-   transparent, where the window system allows it, presenting with vsync. 0 when SDL or the window can't be had. Windows is informed that
-   the application isn't DPI aware, so sizes are logical pixels. */
-int helix_sdl3_open(int sample_count,int with_gl,int transparent){
+   transparent, where the window system allows it, presenting with vsync when with_vsync is set (GL's swap interval set for it as the
+   context is created). 0 when SDL or the window can't be had. Windows is informed that the application isn't DPI aware, so sizes are
+   logical pixels. */
+int helix_sdl3_open(int sample_count,int with_gl,int with_vsync,int transparent){
  SDL_WindowFlags flags=SDL_WINDOW_RESIZABLE|(transparent?SDL_WINDOW_TRANSPARENT:0);
  if(window)return 1;
- vsync=1;
+ vsync=with_vsync!=0;
  SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS","unaware");
  if(!SDL_Init(SDL_INIT_VIDEO)){fprintf(stderr,"HeliX SDL3: %s\n",SDL_GetError());return 0;}
  if(with_gl){

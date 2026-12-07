@@ -220,7 +220,7 @@ int helix_sdl3gpu_setup(void){
  if(!device){fprintf(stderr,"HeliX SDL_GPU: a device can't be created: %s\n",SDL_GetError());return 0;}
  if(!window||!SDL_ClaimWindowForGPUDevice(device,window)){fprintf(stderr,"HeliX SDL_GPU: the window can't be claimed: %s\n",SDL_GetError());
   SDL_DestroyGPUDevice(device);device=NULL;return 0;}
- /* A claimed window presents with SDL's VSYNC. */
+ /* A claimed window presents with SDL's VSYNC, and its swapchain is given the window's starting setting at once. */
  presented_vsync=1;
  if(!helix_surface_vsync())present_mode();
  const SDL_GPUShaderFormat formats=SDL_GetGPUShaderFormats(device);

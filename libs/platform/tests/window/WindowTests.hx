@@ -26,7 +26,7 @@ typedef Request = {
 	and never during its call, with `done` once the window reflects it or `failed` and a reason; a request refused before it is sent
 	returns false and doesn't respond. What a page can't do fails and what it can is done; natively, what the window manager performs is
 	its own, so each answer is listed (`<request>: done` or `failed: <reason>`) as what this desktop honors. The mouse's lock and the
-	clipboard respond the same way, and are checked here too, as are a dropped file read (`drop`) and the safe area (`checkSafeArea`): natively each is done, the clipboard reading back what was placed on it; in a page the
+	clipboard respond the same way, and are checked here too, as are a dropped file read (`drop`) and the safe area (`checkSafeArea`) and that the window opens with vsync by default: natively each is done, the clipboard reading back what was placed on it; in a page the
 	lock already as requested is done, and the clipboard responds as the browser decides.
 
 	Built from the hxml files beside it: in a page, and natively over SDL3 on the display provided to it (a private one in the checks). It
@@ -197,6 +197,7 @@ class WindowTests {
 
 	/** Creates the requests: on both targets, then each target's own. */
 	static function setup():Void {
+		check(window.vsync, "a window opens with vsync by default");
 		checkSafeArea();
 		checkOnClose();
 		requests = [

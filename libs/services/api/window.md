@@ -100,7 +100,7 @@ function poll():Void
   - returns: Whether the request was sent: false where the window can't be fullscreen.
 
   The result arrives later, at the lambdas, and `fullscreen` reflects it once the request completes.
-- `vsync`: Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the loop (`IWindow.vsync`). True by default. False presents each frame as soon as it is drawn, and the frame may tear. In a page it is always true, as the browser paces the frames.
+- `vsync`: Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the loop (`IWindow.vsync`). It starts as the platform's window was opened, true by default. False presents each frame as soon as it is drawn, and the frame may tear. In a page it is always true, as the browser paces the frames.
 - `remember`: Preserves the window's size, place and fullscreen between runs, in the saves under a key: what was stored is requested now, and what changes is stored as it does. The saves aren't required to have been read: what was stored is requested once they are.
   - `saves`: The saves.
   - `key`: Optional. The key it is stored under. Defaults to "window".

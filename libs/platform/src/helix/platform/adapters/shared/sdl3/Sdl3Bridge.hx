@@ -28,7 +28,7 @@ package helix.platform.adapters.shared.sdl3;
 @:include("surface.h")
 @:noCompletion
 extern class Sdl3Bridge {
-	@:native("helix_sdl3_open") static function open(sampleCount:Int, withGl:Int, transparent:Int):Int;
+	@:native("helix_sdl3_open") static function open(sampleCount:Int, withGl:Int, vsync:Int, transparent:Int):Int;
 	@:native("helix_sdl3_set_vsync") static function setVsync(vsync:Int):Void;
 	@:native("helix_surface_vsync") static function vsync():Int;
 	@:native("helix_sdl3_close") static function close():Void;

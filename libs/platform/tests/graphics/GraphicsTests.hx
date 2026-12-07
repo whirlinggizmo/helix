@@ -35,7 +35,8 @@ typedef Case = {
 	its pixels against the values arithmetic predicts.
 
 	The cases: points a pixel each, unindexed and by index, and refused over a program without the point size; a handle of each kind
-	refused where another kind is expected; a clear, a clear with vsync off and on again (natively read back as set, in a page always on),
+	refused where another kind is expected; a clear, a clear with vsync off as the window opened natively, then on and off again (natively read back as set, in a page
+	always on),
 	a triangle's
 	colors interpolated, eight vertex buffers read and a ninth refused, each vertex format read (a signed 0 as 0, fewer and more components
 	than the input, formats mixed in one record, instances from the second), layouts with a gap of slots and layouts the platform refuses, a texture sampled nearest and linear, uniform blocks in both stages, alpha and
@@ -103,10 +104,10 @@ class GraphicsTests {
 		js.Browser.window.requestAnimationFrame(frame);
 		#else
 		#if sdl_gpu
-		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gpu, msaaSampleCount: 4});
+		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gpu, msaaSampleCount: 4, vsync: false});
 		graphics = new helix.platform.adapters.graphics.sdl3gpu.Sdl3GpuGraphicsAdapter();
 		#else
-		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gl, msaaSampleCount: 4});
+		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gl, msaaSampleCount: 4, vsync: false});
 		graphics = new helix.platform.adapters.graphics.sokol.SokolGraphicsAdapter();
 		#end
 		events = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();
@@ -946,17 +947,14 @@ class GraphicsTests {
 					p.expect(at[0], at[1], [0x33 / 255, 0x66 / 255, 0x99 / 255], 0)
 			},
 			{
-				name: "the screen cleared with vsync off",
-				before: () -> {
-					window.vsync = false;
-					check(window.vsync == #if js true #else false #end, 'vsync read back as ${window.vsync}');
-				},
+				name: "the screen cleared with vsync off, as the window opened",
+				before: () -> check(window.vsync == #if js true #else false #end, 'vsync read back as ${window.vsync}'),
 				clear: 0xff663399,
 				target: 0,
 				check: p -> p.expect(p.width >> 1, p.height >> 1, [0x66 / 255, 0x33 / 255, 0x99 / 255], 0)
 			},
 			{
-				name: "the screen cleared with vsync on again",
+				name: "the screen cleared with vsync on",
 				before: () -> {
 					window.vsync = true;
 					check(window.vsync, 'vsync read back as ${window.vsync}');
@@ -964,6 +962,16 @@ class GraphicsTests {
 				clear: 0xff996633,
 				target: 0,
 				check: p -> p.expect(p.width >> 1, p.height >> 1, [0x99 / 255, 0x66 / 255, 0x33 / 255], 0)
+			},
+			{
+				name: "the screen cleared with vsync off again",
+				before: () -> {
+					window.vsync = false;
+					check(window.vsync == #if js true #else false #end, 'vsync read back as ${window.vsync}');
+				},
+				clear: 0xff336699,
+				target: 0,
+				check: p -> p.expect(p.width >> 1, p.height >> 1, [0x33 / 255, 0x66 / 255, 0x99 / 255], 0)
 			},
 			{
 				name: "a triangle's colors interpolated",

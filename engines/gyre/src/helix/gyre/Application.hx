@@ -49,7 +49,7 @@ class Application {
 		@param options  The title, the design size and the fixed step. */
 	public function new(options:ApplicationOptions) {
 		this.options = options;
-		platform = createPlatform();
+		platform = createPlatform(options);
 		var platformWindow = platform.window;
 		platformWindow.title = options.title;
 		#if !js
@@ -188,9 +188,9 @@ class Application {
 	// How long a native frame waits for an event while the window is hidden, in seconds.
 	static inline final HIDDEN_WAIT = .25;
 
-	// What the application is constructed over: the target's adapters, or a test's fakes.
+	// What the application is constructed over: the target's adapters, or a test's fakes, constructed with the application's options.
 	@:allow(helix.gyre)
-	static var createPlatform:Void->ApplicationPlatform = ApplicationPlatform.create;
+	static var createPlatform:ApplicationOptions->ApplicationPlatform = ApplicationPlatform.create;
 
 	// The UI's input, installed by the first button, slider or stick: the pointer's presses, the focus and the controls' actions, read
 	// before a frame's fixed steps. Without an initial value, as the hooks below.

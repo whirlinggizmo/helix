@@ -67,9 +67,10 @@ first.
 - The displays (a monitor, a laptop's panel, a phone's screen): `displayCount`, `displayIndex`, `requestDisplayIndex(displayIndex,
   ?done, ?failed)`, `getDisplayName`, `getDisplayX`, `getDisplayY`, `getDisplayWidth`, `getDisplayHeight`, `getDisplayRefreshRate` (0
   in a page).
-- `vsync`, a property: whether presenting a frame waits for the display's refresh, true by default. Natively a change applies from the
-  next frame presented (`IGraphics.present`, under Graphics). In a page it is always true and a change is ignored, as the browser paces
-  the frames.
+- `vsync`, a property: whether presenting a frame waits for the display's refresh. A native window starts with the value it was opened
+  with (`Sdl3WindowAdapterOptions.vsync`, on by default), so GL's swap interval and SDL_GPU's present mode are set for it at their
+  creation. The property changes it while the application runs, from the next frame presented (`IGraphics.present`, under Graphics). In
+  a page it is always true and a change is ignored, as the browser paces the frames.
 - `readDroppedFile(fileIndex, maxBytes, read(name, bytes), failed(message))`: a file the last `FilesDropped` counted, its name without
   its directory; delivered never during the call, as a request is: natively read from its path at the next `IEvents.poll`, in a page
   the File the canvas's drop gave, once the browser has read it.
@@ -315,9 +316,10 @@ enum Event {
 owner's loop. Between the two the frame can still be read back (`readPixels(0)`), and the owner can perform work in the time the display
 would otherwise be waited for. GL natively swaps through the window's surface (`surface.h`), SDL_GPU presents its swapchain, and in a
 page `present` doesn't do anything, since the browser presents when the frame's callback returns. A native window whose vsync is off
-(`IWindow.vsync`) presents at once and doesn't wait for anything, and the frame may tear: GL swaps with interval 0, set as the property
-changes, and SDL_GPU presents IMMEDIATE, or MAILBOX where the window doesn't have IMMEDIATE, or VSYNC where it doesn't have either, its
-swapchain's present mode set again at the next present. A page always waits.
+(opened with `Sdl3WindowAdapterOptions.vsync` false, or `IWindow.vsync` set false) presents at once and doesn't wait for anything, and
+the frame may tear: GL swaps with interval 0, set as the context is created and as the property changes, and SDL_GPU presents
+IMMEDIATE, or MAILBOX where the window doesn't have IMMEDIATE, or VSYNC where it doesn't have either, set as it claims the window and
+again at the next present after the property changes. A page always waits.
 
 A window opened transparent (`Sdl3WindowAdapterOptions.transparent`, `WebGl2GraphicsAdapterOptions.transparent`) displays what is behind
 it where the frame's alpha is below 1: the page under the canvas, its colors not premultiplied, or the desktop where the window system

@@ -24,4 +24,9 @@ class ApplicationOptions {
 
 	/** Whether the window may be resized. Optional, true by default. */
 	public final resizable:Bool = true;
+
+	/** Whether presenting a frame waits for the display's refresh as the window opens. Optional, true by default. False presents each
+		frame as soon as it is drawn, and the frame may tear. `application.window.vsync` changes it while the application runs. In a page
+		the browser paces the frames, and it is ignored. */
+	public final vsync:Bool = true;
 }

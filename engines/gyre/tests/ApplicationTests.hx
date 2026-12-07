@@ -1,5 +1,6 @@
 import haxe.io.Bytes;
 import helix.gyre.Application;
+import helix.gyre.ApplicationOptions;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.AudioPlayer;
 import helix.gyre.Camera3d;
@@ -140,7 +141,7 @@ class ApplicationTests {
 	static var files:FakeFileSystem;
 	static var saveFiles:FakeFileSystem;
 
-	static function fakes():ApplicationPlatform {
+	static function fakes(?options:ApplicationOptions):ApplicationPlatform {
 		system = new FakeSystem();
 		events = new FakeEvents();
 		graphics = new ClearedGraphics();
@@ -159,8 +160,12 @@ class ApplicationTests {
 		])
 			files.files.set(path, Bytes.ofString(text));
 		saveFiles.files.set("saves.json", Bytes.ofString('{"best": 7}'));
+		// The window opened with the options' vsync, as the platform's adapters open it.
+		var window = new FakeWindow();
+		if (options != null)
+			window.vsync = options.vsync;
 		return {
-			window: new FakeWindow(),
+			window: window,
 			events: events,
 			graphics: graphics,
 			system: system,
@@ -254,6 +259,13 @@ class ApplicationTests {
 
 	static function players():Void {
 		Application.createPlatform = fakes;
+		check(new Application({title: "Vsync", designWidth: 320, designHeight: 180}).window.vsync, "a window opens with vsync by default");
+		check(!new Application({
+			title: "Vsync",
+			designWidth: 320,
+			designHeight: 180,
+			vsync: false
+		}).window.vsync, "a window opens without vsync when the options' vsync is false");
 		var app = new Application({title: "Players", designWidth: 320, designHeight: 180});
 		check(app.installedAudio == null, "the audio isn't installed before a player or a group");
 		var songs = app.createAudioGroup();
@@ -540,8 +552,8 @@ class ApplicationTests {
 
 		// The random seed from the option seed.
 		var seeded = new Application({title: "Seeded", designWidth: 320, designHeight: 180});
-		Application.createPlatform = () -> {
-			var platform = fakes();
+		Application.createPlatform = options -> {
+			var platform = fakes(options);
 			system.options.set("seed", "42");
 			platform;
 		};

@@ -48,8 +48,8 @@ class ApplicationPlatform {
 	var sources:Null<Array<AssetSource>> = null;
 
 	// The adapters every application uses, of the target it is built for: the DOM's and WebGL2 in a page, SDL3's natively, drawing with
-	// GL, or with SDL_GPU when built with `-D sdl_gpu`.
-	static function create():ApplicationPlatform {
+	// GL, or with SDL_GPU when built with `-D sdl_gpu`. A native window opens with the options' vsync.
+	static function create(options:ApplicationOptions):ApplicationPlatform {
 		#if js
 		var events = new helix.platform.adapters.events.dom.DomEventsAdapter({canvasId: "canvas"});
 		var window = new helix.platform.adapters.window.dom.DomWindowAdapter({canvasId: "canvas"});
@@ -63,10 +63,10 @@ class ApplicationPlatform {
 		};
 		#elseif cpp
 		#if sdl_gpu
-		var window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gpu});
+		var window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gpu, vsync: options.vsync});
 		var graphics = new helix.platform.adapters.graphics.sdl3gpu.Sdl3GpuGraphicsAdapter();
 		#else
-		var window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gl});
+		var window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({graphics: Gl, vsync: options.vsync});
 		var graphics = new helix.platform.adapters.graphics.sokol.SokolGraphicsAdapter();
 		#end
 		var events = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();

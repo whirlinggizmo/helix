@@ -262,7 +262,7 @@ class Window implements IPollable {
 		return platformWindow.requestFullscreen(enabled, done, failed);
 
 	/** Gets or sets a value indicating whether presenting a frame waits for the display's refresh, which paces the loop
-		(`IWindow.vsync`). True by default. False presents each frame as soon as it is drawn, and the frame may tear. In a page it is
+		(`IWindow.vsync`). It starts as the platform's window was opened, true by default. False presents each frame as soon as it is drawn, and the frame may tear. In a page it is
 		always true, as the browser paces the frames. */
 	public var vsync(get, set):Bool;
 

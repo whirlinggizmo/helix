@@ -163,7 +163,7 @@ class ResourcesTests {
 		var decoder = new FakeImageDecoder();
 		var rasterizer = new FakeFontRasterizer();
 		var output = new FakeAudio();
-		Application.createPlatform = () -> ({
+		Application.createPlatform = _ -> ({
 			window: new FakeWindow(),
 			events: new FakeEvents(),
 			graphics: new FakeGraphics(),
