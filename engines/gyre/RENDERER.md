@@ -129,7 +129,9 @@ They are retained until the next `changeScene`, and logged as now.
   `ModelData`'s meshes and images through the same tables. A material doesn't have a GPU copy: its values are written into each
   draw's block.
 - **Created at the first draw,** not at the load, as helix-raylib's `Textures` does, so a resource that isn't drawn doesn't occupy the
-  GPU. A node whose resource isn't ready isn't drawn, and a `Sprite3d` without an image is a white square, as its doc states.
+  GPU. A node whose resource loads isn't drawn. A UI image, a sprite or a surface whose image failed to load is drawn solid magenta
+  (`0xffff00ff`). A failure then stands out, and a load arriving a frame or two later doesn't flash. A `Sprite3d` without an image is
+  a white square, as its doc states.
 - **Replaced** through `Resources`' replace listeners (README open point 1): the copy is disposed and created again at its next draw,
   its handle unchanged, so the nodes follow. A surface shader is replaced through `Shader.reloadListeners`, its programs and pipelines
   disposed and created again, its handle unchanged.

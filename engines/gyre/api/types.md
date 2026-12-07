@@ -394,7 +394,7 @@ function getColor(name:String):Int
   - returns: The shader, for `Resources.createShader`.
 - `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
 - `color`: Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default.
-- `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it.
+- `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn solid magenta.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default.
@@ -741,7 +741,7 @@ An asset is a file the application ships. A resource is reusable data, loaded or
 
 Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, and `loadFontData` alone the font rasterizer.
 
-Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
+Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
 There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, or a material using a texture or a shader. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
 
@@ -958,7 +958,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `imageHandle`: Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
-- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it.
+- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta.
 - `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has one, is drawn in place of the image. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
@@ -1064,7 +1064,7 @@ function focus():Void
 
 Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
-The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. An image that isn't ready, while it loads or after its load failed, is drawn as a checkered placeholder over the node's rectangle.
+The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. While its image loads, the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta.
 
 ```haxe
 function new(imageHandle:ResourceHandle<ImageData>)

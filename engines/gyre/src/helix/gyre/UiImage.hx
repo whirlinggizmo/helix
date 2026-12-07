@@ -7,8 +7,8 @@ import helix.services.images.ImageData;
 
 /** Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
-	The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. An image that isn't
-	ready, while it loads or after its load failed, is drawn as a checkered placeholder over the node's rectangle. */
+	The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. While its image loads,
+	the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta. */
 class UiImage extends UiNode {
 	/** Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless
 		the size was set before then.
@@ -164,20 +164,24 @@ class UiImage extends UiNode {
 		}
 	}
 
-	// The region of the image's copy on the GPU stretched over the node, or the placeholder while the image isn't ready.
+	// The region of the image's copy on the GPU stretched over the node. The node isn't drawn while its image loads, and is a magenta
+	// rectangle after the load failed.
 	override function draw(renderer:Renderer, opacity:Float):Void {
 		if (imageHandle.toInt() == 0)
 			return;
 		var right = laidLeft + laidWidth, bottom = laidTop + laidHeight;
-		var images = renderer.useImages(), quads = renderer.useQuads();
 		var image = imageHandle.resource;
 		if (image == null) {
-			quads.add(images.placeholder(), Sampling.NEAREST, laidLeft, laidTop, right, bottom, 0, 0, 1, 1, 0xffffffff, opacity);
+			if (imageHandle.failed) {
+				var quads = renderer.useQuads();
+				quads.add(quads.white(), Sampling.NEAREST, laidLeft, laidTop, right, bottom, 0, 0, 1, 1, 0xffff00ff, opacity);
+			}
 			return;
 		}
 		var x = regionX, y = regionY;
-		quads.add(images.texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / image.width, y / image.height,
-			(x + regionWidth) / image.width, (y + regionHeight) / image.height, color, opacity);
+		renderer.useQuads()
+			.add(renderer.useImages().texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / image.width, y / image.height,
+				(x + regionWidth) / image.width, (y + regionHeight) / image.height, color, opacity);
 	}
 
 	// The node's use of its image ended with the node.

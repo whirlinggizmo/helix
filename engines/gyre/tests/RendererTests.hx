@@ -44,7 +44,7 @@ class DrawnScene extends Scene {
 	cleared to the scene's background and the UI drawn over the screen's viewport; a panel, an image and a bar placed by their anchors,
 	their stretch and the design size's fit, and drawn in tree order as runs of one texture, an opacity multiplied down its subtree, a
 	node that isn't visible skipped, and 300 quads one draw from a grown buffer; `computeRectangle`; `hovered` from the mouse and a finger, a hidden parent's child not hovered;
-	an image's size set once it is ready, its placeholder drawn while it loads, its region and cells; the GPU copy of an image created at
+	an image's size set once it is ready, an image left undrawn while it loads and drawn magenta after its load failed, its region and cells; the GPU copy of an image created at
 	its first draw, replaced when its asset changes, created again after a lost context and released with its resource; a panel's skin
 	refused until the nine slices are built; and an application without UI kinds drawing only its background. */
 @:access(helix.gyre)
@@ -105,6 +105,14 @@ class RendererTests {
 			if (Math.abs(((a >> shift) & 0xff) - ((b >> shift) & 0xff)) > 1)
 				return false;
 		return true;
+	}
+
+	// The quads drawn since the log was last cleared, over every draw.
+	static function instancesDrawn():Int {
+		var count = 0;
+		for (draw in graphics.draws)
+			count += draw.instanceCount;
+		return count;
 	}
 
 	// The textures created and not disposed, by their size.
@@ -278,22 +286,30 @@ class RendererTests {
 		check(later.regionX == 1 && later.regionY == 0 && later.regionWidth == 1, "a region's value set alone retains the others");
 		later.setRegion(2, 2, 2, 2);
 		later.dispose();
-		var pending = s -> {
-			var placeholder = s.ui.add(new UiImage(app.resources.loadImageData("bad.png")));
-			placeholder.setRectangle(0, 20, 10, 10);
-		};
-		scene.onUpdate = s -> {
-			pending(s);
-			s.onUpdate = null;
-		};
-		frame(app);
 		graphics.forget();
 		frame(app);
-		check(graphics.pixelAt(5, 45) == 0xffc0c0c0
-			&& graphics.pixelAt(15, 45) == 0xff606060, "an image that isn't ready is a checkered placeholder");
+		var quads = instancesDrawn();
+		var pending:UiImage = null;
+		scene.onUpdate = s -> {
+			pending = s.ui.add(new UiImage(app.resources.loadImageData("bad.png")));
+			pending.setRectangle(0, 20, 10, 10);
+			s.onUpdate = null;
+		};
+		graphics.forget();
+		frame(app);
+		check(!pending.imageHandle.ready && !pending.imageHandle.failed, "the image still loads");
+		check(instancesDrawn() == quads
+			&& graphics.pixelAt(5, 45) == 0xff202020
+			&& graphics.pixelAt(15, 55) == 0xff202020, "an image that loads isn't drawn");
 		for (_ in 0...3)
 			frame(app);
-		check(graphics.pixelAt(5, 45) == 0xffc0c0c0, "and so is a failed one");
+		check(pending.imageHandle.failed, "the image's load failed");
+		check(graphics.pixelAt(5, 45) == 0xffff00ff && graphics.pixelAt(15, 55) == 0xffff00ff && graphics.pixelAt(21, 45) == 0xff202020,
+			"an image whose load failed is drawn solid magenta over its rectangle");
+		pending.imageHandle = green;
+		frame(app);
+		check(graphics.pixelAt(5, 45) == 0xff00ff00 && graphics.pixelAt(15, 55) == 0xff00ff00, "a ready image is drawn with its texels");
+		pending.dispose();
 
 		// The opacity and the color multiplied.
 		image.color = 0xff808080;

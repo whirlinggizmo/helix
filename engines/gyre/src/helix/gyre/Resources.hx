@@ -22,9 +22,9 @@ import helix.services.shaders.Shader;
 	that kind's load: `loadModelData` alone includes the glTF and OBJ readers, and `loadFontData` alone the font rasterizer.
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
-	assigned the handle, and doesn't draw the resource until the resource is ready: a model's meshes aren't drawn, and an image is drawn
-	as a checkered placeholder. An application works with handles, and the objects have the properties it reads. A resource requested
-	during `Scene.preload` is ready before that scene's `enter` is called.
+	assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while
+	they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the
+	objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
 	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`,

@@ -65,7 +65,8 @@ extern class Material3d {
 	var color:Int;
 
 	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
-		it. */
+		it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn
+		solid magenta. */
 	var textureHandle:ResourceHandle<ImageData>;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */

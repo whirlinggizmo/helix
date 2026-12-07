@@ -1,6 +1,5 @@
 package helix.gyre.renderer;
 
-import haxe.io.Bytes;
 import helix.platform.IGraphics;
 import helix.services.images.ImageData;
 
@@ -14,8 +13,6 @@ class GpuImages {
 	final graphics:IGraphics;
 	// The GPU texture of each image's handle.
 	final copies = new Map<Int, Int>();
-	// The checkered texture an image is drawn with while it isn't ready; 0 until first used, and after a lost context.
-	var placeholderTexture = 0;
 
 	function new(graphics:IGraphics, resources:Resources) {
 		this.graphics = graphics;
@@ -37,20 +34,6 @@ class GpuImages {
 		return created;
 	}
 
-	// A 2 by 2 texture of light and dark grey squares, drawn with the nearest texel, for an image that isn't ready.
-	function placeholder():Int {
-		if (placeholderTexture == 0) {
-			var texels = Bytes.alloc(16);
-			for (i in 0...4) {
-				var shade = i == 0 || i == 3 ? 0xc0 : 0x60;
-				texels.fill(i * 4, 3, shade);
-				texels.set(i * 4 + 3, 255);
-			}
-			placeholderTexture = graphics.createTexture(2, 2, [texels]);
-		}
-		return placeholderTexture;
-	}
-
 	// The copy of a handle disposed, created again at its next draw.
 	function forget(key:Int):Void {
 		var copy = copies.get(key);
@@ -63,6 +46,5 @@ class GpuImages {
 	// After a lost context: the platform has disposed every texture, and each copy is created again at its next draw.
 	function restored():Void {
 		copies.clear();
-		placeholderTexture = 0;
 	}
 }
