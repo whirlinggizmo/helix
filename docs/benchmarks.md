@@ -153,7 +153,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from beb5178a 2026-12-06 with Haxe 4.3.7.
+Measured from c83e51a1 2026-12-06 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -312,15 +312,15 @@ Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), 
 | 7-skinned | the model's animations loaded with LoadModelAnimationsAsync and one played | 459.2 | 95.4 (77.2) | +8.5 |
 | 8-lit | light: the model lit by raylib's examples' lighting shader, compiled ahead of time and loaded with LoadCompiledShaderAsync, and one light from the Lighting extra's CreateLight | 486.7 | 100.4 (81.1) | +5.0 |
 | 9-audio | audio: a sound loaded with LoadSoundAsync and played once it is loaded | 510.2 | 105.3 (85.1) | +4.8 |
-| 10-game | a game: what a real game uses, its file formats one of each | 713.9 | 143.4 (115.3) | +38.2 |
-| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2147.4 | 366.5 (274.7) | +223.1 |
+| 10-game | a game: what a real game uses, its file formats one of each | 714.3 | 143.5 (115.4) | +38.2 |
+| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2147.8 | 366.6 (274.8) | +223.1 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-shapes | 3-text | 4-texture | 5-cube | 6-model | 7-skinned | 8-lit | 9-audio | 10-game | 11-everything |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | raylib/RLighting | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 165.4 |
-| formats | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 24.8 | 24.8 | 24.8 | 24.8 | 47.2 | 132.6 |
+| formats | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 24.8 | 24.8 | 24.8 | 24.8 | 47.3 | 132.7 |
 | raylib/RTextures | 0.0 | 0.0 | 6.2 | 8.7 | 8.7 | 8.7 | 8.7 | 8.7 | 8.7 | 12.5 | 114.6 |
 | math | 8.8 | 9.5 | 9.5 | 9.5 | 23.6 | 33.0 | 39.9 | 39.9 | 39.9 | 46.9 | 105.2 |
 | application | 0.6 | 1.0 | 1.1 | 1.4 | 1.8 | 2.1 | 2.5 | 2.9 | 3.2 | 8.0 | 104.5 |
@@ -412,10 +412,10 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | platform/touch | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.7 | 1.8 |
 | raylib/RVirtualGamepad | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.8 |
 | raylib/CallbackFiles | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.4 | 1.5 |
+| raylib/FontAssets | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.5 | 1.5 |
 | raylib/FontAtlases | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.4 |
 | log | 0.0 | 0.0 | 0.0 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
 | raylib/DroppedFiles | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.3 |
-| raylib/FontAssets | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.3 | 1.3 |
 | raylib/RModelsMasked | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.2 |
 | services/screenshots | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.1 |
 | raylib/ShadowSlots | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 1.0 | 1.0 | 1.0 | 1.0 |
@@ -430,6 +430,44 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | raylib/RLights | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.3 | 0.3 | 0.3 | 0.3 |
 | raylib/SyncLoads | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 |
 | raylib/AudioStreams | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 0.2 |
+
+### helix-gyre
+
+Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), each adding one feature to the one before, from a scene cleared each frame: what a feature costs is its row's increment, gzip; brotli in brackets. A rung is added with each step of the renderer (engines/gyre/RENDERER.md): its UI's rectangles bring the UI's pass, the quad batch and its shader, the images' GPU copies, and the assets and the image decoder its image loads through. Gyre's bytes are counted as the engine and its renderer.
+
+| rung | adds | raw | gzip (brotli) | increment |
+|---|---|---:|---:|---:|
+| 1-window | a scene cleared: the application, its loop and the renderer's frame | 66.0 | 14.4 (12.7) |  |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the images' GPU copies, the assets and the image decoder | 191.6 | 41.5 (35.2) | +27.1 |
+
+Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
+
+| package | 1-window | 2-ui |
+|---|---:|---:|
+| platform/graphics | 14.3 | 41.2 |
+| gyre | 17.1 | 30.4 |
+| haxe metadata | 11.1 | 20.1 |
+| services/assets | 0.0 | 18.3 |
+| services/shaders | 0.0 | 13.4 |
+| gyre/renderer | 0.6 | 13.1 |
+| std/js | 4.9 | 9.8 |
+| platform/shared | 4.1 | 6.5 |
+| services/screen | 0.0 | 5.5 |
+| platform/http | 0.0 | 5.5 |
+| tweens | 4.1 | 4.1 |
+| platform/events | 3.7 | 3.7 |
+| platform/filesystem | 0.0 | 3.2 |
+| services/images | 0.0 | 2.7 |
+| services/time | 2.6 | 2.6 |
+| platform | 0.1 | 2.5 |
+| platform/window | 0.9 | 2.1 |
+| platform/imagedecoder | 0.0 | 1.8 |
+| log | 1.3 | 1.4 |
+| std/haxe | 0.4 | 1.3 |
+| std/core | 0.0 | 1.3 |
+| application | 0.1 | 0.5 |
+| math | 0.3 | 0.3 |
+| platform/system | 0.2 | 0.3 |
 
 ### helix-jolt
 
