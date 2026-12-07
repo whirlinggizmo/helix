@@ -101,6 +101,12 @@ speed where docs/benchmarks.md records them.
   installed beside a native application, and opened as a read-only file system. A `ManifestCache` accepts it as shipped files, so a
   packed file at the hash the server's manifest lists is read from the pack, and only a changed file is downloaded. A page's first visit
   then costs one request for its assets. The format, the tool that writes it and the file system that reads it are to be designed.
+- **Multi-channel signed distance fonts (msdf, and mtsdf):** an msdf glyph retains sharp corners at large sizes, where a one-channel
+  distance field (`FontKind.Distance`) rounds them as the glyph is magnified. An mtsdf glyph also carries a true signed distance in
+  alpha, for outlines and shadows. To build: a `FontKind` for a 3- or 4-channel atlas, its shader (the median of the three channels as
+  the distance), and the font baker (`FontBaker.bake`) producing both, its edges colored at corners as msdfgen colors them. Prior art:
+  fontgen for Heaps, Yanrishatum's, as forked at `robknopf/fontgen`, which calls msdfgen through ammer. Today an msdf or mtsdf .fnt is
+  refused by the services' `Fonts.loadBmFont`, and read by helix-raylib as an ordinary glyph atlas, as raylib reads one.
 - **Services features an engine requires and helix-raylib now reaches the platform for:** the mouse cursor (shape, visibility, lock) on
   `Mouse`, gamepad vibration and mappings on `Gamepads`, and a clipboard service.
 - **The layer above the services:** constructs the platform and the services for a target, executes the frame in order and ends with the
