@@ -269,6 +269,8 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
   - `offsetX`: The camera's offset from the node on x, in world units.
   - `offsetY`: The offset on y.
   - `offsetZ`: The offset on z.
+
+  The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow.
 - `isInView`: Returns whether a point in the world is in the camera's view.
   - `x`: The point's x, in world units.
   - `y`: The point's y.
@@ -608,12 +610,18 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `computeWorld`: Computes the node's world transform as a matrix.
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix.
+
+  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
 - `computeWorldPosition`: Computes the node's position in the world.
   - `out`: Optional. The vector written to. Created when omitted.
   - returns: The position, in world units.
+
+  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
 - `computeBounds`: Computes the box in the world that contains everything drawn by the node and the nodes under it.
   - `out`: Optional. The box written to. Created when omitted.
   - returns: The box, or null when they don't draw anything. In that case the out is unchanged.
+
+  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
 
 ## ParticleEmitter3d
 

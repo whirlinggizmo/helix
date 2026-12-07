@@ -26,6 +26,7 @@ class Node {
 	}
 
 	// Whether the node was disposed.
+	@:allow(helix.gyre)
 	var disposed = false;
 
 	function new() {}

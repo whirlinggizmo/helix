@@ -2,19 +2,23 @@ package helix.gyre.renderer;
 
 import helix.platform.IGraphics;
 
-/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`, cleared to the scene's background, then the scene's UI over it, then
-	the overlays: the Fade transition's color and the failed loads' list.
+/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`, cleared to the scene's background, then the scene's walk, then the
+	scene's UI over it, then the overlays: the Fade transition's color and the failed loads' list.
 
-	The application constructs it, and its parts are installed by use: the GPU copies of the images by the first image drawn, the fonts'
-	atlases by the first glyph, the quad batch by the first quad, the UI's pass by the first UI node that draws (`UiPass.install`), the
-	Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by `Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one
-	doesn't link it. */
+	The application constructs it, and its parts are installed by use: the scene's walk by the first `Camera3d.follow` (`SceneWalk`), the
+	GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
+	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
+	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
 @:noCompletion
 @:allow(helix.gyre)
 class Renderer {
 	// The UI's pass, set by the first UI node that draws. Without an initial value, as hxcpp resets a static's initial value after the
 	// __init__s.
 	static var drawUi:Null<(renderer:Renderer, scene:Scene) -> Void>;
+
+	// The scene's walk, set by the first follow (SceneWalk.installWalk): each 3D node placed as drawn, and the camera's view. Without
+	// an initial value, as drawUi.
+	static var walk3d:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
 	final graphics:IGraphics;
 	final resources:Resources;
@@ -38,14 +42,16 @@ class Renderer {
 		this.resources = resources;
 	}
 
-	// Draws a frame: the view cleared to the background, then the scene's UI when a scene is entered, then the overlays, then the frame
-	// ended and presented.
+	// Draws a frame: the view cleared to the background, then the scene's walk and its UI when a scene is entered, then the overlays,
+	// then the frame ended and presented.
 	function drawFrame(scene:Null<Scene>, background:Int, width:Int, height:Int):Void {
 		frameWidth = width;
 		frameHeight = height;
 		graphics.beginFrame(width, height, background);
 		for (start in starts)
 			start();
+		if (scene != null && walk3d != null)
+			walk3d(this, scene);
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
 		if (drawFade != null)

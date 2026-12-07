@@ -6,12 +6,13 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first two steps ([RENDERER.md](RENDERER.md))
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first three steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiBar`, `UiLabel` in the built-in font or a baked, TrueType or distance-field font, `UiButton`,
 `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
-when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. The 3D nodes aren't drawn yet, and a member that waits for a later step, such as
-`Camera3d.project` or `Resources.createMaterial3d`, is refused with an exception. The other types are `extern`, without an
+when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform, its place drawn
+between its last two fixed steps, and the camera's `follow`, `project`, `computeRay` and `isInView` are built too. The 3D nodes aren't
+drawn yet, and a member that waits for a later step, such as `Resources.createMaterial3d`, is refused with an exception. The other types are `extern`, without an
 implementation._
 
 ## What exists
@@ -112,9 +113,10 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
-   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first two steps are built: the
-   frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles, text,
-   skins and controls, and the overlays. For the fonts, the built-in font is
+   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first three steps are built:
+   the frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles,
+   text, skins and controls, the overlays, and the scene's walk and camera without the GPU (world matrices, interpolation between fixed
+   steps, `follow`, `project`, `computeRay` and `isInView`). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.

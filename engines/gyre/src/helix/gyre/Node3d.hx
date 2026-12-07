@@ -25,8 +25,10 @@ class Node3d extends Node {
 
 	/** Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed
 		elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too. */
-	public function resetInterpolation():Void
-		throw Unbuilt.member("Node3d.resetInterpolation");
+	public function resetInterpolation():Void {
+		if (!refused("resetInterpolation"))
+			snapped = true;
+	}
 
 	/** Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the
 		scene is paused. `Inherit` by default.
@@ -55,6 +57,8 @@ class Node3d extends Node {
 			child.parent.remove(child);
 		child.parent = this;
 		children.push(child);
+		child.snapped = true;
+		child.placed = false;
 		return child;
 	}
 
@@ -105,24 +109,57 @@ class Node3d extends Node {
 
 	/** Computes the node's world transform as a matrix.
 
+		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+
 		@param out  Optional. The matrix written to. Created when omitted.
 		@return  The matrix. */
-	public function computeWorld(?out:Matrix4):Matrix4
-		throw Unbuilt.member("Node3d.computeWorld");
+	public function computeWorld(?out:Matrix4):Matrix4 {
+		out = transform.toMatrix(out);
+		var above = parent;
+		if (above != null) {
+			if (aboveWorld == null)
+				aboveWorld = new Matrix4();
+			while (above != null) {
+				Matrix4.compose(out, above.transform.toMatrix(aboveWorld), out);
+				above = above.parent;
+			}
+		}
+		return out;
+	}
 
 	/** Computes the node's position in the world.
 
+		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The position, in world units. */
-	public function computeWorldPosition(?out:Vector3):Vector3
-		throw Unbuilt.member("Node3d.computeWorldPosition");
+	public function computeWorldPosition(?out:Vector3):Vector3 {
+		var position = transform.position;
+		out = out == null ? new Vector3(position.x, position.y, position.z) : out.set(position.x, position.y, position.z);
+		var above = parent;
+		while (above != null) {
+			above.transform.transformPoint(out.x, out.y, out.z, out);
+			above = above.parent;
+		}
+		return out;
+	}
 
 	/** Computes the box in the world that contains everything drawn by the node and the nodes under it.
 
+		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+
 		@param out  Optional. The box written to. Created when omitted.
 		@return  The box, or null when they don't draw anything. In that case the out is unchanged. */
-	public function computeBounds(?out:Aabb3d):Aabb3d
-		throw Unbuilt.member("Node3d.computeBounds");
+	public function computeBounds(?out:Aabb3d):Aabb3d {
+		if (boundsScratch == null) {
+			boundsScratch = new Aabb3d();
+			boundsWorld = new Matrix4();
+		}
+		var box = boundsScratch.makeEmpty();
+		if (!visible || !addBounds(computeWorld(boundsWorld), box))
+			return null;
+		return out == null ? new Aabb3d().copyFrom(box) : out.copyFrom(box);
+	}
 
 	override function disposeTree():Void {
 		if (parent != null)
@@ -132,6 +169,48 @@ class Node3d extends Node {
 			child.dispose();
 		}
 		children.resize(0);
+	}
+
+	// The matrix a parent's transform is written to as computeWorld composes it, and the box computeBounds grows, shared.
+	static var aboveWorld:Null<Matrix4> = null;
+	static var boundsScratch:Null<Aabb3d> = null;
+	static var boundsWorld:Null<Matrix4> = null;
+
+	// Whether the node is drawn at its transform as it is, without interpolating from its last step: set as it is added to a tree and
+	// by resetInterpolation, cleared once its steps are recorded after a step or the walk places it. A node whose steps aren't recorded
+	// is drawn as it is too. The fields below don't have initial values, so an application that doesn't read a drawn place doesn't
+	// set them as each node is created.
+	@:allow(helix.gyre)
+	var snapped:Bool;
+
+	// The node's transform before and after the last fixed step, 10 values each (position, rotation and scale), recorded by the walk's
+	// steps (SceneWalk.recordSteps) once a node's drawn place is read; null until then.
+	@:allow(helix.gyre)
+	var steps:Null<Array<Float>>;
+
+	// The walk's world matrix of the node as drawn, the 10 values it was computed from, and whether it is current: cleared as the node is
+	// added to a tree or skipped while it isn't visible. Null and false until the walk places the node.
+	@:allow(helix.gyre)
+	var drawnWorld:Null<Matrix4>;
+	@:allow(helix.gyre)
+	var drawnValues:Null<Array<Float>>;
+	@:allow(helix.gyre)
+	var placed:Bool;
+
+	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided. Returns whether
+	// they draw anything. A kind that draws adds its own bounds.
+	function addBounds(world:Matrix4, box:Aabb3d):Bool {
+		var drawn = false;
+		var childWorld:Null<Matrix4> = null;
+		for (child in children) {
+			if (!child.visible)
+				continue;
+			if (childWorld == null)
+				childWorld = new Matrix4();
+			if (child.addBounds(Matrix4.compose(child.transform.toMatrix(childWorld), world, childWorld), box))
+				drawn = true;
+		}
+		return drawn;
 	}
 
 	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or `Pausable` at the

@@ -30,6 +30,7 @@ class Scene {
 	public function new() {
 		root = new Node3d();
 		camera = root.add(new Camera3d());
+		camera.scene = this;
 		camera.transform.position.set(0, 10, 0);
 		ui = new UiNode();
 		ui.scene = this;

@@ -215,12 +215,20 @@ class Application {
 	@:allow(helix.gyre)
 	static var disposePlayers:Null<Scene->Void>;
 
+	// The scene's 3D transforms recorded before the last fixed step of a frame (after false) and after it (after true), by which a node
+	// moved in fixed steps is drawn between its last two steps. Installed by the first read of a node's drawn place (the camera's
+	// follow, project, computeRay, isInView), so an application without one doesn't walk its tree at each step. Without an initial
+	// value, as the hooks above.
+	@:allow(helix.gyre)
+	static var recordSteps:Null<(scene:Scene, after:Bool) -> Void>;
+
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
 	// What draws each frame: the view cleared to the scene's background, then the scene's UI.
 	final renderer:Renderer;
 	final steps:FixedSteps;
 	// The frame's real time, capped at a quarter of a second (`Time.maxDelta`), and the frames a second.
+	@:allow(helix.gyre)
 	final frameTime:Time;
 	// The game's clock, the seconds played, which the scenes' timers read.
 	final playClock:PlayClock;
@@ -548,8 +556,14 @@ class Application {
 			if (updateUi != null)
 				updateUi(this, scene);
 			scene.time.poll();
-			for (_ in 0...steps.advance(delta))
+			var due = steps.advance(delta);
+			for (step in 0...due) {
+				if (step == due - 1 && recordSteps != null)
+					recordSteps(scene, false);
 				scene.fixedUpdate(options.fixedStep);
+			}
+			if (due > 0 && recordSteps != null)
+				recordSteps(scene, true);
 			if (!pausedFrame)
 				scene.tweens.update(delta);
 			scene.uiTweens.update(frameTime.realDelta);
