@@ -13,8 +13,8 @@ import helix.services.screen.Screen;
 	graphics that don't retain anything: the draws and `MeasureTextEx` refused, the reason logged the first time alone, not drawing
 	anything and measuring 0 by 0; `IsFontValid` false; the glyph lookups returning index 0, an empty glyph and an empty rectangle; and a
 	font without a texture drawn as the default font, as before. A BMFont whose .fnt has a `distanceField` line of msdf, mtsdf or an sdf
-	of range 8 is loaded as raylib's LoadBMFont loads it, an ordinary glyph atlas, by `LoadFontAsync` and by `LoadFont` once ensured,
-	while the services' `Fonts.loadBmFont` still refuses the same files. Executed by helix.py test on Node and natively. */
+	of range 8, or fontgen's `sdf` line of psdf or msdf at its end, is loaded as raylib's LoadBMFont loads it, an ordinary glyph atlas,
+	by `LoadFontAsync` and by `LoadFont` once ensured, while the services' `Fonts.loadBmFont` still refuses the same files. Executed by helix.py test on Node and natively. */
 @:access(helix.raylib.internal.Frame)
 @:access(helix.raylib.internal.Runtime)
 class FontTests {
@@ -60,6 +60,12 @@ class FontTests {
 		];
 		for (name => field in fields)
 			files.files.set('fonts/$name.fnt', Bytes.ofString(head + 'distanceField fieldType=$field\n' + chars));
+		// fontgen for Heaps: Windows line ends, its sdf line last.
+		for (mode in ["psdf", "msdf"]) {
+			fields.set('fontgen-$mode', mode);
+			files.files.set('fonts/fontgen-$mode.fnt',
+				Bytes.ofString(StringTools.replace(head + chars, "\n", "\r\n") + 'kernings count=0\r\nsdf mode=$mode size=6'));
+		}
 		files.files.set("fonts/field_0.png", Bytes.ofString("4x4"));
 		Runtime.assets = new Assets([new FileSystemSource(files)]);
 		Runtime.decoding = new Images(decoder, Runtime.assets);
@@ -87,7 +93,13 @@ class FontTests {
 
 		// The services' own read refuses them still, naming the field.
 		var fonts = new Fonts(Runtime.fontRasterizer, Runtime.assets, Runtime.decoding);
-		for (name => named in ["msdf" => "msdf", "mtsdf" => "mtsdf", "wide" => "range of 8"]) {
+		for (name => named in [
+			"msdf" => "msdf",
+			"mtsdf" => "mtsdf",
+			"wide" => "range of 8",
+			"fontgen-psdf" => "psdf",
+			"fontgen-msdf" => "msdf"
+		]) {
 			var why:String = null;
 			fonts.loadBmFont('fonts/$name.fnt', _ -> throw 'the services loaded fonts/$name.fnt', m -> why = m);
 			pump(() -> why != null);

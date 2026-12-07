@@ -135,16 +135,32 @@ class FontsTests {
 		new Fonts(rasterizer, assets, images).loadBmFont("fonts/binary.fnt", _ -> throw "loaded a binary BMFont", m -> why = m);
 		pump();
 		check(why.indexOf("fonts/binary.fnt") >= 0 && why.indexOf("binary BMFont") >= 0, "a binary BMFont file fails, by name: " + why);
-		// A distance field: msdf-bmfont-xml's sdf at a range of 4 is a Distance font; msdf and another range fail, by name.
+		// A distance field: an sdf at a range of 4 is a Distance font, from the distanceField line or fontgen's sdf line; psdf, msdf and
+		// another range fail, by name.
 		var field = 'common lineHeight=10 base=8 scaleW=4 scaleH=4 pages=1\npage id=0 file="pixel_0.png"\n';
 		files.files.set("fonts/sdf.fnt", Bytes.ofString(field + "distanceField fieldType=sdf distanceRange=4\nchar id=65 width=3 height=4\n"));
 		files.files.set("fonts/msdf.fnt", Bytes.ofString(field + "distanceField fieldType=msdf distanceRange=4\n"));
 		files.files.set("fonts/wide.fnt", Bytes.ofString(field + "distanceField fieldType=sdf distanceRange=8\n"));
+		var fontgen = "chars count=1\r\nchar id=65 x=0 y=0 width=3 height=4 xoffset=0 yoffset=2 xadvance=4 page=0 chnl=15\r\nkernings count=0\r\n";
+		files.files.set("fonts/fontgen.fnt", Bytes.ofString(StringTools.replace(field, "\n", "\r\n") + fontgen + "sdf mode=sdf size=4"));
+		files.files.set("fonts/psdf.fnt", Bytes.ofString(field + fontgen + "sdf mode=psdf size=4"));
+		files.files.set("fonts/fontgen-msdf.fnt", Bytes.ofString(field + fontgen + "sdf mode=msdf size=4"));
+		files.files.set("fonts/fontgen-wide.fnt", Bytes.ofString(field + fontgen + "sdf mode=sdf size=6"));
 		var sdf:FontData = null;
 		new Fonts(rasterizer, assets, images).loadBmFont("fonts/sdf.fnt", f -> sdf = f);
 		pump();
 		check(sdf != null && sdf.kind == Distance && sdf.getGlyph(65).width == 3, "a BMFont with an sdf distance field of range 4 is a Distance font");
-		for (name => named in ["msdf" => "msdf", "wide" => "range of 8"]) {
+		sdf = null;
+		new Fonts(rasterizer, assets, images).loadBmFont("fonts/fontgen.fnt", f -> sdf = f);
+		pump();
+		check(sdf != null && sdf.kind == Distance && sdf.getGlyph(65).advance == 4, "fontgen's sdf line of mode sdf and size 4 is a Distance font");
+		for (name => named in [
+			"msdf" => "msdf",
+			"wide" => "range of 8",
+			"psdf" => "psdf",
+			"fontgen-msdf" => "msdf",
+			"fontgen-wide" => "range of 6"
+		]) {
 			why = "";
 			new Fonts(rasterizer, assets, images).loadBmFont('fonts/$name.fnt', _ -> throw 'loaded fonts/$name.fnt', m -> why = m);
 			pump();

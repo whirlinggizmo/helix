@@ -1,7 +1,7 @@
 import helix.formats.bmfont.BmFontFile;
 
 /** Checks BmFontFile with the library alone, on a small .fnt created here: info and common, two pages resolved against the file's
-	directory (a quoted name with a space), its glyphs and kerning, msdf-bmfont-xml's distanceField line, unknown tags and keys skipped, Windows line ends, and what throws. */
+	directory (a quoted name with a space), its glyphs and kerning, the distanceField line and fontgen's sdf line, unknown tags and keys skipped, Windows line ends, and what throws. */
 class BmFontTests {
 	static var checks = 0;
 
@@ -52,6 +52,23 @@ class BmFontTests {
 		check(field.fieldType == "sdf" && field.distanceRange == 4, "distanceField: msdf-bmfont-xml's field type and range");
 		check(BmFontFile.read("common lineHeight=24\ndistanceField fieldType=msdf distanceRange=6\n", "m.fnt").fieldType == "msdf",
 			"distanceField: another field type read as written");
+		// fontgen for Heaps: Windows line ends, kernings count=0, and its sdf line last, its mode the field type and its size the range.
+		var fontgen = [
+			'info face="Komika Hand" size=24 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=2,2,2,2 spacing=2,2 outline=0',
+			'common lineHeight=34 base=29 scaleW=64 scaleH=32 pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4',
+			'page id=0 file="komikah_sdf.png"',
+			'chars count=1',
+			'char id=108 x=2 y=2 width=19 height=24 xoffset=-2 yoffset=7 xadvance=15 page=0 chnl=15',
+			'kernings count=0',
+			'sdf mode=sdf size=4'
+		].join("\r\n");
+		var heaps = BmFontFile.read(fontgen, "fonts/komikah_sdf.fnt");
+		check(heaps.fieldType == "sdf" && heaps.distanceRange == 4 && heaps.chars.length == 1 && heaps.kernings.length == 0,
+			"fontgen's sdf line: its mode the field type, its size the range");
+		for (mode in ["psdf", "msdf"])
+			check(BmFontFile.read('common lineHeight=24\r\nsdf mode=$mode size=6', "f.fnt").fieldType == mode
+				&& BmFontFile.read('common lineHeight=24\r\nsdf mode=$mode size=6', "f.fnt").distanceRange == 6,
+				'fontgen\'s sdf line: the mode $mode read as written, and its size');
 		var bare = BmFontFile.read("common lineHeight=10\nchar id=32\n", "plain.fnt");
 		check(bare.face == "" && bare.size == 0 && bare.base == 0 && bare.pages.length == 0 && bare.kernings.length == 0,
 			"what a file omits reads as empty or 0");

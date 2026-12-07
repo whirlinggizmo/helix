@@ -194,7 +194,7 @@ function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:
   - `failed`: Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
   - returns: A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything.
 
-  The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has msdf-bmfont-xml's `distanceField` line of type sdf and range 4: 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (msdf, mtsdf, or another range) fails, the message naming its type or range.
+  The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has a distance field of type sdf and range 4 (as `BmFontFile` reads one): 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (psdf, msdf, mtsdf, or another range) fails, the message naming its type or range.
 
   One of `loaded` or `failed` is called once, at a later poll, never during this call.
 - `packFont`: Returns a font created from glyph images, packed onto one atlas as `FontsOptions` specifies, as `load` packs a TrueType font's: the smallest power-of-two square they fit, white, each glyph's image as alpha. For an application or an engine layer that has a font's glyphs of its own (raylib's default font, the glyphs `rasterize` returns).

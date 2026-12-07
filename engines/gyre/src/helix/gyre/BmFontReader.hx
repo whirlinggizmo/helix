@@ -101,13 +101,13 @@ class BmFontReader {
 			glyphs, cast file.kernings, notdef);
 	}
 
-	// What a BMFont's glyphs contain: coverage, or signed distances (msdf-bmfont-xml's sdf) at FontKind.Distance's 64 a texel, a range
+	// What a BMFont's glyphs contain: coverage, or signed distances (an sdf field) at FontKind.Distance's 64 a texel, a range
 	// of 4. Throws for a distance field that isn't a Distance font's.
 	static function kindOf(file:BmFontFile):FontKind {
 		if (file.fieldType == "")
 			return Coverage;
 		if (file.fieldType != "sdf")
-			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, signed distances in one channel, is read';
+			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, true signed distances in one channel, is read';
 		if (file.distanceRange != 4)
 			throw 'an sdf distance range of ${file.distanceRange} pixels, where a Distance font\'s is 4 (FontKind.Distance)';
 		return Distance;

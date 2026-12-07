@@ -201,7 +201,7 @@ class FontBaker {
 	}
 
 	// The .fnt: its line height the ascent to the descent, its base the ascent, each glyph's place and advance, and the kerning pairs, in
-	// whole pixels as the format has them. A distance field's line is msdf-bmfont-xml's: stb_truetype's distances, 64 a texel around 128,
+	// whole pixels as the format has them. A distance field's line names msdf-bmfont-xml's sdf: stb_truetype's distances, 64 a texel around 128,
 	// span 4 texels, FontKind.Distance's, and each glyph is padded by 4 texels. The line is the last, as raylib's LoadBMFont reads the
 	// lines by position and expects "chars count" after the pages.
 	static function fnt(font:FontData, name:String, size:Int, page:String, distance:Bool):String {

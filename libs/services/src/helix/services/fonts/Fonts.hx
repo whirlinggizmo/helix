@@ -216,9 +216,9 @@ class Fonts {
 	/** Loads a BMFont: its .fnt (the text format) and its pages, stacked top to bottom onto one atlas. A page without transparency whose
 		texels are gray is coverage, so it becomes white with the gray as alpha, as raylib uses it.
 
-		The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has msdf-bmfont-xml's `distanceField` line of type sdf and
-		range 4: 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (msdf, mtsdf, or
-		another range) fails, the message naming its type or range.
+		The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has a distance field of type sdf and range 4 (as
+		`BmFontFile` reads one): 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (psdf,
+		msdf, mtsdf, or another range) fails, the message naming its type or range.
 
 		One of `loaded` or `failed` is called once, at a later poll, never during this call.
 		@param path  The .fnt file, as the assets name it.
@@ -397,13 +397,13 @@ class Fonts {
 			glyphs, cast file.kernings, notdef);
 	}
 
-	// What a BMFont's glyphs contain: coverage, or signed distances (msdf-bmfont-xml's sdf) at FontKind.Distance's 64 a texel, a range
+	// What a BMFont's glyphs contain: coverage, or signed distances (an sdf field) at FontKind.Distance's 64 a texel, a range
 	// of 4. Throws for a distance field that isn't a Distance font's.
 	static function kindOf(file:BmFontFile):FontKind {
 		if (file.fieldType == "")
 			return Coverage;
 		if (file.fieldType != "sdf")
-			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, signed distances in one channel, is read';
+			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, true signed distances in one channel, is read';
 		if (file.distanceRange != 4)
 			throw 'an sdf distance range of ${file.distanceRange} pixels, where a Distance font\'s is 4 (FontKind.Distance)';
 		return Distance;

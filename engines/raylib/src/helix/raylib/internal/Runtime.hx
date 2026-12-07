@@ -828,7 +828,7 @@ class Runtime {
 	}
 
 	/** Returns the fonts service, created when first requested, over the platform's font rasterizer, the assets and the images. A
-		.fnt is read through `FontAssets`, without its `distanceField` line, as raylib reads one. */
+		.fnt is read through `FontAssets`, without its distance field's line, as raylib reads one. */
 	public static function fonts():helix.services.fonts.Fonts {
 		imaging();
 		if (fontsService == null) {
