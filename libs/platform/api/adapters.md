@@ -377,6 +377,8 @@ function dispose():Void
 
 Provides `IFontRasterizer` natively over stb_truetype, each rasterize on a worker thread.
 
+stb_truetype doesn't check what it reads, so the font's tables are first read by helix-formats' `TrueTypeTables`, as the canvas adapter reads them: bytes that aren't a font, or a font whose tables lie outside its bytes, fail with the same message.
+
 ```haxe
 function new()
 function rasterize(encoded:haxe.io.Bytes, size:Float, codepoints:Array<Int>, rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String -> Void):Void

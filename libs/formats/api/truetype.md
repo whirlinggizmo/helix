@@ -34,9 +34,11 @@ function canKern(glyphIndex:Int):Bool
 
 - `new`: Reads a font's tables.
   - `data`: The font file.
-  - throws `String`: It isn't a TrueType or OpenType font, or lacks a table stb_truetype requires.
+  - throws `String`: It isn't a TrueType or OpenType font, lacks a table stb_truetype requires, or a table lies outside the file.
 
   The bytes are retained, not copied: the glyph lookups read them.
+
+  Each table stb_truetype reads is checked to lie within the bytes, with the length its fields require: the directory, `head`, `hhea`, `hmtx`, `maxp`, `cmap` and its Unicode subtable, `loca` and every glyph's place in `glyf`, `kern`, `GPOS` and `CFF `. A glyph's outline, and what a table contains beyond those lengths and places, isn't checked.
 - `unitsPerEm`: Gets the font's units per em, from `head`.
 - `ascent`: Gets the font's ascent, from `hhea`: in font units above the baseline, y up.
 - `descent`: Gets the font's descent, from `hhea`: in font units, y up, so below the baseline it is negative.

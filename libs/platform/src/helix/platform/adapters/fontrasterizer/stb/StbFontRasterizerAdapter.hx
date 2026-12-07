@@ -1,6 +1,7 @@
 package helix.platform.adapters.fontrasterizer.stb;
 
 import haxe.io.Bytes;
+import helix.formats.truetype.TrueTypeTables;
 import helix.platform.IFontRasterizer;
 import helix.platform.RasterFont;
 import helix.platform.RasterGlyph;
@@ -18,7 +19,10 @@ private class OpenFont {
 	function new() {}
 }
 
-/** Provides `IFontRasterizer` natively over stb_truetype, each rasterize on a worker thread. */
+/** Provides `IFontRasterizer` natively over stb_truetype, each rasterize on a worker thread.
+
+	stb_truetype doesn't check what it reads, so the font's tables are first read by helix-formats' `TrueTypeTables`, as the canvas
+	adapter reads them: bytes that aren't a font, or a font whose tables lie outside its bytes, fail with the same message. */
 class StbFontRasterizerAdapter implements IFontRasterizer {
 	var mailbox = new Mailbox();
 	var closed = false;
@@ -41,6 +45,11 @@ class StbFontRasterizerAdapter implements IFontRasterizer {
 			rasterized:(glyphs:Array<RasterGlyph>, ascent:Float, descent:Float, lineGap:Float) -> Void, failed:String->Void):Void {
 		var wanted = codepoints.copy();
 		Thread.create(() -> {
+			var refused = check(encoded);
+			if (refused != null) {
+				mailbox.post(() -> failed('Font rasterize failed: $refused'));
+				return;
+			}
 			var font = FontBridge.open(cast cpp.Pointer.arrayElem(encoded.getData(), 0).raw, encoded.length);
 			if (font == null) {
 				mailbox.post(() -> failed("Font rasterize failed: not a TrueType or OpenType font"));
@@ -53,6 +62,11 @@ class StbFontRasterizerAdapter implements IFontRasterizer {
 	}
 
 	public function openFont(encoded:Bytes, opened:(font:Int) -> Void, failed:String->Void):Void {
+		var refused = check(encoded);
+		if (refused != null) {
+			mailbox.post(() -> failed('Font open failed: $refused'));
+			return;
+		}
 		var font = FontBridge.open(cast cpp.Pointer.arrayElem(encoded.getData(), 0).raw, encoded.length);
 		if (font == null) {
 			mailbox.post(() -> failed("Font open failed: not a TrueType or OpenType font"));
@@ -77,6 +91,15 @@ class StbFontRasterizerAdapter implements IFontRasterizer {
 			return;
 		fonts.remove(font);
 		FontBridge.close(opened.font);
+	}
+
+	// Why the bytes aren't safe for stb_truetype to read, as TrueTypeTables refuses them; null for a font it reads.
+	static function check(encoded:Bytes):Null<String> {
+		try
+			new TrueTypeTables(encoded)
+		catch (e:String)
+			return e;
+		return null;
 	}
 
 	// Each glyph of an open font, as coverage or signed distances, with the font's metrics at the size.

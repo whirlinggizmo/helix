@@ -5,7 +5,8 @@ import haxe.io.Bytes;
 /** Defines rasterizing a TrueType or OpenType font's glyphs at a size, as 8-bit coverage or signed distances.
 
 	Sizes and metrics are stb_truetype's: the size is the font's pixel height (its ascent minus its descent), and every length is in
-	pixels at that size. */
+	pixels at that size. Bytes that aren't a TrueType or OpenType font, or a font whose tables lie outside its bytes, are reported
+	through `failed`, the message starting with the call ("Font rasterize failed: ", "Font open failed: "). */
 interface IFontRasterizer extends IPollable {
 	/** Rasterizes glyphs as 8-bit coverage, off the main thread where the platform can.
 

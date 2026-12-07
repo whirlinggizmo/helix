@@ -8,7 +8,9 @@ import helix.platform.TextureFormat;
 import helix.platform.Wrap;
 
 /** Checks helix-platform's own values, built with -lib helix-platform alone so the libraries above it aren't visible: a sampling's parts, texture formats' level sizes, and the enum abstracts read as their names; and, where there is a
-	file system (the interpreter and hxcpp), `NativeFileSystemAdapter`'s file information and listing. Executed by helix.py test on the
+	file system (the interpreter and hxcpp), `NativeFileSystemAdapter`'s file information and listing; and in hxcpp,
+	`StbFontRasterizerAdapter` refusing bytes that aren't a font, a font cut short and one whose glyphs lie outside its glyf table, through
+	its failure callback. Executed by helix.py test on the
 	interpreter and Node. */
 class PlatformTests {
 	static var checks = 0;
@@ -153,6 +155,60 @@ class PlatformTests {
 	}
 	#end
 
+	#if cpp
+	// stb_truetype's adapter refusing bytes that aren't a font before stb_truetype reads them: text, a font cut short (its tables past
+	// the bytes), and a font whose glyph places lie outside its glyf table, each reported through failed with a message, as the canvas
+	// adapter reports them; the whole font still rasterized and opened.
+	static function fontRasterizer():Void {
+		var rasterizer = new helix.platform.adapters.fontrasterizer.stb.StbFontRasterizerAdapter();
+		function await(start:(String->Void)->Void):String {
+			var answer:Null<String> = null;
+			start(value -> answer = value);
+			var until = Sys.time() + 10;
+			while (answer == null && Sys.time() < until) {
+				rasterizer.poll();
+				pause();
+			}
+			check(answer != null, "the rasterizer responded within 10 seconds");
+			return answer;
+		}
+		function rasterize(bytes:haxe.io.Bytes):String
+			return await(done -> rasterizer.rasterize(bytes, 20, ["A".code], (glyphs, _, _, _) -> done(glyphs[0].found ? "rasterized" : "missing"), done));
+		function open(bytes:haxe.io.Bytes):String
+			return await(done -> rasterizer.openFont(bytes, font -> {
+				rasterizer.closeFont(font);
+				done("opened");
+			}, done));
+		var font = sys.io.File.getBytes("libs/formats/tests/assets/JetBrainsMono-Regular.ttf");
+		check(rasterize(font) == "rasterized" && open(font) == "opened", "a font is rasterized and opened");
+		var text = haxe.io.Bytes.ofString("# A README\n\nNot a font, but long enough to hold a table directory's header and records.\n");
+		var cut = font.sub(0, 4096);
+		// The font's loca, its glyph places, pointing past the glyf table's end.
+		var damaged = font.sub(0, font.length);
+		for (i in 0...damaged.get(4) << 8 | damaged.get(5)) {
+			var record = 12 + 16 * i;
+			if (damaged.getString(record, 4) == "loca") {
+				var at = damaged.get(record + 8) << 24 | damaged.get(record + 9) << 16 | damaged.get(record + 10) << 8 | damaged.get(record + 11);
+				for (j in 0...16)
+					damaged.set(at + j, 0xff);
+			}
+		}
+		for (refused in [
+			{bytes: text, named: "text"},
+			{bytes: cut, named: "a font cut short"},
+			{bytes: damaged, named: "a font whose glyphs lie outside glyf"}
+		]) {
+			var rasterizeWhy = rasterize(refused.bytes),
+				openWhy = open(refused.bytes),
+				named = refused.named;
+			check(StringTools.startsWith(rasterizeWhy, "Font rasterize failed: not a TrueType or OpenType font")
+				&& StringTools.startsWith(openWhy, "Font open failed: not a TrueType or OpenType font"),
+				'$named fails through failed, rasterized and opened: $rasterizeWhy; $openWhy');
+		}
+		rasterizer.dispose();
+	}
+	#end
+
 	static function main():Void {
 		// An application's company and product, each one directory's name on every OS.
 		var name = helix.platform.FilePath.isDirectoryName;
@@ -257,6 +313,9 @@ class PlatformTests {
 
 		#if sys
 		fileSystem();
+		#end
+		#if cpp
+		fontRasterizer();
 		#end
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});

@@ -58,8 +58,12 @@ class TrueTypeTables {
 
 		The bytes are retained, not copied: the glyph lookups read them.
 
+		Each table stb_truetype reads is checked to lie within the bytes, with the length its fields require: the directory, `head`,
+		`hhea`, `hmtx`, `maxp`, `cmap` and its Unicode subtable, `loca` and every glyph's place in `glyf`, `kern`, `GPOS` and `CFF `.
+		A glyph's outline, and what a table contains beyond those lengths and places, isn't checked.
+
 		@param data  The font file.
-		@throws String  It isn't a TrueType or OpenType font, or lacks a table stb_truetype requires. */
+		@throws String  It isn't a TrueType or OpenType font, lacks a table stb_truetype requires, or a table lies outside the file. */
 	public function new(data:Bytes) {
 		this.data = data;
 		if (data.length < 12)
@@ -67,6 +71,18 @@ class TrueTypeTables {
 		var version = u32(0);
 		if (version != 0x00010000 && version != 0x4F54544F && version != 0x74727565 && version != 0x00020000)
 			throw "not a TrueType or OpenType font";
+		if (12 + 16 * u16(4) > data.length)
+			throw "not a TrueType or OpenType font: its table directory extends past the file's end";
+		// Each table stb_truetype reads lies within the file, with its least length.
+		for (i in 0...u16(4)) {
+			var record = 12 + 16 * i;
+			for (tag => least in READ)
+				if (Utf8Text.matchesAscii(data, record, tag)) {
+					var offset = u32(record + 8), length = u32(record + 12);
+					if (offset < 0 || length < least || length > data.length - offset)
+						throw 'not a TrueType or OpenType font: its $tag table lies outside the file';
+				}
+		}
 		head = find("head");
 		hhea = find("hhea");
 		hmtx = find("hmtx");
@@ -75,22 +91,80 @@ class TrueTypeTables {
 			throw "not a TrueType or OpenType font: a table it requires is missing";
 		glyf = find("glyf");
 		loca = find("loca");
+		if (u16(hhea + 34) == 0 || 4 * u16(hhea + 34) > length("hmtx"))
+			throw "not a TrueType or OpenType font: its hmtx table is shorter than hhea's count of metrics";
+		if (glyf >= 0 && loca >= 0)
+			checkGlyphPlaces();
 		unitsPerEm = u16(head + 18);
 		ascent = s16(hhea + 4);
 		descent = s16(hhea + 6);
 		lineGap = s16(hhea + 8);
 		// As stb_truetype: the last Unicode subtable, Microsoft's BMP or full, or any of the Unicode platform's.
-		var map = -1;
+		var map = -1, cmapLength = length("cmap");
+		if (4 + 8 * u16(cmap + 2) > cmapLength)
+			throw "not a TrueType or OpenType font: its cmap table's records extend past the table's end";
 		for (i in 0...u16(cmap + 2)) {
 			var record = cmap + 4 + 8 * i,
 				platform = u16(record),
 				encoding = u16(record + 2);
 			if (platform == 3 && (encoding == 1 || encoding == 10) || platform == 0)
-				map = cmap + u32(record + 4);
+				map = u32(record + 4);
 		}
 		if (map < 0)
 			throw "the font doesn't have a Unicode character map";
-		indexMap = map;
+		// Bounded by the file rather than the table, as a format 4 map's length overstates it in some fonts.
+		if (map > cmapLength - 8 || mapLength(cmap + map) > data.length - cmap - map)
+			throw "not a TrueType or OpenType font: its character map extends past the file's end";
+		indexMap = cmap + map;
+	}
+
+	// The tables stb_truetype reads, each with the least length its fields require.
+	static final READ = [
+		"head" => 54,
+		"hhea" => 36,
+		"hmtx" => 4,
+		"maxp" => 6,
+		"cmap" => 4,
+		"loca" => 0,
+		"glyf" => 0,
+		"kern" => 0,
+		"GPOS" => 0,
+		"CFF " => 0
+	];
+
+	// A table's length, from the directory: 0 when the font doesn't have it.
+	function length(tag:String):Int {
+		for (i in 0...u16(4)) {
+			var record = 12 + 16 * i;
+			if (Utf8Text.matchesAscii(data, record, tag))
+				return u32(record + 12);
+		}
+		return 0;
+	}
+
+	// A character map subtable's length, from its header: formats 0, 4 and 6 a 16-bit length, 12 and 13 a 32-bit one.
+	function mapLength(at:Int):Int
+		return switch u16(at) {
+			case 12 | 13: u32(at + 4);
+			case 0 | 4 | 6: u16(at + 2);
+			case _: 0;
+		}
+
+	// Each glyph's place in glyf, from loca, lies within glyf, for every glyph maxp counts, as stb_truetype reads them without checking.
+	function checkGlyphPlaces():Void {
+		var maxp = find("maxp");
+		if (maxp < 0)
+			throw "not a TrueType or OpenType font: it has TrueType outlines without a maxp table";
+		var count = u16(maxp + 4),
+			long = s16(head + 50) == 1,
+			glyfLength = length("glyf");
+		if ((count + 1) * (long ? 4 : 2) > length("loca"))
+			throw "not a TrueType or OpenType font: its loca table is shorter than maxp's count of glyphs";
+		for (i in 0...count + 1) {
+			var place = long ? u32(loca + i * 4) : u16(loca + i * 2) * 2;
+			if (place < 0 || place > glyfLength)
+				throw "not a TrueType or OpenType font: a glyph lies outside its glyf table";
+		}
 	}
 
 	/** Returns the scale for a pixel height, as stb_truetype's `ScaleForPixelHeight`.

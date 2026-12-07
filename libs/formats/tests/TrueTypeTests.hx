@@ -2,7 +2,8 @@ import helix.formats.truetype.TrueTypeTables;
 
 /** Checks TrueTypeTables with the library alone, on a real font (JetBrains Mono, `tests/assets`, SIL Open Font License 1.1, embedded as
 	the test compiles): its units per em and vertical metrics, a glyph located for a codepoint it has and glyph 0 for one it lacks, an
-	advance, a box and an empty glyph's, the scale for a pixel height, and what isn't a font; and kerning, on fonts the test constructs
+	advance, a box and an empty glyph's, the scale for a pixel height, what isn't a font, and tables, glyph places and a character map
+	past the bytes' end; and kerning, on fonts the test constructs
 	(three glyphs, for A, B and C): `kern`'s pairs, and `GPOS`'s pair adjustments by pair and by class overriding `kern`, as stb_truetype
 	reads them. (On DejaVu Sans, Liberation Sans, FreeSans and FreeSerif, every pair of U+0020 to U+017E kerned the same as
 	stb_truetype's `GetGlyphKernAdvance`, checked separately.) */
@@ -130,6 +131,29 @@ class TrueTypeTests {
 		} catch (e:String)
 			e;
 		check(shortWhy != null, "a table directory past the file's end throws a String");
+		// What stb_truetype would read past the bytes: a font cut short, its tables past its end, and glyph places past glyf's end.
+		function refusal(bytes:haxe.io.Bytes):Null<String>
+			return try {
+				new TrueTypeTables(bytes);
+				null;
+			} catch (e:String)
+				e;
+		var cutWhy = refusal(bytes.sub(0, 4096));
+		check(cutWhy != null && cutWhy.indexOf("outside the file") >= 0, 'a font cut short throws, a table outside the file: $cutWhy');
+		var damaged = bytes.sub(0, bytes.length);
+		for (i in 0...damaged.get(4) << 8 | damaged.get(5))
+			if (damaged.getString(12 + 16 * i, 4) == "loca") {
+				var record = 12 + 16 * i,
+					at = damaged.get(record + 8) << 24 | damaged.get(record + 9) << 16 | damaged.get(record + 10) << 8 | damaged.get(record + 11);
+				for (j in 0...16)
+					damaged.set(at + j, 0x7f);
+			}
+		var placeWhy = refusal(damaged);
+		check(placeWhy != null && placeWhy.indexOf("glyf") >= 0, 'glyph places past glyf\'s end throw: $placeWhy');
+		// The constructed font's cmap subtable claiming more than the file contains.
+		var long = made(["cmap" => words([0, 1, 3, 1, 0, 12, 6, 0x7fff, 0, 65, 3, 1, 2, 3])]);
+		var mapWhy = refusal(long);
+		check(mapWhy != null && mapWhy.indexOf("character map") >= 0, 'a character map past the file\'s end throws: $mapWhy');
 		check(!tables.hasKerning || tables.kerning(a, tables.glyphIndex("V".code)) == 0, "a monospace font doesn't kern any pair");
 		kerning();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
