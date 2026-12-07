@@ -6,6 +6,8 @@ package helix.gyre;
 class ResourceEntry {
 	// The handle, set when the entry is allocated.
 	var handle = 0;
+	// The registry retaining it, set when it is added.
+	var registry:Null<Resources> = null;
 	// The asset's path, or null for a resource created in code.
 	final path:Null<String>;
 	// The key it is shared by in its registry, or null for a stream or a resource created in code.

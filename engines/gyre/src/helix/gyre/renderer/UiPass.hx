@@ -1,0 +1,53 @@
+package helix.gyre.renderer;
+
+import helix.platform.Sampling;
+
+/** The UI's pass: each node placed from its anchor, its stretch and the design size's fit, and drawn in tree order through the quad
+	batch, each node's opacity multiplied down its subtree, without depth. A node that isn't visible is skipped with its subtree: it isn't
+	placed or drawn. */
+@:noCompletion
+@:allow(helix.gyre)
+class UiPass {
+	// Installs the pass, called by each UI node that draws as it is created.
+	static function install():Void {
+		if (Renderer.drawUi == null)
+			Renderer.drawUi = draw;
+	}
+
+	// The scene's UI laid out in the visible area of the design size and drawn over the viewport the screen fits it to.
+	static function draw(renderer:Renderer, scene:Scene):Void {
+		var root = scene.ui;
+		if (!root.visible || root.children.length == 0 || scene.owner == null)
+			return;
+		var screen = scene.owner.screen;
+		var viewportHeight = screen.viewportHeight;
+		renderer.graphics.applyViewport(screen.viewportX, renderer.frameHeight - screen.viewportY - viewportHeight, screen.viewportWidth, viewportHeight);
+		var quads = renderer.useQuads();
+		root.placeTop();
+		quads.begin(root.laidLeft, root.laidTop, root.laidWidth, root.laidHeight);
+		drawChildren(root, renderer, root.opacity);
+		quads.flush();
+	}
+
+	// A node's visible children placed in its rectangle and drawn, each before its own children.
+	static function drawChildren(node:UiNode, renderer:Renderer, opacity:Float):Void {
+		for (child in node.children) {
+			if (!child.visible)
+				continue;
+			child.place(node.laidLeft, node.laidTop, node.laidWidth, node.laidHeight);
+			var shown = opacity * child.opacity;
+			if (shown <= 0)
+				continue;
+			child.draw(renderer, shown);
+			drawChildren(child, renderer, shown);
+		}
+	}
+
+	// A rectangle of a color, in design pixels, its alpha multiplied by opacity.
+	static function fill(renderer:Renderer, left:Float, top:Float, right:Float, bottom:Float, color:Int, opacity:Float):Void {
+		if (right <= left || bottom <= top)
+			return;
+		var quads = renderer.useQuads();
+		quads.add(quads.white(), Sampling.NEAREST, left, top, right, bottom, 0, 0, 1, 1, color, opacity);
+	}
+}

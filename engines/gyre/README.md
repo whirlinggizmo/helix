@@ -6,9 +6,11 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. Nodes aren't drawn yet: each frame the view is cleared to
-the scene's background, and a member that waits for the renderer, such as `Camera3d.project` or `Resources.createMaterial3d`, is
-refused with an exception. The other types are `extern`, without an implementation._
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first step ([RENDERER.md](RENDERER.md)) is
+built: each frame the view is cleared to the scene's background and the UI's rectangles are drawn over it (`UiPanel` filled with a
+color, `UiImage`, `UiBar`, `UiSkin` as data), with `UiNode.computeRectangle` and `hovered`. The 3D nodes aren't drawn yet, and a member
+that waits for a later step, such as `Camera3d.project`, `Resources.createMaterial3d` or a `UiPanel`'s skin, is refused with an
+exception. The other types are `extern`, without an implementation._
 
 ## What exists
 
@@ -93,10 +95,10 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    and size, a stream's for each request), counted by the scenes whose code requests or creates it and the objects that use it, its
    handle usable while it loads, and its data replaced in place at a frame's start when the assets are notified that its file changed.
    The services' types are used unchanged, as a handle doesn't refer to any data until they are loaded. Meshes, images, sounds and
-   surface shaders are created in code. It waits for the renderer: the materials (`createMaterial3d`, `cloneMaterial3d`, and a file's
-   materials and meshes registered with its model's data) are refused until `Material3d` is built, the copies on the GPU are to be
-   created, replaced and released by the renderer through the registry's internal listeners, and the objects are to count their uses
-   through its internal calls.
+   surface shaders are created in code. The images' copies on the GPU are created, replaced and released by the renderer through the
+   registry's internal listeners, and a `UiImage` counts its use through the registry's internal calls. It waits for the renderer's
+   later steps: the materials (`createMaterial3d`, `cloneMaterial3d`, and a file's materials and meshes registered with its model's
+   data) are refused until `Material3d` is built, and the other objects are to count their uses as they are built.
 2. **The loop.** `Application` and `Scene` are built: the window and the services, the fixed steps with their accumulator and the frame
    capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
    scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
@@ -105,7 +107,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    and is disposed with it, and a player doesn't continue from one scene to the next: each scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
-   its shaders, what it cribs, its measures and its order of building. Its questions are decided. For the fonts, the built-in font is
+   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first step is built: the
+   frame, the images' GPU copies through the registry's listeners, the quad batch, and the UI's layout pass and rectangles. For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.

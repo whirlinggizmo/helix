@@ -8,7 +8,7 @@ import helix.services.images.ImageData;
 	A button's skin contains its four states stacked from the top, each `cellHeight` pixels tall: normal, focused, pressed and
 	disabled. */
 @:structInit
-extern class UiSkin {
+class UiSkin {
 	/** The image. */
 	public final imageHandle:ResourceHandle<ImageData>;
 
@@ -24,11 +24,11 @@ extern class UiSkin {
 	/** The height of the bottom edge that isn't stretched, in the image's pixels. */
 	public final bottom:Int;
 
-	/** The height of one state's cell, in the image's pixels, for a button's skin. Optional. By default it is the image's
+	/** The height of one state's cell, in the image's pixels, for a button's skin. Optional. 0 by default, which is the image's
 		height, and the one cell is used for every state. */
-	@:optional public final cellHeight:Int;
+	public final cellHeight:Int = 0;
 
 	/** The count of transparent rows at the bottom of each state's cell, which aren't drawn, in the states' order. A pressed state
-		drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. 0 for every state by default. */
-	@:optional public final cellPaddings:Array<Int>;
+		drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. Null by default, which is 0 for every state. */
+	public final cellPaddings:Array<Int> = null;
 }

@@ -42,6 +42,7 @@ LADDERS = {
     'services': (ROOT / 'libs/services/tests/sizes', ['-lib', 'helix-services']),
     'render': (ROOT / 'libs/render/tests/sizes', ['-lib', 'helix-render']),
     'raylib': (ROOT / 'engines/raylib/tests/sizes', ['-lib', 'helix-raylib']),
+    'gyre': (ROOT / 'engines/gyre/tests/sizes', ['-lib', 'helix-gyre']),
     'jolt': (ROOT / 'libs/jolt/tests/sizes', ['-lib', 'helix-jolt']),
     'box2d': (ROOT / 'libs/box2d/tests/sizes', ['-lib', 'helix-box2d']),
 }
@@ -115,7 +116,7 @@ def vlq(text):
 def package(source):
     """The package a source file's bytes are counted under: the platform's by interface (its adapters under their interface), the services'
     by service, helix-render's by source file (its effects by package), helix-raylib's by source file (raylib's modules, R*, and its
-    internals; its facade and structs as raylib), another library's by
+    internals; its facade and structs as raylib), Gyre's by package (its renderer apart), another library's by
     its name, Haxe's standard library, the application's."""
     path = source.replace('\\', '/')
     for library in ('jolt', 'box2d'):
@@ -124,6 +125,9 @@ def package(source):
     if '/src/helix/raylib/' in path:
         parts = path.split('/src/helix/raylib/', 1)[1].split('/')
         return 'raylib/' + parts[-1].removesuffix('.hx') if parts[0] in ('modules', 'internal') else 'raylib'
+    if '/src/helix/gyre/' in path:
+        parts = path.split('/src/helix/gyre/', 1)[1].split('/')
+        return 'gyre/' + parts[0] if len(parts) > 1 else 'gyre'
     if '/src/helix/render/' in path:
         parts = path.split('/src/helix/render/', 1)[1].split('/')
         return 'render/' + (parts[0] if len(parts) > 1 else parts[0].removesuffix('.hx'))
@@ -307,6 +311,12 @@ INTRODUCTIONS = {
             'texture). The kitchen sink calls every function of `Raylib`, `Raymath`, `Rlgl`, `Raygui`, `Raylib6` and `helix.raylib.extras` that compiles, written as the application '
             'builds (its `Everything.hx`), and every reader by a constant name of each extension, so every part of helix-raylib is included: '
             'it is the comparison point for whole-library sizes, such as an Emscripten build of raylib exporting everything.'),
+    'gyre': ('helix-gyre',
+             'Applications on Gyre, helix\'s retained engine (`engines/gyre/tests/sizes/`), each adding one feature to the one before, '
+             'from a scene cleared each frame: what a feature costs is its row\'s increment, gzip; brotli in brackets. A rung is added '
+             'with each step of the renderer (engines/gyre/RENDERER.md): its UI\'s rectangles bring the UI\'s pass, the quad batch and '
+             'its shader, the images\' GPU copies, and the assets and the image decoder its image loads through. Gyre\'s bytes are '
+             'counted as the engine and its renderer.'),
     'jolt': ('helix-jolt',
              'Applications on helix-jolt alone (`libs/jolt/tests/sizes/`), each adding one feature of JoltPhysics.js\'s API to the one before, '
              'from a world stepped: what a feature costs is its row\'s increment, gzip; brotli in brackets. A page fetches `jolt.wasm` '

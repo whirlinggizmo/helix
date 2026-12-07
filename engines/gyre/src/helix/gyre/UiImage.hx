@@ -1,31 +1,48 @@
 package helix.gyre;
 
+import helix.gyre.renderer.Renderer;
+import helix.gyre.renderer.UiPass;
+import helix.platform.Sampling;
 import helix.services.images.ImageData;
 
-/** Represents an image, or a region of one, stretched to the node's size: an icon, a portrait. */
-extern class UiImage extends UiNode {
-	/** Creates a node drawing an image at the image's size.
+/** Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
+
+	The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. An image that isn't
+	ready, while it loads or after its load failed, is drawn as a checkered placeholder over the node's rectangle. */
+class UiImage extends UiNode {
+	/** Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless
+		the size was set before then.
 
 		@param imageHandle  The image's handle. */
-	function new(imageHandle:ResourceHandle<ImageData>);
+	public function new(imageHandle:ResourceHandle<ImageData>) {
+		super();
+		UiPass.install();
+		this.imageHandle = imageHandle;
+		var image = imageHandle.resource;
+		if (image != null) {
+			width = image.width;
+			height = image.height;
+		} else
+			sizePending = true;
+	}
 
 	/** Gets or sets the image. */
-	var imageHandle:ResourceHandle<ImageData>;
+	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
-	var color:Int;
+	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default. */
-	var regionX:Int;
+	public var regionX(get, set):Int;
 
 	/** Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default. */
-	var regionY:Int;
+	public var regionY(get, set):Int;
 
 	/** Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default. */
-	var regionWidth:Int;
+	public var regionWidth(get, set):Int;
 
 	/** Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default. */
-	var regionHeight:Int;
+	public var regionHeight(get, set):Int;
 
 	/** Sets all four values of the region at once. The node's size remains unchanged.
 
@@ -33,7 +50,13 @@ extern class UiImage extends UiNode {
 		@param y  The region's top.
 		@param width  The region's width.
 		@param height  The region's height. */
-	function setRegion(x:Int, y:Int, width:Int, height:Int):Void;
+	public function setRegion(x:Int, y:Int, width:Int, height:Int):Void {
+		cellIndex = -1;
+		regionLeft = x;
+		regionTop = y;
+		regionColumns = width;
+		regionRows = height;
+	}
 
 	/** Sets the region of the image drawn to one cell of a grid of equal cells, for an icon in an atlas. The node's size remains
 		unchanged.
@@ -41,5 +64,125 @@ extern class UiImage extends UiNode {
 		@param cellIndex  The cell's index, counted from the top left along each row.
 		@param cellWidth  A cell's width, in the image's pixels.
 		@param cellHeight  A cell's height, in the image's pixels. */
-	function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void;
+	public function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void {
+		this.cellIndex = cellIndex < 0 ? 0 : cellIndex;
+		this.cellWidth = cellWidth;
+		this.cellHeight = cellHeight;
+	}
+
+	// Whether the node's size is set from the image once the image is ready.
+	var sizePending = false;
+	// The region set, its width and height -1 for the image's own.
+	var regionLeft = 0;
+	var regionTop = 0;
+	var regionColumns = -1;
+	var regionRows = -1;
+	// The cell of setCell, -1 when the region was set otherwise. A cell's place is read from the image's width once the image is ready.
+	var cellIndex = -1;
+	var cellWidth = 0;
+	var cellHeight = 0;
+
+	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
+			return imageHandle;
+		Resources.beginObjectUse(value);
+		var old = imageHandle;
+		imageHandle = value;
+		Resources.endObjectUse(old);
+		return value;
+	}
+
+	function get_regionX():Int {
+		if (cellIndex < 0)
+			return regionLeft;
+		var columns = cellColumns();
+		return columns > 0 ? (cellIndex % columns) * cellWidth : 0;
+	}
+
+	function get_regionY():Int {
+		if (cellIndex < 0)
+			return regionTop;
+		var columns = cellColumns();
+		return columns > 0 ? Std.int(cellIndex / columns) * cellHeight : 0;
+	}
+
+	function get_regionWidth():Int {
+		if (cellIndex >= 0)
+			return cellWidth;
+		if (regionColumns >= 0)
+			return regionColumns;
+		var image = imageHandle.resource;
+		return image != null ? image.width : 0;
+	}
+
+	function get_regionHeight():Int {
+		if (cellIndex >= 0)
+			return cellHeight;
+		if (regionRows >= 0)
+			return regionRows;
+		var image = imageHandle.resource;
+		return image != null ? image.height : 0;
+	}
+
+	function set_regionX(value:Int):Int {
+		setRegion(value, regionY, regionWidth, regionHeight);
+		return value;
+	}
+
+	function set_regionY(value:Int):Int {
+		setRegion(regionX, value, regionWidth, regionHeight);
+		return value;
+	}
+
+	function set_regionWidth(value:Int):Int {
+		setRegion(regionX, regionY, value, regionHeight);
+		return value;
+	}
+
+	function set_regionHeight(value:Int):Int {
+		setRegion(regionX, regionY, regionWidth, value);
+		return value;
+	}
+
+	// The cells across the image, 0 while the image isn't ready.
+	function cellColumns():Int {
+		var image = imageHandle.resource;
+		return image != null && cellWidth > 0 ? Std.int(image.width / cellWidth) : 0;
+	}
+
+	// The image's size, once the image is ready, when the node's size wasn't set before then.
+	override function prepare():Void {
+		if (!sizePending)
+			return;
+		var image = imageHandle.resource;
+		if (image == null)
+			return;
+		sizePending = false;
+		if (width == 0 && height == 0) {
+			width = image.width;
+			height = image.height;
+		}
+	}
+
+	// The region of the image's copy on the GPU stretched over the node, or the placeholder while the image isn't ready.
+	override function draw(renderer:Renderer, opacity:Float):Void {
+		if (imageHandle.toInt() == 0)
+			return;
+		var right = laidLeft + laidWidth, bottom = laidTop + laidHeight;
+		var images = renderer.useImages(), quads = renderer.useQuads();
+		var image = imageHandle.resource;
+		if (image == null) {
+			quads.add(images.placeholder(), Sampling.NEAREST, laidLeft, laidTop, right, bottom, 0, 0, 1, 1, 0xffffffff, opacity);
+			return;
+		}
+		var x = regionX, y = regionY;
+		quads.add(images.texture(imageHandle), Sampling.LINEAR, laidLeft, laidTop, right, bottom, x / image.width, y / image.height,
+			(x + regionWidth) / image.width, (y + regionHeight) / image.height, color, opacity);
+	}
+
+	// The node's use of its image ended with the node.
+	override function disposeTree():Void {
+		super.disposeTree();
+		imageHandle = ResourceHandle.none;
+	}
 }

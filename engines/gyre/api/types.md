@@ -1013,7 +1013,7 @@ Represents a bar filled from its left to a fraction of its width: experience, he
 
 ```haxe
 function new()
-var value:Float
+var value(default, set):Float
 var color:Int
 var backgroundColor:Int
 ```
@@ -1064,19 +1064,21 @@ function focus():Void
 
 Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
+The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. An image that isn't ready, while it loads or after its load failed, is drawn as a checkered placeholder over the node's rectangle.
+
 ```haxe
 function new(imageHandle:ResourceHandle<ImageData>)
-var imageHandle:ResourceHandle<ImageData>
+var imageHandle(default, set):ResourceHandle<ImageData>
 var color:Int
-var regionX:Int
-var regionY:Int
-var regionWidth:Int
-var regionHeight:Int
+var regionX(get, set):Int
+var regionY(get, set):Int
+var regionWidth(get, set):Int
+var regionHeight(get, set):Int
 function setRegion(x:Int, y:Int, width:Int, height:Int):Void
 function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 ```
 
-- `new`: Creates a node drawing an image at the image's size.
+- `new`: Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless the size was set before then.
   - `imageHandle`: The image's handle.
 - `imageHandle`: Gets or sets the image.
 - `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
@@ -1177,7 +1179,7 @@ Represents a rectangle drawn with a nine-slice skin, or filled with a color: a m
 
 ```haxe
 function new(?skin:UiSkin)
-var skin:UiSkin
+var skin(default, set):UiSkin
 var color:Int
 ```
 
@@ -1206,8 +1208,8 @@ final left:Int
 final top:Int
 final right:Int
 final bottom:Int
-final cellHeight:Int
-final cellPaddings:Array<Int>
+final cellHeight:Int = 0
+final cellPaddings:Array<Int> = null
 ```
 
 - `imageHandle`: The image.
@@ -1215,8 +1217,8 @@ final cellPaddings:Array<Int>
 - `top`: The height of the top edge that isn't stretched, in the image's pixels.
 - `right`: The width of the right edge that isn't stretched, in the image's pixels.
 - `bottom`: The height of the bottom edge that isn't stretched, in the image's pixels.
-- `cellHeight`: The height of one state's cell, in the image's pixels, for a button's skin. Optional. By default it is the image's height, and the one cell is used for every state.
-- `cellPaddings`: The count of transparent rows at the bottom of each state's cell, which aren't drawn, in the states' order. A pressed state drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. 0 for every state by default.
+- `cellHeight`: The height of one state's cell, in the image's pixels, for a button's skin. Optional. 0 by default, which is the image's height, and the one cell is used for every state.
+- `cellPaddings`: The count of transparent rows at the bottom of each state's cell, which aren't drawn, in the states' order. A pressed state drawn 4 rows shorter than its cell is `[0, 0, 4, 0]`. Optional. Null by default, which is 0 for every state.
 
 ## UiSlider
 

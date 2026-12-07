@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.gyre.renderer.Renderer;
 import helix.log.Log;
 import helix.math.Random;
 import helix.platform.GamepadButton;
@@ -62,6 +63,7 @@ class Application {
 		frameTime = new Time(platform.system);
 		playClock = new PlayClock(platform.system);
 		resources = new Resources(this);
+		renderer = new Renderer(platform.graphics, resources);
 	}
 
 	/** Gets the current scene, or null before `run` is called. */
@@ -198,6 +200,8 @@ class Application {
 
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
+	// What draws each frame: the view cleared to the scene's background, then the scene's UI.
+	final renderer:Renderer;
 	final steps:FixedSteps;
 	// The frame's real time, capped at a quarter of a second (`Time.maxDelta`), and the frames a second.
 	final frameTime:Time;
@@ -224,6 +228,7 @@ class Application {
 	var installedScreen:Null<Screen> = null;
 	var installedConfig:Null<Config> = null;
 	var installedRandom:Null<Random> = null;
+	var installedPointer:Null<UiPointer> = null;
 	var hidden = false;
 	var focused = true;
 	var wasTouched = false;
@@ -431,6 +436,22 @@ class Application {
 		return saves;
 	}
 
+	// The pointer a UI node's `hovered` reads: the mouse's and touch's adapters, and where the mouse and the fingers are, polled each
+	// frame and read in this frame's events at once.
+
+	@:allow(helix.gyre)
+	function usePointer():UiPointer {
+		if (installedPointer == null) {
+			platform.useMouse();
+			platform.useTouch();
+			var pointer = new UiPointer(platform.events, screen);
+			polls.push(pointer.poll);
+			pointer.poll();
+			installedPointer = pointer;
+		}
+		return installedPointer;
+	}
+
 	// Touch's adapter, which adds its events to the frame's.
 
 	@:allow(helix.gyre)
@@ -452,7 +473,7 @@ class Application {
 	}
 
 	// Executes one frame: the input and the services polled, the scene's fixed steps and its update, the view cleared to its
-	// background, and at the end the scene changed or the application ended. Returns false once it has ended.
+	// background and the scene's UI drawn, and at the end the scene changed or the application ended. Returns false once it has ended.
 
 	@:allow(helix.gyre)
 	function frame():Bool {
@@ -483,10 +504,7 @@ class Application {
 		}
 		if (!hidden) {
 			var shown = scene != null ? scene : next != null ? next : first;
-			var graphics = platform.graphics;
-			graphics.beginFrame(platform.window.framebufferWidth, platform.window.framebufferHeight, shown != null ? shown.background : 0xff000000);
-			graphics.endFrame();
-			graphics.present();
+			renderer.drawFrame(scene, shown != null ? shown.background : 0xff000000, platform.window.framebufferWidth, platform.window.framebufferHeight);
 		}
 		return endFrame();
 	}
@@ -517,6 +535,8 @@ class Application {
 					focused = true;
 				case TouchDown(_, _, _):
 					wasTouched = true;
+				case GraphicsRestored:
+					renderer.restored();
 				case _:
 			}
 		resources.poll();

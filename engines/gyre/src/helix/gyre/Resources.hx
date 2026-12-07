@@ -372,6 +372,25 @@ class Resources {
 		settle(entry);
 	}
 
+	// An object starts using a resource through the registry retaining it, for an object that doesn't know its application, such as a
+	// UI node. `ResourceHandle.none` is ignored.
+
+	@:allow(helix.gyre)
+	static function beginObjectUse<T>(handle:ResourceHandle<T>):Void {
+		var entry = ResourceTable.entryOf(handle.toInt());
+		if (entry != null)
+			entry.registry.beginUse(handle);
+	}
+
+	// An object stops using a resource through the registry retaining it (beginObjectUse). `ResourceHandle.none` is ignored.
+
+	@:allow(helix.gyre)
+	static function endObjectUse<T>(handle:ResourceHandle<T>):Void {
+		var entry = ResourceTable.entryOf(handle.toInt());
+		if (entry != null)
+			entry.registry.endUse(handle);
+	}
+
 	// Applies the changed assets loaded since the last call, at the start of a frame, and calls the replace listeners.
 
 	@:allow(helix.gyre)
@@ -428,6 +447,7 @@ class Resources {
 			entry = new ResourceEntry(null, null, null, dispose);
 			entry.resource = resource;
 			entry.ready = true;
+			entry.registry = this;
 			created.set(resource, entry);
 			ResourceTable.allocate(entry);
 			entries.push(entry);
@@ -438,6 +458,7 @@ class Resources {
 
 	// The entry allocated and its first load started.
 	function add(entry:ResourceEntry):Void {
+		entry.registry = this;
 		ResourceTable.allocate(entry);
 		entries.push(entry);
 		start(entry);

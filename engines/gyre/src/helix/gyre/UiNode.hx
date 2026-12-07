@@ -7,6 +7,7 @@ import helix.geometry.Aabb2d;
 	The root's rectangle is the visible part of the design size, so a node anchored to a corner remains at that corner of the window.
 	Sizes and offsets are in design pixels, and are scaled to the window with the design size. Children are drawn after their parent,
 	in the order they were added. A node that isn't visible doesn't receive input. */
+@:allow(helix.gyre)
 class UiNode extends Node {
 	/** Creates an empty node: anchored `TopLeft`, at an offset of 0, 0, with a size of 0 by 0. */
 	public function new() {
@@ -62,8 +63,12 @@ class UiNode extends Node {
 
 		@param out  Optional. The rectangle written to. Created when omitted.
 		@return  The rectangle, in design pixels from the design size's top left. */
-	public function computeRectangle(?out:Aabb2d):Aabb2d
-		throw Unbuilt.member("UiNode.computeRectangle");
+	public function computeRectangle(?out:Aabb2d):Aabb2d {
+		if (out == null)
+			out = new Aabb2d();
+		layOut();
+		return out.set(laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight);
+	}
 
 	/** Adds a node under this one. A node that already has a parent is removed from that parent first.
 
@@ -93,8 +98,19 @@ class UiNode extends Node {
 		child.parent = null;
 	}
 
-	function get_hovered():Bool
-		throw Unbuilt.member("UiNode.hovered");
+	function get_hovered():Bool {
+		var top:UiNode = this;
+		var shown = visible && !disposed;
+		while (top.parent != null) {
+			top = top.parent;
+			shown = shown && top.visible;
+		}
+		if (!shown || top.scene == null || top.scene.owner == null)
+			return false;
+		var pointer = top.scene.owner.usePointer();
+		layOut();
+		return pointer.isOver(laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight);
+	}
 
 	function set_opacity(value:Float):Float
 		return opacity = value > 0 ? (value < 1 ? value : 1) : 0;
@@ -108,6 +124,81 @@ class UiNode extends Node {
 		}
 		children.resize(0);
 	}
+
+	// The scene whose `ui` this node is, set on a scene's root alone.
+	var scene:Null<Scene> = null;
+	// Where the node was last placed, in design pixels from the design size's top left: its left and top edges and its size.
+	var laidLeft = 0.;
+	var laidTop = 0.;
+	var laidWidth = 0.;
+	var laidHeight = 0.;
+
+	// The node placed from the top of its tree down to it.
+	function layOut():Void {
+		if (parent == null) {
+			placeTop();
+			return;
+		}
+		parent.layOut();
+		place(parent.laidLeft, parent.laidTop, parent.laidWidth, parent.laidHeight);
+	}
+
+	// The top of a tree placed: a scene's UI over the visible part of the design size, another tree's top at its own offset and size.
+	function placeTop():Void {
+		if (scene != null && scene.owner != null) {
+			var screen = scene.owner.screen;
+			laidLeft = screen.visibleX;
+			laidTop = screen.visibleY;
+			laidWidth = screen.visibleWidth;
+			laidHeight = screen.visibleHeight;
+			return;
+		}
+		laidLeft = x;
+		laidTop = y;
+		laidWidth = width;
+		laidHeight = height;
+	}
+
+	// The node placed in its parent's rectangle, in design pixels: a stretched size set from the parent's less the offset on each side,
+	// then the node's anchor matched to the same point of the parent's, and its offset added.
+	function place(left:Float, top:Float, parentWidth:Float, parentHeight:Float):Void {
+		prepare();
+		if (stretch == Width || stretch == Both) {
+			width = Math.max(0, parentWidth - 2 * x);
+			laidLeft = left + x;
+		} else
+			laidLeft = left + (parentWidth - width) * across(anchor) + x;
+		if (stretch == Height || stretch == Both) {
+			height = Math.max(0, parentHeight - 2 * y);
+			laidTop = top + y;
+		} else
+			laidTop = top + (parentHeight - height) * down(anchor) + y;
+		laidWidth = width;
+		laidHeight = height;
+	}
+
+	// What a kind sets before it is placed: an image's size once it is ready.
+	function prepare():Void {}
+
+	// Draws the node's own rectangle, its alpha multiplied by opacity, at the place `place` set. A node of each kind that draws overrides
+	// it.
+	function draw(renderer:helix.gyre.renderer.Renderer, opacity:Float):Void {}
+
+	// How far across its parent an anchor is: 0 at the left, 0.5 in the middle, 1 at the right.
+	static function across(anchor:UiAnchor):Float
+		return switch anchor {
+			case TopLeft | Left | BottomLeft: 0;
+			case Top | Center | Bottom: .5;
+			case TopRight | Right | BottomRight: 1;
+		}
+
+	// How far down its parent an anchor is: 0 at the top, 0.5 in the middle, 1 at the bottom.
+	static function down(anchor:UiAnchor):Float
+		return switch anchor {
+			case TopLeft | Top | TopRight: 0;
+			case Left | Center | Right: .5;
+			case BottomLeft | Bottom | BottomRight: 1;
+		}
 
 	// Whether this node is above another, at any depth.
 	function isAbove(node:UiNode):Bool {

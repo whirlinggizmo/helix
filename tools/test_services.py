@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks helix-services (or, with --library raylib, helix-raylib) on the platform's real adapters: its examples (libs/services/examples/<name>, or
-engines/raylib/examples/<name>), each built from its own hxml files, run
+"""Checks helix-services (or, with --library raylib or gyre, helix-raylib or Gyre) on the platform's real adapters: its examples
+(libs/services/examples/<name>, engines/raylib/examples/<name> or engines/gyre/examples/<name>), each built from its own hxml files, run
 natively on a private display (Linux, SDL3's dummy audio driver) and in headless Chromium by default, as tools/test_platform.py runs the
 platform's. Each states in its check.json what its native run prints and what its page displays (points and the colors expected there,
 each within a tolerance per channel), and, where it waits on time, how many frames a native run lasts (nativeFrames, 60 by default), as
@@ -8,7 +8,7 @@ the private display doesn't pace them: a frame there takes about a quarter of a 
 are under build/results/<library>/<name>/, never the user's own (XDG_DATA_HOME and XDG_CACHE_HOME; APPDATA and LOCALAPPDATA on Windows).
 Exits 1 on any failure.
 
-    python3 tools/test_services.py --browser BROWSER [--native | --page] [--headless | --headed] [--library services|raylib] [NAME ...]
+    python3 tools/test_services.py --browser BROWSER [--native | --page] [--headless | --headed] [--library services|raylib|gyre] [NAME ...]
 
 BROWSER is a Chromium to run (Edge on Windows), or "" for Playwright's own. The names are examples'; they default to all of them.
 --native, --page, --headless and --headed are test_platform': the kinds run, and the display they run on."""
@@ -62,7 +62,8 @@ def main():
     parser = cli.parser(__doc__)
     parser.add_argument('--browser', required=True)
     cli.runs(parser)
-    parser.add_argument('--library', choices=['services', 'raylib'], default='services', help='whose examples: services (default) or raylib')
+    parser.add_argument('--library', choices=['services', 'raylib', 'gyre'], default='services',
+                        help='whose examples: services (default), raylib or gyre')
     parser.add_argument('names', nargs='*')
     a = parser.parse_args()
     global LIBRARY, EXAMPLES

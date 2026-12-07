@@ -61,7 +61,7 @@ or a library it's built on, changed.
   helix-platform, the manifest's tests and, with `--native`, the font baker's follow helix-services, helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
   library, and so do the applications each engine refuses to build (`engines/<engine>/tests/refused`).
 - The tools that execute a library's examples follow the same rule, by library: `tools/test_platform.py` for helix-platform,
-  `tools/test_services.py` for helix-services, `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
+  `tools/test_services.py` for helix-services (and `--library gyre` for Gyre), `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
   `tools/test_raylib_pages.py` for helix-raylib, each run when its library or one it's built on changed.
 
 When each executes:
@@ -183,7 +183,7 @@ helix-raylib does the same for an application built with that define.
 | `tools/test_platform.py` | The platform's examples and graphics tests on the GPU, natively on a private display and in Chromium |
 | `tools/test_raylib_pages.py` | helix-raylib's page tests (`engines/raylib/tests/page`) in Chromium, headless by default, each its result and its screenshot's points |
 | `tools/test_render.py` | helix-render's examples and pixel tests on the GPU, natively (GL and SDL_GPU) on a private display and in Chromium (WebGL2) |
-| `tools/test_services.py` | The services' examples on the platform's real adapters, natively on a private display and in Chromium |
+| `tools/test_services.py` | The services' examples on the platform's real adapters, natively on a private display and in Chromium (`--library raylib` or `gyre` for helix-raylib's or Gyre's) |
 | `tools/private_display.py` | A private X display for native windows in checks (a module) |
 | `tools/test_raylib_parity.py` | helix-raylib against raylib's own C (`engines/raylib/parity`): each suite's C reference built against its raylib release (fetched, pinned by sha256, built into `build/raylib`), executed on a private display beside helix-raylib's |
 | `tools/test_windows.py` | This checkout built and checked on a Windows machine over ssh |

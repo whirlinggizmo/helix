@@ -84,25 +84,35 @@ class ApplicationPlatform {
 
 	// The keyboard, the mouse and the gamepads, for the actions.
 	function useInput():Void {
+		useMouse();
 		#if js
 		var events:helix.platform.adapters.events.dom.DomEventsAdapter = cast this.events;
 		if (keyboard == null)
 			keyboard = new helix.platform.adapters.keyboard.dom.DomKeyboardAdapter({events: events});
-		if (mouse == null)
-			mouse = new helix.platform.adapters.mouse.dom.DomMouseAdapter({events: events});
 		if (gamepads == null)
 			gamepads = new helix.platform.adapters.gamepads.dom.DomGamepadsAdapter({events: events});
 		#elseif cpp
 		var events:helix.platform.adapters.events.sdl3.Sdl3EventsAdapter = cast this.events;
 		if (keyboard == null)
 			keyboard = new helix.platform.adapters.keyboard.sdl3.Sdl3KeyboardAdapter({events: events});
-		if (mouse == null)
-			mouse = new helix.platform.adapters.mouse.sdl3.Sdl3MouseAdapter({events: events});
 		if (gamepads == null)
 			gamepads = new helix.platform.adapters.gamepads.sdl3.Sdl3GamepadsAdapter({events: events});
 		#else
-		if (keyboard == null || mouse == null || gamepads == null)
+		if (keyboard == null || gamepads == null)
 			throw UNSUPPORTED;
+		#end
+	}
+
+	// The mouse, for the actions and the UI's pointer.
+	function useMouse():Void {
+		if (mouse != null)
+			return;
+		#if js
+		mouse = new helix.platform.adapters.mouse.dom.DomMouseAdapter({events: cast events});
+		#elseif cpp
+		mouse = new helix.platform.adapters.mouse.sdl3.Sdl3MouseAdapter({events: cast events});
+		#else
+		throw UNSUPPORTED;
 		#end
 	}
 

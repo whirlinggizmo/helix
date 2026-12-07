@@ -32,6 +32,7 @@ class Scene {
 		camera = root.add(new Camera3d());
 		camera.transform.position.set(0, 10, 0);
 		ui = new UiNode();
+		ui.scene = this;
 		tweens = new Tweens();
 		uiTweens = new Tweens();
 	}
