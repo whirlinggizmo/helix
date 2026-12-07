@@ -176,8 +176,8 @@ class Resources {
 	}
 
 	/** Requests a font baked ahead into a BMFont: its `.fnt` in the text format, and its pages, PNG images the `.fnt` names beside it.
-		The glyphs are read as they were baked, so the application doesn't include a font rasterizer. `tools/build_font.py` bakes a
-		TrueType or OpenType font so.
+		The glyphs are read as they were baked, so the application doesn't include a font rasterizer. A TrueType or OpenType font is
+		baked so as the application builds, by `helix.services.tools.FontBaker.bake`.
 
 		The font's size is the `.fnt`'s line height, and its ascent the `.fnt`'s base. A page that is gray and opaque everywhere is read
 		as coverage, white with the gray as alpha. A `.fnt` with msdf-bmfont-xml's `distanceField` line of type sdf and range 4 is read

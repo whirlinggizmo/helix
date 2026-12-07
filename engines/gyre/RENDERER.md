@@ -261,7 +261,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
 
 1. **The package:** decided, `helix.gyre.renderer`. Its refusals read "waits for Gyre's renderer".
 2. **Fonts:** decided. The built-in font is helix-raylib's bitmap sheet, drawn at 20 design pixels (`UiLabel`'s doc states 20), so a
-   label needs neither a rasterizer nor a font file. A font baked ahead is read without the rasterizer: `tools/build_font.py` bakes a
+   label needs neither a rasterizer nor a font file. A font baked ahead is read without the rasterizer: helix-services' `FontBaker.bake` bakes a
    TrueType or OpenType font at given sizes into a BMFont's `.fnt` and a PNG page (or a distance-field atlas), with the native
    rasterizer's glyphs, and `Resources.loadBmFontData` reads it through the assets and the images alone. JetBrainsMono-Regular.ttf at
    20 pixels bakes into a 16.7 KB `.fnt` and an 11.3 KB page (1.8 and 11.0 KB gzip), against the TTF's 274 KB (129 KB gzip). A TrueType

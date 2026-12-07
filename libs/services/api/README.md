@@ -108,5 +108,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Timer](time.md#timer)
 - [`helix.services.tools`](tools.md)
   - [AssetManifests](tools.md#assetmanifests)
+  - [FontBakeOptions](tools.md#fontbakeoptions)
+  - [FontBaker](tools.md#fontbaker)
   - [ShaderBlockCompiler](tools.md#shaderblockcompiler)
   - [ShaderValueClasses](tools.md#shadervalueclasses)

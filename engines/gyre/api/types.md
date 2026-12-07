@@ -792,7 +792,7 @@ function release(handle:ResourceHandle<T>):Void
   - returns: The font.
 
   The glyphs rasterized are printable ASCII (U+0020 to U+007E) and Latin-1's (U+00A0 to U+00FF).
-- `loadBmFontData`: Requests a font baked ahead into a BMFont: its `.fnt` in the text format, and its pages, PNG images the `.fnt` names beside it. The glyphs are read as they were baked, so the application doesn't include a font rasterizer. `tools/build_font.py` bakes a TrueType or OpenType font so.
+- `loadBmFontData`: Requests a font baked ahead into a BMFont: its `.fnt` in the text format, and its pages, PNG images the `.fnt` names beside it. The glyphs are read as they were baked, so the application doesn't include a font rasterizer. A TrueType or OpenType font is baked so as the application builds, by `helix.services.tools.FontBaker.bake`.
   - `path`: The `.fnt` asset's path, relative to the application's directory.
   - returns: The font.
 

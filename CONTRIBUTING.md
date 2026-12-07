@@ -58,7 +58,7 @@ or a library it's built on, changed.
   `gen_sizes --check --library <library>...` their size ladders. `check_adapters` follows helix-platform, and `gen_raylib`, `gen_jolt` and
   `gen_box2d` with `--check` follow their library. With `--all` the two check every library, without `--library`. Trig's bits and the vectors'
   allocation follow helix-math, the shader compiler's tests and the platform's native C tests (the audio and events tests) follow
-  helix-platform, the manifest's tests follow helix-services, helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
+  helix-platform, the manifest's tests and, with `--native`, the font baker's follow helix-services, helix-jolt's, helix-box2d's and helix-raylib's own tests follow their
   library, and so do the applications each engine refuses to build (`engines/<engine>/tests/refused`).
 - The tools that execute a library's examples follow the same rule, by library: `tools/test_platform.py` for helix-platform,
   `tools/test_services.py` for helix-services, `tools/test_render.py` for helix-render, and `tools/test_raylib_parity.py` and
@@ -148,15 +148,16 @@ helix-raylib does the same for an application built with that define.
   refuses it, as a blanked monitor doesn't have a vertical blank to pace frames by and a browser throttles a page it can't display.
 - **What an application executes is Haxe,** on a library's class path under `helix.<library>.tools`
   (`helix.platform.tools.ShaderCompiler`), executed in the compiler or its interpreter, so an application doesn't require Python, and the
-  tools' code is never compiled into an application. A library's examples build from hxml files beside them. Python and Node are the
-  repository's own checks, never in a user's path.
+  tools' code is never compiled into an application. A tool requiring native code builds a native application of its own with hxcpp
+  from its macro and executes it (`helix.services.tools.FontBaker`, over the platform's stb_truetype adapter). A library's examples build
+  from hxml files beside them. Python and Node are the repository's own checks, never in a user's path.
 - **A tool isn't a shell script.** Every tool is executed on Windows, macOS and Linux alike, so a tool is Haxe or Python, never a
   `.sh`, `.cmd` or `.bat` file. A path is joined with `haxe.io.Path.join` or `pathlib`, never with a `/` written in a string. An
   executable is started with a list of arguments, never through a shell.
 
 | Tool | What it does |
 |---|---|
-| `helix.py` | The front door: `test [library...] [--all] [--dry-run] [--native] [--audio-device]` executes the tools' checks, and for the libraries the change against main can affect (or those named and their dependents, or `--all`) their tests on the interpreter and Node, the shader compiler's tests, Trig's bits across targets, and with `--native` their tests in hxcpp and the platform's native C tests |
+| `helix.py` | The front door: `test [library...] [--all] [--dry-run] [--native] [--audio-device]` executes the tools' checks, and for the libraries the change against main can affect (or those named and their dependents, or `--all`) their tests on the interpreter and Node, the shader compiler's tests, Trig's bits across targets, and with `--native` their tests in hxcpp, the platform's native C tests and the font baker (helix-services' `FontBakerTests`) |
 | `tools/check_adapters.py` | The adapter rule (docs/ARCHITECTURE.md) on `libs/platform/src/helix/platform` and its adapters |
 | `tools/check_docs.py` | Every public type and member has a doc comment; only DECISIONS.md and AGENTS.md name the earlier frameworks |
 | `tools/check_layers.py` | Each library names only itself and what it's built on, and a library never reaches an engine; the platform's interfaces don't name each other |
@@ -167,7 +168,6 @@ helix-raylib does the same for an application built with that define.
 | `tools/cli.cjs` | The Node tools' argument parsing (a module) |
 | `tools/format_source.py` | haxe-formatter over the libraries (`--check` only checks) |
 | `tools/gen_apidoc.py` | The API reference from the doc comments: each library's `api/` (committed) and `build/api` (`--check`, and `--library` for some libraries alone), with each library's `llms.txt` compared with it |
-| `tools/build_font.py` | A TrueType or OpenType font baked at given sizes into a BMFont's `.fnt` and a gray PNG page (or a distance-field atlas), for Gyre's `Resources.loadBmFontData` and the services' `Fonts.loadBmFont`, so an application reads it without a font rasterizer: the native rasterizer's glyphs packed as `Fonts.load` packs them, by `tools/haxe/FontBaker.hx` built with hxcpp, and each font read back through `Fonts.loadBmFont` and compared |
 | `tools/build_pages.py` | The GitHub Pages site in `build/site`: the API reference's HTML at `api/`. The pages workflow deploys it |
 | `tools/gen_jolt.py` | helix-jolt's files generated from Jolt Physics: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/jolt/files.xml`), and `wasm/jolt.wasm` built by Emscripten (`--check`: the sources and the list are current) |
 | `tools/gen_box2d.py` | helix-box2d's files generated from Box2D: its vendored sources from the pinned release (`--vendor`), hxcpp's list of them (`vendor/box2d/files.xml`), the calls between Haxe and Box2D generated from Box2D's `api/box2d_api.json` (`internal/hb.c`, `hb.h`, `Hb.hx`, `Calls.hx`, `Init.hx`, `Dispatch.hx`), and `wasm/box2d.wasm` built by Emscripten (`--check`: the sources, the list and the calls are current) |

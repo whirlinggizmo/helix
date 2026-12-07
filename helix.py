@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -134,7 +135,7 @@ def checks(selected):
 
 def test(native,audio_device,selected):
     """The tools' checks for selected (checks). For each library in selected: its tests on the interpreter and Node, the shader compiler's on the interpreter, Trig's bits across targets and Trig with -D helix-math-standard-trig, helix-jolt's and helix-box2d's tests on Node, Gyre's refused applications for JS and natively, helix-raylib's tests on Node; and with
-    native each library's tests, Trig's bits, helix-jolt's and helix-box2d's tests in hxcpp with their digests compared to Node's,
+    native each library's tests, the font baker (FontBakerTests), Trig's bits, helix-jolt's and helix-box2d's tests in hxcpp with their digests compared to Node's,
     Trig with the define and helix-raylib's tests in hxcpp, the
     vectors' allocation in hxcpp's C++, and the platform's C tests (SDL3's dummy audio driver)."""
     for command in checks(selected):run(command)
@@ -171,6 +172,12 @@ def test(native,audio_device,selected):
     if 'helix-services' in selected:
         value=result(['haxe','-lib','helix-services','-cp',pins.LIBRARIES['helix-services']/'tests','-main','ManifestTests','--interp'])
         print(f'ManifestTests: {value["checks"]} checks (interpreter)',flush=True)
+        if native:
+            # The font baker bakes as FontBakerTests compiles, built with hxcpp into the user's cache, so it runs with --native alone.
+            import native_build
+            shutil.rmtree(ROOT/'build/tests/fonts',ignore_errors=True)
+            value=result(['haxe','-lib','helix-services','-cp',pins.LIBRARIES['helix-services']/'tests','-main','FontBakerTests',*named('FontBakerTests'),'--interp'],env=native_build.env())
+            print(f'FontBakerTests: {value["checks"]} checks (interpreter, the baker in hxcpp)',flush=True)
     if 'helix-math' in selected:trig(native)
     if 'helix-jolt' in selected:jolt_tests(native)
     if 'helix-box2d' in selected:box2d_tests(native)
@@ -302,7 +309,6 @@ def vector_allocation():
     """helix-math's vectors are built in place in hxcpp: the C++ generated for Vector2, Vector3 and Vector4, every member retained,
     defines each one's allocation in its header. hxcpp performs that only while a class's instance methods don't name any other class,
     Math included, and a call to an allocation omitted from its header costs about 2 ns a vector."""
-    import shutil
     out=ROOT/'build/tests/vector-allocation-cpp';shutil.rmtree(out,ignore_errors=True)
     names=('Vector2','Vector3','Vector4')
     run(['haxe','-lib','helix-math',*(f'helix.math.{name}' for name in names),'-cpp',out,'-D','no-compilation'])

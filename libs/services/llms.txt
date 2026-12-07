@@ -66,6 +66,15 @@ function load(path:String, size:Float, codepoints:Array<Int>, loaded:FontData ->
 function loadBmFont(path:String, loaded:FontData -> Void, ?failed:String -> Void):() -> Void
 ```
 
+A font is baked into a BMFont as the application builds, so the application reads it with `loadBmFont` and doesn't include a rasterizer. `FontBaker.bake` is called once in the application's code. It builds the baker natively with hxcpp the first time, so hxcpp and its C++ compiler are required.
+
+```haxe
+// FontBaker
+static macro function bake(font:String, directory:String, sizes:Array<Int>, ?options:FontBakeOptions):Void
+```
+
+- `FontBaker.bake("fonts/ui.ttf", "assets/fonts", [20, 32])` writes `ui-20.fnt`, `ui-20.png`, `ui-32.fnt` and `ui-32.png`. `{distanceField: true}` writes signed distances (`FontKind.Distance`), named `ui-20-distance`.
+
 ### Models
 
 ```haxe

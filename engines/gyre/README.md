@@ -106,7 +106,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
    its shaders, what it cribs, its measures and its order of building. Its questions are decided. For the fonts, the built-in font is
-   helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by `tools/build_font.py` is read without a rasterizer
+   helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The

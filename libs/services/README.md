@@ -70,5 +70,22 @@ Each example in `examples/` demonstrates one thing, and builds from the hxml fil
 
 Its tests are in `tests/`.
 
+## Tools
+
+A library's tools execute while the application builds, as Haxe in the compiler, in `helix.services.tools`:
+
+- `AssetManifests.write`: the manifests `ManifestCache` reads, written over the directory the application's files ship in.
+- `ShaderBlockCompiler.compile`: a shared block's values created from its declaration alone.
+- `FontBaker.bake`: a TrueType or OpenType font baked at given sizes into a BMFont's `.fnt` and a gray PNG page, or a distance-field
+  atlas, which `Fonts.loadBmFont` and Gyre's `Resources.loadBmFontData` read without a font rasterizer. The glyphs are the native
+  rasterizer's, and each font is read back through `Fonts.loadBmFont` and compared before the build continues. The baker is a native
+  application, built with hxcpp into the user's cache the first time, so hxcpp and its C++ compiler are required, for a page's build
+  too. A font is baked again only when the font, its sizes or its options change.
+
+```haxe
+FontBaker.bake("fonts/ui.ttf", "assets/fonts", [20, 32]);
+FontBaker.bake("fonts/ui.ttf", "assets/fonts", [48], {distanceField: true, codepoints: "32-126"});
+```
+
 The API reference is [api/](api/README.md), one page per package. [llms.txt](llms.txt) is a one-page summary for agents: how the services
 are constructed and polled, their load calls, and the names other frameworks use mapped to the library's.
