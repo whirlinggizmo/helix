@@ -38,7 +38,7 @@ final channel:Int
 
 Represents a bitmap font read from AngelCode BMFont's text format (.fnt): its size and line metrics, its pages, glyphs and kerning pairs, in pixels.
 
-`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value quoted when it contains spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats are not read.
+`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value quoted when it contains spaces. Unknown tags and keys are skipped, and a key a line omits reads as 0. A distance-field font's `distanceField` line, as msdf-bmfont-xml writes it, is read into `fieldType` and `distanceRange`. BMFont's XML and binary formats aren't read.
 
 ```haxe
 var font = BmFontFile.read(text, "fonts/title.fnt");
@@ -53,6 +53,8 @@ final lineHeight:Int
 final base:Int
 final scaleWidth:Int
 final scaleHeight:Int
+final fieldType:String
+final distanceRange:Int
 final pages:Array<BmFontPage>
 final chars:Array<BmFontChar>
 final kernings:Array<BmFontKerning>
@@ -69,6 +71,8 @@ final kernings:Array<BmFontKerning>
 - `base`: Gets the distance from a line's top to its baseline, `common`'s `base`, in pixels.
 - `scaleWidth`: Gets the width of each page's image, `common`'s `scaleW`, in pixels.
 - `scaleHeight`: Gets the height of each page's image, `common`'s `scaleH`, in pixels.
+- `fieldType`: Gets what the font's glyphs contain when they are distance fields, `distanceField`'s `fieldType`: "sdf" for signed distances, "msdf" or "mtsdf" for distances in several channels. Empty for a font without a `distanceField` line, whose glyphs are coverage.
+- `distanceRange`: Gets the span of a distance field's values, `distanceField`'s `distanceRange`, in pixels: the distance from the outline to the field's lowest value plus the distance to its highest. 0 for a font without a `distanceField` line.
 - `pages`: Gets the font's pages, in the file's order.
 - `chars`: Gets the font's glyphs, in the file's order.
 - `kernings`: Gets the font's kerning pairs, in the file's order: empty when it doesn't have any.

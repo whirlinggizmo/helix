@@ -216,6 +216,10 @@ class Fonts {
 	/** Loads a BMFont: its .fnt (the text format) and its pages, stacked top to bottom onto one atlas. A page without transparency whose
 		texels are gray is coverage, so it becomes white with the gray as alpha, as raylib uses it.
 
+		The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has msdf-bmfont-xml's `distanceField` line of type sdf and
+		range 4: 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (msdf, mtsdf, or
+		another range) fails, the message naming its type or range.
+
 		One of `loaded` or `failed` is called once, at a later poll, never during this call.
 		@param path  The .fnt file, as the assets name it.
 		@param loaded  Receives the font: its size the .fnt's line height, its ascent its base.
@@ -240,6 +244,10 @@ class Fonts {
 				report('$path: $e');
 				return;
 			}
+			var kind = try kindOf(file) catch (e:String) {
+				report('$path: $e');
+				return;
+			}
 			var pages:Array<Null<ImageData>> = [for (_ in file.pages) null],
 				left = file.pages.length;
 			for (i in 0...file.pages.length)
@@ -247,7 +255,7 @@ class Fonts {
 					pages[i] = image;
 					if (--left == 0 && !aborted && !finished) {
 						finished = true;
-						loaded(stacked(file, pages));
+						loaded(stacked(file, kind, pages));
 					}
 				}, report));
 		}, report));
@@ -355,7 +363,7 @@ class Fonts {
 	}
 
 	// A BMFont's pages stacked onto one atlas, top to bottom, and its characters as glyphs on it.
-	static function stacked(file:BmFontFile, pages:Array<Null<ImageData>>):FontData {
+	static function stacked(file:BmFontFile, kind:FontKind, pages:Array<Null<ImageData>>):FontData {
 		var width = file.scaleWidth, pageHeight = file.scaleHeight;
 		for (page in pages)
 			if (page.width > width)
@@ -385,8 +393,20 @@ class Fonts {
 		];
 		var notdef = [for (g in glyphs) if (g.codepoint == -1) g][0];
 		// The .fnt's pairs as they are: a BmFontKerning has a Kerning's fields, its amount a whole number of pixels.
-		return new FontData(Coverage, file.lineHeight, file.base, file.base - file.lineHeight, 0, new ImageData(file.pages[0].path, width, height, pixels),
+		return new FontData(kind, file.lineHeight, file.base, file.base - file.lineHeight, 0, new ImageData(file.pages[0].path, width, height, pixels),
 			glyphs, cast file.kernings, notdef);
+	}
+
+	// What a BMFont's glyphs contain: coverage, or signed distances (msdf-bmfont-xml's sdf) at FontKind.Distance's 64 a texel, a range
+	// of 4. Throws for a distance field that isn't a Distance font's.
+	static function kindOf(file:BmFontFile):FontKind {
+		if (file.fieldType == "")
+			return Coverage;
+		if (file.fieldType != "sdf")
+			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, signed distances in one channel, is read';
+		if (file.distanceRange != 4)
+			throw 'an sdf distance range of ${file.distanceRange} pixels, where a Distance font\'s is 4 (FontKind.Distance)';
+		return Distance;
 	}
 
 	// Whether an image is coverage drawn in gray: opaque everywhere, and gray everywhere.

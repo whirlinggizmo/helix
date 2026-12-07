@@ -5,6 +5,7 @@ import helix.formats.bmfont.BmFontFile;
 import helix.formats.text.Utf8Text;
 import helix.services.assets.Assets;
 import helix.services.fonts.FontData;
+import helix.services.fonts.FontKind;
 import helix.services.fonts.Glyph;
 import helix.services.images.ImageData;
 import helix.services.images.Images;
@@ -35,6 +36,10 @@ class BmFontReader {
 				report('$path: $e');
 				return;
 			}
+			var kind = try kindOf(file) catch (e:String) {
+				report('$path: $e');
+				return;
+			}
 			if (file.pages.length == 0) {
 				report('$path: a BMFont without a page');
 				return;
@@ -46,7 +51,7 @@ class BmFontReader {
 					pages[i] = image;
 					if (--left == 0 && !aborted && !finished) {
 						finished = true;
-						delivered(stacked(file, pages));
+						delivered(stacked(file, kind, pages));
 					}
 				}, report));
 		}, report));
@@ -59,7 +64,7 @@ class BmFontReader {
 
 	// A BMFont's pages stacked onto one atlas, top to bottom, and its characters as glyphs on it. A page that is gray and opaque
 	// everywhere is coverage, so it becomes white with the gray as alpha.
-	static function stacked(file:BmFontFile, pages:Array<Null<ImageData>>):FontData {
+	static function stacked(file:BmFontFile, kind:FontKind, pages:Array<Null<ImageData>>):FontData {
 		var width = file.scaleWidth, pageHeight = file.scaleHeight;
 		for (page in pages)
 			if (page.width > width)
@@ -92,8 +97,20 @@ class BmFontReader {
 			if (g.codepoint == -1)
 				notdef = g;
 		// The .fnt's pairs as they are: a BmFontKerning has a Kerning's fields, its amount a whole number of pixels.
-		return new FontData(Coverage, file.lineHeight, file.base, file.base - file.lineHeight, 0, new ImageData(file.pages[0].path, width, height, pixels),
+		return new FontData(kind, file.lineHeight, file.base, file.base - file.lineHeight, 0, new ImageData(file.pages[0].path, width, height, pixels),
 			glyphs, cast file.kernings, notdef);
+	}
+
+	// What a BMFont's glyphs contain: coverage, or signed distances (msdf-bmfont-xml's sdf) at FontKind.Distance's 64 a texel, a range
+	// of 4. Throws for a distance field that isn't a Distance font's.
+	static function kindOf(file:BmFontFile):FontKind {
+		if (file.fieldType == "")
+			return Coverage;
+		if (file.fieldType != "sdf")
+			throw 'a distance field of type ${file.fieldType}, which isn\'t read: only sdf, signed distances in one channel, is read';
+		if (file.distanceRange != 4)
+			throw 'an sdf distance range of ${file.distanceRange} pixels, where a Distance font\'s is 4 (FontKind.Distance)';
+		return Distance;
 	}
 
 	// Whether an image is coverage drawn in gray: opaque everywhere, and gray everywhere.

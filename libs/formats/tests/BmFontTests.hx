@@ -1,7 +1,7 @@
 import helix.formats.bmfont.BmFontFile;
 
 /** Checks BmFontFile with the library alone, on a small .fnt created here: info and common, two pages resolved against the file's
-	directory (a quoted name with a space), its glyphs and kerning, unknown tags and keys skipped, Windows line ends, and what throws. */
+	directory (a quoted name with a space), its glyphs and kerning, msdf-bmfont-xml's distanceField line, unknown tags and keys skipped, Windows line ends, and what throws. */
 class BmFontTests {
 	static var checks = 0;
 
@@ -47,6 +47,11 @@ class BmFontTests {
 		var euro = font.chars[1];
 		check(euro.id == 8364 && euro.page == 1 && euro.channel == 4 && euro.xAdvance == 18, "char: a codepoint past ASCII, another page");
 		check(font.kernings.length == 1 && font.kernings[0].first == 65 && font.kernings[0].second == 86 && font.kernings[0].amount == -2, "kerning: a pair");
+		check(font.fieldType == "" && font.distanceRange == 0, "a font without a distanceField line: coverage, without a range");
+		var field = BmFontFile.read("common lineHeight=24 base=19\ndistanceField fieldType=sdf distanceRange=4\n", "field.fnt");
+		check(field.fieldType == "sdf" && field.distanceRange == 4, "distanceField: msdf-bmfont-xml's field type and range");
+		check(BmFontFile.read("common lineHeight=24\ndistanceField fieldType=msdf distanceRange=6\n", "m.fnt").fieldType == "msdf",
+			"distanceField: another field type read as written");
 		var bare = BmFontFile.read("common lineHeight=10\nchar id=32\n", "plain.fnt");
 		check(bare.face == "" && bare.size == 0 && bare.base == 0 && bare.pages.length == 0 && bare.kernings.length == 0,
 			"what a file omits reads as empty or 0");

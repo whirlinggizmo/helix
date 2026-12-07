@@ -56,11 +56,11 @@ function getKerning(first:Int, second:Int):Float
 
 *abstract* in [`libs/services/src/helix/services/fonts/FontKind.hx`](../src/helix/services/fonts/FontKind.hx), `import helix.services.fonts.FontKind;`
 
-Specifies what a font's glyphs contain (`FontData.kind`): `Fonts.load`, `rasterize` and `loadBmFont` create Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, `loadDistanceField` and `rasterizeDistanceField` Distance; `packFont` and a `FontData` an application creates what they are provided.
+Specifies what a font's glyphs contain (`FontData.kind`). `Fonts.load` and `rasterize` create Coverage, `loadBitmap` and `rasterizeBitmap` Bitmap, and `loadDistanceField` and `rasterizeDistanceField` Distance. `loadBmFont` creates Coverage, or Distance for a BMFont with an sdf distance field. `packFont` and a `FontData` an application creates contain what they are provided.
 
 - `FontKind.Coverage`: Antialiased coverage: each texel how much of it the glyph covers.
 - `FontKind.Bitmap`: Coverage produced hard-edged: each texel covered or not, for pixel fonts drawn at their own size.
-- `FontKind.Distance`: Signed distances to the outline, sharp at any size through a distance-field shader: 128 on the outline, 64 a texel, with 4 texels of padding around each glyph.
+- `FontKind.Distance`: Signed distances to the outline, sharp at any size through a distance-field shader: 128 on the outline, 64 a texel, a range of 4 texels. A rasterized glyph has 4 texels of padding around it. A BMFont's glyph has the padding its tool wrote.
 
 ```haxe
 function toString():String
@@ -193,6 +193,8 @@ function packFont(name:String, kind:FontKind, size:Float, ascent:Float, descent:
   - `loaded`: Receives the font: its size the .fnt's line height, its ascent its base.
   - `failed`: Optional. Receives why it couldn't be loaded. When omitted, the failure is logged.
   - returns: A function that aborts the load; the callbacks aren't called after it, and once one was, it doesn't do anything.
+
+  The font is `FontKind.Coverage`, or `FontKind.Distance` when the .fnt has msdf-bmfont-xml's `distanceField` line of type sdf and range 4: 128 on the outline and 64 a texel, as `rasterizeDistanceField` produces. Another distance field (msdf, mtsdf, or another range) fails, the message naming its type or range.
 
   One of `loaded` or `failed` is called once, at a later poll, never during this call.
 - `packFont`: Returns a font created from glyph images, packed onto one atlas as `FontsOptions` specifies, as `load` packs a TrueType font's: the smallest power-of-two square they fit, white, each glyph's image as alpha. For an application or an engine layer that has a font's glyphs of its own (raylib's default font, the glyphs `rasterize` returns).

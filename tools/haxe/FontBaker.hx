@@ -80,12 +80,13 @@ class FontBaker {
 
 	// The .fnt: its line height the ascent to the descent, its base the ascent, each glyph's place and advance, and the kerning pairs, in
 	// whole pixels as the format has them. A distance field's line is msdf-bmfont-xml's: stb_truetype's distances, 64 a texel around 128,
-	// span 4 texels.
+	// span 4 texels, FontKind.Distance's, and each glyph is padded by 4 texels.
 	static function fnt(font:FontData, name:String, size:Int, page:String, distance:Bool):String {
 		var base = Math.round(font.ascent),
-			lineHeight = Math.round(font.ascent - font.descent);
+			lineHeight = Math.round(font.ascent - font.descent),
+			padding = distance ? "4,4,4,4" : "0,0,0,0";
 		var lines = [
-			'info face="$name" size=$size bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0',
+			'info face="$name" size=$size bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=$padding spacing=1,1 outline=0',
 			'common lineHeight=$lineHeight base=$base scaleW=${font.atlas.width} scaleH=${font.atlas.height} pages=1 packed=0 alphaChnl=0 redChnl=0 greenChnl=0 blueChnl=0',
 			'page id=0 file="$page"'
 		];
@@ -122,6 +123,8 @@ class FontBaker {
 		}
 		if (why != null)
 			fail('$fnt doesn\'t read back through Fonts.loadBmFont: $why');
+		if (read.kind != font.kind)
+			fail('$fnt reads back as ${read.kind}, not ${font.kind}');
 		if (read.glyphs.length != font.glyphs.length || read.atlas.width != font.atlas.width || read.atlas.height != font.atlas.height)
 			fail('$fnt reads back with ${read.glyphs.length} glyphs on ${read.atlas.width}x${read.atlas.height}');
 		for (i in 0...font.glyphs.length) {

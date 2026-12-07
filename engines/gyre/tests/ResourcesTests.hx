@@ -15,7 +15,7 @@ import helix.services.shaders.Shader;
 /** Checks Gyre's `Resources` over the services' fakes, in an application over the platform's: each part installed by the first load
 	that uses it (the assets by a text, the images by an image, the fonts, the models and the audio by theirs); one handle for each path, valid at once and ready once the services deliver; a
 	failed load logged with its path; a BMFont read through the assets and the images without installing the fonts, its pages stacked, a
-	missing page and a .fnt without a page failing, and a changed .fnt replaced in place; a font for each path and size; a stream for each request; models by extension, a glTF's animations
+	missing page and a .fnt without a page failing, an sdf distance field read as a Distance font and an msdf one failing, and a changed .fnt replaced in place; a font for each path and size; a stream for each request; models by extension, a glTF's animations
 	and a text's UTF-8; resources created in code (meshes, sounds and surface shaders), retained while their scene runs, until
 	`release`, and while an object uses them, and one created before any scene retained until `release`; the materials' creation refused
 	until the renderer is built; a released handle's use refused, its slot's next handle apart; a scene change retaining what both scenes request and
@@ -140,7 +140,10 @@ class ResourcesTests {
 			"fonts/pixel_0.png" => "4x4",
 			"fonts/pixel_1.png" => "4x4",
 			"fonts/torn.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4 pages=1\npage id=0 file="gone.png"\n',
-			"fonts/blank.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4\n'
+			"fonts/blank.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4\n',
+			// Distance fields: msdf-bmfont-xml's sdf at a range of 4, and an msdf one.
+			"fonts/sdf.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4\npage id=0 file="pixel_0.png"\ndistanceField fieldType=sdf distanceRange=4\n',
+			"fonts/msdf.fnt" => 'common lineHeight=10 base=8 scaleW=4 scaleH=4\npage id=0 file="pixel_0.png"\ndistanceField fieldType=msdf distanceRange=4\n'
 		])
 			files.files.set(path, Bytes.ofString(text));
 		var text = Bytes.ofString("h\u00E9llo");
@@ -222,7 +225,12 @@ class ResourcesTests {
 		check(!pixel.ready && resources.pendingCount == 1, "a BMFont is pending until its pages are decoded");
 		var torn = resources.loadBmFontData("fonts/torn.fnt");
 		var blank = resources.loadBmFontData("fonts/blank.fnt");
+		var sdf = resources.loadBmFontData("fonts/sdf.fnt"),
+			msdf = resources.loadBmFontData("fonts/msdf.fnt");
 		pump();
+		check(sdf.ready && sdf.resource.kind == Distance, "a BMFont with an sdf distance field of range 4 is a Distance font");
+		check(msdf.failed && warnings.filter(w -> w.indexOf("fonts/msdf.fnt") >= 0 && w.indexOf("msdf") >= 0).length == 1,
+			"an msdf distance field fails, logged with its path and its type");
 		check(pixel.ready && pixel.resource.atlas.width == 4 && pixel.resource.atlas.height == 8, "a BMFont's two pages stacked onto one atlas");
 		var b = pixel.resource.getGlyph(66);
 		check(b.x == 1 && b.y == 5 && b.offsetY == -5 && b.advance == 3, "a character on the second page: below the first, offset from the baseline");

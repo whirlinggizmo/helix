@@ -9,7 +9,8 @@ import helix.services.images.Images;
 	rows), their coverage as the atlas's alpha on white, and their offsets and advances retained; hard-edged glyphs; each load's kind; a
 	TrueType font's kerning pairs (a font of three glyphs created for it), in pixels at its size; a font packed from glyph images; a file
 	that isn't a font failing; a BMFont's pages stacked onto one atlas, its characters' places on it, offsets from the baseline, its
-	invalid-character glyph its .notdef, its kerning pairs, and a binary BMFont failing; and glyphs rasterized from a
+	invalid-character glyph its .notdef, its kerning pairs, a binary BMFont failing, an sdf distance field read as a Distance font and
+	an msdf one or another range failing; and glyphs rasterized from a
 	font's bytes, each on its own, as coverage, hard-edged or signed distances, aborted, or failing. */
 class FontsTests {
 	static var checks = 0;
@@ -134,6 +135,21 @@ class FontsTests {
 		new Fonts(rasterizer, assets, images).loadBmFont("fonts/binary.fnt", _ -> throw "loaded a binary BMFont", m -> why = m);
 		pump();
 		check(why.indexOf("fonts/binary.fnt") >= 0 && why.indexOf("binary BMFont") >= 0, "a binary BMFont file fails, by name: " + why);
+		// A distance field: msdf-bmfont-xml's sdf at a range of 4 is a Distance font; msdf and another range fail, by name.
+		var field = 'common lineHeight=10 base=8 scaleW=4 scaleH=4 pages=1\npage id=0 file="pixel_0.png"\n';
+		files.files.set("fonts/sdf.fnt", Bytes.ofString(field + "distanceField fieldType=sdf distanceRange=4\nchar id=65 width=3 height=4\n"));
+		files.files.set("fonts/msdf.fnt", Bytes.ofString(field + "distanceField fieldType=msdf distanceRange=4\n"));
+		files.files.set("fonts/wide.fnt", Bytes.ofString(field + "distanceField fieldType=sdf distanceRange=8\n"));
+		var sdf:FontData = null;
+		new Fonts(rasterizer, assets, images).loadBmFont("fonts/sdf.fnt", f -> sdf = f);
+		pump();
+		check(sdf != null && sdf.kind == Distance && sdf.getGlyph(65).width == 3, "a BMFont with an sdf distance field of range 4 is a Distance font");
+		for (name => named in ["msdf" => "msdf", "wide" => "range of 8"]) {
+			why = "";
+			new Fonts(rasterizer, assets, images).loadBmFont('fonts/$name.fnt', _ -> throw 'loaded fonts/$name.fnt', m -> why = m);
+			pump();
+			check(why.indexOf('fonts/$name.fnt') >= 0 && why.indexOf(named) >= 0, 'a distance field the fonts don\'t read fails, by its $named: $why');
+		}
 		var fonts = new Fonts(rasterizer, assets, images), raster:Array<helix.platform.RasterGlyph> = null, metrics = [];
 		fonts.rasterize(Bytes.ofString("font"), 8, [65, 0x4E00, 66], (glyphs, ascent, descent, lineGap) -> {
 			raster = glyphs;

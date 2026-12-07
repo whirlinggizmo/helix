@@ -180,7 +180,9 @@ class Resources {
 		TrueType or OpenType font so.
 
 		The font's size is the `.fnt`'s line height, and its ascent the `.fnt`'s base. A page that is gray and opaque everywhere is read
-		as coverage, white with the gray as alpha. Only the `.fnt` is watched: a changed page isn't detected.
+		as coverage, white with the gray as alpha. A `.fnt` with msdf-bmfont-xml's `distanceField` line of type sdf and range 4 is read
+		as signed distances (`FontKind.Distance`). Another distance field (msdf, mtsdf, or another range) fails to load, its type or
+		range logged. Only the `.fnt` is watched: a changed page isn't detected.
 
 		@param path  The `.fnt` asset's path, relative to the application's directory.
 		@return  The font. */

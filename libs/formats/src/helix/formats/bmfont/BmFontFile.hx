@@ -5,8 +5,9 @@ package helix.formats.bmfont;
 
 	`read` accepts the file's text and its path. The pages are images in files of their own, each path resolved against the .fnt file's
 	directory, for the caller to load. Each line is a tag (`info`, `common`, `page`, `char`, `kerning`) and its `key=value` pairs, a value
-	quoted when it contains spaces; unknown tags and keys are skipped, and a key a line omits reads as 0. BMFont's XML and binary formats
-	are not read.
+	quoted when it contains spaces. Unknown tags and keys are skipped, and a key a line omits reads as 0. A distance-field font's
+	`distanceField` line, as msdf-bmfont-xml writes it, is read into `fieldType` and `distanceRange`. BMFont's XML and binary formats
+	aren't read.
 
 	```haxe
 	var font = BmFontFile.read(text, "fonts/title.fnt");
@@ -31,6 +32,14 @@ class BmFontFile {
 
 	/** Gets the height of each page's image, `common`'s `scaleH`, in pixels. */
 	public final scaleHeight:Int;
+
+	/** Gets what the font's glyphs contain when they are distance fields, `distanceField`'s `fieldType`: "sdf" for signed distances,
+		"msdf" or "mtsdf" for distances in several channels. Empty for a font without a `distanceField` line, whose glyphs are coverage. */
+	public final fieldType:String;
+
+	/** Gets the span of a distance field's values, `distanceField`'s `distanceRange`, in pixels: the distance from the outline to the
+		field's lowest value plus the distance to its highest. 0 for a font without a `distanceField` line. */
+	public final distanceRange:Int;
 
 	/** Gets the font's pages, in the file's order. */
 	public final pages:Array<BmFontPage>;
@@ -57,7 +66,7 @@ class BmFontFile {
 	}
 
 	function new(text:String, directory:String) {
-		var face = "", size = 0, lineHeight = 0, base = 0, scaleWidth = 0, scaleHeight = 0, common = false;
+		var face = "", size = 0, lineHeight = 0, base = 0, scaleWidth = 0, scaleHeight = 0, common = false, fieldType = "", distanceRange = 0;
 		pages = [];
 		chars = [];
 		kernings = [];
@@ -96,6 +105,9 @@ class BmFontFile {
 						int("page"), int("chnl")));
 				case "kerning":
 					kernings.push(new BmFontKerning(int("first"), int("second"), int("amount")));
+				case "distanceField":
+					fieldType = values.exists("fieldType") ? values.get("fieldType") : "";
+					distanceRange = int("distanceRange");
 				case _:
 			}
 		}
@@ -107,6 +119,8 @@ class BmFontFile {
 		this.base = base;
 		this.scaleWidth = scaleWidth;
 		this.scaleHeight = scaleHeight;
+		this.fieldType = fieldType;
+		this.distanceRange = distanceRange;
 	}
 
 	// A line's key=value pairs from at on, a quoted value's quotes removed; a key without a value is empty.
