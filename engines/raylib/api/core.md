@@ -344,9 +344,11 @@ static macro function EndDrawing():Void
 - `SetWindowState`: Sets flags on the open window (`FLAG_*`).
   - `flags`: The flags, or'd together.
 
-  Doesn't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
+  Natively, `FLAG_VSYNC_HINT` turns vsync on when it wasn't set, so frames are presented at the display's refresh from the next frame. In a page it isn't available, as the browser paces the frames: it is logged as a warning and isn't set, as raylib's web platform does. The other flags don't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
 - `ClearWindowState`: Clears flags on the open window (`FLAG_*`).
   - `flags`: The flags, or'd together.
+
+  Natively, `FLAG_VSYNC_HINT` turns vsync off when it was set, so frames are presented as soon as they are drawn from the next frame. In a page it is logged as a warning and isn't cleared, as raylib's web platform does.
 - `IsWindowState`: Returns whether flags are set on the window.
   - `flag`: The flags, or'd together.
   - returns: True when all of them are.

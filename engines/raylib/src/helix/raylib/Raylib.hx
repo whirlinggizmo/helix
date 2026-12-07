@@ -1405,13 +1405,18 @@ class Raylib {
 
 	/** Sets flags on the open window (`FLAG_*`).
 
-		Doesn't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
+		Natively, `FLAG_VSYNC_HINT` turns vsync on when it wasn't set, so frames are presented at the display's refresh from the next
+		frame. In a page it isn't available, as the browser paces the frames: it is logged as a warning and isn't set, as raylib's web
+		platform does. The other flags don't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
 
 		@param flags  The flags, or'd together. */
 	public static inline function SetWindowState(flags:Int):Void
 		RCore.SetWindowState(flags);
 
 	/** Clears flags on the open window (`FLAG_*`).
+
+		Natively, `FLAG_VSYNC_HINT` turns vsync off when it was set, so frames are presented as soon as they are drawn from the next
+		frame. In a page it is logged as a warning and isn't cleared, as raylib's web platform does.
 
 		@param flags  The flags, or'd together. */
 	public static inline function ClearWindowState(flags:Int):Void

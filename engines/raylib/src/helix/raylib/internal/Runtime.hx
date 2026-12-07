@@ -698,7 +698,8 @@ class Runtime {
 		@param height  The window's height, natively.
 		@param title  The window's title. */
 	public static function open(width:Int, height:Int, title:String):Void {
-		// SetConfigFlags' hints, as raylib reads them: 4 samples for FLAG_MSAA_4X_HINT, and vsync only for FLAG_VSYNC_HINT natively.
+		// SetConfigFlags' hints, as raylib reads them: 4 samples for FLAG_MSAA_4X_HINT, and natively a window opened with vsync only for
+		// FLAG_VSYNC_HINT, raylib's default off.
 		var flags = helix.raylib.modules.RCore.configFlags;
 		var samples = flags & helix.raylib.Raylib.FLAG_MSAA_4X_HINT != 0 ? 4 : 1;
 		var transparent = flags & helix.raylib.Raylib.FLAG_WINDOW_TRANSPARENT != 0;
@@ -722,17 +723,17 @@ class Runtime {
 		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({
 			graphics: Gpu,
 			msaaSampleCount: samples,
+			vsync: vsync,
 			transparent: transparent
 		});
-		window.vsync = vsync;
 		graphics = new helix.platform.adapters.graphics.sdl3gpu.Sdl3GpuGraphicsAdapter();
 		#else
 		window = new helix.platform.adapters.window.sdl3.Sdl3WindowAdapter({
 			graphics: Gl,
 			msaaSampleCount: samples,
+			vsync: vsync,
 			transparent: transparent
 		});
-		window.vsync = vsync;
 		graphics = new helix.platform.adapters.graphics.sokol.SokolGraphicsAdapter();
 		#end
 		eventsAdapter = new helix.platform.adapters.events.sdl3.Sdl3EventsAdapter();

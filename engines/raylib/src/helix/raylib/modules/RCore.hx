@@ -508,17 +508,42 @@ class RCore {
 
 	/** Sets flags on the open window (`FLAG_*`).
 
-		Doesn't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
+		Natively, `FLAG_VSYNC_HINT` turns vsync on when it wasn't set, so frames are presented at the display's refresh from the next
+		frame. In a page it isn't available, as the browser paces the frames: it is logged as a warning and isn't set, as raylib's web
+		platform does. The other flags don't change the window itself, which stays resizable. `IsWindowState` reads the flags back.
 
 		@param flags  The flags, or'd together. */
 	static function SetWindowState(flags:Int):Void {
+		if (flags & FLAG_VSYNC_HINT != 0 && Runtime.window != null) {
+			#if js
+			Runtime.log(LOG_WARNING, "SetWindowState(FLAG_VSYNC_HINT) not available on target platform");
+			flags &= ~FLAG_VSYNC_HINT;
+			#else
+			// raylib's SetWindowState turns vsync on only when the flag changes.
+			if (configFlags & FLAG_VSYNC_HINT == 0)
+				Runtime.window.vsync = true;
+			#end
+		}
 		configFlags |= flags;
 	}
 
 	/** Clears flags on the open window (`FLAG_*`).
 
+		Natively, `FLAG_VSYNC_HINT` turns vsync off when it was set, so frames are presented as soon as they are drawn from the next
+		frame. In a page it is logged as a warning and isn't cleared, as raylib's web platform does.
+
 		@param flags  The flags, or'd together. */
 	static function ClearWindowState(flags:Int):Void {
+		if (flags & FLAG_VSYNC_HINT != 0 && Runtime.window != null) {
+			#if js
+			Runtime.log(LOG_WARNING, "ClearWindowState(FLAG_VSYNC_HINT) not available on target platform");
+			flags &= ~FLAG_VSYNC_HINT;
+			#else
+			// raylib's ClearWindowState turns vsync off only when the flag was set.
+			if (configFlags & FLAG_VSYNC_HINT != 0)
+				Runtime.window.vsync = false;
+			#end
+		}
 		configFlags &= ~flags;
 	}
 
