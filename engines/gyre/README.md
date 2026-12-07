@@ -9,8 +9,8 @@ _Note that this is a draft API: types and doc comments, agreed before any of it 
 the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first two steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiBar`, `UiLabel` in the built-in font or a baked, TrueType or distance-field font, `UiButton`,
-`UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and
-the failed-load screen over everything. The 3D nodes aren't drawn yet, and a member that waits for a later step, such as
+`UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
+when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. The 3D nodes aren't drawn yet, and a member that waits for a later step, such as
 `Camera3d.project` or `Resources.createMaterial3d`, is refused with an exception. The other types are `extern`, without an
 implementation._
 
@@ -106,7 +106,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
    scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
    seed, the UI's actions and the scene's pause. A `Fade` covers the view, and the scene changes once it does and the next scene's
-   resources are ready. A scene whose load failed lists its failures on the screen until the next `changeScene`. An `AudioPlayer`
+   resources are ready. A scene whose load failed isn't entered, and its failures are logged. An application that sets
+   `failedLoadsDisplayed` also lists them on the screen until the next `changeScene`. An `AudioPlayer`
    belongs to the scene whose code created it and is disposed with it, and a player doesn't continue from one scene to the next: each
    scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or

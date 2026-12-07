@@ -457,9 +457,8 @@ class Resources {
 		return entry.handle;
 	}
 
-	// The entry allocated and its first load started, and the failed-load screen installed, as a load can fail.
+	// The entry allocated and its first load started.
 	function add(entry:ResourceEntry):Void {
-		helix.gyre.renderer.FailedLoads.install(owner);
 		entry.registry = this;
 		ResourceTable.allocate(entry);
 		entries.push(entry);

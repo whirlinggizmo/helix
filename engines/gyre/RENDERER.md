@@ -61,7 +61,8 @@ The loop's fixed steps and `update` run first, as built. The renderer follows, i
 10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
     pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's
     opacity multiplied down its subtree, without depth.
-11. **The overlays.** The Fade transition's quad and the failed-load text, over everything.
+11. **The overlays.** The Fade transition's quad and the failed-load text, over everything. The failed-load text is drawn only when
+    the application sets `Application.failedLoadsDisplayed`.
 12. `endFrame`, then `present`.
 
 **Lights.** The API has `DirectionalLight3d`, `PointLight3d` and `SpotLight3d`, each a `Light3d` with its color, intensity and
@@ -118,9 +119,11 @@ then as the font's .notdef (helix-render's `TextLayout` and `GpuFont`). Its glyp
 covers the view as the current scene plays. The scene changes once the quad is opaque and the next scene's requests are ready, the color
 retained while they load. Over the second half the quad's alpha returns to 0.
 
-**The failed-load screen (decided).** A scene whose request failed isn't entered, as built. Its failures are drawn over the current scene, or over
+**The failed-load screen (decided).** A scene whose request failed isn't entered, as built, and its failures are logged. The screen is
+the application's choice: when it sets `Application.failedLoadsDisplayed`, the failures are also drawn over the current scene, or over
 the background before the first scene: a dark panel at the top left, a line for each asset's path and reason, in the built-in font.
-They are retained until the next `changeScene`, and logged as now.
+They are retained until the next `changeScene`. An application that doesn't set it doesn't include the list or the built-in font it
+draws in.
 
 ## 3. GPU copies of resources
 
@@ -282,7 +285,8 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    once and drawn without shadows.
 7. **Drawn straight to the screen,** tone mapped in the fragment stage, without a render target until a post effect requires one:
    decided.
-8. **The failed-load screen** drawn over the current scene until the next `changeScene`: decided.
+8. **The failed-load screen** drawn over the current scene until the next `changeScene`, when the application sets
+   `Application.failedLoadsDisplayed`: decided.
 9. **The Fade's timing:** decided. The fade starts at `changeScene`, and the scene changes once the color covers the view and the next
    scene is ready.
 10. **The platform changes:** decided. The sRGB format is proposed once step 5 measures the shader's decode. The GPU mipmaps and the

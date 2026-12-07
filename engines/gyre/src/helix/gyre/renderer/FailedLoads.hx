@@ -2,8 +2,8 @@ package helix.gyre.renderer;
 
 /** The failed-load screen: when a scene isn't entered because a resource its preload requested failed to load, a dark panel at the top
 	left of the visible area lists each asset's path and reason, wrapped between words to the visible width, in the built-in font, over the current scene, or over the
-	background before the first scene. The lines are retained until the next `changeScene`. Installed by the first load, as only a load
-	can fail. Cribbed from helix-legacy's `scene/LoadingScreen` (its failures' lines). */
+	background before the first scene. The lines are retained until the next `changeScene`. Installed when the application sets
+	`Application.failedLoadsDisplayed`, which alone names it. Cribbed from helix-legacy's `scene/LoadingScreen` (its failures' lines). */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.Application)
@@ -14,7 +14,7 @@ class FailedLoads {
 	static inline final PANEL = 0xe0101010;
 	static inline final TEXT = 0xffffffff;
 
-	// Installs the screen in an application's renderer, called by each load.
+	// Installs the screen in an application's renderer, called when failedLoadsDisplayed is set.
 	static function install(application:Application):Void {
 		var renderer = application.renderer;
 		if (renderer.drawFailures == null)

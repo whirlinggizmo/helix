@@ -73,6 +73,12 @@ class Application {
 		by default. */
 	public var pauseWhenUnfocused:Bool = false;
 
+	/** Gets or sets a value indicating whether a scene's failed loads are displayed on the screen. False by default: a failed load is
+		logged with the asset's path and the reason. When it is true, the failures of a scene that isn't entered are also listed at the
+		top left of the window, in the built-in font, until the next `changeScene`. The list is included in an application only when the
+		application sets this. */
+	public var failedLoadsDisplayed(get, set):Bool;
+
 	/** Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead. */
 	public var assets(get, never):Assets;
 
@@ -153,8 +159,8 @@ class Application {
 
 		A `Fade` starts at once: over its first half the view is covered by its color as the current scene plays, and the scene changes
 		once the color covers the view and the next scene's resources are ready, the color retained while they load. Over its second
-		half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene, and the failed
-		loads are listed over it until the next `changeScene`.
+		half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene. With
+		`failedLoadsDisplayed` set, the failed loads are listed over it until the next `changeScene`.
 
 		@param next  The scene to play.
 		@param transition  Optional. How the change is displayed. `Cut` by default. */
@@ -286,6 +292,17 @@ class Application {
 
 	function get_windowHidden():Bool
 		return hidden;
+
+	function get_failedLoadsDisplayed():Bool
+		return renderer.drawFailures != null;
+
+	function set_failedLoadsDisplayed(displayed:Bool):Bool {
+		if (displayed)
+			helix.gyre.renderer.FailedLoads.install(this);
+		else
+			renderer.drawFailures = null;
+		return displayed;
+	}
 
 	function get_touched():Bool {
 		ApplicationTouch.install(this);

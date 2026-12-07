@@ -84,8 +84,8 @@ class Scene {
 	public var uiTweens(default, null):Tweens;
 
 	/** Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready
-		when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed
-		on the screen. Empty by default.
+		when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged,
+		and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
 
 		@param resources  The application's resources, which are also available later as `application.resources`. */
 	public function preload(resources:Resources):Void {}

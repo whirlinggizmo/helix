@@ -84,6 +84,7 @@ new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(ne
 function new(options:ApplicationOptions)
 var scene(default, null):Scene
 var pauseWhenUnfocused:Bool
+var failedLoadsDisplayed(get, set):Bool
 var assets(get, never):Assets
 var resources(default, null):Resources
 var masterAudio(get, never):AudioGroup
@@ -104,6 +105,7 @@ function quit():Void
   - `options`: The title, the design size and the fixed step.
 - `scene`: Gets the current scene, or null before `run` is called.
 - `pauseWhenUnfocused`: Gets or sets a value indicating whether the current scene is paused while the window isn't focused (`Scene.pausedNow`). False by default.
+- `failedLoadsDisplayed`: Gets or sets a value indicating whether a scene's failed loads are displayed on the screen. False by default: a failed load is logged with the asset's path and the reason. When it is true, the failures of a scene that isn't entered are also listed at the top left of the window, in the built-in font, until the next `changeScene`. The list is included in an application only when the application sets this.
 - `assets`: Gets the asset service, by which an asset's bytes are read. Resources are requested from `resources` instead.
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
 - `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
@@ -123,7 +125,7 @@ function quit():Void
   - `next`: The scene to play.
   - `transition`: Optional. How the change is displayed. `Cut` by default.
 
-  A `Fade` starts at once: over its first half the view is covered by its color as the current scene plays, and the scene changes once the color covers the view and the next scene's resources are ready, the color retained while they load. Over its second half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene, and the failed loads are listed over it until the next `changeScene`.
+  A `Fade` starts at once: over its first half the view is covered by its color as the current scene plays, and the scene changes once the color covers the view and the next scene's resources are ready, the color retained while they load. Over its second half the color uncovers the next scene. When the next scene's load fails, the color uncovers the current scene. With `failedLoadsDisplayed` set, the failed loads are listed over it until the next `changeScene`.
 - `quit`: Ends the application at the end of the frame. The current scene's `exit` is called first.
   _Note that a page can't close its own tab: in a page the loop is stopped and the last frame remains on the canvas._
 
@@ -890,7 +892,7 @@ function exit():Void
 - `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are read on the game's clock, the seconds played, so they stop while the scene is paused, and they are cancelled when the scene is exited.
 - `tweens`: Gets the scene's tweens. They are advanced by the seconds played, so they stop while the scene is paused, and they are disposed when the scene is exited.
 - `uiTweens`: Gets the UI's tweens. They are advanced by the real seconds, so they continue while the scene is paused, as the UI does, such as a card sliding in on a pause menu, and they are disposed when the scene is exited.
-- `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are displayed on the screen. Empty by default.
+- `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged, and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
 - `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.
 - `fixedUpdate`: Advances the scene's simulation by one fixed step. Called once for each step due, which may be zero or several times a frame. Not called while the scene is paused. Empty by default.

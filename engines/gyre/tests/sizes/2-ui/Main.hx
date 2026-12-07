@@ -1,4 +1,4 @@
-// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder, and the failed-load screen a load installs with the built-in font it draws in.
+// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder.
 import helix.gyre.Application;
 import helix.gyre.Scene;
 import helix.gyre.UiImage;
@@ -6,13 +6,12 @@ import helix.gyre.UiPanel;
 
 /** An application on Gyre: one scene with a panel and an image in its UI.
 	Its image is docs/trials/templates/assets/player.png. */
-@:adds("helix.gyre.UiAnchor", "helix.gyre.UiImage", "helix.gyre.UiPanel", "helix.gyre.UiSkin", "helix.gyre.UiStretch", "helix.gyre.renderer.DefaultFont",
-	"helix.gyre.renderer.FailedLoads", "helix.gyre.renderer.GpuFonts", "helix.gyre.renderer.GpuImages", "helix.gyre.renderer.NineSlices",
-	"helix.gyre.renderer.Program", "helix.gyre.renderer.QuadBatch", "helix.gyre.renderer.Text", "helix.gyre.renderer.UiPass", "helix.services.fonts.FontData",
-	"helix.services.fonts.Glyph", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi",
-	"helix.platform.adapters.imagedecoder.canvas", "helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets",
-	"helix.services.assets.CacheDecision", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource",
-	"helix.services.assets.StoredCopies", "helix.services.images", "helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")
+@:adds("helix.gyre.UiAnchor", "helix.gyre.UiImage", "helix.gyre.UiPanel", "helix.gyre.UiSkin", "helix.gyre.UiStretch", "helix.gyre.renderer.GpuImages",
+	"helix.gyre.renderer.NineSlices", "helix.gyre.renderer.Program", "helix.gyre.renderer.QuadBatch", "helix.gyre.renderer.UiPass",
+	"helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi", "helix.platform.adapters.imagedecoder.canvas",
+	"helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets", "helix.services.assets.CacheDecision",
+	"helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.assets.StoredCopies", "helix.services.images",
+	"helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new UiScene());

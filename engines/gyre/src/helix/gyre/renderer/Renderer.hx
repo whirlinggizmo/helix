@@ -7,7 +7,7 @@ import helix.platform.IGraphics;
 
 	The application constructs it, and its parts are installed by use: the GPU copies of the images by the first image drawn, the fonts'
 	atlases by the first glyph, the quad batch by the first quad, the UI's pass by the first UI node that draws (`UiPass.install`), the
-	Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by the first load (`FailedLoads`), so an application without one
+	Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by `Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one
 	doesn't link it. */
 @:noCompletion
 @:allow(helix.gyre)

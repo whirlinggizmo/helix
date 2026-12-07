@@ -261,7 +261,7 @@ class RendererTests {
 			lacking = s.ui.add(new UiLabel("\u0100"));
 			lacking.visible = false;
 		});
-		check(app.renderer.drawFailures == null, "an application that doesn't load anything doesn't install the failed-load screen");
+		check(app.renderer.drawFailures == null, "the failed-load screen isn't installed by default");
 		graphics.forget();
 		frame(app);
 		check(label.width == builtInWidth("Hi") && label.height == 20,
@@ -328,7 +328,7 @@ class RendererTests {
 			app.resources.loadBmFontData("fonts/solid.fnt");
 			app.resources.loadBmFontData("fonts/field.fnt");
 		});
-		check(app.renderer.drawFailures != null, "a load installs the failed-load screen");
+		check(app.renderer.drawFailures == null, "a load doesn't install the failed-load screen");
 		graphics.forget();
 		frame(app);
 		check(baked.width == 10 && baked.height == 10, 'a baked font sizes its label from its advances and its line (${baked.width} by ${baked.height})');
@@ -689,7 +689,11 @@ class RendererTests {
 		for (_ in 0...4)
 			frame(app);
 		check(app.scene == current
-			&& app.failedLoads.join("|") == "bad.png: not an image", 'the failed loads are listed (${app.failedLoads})');
+			&& app.failedLoads.join("|") == "bad.png: not an image", 'the failed loads are recorded (${app.failedLoads})');
+		check(!app.failedLoadsDisplayed && app.renderer.drawFailures == null && at(9, 9) == 0xff202020, "by default they are logged and aren't displayed");
+		app.failedLoadsDisplayed = true;
+		check(app.failedLoadsDisplayed, "failedLoadsDisplayed reads back true once set");
+		frame(app);
 		check(near(at(9, 9), 0xff121212), 'a dark panel at the top left (${StringTools.hex(at(9, 9))})');
 		var white = 0;
 		for (x in 16...60)
@@ -709,10 +713,19 @@ class RendererTests {
 		for (_ in 0...3)
 			frame(app);
 		check(app.failedLoads.length == 0 && at(9, 9) == 0xff202020, "until the next changeScene");
+		app.failedLoadsDisplayed = false;
+		var unshown = new DrawnScene();
+		unshown.onPreload = s -> app.resources.loadImageData("bad.png");
+		app.changeScene(unshown);
+		for (_ in 0...4)
+			frame(app);
+		check(app.failedLoads.length == 1 && !app.failedLoadsDisplayed && at(9, 9) == 0xff202020,
+			"and aren't displayed once failedLoadsDisplayed is false again");
 
 		// Before the first scene: over the background.
 		Application.createPlatform = fakes;
 		app = new Application({title: "Renderer", designWidth: 100, designHeight: 75});
+		app.failedLoadsDisplayed = true;
 		var unentered = new DrawnScene();
 		unentered.onPreload = s -> app.resources.loadImageData("bad.png");
 		app.start(unentered);

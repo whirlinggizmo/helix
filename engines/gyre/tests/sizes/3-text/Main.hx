@@ -1,4 +1,4 @@
-// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a label in the built-in font: the label, its layout.
+// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies.
 import helix.gyre.Application;
 import helix.gyre.Scene;
 import helix.gyre.UiImage;
@@ -7,7 +7,8 @@ import helix.gyre.UiPanel;
 
 /** An application on Gyre: one scene with a panel, an image and a label in its UI.
 	Its image is docs/trials/templates/assets/player.png. */
-@:adds("helix.gyre.UiLabel", "helix.gyre.UiText", "helix.gyre.renderer.TextLayout")
+@:adds("helix.gyre.UiLabel", "helix.gyre.UiText", "helix.gyre.renderer.DefaultFont", "helix.gyre.renderer.GpuFonts", "helix.gyre.renderer.Text",
+	"helix.gyre.renderer.TextLayout", "helix.services.fonts.FontData", "helix.services.fonts.Glyph")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new TextScene());
