@@ -1,0 +1,10 @@
+{
+  "what": "The runner's orange marker at the centre of the view, as the camera follows and faces it, over the blue background, at a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the camera: a runner circles the origin in fixed steps, followed by the camera, and the posts are marked where they are drawn"
+  ],
+  "points": [
+    {"x": 400, "y": 300, "color": [244, 162, 97], "tolerance": 3},
+    {"x": 20, "y": 580, "color": [29, 53, 87], "tolerance": 3}
+  ]
+}
