@@ -13,7 +13,7 @@ import js.html.CanvasElement;
 
 	Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and
 	visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until
-	`highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it detects one screen.
+	`highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen.
 	Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the
 	orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later. */
 class DomWindowAdapter implements IWindow {
@@ -289,7 +289,7 @@ class DomWindowAdapter implements IWindow {
 		return answer(() -> false, "a page's canvas follows the page's size", done, failed);
 	}
 
-	public function getMonitorRefreshRate(monitorIndex:Int):Float
+	public function getDisplayRefreshRate(displayIndex:Int):Float
 		return 0;
 
 	public var visible(get, never):Bool;
@@ -302,36 +302,36 @@ class DomWindowAdapter implements IWindow {
 		return answer(() -> true, "", done, failed);
 	}
 
-	public var monitorCount(get, never):Int;
+	public var displayCount(get, never):Int;
 
-	function get_monitorCount():Int
+	function get_displayCount():Int
 		return 1;
 
-	public var monitorIndex(get, never):Int;
+	public var displayIndex(get, never):Int;
 
-	function get_monitorIndex():Int
+	function get_displayIndex():Int
 		return 0;
 
-	public function requestMonitorIndex(monitorIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
-		if (monitorIndex != 0)
+	public function requestDisplayIndex(displayIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
+		if (displayIndex != 0)
 			return false;
 		return answer(() -> true, "", done, failed);
 	}
 
-	public function getMonitorName(monitorIndex:Int):String
-		return monitorIndex == 0 ? "screen" : "";
+	public function getDisplayName(displayIndex:Int):String
+		return displayIndex == 0 ? "screen" : "";
 
-	public function getMonitorX(monitorIndex:Int):Int
+	public function getDisplayX(displayIndex:Int):Int
 		return 0;
 
-	public function getMonitorY(monitorIndex:Int):Int
+	public function getDisplayY(displayIndex:Int):Int
 		return 0;
 
-	public function getMonitorWidth(monitorIndex:Int):Int
-		return monitorIndex == 0 ? Browser.window.screen.width : 0;
+	public function getDisplayWidth(displayIndex:Int):Int
+		return displayIndex == 0 ? Browser.window.screen.width : 0;
 
-	public function getMonitorHeight(monitorIndex:Int):Int
-		return monitorIndex == 0 ? Browser.window.screen.height : 0;
+	public function getDisplayHeight(displayIndex:Int):Int
+		return displayIndex == 0 ? Browser.window.screen.height : 0;
 
 	public function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:Bytes) -> Void, failed:String->Void):Void {
 		var file = DomPage.dropped[fileIndex];

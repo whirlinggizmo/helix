@@ -1578,7 +1578,7 @@ function dispose():Void
 
 *interface* in [`libs/platform/src/helix/platform/IWindow.hx`](../src/helix/platform/IWindow.hx), `import helix.platform.IWindow;`
 
-Defines the window an application draws in, with its title, size, position, fullscreen, visibility and monitors.
+Defines the window an application draws in, with its title, size, position, fullscreen, visibility and displays.
 
 In a page the window is the page. Its title is the document's and its size is the viewport's, while fullscreen and visibility apply to the canvas. Sizes are in logical pixels unless they are named as framebuffer pixels.
 
@@ -1620,15 +1620,15 @@ var opacity(get, never):Float
 function requestOpacity(opacity:Float, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMinimumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMaximumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-var monitorCount(get, never):Int
-var monitorIndex(get, never):Int
-function requestMonitorIndex(monitorIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-function getMonitorName(monitorIndex:Int):String
-function getMonitorX(monitorIndex:Int):Int
-function getMonitorY(monitorIndex:Int):Int
-function getMonitorWidth(monitorIndex:Int):Int
-function getMonitorHeight(monitorIndex:Int):Int
-function getMonitorRefreshRate(monitorIndex:Int):Float
+var displayCount(get, never):Int
+var displayIndex(get, never):Int
+function requestDisplayIndex(displayIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
+function getDisplayName(displayIndex:Int):String
+function getDisplayX(displayIndex:Int):Int
+function getDisplayY(displayIndex:Int):Int
+function getDisplayWidth(displayIndex:Int):Int
+function getDisplayHeight(displayIndex:Int):Int
+function getDisplayRefreshRate(displayIndex:Int):Float
 function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:haxe.io.Bytes) -> Void, failed:String -> Void):Void
 function canClose():Bool
 function close():Void
@@ -1655,7 +1655,7 @@ var onClose(default, set):Null<() -> Void>
   - returns: False, without calling either, for a size under 1.
 
   The window manager may choose another size; `width` and `height` reflect the size it chose. A fullscreen or maximized window retains its size, and a page's canvas follows the page, so those fail.
-- `canMove`: Returns whether `requestPosition` and `requestMonitorIndex` can move the window.
+- `canMove`: Returns whether `requestPosition` and `requestDisplayIndex` can move the window.
   - returns: False in a page, and where the compositor places windows (Wayland, XWayland).
 - `x`: Gets the window's left edge on the desktop, in logical pixels.
   Natively it is 0 where the window can't move. In a page it is the browser window's left edge.
@@ -1743,32 +1743,32 @@ var onClose(default, set):Null<() -> Void>
   - `done`: Optional. Called once the window has the limit.
   - `failed`: Optional. Receives the reason it hasn't.
   - returns: False, without calling either, for a size under 0.
-- `monitorCount`: Gets the number of monitors, at least 1. A page detects one screen.
-- `monitorIndex`: Gets the index of the monitor containing the window.
-- `requestMonitorIndex`: Requests the window on another monitor.
-  - `monitorIndex`: The monitor, 0 to `monitorCount` - 1.
-  - `done`: Optional. Called once the window is on the monitor.
+- `displayCount`: Gets the number of displays, at least 1. A page detects one display, the screen.
+- `displayIndex`: Gets the index of the display containing the window.
+- `requestDisplayIndex`: Requests the window on another display.
+  - `displayIndex`: The display, 0 to `displayCount` - 1.
+  - `done`: Optional. Called once the window is on the display.
   - `failed`: Optional. Receives the reason it isn't.
   - returns: False, without calling either, for an index out of range.
 
-  `monitorIndex` reflects the result once the request completes. Where the window can't move (`canMove`), a monitor other than its own fails.
-- `getMonitorName`: Returns a monitor's name.
-  - `monitorIndex`: The monitor.
+  `displayIndex` reflects the result once the request completes. Where the window can't move (`canMove`), a display other than its own fails.
+- `getDisplayName`: Returns a display's name.
+  - `displayIndex`: The display.
   - returns: Its name, or "" for an index out of range.
-- `getMonitorX`: Returns a monitor's left edge on the desktop.
-  - `monitorIndex`: The monitor.
+- `getDisplayX`: Returns a display's left edge on the desktop.
+  - `displayIndex`: The display.
   - returns: The edge, in logical pixels, or 0 for an index out of range and in a page.
-- `getMonitorY`: Returns a monitor's top edge on the desktop.
-  - `monitorIndex`: The monitor.
+- `getDisplayY`: Returns a display's top edge on the desktop.
+  - `displayIndex`: The display.
   - returns: The edge, in logical pixels, or 0 for an index out of range and in a page.
-- `getMonitorWidth`: Returns a monitor's width.
-  - `monitorIndex`: The monitor.
+- `getDisplayWidth`: Returns a display's width.
+  - `displayIndex`: The display.
   - returns: The width, in logical pixels, or 0 for an index out of range.
-- `getMonitorHeight`: Returns a monitor's height.
-  - `monitorIndex`: The monitor.
+- `getDisplayHeight`: Returns a display's height.
+  - `displayIndex`: The display.
   - returns: The height, in logical pixels, or 0 for an index out of range.
-- `getMonitorRefreshRate`: Returns how many times a second a monitor displays a new picture.
-  - `monitorIndex`: The monitor, 0 to `monitorCount` - 1.
+- `getDisplayRefreshRate`: Returns how many times a second a display presents a new picture.
+  - `displayIndex`: The display, 0 to `displayCount` - 1.
   - returns: The refresh rate in hertz, or 0 where it isn't known, as in a page.
 - `readDroppedFile`: Reads a file dropped on the window, one the last `FilesDropped` event counted.
   - `fileIndex`: The file, 0 to the event's count - 1.

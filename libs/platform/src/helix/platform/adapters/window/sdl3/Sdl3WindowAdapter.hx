@@ -255,47 +255,47 @@ class Sdl3WindowAdapter implements IWindow {
 		return ask(() -> WindowBridge.setMaximumSize(width, height), [], () -> true, "", done, failed);
 	}
 
-	public function getMonitorRefreshRate(monitorIndex:Int):Float
-		return monitorIndex >= 0 && monitorIndex < monitorCount ? WindowBridge.displayRefreshRate(monitorIndex) : 0;
+	public function getDisplayRefreshRate(displayIndex:Int):Float
+		return displayIndex >= 0 && displayIndex < displayCount ? WindowBridge.displayRefreshRate(displayIndex) : 0;
 
-	public var monitorCount(get, never):Int;
+	public var displayCount(get, never):Int;
 
-	function get_monitorCount():Int
+	function get_displayCount():Int
 		return WindowBridge.displayCount();
 
-	public var monitorIndex(get, never):Int;
+	public var displayIndex(get, never):Int;
 
-	function get_monitorIndex():Int
+	function get_displayIndex():Int
 		return WindowBridge.displayCurrent();
 
-	public function requestMonitorIndex(monitorIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
-		if (monitorIndex < 0 || monitorIndex >= this.monitorCount)
+	public function requestDisplayIndex(displayIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
+		if (displayIndex < 0 || displayIndex >= this.displayCount)
 			return false;
-		if (monitorIndex == this.monitorIndex)
+		if (displayIndex == this.displayIndex)
 			return ask(() -> 1, [], () -> true, "", done, failed);
 		if (!canMove())
 			return refuse("the compositor places windows here", failed);
-		return ask(() -> WindowBridge.setDisplay(monitorIndex), [WindowBridge.DISPLAY_CHANGED], () -> this.monitorIndex == monitorIndex,
-			"the window manager didn't move the window to the monitor", done, failed);
+		return ask(() -> WindowBridge.setDisplay(displayIndex), [WindowBridge.DISPLAY_CHANGED], () -> this.displayIndex == displayIndex,
+			"the window manager didn't move the window to the display", done, failed);
 	}
 
-	function isMonitor(index:Int):Bool
-		return index >= 0 && index < this.monitorCount;
+	function isDisplay(index:Int):Bool
+		return index >= 0 && index < this.displayCount;
 
-	public function getMonitorName(monitorIndex:Int):String
-		return isMonitor(monitorIndex) ? (WindowBridge.displayName(monitorIndex) : String) : "";
+	public function getDisplayName(displayIndex:Int):String
+		return isDisplay(displayIndex) ? (WindowBridge.displayName(displayIndex) : String) : "";
 
-	public function getMonitorX(monitorIndex:Int):Int
-		return isMonitor(monitorIndex) ? WindowBridge.displayX(monitorIndex) : 0;
+	public function getDisplayX(displayIndex:Int):Int
+		return isDisplay(displayIndex) ? WindowBridge.displayX(displayIndex) : 0;
 
-	public function getMonitorY(monitorIndex:Int):Int
-		return isMonitor(monitorIndex) ? WindowBridge.displayY(monitorIndex) : 0;
+	public function getDisplayY(displayIndex:Int):Int
+		return isDisplay(displayIndex) ? WindowBridge.displayY(displayIndex) : 0;
 
-	public function getMonitorWidth(monitorIndex:Int):Int
-		return isMonitor(monitorIndex) ? WindowBridge.displayWidth(monitorIndex) : 0;
+	public function getDisplayWidth(displayIndex:Int):Int
+		return isDisplay(displayIndex) ? WindowBridge.displayWidth(displayIndex) : 0;
 
-	public function getMonitorHeight(monitorIndex:Int):Int
-		return isMonitor(monitorIndex) ? WindowBridge.displayHeight(monitorIndex) : 0;
+	public function getDisplayHeight(displayIndex:Int):Int
+		return isDisplay(displayIndex) ? WindowBridge.displayHeight(displayIndex) : 0;
 
 	// The path is read now, as the next drop replaces the list; the file is read at the next events' poll.
 	public function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:Bytes) -> Void, failed:String->Void):Void {

@@ -236,7 +236,7 @@ class RCore {
 		@param monitor  The monitor.
 		@return  The refresh rate in hertz, or 0 when it isn't known. */
 	static function GetMonitorRefreshRate(monitor:Int):Int {
-		return Math.round(Runtime.window.getMonitorRefreshRate(monitor));
+		return Math.round(Runtime.window.getDisplayRefreshRate(monitor));
 	}
 
 	/** Opens a URL in the system's browser.
@@ -386,7 +386,7 @@ class RCore {
 
 		@param monitor  The monitor, 0 to `GetMonitorCount() - 1`. */
 	static function SetWindowMonitor(monitor:Int):Void {
-		Answers.ask("SetWindowMonitor", (granted, refused) -> Runtime.window.requestMonitorIndex(monitor, granted, refused),
+		Answers.ask("SetWindowMonitor", (granted, refused) -> Runtime.window.requestDisplayIndex(monitor, granted, refused),
 			'there isn\'t a monitor $monitor', null, null);
 	}
 
@@ -412,14 +412,14 @@ class RCore {
 
 		@return  The count, at least 1. */
 	static function GetMonitorCount():Int {
-		return Runtime.window.monitorCount;
+		return Runtime.window.displayCount;
 	}
 
 	/** Returns the monitor containing the window.
 
 		@return  Its index. */
 	static function GetCurrentMonitor():Int {
-		return Runtime.window.monitorIndex;
+		return Runtime.window.displayIndex;
 	}
 
 	/** Returns a monitor's top-left corner on the desktop.
@@ -428,8 +428,8 @@ class RCore {
 		@param out  Optional. The vector to fill; a new one when omitted.
 		@return  The corner, in pixels. */
 	static function GetMonitorPosition(monitor:Int, ?out:Vector2):Vector2 {
-		var x = Runtime.window.getMonitorX(monitor),
-			y = Runtime.window.getMonitorY(monitor);
+		var x = Runtime.window.getDisplayX(monitor),
+			y = Runtime.window.getDisplayY(monitor);
 		return out == null ? new Vector2(x, y) : out.set(x, y);
 	}
 
@@ -438,7 +438,7 @@ class RCore {
 		@param monitor  The monitor.
 		@return  The width, in pixels. */
 	static function GetMonitorWidth(monitor:Int):Int {
-		return Runtime.window.getMonitorWidth(monitor);
+		return Runtime.window.getDisplayWidth(monitor);
 	}
 
 	/** Returns a monitor's height.
@@ -446,7 +446,7 @@ class RCore {
 		@param monitor  The monitor.
 		@return  The height, in pixels. */
 	static function GetMonitorHeight(monitor:Int):Int {
-		return Runtime.window.getMonitorHeight(monitor);
+		return Runtime.window.getDisplayHeight(monitor);
 	}
 
 	/** Returns a monitor's name.
@@ -454,7 +454,7 @@ class RCore {
 		@param monitor  The monitor.
 		@return  The name. */
 	static function GetMonitorName(monitor:Int):String {
-		return Runtime.window.getMonitorName(monitor);
+		return Runtime.window.getDisplayName(monitor);
 	}
 
 	/** Returns the screen's width, in the pixels drawing is in: the design's under a fit (`helix.raylib.extras.Screen`). See

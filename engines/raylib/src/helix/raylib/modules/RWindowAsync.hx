@@ -123,7 +123,7 @@ class RWindowAsync {
 		@param done  Optional. Called once the window is on the monitor, or once it is refused, at a later poll.
 		@param failed  Optional. Receives why it isn't, such as a monitor that isn't there; when omitted, it is logged. */
 	static function SetWindowMonitorAsync(monitor:Int, ?done:Void->Void, ?failed:String->Void):Void {
-		ask("SetWindowMonitorAsync", (granted, refused) -> Runtime.window.requestMonitorIndex(monitor, granted, refused), 'there isn\'t a monitor $monitor',
+		ask("SetWindowMonitorAsync", (granted, refused) -> Runtime.window.requestDisplayIndex(monitor, granted, refused), 'there isn\'t a monitor $monitor',
 			done, failed);
 	}
 

@@ -26,7 +26,7 @@ class FakeWindow implements IWindow {
 	/** Gets the requests sent: size, position and fullscreen, as text. */
 	public final requests:Array<String> = [];
 
-	/** Gets the requests that fail, by name: "size", "position", "fullscreen", "visible", "monitor", "maximized", "minimized", "focus",
+	/** Gets the requests that fail, by name: "size", "position", "fullscreen", "visible", "display", "maximized", "minimized", "focus",
 		"opacity", "minimumSize" or "maximumSize". */
 	public final refusing:Array<String> = [];
 
@@ -185,40 +185,40 @@ class FakeWindow implements IWindow {
 	public function requestVisible(visible:Bool, ?done:Void->Void, ?failed:String->Void):Bool
 		return later("visible", () -> shown = visible, done, failed);
 
-	public var monitorCount(get, never):Int;
+	public var displayCount(get, never):Int;
 
-	function get_monitorCount():Int
+	function get_displayCount():Int
 		return 2;
 
-	public var monitorIndex(get, never):Int;
+	public var displayIndex(get, never):Int;
 
-	var monitor = 0;
+	var display = 0;
 
-	function get_monitorIndex():Int
-		return monitor;
+	function get_displayIndex():Int
+		return display;
 
-	public function requestMonitorIndex(monitorIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
-		if (monitorIndex < 0 || monitorIndex >= monitorCount)
+	public function requestDisplayIndex(displayIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool {
+		if (displayIndex < 0 || displayIndex >= displayCount)
 			return false;
-		return later("monitor", () -> monitor = monitorIndex, done, failed);
+		return later("display", () -> display = displayIndex, done, failed);
 	}
 
-	public function getMonitorName(monitorIndex:Int):String
+	public function getDisplayName(displayIndex:Int):String
 		return "";
 
-	public function getMonitorX(monitorIndex:Int):Int
+	public function getDisplayX(displayIndex:Int):Int
 		return 0;
 
-	public function getMonitorY(monitorIndex:Int):Int
+	public function getDisplayY(displayIndex:Int):Int
 		return 0;
 
-	public function getMonitorWidth(monitorIndex:Int):Int
+	public function getDisplayWidth(displayIndex:Int):Int
 		return 1920;
 
-	public function getMonitorHeight(monitorIndex:Int):Int
+	public function getDisplayHeight(displayIndex:Int):Int
 		return 1080;
 
-	public function getMonitorRefreshRate(monitorIndex:Int):Float
+	public function getDisplayRefreshRate(displayIndex:Int):Float
 		return 60;
 
 	public var maximized(get, never):Bool;

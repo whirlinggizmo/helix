@@ -2,7 +2,7 @@ package helix.platform;
 
 import haxe.io.Bytes;
 
-/** Defines the window an application draws in, with its title, size, position, fullscreen, visibility and monitors.
+/** Defines the window an application draws in, with its title, size, position, fullscreen, visibility and displays.
 
 	In a page the window is the page. Its title is the document's and its size is the viewport's, while fullscreen and visibility apply to
 	the canvas. Sizes are in logical pixels unless they are named as framebuffer pixels.
@@ -67,7 +67,7 @@ interface IWindow {
 		@return  False, without calling either, for a size under 1. */
 	function requestSize(width:Int, height:Int, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Returns whether `requestPosition` and `requestMonitorIndex` can move the window.
+	/** Returns whether `requestPosition` and `requestDisplayIndex` can move the window.
 
 		@return  False in a page, and where the compositor places windows (Wayland, XWayland). */
 	function canMove():Bool;
@@ -212,57 +212,57 @@ interface IWindow {
 		@return  False, without calling either, for a size under 0. */
 	function requestMaximumSize(width:Int, height:Int, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Gets the number of monitors, at least 1. A page detects one screen. */
-	var monitorCount(get, never):Int;
+	/** Gets the number of displays, at least 1. A page detects one display, the screen. */
+	var displayCount(get, never):Int;
 
-	/** Gets the index of the monitor containing the window. */
-	var monitorIndex(get, never):Int;
+	/** Gets the index of the display containing the window. */
+	var displayIndex(get, never):Int;
 
-	/** Requests the window on another monitor.
+	/** Requests the window on another display.
 
-		`monitorIndex` reflects the result once the request completes. Where the window can't move (`canMove`), a monitor other than its
+		`displayIndex` reflects the result once the request completes. Where the window can't move (`canMove`), a display other than its
 		own fails.
-		@param monitorIndex  The monitor, 0 to `monitorCount` - 1.
-		@param done  Optional. Called once the window is on the monitor.
+		@param displayIndex  The display, 0 to `displayCount` - 1.
+		@param done  Optional. Called once the window is on the display.
 		@param failed  Optional. Receives the reason it isn't.
 		@return  False, without calling either, for an index out of range. */
-	function requestMonitorIndex(monitorIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool;
+	function requestDisplayIndex(displayIndex:Int, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Returns a monitor's name.
+	/** Returns a display's name.
 
-		@param monitorIndex  The monitor.
+		@param displayIndex  The display.
 		@return  Its name, or "" for an index out of range. */
-	function getMonitorName(monitorIndex:Int):String;
+	function getDisplayName(displayIndex:Int):String;
 
-	/** Returns a monitor's left edge on the desktop.
+	/** Returns a display's left edge on the desktop.
 
-		@param monitorIndex  The monitor.
+		@param displayIndex  The display.
 		@return  The edge, in logical pixels, or 0 for an index out of range and in a page. */
-	function getMonitorX(monitorIndex:Int):Int;
+	function getDisplayX(displayIndex:Int):Int;
 
-	/** Returns a monitor's top edge on the desktop.
+	/** Returns a display's top edge on the desktop.
 
-		@param monitorIndex  The monitor.
+		@param displayIndex  The display.
 		@return  The edge, in logical pixels, or 0 for an index out of range and in a page. */
-	function getMonitorY(monitorIndex:Int):Int;
+	function getDisplayY(displayIndex:Int):Int;
 
-	/** Returns a monitor's width.
+	/** Returns a display's width.
 
-		@param monitorIndex  The monitor.
+		@param displayIndex  The display.
 		@return  The width, in logical pixels, or 0 for an index out of range. */
-	function getMonitorWidth(monitorIndex:Int):Int;
+	function getDisplayWidth(displayIndex:Int):Int;
 
-	/** Returns a monitor's height.
+	/** Returns a display's height.
 
-		@param monitorIndex  The monitor.
+		@param displayIndex  The display.
 		@return  The height, in logical pixels, or 0 for an index out of range. */
-	function getMonitorHeight(monitorIndex:Int):Int;
+	function getDisplayHeight(displayIndex:Int):Int;
 
-	/** Returns how many times a second a monitor displays a new picture.
+	/** Returns how many times a second a display presents a new picture.
 
-		@param monitorIndex  The monitor, 0 to `monitorCount` - 1.
+		@param displayIndex  The display, 0 to `displayCount` - 1.
 		@return  The refresh rate in hertz, or 0 where it isn't known, as in a page. */
-	function getMonitorRefreshRate(monitorIndex:Int):Float;
+	function getDisplayRefreshRate(displayIndex:Int):Float;
 
 	/** Reads a file dropped on the window, one the last `FilesDropped` event counted.
 

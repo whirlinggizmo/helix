@@ -70,7 +70,7 @@ were discarded.
 | A call issued on its own, not in response to a request | an `onX` property, null when there isn't one; never a method | `window.onClose = save` |
 | Remove one or all | one verb, the noun singular and plural, or `X` and `XAll` for a verb of its own; never a bare `clear()`. Emptying a value is `makeEmpty()` | `files.deleteFile(path)` and `deleteFiles()`, `saves.deleteKey(key)` and `deleteKeys()`, `actions.unbind(...)` and `unbindAll()`, `bounds.makeEmpty()` |
 
-- **A parameter containing a count or an index is named as such a property would be:** `window.getMonitorX(monitorIndex)`,
+- **A parameter containing a count or an index is named as such a property would be:** `window.getDisplayX(displayIndex)`,
   `Mesh3d.fromSphere(radius, sliceCount, stackCount)`, `gltf.setBuffer(bufferIndex, bytes)`. A handle, an id or a slot isn't either, and
   retains its own noun (`audio.stop(voice)`, `gamepads.getAxis(slot, axis)`, `touch.getX(id)`); a number of bytes is a size, named for
   its unit (`capacityBytes`, `usedBytes`). A count and a length differ: a count is how many of a kind there are, the things apart

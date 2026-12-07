@@ -64,8 +64,9 @@ first.
   in a page); `requestFocus(?done, ?failed)` (natively raised, in a page the canvas taking the keyboard); `setIcon(width, height,
   pixels)` (in a page, the page's icon); `opacity`, `requestOpacity(opacity, ?done, ?failed)` (natively the compositor's, in a page
   the canvas's); `requestMinimumSize`, `requestMaximumSize(width, height, ?done, ?failed)` (failing in a page).
-- The monitors: `monitorCount`, `monitorIndex`, `requestMonitorIndex(monitorIndex, ?done, ?failed)`, `getMonitorName`,
-  `getMonitorX`, `getMonitorY`, `getMonitorWidth`, `getMonitorHeight`, `getMonitorRefreshRate` (0 in a page).
+- The displays (a monitor, a laptop's panel, a phone's screen): `displayCount`, `displayIndex`, `requestDisplayIndex(displayIndex,
+  ?done, ?failed)`, `getDisplayName`, `getDisplayX`, `getDisplayY`, `getDisplayWidth`, `getDisplayHeight`, `getDisplayRefreshRate` (0
+  in a page).
 - `readDroppedFile(fileIndex, maxBytes, read(name, bytes), failed(message))`: a file the last `FilesDropped` counted, its name without
   its directory; delivered never during the call, as a request is: natively read from its path at the next `IEvents.poll`, in a page
   the File the canvas's drop gave, once the browser has read it.
@@ -78,7 +79,7 @@ A request is issued; the getter reports the change on a later frame. Presenting 
 adapter actually swaps; the window only provides the surface.
 
 - Each request completes once, never during the call: `done` once the window reflects it, or `failed` with the reason it wasn't
-  performed. It returns false, without calling either, only for what its doc names (a size under 1, a monitor that isn't there,
+  performed. It returns false, without calling either, only for what its doc names (a size under 1, a display that isn't there,
   fullscreen where `canFullscreen` is false).
 - Natively the result arrives at a later `IEvents.poll`, as SDL reports the change: the window's event matching the request (resized,
   moved, maximized, minimized, restored, its display changed, focus gained, shown or hidden, fullscreen entered or left), or the window
@@ -86,7 +87,7 @@ adapter actually swaps; the window only provides the surface.
   fails, stating the window manager didn't perform it; SDL's own X11 sync waits as long, for a maximize. A request SDL refuses (a
   position where the compositor places windows, an opacity without a compositor) fails with its reason. Opacity and the size limits don't
   have an event: SDL applies them during the call, and they complete at the next poll.
-- In a page, what a page can't perform (its window's size, place, maximized, minimized, monitor or size limits) fails at the next
+- In a page, what a page can't perform (its window's size, place, maximized, minimized, display or size limits) fails at the next
   `IEvents.poll`, stating why; what it can (the canvas shown, hidden, faded or given the keyboard) is performed at the next poll.
   Fullscreen and the orientation complete as the browser reports them.
 

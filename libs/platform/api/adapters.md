@@ -1014,7 +1014,7 @@ final events:Sdl3EventsAdapter
 
 Provides `IWindow` in a browser page: the page is the window.
 
-Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until `highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a monitor, or close; it detects one screen. Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later.
+Its title is the document's, its size the canvas's box on the page (the viewport's where the page doesn't size it), and fullscreen and visibility are the canvas's, whose drawing buffer follows that box at the ratio the options choose: the canvas's logical size until `highDpi` is set, then the device's pixel ratio times it. A page can't move, size, maximize or minimize its window, choose a display, or close; it detects one display, the screen. Those requests fail at the next `DomEventsAdapter` poll, stating so, and what a page can do completes there too; fullscreen and the orientation complete as the browser does. A dropped file is the File the canvas's drop delivered, read later.
 
 ```haxe
 function new(options:DomWindowAdapterOptions)
@@ -1049,17 +1049,17 @@ var opacity(get, never):Float
 function requestOpacity(opacity:Float, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMinimumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMaximumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-function getMonitorRefreshRate(monitorIndex:Int):Float
+function getDisplayRefreshRate(displayIndex:Int):Float
 var visible(get, never):Bool
 function requestVisible(visible:Bool, ?done:() -> Void, ?failed:String -> Void):Bool
-var monitorCount(get, never):Int
-var monitorIndex(get, never):Int
-function requestMonitorIndex(monitorIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-function getMonitorName(monitorIndex:Int):String
-function getMonitorX(monitorIndex:Int):Int
-function getMonitorY(monitorIndex:Int):Int
-function getMonitorWidth(monitorIndex:Int):Int
-function getMonitorHeight(monitorIndex:Int):Int
+var displayCount(get, never):Int
+var displayIndex(get, never):Int
+function requestDisplayIndex(displayIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
+function getDisplayName(displayIndex:Int):String
+function getDisplayX(displayIndex:Int):Int
+function getDisplayY(displayIndex:Int):Int
+function getDisplayWidth(displayIndex:Int):Int
+function getDisplayHeight(displayIndex:Int):Int
 function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:haxe.io.Bytes) -> Void, failed:String -> Void):Void
 function canClose():Bool
 function close():Void
@@ -1133,15 +1133,15 @@ var opacity(get, never):Float
 function requestOpacity(opacity:Float, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMinimumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
 function requestMaximumSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-function getMonitorRefreshRate(monitorIndex:Int):Float
-var monitorCount(get, never):Int
-var monitorIndex(get, never):Int
-function requestMonitorIndex(monitorIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
-function getMonitorName(monitorIndex:Int):String
-function getMonitorX(monitorIndex:Int):Int
-function getMonitorY(monitorIndex:Int):Int
-function getMonitorWidth(monitorIndex:Int):Int
-function getMonitorHeight(monitorIndex:Int):Int
+function getDisplayRefreshRate(displayIndex:Int):Float
+var displayCount(get, never):Int
+var displayIndex(get, never):Int
+function requestDisplayIndex(displayIndex:Int, ?done:() -> Void, ?failed:String -> Void):Bool
+function getDisplayName(displayIndex:Int):String
+function getDisplayX(displayIndex:Int):Int
+function getDisplayY(displayIndex:Int):Int
+function getDisplayWidth(displayIndex:Int):Int
+function getDisplayHeight(displayIndex:Int):Int
 function readDroppedFile(fileIndex:Int, maxBytes:Int, read:(name:String, bytes:haxe.io.Bytes) -> Void, failed:String -> Void):Void
 function canClose():Bool
 function close():Void
