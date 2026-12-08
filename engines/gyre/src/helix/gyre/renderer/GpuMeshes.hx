@@ -26,8 +26,8 @@ class GpuMeshes {
 		resources.releaseListeners.push((handle, _) -> forget(handle.toInt()));
 	}
 
-	// The copy of a mesh's handle, its bounds computed at its first use; null for a handle that isn't a mesh's, or a mesh without
-	// triangles. Its buffers are created by upload.
+	// The copy of a mesh's handle, its bounds the resource's (Model3d.boundsOf); null for a handle that isn't a mesh's, or a mesh
+	// without triangles. Its buffers are created by upload.
 	function copyOf(handle:ResourceHandle<Mesh3d>):Null<MeshCopy> {
 		var key = handle.toInt();
 		var copy = copies.get(key);
@@ -36,7 +36,7 @@ class GpuMeshes {
 		var mesh = handle.resource;
 		if (mesh == null || mesh.triangleCount == 0)
 			return null;
-		copy = new MeshCopy(mesh);
+		copy = new MeshCopy(mesh, Model3d.boundsOf(handle));
 		copies.set(key, copy);
 		return copy;
 	}
@@ -109,8 +109,8 @@ class MeshCopy {
 	var indexBuffer = 0;
 	var indexCount = 0;
 
-	function new(mesh:Mesh3d) {
+	function new(mesh:Mesh3d, bounds:Aabb3d) {
 		this.mesh = mesh;
-		bounds = mesh.computeBounds();
+		this.bounds = bounds;
 	}
 }

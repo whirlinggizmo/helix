@@ -207,9 +207,6 @@ class Model3d extends Node3d {
 	// new material when the data is loaded again.
 	final partsMaterials:Array<ResourceHandle<Material3d>> = [];
 
-	// The box drawnBounds and addBounds compute a mesh's bounds into, shared.
-	static var meshBounds:Null<Aabb3d> = null;
-
 	function get_parts():Array<MeshPart3d> {
 		if (modelDataHandle == ResourceHandle.none || disposed)
 			return ownParts;
@@ -283,18 +280,32 @@ class Model3d extends Node3d {
 		super.disposeTree();
 	}
 
-	override function addBounds(world:Matrix4, box:Aabb3d):Bool {
-		var drawn = super.addBounds(world, box);
+	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
+		var drawn = super.addBounds(world, box, depth);
 		for (part in parts) {
-			var mesh = part.visible ? part.meshHandle.resource : null;
-			if (mesh == null || mesh.vertexCount == 0)
+			var bounds = part.visible ? boundsOf(part.meshHandle) : null;
+			if (bounds == null)
 				continue;
-			if (meshBounds == null)
-				meshBounds = new Aabb3d();
-			addBox(mesh.computeBounds(meshBounds), world, box);
+			addBox(bounds, world, box);
 			drawn = true;
 		}
 		return drawn;
+	}
+
+	// A mesh's bounds, computed once for each mesh its resource holds (a changed file's mesh replaces it under the same handle) and
+	// retained with the resource; null for a mesh without vertices or a handle that isn't ready.
+
+	@:allow(helix.gyre)
+	static function boundsOf(meshHandle:ResourceHandle<Mesh3d>):Null<Aabb3d> {
+		var entry = ResourceTable.entryOf(meshHandle.toInt());
+		var mesh:Null<Mesh3d> = entry != null ? entry.resource : null;
+		if (mesh == null || mesh.vertexCount == 0)
+			return null;
+		if (entry.boundsOf != mesh) {
+			entry.bounds = mesh.computeBounds(entry.bounds);
+			entry.boundsOf = mesh;
+		}
+		return entry.bounds;
 	}
 
 	// A box's eight corners placed by a matrix, added to another box.

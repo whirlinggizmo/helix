@@ -129,8 +129,8 @@ class Sprite3d extends Node3d {
 	}
 
 	// The box around the sphere the sprite reaches in any facing, added to the subtree's.
-	override function addBounds(world:Matrix4, box:Aabb3d):Bool {
-		super.addBounds(world, box);
+	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
+		super.addBounds(world, box, depth);
 		var radius = SpriteDraws.sides(this, world);
 		box.expand(world.m12 - radius, world.m13 - radius, world.m14 - radius);
 		box.expand(world.m12 + radius, world.m13 + radius, world.m14 + radius);

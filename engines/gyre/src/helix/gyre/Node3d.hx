@@ -209,7 +209,7 @@ class Node3d extends Node {
 			boundsWorld = new Matrix4();
 		}
 		var box = boundsScratch.makeEmpty();
-		if (!visible || !addBounds(computeWorld(boundsWorld), box))
+		if (!visible || !addBounds(computeWorld(boundsWorld), box, 0))
 			return null;
 		return out == null ? new Aabb3d().copyFrom(box) : out.copyFrom(box);
 	}
@@ -272,21 +272,25 @@ class Node3d extends Node {
 	@:allow(helix.gyre)
 	var lightKind:Int;
 
-	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided. Returns whether
-	// they draw anything. A kind that draws adds its own bounds.
-	function addBounds(world:Matrix4, box:Aabb3d):Bool {
+	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided, the node depth
+	// levels below the one computeBounds starts at. Returns whether they draw anything. A kind that draws adds its own bounds.
+	function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
 		var drawn = false;
-		var childWorld:Null<Matrix4> = null;
 		for (child in children) {
 			if (!child.visible)
 				continue;
-			if (childWorld == null)
-				childWorld = new Matrix4();
-			if (child.addBounds(Matrix4.compose(child.transform.toMatrix(childWorld), world, childWorld), box))
+			if (depth >= levelWorlds.length)
+				levelWorlds.push(new Matrix4());
+			var childWorld = levelWorlds[depth];
+			if (child.addBounds(Matrix4.compose(child.transform.toMatrix(childWorld), world, childWorld), box, depth + 1))
 				drawn = true;
 		}
 		return drawn;
 	}
+
+	// The world matrix of a child at each depth below the node computeBounds starts at, shared, created as a depth is first reached,
+	// so computeBounds with an out doesn't allocate.
+	static final levelWorlds:Array<Matrix4> = [];
 
 	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or `Pausable` at the
 	// top of its tree. The drawing step's animations and emitters follow it.
