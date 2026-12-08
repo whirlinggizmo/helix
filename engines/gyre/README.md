@@ -8,8 +8,8 @@ _Note that this is a draft API: types and doc comments, agreed before any of it 
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
 the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first seven steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
-with a nine-slice `UiSkin`, `UiImage`, `UiBar`, `UiLabel` in the built-in font or a baked, TrueType or distance-field font, `UiButton`,
-`UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
+with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
+TrueType or distance-field font, `UiButton`, `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
 when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform and its place drawn
 between its last two fixed steps (`computeWorldPosition` and `computeDrawnPosition`), and the camera's `follow`, `project`,
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
@@ -34,7 +34,7 @@ exception. The other types are `extern`, without an implementation._
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
 | Sound | `AudioPlayer` |
-| UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
+| UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioStream`, `AudioGroup`, `Saves`, `Window`, `Config`, `Time`, `Tweens`,
 `Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
@@ -43,8 +43,11 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 
 ## The choices this draft makes
 
-- **A node for each thing, batched by the engine.** Nodes with the same model or mesh are instanced, skeletons are posed in flat arrays,
-  and particles of one kind are one emitter. Batches aren't written by the application.
+- **A node for each thing, batched by the engine, and one node for very many.** Nodes with the same model or mesh are instanced,
+  skeletons are posed in flat arrays, and particles of one kind are one emitter. Where there are too many things to make each a node
+  (bullets, a crowd, a bunnymark's bunnies), a `UiImageBatch` draws many quads of one image as one node, and the application writes
+  their positions, sizes, turns, regions and tints into the batch's own arrays in place (DECISIONS 102). A batch in the 3D scene,
+  `SpriteBatch2d`, waits for the 2D slice.
 - **Resources are referred to by handles, nodes are Haxe objects.** `Resources` retains every resource, loaded or created in code,
   and returns a typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data.
   `ResourceHandle.none` doesn't refer to any resource, and a handle isn't null (DECISIONS 96). An application works with handles: an

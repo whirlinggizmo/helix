@@ -27,10 +27,13 @@ speed where docs/benchmarks.md records them.
   helix-raylib, helix-render and helix-legacy, and a part both engines contain moves down into a shared library once the copies agree.
   Timed against the robots contender, a scene's tree, cull and sort cost 6 to 8% at 400 robots with helix-math's
   matrices and 30 to 43% with raymath's allocating ones, so Gyre's walk uses helix-math's.
-- **A batch node for Gyre's 2D slice:** one node holding many quads, which an application writes each frame (`UiImageBatch` in the
-  UI, later `SpriteBatch2d`), so a scene of very many sprites doesn't keep a node for each. It is a sprite batch beside retained sprites,
-  as other retained engines provide: three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where
-  Gyre's bunnymark walks, places and records a `UiImage` for each (6.76 ms). Its API is agreed as types with doc comments before it is built.
+- **A batch node for Gyre's 2D slice:** one node holding many quads, which an application writes each frame, so a scene of very many
+  sprites doesn't keep a node for each (DECISIONS 102). It is a sprite batch beside retained sprites, as other retained engines provide:
+  three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where Gyre's bunnymark walks, places and
+  records a `UiImage` for each (6.76 ms). `UiImageBatch` is built, in the UI: its quads' positions, sizes, turns, regions and tints are
+  arrays the application writes in place, written into the quad batch's records in one loop, and a static batch draws from a buffer of
+  its own. The bunnymark's `gyre-batch` contender draws every bunny with one batch, timed later on a quiet machine. Its API waits for
+  the user's review. `SpriteBatch2d`, the same in the 2D scene, follows with the 2D slice.
 - **A copy of a file's material following a hot reload:** a copy (`Resources.cloneMaterial3d` of a part's material) retains the values
   it was copied with when the file changes. The file's own materials are read again in place, and the copy draws the file's new image
   only where that image retains its index in the file. A copy that follows would record its source and the values set on the copy.

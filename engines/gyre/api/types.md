@@ -1149,6 +1149,71 @@ function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
   - `cellWidth`: A cell's width, in the image's pixels.
   - `cellHeight`: A cell's height, in the image's pixels.
 
+## UiImageBatch
+
+*class* in [`engines/gyre/src/helix/gyre/UiImageBatch.hx`](../src/helix/gyre/UiImageBatch.hx), `import helix.gyre.UiImageBatch;`, extends `UiNode`
+
+Represents many quads of one image drawn together, for more quads than a node each can draw: bullets, sparks, a crowd.
+
+The batch is placed, anchored, shown and parented as any UI node, and its quads are drawn at the node's place in the UI's order, in their own order. A quad is placed in design pixels from the node's top left, and isn't clipped to the node's rectangle. `hovered` reads the node's rectangle, not the quads, and the quads don't receive input.
+
+`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each frame if the quads move. Every quad is written into the frame's quads while the batch is visible, unless `isStatic` is set.
+
+The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads, the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta.
+
+```haxe
+var sparks = ui.add(new UiImageBatch(resources.loadImageData("spark.png")));
+sparks.quadCount = 100;
+var positions = sparks.positions;
+for (i in 0...100) {
+	positions[i * 2] = i * 8;
+	positions[i * 2 + 1] = 40;
+}
+```
+
+```haxe
+function new(imageHandle:ResourceHandle<ImageData>)
+var imageHandle(default, set):ResourceHandle<ImageData>
+var quadCount(default, set):Int
+var positions(default, null):Array<Float>
+var sizes(get, never):Array<Float>
+var rotations(get, never):Array<Float>
+var regions(get, never):Array<Int>
+var tints(get, never):Array<Int>
+var pivotX:Float
+var pivotY:Float
+var blend(default, set):BlendMode
+var isStatic(default, set):Bool
+function invalidate():Void
+function trim():Void
+```
+
+- `new`: Creates a batch without quads.
+  - `imageHandle`: The image every quad draws a region of.
+- `imageHandle`: Gets or sets the image every quad draws a region of. With `ResourceHandle.none` the batch isn't drawn.
+- `quadCount`: Gets or sets how many quads are drawn, 0 or more. 0 by default.
+  Raising the count adds quads at their defaults: at 0, 0, the size of their region, the whole image, unturned and white. Lowering it drops the quads past it. The arrays grow by doubling and don't shrink until `trim` is called, so setting the count each frame doesn't allocate once the arrays are large enough.
+
+  _Note that the arrays are replaced when the count grows past their capacity. An array read before is then read again from its field._
+- `positions`: Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's pivot is placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default.
+- `sizes`: Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
+  A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its pivot. Before the first read of `sizes`, every quad is the size of its region.
+- `rotations`: Gets the quads' turns about their pivots in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
+  Before the first read of `rotations`, every quad is unturned.
+- `regions`: Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the height. Written in place. 0 by default.
+  A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image.
+- `tints`: Gets the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
+  Before the first read of `tints`, every quad is white.
+- `pivotX`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's width from its left. 0.5 by default, the middle. The quad turns about the same point.
+- `pivotY`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the same point.
+- `blend`: Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
+  An `Alpha` batch is drawn in one draw with the UI nodes beside it that draw the same image. An `Add` or `Opaque` batch is a draw of its own.
+- `isStatic`: Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
+  A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle`, the pivot or the opacity they are drawn at changes. Moving the node or its parents doesn't write them again.
+- `invalidate`: Requests that a static batch's quads be written again at the next frame, after its arrays were written. A batch that isn't static is written every frame, and the call is ignored.
+- `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used.
+  _Note that the arrays are replaced. An array read before is then read again from its field._
+
 ## UiLabel
 
 *class* in [`engines/gyre/src/helix/gyre/UiLabel.hx`](../src/helix/gyre/UiLabel.hx), `import helix.gyre.UiLabel;`, extends `UiNode`

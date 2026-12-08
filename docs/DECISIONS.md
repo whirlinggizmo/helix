@@ -1605,3 +1605,27 @@ Why things are the way they are, numbered, in order.
      would then return two values for one node in one frame, depending on where it is called, a timer's or a tween's callback being
      neither. Simulation code moved from one to the other would change its results silently, and a test reading the node outside the
      loop couldn't tell which it read.
+
+102. **Gyre's batch node: one UI node drawing many quads of one image, its arrays the application's to write in place.**
+     `UiImageBatch` is a `UiNode` for more quads than a node each can draw: bullets, sparks, a crowd, a bunnymark's bunnies. It is
+     placed, anchored, shown and parented as any UI node, and its quads are drawn in their order at the node's place in the UI's order,
+     in design pixels from the node's top left. `quadCount` sets how many are drawn. The quads' values are arrays the batch owns:
+     `positions`, `sizes`, `rotations`, `regions` and `tints`, which the application writes into directly. The application and the
+     engine are one Haxe program, so a setter for each value would only copy what the array already holds, and a call for each quad is
+     what the batch exists to avoid. An array grows by doubling, is replaced when it does, and doesn't shrink until `trim`. An array the
+     application never reads isn't read by the draw either: the first read of `sizes`, `rotations`, `regions` or `tints` starts using
+     it, and before it every quad is drawn at that array's default without the array being read, so a batch of moving quads of one
+     image writes its records from `positions` alone. A quad at 0 radians isn't turned, so it doesn't cost a sine and a cosine. The
+     arrays are `Array<Float>` and `Array<Int>`: natively hxcpp's arrays are written and read inline, where `haxe.io.Float32Array`'s
+     every access is a call with a bounds check, and in a page a packed `Array<Float>` is as quick to write. The records are written
+     straight into the quad batch's records in one loop, without a call for each quad, and a batch by alpha joins the run of the nodes
+     beside it of the same image. `pivotX` and `pivotY` (0.5 by default) and `blend` (Gyre's `BlendMode`, `Alpha` by default) are shared
+     by the batch. A static batch (`isStatic`) writes its records into a buffer of its own once, again after `invalidate` or a change to
+     its count, image, pivot or opacity, and is placed at the node through the view, so moving the node doesn't write it again. The
+     quads don't receive input, and `hovered` reads the node's rectangle as any node's. An application without a batch doesn't link
+     it (95). Rob, 2026-12-08: the batch node, modelled on an earlier framework's sprite batch by the same author.
+
+     Rejected: a method for each quad's values (`setQuad(index, x, y, ...)`), a call for each quad; a record for each quad as an object,
+     an allocation for each and a field read through a pointer; the values copied from the application's arrays at each frame; and
+     `haxe.io.Float32Array` for the arrays, slower to write natively. `SpriteBatch2d`, the same in the 2D scene, follows with the 2D
+     slice.

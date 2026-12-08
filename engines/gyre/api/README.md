@@ -35,6 +35,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [UiBar](types.md#uibar)
   - [UiButton](types.md#uibutton)
   - [UiImage](types.md#uiimage)
+  - [UiImageBatch](types.md#uiimagebatch)
   - [UiLabel](types.md#uilabel)
   - [UiNode](types.md#uinode)
   - [UiPanel](types.md#uipanel)

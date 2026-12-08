@@ -12,13 +12,14 @@ import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
 import helix.gyre.SpotLight3d;
 import helix.gyre.Sprite3d;
+import helix.gyre.UiImageBatch;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
-	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -265,6 +266,31 @@ class AllocationTests {
 				scene.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
 			}
 		});
+		built.set("UI image batches: plain, tinted and turned, added, and static", scene -> {
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			var plain = scene.ui.add(new UiImageBatch(image));
+			var varied = scene.ui.add(new UiImageBatch(image));
+			var added = scene.ui.add(new UiImageBatch(image));
+			var still = scene.ui.add(new UiImageBatch(image));
+			added.blend = Add;
+			still.isStatic = true;
+			for (batch in [plain, varied, added, still]) {
+				batch.quadCount = 300;
+				for (i in 0...300) {
+					batch.positions[i * 2] = i % 100;
+					batch.positions[i * 2 + 1] = i % 75;
+				}
+			}
+			for (i in 0...300) {
+				varied.tints[i] = 0x80ff8000 + i;
+				varied.rotations[i] = i * .01;
+				varied.sizes[i * 2] = 3;
+				varied.regions[i * 4 + 2] = 2;
+				varied.regions[i * 4 + 3] = 2;
+			}
+		});
 		return built;
 	}
 
@@ -279,7 +305,8 @@ class AllocationTests {
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
-		"sprites"
+		"sprites",
+		"UI image batches: plain, tinted and turned, added, and static"
 	];
 
 	static function main():Void {

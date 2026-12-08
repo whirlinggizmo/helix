@@ -63,7 +63,9 @@ node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The re
 9. **Additive.** `Add` parts and the emitters, last, sorted by state, as their order doesn't change the sum.
 10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
     pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's
-    opacity multiplied down its subtree, without depth.
+    opacity multiplied down its subtree, without depth. A `UiImageBatch` writes its quads' records into the quad batch in one loop
+    from the arrays the application writes, a batch by alpha in the run of its image, an added or opaque one a draw of its own, and a
+    static one draws from a buffer of its own written again only when it changes (DECISIONS 102).
 11. **The overlays.** The Fade transition's quad and the failed-load text, over everything. The failed-load text is drawn only when
     the application sets `Application.failedLoadsDisplayed`.
 12. `endFrame`, then `present`.
