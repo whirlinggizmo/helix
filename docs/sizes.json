@@ -1,5 +1,5 @@
 {
- "commit": "031ad135 2026-12-07",
+ "commit": "33aee64d 2026-12-08",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1280,8 +1280,8 @@
    "2-ui": {
     "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder",
     "raw": 202213,
-    "gzip": 43596,
-    "brotli": 37073,
+    "gzip": 43598,
+    "brotli": 37155,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 33062,
@@ -1312,8 +1312,8 @@
    "3-text": {
     "adds": "a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies",
     "raw": 218334,
-    "gzip": 48165,
-    "brotli": 40756,
+    "gzip": 48166,
+    "brotli": 40770,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 35826,
@@ -1343,21 +1343,21 @@
     }
    },
    "4-model": {
-    "adds": "an unlit glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass, the meshes' GPU copies and the glTF reader",
-    "raw": 391140,
-    "gzip": 84064,
-    "brotli": 68835,
+    "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader",
+    "raw": 408030,
+    "gzip": 87116,
+    "brotli": 71379,
     "packages": {
-     "gyre/renderer": 58300,
-     "gyre": 47683,
+     "gyre/renderer": 74095,
+     "gyre": 48422,
      "formats": 45948,
      "platform/graphics": 43007,
-     "haxe metadata": 26581,
+     "haxe metadata": 26730,
      "math": 25215,
      "geometry": 24658,
      "services/assets": 18708,
      "services/models": 17589,
-     "services/shaders": 13799,
+     "services/shaders": 14006,
      "std/js": 11397,
      "services/images": 7518,
      "platform/shared": 6814,
@@ -1375,6 +1375,42 @@
      "log": 1482,
      "std/core": 1400,
      "application": 794,
+     "platform/system": 329
+    }
+   },
+   "5-lit": {
+    "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place",
+    "raw": 427130,
+    "gzip": 90553,
+    "brotli": 74127,
+    "packages": {
+     "gyre/renderer": 89470,
+     "gyre": 49321,
+     "formats": 45948,
+     "platform/graphics": 43007,
+     "haxe metadata": 27712,
+     "math": 26725,
+     "geometry": 24658,
+     "services/assets": 18708,
+     "services/models": 17589,
+     "services/shaders": 14006,
+     "std/js": 11397,
+     "services/images": 7518,
+     "platform/shared": 6812,
+     "std/haxe": 6454,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "platform/filesystem": 3284,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1897,
+     "services/fonts": 1508,
+     "log": 1482,
+     "std/core": 1400,
+     "application": 1130,
      "platform/system": 329
     }
    }
