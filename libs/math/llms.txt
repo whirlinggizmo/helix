@@ -1,0 +1,102 @@
+# helix-math
+
+> helix-math is a Haxe library of math for games, in pure Haxe (`helix.math`): vectors, matrices, quaternions and transforms, trigonometry, seeded random numbers, noise, easing, springs, curves and colors. Every target computes the same bits, so a simulation plays alike in a browser and natively. Space is right-handed with +y up. Angles are radians. Colors are `0xAARRGGBB` integers.
+
+## The out rule
+
+- An operation on a `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion` or a transform writes its result into an optional out, the last argument, and returns it.
+- Without an out, a new value is created and the value called on is unchanged: `a.add(b)` doesn't change `a`. Passing the value itself works in place: `a.add(b, a)`. The out may be any argument.
+- `set`, `copyFrom` and `makeIdentity` change the value called on and return it, so calls chain.
+- Code that runs every frame passes a scratch out, created once, and then doesn't allocate.
+- Haxe doesn't overload operators here: `a + b` doesn't compile on vectors. Write `a.add(b)`.
+- A number of one value is a property (`length`, `lengthSquared`). A number of two is a method (`dot`, `distance`, `angleTo`).
+- A static `fromX` creates a value of one kind: `Matrix4.fromTranslation`, `Quaternion.fromAxisAngle`, `Vector2.fromAngle`.
+- A vector or a quaternion may be written as an object where one is expected: `var v:Vector3 = {x: 1, y: 2}` (z defaults to 0).
+
+```haxe
+final position = new Vector3(0, 0, 0);
+final velocity = new Vector3(1, 0, 2);
+final toward = new Vector3();
+position.addScaled(velocity, dt, position); // in place
+target.subtract(position, toward).normalize(toward); // chained into a scratch vector
+final right = toward.cross(new Vector3(0, 1, 0));
+```
+
+## Matrices, rotations and transforms
+
+- `Matrix4` acts on column vectors. Its numbers `m0` to `m15` are by columns, as a GPU reads them, and the translation is `m12`, `m13` and `m14`. `toArray` returns the 16 numbers a shader reads.
+- `Matrix4.compose(a, b)` is `a` followed by `b`, as raylib's `MatrixMultiply(a, b)`. `a.append(b)` is the same. `a.prepend(b)` is `b` followed by `a`, as three.js's `a.multiply(b)`.
+- `transformPoint` moves a position. `transformDirection` only turns and scales a direction.
+- The projections (`fromPerspective`, `fromOrthographic`, `fromFrustum`) are into GL's clip space, depth -1 to 1. `fromPerspective`'s `fovY` is in radians.
+- `invert` returns null for a matrix without an inverse.
+- `Quaternion` is a rotation. `new Quaternion()` is the identity. `fromEuler(pitch, yaw, roll)` turns around x, then y, then z by default (`EulerOrder.ZYX`).
+- `Transform3d` is a position, a rotation and a scale, with `moveForward`, `yaw`, `pitch`, `lookAt`, `orbit` and `toMatrix(?out)`. Its `position`, `rotation` and `scale` are final: set them in place (`t.position.set(1, 2, 3)`), not by assigning. `Transform2d` is the same in 2D, its `rotation` an angle.
+
+```haxe
+final model = Matrix4.fromScale(2, 2, 2);
+model.appendRotation(0, 1, 0, angle, model).appendTranslation(x, 0, z, model);
+final ship = new Transform3d();
+ship.position.set(0, 2, 8);
+ship.lookAt(0, 0, 0);
+final world = ship.toMatrix(scratch);
+```
+
+## Same bits on every target
+
+- A simulation that must play alike on every target (a replay, lockstep, physics) uses `Trig.sin`, `Trig.cos`, `Trig.atan2` and the others in place of Math's. Drawing doesn't require them. The rotations here use `Trig` already.
+- `-D helix-math-standard-trig` sets `Trig` to Math's functions, which are faster in a browser. A result's last bit may then differ between targets.
+- `Random` is a seeded generator with the same sequence on every target, unlike Math.random and Std.random. `Noise` is Perlin, simplex, cellular and fractal noise, the same on every target.
+
+```haxe
+final random = new Random(42);
+final angle = random.nextRange(0, 2 * Math.PI);
+final x = Trig.cos(angle) * speed, y = Trig.sin(angle) * speed;
+final card = random.pick(deck);
+final height = Noise.fractal(x * .01, y * .01) * 40;
+```
+
+## Numbers, easing and colors
+
+- `MathTools` is used with `using helix.math.MathTools;`, and its functions are then called on a number: `level.clamp(0, 1)`, `index.wrap(0, 8)`, `degrees.toRadians()`.
+- `Interpolate` has `lerp`, `inverseLerp`, `remap`, `smoothStep`, `moveToward`, `damp` (frame-rate independent), `lerpAngle` and the thirty easing functions (`easeOutCubic`).
+- `Ease` is an easing curve as a value: `Ease.outBack.at(t)`. `Ease.of(f)` wraps a function. helix-tweens accepts an `Ease`.
+- `Spring` follows a moving target as Unity's SmoothDamp does: `spring.update(target, seconds, dt)`.
+- `Curve.through(points)` is a curve through flat points (x, y each, or x, y, z with `dimensionCount` 3). `getParameterAtDistance` moves along it at a steady speed.
+- `Color` is static functions on `Int` colors: `Color.fromChannels(255, 128, 0)`, `Color.withAlpha`, `Color.lerp`, `Color.fromHsv`, `Color.toLinear`.
+
+```haxe
+final volume = level.clamp(0, 1);
+zoom = Interpolate.damp(zoom, targetZoom, 8, dt);
+final scale = Interpolate.lerp(1, 2, Ease.outBack.at(elapsed / .5));
+final orange = Color.fromChannels(255, 128, 0);
+```
+
+## Naming rules
+
+- Words are whole: `Vector3`, `Matrix4`, `Quaternion`. Vec3, Mat4 and Quat aren't types here.
+- 2D and 3D end a name as words: `Transform2d`, `Transform3d`, `DistanceField2d`.
+- `makeIdentity()` sets a matrix or a rotation to the identity. A method returning a value object is `computeX(?out)` or `getX(?out)`: `computeForward`, `getTranslation`.
+
+## Names from other frameworks
+
+| Elsewhere | Here |
+|---|---|
+| Vec3, glm::vec3, THREE.Vector3, raylib's Vector3 | `Vector3` (`Vector2`, `Vector4` likewise) |
+| Mat4, glm::mat4, Matrix4x4 | `Matrix4` |
+| Quat, glm::quat | `Quaternion` |
+| raylib's `MatrixMultiply(a, b)` | `Matrix4.compose(a, b)` |
+| three.js's `a.multiply(b)` | `a.prepend(b)` |
+| Unity's Transform, three.js's Object3D placement | `Transform3d` |
+| Mathf.Lerp, Lerp | `Interpolate.lerp` |
+| Mathf.Clamp, Clamp | `MathTools.clamp` |
+| Mathf.SmoothDamp | `Spring` |
+| Mathf.Deg2Rad, DEG2RAD | `MathTools.toRadians` |
+| Random.Range, GetRandomValue | `Random.nextRange`, `Random.nextInt` |
+| Mathf.PerlinNoise | `Noise.perlin` |
+| An easing function (easeOutCubic) | `Ease.outCubic`, `Interpolate.easeOutCubic` |
+| A Color struct of floats or bytes | an `Int`, `0xAARRGGBB`, read with `Color` |
+
+## More
+
+- [The API reference](api/README.md): every type and member, and the defines.
+- [The README](README.md): what each type is for.

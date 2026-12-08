@@ -44,7 +44,8 @@ Until it is on haxelib, install it from GitHub:
 haxelib git helix-math https://github.com/whirlinggizmo/helix main libs/math
 ```
 
-The API reference is [api/](api/README.md). Its tests, in `tests/`,
+The API reference is [api/](api/README.md). [llms.txt](llms.txt) is a one-page summary for agents:
+the out rule, the same bits on every target, and the names other frameworks use mapped to the library's. Its tests, in `tests/`,
 build with `-lib helix-math` alone.
 
 ## Credit
