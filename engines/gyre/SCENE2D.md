@@ -149,7 +149,8 @@ class Sprite2d extends Node2d {
 	/** The drawn size in units. 0, the default, is the region's size in pixels. **/
 	public var width:Float = 0;
 	public var height:Float = 0;
-	public var color:Int = 0xffffffff;
+	/** The color the image is multiplied by. White draws the image unchanged. **/
+	public var tint:Int = 0xffffffff;
 	public var anchorX:Float = .5;
 	public var anchorY:Float = .5;
 	public var flipX:Bool = false;
@@ -212,8 +213,9 @@ clips or tile maps.
 3. **Draw order:** the tree's order, `sortChildrenByY` for a view from above, and `zIndex` to draw a node out of the tree's order,
    as Godot has all three. A layer whose nodes all leave `zIndex` at 0 isn't sorted, and the sort is linked by the first `zIndex`
    set. With it, a layer's draws are sorted each frame by their sum, stably.
-4. **One name for one thing.** `Sprite3d` and `UiImage` say `anchorX` and `color`. `UiImageBatch` says `pivotX` and `tints`.
-   Recommended: `anchor` and `color` everywhere, the batch's arrays `colors`, changed in the batch with this slice.
+4. **One name for one thing:** decided. A node that draws an image has a `tint`, the color its image is multiplied by (`Sprite2d`,
+   `Sprite3d`, `UiImage`, the batches' `tints`), as `Model3d` has. `color` is a thing's own color: a shape's, a panel's, a text's, a
+   light's, a particle's. The point a sprite is placed at and turns about is its `anchor`, the batches' too.
 5. **Clips:** `AnimatedSprite2d` as its own node (Godot's name), so a plain sprite doesn't link the clip code. The alternative is
    `play` on `Sprite2d` itself, linked by its first call. Recommended: its own node.
 6. **Tiled's reader belongs in helix-formats,** beside glTF's, with the map's data in helix-services. That is a change to two lower
