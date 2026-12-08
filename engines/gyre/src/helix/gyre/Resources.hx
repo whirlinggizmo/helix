@@ -101,9 +101,40 @@ class Resources {
 			case _: throw 'resources: loadModelData reads a .gltf, .glb or .obj asset, not $path';
 		}
 		var models = owner.useModels();
-		return new ResourceHandle(request('model $path', path,
-			(delivered, failed) -> gltf ? models.loadGltf(path, delivered, failed) : models.loadObj(path, delivered, failed),
-			model -> (model : ModelData).dispose(), true));
+		installModelParts();
+		var handle = 0;
+		// The data's meshes and materials are registered as it first arrives. Data loaded again replaces them at the poll that applies
+		// it (installModelParts).
+		var arrived = (data:ModelData, delivered:Any->Void) -> {
+			if (!ResourceTable.entryOf(handle).ready)
+				ModelParts.register(this, handle, data);
+			delivered(data);
+		};
+		handle = request('model $path', path,
+			(delivered,
+					failed) -> gltf ? models.loadGltf(path, data -> arrived(data, delivered),
+					failed) : models.loadObj(path, data -> arrived(data, delivered), failed),
+			model -> {
+				ModelParts.unregister(this, model);
+				(model : ModelData).dispose();
+			}, true);
+		return new ResourceHandle(handle);
+	}
+
+	// Whether the replace listener of the models' data is added.
+	var modelPartsInstalled = false;
+
+	// Adds the replace listener of the models' data, by the first loadModelData: data loaded again replaces the old data's meshes and
+	// materials in place under their handles.
+	function installModelParts():Void {
+		if (modelPartsInstalled)
+			return;
+		modelPartsInstalled = true;
+		replaceListeners.push((handle, old) -> {
+			var data:Null<ModelData> = old != null && ModelParts.byData.exists(old) ? old : null;
+			if (data != null)
+				ModelParts.replace(this, handle.toInt(), data, handle.resource);
+		});
 	}
 
 	/** Requests the animations of a glTF asset (`.gltf` or `.glb`), to be played by a model created from another asset
@@ -264,7 +295,9 @@ class Resources {
 		@return  The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and
 			`Model3d.fromMesh`. */
 	public function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
-		throw Unbuilt.member("Resources.createMaterial3d");
+		if (shaderHandle != null && shaderHandle != ResourceHandle.none)
+			throw Unbuilt.member("Resources.createMaterial3d with a surface shader");
+		return new ResourceHandle(create(new Material3d(), m -> (m : Material3d).release()));
 	}
 
 	/** Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one
@@ -277,7 +310,13 @@ class Resources {
 		@return  The copy's handle.
 		@throws String  `ResourceHandle.none`, or a released material's handle. */
 	public function cloneMaterial3d(materialHandle:ResourceHandle<Material3d>, ?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
-		throw Unbuilt.member("Resources.cloneMaterial3d");
+		var entry = ResourceTable.entryOf(materialHandle.toInt());
+		if (entry == null)
+			throw 'resources: cloneMaterial3d requires a material\'s handle, not ResourceHandle.none';
+		if (shaderHandle != null && shaderHandle != ResourceHandle.none)
+			throw Unbuilt.member("Resources.cloneMaterial3d with a surface shader");
+		var source:Material3d = entry.resource;
+		return new ResourceHandle(create(source.copy(), m -> (m : Material3d).release()));
 	}
 
 	/** Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application
@@ -455,6 +494,35 @@ class Resources {
 		}
 		attribute(entry);
 		return entry.handle;
+	}
+
+	// A resource created in code and retained by one object alone, its use begun: a model's data's mesh or material, or a model's own
+	// material (Model3d.fromMesh). It isn't any scene's, and is released with that object's endUse.
+
+	@:allow(helix.gyre)
+	function createOwned(resource:{}, dispose:Any->Void):Int {
+		var entry = new ResourceEntry(null, null, null, dispose);
+		entry.resource = resource;
+		entry.ready = true;
+		entry.registry = this;
+		entry.uses = 1;
+		ResourceTable.allocate(entry);
+		entries.push(entry);
+		return entry.handle;
+	}
+
+	// A resource created in code replaced under its handle, as a changed asset's data is (poll): the replace listeners called with the
+	// old resource, then the old resource released through the entry's dispose.
+
+	@:allow(helix.gyre)
+	function replaceCreated(handle:Int, resource:{}):Void {
+		var entry = ResourceTable.entryOf(handle);
+		var old = entry.resource;
+		entry.resource = resource;
+		for (listener in replaceListeners.copy())
+			listener(new ResourceHandle(handle), old);
+		if (old != null)
+			entry.dispose(old);
 	}
 
 	// The entry allocated and its first load started.

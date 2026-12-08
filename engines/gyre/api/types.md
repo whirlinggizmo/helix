@@ -385,12 +385,12 @@ flashing.resource.setFloat("flash", 1);
 static function compileSurface(path:String):Shader
 var shaderHandle(default, null):ResourceHandle<Shader>
 var color:Int
-var textureHandle:ResourceHandle<ImageData>
-var metallic:Float
-var roughness:Float
+var textureHandle(default, set):ResourceHandle<ImageData>
+var metallic(default, set):Float
+var roughness(default, set):Float
 var emissive:Int
 var lit:Bool
-var blend:BlendMode
+var blend(default, set):BlendMode
 function setFloat(name:String, value:Float):Void
 function getFloat(name:String):Float
 function setVector(name:String, x:Float, y:Float, z:Float):Void
@@ -439,8 +439,8 @@ function getColor(name:String):Int
 Represents one part of a `Model3d`: a mesh drawn with a material.
 
 ```haxe
-var meshHandle:ResourceHandle<Mesh3d>
-var materialHandle:ResourceHandle<Material3d>
+var meshHandle(default, set):ResourceHandle<Mesh3d>
+var materialHandle(default, set):ResourceHandle<Material3d>
 var visible:Bool
 ```
 
@@ -476,13 +476,13 @@ warden.createLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
 ```haxe
 function new(?modelDataHandle:ResourceHandle<ModelData>)
 static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d
-var modelDataHandle:ResourceHandle<ModelData>
-var parts(default, null):Array<MeshPart3d>
+var modelDataHandle(default, set):ResourceHandle<ModelData>
+var parts(get, never):Array<MeshPart3d>
 var tint:Int
-var materialHandle:ResourceHandle<Material3d>
-var base(default, null):AnimationLayer3d
-var layers(default, null):Array<AnimationLayer3d>
-var animationNames(default, null):Array<String>
+var materialHandle(default, set):ResourceHandle<Material3d>
+var base(get, never):AnimationLayer3d
+var layers(get, never):Array<AnimationLayer3d>
+var animationNames(get, never):Array<String>
 function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void
 function createLayer(bone:String):AnimationLayer3d
 function bindSkeleton(owner:Model3d):Bool

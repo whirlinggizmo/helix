@@ -258,6 +258,10 @@ class Node3d extends Node {
 	@:allow(helix.gyre)
 	var placed:Bool;
 
+	// Whether the node draws parts the walk collects: a model. Set by the kind's constructor.
+	@:allow(helix.gyre)
+	var drawsParts:Bool;
+
 	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided. Returns whether
 	// they draw anything. A kind that draws adds its own bounds.
 	function addBounds(world:Matrix4, box:Aabb3d):Bool {

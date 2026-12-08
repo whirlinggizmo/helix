@@ -1,6 +1,8 @@
 package helix.gyre;
 
 import helix.math.Vector3;
+import helix.services.models.ModelData;
+import helix.services.models.ModelImage;
 import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
 
@@ -45,57 +47,64 @@ import helix.services.shaders.Shader;
 	var flashing = resources.createMaterial3d(flashHandle);
 	flashing.resource.setFloat("flash", 1);
 	``` */
-extern class Material3d {
+class Material3d {
 	/** Compiles a surface shader while the application builds. A shader that fails to compile fails the build, naming its file and
 		line. In development, the shader is compiled again in place when its file changes.
 
 		@param path  The shader's file, relative to the build file.
 		@return  The shader, for `Resources.createShader`. */
-	static function compileSurface(path:String):Shader;
+	public static function compileSurface(path:String):Shader {
+		throw Unbuilt.member("Material3d.compileSurface");
+	}
 
 	// Created by `Resources.createMaterial3d` and `cloneMaterial3d`, and for a model file's materials.
+
 	@:allow(helix.gyre)
-	private function new(?shaderHandle:ResourceHandle<Shader>);
+	private function new() {}
 
 	/** Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains
 		it. */
-	var shaderHandle(default, null):ResourceHandle<Shader>;
+	public var shaderHandle(default, null):ResourceHandle<Shader> = ResourceHandle.none;
 
 	/** Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default. */
-	var color:Int;
+	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
 		it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn
 		solid magenta. */
-	var textureHandle:ResourceHandle<ImageData>;
+	public var textureHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default. */
-	var metallic:Float;
+	public var metallic(default, set):Float = 0;
 
 	/** Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default. */
-	var roughness:Float;
+	public var roughness(default, set):Float = 1;
 
 	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default. */
-	var emissive:Int;
+	public var emissive:Int = 0xff000000;
 
 	/** Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is
 		drawn at its color. */
-	var lit:Bool;
+	public var lit:Bool = true;
 
 	/** Gets or sets how the surface is combined with what's behind it. `Opaque` by default. */
-	var blend:BlendMode;
+	public var blend(default, set):BlendMode = Opaque;
 
 	/** Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
 
 		@param name  The uniform's name in the shader.
 		@param value  The value. */
-	function setFloat(name:String, value:Float):Void;
+	public function setFloat(name:String, value:Float):Void {
+		throw Unbuilt.member("Material3d.setFloat");
+	}
 
 	/** Returns a float uniform of the material's shader, as it was last set.
 
 		@param name  The uniform's name in the shader.
 		@return  The value, or 0 for a uniform that wasn't set. */
-	function getFloat(name:String):Float;
+	public function getFloat(name:String):Float {
+		throw Unbuilt.member("Material3d.getFloat");
+	}
 
 	/** Sets a vec3 uniform of the material's shader.
 
@@ -103,24 +112,106 @@ extern class Material3d {
 		@param x  The first component.
 		@param y  The second component.
 		@param z  The third component. */
-	function setVector(name:String, x:Float, y:Float, z:Float):Void;
+	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
+		throw Unbuilt.member("Material3d.setVector");
+	}
 
 	/** Returns a vec3 uniform of the material's shader, as it was last set.
 
 		@param name  The uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The vector, which is zero for a uniform that wasn't set. */
-	function getVector(name:String, ?out:Vector3):Vector3;
+	public function getVector(name:String, ?out:Vector3):Vector3 {
+		throw Unbuilt.member("Material3d.getVector");
+	}
 
 	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light.
 
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */
-	function setColor(name:String, color:Int):Void;
+	public function setColor(name:String, color:Int):Void {
+		throw Unbuilt.member("Material3d.setColor");
+	}
 
 	/** Returns a color uniform of the material's shader, as it was last set.
 
 		@param name  The uniform's name in the shader.
 		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set. */
-	function getColor(name:String):Int;
+	public function getColor(name:String):Int {
+		throw Unbuilt.member("Material3d.getColor");
+	}
+
+	// The base color's image read from a model's file, drawn when textureHandle is ResourceHandle.none: a file's images are decoded for the GPU, not
+	// retained as an ImageData. Null for a material without one.
+	@:allow(helix.gyre)
+	var fileImage:Null<ModelImage> = null;
+
+	// Whether the file names a base color image that couldn't be read or decoded: the surfaces are drawn solid magenta.
+	@:allow(helix.gyre)
+	var fileImageFailed = false;
+
+	// The data whose image fileImage is, retained by a copy of a file's material (cloneMaterial3d) so the image outlives the copy's
+	// source; ResourceHandle.none for a file's own material, which its data retains.
+	var fileImageOwner:ResourceHandle<ModelData> = ResourceHandle.none;
+
+	// Whether the material was released: its uses ended.
+	var released = false;
+
+	// A copy: the values, the texture (its use begun) and the file's image (its data retained).
+
+	@:allow(helix.gyre)
+	function copy():Material3d {
+		var other = new Material3d();
+		other.color = color;
+		other.textureHandle = textureHandle;
+		other.metallic = metallic;
+		other.roughness = roughness;
+		other.emissive = emissive;
+		other.lit = lit;
+		other.blend = blend;
+		other.fileImage = fileImage;
+		other.fileImageFailed = fileImageFailed;
+		if (fileImage != null) {
+			other.fileImageOwner = fileImageOwner != ResourceHandle.none ? fileImageOwner : ModelParts.ownerOf(this);
+			Resources.beginObjectUse(other.fileImageOwner);
+		}
+		return other;
+	}
+
+	// The data fileImage belongs to now, or null: the data a copy retains, or the data whose material this is.
+
+	@:allow(helix.gyre)
+	function fileImageData():Null<ModelData>
+		return fileImageOwner != ResourceHandle.none ? fileImageOwner.resource : ModelParts.ownerOf(this).resource;
+
+	// The material's uses of its texture and its file's data ended, as its resource is released.
+
+	@:allow(helix.gyre)
+	function release():Void {
+		if (released)
+			return;
+		released = true;
+		Resources.endObjectUse(textureHandle);
+		Resources.endObjectUse(fileImageOwner);
+	}
+
+	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (value != textureHandle && !released) {
+			Resources.beginObjectUse(value);
+			Resources.endObjectUse(textureHandle);
+		}
+		return textureHandle = value;
+	}
+
+	function set_metallic(value:Float):Float
+		return metallic = value > 0 ? (value < 1 ? value : 1) : 0;
+
+	function set_roughness(value:Float):Float
+		return roughness = value > 0 ? (value < 1 ? value : 1) : 0;
+
+	function set_blend(value:BlendMode):BlendMode {
+		if (value != Opaque)
+			throw Unbuilt.member('Material3d.blend = $value');
+		return blend = value;
+	}
 }

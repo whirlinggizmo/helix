@@ -1,6 +1,8 @@
 package helix.gyre;
 
+import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
+import helix.gyre.renderer.ModelPass;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.services.models.ModelData;
@@ -31,12 +33,18 @@ import helix.services.models.ModelData;
 	warden.base.play("CharacterArmature|Run");
 	warden.createLayer("Abdomen").play("CharacterArmature|Sword_Slash", 0.2, false);
 	``` */
-extern class Model3d extends Node3d {
+class Model3d extends Node3d {
 	/** Creates a model.
 
 		@param modelDataHandle  Optional. The handle of the model's data, from `Resources.loadModelData`. A model without one
 			doesn't have parts. */
-	function new(?modelDataHandle:ResourceHandle<ModelData>);
+	public function new(?modelDataHandle:ResourceHandle<ModelData>) {
+		super();
+		ModelPass.install();
+		drawsParts = true;
+		if (modelDataHandle != null)
+			this.modelDataHandle = modelDataHandle;
+	}
 
 	/** Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a
 		mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations
@@ -44,7 +52,7 @@ extern class Model3d extends Node3d {
 		jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is
 		set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is
 		ready otherwise. */
-	var modelDataHandle:ResourceHandle<ModelData>;
+	public var modelDataHandle(default, set):ResourceHandle<ModelData> = ResourceHandle.none;
 
 	/** Creates a model with one part: a mesh the application generated, drawn with a material. The part retains each.
 
@@ -52,42 +60,61 @@ extern class Model3d extends Node3d {
 		@param materialHandle  Optional. The material's handle, from `Resources.createMaterial3d`. When omitted, a material is created
 			with `createMaterial3d`'s defaults, used by this model alone and released with it.
 		@return  The model. */
-	static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d;
+	public static function fromMesh(meshHandle:ResourceHandle<Mesh3d>, ?materialHandle:ResourceHandle<Material3d>):Model3d {
+		var entry = ResourceTable.entryOf(meshHandle.toInt());
+		if (entry == null)
+			throw 'gyre: Model3d.fromMesh requires a mesh\'s handle, not ResourceHandle.none';
+		var model = new Model3d();
+		if (materialHandle != null && materialHandle != ResourceHandle.none)
+			model.ownParts.push(new MeshPart3d(meshHandle, materialHandle));
+		else {
+			// A material of the model's own: the part's use is the only one.
+			var registry = entry.registry;
+			var own:ResourceHandle<Material3d> = new ResourceHandle(registry.createOwned(new Material3d(), m -> (m : Material3d).release()));
+			model.ownParts.push(new MeshPart3d(meshHandle, own));
+			registry.endUse(own);
+		}
+		return model;
+	}
 
 	/** Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready. */
-	var parts(default, null):Array<MeshPart3d>;
+	public var parts(get, never):Array<MeshPart3d>;
 
 	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are
 		drawn as authored. */
-	var tint:Int;
+	public var tint:Int = 0xffffffff;
 
 	/** Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is
 		the default. The model retains it. */
-	var materialHandle:ResourceHandle<Material3d>;
+	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
 	/** Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton. */
-	var base(default, null):AnimationLayer3d;
+	public var base(get, never):AnimationLayer3d;
 
 	/** Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is
 		changed only through `createLayer`. */
-	var layers(default, null):Array<AnimationLayer3d>;
+	public var layers(get, never):Array<AnimationLayer3d>;
 
 	/** Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's
 		own. It is changed only by `modelDataHandle` and `addAnimations`. */
-	var animationNames(default, null):Array<String>;
+	public var animationNames(get, never):Array<String>;
 
 	/** Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are
 		added once the resource is ready, and added again when it is replaced.
 
 		@param animationDataHandle  The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's. */
-	function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void;
+	public function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void {
+		throw Unbuilt.member("Model3d.addAnimations");
+	}
 
 	/** Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack
 		is played on the upper body while the legs are posed by `base`.
 
 		@param bone  The name of the bone the layer starts at.
 		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone. */
-	function createLayer(bone:String):AnimationLayer3d;
+	public function createLayer(bone:String):AnimationLayer3d {
+		throw Unbuilt.member("Model3d.createLayer");
+	}
 
 	/** Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned
 		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers
@@ -96,21 +123,27 @@ extern class Model3d extends Node3d {
 		@param owner  The model whose pose is followed, or null.
 		@return  False when this model doesn't have a skin or a mesh under a bone, or the owner's skeleton doesn't contain a bone it requires. In that case the model
 			is unchanged. */
-	function bindSkeleton(owner:Model3d):Bool;
+	public function bindSkeleton(owner:Model3d):Bool {
+		throw Unbuilt.member("Model3d.bindSkeleton");
+	}
 
 	/** Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it
 		follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
 
 		@param bone  The bone's name.
 		@return  The node, a child of the model, or null when the skeleton doesn't contain the bone. */
-	function createBoneNode(bone:String):Node3d;
+	public function createBoneNode(bone:String):Node3d {
+		throw Unbuilt.member("Model3d.createBoneNode");
+	}
 
 	/** Computes a bone's world transform in the current pose, as a matrix.
 
 		@param bone  The bone's name.
 		@param out  Optional. The matrix written to. Created when omitted.
 		@return  The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged. */
-	function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4;
+	public function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4 {
+		throw Unbuilt.member("Model3d.computeBoneWorld");
+	}
 
 	/** Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with
 		the same mesh and material are still drawn as one instanced draw, each with its own value. A uniform a shader doesn't declare
@@ -118,13 +151,17 @@ extern class Model3d extends Node3d {
 
 		@param name  The uniform's name in the shader.
 		@param value  The value. */
-	function setFloat(name:String, value:Float):Void;
+	public function setFloat(name:String, value:Float):Void {
+		throw Unbuilt.member("Model3d.setFloat");
+	}
 
 	/** Returns a float uniform set on this model.
 
 		@param name  The uniform's name in the shader.
 		@return  The value, or 0 for a uniform that wasn't set on this model. */
-	function getFloat(name:String):Float;
+	public function getFloat(name:String):Float {
+		throw Unbuilt.member("Model3d.getFloat");
+	}
 
 	/** Sets a vec3 uniform of this model's surface shaders for this model alone, over its materials' value of that name.
 
@@ -132,25 +169,135 @@ extern class Model3d extends Node3d {
 		@param x  The first component.
 		@param y  The second component.
 		@param z  The third component. */
-	function setVector(name:String, x:Float, y:Float, z:Float):Void;
+	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
+		throw Unbuilt.member("Model3d.setVector");
+	}
 
 	/** Returns a vec3 uniform set on this model.
 
 		@param name  The uniform's name in the shader.
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The vector, which is zero for a uniform that wasn't set on this model. */
-	function getVector(name:String, ?out:Vector3):Vector3;
+	public function getVector(name:String, ?out:Vector3):Vector3 {
+		throw Unbuilt.member("Model3d.getVector");
+	}
 
 	/** Sets a vec4 uniform of this model's surface shaders from a color for this model alone, over its materials' value of that
 		name. The color is converted to linear light.
 
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */
-	function setColor(name:String, color:Int):Void;
+	public function setColor(name:String, color:Int):Void {
+		throw Unbuilt.member("Model3d.setColor");
+	}
 
 	/** Returns a color uniform set on this model.
 
 		@param name  The uniform's name in the shader.
 		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set on this model. */
-	function getColor(name:String):Int;
+	public function getColor(name:String):Int {
+		throw Unbuilt.member("Model3d.getColor");
+	}
+
+	// The parts created from the model's data, or by fromMesh, and the data's parts they were created from and that parts' version.
+	final ownParts:Array<MeshPart3d> = [];
+	var partsFrom:Null<ModelParts> = null;
+	var partsVersion = -1;
+
+	// The box drawnBounds and addBounds compute a mesh's bounds into, shared.
+	static var meshBounds:Null<Aabb3d> = null;
+
+	function get_parts():Array<MeshPart3d> {
+		if (modelDataHandle == ResourceHandle.none || disposed)
+			return ownParts;
+		var from = ModelParts.of(modelDataHandle.resource);
+		if (from == partsFrom && (from == null || from.version == partsVersion || from.meshHandles.length == ownParts.length)) {
+			if (from != null)
+				partsVersion = from.version;
+			return ownParts;
+		}
+		endParts();
+		partsFrom = from;
+		if (from != null) {
+			partsVersion = from.version;
+			for (i in 0...from.meshHandles.length)
+				ownParts.push(new MeshPart3d(from.meshHandles[i], from.partMaterials[i]));
+		}
+		return ownParts;
+	}
+
+	function get_base():AnimationLayer3d
+		throw Unbuilt.member("Model3d.base");
+
+	function get_layers():Array<AnimationLayer3d>
+		throw Unbuilt.member("Model3d.layers");
+
+	function get_animationNames():Array<String>
+		throw Unbuilt.member("Model3d.animationNames");
+
+	function set_modelDataHandle(value:ResourceHandle<ModelData>):ResourceHandle<ModelData> {
+		if (refused("modelDataHandle") || value == modelDataHandle)
+			return modelDataHandle;
+		Resources.beginObjectUse(value);
+		Resources.endObjectUse(modelDataHandle);
+		endParts();
+		partsFrom = null;
+		partsVersion = -1;
+		return modelDataHandle = value;
+	}
+
+	function set_materialHandle(value:ResourceHandle<Material3d>):ResourceHandle<Material3d> {
+		if (refused("materialHandle") || value == materialHandle)
+			return materialHandle;
+		Resources.beginObjectUse(value);
+		Resources.endObjectUse(materialHandle);
+		return materialHandle = value;
+	}
+
+	// The parts' uses ended, and the parts discarded.
+	function endParts():Void {
+		for (part in ownParts)
+			part.endUses();
+		ownParts.resize(0);
+	}
+
+	override function disposeTree():Void {
+		endParts();
+		Resources.endObjectUse(modelDataHandle);
+		Resources.endObjectUse(materialHandle);
+		super.disposeTree();
+	}
+
+	override function addBounds(world:Matrix4, box:Aabb3d):Bool {
+		var drawn = super.addBounds(world, box);
+		for (part in parts) {
+			var mesh = part.visible ? part.meshHandle.resource : null;
+			if (mesh == null || mesh.vertexCount == 0)
+				continue;
+			if (meshBounds == null)
+				meshBounds = new Aabb3d();
+			addBox(mesh.computeBounds(meshBounds), world, box);
+			drawn = true;
+		}
+		return drawn;
+	}
+
+	// A box's eight corners placed by a matrix, added to another box.
+	static function addBox(local:Aabb3d, world:Matrix4, box:Aabb3d):Void
+		for (corner in 0...8) {
+			var x = corner & 1 == 0 ? local.minX : local.maxX,
+				y = corner & 2 == 0 ? local.minY : local.maxY,
+				z = corner & 4 == 0 ? local.minZ : local.maxZ;
+			box.expand(world.m0 * x
+				+ world.m4 * y
+				+ world.m8 * z
+				+ world.m12, world.m1 * x
+				+ world.m5 * y
+				+ world.m9 * z
+				+ world.m13,
+				world.m2 * x
+				+ world.m6 * y
+				+ world.m10 * z
+				+ world.m14);
+		}
 }

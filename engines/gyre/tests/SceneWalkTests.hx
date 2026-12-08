@@ -255,6 +255,7 @@ class SceneWalkTests {
 		Application.recordSteps = null;
 		Application.stepsEnded = null;
 		Renderer.walk3d = null;
+		SceneWalk.followInWalk = null;
 		SceneWalk.fraction = 0;
 		var out = new Vector3();
 		check(moved.computeDrawnPosition(out) == out

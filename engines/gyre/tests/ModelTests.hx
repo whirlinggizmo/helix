@@ -1,0 +1,506 @@
+import haxe.io.Bytes;
+import helix.geometry.Aabb3d;
+import helix.geometry.Mesh3d;
+import helix.gyre.Application;
+import helix.gyre.ApplicationOptions;
+import helix.gyre.ApplicationPlatform;
+import helix.gyre.Material3d;
+import helix.gyre.Model3d;
+import helix.gyre.ModelParts;
+import helix.gyre.Node3d;
+import helix.gyre.ResourceHandle;
+import helix.gyre.ResourceTable;
+import helix.gyre.Resources;
+import helix.gyre.Scene;
+import helix.gyre.renderer.Renderer;
+import helix.gyre.renderer.SceneWalk;
+import helix.services.assets.FileSystemSource;
+import helix.services.models.ModelData;
+
+/** A scene whose code is provided by the test: its preload, its enter, each fixed step and its update, each called with the scene. */
+class ModelScene extends Scene {
+	/** Gets or sets the code called in preload, or null. */
+	public var onPreload:ModelScene->Void = null;
+
+	/** Gets or sets the code called in enter, or null. */
+	public var onEnter:ModelScene->Void = null;
+
+	/** Gets or sets the code called at each fixed step, or null. */
+	public var onStep:ModelScene->Void = null;
+
+	/** Creates a scene without code. */
+	public function new() {
+		super();
+	}
+
+	override public function preload(resources:Resources):Void
+		if (onPreload != null)
+			onPreload(this);
+
+	override public function enter():Void
+		if (onEnter != null)
+			onEnter(this);
+
+	override public function fixedUpdate(step:Float):Void
+		if (onStep != null)
+			onStep(this);
+}
+
+/** Checks Gyre's models, unlit (RENDERER.md step 4), over the platform's fakes and a stand-in GPU that records its draws: the pass and
+	the walk installed by the first model; a material created, its values clamped, copied, its texture retained, and released with its
+	last use; `Model3d.fromMesh` with a material and with one of its own; a file's meshes and materials registered with its data,
+	shared by every model created with it, replaced on one model alone, and released with the data; the visible parts culled by the
+	camera's frustum, sorted by material and mesh, and a run of one mesh and one material drawn as one instanced draw of 56-byte records;
+	a mesh uploaded at its first draw, once; a surface not drawn while its texture loads, drawn magenta after its texture failed; a
+	model's own material for every part and its tint; a model moved in fixed steps drawn between its steps; a changed model file
+	replacing its meshes and materials in place; the meshes created again after a lost context; and a model's bounds. */
+@:access(helix.gyre)
+@:access(helix.gyre.renderer)
+class ModelTests {
+	static var checks = 0;
+
+	static function check(value:Bool, message:String):Void {
+		if (!value)
+			throw message;
+		checks++;
+	}
+
+	static function near(a:Float, b:Float, tolerance = 1e-6):Bool
+		return Math.abs(a - b) <= tolerance;
+
+	static function refused(f:Void->Void):Bool {
+		try {
+			f();
+		} catch (e:Dynamic) {
+			return true;
+		}
+		return false;
+	}
+
+	static var system:FakeSystem;
+	static var events:FakeEvents;
+	static var graphics:RecordingGraphics;
+	static var files:FakeFileSystem;
+	static var decoder:PaintedDecoder;
+	static var app:Application;
+
+	// The fakes an application is constructed over: a window 100 by 75 at a pixel ratio of 1, and the files the tests load.
+	static function fakes(?options:ApplicationOptions):ApplicationPlatform {
+		system = new FakeSystem();
+		events = new FakeEvents();
+		graphics = new RecordingGraphics();
+		files = new FakeFileSystem();
+		var window = new FakeWindow();
+		window.logicalWidth = 100;
+		window.logicalHeight = 75;
+		var devices = new FakeDevices();
+		var saves = new FakeFileSystem();
+		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png")));
+		files.files.set("broken.gltf", Bytes.ofString(gltf(2, "missing.png")));
+		files.files.set("tex.png", Bytes.ofString("2x2 ff00ff00"));
+		files.files.set("wall.png", Bytes.ofString("4x4 ff0000ff"));
+		files.files.set("bad.png", Bytes.ofString("junk"));
+		return {
+			window: window,
+			events: events,
+			graphics: graphics,
+			system: system,
+			keyboard: devices,
+			mouse: devices,
+			gamepads: devices,
+			touch: devices,
+			imageDecoder: decoder = new PaintedDecoder(),
+			saveFiles: saves,
+			sources: [new FileSystemSource(files)],
+			polled: [files, saves]
+		};
+	}
+
+	// A glTF of triangles, each mesh its own node and the same triangle: the first mesh's material red, the second's textured by an image
+	// file, and a third mesh and more without a material.
+	static function gltf(meshCount:Int, image:String):String {
+		var b = new haxe.io.BytesOutput();
+		for (v in [0., 0, 0, 1, 0, 0, 0, 1, 0])
+			b.writeFloat(v);
+		for (t in [0., 0, 1, 0, 0, 1])
+			b.writeFloat(t);
+		var meshes:Array<Dynamic> = [];
+		for (i in 0...meshCount) {
+			var primitive:Dynamic = {attributes: {POSITION: 0, TEXCOORD_0: 1}};
+			if (i < 2)
+				primitive.material = i;
+			meshes.push({primitives: [primitive]});
+		}
+		var document:Dynamic = {
+			asset: {version: "2.0"},
+			scene: 0,
+			scenes: [{nodes: [for (i in 0...meshCount) i]}],
+			nodes: [
+				for (i in 0...meshCount)
+					({
+						mesh:i
+					} : Dynamic)
+			],
+			meshes: meshes,
+			materials: ([
+				{pbrMetallicRoughness: {baseColorFactor: [1, 0, 0, 1], metallicFactor: 0.25, roughnessFactor: 0.5}},
+				{pbrMetallicRoughness: {baseColorTexture: {index: 0}}}
+			] : Array<Dynamic>),
+			textures: [{source: 0}],
+			images: [{uri: image}],
+			buffers: [
+				{byteLength: 60, uri: "data:application/octet-stream;base64," + haxe.crypto.Base64.encode(b.getBytes())}
+			],
+			bufferViews: ([
+				{buffer: 0, byteOffset: 0, byteLength: 36},
+				{buffer: 0, byteOffset: 36, byteLength: 24}
+			] : Array<Dynamic>),
+			accessors: ([
+				{
+					bufferView: 0,
+					componentType: 5126,
+					count: 3,
+					type: "VEC3",
+					min: [0, 0, 0],
+					max: [1, 1, 0]
+				},
+				{
+					bufferView: 1,
+					componentType: 5126,
+					count: 3,
+					type: "VEC2"
+				}
+			] : Array<Dynamic>)
+		};
+		return haxe.Json.stringify(document);
+	}
+
+	// One frame of a sixtieth of a second.
+	static function frame():Void {
+		system.now += 1 / 60;
+		app.frame();
+	}
+
+	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
+	static function started(scene:ModelScene):Application {
+		Application.createPlatform = fakes;
+		app = new Application({
+			title: "Models",
+			designWidth: 100,
+			designHeight: 75,
+			fixedStep: .1
+		});
+		app.start(scene);
+		for (_ in 0...6)
+			frame();
+		check(app.scene == scene, "the scene is entered");
+		scene.camera.transform.position.set(0, 0, 0);
+		return scene.root.children.length >= 0 ? app : app;
+	}
+
+	// The models' draws of the last frame: those through the unlit pipeline.
+	static function modelDraws():Array<Dynamic> {
+		return [for (d in graphics.draws) if (d.pipeline.depthTest == LessEqual) d];
+	}
+
+	// The x of a draw's instance's world position, read from its record.
+	static function recordX(draw:Dynamic, instance:Int):Float {
+		var bytes:Bytes = draw.instances;
+		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
+		return bytes.getFloat(offset + (first + instance) * 56 + 12);
+	}
+
+	// A draw's instance's tint, 0xAARRGGBB, read from its record's bytes.
+	static function recordTint(draw:Dynamic, instance:Int):Int {
+		var bytes:Bytes = draw.instances;
+		var offset:Int = draw.bufferOffsets[1], first:Int = draw.firstInstance;
+		var at = offset + (first + instance) * 56 + 48;
+		return bytes.get(at + 3) << 24 | bytes.get(at) << 16 | bytes.get(at + 1) << 8 | bytes.get(at + 2);
+	}
+
+	// Ends the frame's recording, so the next frame's draws are read alone.
+	static function drawn():Array<Dynamic> {
+		graphics.forget();
+		frame();
+		return modelDraws();
+	}
+
+	static function installation():Void {
+		var scene = new ModelScene();
+		started(scene);
+		check(SceneWalk.collect == null && Renderer.walk3d == null, "the model pass and the walk aren't installed before a model");
+		new Model3d();
+		check(SceneWalk.collect != null && Renderer.walk3d != null, "the first model installs the pass and the walk");
+		check(SceneWalk.followInWalk == null, "a model doesn't install the follow");
+	}
+
+	static function materials():Void {
+		var scene = new ModelScene();
+		started(scene);
+		var resources = app.resources;
+		var handle = resources.createMaterial3d();
+		var m = handle.resource;
+		check(handle.ready && m.color == 0xffffffff && m.metallic == 0 && m.roughness == 1 && m.lit && m.blend == Opaque && m.emissive == 0xff000000,
+			"a material is white, not metallic, rough, lit and opaque");
+		m.metallic = 2;
+		m.roughness = -1;
+		check(m.metallic == 1 && m.roughness == 0, "metallic and roughness are clamped");
+		check(refused(() -> m.blend = Alpha), "a blend other than Opaque waits for the transparent pass");
+		check(refused(() -> resources.createMaterial3d(resources.createShader(Type.createEmptyInstance(helix.services.shaders.Shader)))),
+			"a surface shader waits for its step");
+		check(refused(() -> m.setFloat("flash", 1)), "a material's uniforms wait for the surface shaders");
+		var wall = resources.loadImageData("wall.png");
+		frame();
+		var wallEntry = ResourceTable.entryOf(wall.toInt());
+		m.textureHandle = wall;
+		check(wallEntry.uses == 1, "a material retains its texture");
+		m.color = 0xff336699;
+		var copyHandle = resources.cloneMaterial3d(handle);
+		var copy = copyHandle.resource;
+		check(copyHandle != handle
+			&& copy.color == 0xff336699
+			&& copy.metallic == 1
+			&& copy.textureHandle == wall
+			&& wallEntry.uses == 2,
+			"a copy has the material's values and retains its texture");
+		copy.color = 0xffffffff;
+		check(m.color == 0xff336699, "a change to the copy isn't applied to the material");
+		check(refused(() -> resources.cloneMaterial3d(ResourceHandle.none)), "a copy of ResourceHandle.none is refused");
+		var model = scene.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), copyHandle));
+		resources.release(copyHandle);
+		check(copyHandle.ready && wallEntry.uses == 2, "a material a model's part uses outlives the scene's use");
+		model.dispose();
+		check(refused(() -> copyHandle.ready) && wallEntry.uses == 1, "the material is released with its last use, and its texture's use ends");
+		resources.release(handle);
+		check(wallEntry.uses == 0, "the first material's use of the texture ends with it");
+
+		// A model's own material.
+		var mesh = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var own = Model3d.fromMesh(mesh);
+		var ownMaterial = own.parts[0].materialHandle;
+		check(own.parts.length == 1
+			&& ownMaterial.ready
+			&& ownMaterial.resource.color == 0xffffffff, "fromMesh without a material creates one");
+		own.dispose();
+		check(refused(() -> ownMaterial.ready), "the model's own material is released with the model");
+		check(refused(() -> Model3d.fromMesh(ResourceHandle.none)), "fromMesh requires a mesh");
+		check(refused(() -> new Model3d().createLayer("Hip")), "the skeleton's members wait for the skinning");
+	}
+
+	static function fileParts():Void {
+		var scene = new ModelScene();
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		started(scene);
+		check(data.ready, "the model's data is ready in enter");
+		var a = scene.root.add(new Model3d(data));
+		var b = scene.root.add(new Model3d(data));
+		check(a.parts.length == 2 && b.parts.length == 2, "a model has a part for each mesh");
+		check(a.parts[0].meshHandle == b.parts[0].meshHandle && a.parts[1].materialHandle == b.parts[1].materialHandle,
+			"the models created with one file's data share its meshes and materials");
+		var red = a.parts[0].materialHandle.resource;
+		check(red.color == 0xffff0000 && near(red.metallic, .25) && near(red.roughness, .5), "a file's material is read from the file");
+		check(a.parts[1].materialHandle.resource.fileImage != null, "a file's material retains its image");
+		var other = app.resources.createMaterial3d();
+		a.parts[0].materialHandle = other;
+		check(b.parts[0].materialHandle.resource == red, "a part's material is replaced on one model alone");
+		var meshEntry = ResourceTable.entryOf(a.parts[1].meshHandle.toInt());
+		check(meshEntry.uses == 3, "a file's mesh is used by its data and each part");
+		var none = scene.root.add(new Model3d());
+		check(none.parts.length == 0, "a model without data doesn't have parts");
+		none.modelDataHandle = data;
+		check(none.parts.length == 2, "the parts are created as data that is ready is assigned");
+		none.modelDataHandle = ResourceHandle.none;
+		check(none.parts.length == 0 && meshEntry.uses == 3, "the parts' uses end as the data is unassigned");
+		a.dispose();
+		b.dispose();
+		none.dispose();
+		check(meshEntry.uses == 1, "the parts' uses end with their models");
+		var parts = ModelParts.of(data.resource);
+		var materialHandle = parts.materialHandles[0];
+		app.changeScene(new ModelScene());
+		for (_ in 0...4)
+			frame();
+		check(refused(() -> data.ready) && refused(() -> materialHandle.ready), "the file's meshes and materials are released with its data");
+	}
+
+	static function drawing():Void {
+		var scene = new ModelScene();
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		started(scene);
+		var resources = app.resources;
+		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var blue = resources.createMaterial3d();
+		blue.resource.color = 0xff0000ff;
+		var green = resources.createMaterial3d();
+		green.resource.color = 0xff00ff00;
+		var models = [];
+		for (x in [-1., 1, 0]) {
+			var model = scene.root.add(Model3d.fromMesh(box, x == 0 ? green : blue));
+			model.transform.position.set(x, 0, -5);
+			models.push(model);
+		}
+		var buffersBefore = Lambda.count(graphics.buffers);
+		var draws = drawn();
+		check(draws.length == 2, 'a run of one mesh and one material is one draw (${draws.length} draws)');
+		var bluePass = draws[0].textures.length == 1 && draws[0].instanceCount == 2 ? draws[0] : draws[1];
+		var greenPass = bluePass == draws[0] ? draws[1] : draws[0];
+		check(bluePass.instanceCount == 2 && greenPass.instanceCount == 1, "the two blue boxes are one instanced draw");
+		check(draws[0] == (blue.toInt() < green.toInt() ? bluePass : greenPass), "the runs are sorted by material");
+		check(near(recordX(bluePass, 0) + recordX(bluePass, 1), 0)
+			&& Math.abs(recordX(bluePass, 0)) == 1, "each record contains its model's world position");
+		check(bluePass.count == 36 && bluePass.pipeline.buffers[1].stride == 56 && bluePass.pipeline.buffers[1].instanced,
+			"a box's 36 indices, instanced by 56-byte records");
+		var program = app.renderer.installedModelPass.program;
+		var place = program.shader.findUniformPlace(program.shader.getUniform("surfaceColor"));
+		var block:Bytes = bluePass.uniforms[place.blockSlot] != null ? bluePass.uniforms[place.blockSlot] : bluePass.uniforms[4 + place.blockSlot];
+		check(near(block.getFloat(place.offset), 0)
+			&& near(block.getFloat(place.offset + 8), 1)
+			&& near(block.getFloat(place.offset + 12), 1),
+			"a run is drawn with its material's color");
+		check(Lambda.count(graphics.buffers) > buffersBefore, "the mesh is uploaded at its first draw");
+		var uploaded = Lambda.count(graphics.buffers);
+		drawn();
+		check(Lambda.count(graphics.buffers) == uploaded, "a mesh is uploaded once");
+
+		// Culling, visibility and the model's own material and tint.
+		models[0].transform.position.set(0, 0, 5);
+		draws = drawn();
+		check(draws.length == 2 && Lambda.fold(draws, (d, n) -> n + d.instanceCount, 0) == 2, "a model behind the camera is culled");
+		models[1].visible = false;
+		models[2].parts[0].visible = false;
+		draws = drawn();
+		check(draws.length == 0, "a model that isn't visible and a part that isn't aren't drawn");
+		models[1].visible = true;
+		models[2].parts[0].visible = true;
+		models[2].materialHandle = blue;
+		models[2].tint = 0x80102030;
+		draws = drawn();
+		check(draws.length == 1 && draws[0].instanceCount == 2, "a model's material is used for every part");
+		var tints = [recordTint(draws[0], 0), recordTint(draws[0], 1)];
+		check(tints.indexOf(0x80102030) >= 0 && tints.indexOf(0xffffffff) >= 0, "each record contains its model's tint");
+		scene.camera.visible = true;
+
+		// A file's parts: the textured one drawn with the file's image.
+		var file = scene.root.add(new Model3d(data));
+		file.transform.position.set(0, 0, -3);
+		draws = drawn();
+		check(draws.length == 3, 'a file\'s two parts are drawn beside the boxes (${draws.length})');
+		check(Lambda.exists(draws, d -> graphics.textures.get(d.textures[0]).width == 2), "a file's material is drawn with the file's image");
+		var broken = app.resources.loadModelData("broken.gltf");
+		for (_ in 0...4)
+			frame();
+		file.modelDataHandle = broken;
+		draws = drawn();
+		var triangles:Array<Dynamic> = [for (d in draws) if (d.count == 3) d];
+		check(broken.ready && triangles.length == 2, "a file whose image is missing loads, and its parts are drawn");
+		var plain:Int = triangles[0].textures[0],
+			missing:Int = triangles[1].textures[0];
+		check(plain != missing && graphics.textures.get(plain).width == 1 && graphics.textures.get(missing).width == 1,
+			"its textured part is drawn with a 1x1 texture of its own, the magenta one, beside its plain part's white");
+
+		// A texture that loads, then fails.
+		decoder.hold = true;
+		var late = resources.loadImageData("wall.png");
+		var textured = resources.createMaterial3d();
+		textured.resource.textureHandle = late;
+		models[2].materialHandle = textured;
+		draws = drawn();
+		check(Lambda.count(draws, d -> d.instanceCount == 1 && d.count == 36) == 1, "a surface whose texture loads isn't drawn");
+		decoder.hold = false;
+		frame();
+		draws = drawn();
+		check(Lambda.count(draws, d -> d.count == 36) == 2, "it is drawn once its texture is ready");
+		var bad = resources.loadImageData("bad.png");
+		for (_ in 0...3)
+			frame();
+		textured.resource.textureHandle = bad;
+		draws = drawn();
+		var failedDraw = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && d.textures[0] != bluePass.textures[0]);
+		check(failedDraw != null
+			&& graphics.textures.get(failedDraw.textures[0]).width == 1, "a surface whose texture failed is drawn with a 1x1 texture");
+	}
+
+	static function steps():Void {
+		var scene = new ModelScene();
+		var model:Model3d = null;
+		scene.onEnter = s -> {
+			model = s.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+			model.transform.position.set(0, 0, -10);
+		};
+		scene.onStep = s -> model.transform.position.x += 1;
+		started(scene);
+		app.steps.reset();
+		system.now += .25;
+		graphics.forget();
+		app.frame();
+		var draws = modelDraws();
+		check(draws.length == 1 && near(recordX(draws[0], 0), model.transform.position.x - .5),
+			'a model moved in fixed steps is drawn between its last two steps (${recordX(draws[0], 0)})');
+	}
+
+	static function replacement():Void {
+		var scene = new ModelScene();
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		started(scene);
+		var model = scene.root.add(new Model3d(data));
+		model.transform.position.set(0, 0, -3);
+		var meshHandle = model.parts[0].meshHandle;
+		var materialHandle = model.parts[0].materialHandle;
+		var material = materialHandle.resource;
+		material.color = 0xff00ffff;
+		drawn();
+		var meshBuffers = [for (d in modelDraws()) d.buffers[0]];
+		app.assets.notifyChanged("parts.gltf");
+		for (_ in 0...4)
+			frame();
+		check(model.parts[0].meshHandle == meshHandle && model.parts[0].materialHandle == materialHandle,
+			"a changed file's meshes and materials retain their handles");
+		check(materialHandle.resource == material && material.color == 0xffff0000, "a material is read again from the file in place");
+		var draws = drawn();
+		check(draws.length == 2 && meshBuffers.indexOf(draws[0].buffers[0]) < 0, "the mesh's GPU copy is created again from the new mesh");
+		files.files.set("parts.gltf", Bytes.ofString(gltf(3, "tex.png")));
+		app.assets.notifyChanged("parts.gltf");
+		for (_ in 0...4)
+			frame();
+		check(model.parts.length == 3 && model.parts[0].meshHandle == meshHandle, "data with another count of meshes creates the parts again");
+
+		// A lost context: the meshes uploaded again at their next draw.
+		draws = drawn();
+		var before = draws[0].buffers[0];
+		events.next.push(GraphicsRestored);
+		draws = drawn();
+		check(draws.length == 2 && draws[0].buffers[0] != before, "after a lost context the meshes are uploaded again");
+	}
+
+	static function bounds():Void {
+		var resources = app.resources;
+		var model = Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)));
+		model.transform.position.set(10, 0, 0);
+		var box = model.computeBounds();
+		check(box != null && near(box.minX, 9) && near(box.maxX, 11) && near(box.maxY, 1), "a model's bounds are its mesh's in the world");
+		var parent = new Node3d();
+		parent.add(model);
+		parent.transform.position.set(0, 5, 0);
+		var all = parent.computeBounds(new Aabb3d());
+		check(all != null && near(all.minY, 4), "a parent's bounds contain its models'");
+	}
+
+	static function main():Void {
+		installation();
+		materials();
+		fileParts();
+		drawing();
+		steps();
+		replacement();
+		bounds();
+		var report = haxe.Json.stringify({passed: true, checks: checks});
+		#if js
+		js.Syntax.code("console.log({0})", report);
+		#else
+		Sys.println(report);
+		#end
+	}
+}

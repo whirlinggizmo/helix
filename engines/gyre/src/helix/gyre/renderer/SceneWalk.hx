@@ -11,8 +11,9 @@ import helix.math.Transform3d;
 	drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the camera's `follow`, `project`, `computeRay` and
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
-	walk then places the visible nodes of the scene's `root` and computes the camera's view. An application that doesn't read either
-	doesn't link them. */
+	walk computes the camera's view, then places the visible nodes of the scene's `root`, collecting the models' parts for the model pass
+	(`ModelPass`); the walk is installed by the first `follow` or the first `Model3d`. An application that doesn't read either doesn't
+	link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -59,11 +60,25 @@ class SceneWalk {
 		}
 	}
 
-	// Installs the follow after the steps and the frame's walk, and the steps' records they read.
-	static function installWalk():Void {
+	// The parts each placed node that draws is collected by, and what draws them after the walk, set by the first model
+	// (ModelPass.install); and the follow applied again in the walk, set by the first follow. Without initial values, as hxcpp resets a
+	// static's initial value after the __init__s.
+	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
+	static var drawCollected:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	static var followInWalk:Null<(scene:Scene, fraction:Float) -> Void>;
+
+	// Installs the frame's walk, and the steps' records it reads.
+	static function installPlacing():Void {
 		install();
-		if (Renderer.walk3d == null) {
+		if (Renderer.walk3d == null)
 			Renderer.walk3d = walk;
+	}
+
+	// Installs the follow after the steps and in the frame's walk, and the walk.
+	static function installWalk():Void {
+		installPlacing();
+		if (followInWalk == null) {
+			followInWalk = followAfterUpdate;
 			Application.stepsEnded = followAfterSteps;
 		}
 	}
@@ -264,18 +279,21 @@ class SceneWalk {
 		return out;
 	}
 
-	// The frame's walk: the camera's follow applied again when update changed what it read, then each visible node of the scene's root
-	// placed, and the camera's view computed.
+	// The frame's walk: the camera's follow applied again when update changed what it read, the camera's view computed, then each
+	// visible node of the scene's root placed, and the parts collected drawn.
 	static function walk(renderer:Renderer, scene:Scene):Void {
 		var application = scene.owner;
 		if (application == null)
 			return;
 		var fraction = application.interpolation;
-		followAfterUpdate(scene, fraction);
+		if (followInWalk != null)
+			followInWalk(scene, fraction);
+		CameraView.computeDrawn(scene.camera, fraction);
 		var root = scene.root;
 		if (root.visible)
 			place(root, null, false, fraction);
-		CameraView.computeDrawn(scene.camera, fraction);
+		if (drawCollected != null)
+			drawCollected(renderer, scene);
 	}
 
 	// A node placed: its world matrix computed again when its drawn transform or a parent's changed, or when it was added or shown again
@@ -304,6 +322,8 @@ class SceneWalk {
 				Matrix4.compose(world, parent, world);
 			node.placed = true;
 		}
+		if (node.drawsParts)
+			collect(node, world);
 		for (child in node.children)
 			if (child.visible)
 				place(child, world, changed, fraction);

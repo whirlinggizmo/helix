@@ -324,8 +324,8 @@ class ResourcesTests {
 		var flashHandle = resources.createShader(flash);
 		check(flashHandle.ready && flashHandle.resource == flash, "a surface shader is ready at once");
 		check(resources.createShader(flash) == flashHandle, "the same shader returns the same handle");
-		check(refused(() -> resources.createMaterial3d(flashHandle)), "a material's creation waits for the renderer");
-		check(refused(() -> resources.createMaterial3d()), "a material without a shader too");
+		check(refused(() -> resources.createMaterial3d(flashHandle)), "a material with a surface shader waits for the surface shaders");
+		check(resources.createMaterial3d().ready, "a material without a shader is ready at once");
 		var kept = Mesh3d.fromPlane(1, 1, 1, 1);
 		var keptHandle = resources.createMesh3d(kept);
 		var dropped = Mesh3d.fromPlane(2, 2, 1, 1);
