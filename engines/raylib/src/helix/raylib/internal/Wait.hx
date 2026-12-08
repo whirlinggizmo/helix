@@ -10,7 +10,7 @@ using haxe.macro.TypedExprTools;
 using haxe.macro.ExprTools;
 #end
 
-/** Allows an application to call what a page has to wait for (`EndDrawing`, `LoadTexture`) as raylib's applications do, in any function.
+/** Allows an application to call what a page has to wait for (`EndDrawing`, `LoadFileText`) as raylib's applications do, in any function.
 
 	A waiting call is marked where it expands (`call`). In a page, each function of the application whose body contains one, or calls a
 	function of the application's that does, becomes an async function, and each call of it is awaited. A function declared in one
