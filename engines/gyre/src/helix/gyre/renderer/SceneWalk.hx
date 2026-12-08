@@ -66,7 +66,7 @@ class SceneWalk {
 	// static's initial value after the __init__s.
 	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var drawCollected:Null<(renderer:Renderer, scene:Scene) -> Void>;
-	static var followInWalk:Null<(scene:Scene, fraction:Float) -> Void>;
+	static var followInWalk:Null<Scene->Void>;
 	// The lights each placed light is collected by, and what starts the frame's lights before the walk, set by the first light
 	// (SceneLights.install). Without initial values, as collect.
 	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
@@ -148,8 +148,11 @@ class SceneWalk {
 
 	// The follow in the walk, after update: applied again only when update moved the target or the camera, changed the offset or
 	// set another target, or when the follow wasn't applied after this frame's steps (a follow started in update). Applied again, it
-	// starts from where the camera was before the steps' follow, unless update moved the camera, so it advances once a frame.
-	static function followAfterUpdate(scene:Scene, fraction:Float):Void {
+	// starts from where the camera was before the steps' follow, unless update moved the camera, so it advances once a frame. The
+	// fraction of a step is read from the application, not passed, as a Float passed through a function value is boxed natively.
+	static function followAfterUpdate(scene:Scene):Void {
+		var application = scene.owner;
+		var fraction = application != null ? application.interpolation : 0;
 		var camera = scene.camera;
 		var target = camera.target;
 		var applied = followedScene == scene;
@@ -297,7 +300,7 @@ class SceneWalk {
 			return;
 		var fraction = application.interpolation;
 		if (followInWalk != null)
-			followInWalk(scene, fraction);
+			followInWalk(scene);
 		CameraView.computeDrawn(scene.camera, fraction);
 		if (startLights != null)
 			startLights();

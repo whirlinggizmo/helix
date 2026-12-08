@@ -15,7 +15,7 @@ import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
-	added), sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	added), a camera following a model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -201,6 +201,10 @@ class AllocationTests {
 				box(scene, mesh, i % 2 == 0 ? glow : ember, i - 2, 2, -6 - i);
 			}
 		});
+		built.set("a camera following a model", scene -> {
+			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
+			scene.camera.follow(model, 0, 2, 4);
+		});
 		built.set("sprites", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -221,6 +225,7 @@ class AllocationTests {
 		"models of several materials, sorted",
 		"a ring of posts under twelve lamps, split by place",
 		"blended models, by alpha and added",
+		"a camera following a model",
 		"sprites"
 	];
 
