@@ -75,7 +75,9 @@ unless its walk was the last.
     places each quad from a 32-byte record of its position, size, turn, region and tint, the anchor a uniform. The batch writes the
     records in one loop from the arrays the application writes, 65536 quads a part, each part uploaded into a stream buffer of its own
     and drawn: in a page over ANGLE and Vulkan an upload of more than a few megabytes, or one into a buffer a draw of the frame reads,
-    is far slower a byte. A static batch draws from a buffer of its own written again only when it changes (DECISIONS 102).
+    is far slower a byte. A write to the batch's arrays is marked on the array. A batch without a write, or a change to its count,
+    its image or its opacity, since its last draw is drawn from a copy on the GPU, a static buffer a part, written at the first draw
+    after a change. Records that change at consecutive draws are uploaded into the stream buffers instead (DECISIONS 102).
 11. **The overlays.** The Fade transition's quad and the failed-load text, over everything. The failed-load text is drawn only when
     the application sets `Application.failedLoadsDisplayed`.
 12. `endFrame`, then `present`.

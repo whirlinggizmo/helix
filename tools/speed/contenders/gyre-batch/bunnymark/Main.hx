@@ -97,7 +97,6 @@ class BunnyScene extends Scene {
 		var first = bunnyCount;
 		bunnyCount += n;
 		batch.quadCount = bunnyCount;
-		// Read after the count is raised, as the arrays are replaced when they grow.
 		var tints = batch.tints;
 		for (i in first...bunnyCount) {
 			places.push(rnd(0, 800 - 32));

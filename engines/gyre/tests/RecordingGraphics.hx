@@ -2,7 +2,7 @@ import haxe.io.Bytes;
 import helix.platform.*;
 
 /** Stands in for the GPU in Gyre's tests: what the renderer requests of it recorded as lines of text (passes, viewports,
-	scissors, updates, draws), the textures, buffers and pipelines it retains, and each stream buffer's bytes as last uploaded, so a test
+	scissors, updates, draws), the buffers uploaded, the textures, buffers and pipelines it retains, and each stream buffer's bytes as last uploaded, so a test
 	reads the vertices a draw submitted, and its second buffer's (a run of sprites' records). A draw of a texture or a buffer it doesn't
 	retain, and a disposal of one, throw, and `loseContext` discards what a lost context does. */
 class RecordingGraphics implements IGraphics {
@@ -33,6 +33,10 @@ class RecordingGraphics implements IGraphics {
 
 	/** Gets each buffer's bytes as last uploaded or created, by handle. */
 	public final buffers = new Map<Int, Bytes>();
+
+	/** Gets the buffers whose bytes were uploaded since `forget`, in order, a handle an upload: each static buffer created, and each stream
+		buffer updated or appended to. */
+	public final uploaded:Array<Int> = [];
 
 	/** Gets the pipelines retained, by handle. */
 	public final pipelines = new Map<Int, PipelineDesc>();
@@ -80,6 +84,7 @@ class RecordingGraphics implements IGraphics {
 	public function forget():Void {
 		log.resize(0);
 		draws.resize(0);
+		uploaded.resize(0);
 	}
 
 	public function createTextureFromImage(image:helix.platform.IDecodedImage):Int
@@ -169,6 +174,7 @@ class RecordingGraphics implements IGraphics {
 	public function createStaticBuffer(data:Bytes, bytes:Int, index:Bool):Int {
 		buffers.set(next, data.sub(0, bytes));
 		lostWithContext.set(next, true);
+		uploaded.push(next);
 		return next++;
 	}
 
@@ -176,6 +182,7 @@ class RecordingGraphics implements IGraphics {
 		if (!active)
 			throw 'updateBuffer outside a pass';
 		buffers.set(handle, data.sub(0, usedBytes));
+		uploaded.push(handle);
 	}
 
 	public function appendBuffer(handle:Int, data:Bytes, usedBytes:Int):Int {
@@ -187,6 +194,7 @@ class RecordingGraphics implements IGraphics {
 		grown.blit(before.length, data, 0, usedBytes);
 		buffers.set(handle, grown);
 		appended.set(handle, true);
+		uploaded.push(handle);
 		return before.length;
 	}
 

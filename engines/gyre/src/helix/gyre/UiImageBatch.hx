@@ -19,7 +19,12 @@ import helix.services.images.ImageData;
 
 	`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`,
 	`rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each
-	frame if the quads move. Every quad is written into the frame's quads while the batch is visible, unless `isStatic` is set.
+	frame if the quads move.
+
+	A write to an array is marked on it. The quads are written to the GPU at a draw after an array was written, or after `quadCount`,
+	`imageHandle` or the opacity the batch is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the
+	node or its parents doesn't write them again. Quads written at consecutive draws are uploaded at each, and are copied once more at
+	the first draw after the writes stop.
 
 	The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads,
 	the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design
@@ -51,38 +56,35 @@ class UiImageBatch extends UiNode {
 
 		Raising the count adds quads at their defaults: at 0, 0, the size of their region, the whole image, unturned and white. Lowering
 		it drops the quads past it. The arrays grow by doubling and don't shrink until `trim` is called, so setting the count each frame
-		doesn't allocate once the arrays are large enough.
-
-		_Note that the arrays are replaced when the count grows past their capacity. An array read before is then read again from its
-		field._ */
+		doesn't allocate once the arrays are large enough. An array read before the count grows remains the batch's array. */
 	public var quadCount(default, set):Int = 0;
 
 	/** Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's anchor is
 		placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default. */
-	public var positions(default, null):Array<Float> = [];
+	public var positions(default, null):BatchFloats = new BatchFloats([]);
 
 	/** Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
 
 		A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its anchor. Before
 		the first read of `sizes`, every quad is the size of its region. */
-	public var sizes(get, never):Array<Float>;
+	public var sizes(get, never):BatchFloats;
 
 	/** Gets the quads' turns about their anchors in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
 
 		Before the first read of `rotations`, every quad is unturned. */
-	public var rotations(get, never):Array<Float>;
+	public var rotations(get, never):BatchFloats;
 
 	/** Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the
 		height. Written in place. 0 by default.
 
 		Each value is clamped to 0 to 65535. A region of 0 width or 0 height is the whole image. Before the first read of `regions`,
 		every quad draws the whole image. */
-	public var regions(get, never):Array<Int>;
+	public var regions(get, never):BatchInts;
 
 	/** Gets the tints, the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
 
 		Before the first read of `tints`, every quad is white. */
-	public var tints(get, never):Array<Int>;
+	public var tints(get, never):BatchInts;
 
 	/** Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's width from its left.
 		0.5 by default, the middle. The quad turns about the anchor. */
@@ -97,46 +99,22 @@ class UiImageBatch extends UiNode {
 		The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend. */
 	public var blend(default, set):BlendMode = Alpha;
 
-	/** Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
-
-		A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled
-		floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle` or the opacity they are drawn at
-		changes. Moving the node or its parents doesn't write them again. */
-	public var isStatic(default, set):Bool = false;
-
-	/** Requests that a static batch's quads be written again at the next frame, after its arrays were written. A batch that isn't
-		static is written every frame, and the call is ignored. */
-	public function invalidate():Void {
-		if (refused("invalidate"))
-			return;
-		written = false;
-	}
-
-	/** Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used.
-
-		_Note that the arrays are replaced. An array read before is then read again from its field._ */
+	/** Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used. An array read before remains the batch's
+		array, its values retained. */
 	public function trim():Void {
 		if (refused("trim"))
 			return;
 		capacity = quadCount;
-		positions = resized(positions, capacity * 2, 0);
-		if (sizesRead)
-			sizeValues = resized(sizeValues, capacity * 2, 0);
-		if (rotationsRead)
-			rotationValues = resized(rotationValues, capacity, 0);
-		if (regionsRead)
-			regionValues = resizedInts(regionValues, capacity * 4, 0);
-		if (tintsRead)
-			tintValues = resizedInts(tintValues, capacity, WHITE);
+		resize();
 	}
 
 	// A quad's record, as batch.vert reads it: 8 words, its position, its size and its turn as floats, its region's left and top, then
 	// its width and height, as two 16-bit numbers a word, and its color.
 	static inline final RECORD_WORDS = 8;
 	static inline final RECORD_BYTES = 32;
-	// The quads written and uploaded at a time, each part into a stream buffer of its own: an upload of more than a few megabytes at once
-	// is far slower a byte in a page (ANGLE over Vulkan), as is an upload into a buffer a draw of the frame reads, and the records written
-	// last are still in the CPU's cache.
+	// The quads written and uploaded at a time, each part into a buffer of its own: an upload of more than a few megabytes at once is far
+	// slower a byte in a page (ANGLE over Vulkan), as is an upload into a buffer a draw of the frame reads, and the records written last
+	// are still in the CPU's cache.
 	static inline final PART_QUADS = 65536;
 	static inline final WHITE = 0xffffffff;
 	static inline final MAGENTA = 0xffff00ff;
@@ -146,11 +124,12 @@ class UiImageBatch extends UiNode {
 	// The quads the arrays have room for.
 	var capacity = 0;
 	// The arrays read by sizes, rotations, regions and tints, each empty until its first read, and whether it was read. An array that
-	// wasn't read isn't read by the draw: its quads are drawn at its default.
-	var sizeValues:Array<Float> = [];
-	var rotationValues:Array<Float> = [];
-	var regionValues:Array<Int> = [];
-	var tintValues:Array<Int> = [];
+	// wasn't read isn't read by the draw: its quads are drawn at its default. Each array is retained for the batch's life, and its values
+	// are replaced when the capacity changes.
+	final sizeValues = new BatchFloats([]);
+	final rotationValues = new BatchFloats([]);
+	final regionValues = new BatchInts([]);
+	final tintValues = new BatchInts([]);
 	var sizesRead = false;
 	var rotationsRead = false;
 	var regionsRead = false;
@@ -168,19 +147,24 @@ class UiImageBatch extends UiNode {
 	var imageWidth = 0;
 	var imageHeight = 0;
 
-	// A static batch's GPU copy of its records: a static buffer, 0 without one, the graphics it was created on, its renderer's lost
-	// contexts' count (Renderer.staticBatchRestores) and the lost contexts counted then, and the values its records were written with. written is false until the records are written, and
-	// after invalidate or a change to the count, the image or the blend's records.
-	var staticBuffer = 0;
+	// The GPU's copy of the records: a static buffer a part, the first part's first, empty without a copy, the graphics they were
+	// created on, their renderer's lost contexts' count (Renderer.staticBatchRestores) and the lost contexts counted then. copied is
+	// whether the copy matches the arrays.
+	final staticBuffers:Array<Int> = [];
 	var staticGraphics:Null<IGraphics> = null;
 	var staticCounter:Null<Array<Int>> = null;
 	var staticRestores = 0;
-	var written = false;
+	var copied = false;
+	// Whether the count or the image changed since the last draw, and whether the records changed at the last draw: records that change
+	// at consecutive draws are uploaded into the parts' stream buffers instead of a copy.
+	var countChanged = false;
+	var changedLastDraw = false;
 	// The stream buffers the parts are appended to, the first part's first, and the graphics they were created on. A buffer is created at
 	// its part's first use, replaced by a larger one while its part grows, and disposed with the batch.
 	final partBuffers:Array<Int> = [];
 	final partCapacities:Array<Int> = [];
 	var partGraphics:Null<IGraphics> = null;
+	// The opacity and the image's resolves (resolvedChanges) the records were last written with.
 	var writtenOpacity = 0.;
 	var writtenChanges = -1;
 
@@ -191,7 +175,7 @@ class UiImageBatch extends UiNode {
 		var old = imageHandle;
 		imageHandle = value;
 		resolvedVersion = -1;
-		written = false;
+		countChanged = true;
 		Resources.endObjectUse(old);
 		return value;
 	}
@@ -204,23 +188,28 @@ class UiImageBatch extends UiNode {
 		if (value > capacity)
 			grow(value);
 		// The quads added are set to their defaults, in the arrays that were read.
+		var p = positions.values,
+			sizes = sizeValues.values,
+			rotations = rotationValues.values,
+			regions = regionValues.values,
+			tints = tintValues.values;
 		for (i in quadCount...value) {
-			positions[i * 2] = 0;
-			positions[i * 2 + 1] = 0;
+			p[i * 2] = 0;
+			p[i * 2 + 1] = 0;
 			if (sizesRead) {
-				sizeValues[i * 2] = 0;
-				sizeValues[i * 2 + 1] = 0;
+				sizes[i * 2] = 0;
+				sizes[i * 2 + 1] = 0;
 			}
 			if (rotationsRead)
-				rotationValues[i] = 0;
+				rotations[i] = 0;
 			if (regionsRead)
 				for (k in 0...4)
-					regionValues[i * 4 + k] = 0;
+					regions[i * 4 + k] = 0;
 			if (tintsRead)
-				tintValues[i] = WHITE;
+				tints[i] = WHITE;
 		}
 		if (value != quadCount)
-			written = false;
+			countChanged = true;
 		return quadCount = value;
 	}
 
@@ -229,39 +218,34 @@ class UiImageBatch extends UiNode {
 		return blend = value;
 	}
 
-	function set_isStatic(value:Bool):Bool {
-		written = false;
-		return isStatic = value;
-	}
-
-	function get_sizes():Array<Float> {
+	function get_sizes():BatchFloats {
 		if (!sizesRead) {
 			sizesRead = true;
-			sizeValues = resized(sizeValues, capacity * 2, 0);
+			sizeValues.values = resized(sizeValues.values, capacity * 2, 0);
 		}
 		return sizeValues;
 	}
 
-	function get_rotations():Array<Float> {
+	function get_rotations():BatchFloats {
 		if (!rotationsRead) {
 			rotationsRead = true;
-			rotationValues = resized(rotationValues, capacity, 0);
+			rotationValues.values = resized(rotationValues.values, capacity, 0);
 		}
 		return rotationValues;
 	}
 
-	function get_regions():Array<Int> {
+	function get_regions():BatchInts {
 		if (!regionsRead) {
 			regionsRead = true;
-			regionValues = resizedInts(regionValues, capacity * 4, 0);
+			regionValues.values = resizedInts(regionValues.values, capacity * 4, 0);
 		}
 		return regionValues;
 	}
 
-	function get_tints():Array<Int> {
+	function get_tints():BatchInts {
 		if (!tintsRead) {
 			tintsRead = true;
-			tintValues = resizedInts(tintValues, capacity, WHITE);
+			tintValues.values = resizedInts(tintValues.values, capacity, WHITE);
 		}
 		return tintValues;
 	}
@@ -272,15 +256,20 @@ class UiImageBatch extends UiNode {
 		while (grown < quadCount)
 			grown *= 2;
 		capacity = grown;
-		positions = resized(positions, capacity * 2, 0);
+		resize();
+	}
+
+	// The arrays' values replaced by values of the capacity's length, the values up to it retained.
+	function resize():Void {
+		positions.values = resized(positions.values, capacity * 2, 0);
 		if (sizesRead)
-			sizeValues = resized(sizeValues, capacity * 2, 0);
+			sizeValues.values = resized(sizeValues.values, capacity * 2, 0);
 		if (rotationsRead)
-			rotationValues = resized(rotationValues, capacity, 0);
+			rotationValues.values = resized(rotationValues.values, capacity, 0);
 		if (regionsRead)
-			regionValues = resizedInts(regionValues, capacity * 4, 0);
+			regionValues.values = resizedInts(regionValues.values, capacity * 4, 0);
 		if (tintsRead)
-			tintValues = resizedInts(tintValues, capacity, WHITE);
+			tintValues.values = resizedInts(tintValues.values, capacity, WHITE);
 	}
 
 	// A new array of a length: the values of another up to its length, then a value. Each value is pushed, so a page's array is packed.
@@ -326,20 +315,33 @@ class UiImageBatch extends UiNode {
 		return true;
 	}
 
-	// The quads drawn through the batches' program, after the UI's quads before the batch: written and drawn a part at a time, or drawn
-	// from the static buffer.
+	// The quads drawn through the batches' program, after the UI's quads before the batch: from the GPU's copy, written first when the
+	// records changed, or written and drawn a part at a time when the records changed at the last draw too.
 	override function draw(renderer:Renderer, opacity:Float):Void {
 		if (quadCount == 0 || ((resolvedVersion != GpuImages.version || resolvedFailed) && !resolve(renderer)))
 			return;
 		var quads = renderer.useQuads();
 		quads.flush();
 		var sampling = resolvedFailed ? Sampling.NEAREST : Sampling.LINEAR;
-		if (isStatic) {
-			drawStatic(renderer, quads, sampling, opacity);
-			return;
-		}
-		if (staticBuffer != 0)
-			disposeStatic();
+		var changed = countChanged || positions.changed || sizeValues.changed || rotationValues.changed || regionValues.changed || tintValues.changed
+			|| opacity != writtenOpacity || resolvedChanges != writtenChanges;
+		countChanged = positions.changed = sizeValues.changed = rotationValues.changed = regionValues.changed = tintValues.changed = false;
+		writtenOpacity = opacity;
+		writtenChanges = resolvedChanges;
+		var streamed = changed && changedLastDraw;
+		changedLastDraw = changed;
+		if (changed)
+			copied = false;
+		if (streamed) {
+			if (staticBuffers.length > 0)
+				disposeStatic();
+			drawStreamed(renderer, quads, sampling, opacity);
+		} else
+			drawCopied(renderer, quads, sampling, opacity);
+	}
+
+	// The records written and drawn a part at a time, each part appended to a stream buffer of its own.
+	function drawStreamed(renderer:Renderer, quads:QuadBatch, sampling:Sampling, opacity:Float):Void {
 		var p = quads.useBatchProgram();
 		quads.writeView(p);
 		writeAnchor(p);
@@ -424,31 +426,38 @@ class UiImageBatch extends UiNode {
 		});
 	}
 
-	// A static batch drawn from its buffer, its records written again first when they changed, placed at the node through the view.
-	function drawStatic(renderer:Renderer, quads:QuadBatch, sampling:Sampling, opacity:Float):Void {
+	// The records drawn from the GPU's copy, a static buffer a part, written first when the copy doesn't match the arrays, placed at the
+	// node through the view.
+	function drawCopied(renderer:Renderer, quads:QuadBatch, sampling:Sampling, opacity:Float):Void {
 		var counter = renderer.staticBatchRestores;
 		if (counter == null) {
 			var counted = [0];
 			counter = renderer.staticBatchRestores = counted;
 			renderer.restores.push(() -> counted[0]++);
 		}
-		// A buffer of another renderer's is disposed on its graphics, one from before a lost context forgotten.
-		if (staticBuffer != 0 && staticCounter != counter)
+		// Buffers of another renderer's are disposed on its graphics, ones from before a lost context forgotten.
+		if (staticBuffers.length > 0 && staticCounter != counter)
 			disposeStatic();
-		if (staticBuffer != 0 && staticRestores != counter[0])
-			staticBuffer = 0;
-		if (staticBuffer == 0 || !written || opacity != writtenOpacity || resolvedChanges != writtenChanges) {
-			if (staticBuffer != 0)
+		if (staticBuffers.length > 0 && staticRestores != counter[0]) {
+			staticBuffers.resize(0);
+			copied = false;
+		}
+		var graphics = renderer.graphics;
+		if (!copied) {
+			if (staticBuffers.length > 0)
 				disposeStatic();
-			quads.ensureBytes(quadCount * RECORD_BYTES);
-			writeRecords(quads, 0, quadCount, 0, 0, opacity);
-			staticBuffer = renderer.graphics.createStaticBuffer(quads.records, quadCount * RECORD_BYTES, false);
-			staticGraphics = renderer.graphics;
+			quads.ensureBytes((quadCount < PART_QUADS ? quadCount : PART_QUADS) * RECORD_BYTES);
+			var done = 0;
+			while (done < quadCount) {
+				var part = quadCount - done < PART_QUADS ? quadCount - done : PART_QUADS;
+				writeRecords(quads, done, part, 0, 0, opacity);
+				staticBuffers.push(graphics.createStaticBuffer(quads.records, part * RECORD_BYTES, false));
+				done += part;
+			}
+			staticGraphics = graphics;
 			staticCounter = counter;
 			staticRestores = counter[0];
-			written = true;
-			writtenOpacity = opacity;
-			writtenChanges = resolvedChanges;
+			copied = true;
 		}
 		var p = quads.useBatchProgram();
 		var offsetX = quads.viewOffsetX, offsetY = quads.viewOffsetY;
@@ -458,22 +467,31 @@ class UiImageBatch extends UiNode {
 		quads.viewOffsetX = offsetX;
 		quads.viewOffsetY = offsetY;
 		writeAnchor(p);
+		var pipeline = pipeline(quads);
 		quads.useCorners();
 		quads.buffers[0] = quads.corners;
-		quads.buffers[1] = staticBuffer;
 		quads.offsets[1] = 0;
-		quads.textures[0] = resolvedTexture;
-		quads.samplings[0] = sampling;
-		renderer.graphics.draw(pipeline(quads), quads.buffers, quads.offsets, quads.indices, 0, 6, 0, quadCount, quads.textures, quads.samplings, p.uniforms);
+		var done = 0, index = 0;
+		while (done < quadCount) {
+			var part = quadCount - done < PART_QUADS ? quadCount - done : PART_QUADS;
+			quads.buffers[1] = staticBuffers[index];
+			quads.textures[0] = resolvedTexture;
+			quads.samplings[0] = sampling;
+			graphics.draw(pipeline, quads.buffers, quads.offsets, quads.indices, 0, 6, 0, part, quads.textures, quads.samplings, p.uniforms);
+			done += part;
+			index++;
+		}
 	}
 
-	// The static buffer disposed on the graphics it was created on, unless a lost context since already did.
+	// The static buffers disposed on the graphics they were created on, unless a lost context since already did, and the copy forgotten.
 	function disposeStatic():Void {
-		if (staticBuffer != 0 && staticGraphics != null && staticCounter != null && staticRestores == staticCounter[0])
-			staticGraphics.disposeBuffer(staticBuffer);
-		staticBuffer = 0;
+		if (staticGraphics != null && staticCounter != null && staticRestores == staticCounter[0])
+			for (b in staticBuffers)
+				staticGraphics.disposeBuffer(b);
+		staticBuffers.resize(0);
 		staticGraphics = null;
 		staticCounter = null;
+		copied = false;
 	}
 
 	// A number of the quads' records, from the quad at index from, written into the quad batch's records from its start, each placed
@@ -487,7 +505,7 @@ class UiImageBatch extends UiNode {
 		#else
 		var floats = quads.records, words = floats;
 		#end
-		var end = from + count, at = 0, p = positions;
+		var end = from + count, at = 0, p = positions.values;
 		var failed = resolvedFailed;
 		// The whole image's size and region (the white texel's after the load failed), and the color of a quad that isn't tinted.
 		var fullWidth:Float = imageWidth, fullHeight:Float = imageHeight;
@@ -514,10 +532,10 @@ class UiImageBatch extends UiNode {
 			rotationsOn = rotationsRead,
 			regionsOn = regionsRead,
 			tintsOn = tintsRead;
-		var sizes = sizeValues,
-			rotations = rotationValues,
-			regions = regionValues,
-			tints = tintValues;
+		var sizes = sizeValues.values,
+			rotations = rotationValues.values,
+			regions = regionValues.values,
+			tints = tintValues.values;
 		for (i in from...end) {
 			var width = fullWidth, height = fullHeight;
 			var corner = 0, extent = wholeRegion;
@@ -588,7 +606,7 @@ class UiImageBatch extends UiNode {
 		bytes.setInt32(index << 2, value);
 	#end
 
-	// The batch's use of its image ended, and its static buffer and its parts' buffers disposed, with the node.
+	// The batch's use of its image ended, and its static buffers and its parts' buffers disposed, with the node.
 	override function disposeTree():Void {
 		super.disposeTree();
 		disposeStatic();

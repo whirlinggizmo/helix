@@ -7,12 +7,14 @@ import helix.platform.Blend;
 import helix.services.images.ImageData;
 
 /** Checks Gyre's `UiImageBatch` over the renderer tests' fakes and their stand-in GPU that draws quads into pixels (`PixelGraphics`): a
-	batch's defaults; its count raised and lowered, its arrays grown by doubling, read again after they grow and shrunk by `trim`; each
-	value's effect on the records written (the anchor, a size and a mirrored one, a region and its values clamped, a turn, a tint and the opacity), the untouched
-	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed (a quad without a size or a region a square of 32 design pixels); a static batch written once, again
-	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, a draw
-	of its own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's
-	rectangle; and its image's use and buffer released with it. */
+	batch's defaults; its count raised and lowered, its arrays grown by doubling and shrunk by `trim`, each array retained; each value's
+	effect on the records written (the anchor, a size and a mirrored one, a region and its values clamped, a turn, a tint and the
+	opacity), the untouched values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed (a quad
+	without a size or a region a square of 32 design pixels); the quads written to the GPU once after a write to each array, a change to
+	the count, the image or the opacity, and a lost context, and drawn from the GPU's copy at the frames between, moved through the view;
+	quads written at consecutive frames uploaded at each, then copied once; its place in the UI's order beside its siblings, a draw of its
+	own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's rectangle; and its image's
+	use and buffers released with it. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(RendererTests)
@@ -41,11 +43,18 @@ class ImageBatchTests {
 	static function record(drawIndex:Int, quadIndex:Int):{floats:Array<Float>, color:Array<Int>}
 		return RendererTests.graphics.quadOf(drawIndex, quadIndex);
 
-	// A batch's first draw this frame and a record of it.
+	// A record of a batch's first draw this frame, its corners in design pixels: a copy's records are from the node's top left, placed
+	// at the node through the view, so the node's place is added to them.
 	static function drawn(batch:UiImageBatch, quadIndex:Int):{floats:Array<Float>, color:Array<Int>} {
 		var draws = drawsOf(batch.resolvedTexture);
 		check(draws.length > 0, "the batch is drawn");
-		return record(draws[0], quadIndex);
+		var r = record(draws[0], quadIndex);
+		if (batch.staticBuffers.indexOf(RendererTests.graphics.draws[draws[0]].buffers[1]) >= 0)
+			for (k in 0...4) {
+				r.floats[k * 2] += batch.laidLeft;
+				r.floats[k * 2 + 1] += batch.laidTop;
+			}
+		return r;
 	}
 
 	// Whether a record's corners are the rectangle from left, top to right, bottom, in raylib's order.
@@ -55,29 +64,48 @@ class ImageBatchTests {
 			&& close(f[6], right) && close(f[7], top);
 	}
 
+	// The uploads of a batch's records at a frame: its static buffers created and its stream buffers appended to.
+	static function uploads(batch:UiImageBatch):Int {
+		var count = 0;
+		for (handle in RendererTests.graphics.uploaded)
+			if (batch.staticBuffers.indexOf(handle) >= 0 || batch.partBuffers.indexOf(handle) >= 0)
+				count++;
+		return count;
+	}
+
+	// A frame drawn, and the uploads of a batch's records at it.
+	static function uploadsAtFrame(batch:UiImageBatch):Int {
+		RendererTests.graphics.forget();
+		frame();
+		return uploads(batch);
+	}
+
 	static function defaultsAndCount():Void {
 		var batch:UiImageBatch = null;
 		RendererTests.started(s -> {
 			batch = s.ui.add(new UiImageBatch(RendererTests.app.resources.createImageData(ImageData.filled(8, 4, 0xffff0000))));
 		});
-		check(batch.quadCount == 0 && batch.positions.length == 0 && batch.anchorX == .5 && batch.anchorY == .5 && batch.blend == Alpha && !batch.isStatic,
-			"a batch is created without quads, its anchor in the middle, blended by alpha, not static");
+		check(batch.quadCount == 0
+			&& batch.positions.length == 0
+			&& batch.anchorX == .5
+			&& batch.anchorY == .5
+			&& batch.blend == Alpha,
+			"a batch is created without quads, its anchor in the middle, blended by alpha");
 		RendererTests.graphics.forget();
 		frame();
 		check(RendererTests.graphics.draws.length == 0, "a batch without quads isn't drawn");
 
 		batch.quadCount = 3;
 		var positions = batch.positions;
-		check(positions.length == 16
-			&& [for (v in positions) v].filter(v -> v != 0).length == 0, "the first count grows the arrays to 8 quads, at 0");
+		check(positions.length == 16 && [for (i in 0...positions.length) positions[i]].filter(v -> v != 0).length == 0,
+			"the first count grows the arrays to 8 quads, at 0");
 		positions[0] = 1;
 		positions[5] = 2;
 		batch.quadCount = 8;
 		check(batch.positions == positions, "a count within the capacity retains the arrays");
 		batch.quadCount = 9;
-		check(batch.positions != positions && batch.positions.length == 32 && batch.positions[0] == 1 && batch.positions[5] == 2,
-			"a count past the capacity doubles it, the values retained, in a new array");
-		positions = batch.positions;
+		check(batch.positions == positions && positions.length == 32 && positions[0] == 1 && positions[5] == 2,
+			"a count past the capacity doubles it, the values retained, in the same array");
 		positions[4] = 7;
 		batch.quadCount = 2;
 		check(batch.positions == positions, "a lower count retains the arrays");
@@ -95,9 +123,9 @@ class ImageBatchTests {
 		batch.quadCount = 3;
 		check(tints[2] == 0xffffffff && sizes[5] == 0, "every read array's added quad is at its default");
 		batch.trim();
-		check(batch.positions.length == 6 && batch.tints.length == 3 && batch.sizes.length == 6 && batch.regions.length == 12
-			&& batch.rotations.length == 3 && batch.positions[0] == 1,
-			"trim shrinks the arrays to the count, the values retained");
+		check(positions.length == 6 && tints.length == 3 && sizes.length == 6 && regions.length == 12 && rotations.length == 3 && positions[0] == 1
+			&& batch.positions == positions && batch.tints == tints,
+			"trim shrinks the arrays to the count, the values retained, in the same arrays");
 		batch.quadCount = -1;
 		check(batch.quadCount == 0, "a count below 0 is 0");
 	}
@@ -253,60 +281,130 @@ class ImageBatchTests {
 	static function retains(buffer:Int):Bool
 		return RendererTests.graphics.buffers.exists(buffer);
 
-	static function statics():Void {
+	static function copies():Void {
 		var batch:UiImageBatch = null;
+		var red:ResourceHandle<ImageData> = ResourceHandle.none;
 		RendererTests.started(s -> {
+			red = RendererTests.app.resources.createImageData(ImageData.filled(2, 2, 0xffff0000));
 			batch = s.ui.add(new UiImageBatch(RendererTests.app.resources.createImageData(ImageData.filled(2, 2, 0xff00ff00))));
-			batch.quadCount = 2;
-			batch.isStatic = true;
 			batch.anchorX = batch.anchorY = 0;
-			batch.positions[0] = 10;
-			batch.positions[1] = 10;
-			batch.positions[2] = 30;
-			batch.positions[3] = 10;
 		});
-		RendererTests.graphics.forget();
-		frame();
-		var buffer = batch.staticBuffer;
+		batch.quadCount = 2;
+		batch.positions[0] = 10;
+		batch.positions[1] = 10;
+		batch.positions[2] = 30;
+		batch.positions[3] = 10;
+		check(uploadsAtFrame(batch) == 1, "the first frame writes the quads once");
+		var buffer = batch.staticBuffers[0];
 		var d = RendererTests.graphics.draws[drawsOf(batch.resolvedTexture)[0]];
-		check(buffer != 0 && d.buffers[1] == buffer && d.instanceCount == 2 && RendererTests.at(11, 11) == 0xff00ff00,
-			"a static batch is drawn from its own buffer");
+		check(batch.staticBuffers.length == 1
+			&& d.buffers[1] == buffer
+			&& d.instanceCount == 2
+			&& RendererTests.at(11, 11) == 0xff00ff00,
+			"the quads are drawn from a copy of their own");
 		check(cornersAre(record(drawsOf(batch.resolvedTexture)[0], 0), 10, 10, 12, 12), "its records from the node's top left");
+		check(uploadsAtFrame(batch) == 0 && batch.staticBuffers[0] == buffer && RendererTests.at(11, 11) == 0xff00ff00,
+			"a frame without a write draws the copy again");
+		for (_ in 0...3)
+			frame();
+
+		// A write to one value of a batch drawn from its copy for several frames.
 		batch.positions[0] = 50;
-		frame();
-		check(batch.staticBuffer == buffer && RendererTests.at(11, 11) == 0xff00ff00 && RendererTests.at(51, 11) == 0xff202020,
-			"a static batch isn't written again when its arrays change");
-		batch.invalidate();
-		frame();
-		check(batch.staticBuffer != buffer
+		check(uploadsAtFrame(batch) == 1
+			&& batch.staticBuffers[0] != buffer
 			&& RendererTests.at(51, 11) == 0xff00ff00
-			&& RendererTests.at(11, 11) == 0xff202020, "invalidate writes it again");
-		check(!retains(buffer), "the buffer it replaced is disposed");
-		buffer = batch.staticBuffer;
+			&& RendererTests.at(11, 11) == 0xff202020
+			&& RendererTests.at(31, 11) == 0xff00ff00,
+			"a write to a position writes the quads once, at the next frame");
+		check(!retains(buffer), "the copy it replaced is disposed");
+		check(uploadsAtFrame(batch) == 0, "and the frame after doesn't write them");
+
+		// A write through each array, the same value as before.
+		batch.sizes[0] = 2;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "a write to a size writes the quads at the next frame alone");
+		batch.rotations[0] = 0;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "a write to a turn writes the quads at the next frame alone");
+		batch.regions[2] = 0;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "a write to a region writes the quads at the next frame alone");
+		batch.tints[1] = 0xffffffff;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "a write to a tint writes the quads at the next frame alone");
+		check(RendererTests.at(51, 11) == 0xff00ff00 && RendererTests.at(31, 11) == 0xff00ff00, "the quads drawn the same");
+
+		// The count, the image, the anchor, the node's place, the opacity and the blend.
+		batch.quadCount = 1;
+		check(uploadsAtFrame(batch) == 1 && RendererTests.at(31, 11) == 0xff202020, "a new count writes the quads");
+		check(uploadsAtFrame(batch) == 0, "once");
+		batch.quadCount = 2;
+		batch.positions[2] = 30;
+		batch.positions[3] = 10;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0 && RendererTests.at(31, 11) == 0xff00ff00, "the count raised again");
+		var green = batch.imageHandle;
+		batch.imageHandle = red;
+		check(uploadsAtFrame(batch) == 1 && RendererTests.at(51, 11) == 0xffff0000, "a new image writes the quads");
+		check(uploadsAtFrame(batch) == 0, "once");
+		batch.imageHandle = green;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0 && RendererTests.at(51, 11) == 0xff00ff00, "the first image again");
+		batch.anchorX = 1;
+		check(uploadsAtFrame(batch) == 0 && RendererTests.at(49, 11) == 0xff00ff00 && RendererTests.at(51, 11) == 0xff202020,
+			"a new anchor moves the quads without writing them again");
+		batch.anchorX = 0;
+		buffer = batch.staticBuffers[0];
 		batch.x = 20;
-		frame();
-		check(batch.staticBuffer == buffer && RendererTests.at(71, 11) == 0xff00ff00 && RendererTests.at(31, 11) == 0xff202020,
+		check(uploadsAtFrame(batch) == 0
+			&& batch.staticBuffers[0] == buffer
+			&& RendererTests.at(71, 11) == 0xff00ff00
+			&& RendererTests.at(31, 11) == 0xff202020,
 			"moving the node moves the quads without writing them again");
+		batch.blend = Add;
+		check(uploadsAtFrame(batch) == 0, "a new blend doesn't write the quads");
+		batch.blend = Alpha;
 		batch.opacity = .5;
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "a new opacity writes the quads once");
+		batch.opacity = 1;
 		frame();
-		check(batch.staticBuffer != buffer, "a new opacity writes the quads again");
-		buffer = batch.staticBuffer;
+		frame();
+
+		// A lost context.
+		buffer = batch.staticBuffers[0];
 		RendererTests.events.next.push(GraphicsRestored);
 		frame();
-		check(batch.staticBuffer != buffer && RendererTests.at(71, 11) != 0xff202020, "after a lost context the buffer is created again");
-		check(retains(buffer), "the buffer from before the lost context isn't disposed, as the GPU discarded it");
-		buffer = batch.staticBuffer;
-		batch.isStatic = false;
-		RendererTests.graphics.forget();
+		check(batch.staticBuffers[0] != buffer && RendererTests.at(71, 11) == 0xff00ff00, "after a lost context the copy is created again");
+		check(retains(buffer), "the copy from before the lost context isn't disposed, as the GPU discarded it");
 		frame();
-		check(batch.staticBuffer == 0 && !retains(buffer) && RendererTests.graphics.draws[0].buffers[1] != buffer,
-			"a batch that isn't static any more draws from its parts' buffers, its static buffer disposed");
-		batch.isStatic = true;
+
+		// Writes at consecutive frames.
+		buffer = batch.staticBuffers[0];
+		batch.positions[0] = 60;
+		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers[0] != buffer, "a write after frames without one writes a copy");
+		buffer = batch.staticBuffers[0];
+		batch.positions[0] = 50;
+		check(uploadsAtFrame(batch) == 1
+			&& batch.staticBuffers.length == 0
+			&& !retains(buffer)
+			&& RendererTests.graphics.draws[drawsOf(batch.resolvedTexture)[0]].buffers[1] == batch.partBuffers[0]
+			&& RendererTests.at(71, 11) == 0xff00ff00,
+			"a write at the next frame too uploads the quads into a stream buffer, the copy disposed");
+		batch.positions[0] = 52;
+		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers.length == 0 && RendererTests.at(73, 11) == 0xff00ff00, "and at each frame after");
+		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers.length == 1 && RendererTests.at(73, 11) == 0xff00ff00,
+			"the first frame without a write copies the quads");
+		check(uploadsAtFrame(batch) == 0 && RendererTests.at(73, 11) == 0xff00ff00, "and the frames after draw the copy");
+
+		// A write after trim.
+		var positions = batch.positions;
+		batch.quadCount = 1;
+		batch.trim();
 		frame();
-		buffer = batch.staticBuffer;
-		check(buffer != 0 && retains(buffer), "static again");
+		frame();
+		positions[0] = 10;
+		check(batch.positions == positions && positions.length == 2, "trim retains the array");
+		check(uploadsAtFrame(batch) == 1 && RendererTests.at(31, 11) == 0xff00ff00 && RendererTests.at(73, 11) == 0xff202020,
+			"a write after trim writes the quads");
+		check(uploadsAtFrame(batch) == 0, "once");
+
+		buffer = batch.staticBuffers[0];
 		batch.dispose();
-		check(!retains(buffer), "a disposed batch's buffer is disposed");
+		check(!retains(buffer), "a disposed batch's copy is disposed");
 	}
 
 	static function order():Void {
@@ -358,15 +456,8 @@ class ImageBatchTests {
 		frame();
 		draws = RendererTests.graphics.draws;
 		check(draws.length == 4 && draws[2].pipeline.blend == Blend.OPAQUE, "and an opaque one");
-		batch.isStatic = true;
-		RendererTests.graphics.forget();
-		frame();
-		draws = RendererTests.graphics.draws;
-		check(draws.length == 4
-			&& draws[2].pipeline.blend == Blend.OPAQUE
-			&& draws[2].buffers[1] == batch.staticBuffer
-			&& RendererTests.at(31, 11) == 0xff00ff00,
-			"a static batch is drawn in its place, in its blend");
+		check(draws[2].buffers[1] == batch.staticBuffers[0] && RendererTests.at(31, 11) == 0xff00ff00,
+			"a batch without writes is drawn from its copy, in its place, in its blend");
 
 		// The node's rectangle is hovered, not its quads.
 		batch.setRectangle(0, 0, 8, 8);
@@ -396,16 +487,29 @@ class ImageBatchTests {
 		var count = UiImageBatch.PART_QUADS + 100;
 		batch.quadCount = count;
 		batch.positions[(count - 1) * 2] = 7;
-		RendererTests.graphics.forget();
-		frame();
+		check(uploadsAtFrame(batch) == 2, "more quads than a part are copied a part at a time");
 		draws = RendererTests.graphics.draws;
 		check(draws.length == 2
+			&& batch.staticBuffers.length == 2
+			&& draws[0].buffers[1] == batch.staticBuffers[0]
+			&& draws[1].buffers[1] == batch.staticBuffers[1]
 			&& draws[0].instanceCount == UiImageBatch.PART_QUADS
 			&& draws[1].instanceCount == 100
+			&& close(record(1, 99).floats[0], 7 - .5),
+			"each part's copy is a buffer of its own, a draw each");
+		batch.positions[(count - 1) * 2] = 8;
+		check(uploadsAtFrame(batch) == 2, "written again at the next frame, the parts are uploaded");
+		draws = RendererTests.graphics.draws;
+		check(draws.length == 2
+			&& batch.staticBuffers.length == 0
+			&& draws[0].instanceCount == UiImageBatch.PART_QUADS
+			&& draws[1].instanceCount == 100
+			&& draws[0].buffers[1] == batch.partBuffers[0]
+			&& draws[1].buffers[1] == batch.partBuffers[1]
 			&& draws[1].buffers[1] != draws[0].buffers[1]
 			&& draws[1].bufferOffsets[1] == 0
-			&& close(record(1, 99).floats[0], 7 - .5),
-			"more quads than a part are a draw a part, each from a buffer of its own");
+			&& close(record(1, 99).floats[0], 8 - .5),
+			"more quads than a part uploaded are a draw a part, each from a stream buffer of its own");
 	}
 
 	static function disposed():Void {
@@ -417,12 +521,15 @@ class ImageBatchTests {
 		});
 		batch.quadCount = 1;
 		frame();
-		var buffer = batch.partBuffers[0];
-		check(retains(buffer), "a batch's quads are drawn from a buffer of its own");
+		batch.positions[0] = 1;
+		frame();
+		frame();
+		var streamed = batch.partBuffers[0], copy = batch.staticBuffers[0];
+		check(retains(streamed) && retains(copy), "a batch's quads are uploaded into a stream buffer of its own, and copied into another");
 		var uses = helix.gyre.ResourceTable.entryOf(image.toInt()).uses;
 		batch.dispose();
 		check(helix.gyre.ResourceTable.entryOf(image.toInt()).uses == uses - 1, "a disposed batch ends its image's use");
-		check(!retains(buffer), "a disposed batch's buffers are disposed");
+		check(!retains(streamed) && !retains(copy), "a disposed batch's buffers are disposed");
 		batch.quadCount = 3;
 		check(batch.quadCount == 1, "a disposed batch's count is refused, its count unchanged");
 	}
@@ -431,7 +538,7 @@ class ImageBatchTests {
 		defaultsAndCount();
 		records();
 		loading();
-		statics();
+		copies();
 		order();
 		many();
 		disposed();

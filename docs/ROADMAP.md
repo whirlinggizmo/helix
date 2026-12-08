@@ -31,8 +31,8 @@ speed where docs/benchmarks.md records them.
   sprites doesn't keep a node for each (DECISIONS 102). It is a sprite batch beside retained sprites, as other retained engines provide:
   three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where Gyre's bunnymark walks, places and
   records a `UiImage` for each (6.76 ms). `UiImageBatch` is built, in the UI: its quads' positions, sizes, turns, regions and tints are
-  arrays the application writes in place, written into the quad batch's records in one loop, and a static batch draws from a buffer of
-  its own. The bunnymark's `gyre-batch` contender draws every bunny with one batch, timed later on a quiet machine. Its API waits for
+  arrays the application writes in place, written into the quad batch's records in one loop, and a batch without writes draws from a
+  copy on the GPU. The bunnymark's `gyre-batch` contender draws every bunny with one batch, timed later on a quiet machine. Its API waits for
   the user's review. `SpriteBatch2d`, the same in the 2D scene, follows with the 2D slice.
 - **Gyre's size, a later pass:** an application whose models are all unlit links the lit path, 3.1 KB gzip (the model and skinned
   rungs' allowance, engines/gyre/RENDERER.md §8). A build define that leaves it out keeps the lit default. A surface shader adds

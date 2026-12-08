@@ -1,7 +1,7 @@
 {
-  "what": "At frame 60, the background, a light and a dark floor tile in each row of the static batch (its regions and its tint), and three bullets of the spiral added over the background (orange, a lighter orange, and yellow at the green channel's limit), at a design of 400 by 300 fitted to 800 by 600.",
+  "what": "At frame 60, the background, a light and a dark floor tile in each row of the floor's batch (its regions and its tint), and three bullets of the spiral added over the background (orange, a lighter orange, and yellow at the green channel's limit), at a design of 400 by 300 fitted to 800 by 600.",
   "printed": [
-    "the bullets: a spiral of 240 bullets in one batch, over a floor of 20 tiles in a static batch"
+    "the bullets: a spiral of 240 bullets in one batch, over a floor of 20 tiles in a batch written once"
   ],
   "points": [
     {"x": 20, "y": 380, "color": [16, 24, 32], "tolerance": 3},

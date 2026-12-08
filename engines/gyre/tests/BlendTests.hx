@@ -372,7 +372,7 @@ class BlendTests {
 		check(c.imageHandle == ResourceHandle.none, "a disposed sprite ends its use of its image");
 	}
 
-	// Two applications drawn alternately, each with a sprite drawn with a material and a static batch of quads: each one's buffers are
+	// Two applications drawn alternately, each with a sprite drawn with a material and a batch of quads drawn from its copy: each one's buffers are
 	// created once and retained, and its renderer's lost-context hooks don't grow.
 	static function twoApplications():Void {
 		var apps = [], graphicses = [], systems = [];
@@ -383,7 +383,6 @@ class BlendTests {
 			sprite.materialHandle = app.resources.createMaterial3d();
 			var batch = scene.ui.add(new helix.gyre.UiImageBatch(app.resources.createImageData(helix.services.images.ImageData.filled(2, 2, 0xffffffff))));
 			batch.quadCount = 4;
-			batch.isStatic = true;
 			apps.push(app);
 			graphicses.push(graphics);
 			systems.push(system);

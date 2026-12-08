@@ -228,6 +228,52 @@ function dispose():Void
 - `stop`: Stops the player's voices.
 - `dispose`: Stops the player's voices and releases its use of its sound. The player isn't used after it: a call on a disposed player is refused and logged. A player is disposed with its scene, so this is called only for a player released while the scene plays.
 
+## BatchFloats
+
+*abstract* in [`engines/gyre/src/helix/gyre/BatchFloats.hx`](../src/helix/gyre/BatchFloats.hx), `import helix.gyre.BatchFloats;`
+
+Represents an array of a batch's values in floats, such as `UiImageBatch.positions`, written in place.
+
+A value is read and written by its index, as an `Array<Float>`'s is. A write is marked on the array, and the batch's quads are written to the GPU at the batch's next draw. The length grows with the batch's `quadCount` and shrinks at its `trim`.
+
+```haxe
+var length(get, never):Int
+function get(index:Int):Float
+function set(index:Int, value:Float):Float
+```
+
+- `length`: Gets the number of values: the quads the batch has room for, times the values of a quad.
+- `get`: Returns the value at an index.
+  - `index`: The value's index, 0 to `length` less one.
+  - returns: The value.
+- `set`: Sets the value at an index, and marks the array written.
+  - `index`: The value's index, 0 to `length` less one.
+  - `value`: The value.
+  - returns: The value.
+
+## BatchInts
+
+*abstract* in [`engines/gyre/src/helix/gyre/BatchInts.hx`](../src/helix/gyre/BatchInts.hx), `import helix.gyre.BatchInts;`
+
+Represents an array of a batch's values in integers, such as `UiImageBatch.tints`, written in place.
+
+A value is read and written by its index, as an `Array<Int>`'s is. A write is marked on the array, and the batch's quads are written to the GPU at the batch's next draw. The length grows with the batch's `quadCount` and shrinks at its `trim`.
+
+```haxe
+var length(get, never):Int
+function get(index:Int):Int
+function set(index:Int, value:Int):Int
+```
+
+- `length`: Gets the number of values: the quads the batch has room for, times the values of a quad.
+- `get`: Returns the value at an index.
+  - `index`: The value's index, 0 to `length` less one.
+  - returns: The value.
+- `set`: Sets the value at an index, and marks the array written.
+  - `index`: The value's index, 0 to `length` less one.
+  - `value`: The value.
+  - returns: The value.
+
 ## BlendMode
 
 *enum* in [`engines/gyre/src/helix/gyre/BlendMode.hx`](../src/helix/gyre/BlendMode.hx), `import helix.gyre.BlendMode;`
@@ -1230,7 +1276,9 @@ Represents many quads of one image drawn together, for more quads than a node ea
 
 The batch is placed, anchored, shown and parented as any UI node, and its quads are drawn at the node's place in the UI's order, in their own order. A quad is placed in design pixels from the node's top left, and isn't clipped to the node's rectangle. `hovered` reads the node's rectangle, not the quads, and the quads don't receive input.
 
-`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each frame if the quads move. Every quad is written into the frame's quads while the batch is visible, unless `isStatic` is set.
+`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each frame if the quads move.
+
+A write to an array is marked on it. The quads are written to the GPU at a draw after an array was written, or after `quadCount`, `imageHandle` or the opacity the batch is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the node or its parents doesn't write them again. Quads written at consecutive draws are uploaded at each, and are copied once more at the first draw after the writes stop.
 
 The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads, the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design pixels, which a quad without a size or a region is drawn at, as a `UiImage` without a size is.
 
@@ -1248,16 +1296,14 @@ for (i in 0...100) {
 function new(imageHandle:ResourceHandle<ImageData>)
 var imageHandle(default, set):ResourceHandle<ImageData>
 var quadCount(default, set):Int
-var positions(default, null):Array<Float>
-var sizes(get, never):Array<Float>
-var rotations(get, never):Array<Float>
-var regions(get, never):Array<Int>
-var tints(get, never):Array<Int>
+var positions(default, null):BatchFloats
+var sizes(get, never):BatchFloats
+var rotations(get, never):BatchFloats
+var regions(get, never):BatchInts
+var tints(get, never):BatchInts
 var anchorX:Float
 var anchorY:Float
 var blend(default, set):BlendMode
-var isStatic(default, set):Bool
-function invalidate():Void
 function trim():Void
 ```
 
@@ -1265,9 +1311,7 @@ function trim():Void
   - `imageHandle`: The image every quad draws a region of.
 - `imageHandle`: Gets or sets the image every quad draws a region of. With `ResourceHandle.none` the batch isn't drawn.
 - `quadCount`: Gets or sets how many quads are drawn, 0 or more. 0 by default.
-  Raising the count adds quads at their defaults: at 0, 0, the size of their region, the whole image, unturned and white. Lowering it drops the quads past it. The arrays grow by doubling and don't shrink until `trim` is called, so setting the count each frame doesn't allocate once the arrays are large enough.
-
-  _Note that the arrays are replaced when the count grows past their capacity. An array read before is then read again from its field._
+  Raising the count adds quads at their defaults: at 0, 0, the size of their region, the whole image, unturned and white. Lowering it drops the quads past it. The arrays grow by doubling and don't shrink until `trim` is called, so setting the count each frame doesn't allocate once the arrays are large enough. An array read before the count grows remains the batch's array.
 - `positions`: Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's anchor is placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default.
 - `sizes`: Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
   A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its anchor. Before the first read of `sizes`, every quad is the size of its region.
@@ -1281,11 +1325,7 @@ function trim():Void
 - `anchorY`: Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the anchor.
 - `blend`: Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
   The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend.
-- `isStatic`: Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
-  A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle` or the opacity they are drawn at changes. Moving the node or its parents doesn't write them again.
-- `invalidate`: Requests that a static batch's quads be written again at the next frame, after its arrays were written. A batch that isn't static is written every frame, and the call is ignored.
-- `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used.
-  _Note that the arrays are replaced. An array read before is then read again from its field._
+- `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used. An array read before remains the batch's array, its values retained.
 
 ## UiLabel
 

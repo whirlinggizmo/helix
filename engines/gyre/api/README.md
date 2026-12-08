@@ -10,6 +10,8 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Application](types.md#application)
   - [ApplicationOptions](types.md#applicationoptions)
   - [AudioPlayer](types.md#audioplayer)
+  - [BatchFloats](types.md#batchfloats)
+  - [BatchInts](types.md#batchints)
   - [BlendMode](types.md#blendmode)
   - [Camera3d](types.md#camera3d)
   - [DirectionalLight3d](types.md#directionallight3d)

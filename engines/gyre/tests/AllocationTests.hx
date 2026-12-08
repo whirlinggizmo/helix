@@ -24,7 +24,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, and one written each frame and one every other frame), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -417,17 +417,15 @@ class AllocationTests {
 			grit.gravity = -9.8;
 			grit.rate = 60;
 		});
-		built.set("UI image batches: plain, tinted and turned, added, and static", scene -> {
+		built.set("UI image batches drawn from their copies: plain, tinted and turned, and added", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
 				frame();
 			var plain = scene.ui.add(new UiImageBatch(image));
 			var varied = scene.ui.add(new UiImageBatch(image));
 			var added = scene.ui.add(new UiImageBatch(image));
-			var still = scene.ui.add(new UiImageBatch(image));
 			added.blend = Add;
-			still.isStatic = true;
-			for (batch in [plain, varied, added, still]) {
+			for (batch in [plain, varied, added]) {
 				batch.quadCount = 300;
 				for (i in 0...300) {
 					batch.positions[i * 2] = i % 100;
@@ -469,7 +467,7 @@ class AllocationTests {
 		"sprites",
 		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",
 		"particle emitters: added, by alpha, opaque and under gravity",
-		"UI image batches: plain, tinted and turned, added, and static"
+		"UI image batches drawn from their copies: plain, tinted and turned, and added"
 	];
 
 	static function main():Void {
@@ -496,6 +494,35 @@ class AllocationTests {
 		burstAndDraw();
 		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
 		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
+		// A UI image batch written each frame, uploaded at each, and one written every other frame, copied at each write.
+		var batchScene = started(scene -> {});
+		var image = app.resources.loadImageData("sprite.png");
+		var batchFrame = advancedFrame(batchScene);
+		for (_ in 0...4)
+			frame();
+		var moving = batchScene.ui.add(new UiImageBatch(image)),
+			pausing = batchScene.ui.add(new UiImageBatch(image));
+		moving.quadCount = pausing.quadCount = 300;
+		var tints = moving.tints;
+		var batchStep = 0;
+		var writeAndDraw = () -> {
+			batchStep++;
+			var positions = moving.positions;
+			for (i in 0...300) {
+				positions[i * 2] = (i + batchStep) % 100;
+				positions[i * 2 + 1] = i % 75;
+				tints[i] = 0xff000000 + i * 1000;
+			}
+			if (batchStep % 2 == 0)
+				pausing.positions[batchStep % 600] = batchStep % 100;
+			batchFrame();
+		};
+		writeAndDraw();
+		writeAndDraw();
+		graphics.forget();
+		writeAndDraw();
+		check(graphics.drawCount > 0, "UI image batches written each frame and every other frame: a frame draws");
+		measured("UI image batches written each frame and every other frame", runs(writeAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));
