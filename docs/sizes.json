@@ -1,5 +1,5 @@
 {
- "commit": "8a233882 2026-12-08",
+ "commit": "319ed6b4 2026-12-08",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1255,9 +1255,9 @@
   "gyre": {
    "1-window": {
     "adds": "a scene cleared: the application, its loop and the renderer's frame",
-    "raw": 70614,
-    "gzip": 15266,
-    "brotli": 13506,
+    "raw": 70739,
+    "gzip": 15280,
+    "brotli": 13520,
     "packages": {
      "gyre": 19925,
      "platform/graphics": 14647,
@@ -1268,7 +1268,7 @@
      "platform/events": 3789,
      "services/time": 2698,
      "log": 1296,
-     "gyre/renderer": 1031,
+     "gyre/renderer": 1156,
      "platform/window": 890,
      "std/haxe": 414,
      "math": 347,
@@ -1279,15 +1279,15 @@
    },
    "2-ui": {
     "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder",
-    "raw": 205624,
-    "gzip": 44230,
-    "brotli": 37677,
+    "raw": 205749,
+    "gzip": 44238,
+    "brotli": 37637,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 35128,
      "haxe metadata": 20716,
      "services/assets": 18708,
-     "gyre/renderer": 18498,
+     "gyre/renderer": 18623,
      "services/shaders": 13706,
      "std/js": 10010,
      "platform/shared": 6675,
@@ -1311,13 +1311,13 @@
    },
    "3-text": {
     "adds": "a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies",
-    "raw": 221745,
-    "gzip": 48896,
-    "brotli": 41315,
+    "raw": 221870,
+    "gzip": 48903,
+    "brotli": 41326,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 37892,
-     "gyre/renderer": 29500,
+     "gyre/renderer": 29625,
      "haxe metadata": 21469,
      "services/assets": 18708,
      "services/shaders": 13706,
@@ -1344,11 +1344,11 @@
    },
    "4-model": {
     "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader",
-    "raw": 419867,
-    "gzip": 89430,
-    "brotli": 72834,
+    "raw": 420936,
+    "gzip": 89600,
+    "brotli": 72941,
     "packages": {
-     "gyre/renderer": 84822,
+     "gyre/renderer": 85891,
      "gyre": 51354,
      "formats": 45948,
      "platform/graphics": 43007,
@@ -1380,12 +1380,12 @@
    },
    "5-lit": {
     "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place",
-    "raw": 438821,
-    "gzip": 92700,
-    "brotli": 75446,
+    "raw": 440189,
+    "gzip": 92918,
+    "brotli": 75679,
     "packages": {
-     "gyre/renderer": 99829,
-     "gyre": 52253,
+     "gyre/renderer": 101169,
+     "gyre": 52281,
      "formats": 45948,
      "platform/graphics": 43007,
      "haxe metadata": 28582,
@@ -1416,12 +1416,12 @@
    },
    "6-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs",
-    "raw": 496477,
-    "gzip": 102475,
-    "brotli": 82585,
+    "raw": 497922,
+    "gzip": 102747,
+    "brotli": 82828,
     "packages": {
-     "gyre/renderer": 122874,
-     "gyre": 76640,
+     "gyre/renderer": 124291,
+     "gyre": 76668,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 32094,
@@ -1447,6 +1447,42 @@
      "log": 1482,
      "std/core": 1400,
      "application": 1199,
+     "platform/system": 329
+    }
+   },
+   "7-shadows": {
+    "adds": "shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it",
+    "raw": 563704,
+    "gzip": 110747,
+    "brotli": 87104,
+    "packages": {
+     "gyre/renderer": 184390,
+     "gyre": 76857,
+     "platform/graphics": 46838,
+     "formats": 45948,
+     "math": 33614,
+     "haxe metadata": 31612,
+     "geometry": 25346,
+     "services/assets": 18708,
+     "services/models": 17589,
+     "services/shaders": 15149,
+     "std/js": 11576,
+     "services/images": 7518,
+     "platform/shared": 6816,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "std/haxe": 3741,
+     "platform/filesystem": 3284,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1897,
+     "services/fonts": 1508,
+     "log": 1482,
+     "std/core": 1400,
+     "application": 1327,
      "platform/system": 329
     }
    }

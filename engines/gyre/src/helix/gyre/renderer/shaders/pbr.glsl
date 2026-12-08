@@ -39,6 +39,10 @@ vec3 gyreShade(vec3 baseColor, float metallic, float roughness, vec3 emissive, v
             break;
         vec3 l = gyreLightDirection(i, position);
         vec3 irradiance = lightColors[i].rgb * clamp(dot(n, l), 0.0, 1.0) * gyreLightStrength(i, position);
+#ifdef GYRE_LIGHT_SHADOW
+        // The light's share reaching the point past the shadows' casters, when shadows.glsl is included before.
+        irradiance *= GYRE_LIGHT_SHADOW(i, position, n);
+#endif
         color += irradiance * (diffuseColor + GYRE_PI * gyreGgx(l, v, n, f0, roughness));
     }
     color += emissive;

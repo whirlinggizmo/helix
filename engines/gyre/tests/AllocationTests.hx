@@ -3,12 +3,14 @@ import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
+import helix.gyre.DirectionalLight3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
+import helix.gyre.SpotLight3d;
 import helix.gyre.Sprite3d;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
@@ -16,7 +18,7 @@ import helix.services.images.ImageData;
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
-	following a model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -231,6 +233,29 @@ class AllocationTests {
 			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
 			scene.camera.follow(model, 0, 2, 4);
 		});
+		built.set("shadows of a sun, a spot light and a point light, cast by boxes and a skinned model", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var stone = material(0xff808080);
+			for (i in 0...6)
+				box(scene, mesh, stone, i - 3, -1, -6 - i % 2);
+			box(scene, app.resources.createMesh3d(Mesh3d.fromBox(20, .1, 20)), material(0xffc0c0c0), 0, -1.6, -8);
+			var model = scene.root.add(new Model3d(warden));
+			model.transform.position.set(0, -1.5, -5);
+			model.base.play("Wave");
+			var sun = scene.root.add(new DirectionalLight3d());
+			sun.transform.lookAt(1, -2, -1);
+			sun.castsShadows = true;
+			var spot = scene.root.add(new SpotLight3d());
+			spot.transform.position.set(0, 3, -6);
+			spot.transform.lookAt(0, -1, -6);
+			spot.castsShadows = true;
+			var lamp = scene.root.add(new PointLight3d());
+			lamp.transform.position.set(2, 1, -6);
+			lamp.castsShadows = true;
+		});
 		built.set("sprites", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -253,6 +278,7 @@ class AllocationTests {
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a camera following a model",
+		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"sprites"
 	];
 

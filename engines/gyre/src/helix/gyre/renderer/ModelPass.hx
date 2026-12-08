@@ -30,6 +30,10 @@ import helix.services.shaders.Shader;
 	lit by the lights chosen for the run, split in its order when more lights reach it than a draw is lit by. An application whose
 	materials are all opaque doesn't link the blended pass.
 
+	Once a light casts shadows (`ShadowPasses`), a lit material's surfaces are drawn through the lit program's shadowed twin
+	(lit_shadowed.frag), each light's irradiance through its shadows, and the shadows' casters' records are appended to the frame's
+	stream buffer before the screen's pass.
+
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
 	the pass. Cribbed from helix-render's `Batch3d` (the instance records and the sort) and helix-raylib's `MeshGpu`. */
 @:noCompletion
@@ -80,6 +84,12 @@ class ModelPass {
 	static var posePart:Null<(pass:ModelPass, model:Model3d, index:Int, copy:MeshCopy, world:Matrix4) -> Null<Aabb3d>>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
+	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
+	// static or skinned (LIT, or LIT + SKINNED), created with its samplers' slots and its own textures, which replaces the lit
+	// program; and the frame's shadows written into such a program before its draws, the shadow map among its textures. Without
+	// initial values, as splitRun.
+	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
+	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -144,6 +154,7 @@ class ModelPass {
 	var failedProgram:Null<Program> = null;
 	final failedPipelines = [for (_ in 0...12) 0];
 	final skinnedPrograms:Array<Null<Program>> = [null, null];
+
 	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded; each posed part's first
 	// bone and world matrix, as posePart returns them.
 	var bones:Any;
@@ -369,6 +380,11 @@ class ModelPass {
 		}
 		for (k in 0...count)
 			writeRecord(k * RECORD_BYTES, order[first + k]);
+		return appendBytes(records, bytes);
+	}
+
+	// Bytes appended to the frame's stream buffer, which the shadows' casters' records share; returns their offset in bytes.
+	function appendBytes(records:Bytes, bytes:Int):Int {
 		// A buffer too small for this frame's records is replaced by a larger one, retired until the frame has ended.
 		if (appended + bytes > capacity) {
 			if (buffer != 0)
@@ -419,21 +435,26 @@ class ModelPass {
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 				if (writeLights == null || !writeLights(p, drawChoices[d]))
 					writeSun(p, cameraWorld);
+				if (p.textures != null)
+					receiveShadows(this, p);
 			}
 			if (skinned) {
 				skinBuffers[0] = copy.vertexBuffer;
 				skinBuffers[1] = buffer;
 				skinBuffers[2] = copy.skinBuffer;
 				skinOffsets[1] = offset;
-				skinTextures[p.surfaceSlot] = partTextures[lead];
-				skinTextures[p.paletteSlot] = paletteTexture;
-				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], skinTextures,
-					skinSamplings, p.uniforms);
+				var bound = p.textures != null ? p.textures : skinTextures;
+				bound[p.surfaceSlot] = partTextures[lead];
+				bound[p.paletteSlot] = paletteTexture;
+				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound,
+					p.textures != null ? p.samplings : skinSamplings, p.uniforms);
 				continue;
 			}
 			drawBuffers[0] = copy.vertexBuffer;
-			textures[0] = partTextures[lead];
-			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], textures, samplings, p.uniforms);
+			var bound = p.textures != null ? p.textures : textures;
+			bound[p.surfaceSlot] = partTextures[lead];
+			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], bound,
+				p.textures != null ? p.samplings : samplings, p.uniforms);
 		}
 	}
 
@@ -615,10 +636,13 @@ class ModelPass {
 		return failedProgram;
 	}
 
-	// A program's skinned twin, created at its first draw: its shader the skinning's (skinnedShader), with its samplers' slots.
+	// A program's skinned twin, created at its first draw: its shader the skinning's (skinnedShader), with its samplers' slots, or the
+	// shadowed lit program's (shadowedProgram) once shadows are installed.
 	function useSkinnedProgram(program:Int):Program {
 		var p = skinnedPrograms[program];
 		if (p == null) {
+			if (program == LIT && shadowedProgram != null)
+				return skinnedPrograms[program] = shadowedProgram(this, LIT + SKINNED);
 			p = skinnedPrograms[program] = new Program(graphics, skinnedShader(program));
 			p.surfaceSlot = p.shader.findSampler("surfaceTexture").slot;
 			p.paletteSlot = p.shader.findSampler("bonePalette").slot;
@@ -626,10 +650,10 @@ class ModelPass {
 		return p;
 	}
 
-	// The lit program, created at the first lit draw.
+	// The lit program, created at the first lit draw: its shadowed twin (shadowedProgram) once shadows are installed.
 	function useLitProgram():Program {
 		if (litProgram == null)
-			litProgram = new Program(graphics, litShader());
+			litProgram = shadowedProgram != null ? shadowedProgram(this, LIT) : new Program(graphics, litShader());
 		return litProgram;
 	}
 

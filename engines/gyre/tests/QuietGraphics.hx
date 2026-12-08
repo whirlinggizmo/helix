@@ -123,8 +123,7 @@ class QuietGraphics implements IGraphics {
 
 	public function endTargetPass():Void {}
 
-	public function beginFrame(width:Int, height:Int, clearColor:Int):Void
-		appended = 0;
+	public function beginFrame(width:Int, height:Int, clearColor:Int):Void {}
 
 	public function applyViewport(x:Int, y:Int, w:Int, h:Int):Void {}
 
@@ -136,7 +135,9 @@ class QuietGraphics implements IGraphics {
 			firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<Bytes>>):Void
 		drawCount++;
 
-	public function endFrame():Void {}
+	// The next frame starts with every stream buffer empty: its passes before the screen's, then the screen's.
+	public function endFrame():Void
+		appended = 0;
 
 	public function present():Void {}
 

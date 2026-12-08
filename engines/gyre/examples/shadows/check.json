@@ -1,0 +1,19 @@
+{
+  "what": "The background; the floor in the pillar's shadow from the sun 0.03 units from the pillar's face, so the shadow starts at its foot, and the floor lit beside that shadow at the pillar's front corner; the floor lit by the sun beside the pillar's lit side, without acne; the floor in the box's shadow from the spot light 0.03 units from the box's face, further out, and the floor the spot light reaches; the floor in the robot's shadow from the sun, a skinned caster's; the floor in the crate's shadow from the lamp, at the crate's foot, and the lamp-lit floor beside it; and the floor behind the pane of glass from the sun, lit, as a blended surface doesn't cast. At a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the shadows: a sun's of a pillar and a robot, a spot light's of a box, and a lamp's of a crate, through a pane of glass"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 428, "y": 352, "color": [139, 117, 110], "tolerance": 6},
+    {"x": 433, "y": 368, "color": [203, 178, 161], "tolerance": 6},
+    {"x": 371, "y": 352, "color": [168, 171, 177], "tolerance": 4},
+    {"x": 167, "y": 370, "color": [156, 156, 154], "tolerance": 4},
+    {"x": 159, "y": 386, "color": [156, 156, 154], "tolerance": 4},
+    {"x": 111, "y": 360, "color": [193, 199, 218], "tolerance": 4},
+    {"x": 683, "y": 309, "color": [63, 83, 101], "tolerance": 6},
+    {"x": 519, "y": 438, "color": [156, 156, 154], "tolerance": 4},
+    {"x": 560, "y": 445, "color": [239, 196, 163], "tolerance": 4},
+    {"x": 348, "y": 428, "color": [177, 173, 174], "tolerance": 4}
+  ]
+}

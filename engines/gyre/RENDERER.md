@@ -1,6 +1,6 @@
 # Gyre's renderer: a proposal
 
-_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 7 are built. The questions in section
+_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 8 are built. The questions in section
 10 are decided._
 
 Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that
@@ -90,8 +90,8 @@ linear factors are encoded to it as the file is read. A light that isn't visible
 light a scene without a visible light, and a light at intensity 0 darkens it.
 
 **Shadows.** At most 4 lights cast shadows, of any kind (decided): the first 4 in the tree's order with `castsShadows` set. A fifth is
-logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps are tiles of one shared
-shadow texture, and each map is its own depth pass. A light's passes are added only while its `castsShadows` is set:
+logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps are layers of one shared
+shadow map, 2048 texels wide, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
 
 - a directional light's map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the
   map's texels, so shadows don't crawl as the camera moves;

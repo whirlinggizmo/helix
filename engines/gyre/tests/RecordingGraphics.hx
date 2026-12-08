@@ -132,6 +132,7 @@ class RecordingGraphics implements IGraphics {
 
 	public function createShadowMap(size:Int, layerCount:Int):Int {
 		textures.set(next, {width: size, height: size, target: true});
+		log.push('shadow map $next $size $layerCount');
 		return next++;
 	}
 
@@ -213,7 +214,6 @@ class RecordingGraphics implements IGraphics {
 
 	public function beginFrame(width:Int, height:Int, clearColor:Int):Void {
 		active = true;
-		appended.clear();
 		log.push('begin screen $width $height clear ${StringTools.hex(clearColor, 8)}');
 	}
 
@@ -251,6 +251,8 @@ class RecordingGraphics implements IGraphics {
 
 	public function endFrame():Void {
 		active = false;
+		// The next frame starts with every stream buffer empty: its passes before the screen's, then the screen's.
+		appended.clear();
 		log.push('end screen');
 	}
 

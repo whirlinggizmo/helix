@@ -11,10 +11,11 @@ import helix.math.Transform3d;
 	drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the camera's `follow`, `project`, `computeRay` and
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
-	walk computes the camera's view, then places the visible nodes of the scene's `root`, collecting the models' parts for the model pass
-	(`ModelPass`), the lights (`SceneLights`, installed by the first light) and the sprites (`SpriteDraws`, installed by the first
-	`Sprite3d`), then draws the models' opaque pass and the blended pass (`BlendedPass`); the walk is installed by the first `follow`,
-	the first `Model3d` or the first `Sprite3d`. An application that doesn't read any of them doesn't link them. */
+	walk, before the screen's pass, computes the camera's view, then places the visible nodes of the scene's `root`, collecting the
+	models' parts for the model pass (`ModelPass`), the lights (`SceneLights`, installed by the first light) and the sprites
+	(`SpriteDraws`, installed by the first `Sprite3d`), then draws the shadows' passes (`ShadowPasses`, installed by the first light
+	casting shadows). In the screen's pass, the frame's draws (`draw`, a `Renderer` hook) draw the models' opaque pass and the blended
+	pass (`BlendedPass`). The walk and its draws are installed by the first `follow`, the first `Model3d` or the first `Sprite3d`. An application that doesn't read any of them doesn't link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -76,12 +77,17 @@ class SceneWalk {
 	// Without initial values, as collect.
 	static var collectSprite:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var drawBlended:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	// The shadows' passes after the walk, before the screen's pass, set by the first light whose castsShadows is set
+	// (ShadowPasses.install). Without an initial value, as collect.
+	static var castShadows:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
-	// Installs the frame's walk, and the steps' records it reads.
+	// Installs the frame's walk and its draws, and the steps' records the walk reads.
 	static function installPlacing():Void {
 		install();
-		if (Renderer.walk3d == null)
+		if (Renderer.walk3d == null) {
 			Renderer.walk3d = walk;
+			Renderer.draw3d = draw;
+		}
 	}
 
 	// Installs the follow after the steps and in the frame's walk, and the walk.
@@ -292,8 +298,8 @@ class SceneWalk {
 		return out;
 	}
 
-	// The frame's walk: the camera's follow applied again when update changed what it read, the camera's view computed, then each
-	// visible node of the scene's root placed, and the parts collected drawn: the opaque ones, then the blended ones and the sprites.
+	// The frame's walk, before the screen's pass: the camera's follow applied again when update changed what it read, the camera's view
+	// computed, then each visible node of the scene's root placed, its parts, lights and sprites collected, then the shadows' passes.
 	static function walk(renderer:Renderer, scene:Scene):Void {
 		var application = scene.owner;
 		if (application == null)
@@ -307,6 +313,14 @@ class SceneWalk {
 		var root = scene.root;
 		if (root.visible)
 			place(root, null, false, fraction);
+		if (castShadows != null)
+			castShadows(renderer, scene);
+	}
+
+	// The parts the walk collected drawn, in the screen's pass: the opaque ones, then the blended ones and the sprites.
+	static function draw(renderer:Renderer, scene:Scene):Void {
+		if (scene.owner == null)
+			return;
 		if (drawCollected != null)
 			drawCollected(renderer, scene);
 		if (drawBlended != null)

@@ -195,7 +195,9 @@ class LightTests {
 		check(sun.color == 0xffffffff && sun.intensity == 1 && !sun.castsShadows && sun.shadowDistance == 30, "a directional light's defaults");
 		sun.intensity = -2;
 		check(sun.intensity == 0, "the intensity is clamped to 0 or more");
-		check(refused(() -> sun.castsShadows = true), "shadows wait for their step");
+		sun.shadowDistance = -1;
+		check(sun.shadowDistance == .01, "the shadows' width is clamped to 0.01 or more");
+		check(SceneWalk.castShadows == null, "a light that doesn't cast shadows doesn't install them");
 		var lamp = new PointLight3d();
 		check(lamp.range == 10, "a point light reaches 10 units");
 		lamp.range = -1;

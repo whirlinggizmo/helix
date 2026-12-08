@@ -153,7 +153,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from 8a233882 2026-12-08 with Haxe 4.3.7.
+Measured from 319ed6b4 2026-12-08 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -437,45 +437,46 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-window | a scene cleared: the application, its loop and the renderer's frame | 69.0 | 14.9 (13.2) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 200.8 | 43.2 (36.8) | +28.3 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.5 | 47.8 (40.3) | +4.6 |
-| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 410.0 | 87.3 (71.1) | +39.6 |
-| 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 428.5 | 90.5 (73.7) | +3.2 |
-| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 484.8 | 100.1 (80.6) | +9.5 |
+| 1-window | a scene cleared: the application, its loop and the renderer's frame | 69.1 | 14.9 (13.2) |  |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 200.9 | 43.2 (36.8) | +28.3 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.7 | 47.8 (40.4) | +4.6 |
+| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 411.1 | 87.5 (71.2) | +39.7 |
+| 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 429.9 | 90.7 (73.9) | +3.2 |
+| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 486.3 | 100.3 (80.9) | +9.6 |
+| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 550.5 | 108.2 (85.1) | +7.8 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
-| package | 1-window | 2-ui | 3-text | 4-model | 5-lit | 6-skinned |
-|---|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 1.0 | 18.1 | 28.8 | 82.8 | 97.5 | 120.0 |
-| gyre | 19.5 | 34.3 | 37.0 | 50.2 | 51.0 | 74.8 |
-| formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 |
-| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 42.0 | 43.9 |
-| math | 0.3 | 0.3 | 0.3 | 24.6 | 26.1 | 31.3 |
-| haxe metadata | 11.4 | 20.2 | 21.0 | 26.7 | 27.9 | 29.8 |
-| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.1 | 24.6 |
-| services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
-| services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 |
-| services/shaders | 0.0 | 13.4 | 13.4 | 13.9 | 13.9 | 14.2 |
-| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.1 | 11.3 |
-| services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 |
-| platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 |
-| services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |
-| platform/http | 0.0 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 |
-| tweens | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 |
-| platform/events | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 |
-| std/haxe | 0.4 | 1.3 | 1.3 | 3.7 | 3.7 | 3.7 |
-| platform/filesystem | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
-| services/time | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 |
-| platform | 0.1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
-| platform/window | 0.9 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 |
-| platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 | 1.9 | 1.9 |
-| services/fonts | 0.0 | 0.0 | 1.5 | 1.5 | 1.5 | 1.5 |
-| log | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
-| std/core | 0.0 | 1.3 | 1.3 | 1.4 | 1.4 | 1.4 |
-| application | 0.2 | 0.5 | 0.6 | 0.8 | 1.1 | 1.2 |
-| platform/system | 0.2 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
+| package | 1-window | 2-ui | 3-text | 4-model | 5-lit | 6-skinned | 7-shadows |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gyre/renderer | 1.1 | 18.2 | 28.9 | 83.9 | 98.8 | 121.4 | 180.1 |
+| gyre | 19.5 | 34.3 | 37.0 | 50.2 | 51.1 | 74.9 | 75.1 |
+| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 42.0 | 43.9 | 45.7 |
+| formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 | 44.9 |
+| math | 0.3 | 0.3 | 0.3 | 24.6 | 26.1 | 31.3 | 32.8 |
+| haxe metadata | 11.4 | 20.2 | 21.0 | 26.7 | 27.9 | 29.8 | 30.9 |
+| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.1 | 24.6 | 24.8 |
+| services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
+| services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 | 17.2 |
+| services/shaders | 0.0 | 13.4 | 13.4 | 13.9 | 13.9 | 14.2 | 14.8 |
+| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.1 | 11.3 | 11.3 |
+| services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 | 7.3 |
+| platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 | 6.7 |
+| services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |
+| platform/http | 0.0 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 |
+| tweens | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 |
+| platform/events | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 |
+| std/haxe | 0.4 | 1.3 | 1.3 | 3.7 | 3.7 | 3.7 | 3.7 |
+| platform/filesystem | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
+| services/time | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 |
+| platform | 0.1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
+| platform/window | 0.9 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 |
+| platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 | 1.9 | 1.9 | 1.9 |
+| services/fonts | 0.0 | 0.0 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 |
+| log | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
+| std/core | 0.0 | 1.3 | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 |
+| application | 0.2 | 0.5 | 0.6 | 0.8 | 1.1 | 1.2 | 1.3 |
+| platform/system | 0.2 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
 
 ### helix-jolt
 

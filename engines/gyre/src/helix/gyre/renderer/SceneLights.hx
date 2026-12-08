@@ -27,7 +27,7 @@ class SceneLights {
 
 	// The values written for each light collected this frame, LIGHT_VALUES of them by its index in the tree's order: its kind, its
 	// place (3), the direction it shines (3), its color in linear light times its intensity (3), its brightness, its range (0 for a
-	// directional light), and a spot light's inner and outer cosines.
+	// directional light), a spot light's inner and outer cosines, and its shadows' caster's index plus 1 (0 without shadows).
 	static inline final LIGHT_VALUES = 15;
 	static final values:Array<Float> = [];
 	static var lightCount = 0;
@@ -50,6 +50,11 @@ class SceneLights {
 	// A run's instances' middles along the axis it is split on, by part index, and their sort, created at its first use.
 	static final middles:Array<Float> = [];
 	static var byMiddle:Null<MiddleOrder> = null;
+
+	// The shadows' hook, set by the first light whose castsShadows is set (ShadowPasses.install): a casting light collected, its values
+	// the last written (at lightCount); returns its caster's index plus 1, or 0 when it is drawn without shadows. Without an initial
+	// value, as the walk's hooks. The index isn't passed, as hxcpp boxes an integer past 255 passed through a function value.
+	static var collectCaster:Null<helix.gyre.Light3d->Int>;
 
 	// Installs the lights' collection in the walk and their choice in the models' pass, called by each light as it is created.
 	static function install():Void {
@@ -117,6 +122,7 @@ class SceneLights {
 			values[at + 12] = Math.cos(spot.innerAngle);
 			values[at + 13] = Math.cos(spot.outerAngle);
 		}
+		values[at + 14] = light.castsShadows && collectCaster != null ? collectCaster(light) : 0;
 		lightCount++;
 	}
 
@@ -314,6 +320,7 @@ class SceneLights {
 			colors.setFloat(colorsAt + o + 12, 1);
 			cones.setFloat(conesAt + o, values[v + 12]);
 			cones.setFloat(conesAt + o + 4, values[v + 13]);
+			cones.setFloat(conesAt + o + 8, values[v + 14]);
 		}
 		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), n);
 		if (p.hemisphereFrame != frame) {

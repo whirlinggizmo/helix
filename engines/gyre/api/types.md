@@ -304,11 +304,11 @@ With `castsShadows`, shadows are cast in a square around the camera's target, `s
 
 ```haxe
 function new()
-var shadowDistance:Float
+var shadowDistance(default, set):Float
 ```
 
 - `new`: Creates a white light at an intensity of 1, pointing down.
-- `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units. 30 by default.
+- `shadowDistance`: Gets or sets the width of the square around the camera's target in which shadows are cast, in world units, 0.01 or more, clamped. 30 by default. The camera's target is the node it follows, or the point half the width ahead of a camera that isn't following one. A shorter width draws sharper shadows.
 
 ## HemisphereLight
 
@@ -351,6 +351,7 @@ var castsShadows(default, set):Bool
 - `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
+  The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.
 
 ## Material3d
 

@@ -27,15 +27,19 @@ class Light3d extends Node3d {
 	public var intensity(default, set):Float = 1;
 
 	/** Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are
-		cast and what they cost. */
+		cast and what they cost.
+
+		The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by
+		`Alpha` or `Add`, and a `Sprite3d`, doesn't cast. */
 	public var castsShadows(default, set):Bool = false;
 
 	function set_intensity(value:Float):Float
 		return intensity = value > 0 ? value : 0;
 
+	// The shadows are installed by the first light set to cast them.
 	function set_castsShadows(value:Bool):Bool {
 		if (value)
-			throw Unbuilt.member("Light3d.castsShadows = true");
+			helix.gyre.renderer.ShadowPasses.install();
 		return castsShadows = value;
 	}
 }

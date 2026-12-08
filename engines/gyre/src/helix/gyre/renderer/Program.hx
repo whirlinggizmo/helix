@@ -19,9 +19,17 @@ class Program {
 	final uniforms:Array<Null<Bytes>> = [for (_ in 0...8) null];
 	// The pipelines created, by the state each draws with.
 	final pipelines = new Map<Int, Int>();
-	// The slots of a skinned surface's samplers, its texture's and the bone palette's, set as its program is created (ModelPass).
+	// The slots of a surface's samplers, set as its program is created (ModelPass): its texture's, a skinned surface's bone palette's,
+	// and a shadowed surface's shadow map's (-1 for a program without shadows). The frame whose shadows were last written into its
+	// uniforms (ShadowPasses).
 	var surfaceSlot = 0;
 	var paletteSlot = 0;
+	var shadowSlot = -1;
+	var shadowStamp = 0;
+	// A shadowed program's textures and their samplings, by slot, which its draws bind (ShadowPasses); null for the others, whose draws
+	// bind the models' pass's. Without initial values, as only the shadows set them.
+	var textures:Null<Array<Int>>;
+	var samplings:Null<Array<helix.platform.Sampling>>;
 	// The frame whose hemisphere lights' sum was last written into its uniforms (SceneLights).
 	var hemisphereFrame = 0;
 

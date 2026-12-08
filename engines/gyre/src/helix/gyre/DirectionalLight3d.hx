@@ -19,6 +19,11 @@ class DirectionalLight3d extends Light3d {
 		transform.rotation.set(-half, 0, 0, half);
 	}
 
-	/** Gets or sets the width of the square around the camera's target in which shadows are cast, in world units. 30 by default. */
-	public var shadowDistance:Float = 30;
+	/** Gets or sets the width of the square around the camera's target in which shadows are cast, in world units, 0.01 or more,
+		clamped. 30 by default. The camera's target is the node it follows, or the point half the width ahead of a camera that isn't
+		following one. A shorter width draws sharper shadows. */
+	public var shadowDistance(default, set):Float = 30;
+
+	function set_shadowDistance(value:Float):Float
+		return shadowDistance = value > .01 ? value : .01;
 }

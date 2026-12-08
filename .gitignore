@@ -39,3 +39,4 @@ libs/box2d/examples/*/box2d.wasm
 engines/gyre/examples/*/web/app.js
 engines/gyre/examples/*/native/
 engines/gyre/examples/*/native-gpu/
+engines/gyre/examples/shadows/web/robot.glb

@@ -2,12 +2,14 @@ package helix.gyre.renderer;
 
 import helix.platform.IGraphics;
 
-/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`, cleared to the scene's background, then the scene's walk, then the
-	scene's UI over it, then the overlays: the Fade transition's color and the failed loads' list.
+/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`: the scene's walk and the shadows' passes, then the screen cleared to
+	the scene's background, the scene's draws, the scene's UI over them, then the overlays: the Fade transition's color and the failed
+	loads' list.
 
 	The application constructs it, and its parts are installed by use: the scene's walk by the first `Camera3d.follow` or `Model3d`
 	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the blended pass by the
-	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
+	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the
+	shadows by the first light casting them (`ShadowPasses`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
 	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
 	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
 @:noCompletion
@@ -17,10 +19,11 @@ class Renderer {
 	// __init__s.
 	static var drawUi:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
-	// The scene's walk, set by the first follow or model (SceneWalk.installPlacing): each 3D node placed as drawn, the camera's view, and
-	// the models drawn. Without
-	// an initial value, as drawUi.
+	// The scene's walk and its draws, set by the first follow or model (SceneWalk.installPlacing): before the screen's pass, each 3D
+	// node placed as drawn, the camera's view and the shadows' passes; in it, the models and the sprites drawn. Without initial values,
+	// as drawUi.
 	static var walk3d:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	static var draw3d:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
 	final graphics:IGraphics;
 	final resources:Resources;
@@ -32,6 +35,9 @@ class Renderer {
 	var installedFonts:Null<GpuFonts> = null;
 	var installedMeshes:Null<GpuMeshes> = null;
 	var installedModelPass:Null<ModelPass> = null;
+	// The shadows' passes, installed by the first shadow drawn. It doesn't have an initial value, so an application without shadows
+	// doesn't set it.
+	var installedShadows:Null<ShadowPasses>;
 	// The sprites' program, installed by the first sprite drawn. It doesn't have an initial value, so an application without sprites
 	// doesn't set it.
 	var installedSprites:Null<SpriteDraws>;
@@ -49,16 +55,18 @@ class Renderer {
 		this.resources = resources;
 	}
 
-	// Draws a frame: the view cleared to the background, then the scene's walk and its UI when a scene is entered, then the overlays,
-	// then the frame ended and presented.
+	// Draws a frame: the parts' starts, the scene's walk and the passes before the screen's when a scene is entered, then the view cleared
+	// to the background, then the scene's draws and its UI, then the overlays, then the frame ended and presented.
 	function drawFrame(scene:Null<Scene>, background:Int, width:Int, height:Int):Void {
 		frameWidth = width;
 		frameHeight = height;
-		graphics.beginFrame(width, height, background);
 		for (start in starts)
 			start();
 		if (scene != null && walk3d != null)
 			walk3d(this, scene);
+		graphics.beginFrame(width, height, background);
+		if (scene != null && draw3d != null)
+			draw3d(this, scene);
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
 		if (drawFade != null)
@@ -105,6 +113,13 @@ class Renderer {
 		if (installedModelPass == null)
 			installedModelPass = new ModelPass(this);
 		return installedModelPass;
+	}
+
+	// The shadows' passes, installed by the first shadow drawn.
+	function useShadows():ShadowPasses {
+		if (installedShadows == null)
+			installedShadows = new ShadowPasses(this);
+		return installedShadows;
 	}
 
 	// The sprites' program, installed by the first sprite drawn.

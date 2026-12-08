@@ -1,0 +1,289 @@
+import haxe.io.Bytes;
+import helix.geometry.Mesh3d;
+import helix.gyre.Application;
+import helix.gyre.ApplicationPlatform;
+import helix.gyre.DirectionalLight3d;
+import helix.gyre.Light3d;
+import helix.gyre.Model3d;
+import helix.gyre.PointLight3d;
+import helix.gyre.ResourceHandle;
+import helix.gyre.Scene;
+import helix.gyre.SpotLight3d;
+import helix.gyre.renderer.ModelPass;
+import helix.gyre.renderer.SceneLights;
+import helix.gyre.renderer.SceneWalk;
+import helix.gyre.renderer.ShadowPasses;
+import helix.math.Matrix4;
+import helix.services.assets.FileSystemSource;
+import helix.services.models.ModelData;
+
+/** Checks Gyre's shadows (RENDERER.md step 8) over the platform's fakes and a stand-in GPU that records its passes and draws: the
+	shadows installed by the first `castsShadows = true` and not before; the lit programs replaced by their shadowed twins then; a
+	directional light's square around the camera's target, its width `shadowDistance`, snapped to the map's texels; a spot light's one
+	layer and a point light's six; the passes before the screen's, one a layer, each drawing the opaque casters its view reaches as
+	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones; the
+	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; and a light whose
+	`castsShadows` is cleared, which doesn't add a pass. */
+@:access(helix.gyre)
+@:access(helix.gyre.renderer)
+class ShadowTests {
+	static var checks = 0;
+
+	static function check(value:Bool, message:String):Void {
+		if (!value)
+			throw message;
+		checks++;
+	}
+
+	static function near(a:Float, b:Float, tolerance = 1e-4):Bool
+		return Math.abs(a - b) <= tolerance;
+
+	static var system:FakeSystem;
+	static var graphics:RecordingGraphics;
+	static var app:Application;
+
+	// The fakes an application is constructed over: a window 100 by 75, and the skinning tests' model file.
+	static function fakes(?options:helix.gyre.ApplicationOptions):ApplicationPlatform {
+		system = new FakeSystem();
+		graphics = new RecordingGraphics();
+		var files = new FakeFileSystem();
+		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model(false)));
+		var window = new FakeWindow();
+		window.logicalWidth = 100;
+		window.logicalHeight = 75;
+		var devices = new FakeDevices();
+		var saves = new FakeFileSystem();
+		return {
+			window: window,
+			events: new FakeEvents(),
+			graphics: graphics,
+			system: system,
+			keyboard: devices,
+			mouse: devices,
+			gamepads: devices,
+			touch: devices,
+			imageDecoder: new PaintedDecoder(),
+			saveFiles: saves,
+			sources: [new FileSystemSource(files)],
+			polled: [files, saves]
+		};
+	}
+
+	static function frame():Void {
+		system.now += 1 / 60;
+		app.frame();
+	}
+
+	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
+	static function started():Scene {
+		var scene = new Scene();
+		Application.createPlatform = fakes;
+		app = new Application({title: "Shadows", designWidth: 100, designHeight: 75});
+		app.start(scene);
+		for (_ in 0...4)
+			frame();
+		check(app.scene == scene, "the scene is entered");
+		scene.camera.transform.position.set(0, 0, 0);
+		return scene;
+	}
+
+	// A lit box of a size at a place.
+	static function box(scene:Scene, size:Float, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(size, size, size))));
+		model.transform.position.set(x, y, z);
+		return model;
+	}
+
+	// The next frame recorded: its log, and its draws into shadow maps and onto the screen.
+	static var log:Array<String>;
+	static var casterDraws:Array<Dynamic>;
+	static var screenDraws:Array<Dynamic>;
+
+	static function drawn():Void {
+		graphics.forget();
+		frame();
+		log = graphics.log.copy();
+		casterDraws = [for (d in graphics.draws) if (d.pipeline.depthOnly) d];
+		screenDraws = [
+			for (d in graphics.draws)
+				if (!d.pipeline.depthOnly && d.pipeline.depthTest == LessEqual) d
+		];
+	}
+
+	// The shadow passes of the frame recorded, as their layers.
+	static function passes():Array<Int>
+		return [
+			for (line in log)
+				if (StringTools.startsWith(line, "shadow ")
+					&& !StringTools.startsWith(line, "shadow map")) Std.parseInt(line.split(" ")[2])
+		];
+
+	// The draws of the frame into each layer, by the layer's index.
+	static function drawsByLayer():Array<Int> {
+		var counts = [];
+		var layer = -1;
+		for (line in log) {
+			if (StringTools.startsWith(line, "shadow ") && !StringTools.startsWith(line, "shadow map")) {
+				layer = Std.parseInt(line.split(" ")[2]);
+				counts[layer] = 0;
+			} else if (line == "end target")
+				layer = -1;
+			else if (layer >= 0 && StringTools.startsWith(line, "draw "))
+				counts[layer]++;
+		}
+		return counts;
+	}
+
+	static function installation():Void {
+		var scene = started();
+		box(scene, 1, 0, 0, -5);
+		var sun = scene.root.add(new DirectionalLight3d());
+		drawn();
+		check(SceneWalk.castShadows == null && SceneLights.collectCaster == null && ModelPass.shadowedProgram == null,
+			"the shadows aren't installed before a light casts them");
+		check(passes().length == 0 && casterDraws.length == 0, "without a casting light, a frame doesn't add a shadow pass");
+		var pass = app.renderer.installedModelPass;
+		check(pass.litProgram != null && pass.litProgram.shadowSlot < 0, "the lit program is drawn without shadows");
+		sun.castsShadows = true;
+		check(SceneWalk.castShadows != null && SceneLights.collectCaster != null && ModelPass.shadowedProgram != null && ModelPass.receiveShadows != null,
+			"the first castsShadows = true installs the shadows");
+		drawn();
+		check(pass.litProgram.shadowSlot >= 0, "once shadows are installed, the lit program is replaced by its shadowed twin");
+		var screen = -1;
+		for (i in 0...log.length)
+			if (StringTools.startsWith(log[i], "begin screen"))
+				screen = i;
+		var mapLine = [for (line in log) if (StringTools.startsWith(line, "shadow map")) line];
+		check(mapLine.length == 1 && mapLine[0].split(" ")[3] == "2048" && mapLine[0].split(" ")[4] == "1",
+			'one shadow map of one layer, 2048 texels wide ($mapLine)');
+		check(passes().join(",") == "0", "a directional light adds one pass");
+		var lastPass = 0;
+		for (i in 0...log.length)
+			if (log[i] == "end target")
+				lastPass = i;
+		check(screen > lastPass, "the shadow passes precede the screen's");
+		check(casterDraws.length == 1
+			&& casterDraws[0].pipeline.depthWrite
+			&& casterDraws[0].pipeline.cull == helix.platform.CullFace.None
+			&& casterDraws[0].textures.length == 0,
+			"the box is drawn into the layer, depth alone, both faces");
+		check(screenDraws.length == 1 && screenDraws[0].textures.length == 2, "the box's lit draw binds its texture and the shadow map");
+		var map = app.renderer.installedShadows.map;
+		check(screenDraws[0].textures[pass.litProgram.shadowSlot] == map, "the lit draw binds the frame's shadow map");
+		check(readCone(screenDraws[0], 0) == 1, "the sun's caster index plus 1 is written into its light");
+		sun.castsShadows = false;
+		drawn();
+		check(passes().length == 0 && casterDraws.length == 0, "a light whose castsShadows is cleared doesn't add a pass");
+		check(readCone(screenDraws[0], 0) == 0, "and its light is written without shadows");
+	}
+
+	// The z of a lit draw's lightCones[i]: its caster's index plus 1.
+	static function readCone(draw:Dynamic, i:Int):Float {
+		var program = app.renderer.installedModelPass.litProgram;
+		var place = program.shader.findUniformPlace(program.shader.getUniform("lightCones"));
+		var block:Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
+		return block.getFloat(place.offset + i * 16 + 8);
+	}
+
+	static function square():Void {
+		var scene = started();
+		box(scene, 1, 0, 0, -5);
+		var target = box(scene, 1, 3, 0, -10);
+		scene.camera.follow(target, 0, 5, 5);
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.transform.lookAt(1, -2, -1);
+		sun.castsShadows = true;
+		sun.shadowDistance = 20;
+		drawn();
+		var m = ShadowPasses.matrices[0];
+		// The target's place in the layer's view: the square's middle, within a texel.
+		var t = m.transformPoint(3, 0, -10);
+		var texel = 2 / ShadowPasses.MAP_SIZE;
+		check(Math.abs(t.x) <= texel && Math.abs(t.y) <= texel, 'the square is centred on the camera\'s target (${t.x}, ${t.y})');
+		// A point 10 units from the target across the light, on the square's edge.
+		var p = ShadowPasses.views[0];
+		var right = new helix.math.Vector3(p.m0, p.m4, p.m8);
+		var edge = m.transformPoint(3 + right.x * 10, right.y * 10, -10 + right.z * 10);
+		check(near(Math.abs(edge.x - t.x), 1, 1e-3), 'the square is shadowDistance wide (${edge.x - t.x})');
+		var projection = ShadowPasses.projections[0];
+		check(near(projection.m12 * ShadowPasses.MAP_SIZE / 2, Math.round(projection.m12 * ShadowPasses.MAP_SIZE / 2), 1e-3),
+			"the square is snapped to the map's texels");
+		var before = projection.m12;
+		target.transform.position.x += .001;
+		drawn();
+		check(projection.m12 == before, "a move shorter than a texel doesn't move the square");
+		check(ShadowPasses.casterLayers[1] == ShadowPasses.SQUARE, "the sun's kind is the square");
+		check(casterDraws.length == 2, "the two boxes, each of its own mesh, are drawn into the layer");
+	}
+
+	static function kinds():Void {
+		var scene = started();
+		var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		for (i in 0...3)
+			scene.root.add(Model3d.fromMesh(mesh)).transform.position.set(i * 2 - 2, 0, -6);
+		var glass = Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)));
+		glass.parts[0].materialHandle.resource.blend = Alpha;
+		scene.root.add(glass).transform.position.set(0, 2, -6);
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		var spot = scene.root.add(new SpotLight3d());
+		spot.transform.position.set(0, 5, -6);
+		spot.transform.lookAt(0, 0, -6);
+		spot.castsShadows = true;
+		var lamp = scene.root.add(new PointLight3d());
+		lamp.transform.position.set(0, 1.5, -6);
+		lamp.castsShadows = true;
+		drawn();
+		check(passes().join(",") == "0,1,2,3,4,5,6,7", 'a sun, a spot light and a point light add 1, 1 and 6 passes (${passes()})');
+		check(ShadowPasses.casterLayers.slice(0, 6).join(",") == "0,0,1,1,2,2", "each caster's first layer and kind");
+		var byLayer = drawsByLayer();
+		check(byLayer[0] == 1 && byLayer[1] == 1, "the sun's and the spot light's layers each draw the three boxes as one draw");
+		var sunDraw = casterDraws[0];
+		check(sunDraw.instanceCount == 3, "three boxes of one mesh and material are one instanced draw; the glass doesn't cast");
+		// The point light's faces: +x reaches the box at x 2, -x the one at -2 and -y the three below the light; +y doesn't reach a box.
+		check(byLayer[2] == 1 && byLayer[3] == 1 && byLayer[4] == 0 && byLayer[5] == 1, 'the point light\'s faces draw the casters each reaches ($byLayer)');
+		check(near(ShadowPasses.projections[1].m11, -1, 1e-9), "the spot light's layer is a perspective view");
+		var map = [for (line in log) if (StringTools.startsWith(line, "shadow map")) line];
+		check(map.length == 1 && map[0].split(" ")[4] == "8", 'the map is created again with 8 layers ($map)');
+		var fifth = [for (i in 0...2) scene.root.add(new SpotLight3d())];
+		for (light in fifth)
+			light.castsShadows = true;
+		drawn();
+		check(passes().length == 9, "a fourth casting light adds its layer, a fifth doesn't");
+		var values = SceneLights.values,
+			last = (SceneLights.lightCount - 1) * SceneLights.LIGHT_VALUES;
+		check(values[last + 14] == 0
+			&& values[last - SceneLights.LIGHT_VALUES + 14] == 4, "the fifth casting light is drawn without shadows");
+	}
+
+	static function skinned():Void {
+		var scene = started();
+		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		var model = scene.root.add(new Model3d(data));
+		model.transform.position.set(0, -1, -5);
+		model.base.play("Wave");
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		check(casterDraws.length == 1 && casterDraws[0].buffers.length == 3 && casterDraws[0].textures.length == 1,
+			"a skinned caster is drawn by its bones: its mesh's bones and weights, and the bone palette");
+		check(casterDraws[0].textures[0] == app.renderer.installedModelPass.paletteTexture, "the caster binds the frame's bone palette");
+		var lit = [for (d in screenDraws) if (d.buffers.length == 3) d];
+		check(lit.length == 1 && lit[0].textures.length == 3, "the skinned lit draw binds its texture, the bone palette and the shadow map");
+	}
+
+	static function main():Void {
+		installation();
+		square();
+		kinds();
+		skinned();
+		var report = haxe.Json.stringify({passed: true, checks: checks});
+		#if js
+		js.Syntax.code("console.log({0})", report);
+		#else
+		Sys.println(report);
+		#end
+	}
+}

@@ -3,7 +3,8 @@
 //
 // Each light is four vectors: lightPositions[i] its place in the world and its range (w, 0 for a directional light),
 // lightDirections[i] the direction it shines and its kind (w: 0 directional, 1 point, 2 spot), lightColors[i] its color in linear
-// light times its intensity, and lightCones[i] a spot light's inner and outer cosines (x and y). lightCount is how many are written.
+// light times its intensity, and lightCones[i] a spot light's inner and outer cosines (x and y) and its shadows' caster's index plus 1
+// (z, 0 for a light without shadows, read by shadows.glsl). lightCount is how many are written.
 #ifndef GYRE_LIGHTS_GLSL
 #define GYRE_LIGHTS_GLSL
 

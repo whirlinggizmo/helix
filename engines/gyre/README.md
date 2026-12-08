@@ -19,8 +19,10 @@ reaching it most, or the default sun and a dim ambient in a scene without a ligh
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
 them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createLayer`), plays its file's animations and those added
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), and has nodes on its bones (`createBoneNode`,
-`computeBoneWorld`). A member that waits for a later step, such as `Model3d.setFloat`, `Sprite3d.materialHandle` or `castsShadows`,
-is refused with an exception. The other types are `extern`, without an implementation._
+`computeBoneWorld`). Up to 4 lights with `castsShadows` set cast shadows of the opaque surfaces onto the lit ones: a directional light
+in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
+`range`. A member that waits for a later step, such as `Model3d.setFloat` or `Sprite3d.materialHandle`, is refused with an
+exception. The other types are `extern`, without an implementation._
 
 ## What exists
 

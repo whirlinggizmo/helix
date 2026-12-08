@@ -118,6 +118,9 @@ class BonePalette {
 	var rows = 1;
 	var used = 0;
 	var frame = 0;
+	// The bones uploaded this frame: the shadows' casters' palette is uploaded before their passes, and again before the screen's only
+	// when the models drawn there wrote more.
+	var uploaded = 0;
 	// The data texture, its rows, 0 until the first upload and after a lost context, and a smaller one it replaced, disposed at the
 	// next frame's start.
 	var texture = 0;
@@ -134,7 +137,7 @@ class BonePalette {
 	// A frame started: the bones written last frame forgotten, and a replaced texture disposed.
 	function startFrame():Void {
 		frame = ++frames;
-		used = 0;
+		used = uploaded = 0;
 		if (retired != 0) {
 			pass.graphics.disposeTexture(retired);
 			retired = 0;
@@ -193,10 +196,11 @@ class BonePalette {
 		return offsets[skin];
 	}
 
-	// The palette uploaded when this frame wrote to it, into a texture of its rows, created again when it grew.
+	// The palette uploaded when this frame wrote to it since its last upload, into a texture of its rows, created again when it grew.
 	function uploadFrame():Void {
-		if (used == 0)
+		if (used == uploaded)
 			return;
+		uploaded = used;
 		var graphics = pass.graphics;
 		if (texture == 0 || textureRows != rows) {
 			if (texture != 0)
