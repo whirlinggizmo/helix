@@ -203,6 +203,9 @@ class Model3d extends Node3d {
 	final ownParts:Array<MeshPart3d> = [];
 	var partsFrom:Null<ModelParts> = null;
 	var partsVersion = -1;
+	// The data's material of each part as the part last took it, by its index: a part whose material is still that one takes its mesh's
+	// new material when the data is loaded again.
+	final partsMaterials:Array<ResourceHandle<Material3d>> = [];
 
 	// The box drawnBounds and addBounds compute a mesh's bounds into, shared.
 	static var meshBounds:Null<Aabb3d> = null;
@@ -211,17 +214,28 @@ class Model3d extends Node3d {
 		if (modelDataHandle == ResourceHandle.none || disposed)
 			return ownParts;
 		var from = ModelParts.of(modelDataHandle.resource);
-		if (from == partsFrom && (from == null || from.version == partsVersion || from.meshHandles.length == ownParts.length)) {
-			if (from != null)
-				partsVersion = from.version;
+		if (from == partsFrom && (from == null || from.version == partsVersion))
+			return ownParts;
+		if (from == partsFrom && from.meshHandles.length == ownParts.length) {
+			// The data loaded again with as many meshes: each part retained, its meshes replaced in place, and a part whose material the
+			// application didn't replace takes its mesh's material in the new data.
+			partsVersion = from.version;
+			for (i in 0...ownParts.length) {
+				var part = ownParts[i], material = from.partMaterials[i];
+				if (part.materialHandle == partsMaterials[i])
+					part.materialHandle = material;
+				partsMaterials[i] = material;
+			}
 			return ownParts;
 		}
 		endParts();
 		partsFrom = from;
 		if (from != null) {
 			partsVersion = from.version;
-			for (i in 0...from.meshHandles.length)
+			for (i in 0...from.meshHandles.length) {
 				ownParts.push(new MeshPart3d(from.meshHandles[i], from.partMaterials[i]));
+				partsMaterials.push(from.partMaterials[i]);
+			}
 		}
 		return ownParts;
 	}
@@ -259,6 +273,7 @@ class Model3d extends Node3d {
 		for (part in ownParts)
 			part.endUses();
 		ownParts.resize(0);
+		partsMaterials.resize(0);
 	}
 
 	override function disposeTree():Void {

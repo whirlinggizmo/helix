@@ -126,7 +126,7 @@ class ModelTests {
 
 	// A glTF of triangles, each mesh its own node and the same triangle: the first mesh's material red, the second's textured by an image
 	// file, and a third mesh and more without a material.
-	static function gltf(meshCount:Int, image:String):String {
+	static function gltf(meshCount:Int, image:String, swapped = false):String {
 		var b = new haxe.io.BytesOutput();
 		for (v in [0., 0, 0, 1, 0, 0, 0, 1, 0])
 			b.writeFloat(v);
@@ -136,7 +136,7 @@ class ModelTests {
 		for (i in 0...meshCount) {
 			var primitive:Dynamic = {attributes: {POSITION: 0, TEXCOORD_0: 1}};
 			if (i < 2)
-				primitive.material = i;
+				primitive.material = swapped ? 1 - i : i;
 			meshes.push({primitives: [primitive]});
 		}
 		var document:Dynamic = {
@@ -482,6 +482,31 @@ class ModelTests {
 		check(draws.length == 2 && draws[0].buffers[0] != before, "after a lost context the meshes are uploaded again");
 	}
 
+	// A changed file whose meshes swap their materials: each part follows its mesh's new material, unless the application replaced the
+	// part's material.
+	static function replacedMaterials():Void {
+		var scene = new ModelScene();
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		started(scene);
+		var a = scene.root.add(new Model3d(data));
+		var b = scene.root.add(new Model3d(data));
+		var parts = ModelParts.of(data.resource);
+		var red = parts.materialHandles[0],
+			textured = parts.materialHandles[1];
+		check(a.parts[0].materialHandle == red && a.parts[1].materialHandle == textured, "each part has its mesh's material");
+		var own = app.resources.createMaterial3d();
+		b.parts[1].materialHandle = own;
+		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png", true)));
+		app.assets.notifyChanged("parts.gltf");
+		for (_ in 0...4)
+			frame();
+		check(a.parts[0].materialHandle == textured
+			&& a.parts[1].materialHandle == red, "a changed file's parts follow their meshes' new materials");
+		check(b.parts[0].materialHandle == textured && b.parts[1].materialHandle == own, "a material the application replaced remains");
+		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png")));
+	}
+
 	static function fileMaterialOutsideData():Void {
 		var scene = new ModelScene();
 		var data:ResourceHandle<ModelData> = ResourceHandle.none;
@@ -625,6 +650,7 @@ class ModelTests {
 		drawing();
 		steps();
 		replacement();
+		replacedMaterials();
 		fileMaterialOutsideData();
 		bounds();
 		mirrored();
