@@ -15,7 +15,7 @@ between its last two fixed steps (`computeWorldPosition` and `computeDrawnPositi
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
 `MeshPart3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
 the metallic-roughness BRDF under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
-reaching it most, or the default sun in a scene without a light), tone mapped, and an unlit one at its color. A member that waits for a
+reaching it most, or the default sun and a dim ambient in a scene without a light), tone mapped, and an unlit one at its color. A member that waits for a
 later step, such as `Model3d.createLayer`, a `blend` other than `Opaque` or `castsShadows`, is refused with an exception. The other types are `extern`, without an
 implementation._
 
@@ -126,7 +126,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    text, skins and controls, the overlays, and the scene's walk and camera without the GPU (world matrices, interpolation between fixed
    steps, `follow`, `project`, `computeRay` and `isInView`), the models (the meshes' GPU copies, culling, the opaque sort and its
    instanced runs, the materials), and the lights (the lit program, the 8 lights a draw by score and the split by place, the hemisphere
-   lights' sum, the default sun, tone mapping). For the fonts, the built-in font is
+   lights' sum, the default sun and its ambient, tone mapping). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.

@@ -80,12 +80,13 @@ against its bounds as helix-raylib's `SceneLights` scores them:
 An instanced run is scored against the bounds of all its instances. When more than 8 lights reach them, the run is split by place into
 runs of their own, each lit by the 8 reaching its part most. The chosen lights are written into each draw's light block. The hemisphere
 lights are summed into one sky and one ground color, written once for the frame. A scene without any light is lit by a default sun
-from above and behind the camera, as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's
+from above and behind the camera and a dim gray ambient through the hemisphere's term (a sky of 0.1 and a ground of 0.05 in linear
+light), as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's
 `pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the fragment stage, drawn straight to the screen (decided). Textures are
 decoded from sRGB in the shader. An unlit material is drawn at its color: its texel, its color and the tint decoded, multiplied with
 the vertex's linear color, and encoded back, so a white texel draws the color as set. A `0xAARRGGBB` color is sRGB, and a model file's
-linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun lights a scene
-without a visible light, and a light at intensity 0 darkens it.
+linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun and its ambient
+light a scene without a visible light, and a light at intensity 0 darkens it.
 
 **Shadows.** At most 4 lights cast shadows, of any kind (decided): the first 4 in the tree's order with `castsShadows` set. A fifth is
 logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps are tiles of one shared
@@ -266,7 +267,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    (`createMaterial3d`, `cloneMaterial3d`, a file's materials and meshes registered with its data), `Model3d.fromMesh`, replacement in
    place.
 5. **Light.** The PBR programs, `DirectionalLight3d`, `PointLight3d`, `SpotLight3d`, `HemisphereLight`, the 8 lights a draw by score
-   and the split by place, the default sun, tone mapping.
+   and the split by place, the default sun and its ambient, tone mapping.
 6. **Transparency and `Sprite3d`.** The back-to-front pass and the additive pass.
 7. **Skinning and animation.** `AnimationLayer3d`, the bone palette, `bindSkeleton`, `createBoneNode`, `computeBoneWorld`. The robots
    contender is added here.

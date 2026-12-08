@@ -296,7 +296,9 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 
 Represents a light from far away in one direction, such as the sun.
 
-Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black. A light that isn't visible isn't counted, and a scene is darkened by a light at an intensity of 0.
+Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most.
+
+In a scene without any visible light, surfaces are lit by a default sun, white from above and behind the camera, and a dim gray ambient, so a model isn't drawn black and its faces turned away from the sun are dark but readable. A scene with a light of its own, `HemisphereLight` included, is lit by its own lights alone, and a scene is darkened by a light at an intensity of 0.
 
 With `castsShadows`, shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
 
@@ -315,6 +317,8 @@ var shadowDistance:Float
 Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
 Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
+
+A scene without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light replaces: a scene lit by a hemisphere light alone isn't lit by the default sun.
 
 ```haxe
 function new()

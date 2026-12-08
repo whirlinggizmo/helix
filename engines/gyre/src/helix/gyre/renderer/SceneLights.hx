@@ -12,7 +12,7 @@ import helix.math.Matrix4;
 	sphere, unless the light is inside it. A directional light scores its brightness everywhere.
 
 	Installed by the first light (`Light3d`, `HemisphereLight`), which sets the walk's and the pass's hooks, so an application without
-	a light doesn't link it, and its lit surfaces are drawn under the default sun (`ModelPass`). */
+	a light doesn't link it, and its lit surfaces are drawn under the default sun and its ambient (`ModelPass`). */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneLights {
@@ -280,7 +280,7 @@ class SceneLights {
 		return value < least ? least : value > most ? most : value;
 
 	// A draw's lights written into a lit program: its choice's lights, and the hemisphere lights' sum once a frame. False when the scene doesn't
-	// have any light, so the default sun lights the draw.
+	// have any visible light, so the default sun and its ambient light the draw.
 	static function write(p:Program, choice:Int):Bool {
 		if (lightCount == 0 && hemisphereCount == 0)
 			return false;

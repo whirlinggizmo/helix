@@ -32,7 +32,8 @@ class LightScene extends Scene {
 
 /** Checks Gyre's lighting (RENDERER.md step 5) over the platform's fakes and a stand-in GPU that records its draws: the lights'
 	collection installed by the first light; the lights' defaults and clamps; a lit material drawn through the lit program and an unlit
-	one through the unlit program; the default sun in a scene without any light; a directional light's direction and color in linear
+	one through the unlit program; the default sun and its ambient in a scene without any light, and the scene's own lights alone in a
+	scene with a light; a directional light's direction and color in linear
 	light; the 8 lights reaching a draw most, by score, past a point light's range and outside a spot light's cone left out; the
 	hemisphere lights summed; an instanced run more than 8 lights reach split by place; a light that isn't visible left out; a light
 	disposed, which doesn't light any more; a light moved in fixed steps lighting from its drawn place; and a file's linear factors encoded to sRGB. */
@@ -144,6 +145,18 @@ class LightTests {
 		return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 	}
 
+	// Whether a lit draw's hemisphere is the default ambient: a gray sky of 0.1 and a gray ground of 0.05, in linear light.
+	static function ambient(draw:Dynamic):Bool {
+		for (c in 0...3)
+			if (!near(uniform(draw, "skyLight", 0, c), .1) || !near(uniform(draw, "groundLight", 0, c), .05))
+				return false;
+		return true;
+	}
+
+	// Whether a lit draw's hemisphere is dark.
+	static function dark(draw:Dynamic):Bool
+		return near(uniform(draw, "skyLight", 0, 0), 0) && near(uniform(draw, "groundLight", 0, 0), 0);
+
 	// A lit box in front of the camera, at a place.
 	static function box(scene:Scene, x:Float, y:Float, z:Float):Model3d {
 		var model = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
@@ -166,8 +179,8 @@ class LightTests {
 			dz = uniform(draws[0], "lightDirections", 0, 2);
 		check(dy < 0 && dz < 0 && dx < 0 && near(dx * dx + dy * dy + dz * dz, 1),
 			'the default sun shines from above, behind and right of the camera ($dx, $dy, $dz)');
-		check(near(uniform(draws[0], "lightColors", 0, 0), 1)
-			&& near(uniform(draws[0], "skyLight", 0, 0), 0), "the default sun is white, the hemisphere dark");
+		check(near(uniform(draws[0], "lightColors", 0, 0), 1), "the default sun is white");
+		check(ambient(draws[0]), "the default sun is written with a dim gray ambient: a sky of 0.1 and a ground of 0.05 in linear light");
 		check(near(uniform(draws[0], "cameraPosition", 0, 2), 0), "the camera's position is written");
 		model.parts[0].materialHandle.resource.lit = false;
 		draws = drawn();
@@ -216,19 +229,39 @@ class LightTests {
 			&& near(uniform(draws[0], "lightDirections", 0, 3), 0),
 			"the light shines along its node's forward direction");
 		check(near(uniform(draws[0], "lightColors", 0, 1), linear(0x80) * 2), "its color is written in linear light times its intensity");
+		check(dark(draws[0]), "a scene with a light of its own isn't lit by the default ambient");
 		sun.intensity = 0;
 		draws = drawn();
 		check(lightCount(draws[0]) == 0, "a light at intensity 0 darkens the scene: it doesn't light, and the default sun doesn't either");
+		check(dark(draws[0]), "a light at intensity 0 darkens the scene: the default ambient doesn't light it");
 		sun.intensity = 2;
 		sun.visible = false;
 		draws = drawn();
 		check(lightCount(draws[0]) == 1 && near(uniform(draws[0], "lightColors", 0, 0), 1),
 			"a light that isn't visible doesn't light, and the default sun lights the scene without a visible light");
+		check(ambient(draws[0]), "the default ambient lights the scene without a visible light");
 		sun.visible = true;
 		sun.dispose();
 		draws = drawn();
 		check(lightCount(draws[0]) == 1
 			&& near(uniform(draws[0], "lightColors", 0, 0), 1), "a disposed light doesn't light, and the default sun returns");
+		check(ambient(draws[0]), "the default ambient returns with the default sun");
+		// A hemisphere light alone: the scene's own light, which replaces the default sun and its ambient.
+		var sky = scene.root.add(new HemisphereLight());
+		sky.skyColor = 0xff808080;
+		sky.groundColor = 0xff000000;
+		sky.intensity = 1;
+		draws = drawn();
+		check(lightCount(draws[0]) == 0
+			&& near(uniform(draws[0], "skyLight", 0, 0), linear(0x80))
+			&& near(uniform(draws[0], "groundLight", 0, 0), 0),
+			"a hemisphere light alone replaces the default sun and its ambient");
+		sky.intensity = 0;
+		draws = drawn();
+		check(lightCount(draws[0]) == 0 && dark(draws[0]), "a hemisphere light at intensity 0 darkens the scene");
+		sky.dispose();
+		draws = drawn();
+		check(lightCount(draws[0]) == 1 && ambient(draws[0]), "the default sun and its ambient return after the hemisphere light");
 	}
 
 	static function choice():Void {

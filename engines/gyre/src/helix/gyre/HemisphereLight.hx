@@ -5,7 +5,10 @@ import helix.gyre.renderer.SceneLights;
 /** Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
 	Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights
-	that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed. */
+	that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
+
+	A scene without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light
+	replaces: a scene lit by a hemisphere light alone isn't lit by the default sun. */
 class HemisphereLight extends Node3d {
 	/** Creates a light at an intensity of 0.3, its sky color a pale blue and its ground color a dark brown. */
 	public function new() {

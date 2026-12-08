@@ -18,9 +18,9 @@ import helix.services.shaders.Shader;
 	sRGB), an unlit material's through unlit.vert and unlit.frag at its color times its texture, its vertices' colors and its model's
 	tint. Colors are multiplied in linear light: a texel, a material's color and emission and a model's tint are decoded from sRGB, a
 	vertex's color is linear. A lit run is lit by the scene's lights through two hooks the first light installs (`SceneLights`): the run
-	split by place when more lights reach it than a draw is lit by, and each draw's lights written. Without a light in the scene, or in
-	an application that doesn't create one, a lit draw is lit by the default sun: white, from above, behind and a little right of the
-	camera.
+	split by place when more lights reach it than a draw is lit by, and each draw's lights written. Without a visible light in the
+	scene, or in an application that doesn't create one, a lit draw is lit by the default sun (white, from above, behind and a little
+	right of the camera) and a dim gray ambient.
 
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
 	the pass. Cribbed from helix-render's `Batch3d` (the instance records and the sort) and helix-raylib's `MeshGpu`. */
@@ -38,6 +38,11 @@ class ModelPass {
 	static inline final SUN_RIGHT = 0.4;
 	static inline final SUN_UP = 1.0;
 	static inline final SUN_BACK = 0.6;
+	// The default ambient written with the default sun, in linear light: a dim gray sky and a darker gray ground, as a
+	// HemisphereLight of skyColor 0xff595959 and groundColor 0xff3f3f3f at an intensity of 1. A face turned away from the sun is drawn at
+	// about a tenth of a lit face's light, dark but readable.
+	static inline final AMBIENT_SKY = 0.1;
+	static inline final AMBIENT_GROUND = 0.05;
 
 	// The lights' hooks, set by the first light (SceneLights.install): a lit run split into draws by place, each with its choice of
 	// lights (addDraw), and a draw's lights written into the lit program, false when the scene doesn't have any light. Without initial
@@ -300,7 +305,8 @@ class ModelPass {
 	}
 
 	// The default sun written into the lit program, for a scene without any light: one white directional light from above, behind
-	// and a little right of the camera, its directions read from the camera's drawn world matrix, and the hemisphere dark.
+	// and a little right of the camera, its directions read from the camera's drawn world matrix, and the default ambient as the
+	// hemisphere.
 	function writeSun(p:Program, camera:Matrix4):Void {
 		var x = camera.m0 * SUN_RIGHT + camera.m8 * SUN_BACK,
 			y = camera.m1 * SUN_RIGHT + SUN_UP + camera.m9 * SUN_BACK,
@@ -320,8 +326,8 @@ class ModelPass {
 		directions.setFloat(at + 12, 0);
 		writeVector(p, "lightColors", 1, 1, 1);
 		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), 1);
-		writeVector(p, "skyLight", 0, 0, 0);
-		writeVector(p, "groundLight", 0, 0, 0);
+		writeVector(p, "skyLight", AMBIENT_SKY, AMBIENT_SKY, AMBIENT_SKY);
+		writeVector(p, "groundLight", AMBIENT_GROUND, AMBIENT_GROUND, AMBIENT_GROUND);
 	}
 
 	// A vector's first three components written into a program's uniform (its first element, for an array).
