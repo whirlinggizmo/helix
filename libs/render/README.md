@@ -120,4 +120,5 @@ Each example in `examples/` demonstrates one thing, and builds from the hxml fil
 Its tests are in `tests/`: the CPU-side work (layout, culling, batching, copy on write) on every target (`helix.py test`), and pixel
 checks drawn on each graphics adapter (`tools/test_render.py`).
 
-The API reference is [api/](api/README.md), one page per package.
+The API reference is [api/](api/README.md), one page per package. [llms.txt](llms.txt) is a one-page summary for agents: what an
+application draws with instead, and the library's own calls.
