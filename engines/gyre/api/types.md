@@ -527,7 +527,7 @@ function getColor(name:String):Int
 - `createLayer`: Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
   - `bone`: The name of the bone the layer starts at.
   - returns: The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
-- `bindSkeleton`: Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers are then ignored. A model bound to itself, or with `null`, is posed by its own layers again.
+- `bindSkeleton`: Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers are then ignored. A model bound to itself, or with `null`, is posed by its own layers again, as is a model whose owner is disposed.
   - `owner`: The model whose pose is followed, or null.
   - returns: False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins require, or either model's data isn't ready. In that case the model is unchanged.
 - `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.

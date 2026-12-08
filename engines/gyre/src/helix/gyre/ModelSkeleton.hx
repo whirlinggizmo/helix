@@ -559,19 +559,27 @@ class ModelSkeleton {
 		return true;
 	}
 
-	// Whether a bound skeleton still matches its owner (keepsOwner, set by the first bind): matched again by name after either's data
-	// changed.
+	// Whether a bound skeleton still matches its owner (keepsOwner, set by the first bind): false once the owner's model is disposed,
+	// and matched again by name after either's data changed.
 	static function matchesOwner(skeleton:ModelSkeleton):Bool {
 		var owner = skeleton.owner;
-		return !owner.disposed && owner.version == skeleton.ownerVersion || skeleton.match(owner);
+		if (owner.disposed || owner.model.disposed)
+			return false;
+		return owner.version == skeleton.ownerVersion || skeleton.match(owner);
 	}
 
-	// This model's bones matched to another's by name, its skins' bones required. False when the other doesn't have one of them.
+	// Each bone's match in another skeleton, reused by match.
+	static final found:Array<Int> = [];
+
+	// This model's bones matched to another's by name, its skins' bones required. False when the other doesn't have one of them, the
+	// match unchanged.
 	function match(other:ModelSkeleton):Bool {
 		if (other.skeleton == null || skeleton == null)
 			return false;
 		var bones = skeleton.bones;
-		var found = [for (bone in bones) other.findBone(bone.name)];
+		found.resize(0);
+		for (bone in bones)
+			found.push(other.findBone(bone.name));
 		for (skin in data.skins)
 			for (bone in skin.boneIndices)
 				if (found[bone] < 0)

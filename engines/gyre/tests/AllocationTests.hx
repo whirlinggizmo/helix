@@ -19,7 +19,7 @@ import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
-	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, a node on a bone), a camera
+	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), particle emitters (added, by alpha, opaque and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
@@ -248,6 +248,18 @@ class AllocationTests {
 				}
 			}
 		});
+		built.set("a skinned model bound to an owner since disposed", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			for (_ in 0...4)
+				frame();
+			var owner = scene.root.add(new Model3d(warden));
+			var bound = scene.root.add(new Model3d(warden));
+			bound.transform.position.set(0, -1, -6);
+			bound.bindSkeleton(owner);
+			bound.base.play("Lift");
+			frame();
+			owner.dispose();
+		});
 		built.set("a camera following a model", scene -> {
 			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
 			scene.camera.follow(model, 0, 2, 4);
@@ -376,6 +388,7 @@ class AllocationTests {
 		"a ring of posts under twelve lamps, split by place",
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
+		"a skinned model bound to an owner since disposed",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"sprites",

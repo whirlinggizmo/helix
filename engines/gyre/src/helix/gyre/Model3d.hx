@@ -123,7 +123,7 @@ class Model3d extends Node3d {
 
 	/** Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned
 		mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers
-		are then ignored. A model bound to itself, or with `null`, is posed by its own layers again.
+		are then ignored. A model bound to itself, or with `null`, is posed by its own layers again, as is a model whose owner is disposed.
 
 		@param owner  The model whose pose is followed, or null.
 		@return  False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins

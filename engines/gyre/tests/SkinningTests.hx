@@ -18,7 +18,7 @@ import helix.services.models.ModelData;
 	skinning installed by the first read of a skeleton; a model's base layer and layers created on a bone; its animations, its data's and
 	those added from another file, matched by bone name; play, loop, an animation that doesn't loop completing, the time, speed and
 	weight clamped, pause and resume (a paused layer's blends and mask standing still), the scene's pause and a model running Always; the blend from the pose before, and a play during a blend blended from the pose as blended then; a layer over the
-	base, its weight, its stop and its bone changed; bindSkeleton, a node following a bone, computeBoneWorld; the skinned parts drawn
+	base, its weight, its stop and its bone changed; bindSkeleton, a binding ended by its owner's disposal, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
 	retaining the layers, and of another discarding them. The files are `SkinnedFiles`'. */
@@ -292,6 +292,25 @@ class SkinningTests {
 		check(upper.presence > presence, "resumed, the layer's presence continues");
 	}
 
+	// A model bound to an owner that is then disposed: the binding ends, and the model is posed by its own layers again.
+	static function ownerDisposed():Void {
+		var scene = started();
+		var owner = warden(scene);
+		var outfit = scene.root.add(new Model3d(data("plain.gltf")));
+		outfit.transform.position.set(0, 0, -5);
+		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
+		owner.base.play("Wave", 0);
+		outfit.base.play("Lift", 0);
+		frame(.5);
+		check(near(outfit.computeBoneWorld("Arm").m0, Math.sqrt(.5), 1e-3), "the bound model follows its owner's Wave");
+		owner.dispose();
+		frame(.25);
+		var skeleton:helix.gyre.ModelSkeleton = cast outfit.posing;
+		check(skeleton.owner == null, "a disposed owner ends the binding");
+		check(near(outfit.computeBoneWorld("Arm").m0, 1, 1e-3) && outfit.computeBoneWorld("Root").m13 > .1,
+			'the model is posed by its own layers again: Lift, which doesn\'t turn Arm (${outfit.computeBoneWorld("Arm").m0})');
+	}
+
 	static function addedAnimations():Void {
 		var scene = started();
 		var model = warden(scene);
@@ -445,6 +464,7 @@ class SkinningTests {
 		layers();
 		thirdPlay();
 		pausedStill();
+		ownerDisposed();
 		addedAnimations();
 		drawing();
 		binding();
