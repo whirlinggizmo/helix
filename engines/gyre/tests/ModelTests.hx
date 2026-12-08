@@ -352,7 +352,7 @@ class ModelTests {
 			&& Math.abs(recordX(bluePass, 0)) == 1, "each record contains its model's world position");
 		check(bluePass.count == 36 && bluePass.pipeline.buffers[1].stride == 56 && bluePass.pipeline.buffers[1].instanced,
 			"a box's 36 indices, instanced by 56-byte records");
-		var program = app.renderer.installedModelPass.program;
+		var program = app.renderer.installedModelPass.program != null ? app.renderer.installedModelPass.program : app.renderer.installedModelPass.litProgram;
 		var place = program.shader.findUniformPlace(program.shader.getUniform("surfaceColor"));
 		var block:Bytes = bluePass.uniforms[place.blockSlot] != null ? bluePass.uniforms[place.blockSlot] : bluePass.uniforms[4 + place.blockSlot];
 		check(near(block.getFloat(place.offset), 0)

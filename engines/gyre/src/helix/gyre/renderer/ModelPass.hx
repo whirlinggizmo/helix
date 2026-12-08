@@ -10,9 +10,17 @@ import helix.gyre.renderer.GpuMeshes.MeshCopy;
 import helix.services.shaders.Shader;
 
 /** The models' opaque pass: each visible part of each model the walk places is culled by its mesh's box in the world against the
-	camera's frustum, sorted by its material and its mesh, and a run of one mesh and one material is one instanced draw, each instance a
-	56-byte record of its world matrix's top three rows, its model's tint and its first bone. The records of a frame are appended to one
-	stream buffer. Every surface is drawn unlit, at its material's color times its texture, its vertices' colors and its model's tint.
+	camera's frustum, sorted by its program (lit, then unlit), its material and its mesh, and a run of one program, one mesh and one
+	material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
+	bone. The records of a frame are appended to one stream buffer.
+
+	A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
+	sRGB), an unlit material's through unlit.vert and unlit.frag at its color times its texture, its vertices' colors and its model's
+	tint. Colors are multiplied in linear light: a texel, a material's color and emission and a model's tint are decoded from sRGB, a
+	vertex's color is linear. A lit run is lit by the scene's lights through two hooks the first light installs (`SceneLights`): the run
+	split by place when more lights reach it than a draw is lit by, and each draw's lights written. Without a light in the scene, or in
+	an application that doesn't create one, a lit draw is lit by the default sun: white, from above, behind and a little right of the
+	camera.
 
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
 	the pass. Cribbed from helix-render's `Batch3d` (the instance records and the sort) and helix-raylib's `MeshGpu`. */
@@ -23,6 +31,19 @@ class ModelPass {
 	static inline final RECORD_BYTES = 56;
 	// The color a surface is drawn with after its texture failed to load.
 	static inline final FAILED = 0xffff00ff;
+	// The programs, by their sort key: lit first.
+	static inline final LIT = 0;
+	static inline final UNLIT = 1;
+	// The default sun's direction toward the light in the camera's space: up, back and right, normalized from (0.4, 1, 0.6).
+	static inline final SUN_RIGHT = 0.4;
+	static inline final SUN_UP = 1.0;
+	static inline final SUN_BACK = 0.6;
+
+	// The lights' hooks, set by the first light (SceneLights.install): a lit run split into draws by place, each with its choice of
+	// lights (addDraw), and a draw's lights written into the lit program, false when the scene doesn't have any light. Without initial
+	// values, as SceneWalk's hooks.
+	static var splitRun:Null<(pass:ModelPass, first:Int, last:Int) -> Void>;
+	static var writeLights:Null<(p:Program, choice:Int) -> Bool>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -56,8 +77,11 @@ class ModelPass {
 
 	final graphics:IGraphics;
 	final renderer:Renderer;
+	// The unlit and the lit programs and their pipelines, created at their first draws.
 	var program:Null<Program> = null;
 	var pipeline = 0;
+	var litProgram:Null<Program> = null;
+	var litPipeline = 0;
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -76,9 +100,18 @@ class ModelPass {
 	final partTextures:Array<Int> = [];
 	final partModels:Array<Model3d> = [];
 	final partWorlds:Array<Matrix4> = [];
+	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final order:Array<Int> = [];
+	// Each drawn part's box in the world, 6 values by its index: the least x, y and z, then the most.
+	final partBoxes:Array<Float> = [];
+	// The frame's draws: each one's first part in order, its count of parts and its choice of lights (-1 for an unlit draw or one
+	// lit without the lights' hooks).
+	final drawFirsts:Array<Int> = [];
+	final drawCounts:Array<Int> = [];
+	final drawChoices:Array<Int> = [];
+	var drawCount = 0;
 	final box = new Aabb3d();
 	final drawBuffers = [0, 0];
 	final offsets = [0, 0];
@@ -88,20 +121,27 @@ class ModelPass {
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
 
-	// The order of two parts by their indices: by their material's handle, then their mesh's. Created once, so a sort doesn't allocate it.
+	// The order of two parts by their indices: by their program, their material's handle, then their mesh's. Created once, so a sort
+	// doesn't allocate it.
 	final comparison:(a:Int, b:Int) -> Int;
 
 	function new(renderer:Renderer) {
 		this.renderer = renderer;
-		comparison = (a, b) -> materialKeys[a] != materialKeys[b] ? materialKeys[a] - materialKeys[b] : meshKeys[a] - meshKeys[b];
+		comparison = (a, b) -> programKeys[a] != programKeys[b] ? programKeys[a] - programKeys[b] : materialKeys[a] != materialKeys[b] ? materialKeys[a]
+			- materialKeys[b] : meshKeys[a]
+			- meshKeys[b];
 		graphics = renderer.graphics;
 		renderer.starts.push(startFrame);
 		renderer.restores.push(restored);
 	}
 
-	// The program's shader: unlit.vert and unlit.frag, compiled as the application builds.
+	// The unlit program's shader: unlit.vert and unlit.frag, compiled as the application builds.
 	static function shader():Shader
 		return Shader.compile("shaders/unlit.vert", "shaders/unlit.frag");
+
+	// The lit program's shader: lit.vert and lit.frag, compiled as the application builds.
+	static function litShader():Shader
+		return Shader.compile("shaders/lit.vert", "shaders/lit.frag");
 
 	// The buffers a larger one replaced in the last frame disposed.
 	function startFrame():Void {
@@ -132,7 +172,8 @@ class ModelPass {
 				var material = handle.resource;
 				if (material == null)
 					continue;
-				if (!frustum.intersectsBounds(placeBox(copy.bounds, world)))
+				var placed = placeBox(copy.bounds, world);
+				if (!frustum.intersectsBounds(placed))
 					continue;
 				var texture = resolve(material, application);
 				if (texture == 0)
@@ -142,14 +183,24 @@ class ModelPass {
 				partTextures[count] = texture;
 				partModels[count] = model;
 				partWorlds[count] = world;
+				programKeys[count] = material.lit ? LIT : UNLIT;
 				materialKeys[count] = handle.toInt();
+				var b = count * 6;
+				if (partBoxes.length < b + 6)
+					partBoxes.resize(b + 6);
+				partBoxes[b] = placed.minX;
+				partBoxes[b + 1] = placed.minY;
+				partBoxes[b + 2] = placed.minZ;
+				partBoxes[b + 3] = placed.maxX;
+				partBoxes[b + 4] = placed.maxY;
+				partBoxes[b + 5] = placed.maxZ;
 				meshKeys[count] = part.meshHandle.toInt();
 				order[count] = count;
 				count++;
 			}
 		}
 		if (count > 0)
-			drawParts(count, application.window, camera.drawnViewProjection);
+			drawParts(count, application.window, camera.drawnViewProjection, CameraView.world);
 		for (i in 0...count) {
 			copies[i] = null;
 			materials[i] = null;
@@ -158,10 +209,21 @@ class ModelPass {
 		}
 	}
 
-	// The parts sorted into runs of one material and one mesh, their records appended, and each run drawn as instances.
-	function drawParts(count:Int, window:helix.services.window.Window, viewProjection:Matrix4):Void {
+	// The parts sorted into runs of one program, one material and one mesh, a lit run split into draws by the lights reaching it, their
+	// records appended, and each draw drawn as instances.
+	function drawParts(count:Int, window:helix.services.window.Window, viewProjection:Matrix4, cameraWorld:Matrix4):Void {
 		order.resize(count);
 		haxe.ds.ArraySort.sort(order, comparison);
+		drawCount = 0;
+		var first = 0;
+		while (first < count) {
+			var last = runEnd(first, count);
+			if (programKeys[order[first]] == LIT && splitRun != null)
+				splitRun(this, first, last);
+			else
+				addDraw(first, last - first, -1);
+			first = last;
+		}
 		var bytes = count * RECORD_BYTES;
 		if (bytes > records.length) {
 			var size = records.length;
@@ -181,24 +243,108 @@ class ModelPass {
 		var offset = graphics.appendBuffer(buffer, records, bytes);
 		var viewportHeight = window.viewportHeight;
 		graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
-		var p = useProgram();
-		writeViewProjection(p, viewProjection);
 		drawBuffers[1] = buffer;
 		offsets[1] = offset;
-		var first = 0;
-		while (first < count) {
-			var lead = order[first];
-			var last = first + 1;
-			while (last < count && materialKeys[order[last]] == materialKeys[lead] && meshKeys[order[last]] == meshKeys[lead])
-				last++;
-			var copy = copies[lead];
+		var current = -1;
+		var p:Null<Program> = null;
+		var drawPipeline = 0;
+		for (d in 0...drawCount) {
+			var at = drawFirsts[d], lead = order[at];
+			var kind = programKeys[lead];
+			if (kind != current) {
+				current = kind;
+				if (kind == LIT) {
+					p = useLitProgram();
+					drawPipeline = litPipeline;
+					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
+				} else {
+					p = useProgram();
+					drawPipeline = pipeline;
+				}
+				writeViewProjection(p, viewProjection);
+			}
+			var copy = copies[lead], material = materials[lead];
 			meshesUpload(copy);
-			writeColor(p, materials[lead].color);
+			writeColor(p, material.color);
+			if (kind == LIT) {
+				var e = material.emissive;
+				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
+				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
+				if (writeLights == null || !writeLights(p, drawChoices[d]))
+					writeSun(p, cameraWorld);
+			}
 			drawBuffers[0] = copy.vertexBuffer;
 			textures[0] = partTextures[lead];
-			graphics.draw(pipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, first, last - first, textures, samplings, p.uniforms);
-			first = last;
+			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at, drawCounts[d], textures, samplings, p.uniforms);
 		}
+	}
+
+	// The end of the run of one program, one material and one mesh that starts at an index of order.
+	function runEnd(first:Int, count:Int):Int {
+		var lead = order[first];
+		var last = first + 1;
+		while (last < count
+			&& programKeys[order[last]] == programKeys[lead]
+			&& materialKeys[order[last]] == materialKeys[lead]
+			&& meshKeys[order[last]] == meshKeys[lead])
+			last++;
+		return last;
+	}
+
+	// A draw of the frame added: its first part in order, its count of parts and its choice of lights (SceneLights), or -1.
+	function addDraw(first:Int, count:Int, choice:Int):Void {
+		drawFirsts[drawCount] = first;
+		drawCounts[drawCount] = count;
+		drawChoices[drawCount] = choice;
+		drawCount++;
+	}
+
+	// The default sun written into the lit program, for a scene without any light: one white directional light from above, behind
+	// and a little right of the camera, its directions read from the camera's drawn world matrix, and the hemisphere dark.
+	function writeSun(p:Program, camera:Matrix4):Void {
+		var x = camera.m0 * SUN_RIGHT + camera.m8 * SUN_BACK,
+			y = camera.m1 * SUN_RIGHT + SUN_UP + camera.m9 * SUN_BACK,
+			z = camera.m2 * SUN_RIGHT + camera.m10 * SUN_BACK;
+		var length = Math.sqrt(x * x + y * y + z * z);
+		if (length > 0) {
+			x /= length;
+			y /= length;
+			z /= length;
+		} else
+			y = 1;
+		var directions = p.blockOf("lightDirections"),
+			at = p.offsetOf("lightDirections");
+		directions.setFloat(at, -x);
+		directions.setFloat(at + 4, -y);
+		directions.setFloat(at + 8, -z);
+		directions.setFloat(at + 12, 0);
+		writeVector(p, "lightColors", 1, 1, 1);
+		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), 1);
+		writeVector(p, "skyLight", 0, 0, 0);
+		writeVector(p, "groundLight", 0, 0, 0);
+	}
+
+	// A vector's first three components written into a program's uniform (its first element, for an array).
+	static function writeVector(p:Program, name:String, x:Float, y:Float, z:Float):Void {
+		var block = p.blockOf(name), at = p.offsetOf(name);
+		block.setFloat(at, x);
+		block.setFloat(at + 4, y);
+		block.setFloat(at + 8, z);
+	}
+
+	// The linear light of each sRGB channel's value, computed at the first use.
+	static var linearTable:Null<Array<Float>> = null;
+
+	// An sRGB channel's value, 0 to 255, in linear light.
+	static function linear(channel:Int):Float {
+		if (linearTable == null)
+			linearTable = [
+				for (i in 0...256) {
+					var c = i / 255;
+					c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+				}
+			];
+		return linearTable[channel];
 	}
 
 	// A mesh's buffers created at its first draw.
@@ -291,47 +437,66 @@ class ModelPass {
 		return graphics.createTexture(1, 1, [texel]);
 	}
 
-	// The program and its pipeline, created at the first draw.
+	// The unlit program and its pipeline, created at the first draw.
 	function useProgram():Program {
 		if (program == null) {
 			var p = new Program(graphics, shader());
 			program = p;
-			var s = p.shader;
-			pipeline = graphics.createPipeline({
-				shader: p.handle,
-				buffers: [
-					{
-						stride: GpuMeshes.VERTEX_BYTES,
-						instanced: false,
-						attributes: [
-							{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
-							{slot: s.getAttribute("vertexTexCoord").slot, format: Float2, offset: 24},
-							{slot: s.getAttribute("vertexColor").slot, format: UByte4Norm, offset: 32}
-						]
-					},
-					{
-						stride: RECORD_BYTES,
-						instanced: true,
-						attributes: [
-							{slot: s.getAttribute("instanceRow0").slot, format: Float4, offset: 0},
-							{slot: s.getAttribute("instanceRow1").slot, format: Float4, offset: 16},
-							{slot: s.getAttribute("instanceRow2").slot, format: Float4, offset: 32},
-							{slot: s.getAttribute("instanceTint").slot, format: UByte4Norm, offset: 48}
-						]
-					}
-				],
-				primitive: Triangles,
-				indexed: true,
-				blend: Blend.OPAQUE,
-				depthTest: LessEqual,
-				depthWrite: true,
-				cull: Back,
-				clockwise: false,
-				depthOnly: false,
-				flip: None
-			});
+			pipeline = createPipeline(p, false);
 		}
 		return program;
+	}
+
+	// The lit program and its pipeline, created at the first lit draw.
+	function useLitProgram():Program {
+		if (litProgram == null) {
+			var p = new Program(graphics, litShader());
+			litProgram = p;
+			litPipeline = createPipeline(p, true);
+		}
+		return litProgram;
+	}
+
+	// A program's pipeline: the mesh's vertices (with their normals for a lit program) and the instances' records, opaque, depth tested
+	// and written, back faces culled.
+	function createPipeline(p:Program, lit:Bool):Int {
+		var s = p.shader;
+		var vertices:Array<helix.platform.VertexAttribute> = [
+			{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
+			{slot: s.getAttribute("vertexTexCoord").slot, format: Float2, offset: 24},
+			{slot: s.getAttribute("vertexColor").slot, format: UByte4Norm, offset: 32}
+		];
+		if (lit)
+			vertices.push({slot: s.getAttribute("vertexNormal").slot, format: Float3, offset: 12});
+		return graphics.createPipeline({
+			shader: p.handle,
+			buffers: [
+				{
+					stride: GpuMeshes.VERTEX_BYTES,
+					instanced: false,
+					attributes: vertices
+				},
+				{
+					stride: RECORD_BYTES,
+					instanced: true,
+					attributes: [
+						{slot: s.getAttribute("instanceRow0").slot, format: Float4, offset: 0},
+						{slot: s.getAttribute("instanceRow1").slot, format: Float4, offset: 16},
+						{slot: s.getAttribute("instanceRow2").slot, format: Float4, offset: 32},
+						{slot: s.getAttribute("instanceTint").slot, format: UByte4Norm, offset: 48}
+					]
+				}
+			],
+			primitive: Triangles,
+			indexed: true,
+			blend: Blend.OPAQUE,
+			depthTest: LessEqual,
+			depthWrite: true,
+			cull: Back,
+			clockwise: false,
+			depthOnly: false,
+			flip: None
+		});
 	}
 
 	// The camera's view and projection written into the program's viewProjection.
@@ -356,12 +521,12 @@ class ModelPass {
 		block.setFloat(at + 60, m.m15);
 	}
 
-	// A material's color written into the program's surfaceColor, each channel 0 to 1.
+	// A material's color written into the program's surfaceColor, its channels decoded from sRGB, its alpha 0 to 1.
 	function writeColor(p:Program, color:Int):Void {
 		var block = p.blockOf("surfaceColor"), at = p.offsetOf("surfaceColor");
-		block.setFloat(at, ((color >> 16) & 0xff) / 255);
-		block.setFloat(at + 4, ((color >> 8) & 0xff) / 255);
-		block.setFloat(at + 8, (color & 0xff) / 255);
+		block.setFloat(at, linear((color >> 16) & 0xff));
+		block.setFloat(at + 4, linear((color >> 8) & 0xff));
+		block.setFloat(at + 8, linear(color & 0xff));
 		block.setFloat(at + 12, (color >>> 24) / 255);
 	}
 

@@ -114,11 +114,12 @@ class ModelParts {
 		var m = data.materials[index];
 		var material = into != null ? into : new Material3d();
 		var f = m.baseColorFactor;
-		material.color = channel(f[3]) << 24 | channel(f[0]) << 16 | channel(f[1]) << 8 | channel(f[2]);
+		// The file's factors are linear, as glTF's are, and a material's colors sRGB: the color channels encoded, the alpha as it is.
+		material.color = channel(f[3]) << 24 | encoded(f[0]) << 16 | encoded(f[1]) << 8 | encoded(f[2]);
 		material.metallic = m.metallic;
 		material.roughness = m.roughness;
 		var e = m.emissiveFactor;
-		material.emissive = 0xff000000 | channel(e[0]) << 16 | channel(e[1]) << 8 | channel(e[2]);
+		material.emissive = 0xff000000 | encoded(e[0]) << 16 | encoded(e[1]) << 8 | encoded(e[2]);
 		material.lit = !m.unlit;
 		var index = m.baseColorImageIndex;
 		material.fileImageHandle = index >= 0 && index < imageHandles.length ? imageHandles[index] : ResourceHandle.none;
@@ -161,6 +162,10 @@ class ModelParts {
 	// that couldn't be read.
 	static function createImage(resources:Resources, image:Null<ModelImage>):ResourceHandle<ModelImage>
 		return image == null ? ResourceHandle.none : new ResourceHandle(resources.createOwned(image, i -> (i : ModelImage).dispose()));
+
+	// A linear factor of 0 to 1 encoded to sRGB, as a channel of 0 to 255.
+	static function encoded(value:Float):Int
+		return channel(value <= 0.0031308 ? value * 12.92 : 1.055 * Math.pow(value, 1 / 2.4) - 0.055);
 
 	// A factor of 0 to 1 as a channel of 0 to 255.
 	static function channel(value:Float):Int {

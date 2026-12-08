@@ -8,11 +8,17 @@ package helix.gyre;
 
 	With `castsShadows`, shadows are cast every way out to `range`, rendered as six faces, at about six times a directional light's
 	cost. */
-extern class PointLight3d extends Light3d {
+class PointLight3d extends Light3d {
 	/** Creates a white light at an intensity of 1, reaching 10 world units. */
-	function new();
+	public function new() {
+		super(2);
+	}
 
 	/** Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the
 		range isn't lit by the light. */
-	var range:Float;
+	public var range(default, set):Float = 10;
+
+	// The range clamped to more than 0: a ten-thousandth of a unit at least.
+	function set_range(value:Float):Float
+		return range = value > 1e-4 ? value : 1e-4;
 }

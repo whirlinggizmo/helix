@@ -1,6 +1,6 @@
 # Gyre's renderer: a proposal
 
-_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 4 are built. The questions in section
+_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 5 are built. The questions in section
 10 are decided._
 
 Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that
@@ -82,7 +82,10 @@ runs of their own, each lit by the 8 reaching its part most. The chosen lights a
 lights are summed into one sky and one ground color, written once for the frame. A scene without any light is lit by a default sun
 from above and behind the camera, as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roughness BRDF of helix-raylib's
 `pbr.glsl`, tone mapped with Khronos PBR Neutral and encoded to sRGB in the fragment stage, drawn straight to the screen (decided). Textures are
-decoded from sRGB in the shader. An unlit material is drawn at its color.
+decoded from sRGB in the shader. An unlit material is drawn at its color: its texel, its color and the tint decoded, multiplied with
+the vertex's linear color, and encoded back, so a white texel draws the color as set. A `0xAARRGGBB` color is sRGB, and a model file's
+linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun lights a scene
+without a visible light, and a light at intensity 0 darkens it.
 
 **Shadows.** At most 4 lights cast shadows, of any kind (decided): the first 4 in the tree's order with `castsShadows` set. A fifth is
 logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps are tiles of one shared

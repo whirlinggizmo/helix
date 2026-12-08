@@ -12,7 +12,7 @@ import helix.math.Transform3d;
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
 	walk computes the camera's view, then places the visible nodes of the scene's `root`, collecting the models' parts for the model pass
-	(`ModelPass`); the walk is installed by the first `follow` or the first `Model3d`. An application that doesn't read either doesn't
+	(`ModelPass`) and the lights (`SceneLights`, installed by the first light); the walk is installed by the first `follow` or the first `Model3d`. An application that doesn't read either doesn't
 	link them. */
 @:noCompletion
 @:allow(helix.gyre)
@@ -66,6 +66,10 @@ class SceneWalk {
 	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var drawCollected:Null<(renderer:Renderer, scene:Scene) -> Void>;
 	static var followInWalk:Null<(scene:Scene, fraction:Float) -> Void>;
+	// The lights each placed light is collected by, and what starts the frame's lights before the walk, set by the first light
+	// (SceneLights.install). Without initial values, as collect.
+	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
+	static var startLights:Null<Void->Void>;
 
 	// Installs the frame's walk, and the steps' records it reads.
 	static function installPlacing():Void {
@@ -289,6 +293,8 @@ class SceneWalk {
 		if (followInWalk != null)
 			followInWalk(scene, fraction);
 		CameraView.computeDrawn(scene.camera, fraction);
+		if (startLights != null)
+			startLights();
 		var root = scene.root;
 		if (root.visible)
 			place(root, null, false, fraction);
@@ -324,6 +330,8 @@ class SceneWalk {
 		}
 		if (node.drawsParts)
 			collect(node, world);
+		if (node.lightKind > 0)
+			collectLight(node, world);
 		for (child in node.children)
 			if (child.visible)
 				place(child, world, changed, fraction);

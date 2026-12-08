@@ -1,23 +1,41 @@
 package helix.gyre;
 
+import helix.gyre.renderer.SceneLights;
+
 /** Represents a light placed in a scene: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. Each draw is lit by the 8 lights
 	reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
 
+	A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its
+	place drawn between its last two steps.
+
 	4 lights of any kind cast shadows at most, the first 4 in the scene's tree order with `castsShadows` set. A fifth light with
 	`castsShadows` set is logged once and drawn without shadows. */
-extern class Light3d extends Node3d {
-	// Created as one of its kinds.
+class Light3d extends Node3d {
+	// Created as one of its kinds, which installs the lights' collection.
 	@:allow(helix.gyre)
-	private function new();
+	private function new(kind:Int) {
+		super();
+		SceneLights.install();
+		lightKind = kind;
+	}
 
-	/** Gets or sets the light's color, `0xAARRGGBB`. White by default. */
-	var color:Int;
+	/** Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored. */
+	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color:
 		under a point or spot light, 1 world unit away, and within a spot light's inner cone. */
-	var intensity:Float;
+	public var intensity(default, set):Float = 1;
 
 	/** Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are
 		cast and what they cost. */
-	var castsShadows:Bool;
+	public var castsShadows(default, set):Bool = false;
+
+	function set_intensity(value:Float):Float
+		return intensity = value > 0 ? value : 0;
+
+	function set_castsShadows(value:Bool):Bool {
+		if (value)
+			throw Unbuilt.member("Light3d.castsShadows = true");
+		return castsShadows = value;
+	}
 }

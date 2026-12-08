@@ -1,4 +1,4 @@
-// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one an unlit glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass, the meshes' GPU copies and the glTF reader.
+// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader.
 import helix.gyre.Application;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;

@@ -296,7 +296,7 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 
 Represents a light from far away in one direction, such as the sun.
 
-Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black.
+Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most. In a scene without any light, surfaces are drawn as if lit by a default sun from above and behind the camera, so a model isn't drawn black. A light that isn't visible isn't counted, and a scene is darkened by a light at an intensity of 0.
 
 With `castsShadows`, shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
 
@@ -314,18 +314,18 @@ var shadowDistance:Float
 
 Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
-Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights that reach each draw most.
+Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
 
 ```haxe
 function new()
 var skyColor:Int
 var groundColor:Int
-var intensity:Float
+var intensity(default, set):Float
 ```
 
 - `new`: Creates a light at an intensity of 0.3, its sky color a pale blue and its ground color a dark brown.
-- `skyColor`: Gets or sets the color from above, `0xAARRGGBB`.
-- `groundColor`: Gets or sets the color from below, `0xAARRGGBB`.
+- `skyColor`: Gets or sets the color from above, `0xAARRGGBB`. Its alpha is ignored.
+- `groundColor`: Gets or sets the color from below, `0xAARRGGBB`. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 0.3 by default.
 
 ## Light3d
@@ -334,15 +334,17 @@ var intensity:Float
 
 Represents a light placed in a scene: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. Each draw is lit by the 8 lights reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
 
+A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
+
 4 lights of any kind cast shadows at most, the first 4 in the scene's tree order with `castsShadows` set. A fifth light with `castsShadows` set is logged once and drawn without shadows.
 
 ```haxe
 var color:Int
-var intensity:Float
-var castsShadows:Bool
+var intensity(default, set):Float
+var castsShadows(default, set):Bool
 ```
 
-- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default.
+- `color`: Gets or sets the light's color, `0xAARRGGBB`. White by default. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
 
@@ -403,12 +405,12 @@ function getColor(name:String):Int
   - `path`: The shader's file, relative to the build file.
   - returns: The shader, for `Resources.createShader`.
 - `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
-- `color`: Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default.
+- `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
 - `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn solid magenta.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
-- `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default.
-- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color.
+- `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
+- `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
 - `setFloat`: Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
@@ -730,7 +732,7 @@ With `castsShadows`, shadows are cast every way out to `range`, rendered as six 
 
 ```haxe
 function new()
-var range:Float
+var range(default, set):Float
 ```
 
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units.
@@ -962,9 +964,9 @@ With `castsShadows`, shadows are cast within the cone out to `range`, at the cos
 
 ```haxe
 function new()
-var range:Float
-var innerAngle:Float
-var outerAngle:Float
+var range(default, set):Float
+var innerAngle(default, set):Float
+var outerAngle(default, set):Float
 ```
 
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units, pointing down, its cone full to π/6 and fading out at π/4.

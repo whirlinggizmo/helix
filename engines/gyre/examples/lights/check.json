@@ -1,0 +1,17 @@
+{
+  "what": "The background, the floor under the sun, the red box's top under the spot light and its front face, the gold ball's dark side, and three posts' faces each lit by its own lamp (red, yellow and blue), lit and tone mapped, at a design of 400 by 300 fitted to 800 by 600. The white ball, which the circling lamp lights, isn't read.",
+  "printed": [
+    "the lights: a sun, a lamp circling a ball, a spot light on a box, a hemisphere light, and a ring of posts each lit by its own lamp"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 100, "y": 420, "color": [122, 120, 116], "tolerance": 4},
+    {"x": 660, "y": 360, "color": [159, 158, 155], "tolerance": 4},
+    {"x": 585, "y": 222, "color": [248, 105, 95], "tolerance": 4},
+    {"x": 585, "y": 280, "color": [125, 22, 5], "tolerance": 4},
+    {"x": 240, "y": 275, "color": [63, 57, 0], "tolerance": 4},
+    {"x": 30, "y": 530, "color": [252, 152, 151], "tolerance": 4},
+    {"x": 400, "y": 585, "color": [254, 228, 179], "tolerance": 4},
+    {"x": 760, "y": 540, "color": [143, 153, 250], "tolerance": 4}
+  ]
+}

@@ -65,7 +65,8 @@ class Material3d {
 		it. */
 	public var shaderHandle(default, null):ResourceHandle<Shader> = ResourceHandle.none;
 
-	/** Gets or sets the base color, `0xAARRGGBB`, which is multiplied with the texture's. White by default. */
+	/** Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A
+		file's linear base color factor is encoded to sRGB here. */
 	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
@@ -79,11 +80,12 @@ class Material3d {
 	/** Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default. */
 	public var roughness(default, set):Float = 1;
 
-	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB`. Black by default. */
+	/** Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit
+		surface's light, and ignored when `lit` is false. */
 	public var emissive:Int = 0xff000000;
 
 	/** Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is
-		drawn at its color. */
+		drawn at its color times its texture, without the lights or the tone mapping. */
 	public var lit:Bool = true;
 
 	/** Gets or sets how the surface is combined with what's behind it. `Opaque` by default. */

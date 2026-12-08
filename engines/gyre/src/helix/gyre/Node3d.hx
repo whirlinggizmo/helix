@@ -262,6 +262,11 @@ class Node3d extends Node {
 	@:allow(helix.gyre)
 	var drawsParts:Bool;
 
+	// The kind of light the node is, which the walk collects: 1 directional, 2 point, 3 spot, 4 hemisphere (SceneLights' kinds), and
+	// not a light otherwise. Set by the kind's constructor. Read as more than 0, as it doesn't have an initial value.
+	@:allow(helix.gyre)
+	var lightKind:Int;
+
 	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided. Returns whether
 	// they draw anything. A kind that draws adds its own bounds.
 	function addBounds(world:Matrix4, box:Aabb3d):Bool {
