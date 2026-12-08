@@ -2,7 +2,7 @@
 
 Drawing over [helix-platform](../platform/README.md)'s graphics and [helix-services](../services/README.md)' shaders: 2D and 3D
 batches, draw lists, text, unlit and lit materials, lights, shadows, environment maps, points, views for stereo and post-processing.
-It is what an engine layer draws with: helix-raylib (raylib's API) and a three.js layer are the two it is judged by.
+It is set aside (see Set aside below): an application draws with helix-raylib or Gyre, and an engine isn't built on helix-render.
 
 | Package | What |
 |---|---|
@@ -39,7 +39,7 @@ haxelib git helix-render https://github.com/whirlinggizmo/helix main libs/render
 
 helix-render was built in stages from its agreed API (docs/DECISIONS.md, 34) through stage 3, and is set aside there (DECISIONS 53):
 engines don't draw on it, since helix-raylib's rebuild on it failed its size and speed gates, and its later stages wait for an engine
-that requires them. It stays on main with its examples, tests and checks. Every member of a later stage throws, naming its stage.
+that requires them. It remains on main with its examples, tests and checks. Every member of a later stage throws, naming its stage.
 
 1. **Done:** the renderer and its recorded frame (target passes, copy on write, clears in order, viewport and scissor), textures,
    render targets and cube textures, `Batch2d` and `DrawList2d` (sprites, shapes, text, draw lists, culling), fonts and text layout,
@@ -52,7 +52,9 @@ that requires them. It stays on main with its examples, tests and checks. Every 
    `lighting.glsl` and `material.glsl` for an application's own lit shader; and a mesh drawn as points larger than a pixel. An
    application that doesn't provide a light doesn't link any of it (`Light3d` states what links it), and a lit material there is drawn
    black.
-3. Shadows.
+3. **Done:** shadows: a directional light's map or up to 4 cascades, a spot light's map and a point light's six, cast by lights with
+   `castsShadow` set, from the meshes drawn with `Batch3d.castShadows` on and onto those drawn with `receiveShadows` on, with bias in
+   texels, a normal offset, softness and darkness (`LightShadow3d`).
 4. Environment maps and the background.
 5. Post-processing.
 6. Fog.
@@ -116,6 +118,8 @@ Each example in `examples/` demonstrates one thing, and builds from the hxml fil
   points of one pixel and large ones, a grid recorded as a `DrawList3d`, and text in a plane.
 - `lit`: lit materials and lights: spheres shaded Lambert, Phong and MetallicRoughness (metallic, and with a clear coat) under a sun, a
   hemisphere light, a point light and a spot light, and a cube lit only by its emissive light.
+- `shadows`: a turning box and a still pillar over a plane, under a sun casting through two cascades and a spot light casting its
+  own, softer and tinted blue.
 
 Its tests are in `tests/`: the CPU-side work (layout, culling, batching, copy on write) on every target (`helix.py test`), and pixel
 checks drawn on each graphics adapter (`tools/test_render.py`).

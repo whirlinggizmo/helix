@@ -1,14 +1,14 @@
 # helix-render
 
-> helix-render is set aside (docs/DECISIONS.md, 53). An application doesn't draw with it, and an engine isn't built on it. An application draws with helix-raylib (raylib 5.5's API) or with Gyre (helix's retained engine), which draw on helix-platform directly. helix-render remains in the repository with its examples, tests and checks, built through its stage 3, shadows. Environment maps, post-processing, fog and morph targets throw, naming their stage.
+> helix-render is set aside (docs/DECISIONS.md, 53). An application doesn't draw with it, and an engine isn't built on it. An application draws with helix's raylib engine (raylib 5.5's API) or with Gyre (helix's retained engine), which draw on helix-platform directly. helix-render remains in the repository with its examples, tests and checks, built through its stage 3, shadows. Environment maps, post-processing, fog and morph targets throw, naming their stage.
 
 ## What to use instead
 
 | To draw | Use |
 |---|---|
-| Sprites, shapes and text in 2D | helix-raylib: `DrawTexturePro`, `DrawRectangle`, `DrawTextEx` |
-| Models, lights and materials in 3D | helix-raylib with its PBR extra (`LoadPbrShader`), or Gyre's `Model3d` and its lights |
-| Render targets | helix-raylib: `LoadRenderTexture`, `BeginTextureMode` |
+| Sprites, shapes and text in 2D | The raylib engine: `DrawTexturePro`, `DrawRectangle`, `DrawTextEx` |
+| Models, lights and materials in 3D | The raylib engine with its PBR extra (`LoadPbrShader`), or Gyre's `Model3d` and its lights |
+| Render targets | The raylib engine: `LoadRenderTexture`, `BeginTextureMode` |
 | A scene of nodes and UI | Gyre |
 
 ## When reading or changing helix-render itself

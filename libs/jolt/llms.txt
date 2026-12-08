@@ -116,7 +116,7 @@ function Step(inDeltaTime:Float, inCollisionSteps:Int):Void
 - **Units are meters, seconds, kilograms and radians.** Y is up, and gravity defaults to (0, -9.81, 0).
 - **The simulation is deterministic at a fixed step.** `Step(1 / 60, 1)` once a fixed step, never the frame's delta. The same steps from the same state produce the same bits natively and in a page. A rotation computed by the application for a simulation uses `helix.math.Trig`.
 - **Layers are the application's own numbers.** An object layer is an `Int` the application chooses. Each is mapped to a `BroadPhaseLayer`, and the tables state which collide.
-- **Drawing many bodies** reads them in one call: `GetActiveBodies` into a `BodyIDVector`, then `GetWorldTransforms` for helix-raylib's `DrawMeshInstanced`, or `GetPositionsAndRotations`.
+- **Drawing many bodies** reads them in one call: `GetActiveBodies` into a `BodyIDVector`, then `GetWorldTransforms` for raylib's `DrawMeshInstanced`, or `GetPositionsAndRotations`.
 
 ## Names from other engines
 
