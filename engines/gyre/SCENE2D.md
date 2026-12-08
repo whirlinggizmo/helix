@@ -96,6 +96,9 @@ class Node2d extends Node {
 	public var opacity:Float = 1;
 	/** Draws the node's children from the smallest `y` to the largest instead of in their order, for a view from above. **/
 	public var sortChildrenByY:Bool = false;
+	/** Draws the node over every node of the layer with a smaller sum, whatever their places in the tree. It is added to the
+		parent's. Nodes with equal sums are drawn in the tree's order. **/
+	public var zIndex:Int = 0;
 	public var parent(default, null):Node2d;
 	public var children(default, null):Array<Node2d>;
 	public function add<T:Node2d>(child:T):T;
@@ -197,8 +200,9 @@ clips or tile maps.
    and one pass for each tree. A layer adds a depth clear and ends the batch before it, so two layers sharing an image are two
    draws, and each 3D layer casting shadows has depth passes of its own. Not measured.
 2. **Units:** decided as written (§2): design pixels, `y` downward, the camera at the view's middle, and `Camera2d.fit`.
-3. **Draw order:** the tree's order, with `sortChildrenByY` for a view from above, and no `zIndex`. A `zIndex` lets a node be drawn
-   out of its tree's order, which costs a sort of the whole layer each frame. Recommended: without it until a game requires it.
+3. **Draw order:** the tree's order, `sortChildrenByY` for a view from above, and `zIndex` to draw a node out of the tree's order,
+   as Godot has all three. A layer whose nodes all leave `zIndex` at 0 isn't sorted, and the sort is linked by the first `zIndex`
+   set. With it, a layer's draws are sorted each frame by their sum, stably.
 4. **One name for one thing.** `Sprite3d` and `UiImage` say `anchorX` and `color`. `UiImageBatch` says `pivotX` and `tints`.
    Recommended: `anchor` and `color` everywhere, the batch's arrays `colors`, changed in the batch with this slice.
 5. **Clips:** `AnimatedSprite2d` as its own node (Godot's name), so a plain sprite doesn't link the clip code. The alternative is
