@@ -374,7 +374,8 @@ class ShadowPasses {
 	}
 
 	// The opaque parts of the models placed this frame, each with its mesh copy, its world matrix (a posed part's), its first bone and
-	// its box in the world. A part whose mesh or texture loads isn't drawn, and doesn't cast.
+	// its box in the world. A part whose mesh or texture loads isn't drawn, and doesn't cast, and a skinned part whose texture failed
+	// casts in its bind pose, as it is drawn.
 	function gather(pass:ModelPass):Void {
 		var meshes = renderer.useMeshes();
 		count = 0;
@@ -391,7 +392,11 @@ class ShadowPasses {
 					continue;
 				var handle = shared != ResourceHandle.none ? shared : part.materialHandle;
 				var material = handle.resource;
-				if (material == null || material.blendState > ModelPass.OPAQUE || loading(material))
+				if (material == null || material.blendState > ModelPass.OPAQUE)
+					continue;
+				// The texture the screen's pass draws the part with: 0 while it loads, and the failed texture's part in its bind pose.
+				var texture = pass.resolve(material, application);
+				if (texture == 0)
 					continue;
 				var partWorld = world, bone = -1;
 				var placed:Null<Aabb3d>;
@@ -402,13 +407,20 @@ class ShadowPasses {
 						continue;
 					partWorld = pass.poseWorld;
 					bone = pass.poseBone;
+					if (texture == pass.failedTexture && bone >= 0) {
+						bone = -1;
+						partWorld = world;
+						placed = pass.placeBox(copy.bounds, world);
+					}
 				} else
 					placed = pass.placeBox(copy.bounds, world);
 				copies[count] = copy;
 				worlds[count] = partWorld;
 				bones[count] = bone;
 				meshKeys[count] = part.meshHandle.toInt();
-				var surface = ModelPass.surfaceProgram != null && material.shaderHandle != ResourceHandle.none;
+				var surface = ModelPass.surfaceProgram != null
+					&& material.shaderHandle != ResourceHandle.none
+					&& texture != pass.failedTexture;
 				surfaces[count] = surface ? material : null;
 				surfaceModels[count] = surface ? model : null;
 				surfaceKeys[count] = surface ? handle.toInt() : 0;
@@ -425,17 +437,6 @@ class ShadowPasses {
 				count++;
 			}
 		}
-	}
-
-	// Whether a material's image is loading, so its surface isn't drawn yet.
-	static function loading(material:Material3d):Bool {
-		var image = material.textureHandle, file = material.fileImageHandle;
-		return image != ResourceHandle.none
-			&& !image.ready
-			&& !image.failed
-			|| file != ResourceHandle.none
-			&& !file.ready
-			&& !file.failed;
 	}
 
 	// A layer drawn: the casters its volume reaches, in order, their records appended, and each run of one mesh, skinned or not, one

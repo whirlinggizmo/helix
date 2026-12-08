@@ -21,7 +21,7 @@ import helix.services.models.ModelData;
 	shadows installed by the first `castsShadows = true` and not before; the lit programs replaced by their shadowed twins then; a
 	directional light's square around the camera's target, its width `shadowDistance`, snapped to the map's texels; a spot light's one
 	layer and a point light's six; the passes before the screen's, one a layer, each drawing the opaque casters its view reaches as
-	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones; the
+	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones, and in its bind pose after its texture failed, as it is drawn; the
 	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; a light whose
 	`castsShadows` is cleared, which doesn't add a pass; a frame without an opaque caster, whose lit draws don't read the map; the
 	default sun written without the caster of a light drawn before; and a lit sprite without a model, written without shadows. */
@@ -49,6 +49,7 @@ class ShadowTests {
 		graphics = new RecordingGraphics();
 		var files = new FakeFileSystem();
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model(false)));
+		files.files.set("bad.png", Bytes.ofString("junk"));
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
@@ -275,6 +276,26 @@ class ShadowTests {
 		check(lit.length == 1 && lit[0].textures.length == 3, "the skinned lit draw binds its texture, the bone palette and the shadow map");
 	}
 
+	// A skinned model whose texture failed: drawn magenta in its bind pose, and cast in the same pose.
+	static function failedSkinned():Void {
+		var scene = started();
+		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
+		var bad = app.resources.loadImageData("bad.png");
+		for (_ in 0...4)
+			frame();
+		var model = scene.root.add(new Model3d(data));
+		model.transform.position.set(0, -1, -5);
+		model.base.play("Wave");
+		var failed = app.resources.createMaterial3d();
+		failed.resource.textureHandle = bad;
+		model.materialHandle = failed;
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		check(bad.failed && screenDraws.length == 1 && screenDraws[0].buffers.length == 2, "the model is drawn in its bind pose");
+		check(casterDraws.length == 1 && casterDraws[0].buffers.length == 2, 'its shadow is cast in its bind pose too (${casterDraws.length} draws)');
+	}
+
 	// The bone palette grown twice in one frame: by the casters' opaque skinned parts before the shadow passes, then by the screen's
 	// blended skinned parts. Each replaced texture is disposed at the next frame's start, the first one too.
 	static function paletteGrownTwice():Void {
@@ -378,6 +399,7 @@ class ShadowTests {
 		square();
 		kinds();
 		skinned();
+		failedSkinned();
 		paletteGrownTwice();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
