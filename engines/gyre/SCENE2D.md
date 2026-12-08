@@ -126,6 +126,9 @@ class Camera2d extends Node2d {
 	/** The view stays inside this box, for a map's edges. **/
 	public function setBounds(left:Float, top:Float, right:Float, bottom:Float):Void;
 	public function clearBounds():Void;
+	/** Shows this box of the layer whole and in the view's middle, whatever the window's shape. The window's longer side shows
+		more of the layer. It sets the camera's position and `zoom`. **/
+	public function fit(left:Float, top:Float, width:Float, height:Float):Void;
 	/** Shakes the view, 0 to 1, fading by itself. **/
 	public function shake(amount:Float):Void;
 	public function isInView(x:Float, y:Float, margin:Float = 0):Bool;
@@ -193,7 +196,7 @@ clips or tile maps.
 1. **Layers, or a second tree in the scene?** Decided: layers (§1). A second tree isn't faster: either way the frame is one walk
    and one pass for each tree. A layer adds a depth clear and ends the batch before it, so two layers sharing an image are two
    draws, and each 3D layer casting shadows has depth passes of its own. Not measured.
-2. **Units:** design pixels, `y` downward, the camera at the view's middle. Recommended as written (§2).
+2. **Units:** decided as written (§2): design pixels, `y` downward, the camera at the view's middle, and `Camera2d.fit`.
 3. **Draw order:** the tree's order, with `sortChildrenByY` for a view from above, and no `zIndex`. A `zIndex` lets a node be drawn
    out of its tree's order, which costs a sort of the whole layer each frame. Recommended: without it until a game requires it.
 4. **One name for one thing.** `Sprite3d` and `UiImage` say `anchorX` and `color`. `UiImageBatch` says `pivotX` and `tints`.
