@@ -71,6 +71,8 @@ Its tests are in `tests/`.
 ## Documents
 
 - [api/](api/README.md): the API reference. The adapters are in [api/adapters.md](api/adapters.md).
+- [llms.txt](llms.txt): a one-page summary for agents: the adapters on each target, a frame, the interfaces, and the names other
+  frameworks use mapped to the library's.
 - [docs/PLATFORM.md](https://github.com/whirlinggizmo/helix/blob/main/docs/PLATFORM.md): each interface, what it means and what each adapter does.
 - [docs/ARCHITECTURE.md](https://github.com/whirlinggizmo/helix/blob/main/docs/ARCHITECTURE.md): interfaces, adapters and what belongs in each.
 - [docs/CONVENTIONS.md](https://github.com/whirlinggizmo/helix/blob/main/docs/CONVENTIONS.md): names, units, layout and doc comments.

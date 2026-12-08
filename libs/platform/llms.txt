@@ -1,0 +1,132 @@
+# helix-platform
+
+> helix-platform is a Haxe library of interfaces to a device: the window, its events, the GPU, input devices, sound, files, HTTP and the clipboard. Each device is an interface in `helix.platform` (`IWindow`, `IEvents`, `IGraphics`), and each API behind it is an adapter the application constructs for its target. The platform doesn't run a loop, and doesn't retain state for the application. An application usually builds on helix-services or an engine, and uses helix-platform directly for its adapters and a custom renderer.
+
+## Constructing the adapters
+
+- An adapter is in `helix.platform.adapters.<interface>.<api>` and is named `<Api><Interface>Adapter`. An application constructs one adapter for each interface it uses, for its target, and after that uses the interface alone.
+- In a page: `DomWindowAdapter`, `DomEventsAdapter`, `WebGl2GraphicsAdapter`, `DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`, `DomSystemAdapter`, `WebAudioAdapter`, `FetchApiHttpAdapter`, `BrowserFileSystemAdapter`, `DownloadExportAdapter`, `DomClipboardAdapter`.
+- Natively: `Sdl3WindowAdapter`, `Sdl3EventsAdapter`, `SokolGraphicsAdapter` (GL 4.1) or `Sdl3GpuGraphicsAdapter` (Vulkan, Direct3D 12, Metal), `Sdl3KeyboardAdapter`, `Sdl3MouseAdapter`, `Sdl3TouchAdapter`, `Sdl3GamepadsAdapter`, `Sdl3SystemAdapter`, `Sdl3MixerAudioAdapter`, `HaxeHttpAdapter`, `NativeFileSystemAdapter`, `FileSystemExportAdapter`, `Sdl3ClipboardAdapter`.
+- The decoders: `WebAudioDecoderAdapter` and `Sdl3MixerAudioDecoderAdapter`, `CanvasImageDecoderAdapter` and `StbImageDecoderAdapter`, `CanvasFontRasterizerAdapter` and `StbFontRasterizerAdapter`.
+- A page's window, events and graphics are constructed with the canvas's id: `{canvasId: "canvas"}`. A native window is opened for its graphics adapter: `{graphics: Gl}` for `SokolGraphicsAdapter`, `{graphics: Gpu}` for `Sdl3GpuGraphicsAdapter`.
+- A device adapter (keyboard, mouse, touch, gamepads, tilt) is constructed over the events adapter, `{events: domEvents}`, the events adapter itself and not `IEvents`. Its events then arrive in `IEvents.events`.
+- A build sets `-D helix-company=<company>` and `-D helix-product=<product>` when it uses a system adapter, or SDL3's window, events or audio adapters. A native build links SDL3, named by the environment variable HELIX_SDL3_LIBRARY.
+
+## A frame
+
+The application owns the loop: `requestAnimationFrame` in a page, a `while` loop natively. Each frame polls the events, walks them, then draws the screen's pass and presents it.
+
+```haxe
+static function main() {
+	#if js
+	var domEvents = new DomEventsAdapter({canvasId: "canvas"});
+	events = domEvents;
+	window = new DomWindowAdapter({canvasId: "canvas"});
+	graphics = new WebGl2GraphicsAdapter({canvasId: "canvas"});
+	keyboard = new DomKeyboardAdapter({events: domEvents});
+	function frame(_:Float)
+		if (tick())
+			js.Browser.window.requestAnimationFrame(frame);
+	js.Browser.window.requestAnimationFrame(frame);
+	#else
+	window = new Sdl3WindowAdapter({graphics: Gl});
+	graphics = new SokolGraphicsAdapter();
+	var sdlEvents = new Sdl3EventsAdapter();
+	events = sdlEvents;
+	keyboard = new Sdl3KeyboardAdapter({events: sdlEvents});
+	while (tick()) {}
+	#end
+}
+
+static function tick():Bool {
+	events.poll();
+	for (event in events.events)
+		switch event {
+			case KeyDown(Escape, _) | CloseRequested:
+				return false;
+			case _:
+		}
+	graphics.beginFrame(window.framebufferWidth, window.framebufferHeight, 0xff101820);
+	// draws here
+	graphics.endFrame();
+	graphics.present();
+	return true;
+}
+```
+
+## Interfaces
+
+Each signature below is written as the API reference writes it. A `// Type` line names the type of the lines after it.
+
+```haxe
+// IEvents
+function poll():Void
+var events(get, never):Array<Event>
+function wait(timeout:Float):Void
+var unlocked(get, never):Bool
+// IWindow
+var framebufferWidth(get, never):Int
+var framebufferHeight(get, never):Int
+var title(get, set):String
+function requestSize(width:Int, height:Int, ?done:() -> Void, ?failed:String -> Void):Bool
+function requestFullscreen(enabled:Bool, ?done:() -> Void, ?failed:String -> Void):Bool
+var vsync(get, set):Bool
+function canClose():Bool
+function close():Void
+// ISystem
+function getTime():Float
+function getOption(name:String):Null<String>
+function getDataDirectory():String
+// IFileSystem
+function read(path:String, maxBytes:Int, loaded:haxe.io.Bytes -> Void, missing:() -> Void, failed:String -> Void):() -> Void
+function write(path:String, bytes:haxe.io.Bytes, written:() -> Void, failed:String -> Void):Void
+// IGraphics
+function createShader(source:ShaderSource):Int
+function createStaticBuffer(data:haxe.io.Bytes, bytes:Int, index:Bool):Int
+function createPipeline(desc:PipelineDesc):Int
+function beginFrame(width:Int, height:Int, clearColor:Int):Void
+function draw(pipeline:Int, buffers:Array<Int>, bufferOffsets:Null<Array<Int>>, indexBuffer:Int, firstElementIndex:Int, elementCount:Int, firstInstanceIndex:Int, instanceCount:Int, textures:Array<Int>, samplings:Array<Sampling>, uniforms:Array<Null<haxe.io.Bytes>>):Void
+function endFrame():Void
+function present():Void
+```
+
+- A shader is GLSL 450, a `.vert` and a `.frag` file, compiled as the application builds: `graphics.createShader(ShaderCompiler.compile("triangle.vert", "triangle.frag"))`, with `helix.platform.tools.ShaderCompiler`. The same `ShaderSource` is accepted by every graphics adapter.
+- A pipeline is created from a `PipelineDesc` literal: `shader`, `buffers` (each a `VertexBuffer` of `stride`, `instanced` and `attributes`), `primitive`, `indexed`, `blend` (`Blend.OPAQUE`, `Blend.ALPHA`), `depthTest`, `depthWrite`, `cull`, `clockwise`, `depthOnly` and `flip`. Each draw passes its textures with a `Sampling` each (`Sampling.LINEAR`, `Sampling.NEAREST`) and its uniform blocks' bytes by slot.
+- A file is read and written whole by its path: `files.read("saves/slot1.bin", 1 << 20, bytes -> use(bytes), () -> trace("no save yet"), why -> trace(why))`.
+
+## The rules agents get wrong
+
+- **Events are polled, not called back.** `poll` fills `events` with this frame's `Event` values, and the application walks them. An event adapter doesn't call the application.
+- **`IKeyboard` and `IMouse` don't retain a key's state.** A key's press is a `KeyDown` event, and its release a `KeyUp`. helix-services' `Keyboard` retains the state for `isKeyDown`. A `Key` is a key's physical place on a US layout (`Key.Space`, `Key.A`).
+- **A pollable adapter is polled once a frame:** `IEvents`, `IAudio`, `IAudioDecoder`, `IImageDecoder`, `IFontRasterizer`, `IHttp` and `IFileSystem`. A completion is called during its adapter's `poll`, never during the call that started it.
+- **A completion accepts a lambda for each outcome, success first.** On an interface every lambda is required. A call that returns `() -> Void` returns its abort.
+- **A request returns whether it requested, not whether it was granted.** `requestSize`, `requestFullscreen` and the other `request` calls deliver the outcome at `done` or `failed`, later.
+- **A GPU resource is an `Int` handle.** Its creator disposes it once, with the matching call: `disposeTexture`, `disposeBuffer`, `disposeShader`, `disposePipeline`.
+- **`CloseRequested` arrives only natively.** A page's end is `IWindow.onClose`. `Hidden` and `Shown` arrive on both, and a native loop calls `events.wait(.25)` while hidden.
+- **A page plays sound only after the first press.** `Event.Unlocked` arrives once, before that press's own event, on every target, and `IEvents.unlocked` stays true after it.
+- **A page can lose the GPU.** At `GraphicsRestored` the textures and static buffers are lost, and their owner creates them again.
+- **Positions are framebuffer pixels** from the window's top-left. Colors are `0xAARRGGBB` integers. Time is seconds, as `Float`, from `ISystem.getTime`.
+- **A path is plain names joined by `/`.** An absolute path, `..` or an empty name is refused through `failed`.
+
+## Names from other frameworks
+
+| Elsewhere | Here |
+|---|---|
+| A render device, a GL context | `IGraphics` |
+| A screen, a display, a canvas | `IWindow` (a display by `displayIndex`) |
+| An event loop, an input manager | `IEvents`, polled |
+| A scancode, a key code | `Key` |
+| A render pass to the screen | `beginFrame` to `endFrame`, then `present` |
+| An offscreen buffer, a framebuffer object | `createRenderTarget` and `beginTargetPass` |
+| A vertex layout, an input layout | `VertexBuffer` in a `PipelineDesc` |
+| A blend state | `Blend` |
+| A sampler state | `Sampling` |
+| A sound channel or instance | a voice, the `Int` that `playClip` returns |
+| Preferences or the save directory | `getDataDirectory` |
+| A download, a share sheet | `IExport` |
+
+## More
+
+- [The API reference](api/README.md): every interface and type. The adapters are in [api/adapters.md](api/adapters.md), the defines in [api/defines.md](api/defines.md).
+- [The examples](examples/): `triangle` (the loop on both targets) and `shader` (a compiled shader's texture and uniforms).
+- [docs/PLATFORM.md](../../docs/PLATFORM.md): each interface, and what each adapter does.
