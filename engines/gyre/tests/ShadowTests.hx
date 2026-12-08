@@ -22,8 +22,8 @@ import helix.services.models.ModelData;
 	directional light's square around the camera's target, its width `shadowDistance`, snapped to the map's texels; a spot light's one
 	layer and a point light's six; the passes before the screen's, one a layer, each drawing the opaque casters its view reaches as
 	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones; the
-	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; and a light whose
-	`castsShadows` is cleared, which doesn't add a pass. */
+	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; a light whose
+	`castsShadows` is cleared, which doesn't add a pass; and a frame without an opaque caster, whose lit draws don't read the map. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class ShadowTests {
@@ -312,8 +312,38 @@ class ShadowTests {
 		check(palettes.length == 1 && palettes[0] == palette, 'each texture the palette replaced in one frame is disposed ($palettes)');
 	}
 
+	// A crate casting onto a lit water plane blended by alpha, under a casting sun, then the crate hidden: a frame without an opaque
+	// caster doesn't draw the last frame's shadow onto the water.
+	static function withoutCasters():Void {
+		var scene = started();
+		var crate = box(scene, 1, 0, 0, -5);
+		var water = box(scene, 4, 0, -3, -5);
+		water.parts[0].materialHandle.resource.blend = Alpha;
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		var shadowSlot = app.renderer.installedModelPass.litProgram.shadowSlot;
+		var map = app.renderer.installedShadows.map;
+		var waterDraw = screenDraws[screenDraws.length - 1];
+		check(casterDraws.length == 1 && waterDraw.textures[shadowSlot] == map && readCone(waterDraw, 0) == 1,
+			"the crate casts, and the water's draw reads the sun's shadows");
+		crate.visible = false;
+		drawn();
+		waterDraw = screenDraws[screenDraws.length - 1];
+		check(casterDraws.length == 0 && screenDraws.length == 1, "the hidden crate isn't drawn onto the screen or into the map");
+		check(waterDraw.textures[shadowSlot] == 0, 'without a caster, the water\'s draw doesn\'t bind the last frame\'s map (${waterDraw.textures})');
+		check(readCone(waterDraw, 0) == 0, "without a caster, the sun is written without shadows");
+		crate.visible = true;
+		drawn();
+		waterDraw = screenDraws[screenDraws.length - 1];
+		check(casterDraws.length == 1
+			&& waterDraw.textures[shadowSlot] == map
+			&& readCone(waterDraw, 0) == 1, "the crate shown again casts again");
+	}
+
 	static function main():Void {
 		installation();
+		withoutCasters();
 		square();
 		kinds();
 		skinned();

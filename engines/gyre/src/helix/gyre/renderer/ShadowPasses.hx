@@ -18,7 +18,8 @@ import helix.services.shaders.Shader;
 	unfollowing camera), `shadowDistance` wide, snapped to the map's texels so shadows don't crawl as the camera moves, reaching back
 	toward the light past the square. A spot light's is one perspective view of its cone out to its range, and a point light's six,
 	one for each axis. The casters are the opaque parts of the models the walk placed, culled by each map's view, sorted by mesh and drawn
-	instanced through depth-only programs (`caster.vert`, `caster_skinned.vert`). A part blended by alpha or added doesn't cast. After
+	instanced through depth-only programs (`caster.vert`, `caster_skinned.vert`). A part blended by alpha or added doesn't cast. In a
+	frame without an opaque caster, the lights are written without shadows, and the map isn't read. After
 	a lost context, the platform creates the map again under its handle, and the next frame's passes draw it.
 
 	Installed by the first `castsShadows = true` (`Light3d`), which sets the lights', the walk's and the models' pass's hooks, so an
@@ -174,7 +175,17 @@ class ShadowPasses {
 			}
 		}
 		castCount = count;
-		renderer.useShadows().draw();
+		if (!renderer.useShadows().draw())
+			forgetCasters();
+	}
+
+	// The frame's lights written without shadows, when the frame doesn't draw a caster: every placed model is blended, loading or
+	// hidden. The map retains an earlier frame's depth, so a lit draw doesn't read it.
+	static function forgetCasters():Void {
+		castCount = 0;
+		var values = SceneLights.values;
+		for (light in 0...SceneLights.lightCount)
+			values[light * SceneLights.LIGHT_VALUES + 14] = 0;
 	}
 
 	// A directional light's square around the camera's target, its width the light's shadow distance, snapped to its texels.
@@ -333,12 +344,13 @@ class ShadowPasses {
 		sorting = new CasterOrder(this);
 	}
 
-	// The frame's casters gathered from the models the walk placed, then each layer drawn.
-	function draw():Void {
+	// The frame's casters gathered from the models the walk placed, then each layer drawn; returns false when there isn't a caster, and
+	// the layers aren't drawn.
+	function draw():Bool {
 		var pass = renderer.useModelPass();
 		gather(pass);
 		if (count == 0)
-			return;
+			return false;
 		if (ModelPass.uploadBones != null)
 			ModelPass.uploadBones(pass);
 		if (map == 0 || mapLayers < layerCount) {
@@ -353,6 +365,7 @@ class ShadowPasses {
 		sorting.sort(order, 0, count);
 		for (k in 0...layerCount)
 			drawLayer(pass, k);
+		return true;
 	}
 
 	// The opaque parts of the models placed this frame, each with its mesh copy, its world matrix (a posed part's), its first bone and
