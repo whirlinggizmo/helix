@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 import helix.platform.IGraphics;
 import helix.services.shaders.Shader;
 
-/** A program of Gyre's renderer on the GPU: its compiled shader, the bytes of its uniform blocks, and its pipelines by state. Cribbed
+/** A program of Gyre's renderer on the GPU: its compiled shader and the bytes of its uniform blocks. Each pass retains its own pipelines. Cribbed
 	from helix-raylib's `Program`, without raylib's locations, values and twins. */
 @:noCompletion
 @:allow(helix.gyre)
@@ -17,8 +17,6 @@ class Program {
 	// The bytes of each uniform block, by its index in a draw's uniforms: the vertex stage's slot n at n, the fragment stage's at 4 + n,
 	// a block both stages read at both.
 	final uniforms:Array<Null<Bytes>> = [for (_ in 0...8) null];
-	// The pipelines created, by the state each draws with.
-	final pipelines = new Map<Int, Int>();
 	// The slots of a surface's samplers, set as its program is created (ModelPass): its texture's, a skinned surface's bone palette's,
 	// and a shadowed surface's shadow map's (-1 for a program without shadows). The frame whose shadows were last written into its
 	// uniforms (ShadowPasses).
@@ -47,16 +45,6 @@ class Program {
 		}
 	}
 
-	// The pipeline drawing in a state, created by create on its first use.
-	function pipeline(state:Int, create:Int->Int):Int {
-		var found = pipelines.get(state);
-		if (found != null)
-			return found;
-		var created = create(handle);
-		pipelines.set(state, created);
-		return created;
-	}
-
 	// Each uniform's place, by its name, read from the shader at its first use, so a draw that writes it doesn't allocate.
 	final places = new Map<String, UniformPlace>();
 
@@ -80,13 +68,9 @@ class Program {
 		return found;
 	}
 
-	// The pipelines and the program disposed.
-	function dispose():Void {
-		for (p in pipelines)
-			graphics.disposePipeline(p);
-		pipelines.clear();
+	// The program disposed. The pipelines created with it are disposed by the pass that retains them.
+	function dispose():Void
 		graphics.disposeShader(handle);
-	}
 }
 
 /** A uniform's place in a program: the bytes of its block and its offset there. */

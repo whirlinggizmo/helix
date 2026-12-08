@@ -11,7 +11,9 @@ import helix.services.shaders.Shader;
 	and its color (`addSprite`), drawn through a program of the sprites' own (`SpriteDraws`). Consecutive quads of one texture, one sampling and one program are one run, and
 	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
 	of their own (`quad.vert` and `quad_distance.frag`), installed by `Resources.loadBmFontData`, so an application that doesn't load a
-	baked font doesn't link it. Cribbed from helix-raylib's `Frame` (its sprite runs) and `shaders/sprite.vs`. */
+	baked font doesn't link it. A `UiImageBatch` reserves room for its quads in a run (`reserve`) and writes their records itself, and an
+	added or opaque batch draws through a pipeline of its blend (`pipelineOf`). Cribbed from helix-raylib's `Frame` (its sprite runs) and
+	`shaders/sprite.vs`. */
 @:noCompletion
 @:allow(helix.gyre)
 class QuadBatch {
@@ -61,6 +63,9 @@ class QuadBatch {
 	var program:Null<Program> = null;
 	// The distance-field program, created at its first run.
 	var distanceProgram:Null<Program> = null;
+	// The pipelines, by program (0 the quads', 1 the distance field's) and blend (0 by alpha, 1 added, 2 opaque) at program * 3 + blend;
+	// 0 until first used. A lost context creates them again under their handles.
+	final pipelines = [0, 0, 0, 0, 0, 0];
 	// The view the quads are placed in: quadView's four values.
 	var viewScaleX = 1.;
 	var viewScaleY = 1.;
@@ -126,15 +131,8 @@ class QuadBatch {
 			runCount++;
 		}
 		var at = count * RECORD_BYTES;
-		if (at + RECORD_BYTES > records.length) {
-			var grown = Bytes.alloc(records.length * 2);
-			grown.blit(0, records, 0, at);
-			records = grown;
-			#if js
-			floats = new js.lib.Float32Array(records.getData());
-			words = new js.lib.Uint32Array(records.getData());
-			#end
-		}
+		if (at + RECORD_BYTES > records.length)
+			growRecords(records.length * 2);
 		// The corners in raylib's order: the top left, the bottom left, the bottom right, the top right.
 		put(at, left);
 		put(at + 4, top);
@@ -151,6 +149,42 @@ class QuadBatch {
 		// The color's bytes red, green, blue and alpha in memory, one little-endian word.
 		putWord(at + 48, ((alpha > 255 ? 255 : alpha) << 24) | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
 		count++;
+	}
+
+	// The records grown to a length in bytes, the records already added copied.
+	inline function growRecords(length:Int):Void {
+		var grown = Bytes.alloc(length);
+		grown.blit(0, records, 0, count * RECORD_BYTES);
+		records = grown;
+		#if js
+		floats = new js.lib.Float32Array(records.getData());
+		words = new js.lib.Uint32Array(records.getData());
+		#end
+	}
+
+	// The records grown, doubling, to contain at least a number of quads.
+	function ensureRecords(quadCount:Int):Void {
+		var length = records.length;
+		while (length < quadCount * RECORD_BYTES)
+			length *= 2;
+		if (length > records.length)
+			growRecords(length);
+	}
+
+	// Reserves room for a number of quads of a texture's region after those added, in a run of that texture and sampling through the
+	// quads' program, for a caller that writes their records itself (UiImageBatch). Returns the first quad's index in the records.
+	function reserve(texture:Int, sampling:Sampling, quadCount:Int):Int {
+		if (texture != lastTexture || (sampling : Int) != lastSampling || lastProgram != 0) {
+			runTextures[runCount] = lastTexture = texture;
+			runSamplings[runCount] = lastSampling = sampling;
+			runPrograms[runCount] = lastProgram = 0;
+			runFirsts[runCount] = count;
+			runCount++;
+		}
+		ensureRecords(count + quadCount);
+		var first = count;
+		count += quadCount;
+		return first;
 	}
 
 	// Writes a float into the records where add reserved room for it: natively without Bytes.setFloat's bounds check and call, in a page
@@ -189,15 +223,8 @@ class QuadBatch {
 			runCount++;
 		}
 		var at = count * RECORD_BYTES;
-		if (at + RECORD_BYTES > records.length) {
-			var grown = Bytes.alloc(records.length * 2);
-			grown.blit(0, records, 0, at);
-			records = grown;
-			#if js
-			floats = new js.lib.Float32Array(records.getData());
-			words = new js.lib.Uint32Array(records.getData());
-			#end
-		}
+		if (at + RECORD_BYTES > records.length)
+			growRecords(records.length * 2);
 		put(at, x);
 		put(at + 4, y);
 		put(at + 8, z);
@@ -242,8 +269,7 @@ class QuadBatch {
 			samplings[0] = cast runSamplings[i];
 			var first = runFirsts[i],
 				last = i + 1 < runCount ? runFirsts[i + 1] : count;
-			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings,
-				p.uniforms);
+			graphics.draw(pipelineOf(runPrograms[i], 0, Blend.ALPHA), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
 		}
 		empty();
 	}
@@ -269,6 +295,15 @@ class QuadBatch {
 			appended = 0;
 		}
 		appended += bytes;
+		useCorners();
+		var offset = graphics.appendBuffer(buffer, records, bytes);
+		buffers[0] = corners;
+		buffers[1] = buffer;
+		offsets[1] = offset;
+	}
+
+	// The quad's corner numbers and its indices, created at their first use.
+	inline function useCorners():Void {
 		if (corners == 0) {
 			var numbers = Bytes.alloc(16);
 			for (c in 0...4)
@@ -279,10 +314,16 @@ class QuadBatch {
 				order.setInt32(k * 4, i);
 			indices = graphics.createStaticBuffer(order, 24, true);
 		}
-		var offset = graphics.appendBuffer(buffer, records, bytes);
-		buffers[0] = corners;
-		buffers[1] = buffer;
-		offsets[1] = offset;
+	}
+
+	// The pipeline of a program (0 the quads', 1 the distance field's) in a blend, its state (0 by alpha, 1 added, 2 opaque) and the
+	// platform's, created at its first use.
+	function pipelineOf(programIndex:Int, blendState:Int, blend:Blend):Int {
+		var key = programIndex * 3 + blendState;
+		var handle = pipelines[key];
+		if (handle == 0)
+			handle = pipelines[key] = createPipeline(programIndex == 0 ? useProgram() : useDistanceProgram(), blend);
+		return handle;
 	}
 
 	// The program, created on its first use.
@@ -308,11 +349,11 @@ class QuadBatch {
 		block.setFloat(at + 12, viewOffsetY);
 	}
 
-	// A program's pipeline: the corner numbers, then the records as instances, blended over the view by their alpha, without depth.
-	function createPipeline(p:Program, shaderHandle:Int):Int {
+	// A program's pipeline: the corner numbers, then the records as instances, blended over the view, without depth.
+	function createPipeline(p:Program, blend:Blend):Int {
 		var s = p.shader;
 		return graphics.createPipeline({
-			shader: shaderHandle,
+			shader: p.handle,
 			buffers: [
 				{stride: 4, instanced: false, attributes: [{slot: s.getAttribute("quadCorner").slot, format: Float1, offset: 0}]},
 				{
@@ -328,7 +369,7 @@ class QuadBatch {
 			],
 			primitive: Triangles,
 			indexed: true,
-			blend: Blend.ALPHA,
+			blend: blend,
 			depthTest: Off,
 			depthWrite: false,
 			cull: None,
