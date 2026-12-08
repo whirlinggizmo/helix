@@ -218,8 +218,10 @@ clips or tile maps.
    light's, a particle's. The point a sprite is placed at and turns about is its `anchor`, the batches' too.
 5. **Clips:** decided. `AnimatedSprite2d` is its own node (Godot's name), so a plain sprite has fewer members and doesn't link the
    clip code.
-6. **Tiled's reader belongs in helix-formats,** beside glTF's, with the map's data in helix-services. That is a change to two lower
-   libraries, proposed with its pros and cons before it's made.
+6. **Tiled's reader:** decided. helix-formats reads a `.tmj` map and `.tsj` tilesets into plain data (layers, cells with their flip
+   bits, tilesets, objects, properties), beside glTF's reader. helix-services loads `TileMapData` with its tilesets' images, as
+   `ModelData`. Gyre has `Resources.loadTileMapData` and `TileMap2d`. Another engine can then load a map, and the reader is tested
+   without a window. The loader is linked by use, checked by a size rung when it's built.
 7. **Decided: 2D particles and picking are in this slice.** 2D lights and collision are slices of their own, as each is large.
 
 ## 5. The order it would be built in
@@ -232,4 +234,4 @@ clips or tile maps.
 5. **`Text2d` and the shapes.**
 6. **`Layer2d.pick`.**
 7. **`ParticleEmitter2d`.**
-8. **`TileMap2d`,** after the reader's proposal.
+8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d`.**
