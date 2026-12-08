@@ -17,7 +17,7 @@ import helix.services.models.ModelData;
 /** Checks Gyre's skinning and animation (RENDERER.md step 7) over the platform's fakes and a stand-in GPU that records its draws: the
 	skinning installed by the first read of a skeleton; a model's base layer and layers created on a bone; its animations, its data's and
 	those added from another file, matched by bone name; play, loop, an animation that doesn't loop completing, the time, speed and
-	weight clamped, pause and resume, the scene's pause and a model running Always; the blend from the pose before, and a play during a blend blended from the pose as blended then; a layer over the
+	weight clamped, pause and resume (a paused layer's blends and mask standing still), the scene's pause and a model running Always; the blend from the pose before, and a play during a blend blended from the pose as blended then; a layer over the
 	base, its weight, its stop and its bone changed; bindSkeleton, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
@@ -257,6 +257,41 @@ class SkinningTests {
 		check(near(root, .75 + (.02 - .75) * .025, 1e-3), 'a fourth play fades from its blend too ($root)');
 	}
 
+	// A layer paused during a blend: its pose stands still, the blend from the animation before, the layer's presence and its mask
+	// included, until it is resumed.
+	static function pausedStill():Void {
+		var scene = started();
+		var model = warden(scene);
+		var base = model.base;
+		base.play("Lift", 0);
+		frame(.5);
+		base.play("Wave", .4);
+		frame(.1);
+		base.pause();
+		var root = model.computeBoneWorld("Root").m13;
+		frame(.2);
+		check(near(model.computeBoneWorld("Root").m13, root, 1e-6),
+			'a layer paused in a blend stands still ($root, then ${model.computeBoneWorld("Root").m13})');
+		base.resume();
+		frame(.1);
+		check(model.computeBoneWorld("Root").m13 < root - .1, "resumed, the blend continues");
+		var upper = model.createLayer("Arm");
+		upper.play("Lift", .5);
+		frame(.1);
+		upper.setBone("Root", .5);
+		frame(.1);
+		upper.pause();
+		var presence = upper.presence,
+			mask = upper.mask.copy(),
+			fade = upper.fade;
+		frame(.2);
+		check(upper.presence == presence && upper.mask.join(",") == mask.join(",") && upper.fade == fade,
+			'a paused layer\'s presence and mask stand still (${upper.presence}, ${upper.mask})');
+		upper.resume();
+		frame(.1);
+		check(upper.presence > presence, "resumed, the layer's presence continues");
+	}
+
 	static function addedAnimations():Void {
 		var scene = started();
 		var model = warden(scene);
@@ -409,6 +444,7 @@ class SkinningTests {
 		playing();
 		layers();
 		thirdPlay();
+		pausedStill();
 		addedAnimations();
 		drawing();
 		binding();

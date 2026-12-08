@@ -55,7 +55,7 @@ function stop(?blendSeconds:Float = 0.2):Void
   - `bone`: The name of the bone the layer starts at, or null for every bone.
   - `blendSeconds`: Optional. The seconds over which the change is blended. 0.2 by default.
   - returns: False when the skeleton doesn't contain the bone. In that case the layer is unchanged.
-- `pause`: Pauses the animation where it is.
+- `pause`: Pauses the layer where it is: the animation, a blend from the pose before, the layer's blend in or out and a change of its bone stand still until `resume`.
 - `resume`: Continues a paused animation.
 - `stop`: Stops the animation. The layer is blended out, so that only the layers before it are applied.
   - `blendSeconds`: Optional. The seconds over which the layer is blended out. 0.2 by default.

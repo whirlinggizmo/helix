@@ -107,7 +107,8 @@ class AnimationLayer3d {
 		return true;
 	}
 
-	/** Pauses the animation where it is. */
+	/** Pauses the layer where it is: the animation, a blend from the pose before, the layer's blend in or out and a change of its bone
+		stand still until `resume`. */
 	public function pause():Void {
 		if (state == Playing)
 			state = Paused;
@@ -230,8 +231,11 @@ class AnimationLayer3d {
 		frozen = true;
 	}
 
-	// The layer advanced by seconds: its time, the blends and the mask; then onComplete called when a non-looping animation ended.
+	// The layer advanced by seconds: its time, the blends and the mask; then onComplete called when a non-looping animation ended. A
+	// paused layer stands still, its blends and its mask included.
 	function advance(seconds:Float):Void {
+		if (state == Paused)
+			return;
 		var ended = false;
 		if (current != null && (state == Playing || state == Stopped)) {
 			@:bypassAccessor time = step(time + seconds * speed, duration, loop);
