@@ -153,7 +153,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from 4f0a63a4 2026-12-07 with Haxe 4.3.7.
+Measured from 031ad135 2026-12-07 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -313,7 +313,7 @@ Applications written in raylib on helix-raylib (`engines/raylib/tests/sizes/`), 
 | 8-lit | light: the model lit by raylib's examples' lighting shader, compiled ahead of time and loaded with LoadCompiledShaderAsync, and one light from the Lighting extra's CreateLight | 486.9 | 100.4 (81.0) | +5.0 |
 | 9-audio | audio: a sound loaded with LoadSoundAsync and played once it is loaded | 510.4 | 105.3 (85.0) | +4.8 |
 | 10-game | a game: what a real game uses, its file formats one of each | 714.5 | 143.5 (115.4) | +38.3 |
-| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2148.1 | 366.7 (274.8) | +223.1 |
+| 11-everything | everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader | 2148.5 | 366.8 (274.8) | +223.2 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
@@ -325,7 +325,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | math | 8.8 | 9.5 | 9.5 | 9.5 | 23.6 | 33.0 | 39.9 | 39.9 | 39.9 | 46.9 | 105.2 |
 | application | 0.6 | 1.0 | 1.1 | 1.4 | 1.8 | 2.1 | 2.5 | 2.9 | 3.2 | 8.0 | 104.5 |
 | raylib/RGuiControls | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 86.7 |
-| raylib/RCore | 2.3 | 2.3 | 2.3 | 2.4 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 17.5 | 85.1 |
+| raylib/RCore | 2.3 | 2.3 | 2.3 | 2.4 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 17.5 | 85.4 |
 | raylib/RModels | 0.0 | 0.0 | 0.0 | 0.0 | 7.5 | 7.9 | 8.2 | 8.5 | 8.5 | 12.8 | 82.5 |
 | raylib/RShapes | 0.0 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 8.6 | 4.5 | 64.1 |
 | raylib/Frame | 27.0 | 31.5 | 32.6 | 32.6 | 40.1 | 40.1 | 40.1 | 40.1 | 40.1 | 40.5 | 59.7 |
@@ -437,39 +437,43 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
-| 1-window | a scene cleared: the application, its loop and the renderer's frame | 66.6 | 14.5 (12.8) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 195.8 | 42.3 (36.0) | +27.8 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 211.5 | 46.7 (39.5) | +4.4 |
+| 1-window | a scene cleared: the application, its loop and the renderer's frame | 67.2 | 14.6 (12.9) |  |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 197.5 | 42.6 (36.2) | +28.0 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 213.2 | 47.0 (39.8) | +4.5 |
+| 4-model | an unlit glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass, the meshes' GPU copies and the glTF reader | 382.0 | 82.1 (67.2) | +35.1 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
-| package | 1-window | 2-ui | 3-text |
-|---|---:|---:|---:|
-| platform/graphics | 14.3 | 41.2 | 41.2 |
-| gyre | 17.5 | 31.0 | 33.7 |
-| gyre/renderer | 0.9 | 16.5 | 27.3 |
-| haxe metadata | 11.1 | 20.1 | 20.8 |
-| services/assets | 0.0 | 18.3 | 18.3 |
-| services/shaders | 0.0 | 13.4 | 13.4 |
-| std/js | 4.9 | 9.8 | 9.8 |
-| platform/shared | 4.1 | 6.5 | 6.5 |
-| services/window | 0.0 | 5.7 | 5.7 |
-| platform/http | 0.0 | 5.5 | 5.5 |
-| tweens | 4.1 | 4.1 | 4.1 |
-| platform/events | 3.7 | 3.7 | 3.7 |
-| platform/filesystem | 0.0 | 3.2 | 3.2 |
-| services/images | 0.0 | 2.7 | 2.7 |
-| services/time | 2.6 | 2.6 | 2.6 |
-| platform | 0.1 | 2.5 | 2.5 |
-| platform/window | 0.9 | 2.1 | 2.1 |
-| platform/imagedecoder | 0.0 | 1.8 | 1.8 |
-| services/fonts | 0.0 | 0.0 | 1.5 |
-| log | 1.3 | 1.4 | 1.4 |
-| std/haxe | 0.4 | 1.3 | 1.3 |
-| std/core | 0.0 | 1.3 | 1.3 |
-| application | 0.1 | 0.5 | 0.6 |
-| math | 0.3 | 0.3 | 0.3 |
-| platform/system | 0.2 | 0.3 | 0.3 |
+| package | 1-window | 2-ui | 3-text | 4-model |
+|---|---:|---:|---:|---:|
+| gyre/renderer | 1.0 | 16.9 | 27.6 | 56.9 |
+| gyre | 18.0 | 32.3 | 35.0 | 46.6 |
+| formats | 0.0 | 0.0 | 0.0 | 44.9 |
+| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 |
+| haxe metadata | 11.1 | 20.1 | 20.8 | 26.0 |
+| math | 0.3 | 0.3 | 0.3 | 24.6 |
+| geometry | 0.0 | 0.0 | 0.0 | 24.1 |
+| services/assets | 0.0 | 18.3 | 18.3 | 18.3 |
+| services/models | 0.0 | 0.0 | 0.0 | 17.2 |
+| services/shaders | 0.0 | 13.4 | 13.4 | 13.5 |
+| std/js | 4.9 | 9.8 | 9.8 | 11.1 |
+| services/images | 0.0 | 2.7 | 2.7 | 7.3 |
+| platform/shared | 4.1 | 6.5 | 6.5 | 6.7 |
+| std/haxe | 0.4 | 1.3 | 1.3 | 6.3 |
+| services/window | 0.0 | 5.7 | 5.7 | 5.7 |
+| platform/http | 0.0 | 5.5 | 5.5 | 5.5 |
+| tweens | 4.1 | 4.1 | 4.1 | 4.1 |
+| platform/events | 3.7 | 3.7 | 3.7 | 3.7 |
+| platform/filesystem | 0.0 | 3.2 | 3.2 | 3.2 |
+| services/time | 2.6 | 2.6 | 2.6 | 2.6 |
+| platform | 0.1 | 2.5 | 2.5 | 2.5 |
+| platform/window | 0.9 | 2.1 | 2.1 | 2.1 |
+| platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 |
+| services/fonts | 0.0 | 0.0 | 1.5 | 1.5 |
+| log | 1.3 | 1.4 | 1.4 | 1.4 |
+| std/core | 0.0 | 1.3 | 1.3 | 1.4 |
+| application | 0.2 | 0.5 | 0.6 | 0.8 |
+| platform/system | 0.2 | 0.3 | 0.3 | 0.3 |
 
 ### helix-jolt
 

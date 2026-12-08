@@ -1,5 +1,5 @@
 {
- "commit": "4f0a63a4 2026-12-07",
+ "commit": "031ad135 2026-12-07",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1134,9 +1134,9 @@
    },
    "11-everything": {
     "adds": "everything: every function of Raylib, Raymath, Rlgl, Raygui, Raylib6 and helix.raylib.extras an application can call, and every file reader",
-    "raw": 2199705,
-    "gzip": 375485,
-    "brotli": 281358,
+    "raw": 2200105,
+    "gzip": 375560,
+    "brotli": 281417,
     "packages": {
      "raylib/RLighting": 169360,
      "formats": 135906,
@@ -1144,7 +1144,7 @@
      "math": 107707,
      "application": 106985,
      "raylib/RGuiControls": 88778,
-     "raylib/RCore": 87099,
+     "raylib/RCore": 87499,
      "raylib/RModels": 84498,
      "raylib/RShapes": 65604,
      "raylib/Frame": 61084,
@@ -1255,11 +1255,11 @@
   "gyre": {
    "1-window": {
     "adds": "a scene cleared: the application, its loop and the renderer's frame",
-    "raw": 68176,
-    "gzip": 14811,
-    "brotli": 13063,
+    "raw": 68826,
+    "gzip": 14928,
+    "brotli": 13194,
     "packages": {
-     "gyre": 17899,
+     "gyre": 18419,
      "platform/graphics": 14647,
      "haxe metadata": 11385,
      "std/js": 5026,
@@ -1268,26 +1268,26 @@
      "platform/events": 3789,
      "services/time": 2698,
      "log": 1296,
-     "gyre/renderer": 906,
+     "gyre/renderer": 1031,
      "platform/window": 890,
      "std/haxe": 414,
      "math": 347,
      "platform/system": 174,
-     "application": 152,
+     "application": 157,
      "platform": 141
     }
    },
    "2-ui": {
     "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder",
-    "raw": 200491,
-    "gzip": 43278,
-    "brotli": 36854,
+    "raw": 202213,
+    "gzip": 43596,
+    "brotli": 37073,
     "packages": {
      "platform/graphics": 42142,
-     "gyre": 31717,
+     "gyre": 33062,
      "haxe metadata": 20566,
      "services/assets": 18708,
-     "gyre/renderer": 16931,
+     "gyre/renderer": 17303,
      "services/shaders": 13706,
      "std/js": 10010,
      "platform/shared": 6675,
@@ -1304,20 +1304,20 @@
      "log": 1482,
      "std/haxe": 1361,
      "std/core": 1310,
-     "application": 541,
+     "application": 546,
      "math": 347,
      "platform/system": 329
     }
    },
    "3-text": {
     "adds": "a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies",
-    "raw": 216612,
-    "gzip": 47832,
-    "brotli": 40498,
+    "raw": 218334,
+    "gzip": 48165,
+    "brotli": 40756,
     "packages": {
      "platform/graphics": 42142,
-     "gyre": 34481,
-     "gyre/renderer": 27933,
+     "gyre": 35826,
+     "gyre/renderer": 28305,
      "haxe metadata": 21319,
      "services/assets": 18708,
      "services/shaders": 13706,
@@ -1337,8 +1337,44 @@
      "log": 1482,
      "std/haxe": 1361,
      "std/core": 1323,
-     "application": 620,
+     "application": 625,
      "math": 347,
+     "platform/system": 329
+    }
+   },
+   "4-model": {
+    "adds": "an unlit glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass, the meshes' GPU copies and the glTF reader",
+    "raw": 391140,
+    "gzip": 84064,
+    "brotli": 68835,
+    "packages": {
+     "gyre/renderer": 58300,
+     "gyre": 47683,
+     "formats": 45948,
+     "platform/graphics": 43007,
+     "haxe metadata": 26581,
+     "math": 25215,
+     "geometry": 24658,
+     "services/assets": 18708,
+     "services/models": 17589,
+     "services/shaders": 13799,
+     "std/js": 11397,
+     "services/images": 7518,
+     "platform/shared": 6814,
+     "std/haxe": 6454,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "platform/filesystem": 3284,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1897,
+     "services/fonts": 1508,
+     "log": 1482,
+     "std/core": 1400,
+     "application": 794,
      "platform/system": 329
     }
    }
