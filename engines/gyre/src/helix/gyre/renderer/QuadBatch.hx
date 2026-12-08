@@ -19,6 +19,9 @@ import helix.services.shaders.Shader;
 class QuadBatch {
 	// A record's bytes: four corners' x and y, the region's u0, v0, u1 and v1 as floats, and the color as four bytes.
 	static inline final RECORD_BYTES = 52;
+	// The quads a UiImageBatch adds before a flush (room): an upload of more than a few megabytes at once is far slower a byte in a page
+	// (ANGLE over Vulkan), and the records written last are still in the CPU's cache.
+	static inline final FLUSH_QUADS = 32768;
 
 	// The distance-field program's shader, set by the first load of a baked font. Without an initial value, as hxcpp resets a static's
 	// initial value after the __init__s.
@@ -171,8 +174,13 @@ class QuadBatch {
 			growRecords(length);
 	}
 
+	// The quads that can be added before a flush is required (FLUSH_QUADS less those added), 0 or more.
+	inline function room():Int
+		return count < FLUSH_QUADS ? FLUSH_QUADS - count : 0;
+
 	// Reserves room for a number of quads of a texture's region after those added, in a run of that texture and sampling through the
-	// quads' program, for a caller that writes their records itself (UiImageBatch). Returns the first quad's index in the records.
+	// quads' program, for a caller that writes their records itself (UiImageBatch), at most room() quads. Returns the first quad's index
+	// in the records.
 	function reserve(texture:Int, sampling:Sampling, quadCount:Int):Int {
 		if (texture != lastTexture || (sampling : Int) != lastSampling || lastProgram != 0) {
 			runTextures[runCount] = lastTexture = texture;

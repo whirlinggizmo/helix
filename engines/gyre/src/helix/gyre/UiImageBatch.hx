@@ -332,10 +332,20 @@ class UiImageBatch extends UiNode {
 			disposeStatic();
 		if (blendState != 0)
 			quads.flush();
-		var first = quads.reserve(resolvedTexture, sampling, quadCount);
-		writeRecords(quads, first, laidLeft, laidTop, opacity);
-		if (blendState != 0)
-			flushBlended(quads);
+		// The quads written a flush's room at a time, by alpha after the nodes before them, or each part drawn through the blend's pipeline.
+		var done = 0;
+		while (done < quadCount) {
+			var room = quads.room();
+			if (room == 0) {
+				quads.flush();
+				continue;
+			}
+			var part = quadCount - done < room ? quadCount - done : room;
+			writeRecords(quads, quads.reserve(resolvedTexture, sampling, part), done, part, laidLeft, laidTop, opacity);
+			done += part;
+			if (blendState != 0)
+				flushBlended(quads);
+		}
 	}
 
 	// The quad batch's pipeline for the blend.
@@ -364,7 +374,7 @@ class UiImageBatch extends UiNode {
 			if (staticBuffer != 0)
 				disposeStatic();
 			quads.ensureRecords(quadCount);
-			writeRecords(quads, 0, 0, 0, opacity);
+			writeRecords(quads, 0, 0, quadCount, 0, 0, opacity);
 			staticBuffer = renderer.graphics.createStaticBuffer(quads.records, quadCount * QuadBatch.RECORD_BYTES, false);
 			staticGraphics = renderer.graphics;
 			staticRestores = restoredCount;
@@ -398,9 +408,10 @@ class UiImageBatch extends UiNode {
 		staticGraphics = null;
 	}
 
-	// The quads' records written into the quad batch's records from a quad's index, each placed from an origin in design pixels, its
-	// alpha multiplied by opacity. The quads whose values weren't read are written at their defaults, without reading the arrays.
-	function writeRecords(quads:QuadBatch, first:Int, originX:Float, originY:Float, opacity:Float):Void {
+	// A number of the quads' records, from the quad at index from, written into the quad batch's records from a record's index, each
+	// placed from an origin in design pixels, its alpha multiplied by opacity. The quads whose values weren't read are written at their
+	// defaults, without reading the arrays.
+	function writeRecords(quads:QuadBatch, first:Int, from:Int, count:Int, originX:Float, originY:Float, opacity:Float):Void {
 		#if js
 		var floats = quads.floats, words = quads.words;
 		#elseif cpp
@@ -408,7 +419,7 @@ class UiImageBatch extends UiNode {
 		#else
 		var floats = quads.records, words = floats;
 		#end
-		var count = quadCount, at = first * RECORD_WORDS, p = positions;
+		var end = from + count, at = first * RECORD_WORDS, p = positions;
 		var failed = resolvedFailed;
 		// The whole image's size and region, and the color of a quad that isn't tinted.
 		var fullWidth:Float = imageWidth, fullHeight:Float = imageHeight;
@@ -421,7 +432,7 @@ class UiImageBatch extends UiNode {
 			var left = originX - pivotX * fullWidth,
 				top = originY - pivotY * fullHeight;
 			var right = left + fullWidth, bottom = top + fullHeight;
-			for (i in 0...count) {
+			for (i in from...end) {
 				var x = p[i * 2], y = p[i * 2 + 1];
 				putFloat(floats, at, x + left);
 				putFloat(floats, at + 1, y + top);
@@ -451,7 +462,7 @@ class UiImageBatch extends UiNode {
 		var scaleU = fullWidth > 0 ? 1 / fullWidth : 0.,
 			scaleV = fullHeight > 0 ? 1 / fullHeight : 0.;
 		var faded = opacity < 1;
-		for (i in 0...count) {
+		for (i in from...end) {
 			var x = originX + p[i * 2], y = originY + p[i * 2 + 1];
 			var width = fullWidth, height = fullHeight;
 			var u0 = 0., v0 = 0., u1 = 1., v1 = 1.;
