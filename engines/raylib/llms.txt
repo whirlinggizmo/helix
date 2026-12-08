@@ -1,0 +1,154 @@
+# helix-raylib
+
+> helix-raylib is raylib 5.5's API in Haxe (`helix.raylib`), built for a page (JavaScript) and natively (hxcpp, SDL3). An application is written as raylib's C is: the same functions, constants, colors and loop. This page lists what differs in use from C. raylib's own documentation contains the rest.
+
+## Building
+
+```hxml
+-lib helix-raylib
+-D helix-company=<company>
+-D helix-product=<product>
+-cp .
+-main Main
+-js web/app.js
+```
+
+- The two names are required, and a build without them fails. They name the directory of the application's saves and cache.
+- Natively, `-cpp native` replaces `-js web/app.js`. hxcpp links SDL3.
+- A page is `web/index.html` with `<canvas id="canvas">` and `<script src="app.js">`. The canvas's id must be `canvas`.
+- Assets are read from the page's directory in a page and from `../web` natively, so `web/assets/hero.png` is `"assets/hero.png"` on both targets. `-D helix-raylib-asset-hosts=<urls and directories>`, separated by commas, names other hosts, and `SetAssetHosts` sets them as the application runs.
+
+## Imports
+
+Each raylib header is a class, imported as C includes the header:
+
+```haxe
+import helix.raylib.Raylib.*; // raylib.h: functions, constants (KEY_SPACE) and colors (RAYWHITE)
+import helix.raylib.Raymath.*; // raymath.h
+import helix.raylib.Rlgl.*; // rlgl.h
+import helix.raylib.Raygui.*; // raygui.h
+import helix.raylib.*; // the structs: Vector2, Color, Texture2D, Model...
+```
+
+An extra is imported apart, as `import helix.raylib.extras.Screen.*;`.
+
+## The loop
+
+The loop is raylib's own, in `main`, on every target:
+
+```haxe
+class Main {
+	static function main():Void {
+		InitWindow(800, 450, "basic");
+		SetTargetFPS(60);
+		while (!WindowShouldClose()) {
+			BeginDrawing();
+			ClearBackground(RAYWHITE);
+			DrawCircleV(GetMousePosition(), 12, IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? MAROON : DARKBLUE);
+			EndDrawing();
+		}
+		CloseWindow();
+	}
+}
+```
+
+- In a page, a function calling `EndDrawing`, `WaitTime`, a file call (`LoadFileText`, `SaveFileText`), a clipboard call, a screen read (`LoadImageFromScreen`) or `TakeScreenshot` is built as an async function and awaited. So is each function calling one. The application doesn't write anything for this. Natively the same calls block.
+- These can't wait, and a call there fails the build: a function used as a value (a callback, a lambda stored and passed on), a constructor, a variable's initial value, a function an interface declares, and an override of a function that doesn't wait. A callback sets a variable instead, and the loop acts on it, as below.
+- `emscripten_set_main_loop` is unsupported. The `while (!WindowShouldClose())` loop runs in a page.
+
+## Loading
+
+- In a page, a file is read only asynchronously. `LoadTexture`, `LoadImage`, `LoadModel`, `LoadFont`, `LoadSound` and `LoadCompiledShader` load at once only a file ensured (`EnsureAssetsAsync`) or loaded before. Otherwise they log why and return an empty result, as for a missing file. Natively they read the file during the call.
+- Each has an `...Async` call that works on both targets: `LoadTextureAsync`, `LoadImageAsync`, `LoadModelAsync`, `LoadModelAnimationsAsync`, `LoadFontAsync`, `LoadFontExAsync`, `LoadSoundAsync`, `LoadMusicStreamAsync`, `LoadCompiledShaderAsync`, `LoadFileTextAsync`, `LoadFileDataAsync`. Each accepts a `loaded` callback and an optional `failed`. When `failed` is omitted, the failure is logged. The result arrives at a later frame.
+- A load from memory (`LoadImageFromMemory`, `LoadFontFromMemory`, `LoadWaveFromMemory`) is unsupported. Each names its `...Async` call.
+- `SaveFileText` and `SaveFileData` write to the application's data directory, named by the two defines. `LoadSavedFileTextAsync` reads one back. `LoadFileText` and `LoadFileData` wait in a page as `EndDrawing` does.
+
+The Assets extra (`import helix.raylib.extras.Assets.*;`) provides `EnsureAssetsAsync`.
+
+```haxe
+class Main {
+	static function main():Void {
+		InitWindow(800, 450, "loads");
+		var hero:Null<Texture2D> = null;
+		LoadTextureAsync("assets/hero.png", loaded -> hero = loaded, error -> TraceLog(LOG_WARNING, error));
+		var ready = false;
+		EnsureAssetsAsync(["assets/ground.png"], () -> ready = true);
+		var ground:Null<Texture2D> = null;
+		while (!WindowShouldClose()) {
+			if (ready && ground == null)
+				ground = LoadTexture("assets/ground.png"); // ensured, so it loads at once
+			BeginDrawing();
+			ClearBackground(RAYWHITE);
+			if (hero != null)
+				DrawTexture(hero, 10, 10, WHITE);
+			EndDrawing();
+		}
+		CloseWindow();
+	}
+}
+```
+
+## C's types in Haxe
+
+- A struct is a class, created with `new`: `new Vector2(10, 20)`, `new Rectangle(0, 0, 32, 32)`, `new Camera3D(position, target, up, 45, CAMERA_PERSPECTIVE)`. It is assigned by reference, as a C pointer is. `copy()` copies it. `Color` is the exception: a value, copied on assignment, as in C.
+- A call returning a struct accepts an optional `out` last, which it fills and returns: `GetMousePosition(mouse)`, `Vector2Add(a, b, a)`. A loop that passes one doesn't allocate each frame.
+- A C pointer to a value written back is a one-element array: raygui's `GuiCheckBox(bounds, "Sound", checked)` reads and writes `checked[0]`, and `GuiTextBox` edits `text[0]`.
+- An array is a Haxe `Array` (`model.materials`, `LoadImageColors`). Bytes are `haxe.io.Bytes`. A `const char *` is a `String`, and `TextFormat` accepts Haxe's values.
+- Pixel positions are `Int` as in C, so a `Float` is converted with `Std.int(value)`.
+- `Vector2`, `Vector3`, `Vector4`, `Quaternion` and `Matrix` are helix-math's types, and raymath's functions forward to helix-math.
+- `MemAlloc`, `MemFree`, `TextCopy` and `TextAppend` are unsupported. Each names the Haxe to write.
+
+## Shaders
+
+- Shaders are compiled as the application builds, with a line a shader in the hxml. `LoadShader` and `LoadShaderFromMemory` are unsupported.
+
+```hxml
+--macro helix.raylib.Raylib.CompileShaderFile("shaders/glow.vs", "shaders/glow.fs", "web/glow.shader")
+```
+
+- The stages are raylib's GLSL (`#version 330`). Either file may be null for raylib's default stage. They may include helix-raylib's `<helix/raylib/shaders/skinning.glsl>`, `lights.glsl` and `pbr.glsl`.
+- The compiled file is loaded with `LoadCompiledShaderAsync("glow.shader", loaded)`, or `LoadCompiledShader` natively or once ensured. `LoadCompiledShaderFromMemory` creates one from its bytes.
+
+## The window
+
+- A window or cursor request (`ToggleFullscreen`, `SetWindowSize`, `DisableCursor`) returns at once, and the window changes at a later frame. `IsWindowFullscreen` and the other reads report the window as it is. Each has an `...Async` call with `done` and `failed`, such as `ToggleFullscreenAsync`.
+- In a page the browser grants fullscreen and a locked cursor only after a key press, click or tap. Sound may wait for one too.
+- A lost GPU context is recovered automatically, and render textures are cleared.
+
+## Defines
+
+- `-D helix-raylib-portable-sys`: a page has a Sys (the URL's query as its arguments, the console, the clock), and Haxe's file and process calls are refused on every target, each naming the raylib call to use.
+- `-D helix-raylib-custom-frame-control`: raylib's custom frame control. `EndDrawing` only draws, and the application calls `SwapScreenBuffer`, `WaitTime` and `PollInputEvents`.
+- `-D helix-raylib-host-warnings`: warns where the application reaches the page directly for what `Raylib` provides.
+- `-D helix-raylib-frame-stats`: with `--frame_stats=120,1200` natively or `?frame_stats=120,1200` in a page, records frames 121 to 1200, prints the stats and closes the window.
+
+## Beyond raylib 5.5
+
+- Models, shapes and images follow raylib 6.2, which fixed bugs in 5.5.
+- `Raylib6` contains the calls raylib 6.0 adds: `UpdateModelAnimationEx`, two animations blended (`import helix.raylib.Raylib6.*;`).
+- Unsupported: IQM, VOX and M3D models, morph targets, models drawn as points, and compressed images.
+
+## Extras
+
+Each is `helix.raylib.extras.<Name>`, imported as `import helix.raylib.extras.<Name>.*;`.
+
+- **Screen:** a design size fitted to the window, any phone's included. `SetScreenFit(800, 450, SCREEN_STRETCH_CANVAS, SCREEN_FIT_EXPAND, false)` after `InitWindow`, and the application draws in the design's pixels. `GetScreenFitFovy` adjusts a 3D camera.
+- **Assets:** `EnsureAssetsAsync`, `EnsureAssetAsync`, `IsAssetEnsured`, `ReleaseAssets`, `SetAssetHosts`. An ensured file loads at once with the synchronous calls.
+- **Lighting:** `LoadLightingShader` (raylib's lighting example's shader) and `LoadPbrShader` (a glTF's materials as authored), `CreateLight(LIGHT_DIRECTIONAL, position, target, color, shader)`, and shadows with `EnableLightShadows` and `BeginShadowMode(camera)` ... `EndShadowMode()`.
+- **Materials:** `SetMaterialEmissive`, `SetMaterialAlphaCutoff`, `SetMaterialUnlit`, `SetMaterialShadowed`, `SetModelEmissive`.
+- **Models:** `GetModelBoundingBoxPosed`, `LoadModelFromModels`, `UpdateModelAnimationMasked` with `GetModelBoneMask`, for an upper body playing over a run.
+- **Particles:** `LoadEmitter3D(maxParticles)` and `LoadEmitter2D`, updated with `UpdateEmitter3D(emitter, GetFrameTime())` and drawn with `DrawEmitter3D`.
+- **Sprites:** `DrawTextureInstanced(texture, source, transforms, tint)`, many copies in one draw.
+- **Textures:** `DrawTextureFill` (a bar or a cooldown up to an amount), `DrawTextureTiled`, `DrawTextureNPatchEx`, `DrawTexturePoly`, `LoadTextureAtlasAsync` with `GetTextureAtlasRectangle`, and `DrawRenderTextureFit`.
+- **Shadowmaps:** `LoadShadowmapRenderTexture`, raylib's shadowmap example's depth render texture.
+- **VirtualGamepad:** `EnableVirtualGamepad(0)` places sticks and buttons on a touch screen, read through `GetGamepadAxisMovement` and `IsGamepadButtonDown`.
+- **Device:** `GetWindowSafeArea`, `IsTouchAvailable`, `GetPlatformOS`, `IsPlatformWeb`, `SetScreenOrientationAsync`, and the tilt (`EnableTiltAsync`, `GetTilt`).
+- **GuiSkins:** raygui's controls drawn from textures: `GuiSetSkin(BUTTON, GUI_SKIN_BASE, GuiSkinFromSheet(texture, 190, 49, 14, 14, 14, 14))`.
+- **Debug:** `DrawFrameStats(10, 10, 20)`, `GetFrameStats`, `DrawModelSkeleton`, `DrawModelBoundingBoxPosed`.
+- **Tweens** (`helix.raylib.extras.tweens`): helix-tweens' tweens with raylib's types. `new ColorTween(WHITE, RED, 0.2, Ease.outQuad)`, advanced with `update(GetFrameTime())` and read from `value`. `Tweens` advances a set.
+
+## More
+
+- [The README](README.md): the differences and the defines in full.
+- [The API reference](api/README.md): every function, one page per raylib module, with each extra's page.
+- [The examples](examples/): `basic`, `model`, `text`, `images`, `box2d`, `jolt` and one for each of several extras.

@@ -36,7 +36,8 @@ constants and colors unqualified, `import helix.raylib.Rlgl.*;` introduces `rlgl
 - A lost GPU context is recovered automatically. Render textures are cleared.
 - Unsupported: IQM, VOX and M3D models, morph targets, models drawn as points, and compressed images.
 
-See the [API reference](https://whirlinggizmo.github.io/helix/api/helix/raylib/index.html) for everything else.
+See the [API reference](https://whirlinggizmo.github.io/helix/api/helix/raylib/index.html) for everything else. [llms.txt](llms.txt) is a one-page summary for agents:
+what differs in use from raylib's C, the defines and the extras.
 
 ## Calls that wait
 
