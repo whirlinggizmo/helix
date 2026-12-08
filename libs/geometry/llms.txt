@@ -1,0 +1,124 @@
+# helix-geometry
+
+> helix-geometry is a Haxe library of geometry for games, in pure Haxe over helix-math (`helix.geometry`): boxes, planes and spheres, cameras and frustums, rays, meshes, and skeletons with their animations. It doesn't draw anything. A renderer or an engine reads its matrices and meshes. Space is right-handed with +y up, angles are radians, and every target computes the same bits.
+
+## Patterns
+
+- helix-math's out rule applies: a call computing a value writes into an optional out, the last argument, and returns it. Without one, a new value is created. Code that runs every frame passes a scratch out, created once.
+- `set`, `copyFrom`, `makeEmpty` and `expand` change the value called on and return it.
+- Points are passed as plain numbers (`contains(x, y, z)`), not as vectors.
+- A ray's test, `intersectX`, returns where it meets the shape (a `RayHit3d`) or null when it misses. A shape's test, `intersectsX`, returns a `Bool`.
+- A new `Aabb3d` is empty. `expand` by a first point sets it to that point.
+
+### Cameras
+
+- `Camera3d` is steered by its `transform`, a helix-math `Transform3d`. It looks down -z. `fieldOfView` is top to bottom, in radians. `orthographic` switches the projection.
+- The aspect, width over height, is passed to each call that projects, as it changes with the window.
+- The projection is into GL's clip space, depth -1 to 1, which every helix-platform adapter uses.
+- `computeRay(viewX, viewY, aspect)` and `project` use view coordinates from -1 to 1, +y up, not pixels. Convert a pointer's pixels first.
+- `Camera2d` is the same in 2D: `transform` (a `Transform2d`), `zoom` and `offset`. Its view is measured from the top left, y downward. `viewToWorld` converts a pointer.
+
+```haxe
+final camera = new Camera3d();
+camera.transform.position.set(0, 2, 8);
+camera.transform.lookAt(0, 0, 0);
+final aspect = width / height;
+final view = camera.computeViewMatrix(viewScratch);
+final projection = camera.computeProjectionMatrix(aspect, projectionScratch);
+
+final ray = camera.computeRay(pointerX / width * 2 - 1, 1 - pointerY / height * 2, aspect, rayScratch); // the pointer's pixels to -1 to 1
+final hit = ray.intersectMesh(ball, placement, hitScratch); // a mesh placed by a matrix
+if (hit != null)
+	trace(hit.point.x, hit.distance);
+
+camera.computeFrustum(aspect, frustum); // culling
+if (frustum.intersectsBounds(bounds))
+	trace("in view");
+```
+
+### Shapes and meshes
+
+- `Plane` is `normal` and `distance`: a point is in front when `normal` dot the point, plus `distance`, is above 0. `Plane.fromPointNormal` and `Plane.fromPoints` create one.
+- `Sphere` is `center` and `radius`. `Sphere.fromBounds` and `Sphere.fromPoints` create one.
+- `Mesh3d` stores flat arrays: `positions`, `normals`, `texCoords`, `tangents`, `colors`, `indices`, and `jointIndices` and `weights` for skinning. A triangle's front is the side its corners are counterclockwise from.
+- `Mesh3d.fromBox`, `fromPlane`, `fromSphere`, `fromCylinder`, `fromCapsule`, `fromTorus` and the others create the usual shapes, centered on the origin. `merge`, `transform`, `computeNormals`, `computeTangents` and `computeBounds` work on a mesh.
+- `Geometry2d` and `Geometry3d` are static tests on points, segments, triangles and polygons, passed as plain numbers.
+
+```haxe
+final ball = Mesh3d.fromSphere(0.5, 24, 12);
+final bounds = ball.computeBounds();
+final reach = new Sphere(0, 0, 0, 12);
+final floor = Plane.fromPointNormal(0, 2, 0, 0, 1, 0);
+if (reach.intersectsBounds(bounds) && floor.getDistanceTo(0, 3, 0) > 0)
+	trace("above the floor and in reach");
+final crossing = new Vector2();
+if (Geometry2d.intersectSegments(0, 0, 10, 10, 0, 10, 10, 0, crossing))
+	trace(crossing.x, crossing.y);
+```
+
+## Types
+
+```haxe
+// Camera3d
+final transform:Transform3d
+var orthographic:Bool
+var fieldOfView:Float
+var near:Float
+var far:Float
+function computeViewMatrix(?out:Matrix4):Matrix4
+function computeProjectionMatrix(aspect:Float, ?out:Matrix4):Matrix4
+function computeFrustum(aspect:Float, ?out:Frustum):Frustum
+function project(x:Float, y:Float, z:Float, aspect:Float, ?out:Vector3):Vector3
+function computeRay(viewX:Float, viewY:Float, aspect:Float, ?out:Ray3d):Ray3d
+// Ray3d
+final origin:Vector3
+final direction:Vector3
+function set(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):Ray3d
+function intersectPlane(plane:Plane, ?out:RayHit3d):Null<RayHit3d>
+function intersectSphere(sphere:Sphere, ?out:RayHit3d):Null<RayHit3d>
+function intersectBounds(bounds:Aabb3d, ?out:RayHit3d):Null<RayHit3d>
+function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayHit3d>
+// RayHit3d
+var distance:Float
+final point:Vector3
+final normal:Vector3
+// Aabb3d
+function set(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Aabb3d
+function expand(x:Float, y:Float, z:Float):Aabb3d
+function contains(x:Float, y:Float, z:Float):Bool
+function intersects(other:Aabb3d):Bool
+// Frustum
+function contains(x:Float, y:Float, z:Float):Bool
+function intersectsSphere(sphere:Sphere):Bool
+function intersectsBounds(bounds:Aabb3d):Bool
+```
+
+- `Animation3d`, `AnimationTrack3d`, `Bone3d`, `Skeleton3d` and `Skin3d` are a model's skeleton and animations, as helix-services' `ModelData` reads them from a file.
+
+## Naming rules
+
+- A box is 3D and a rectangle 2D. An axis-aligned box is `Aabb3d`, and in 2D `Aabb2d`. AABB, Box3, BoundingBox and Rect aren't types here.
+- 2D and 3D end a name as words: `Camera2d`, `Camera3d`, `Mesh3d`, `Ray3d`.
+- A call that fills an optional out is `computeX(?out)` or `getX(?out)`: `computeBounds`, `computeRay`, `getClosestPoint`.
+
+## Names from other frameworks
+
+| Elsewhere | Here |
+|---|---|
+| BoundingBox, THREE.Box3, Bounds | `Aabb3d` |
+| Rectangle, Rect (as bounds) | `Aabb2d` |
+| BoundingSphere, THREE.Sphere | `Sphere` |
+| Ray, THREE.Raycaster | `Ray3d` |
+| RayCollision, RaycastHit, an Intersection | `RayHit3d` |
+| GetScreenToWorldRay, ScreenPointToRay | `Camera3d.computeRay` (view coordinates -1 to 1) |
+| GetWorldToScreen, WorldToScreenPoint | `Camera3d.project` |
+| Camera2D, Camera3D, PerspectiveCamera | `Camera2d`, `Camera3d` |
+| Mesh, BufferGeometry | `Mesh3d` |
+| GenMeshCube, BoxGeometry | `Mesh3d.fromBox` |
+| CheckCollisionBoxes | `Aabb3d.intersects` |
+| CheckCollisionPointPoly | `Geometry2d.isPointInPolygon` |
+
+## More
+
+- [The API reference](api/README.md): every type and member.
+- [The README](README.md): what each type is for.

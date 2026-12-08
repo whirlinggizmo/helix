@@ -37,7 +37,8 @@ haxelib git helix-math https://github.com/whirlinggizmo/helix main libs/math
 haxelib git helix-geometry https://github.com/whirlinggizmo/helix main libs/geometry
 ```
 
-The API reference is [api/](api/README.md). Its tests, in `tests/`,
+The API reference is [api/](api/README.md). [llms.txt](llms.txt) is a one-page summary for agents:
+its patterns, the cameras, and the names other frameworks use mapped to the library's. Its tests, in `tests/`,
 build with `-lib helix-geometry` alone.
 
 ## Depends on
