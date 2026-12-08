@@ -4,7 +4,7 @@ import helix.platform.*;
 /** Stands in for the GPU in Gyre's renderer tests, as `RecordingGraphics` does, and draws the quad batch's runs into pixels the test
 	reads back (`readPixels(0)`): the screen cleared to its color, then each draw's instances, its records' corners placed through its
 	`quadView` uniform into the viewport, each pixel whose centre a quad covers set to the texel nearest it multiplied by the record's
-	color, blended by its alpha. An image batch's records (`batch.vert`, a program declaring `batchPivot`) are read as the quads they
+	color, blended by its alpha. An image batch's records (`batch.vert`, a program declaring `batchAnchor`) are read as the quads they
 	place (`quadOf`). A quad's corners are read as a rectangle, as the UI's are. A program whose fragment stage reads `fwidth`
 	(the distance-field program) draws a texel whose alpha is at least a half as opaque, and one below it as clear, a distance field's edge
 	at its outline. */
@@ -75,8 +75,8 @@ class PixelGraphics extends RecordingGraphics {
 
 	/** Returns a quad a draw drew: its 12 floats, the corners in raylib's order (the top left, the bottom left, the bottom right and the
 		top right) and its region's u0, v0, u1 and v1, then its color as the bytes red, green, blue and alpha. A quad batch's record contains
-		them as they are; an image batch's (`batch.vert`) is read as the shader places it: its position, size and turn about the pivot,
-		its region in texels scaled by `batchPivot`.
+		them as they are; an image batch's (`batch.vert`) is read as the shader places it: its position, size and turn about the anchor,
+		its region in texels scaled by `batchAnchor`.
 
 		@param drawIndex  The draw's index in `draws`.
 		@param quadIndex  The quad's index in the draw, from its first instance.
@@ -84,9 +84,9 @@ class PixelGraphics extends RecordingGraphics {
 	public function quadOf(drawIndex:Int, quadIndex:Int):{floats:Array<Float>, color:Array<Int>} {
 		var d = draws[drawIndex];
 		var r = d.instances;
-		var pivot = uniform4(d.pipeline.shader, d.uniforms, "batchPivot");
+		var anchor = uniform4(d.pipeline.shader, d.uniforms, "batchAnchor");
 		var base = d.bufferOffsets.length > 1 ? d.bufferOffsets[1] : 0;
-		if (pivot == null) {
+		if (anchor == null) {
 			var at = base + (d.firstInstance + quadIndex) * 52;
 			return {floats: [for (k in 0...12) r.getFloat(at + k * 4)], color: [for (k in 0...4) r.get(at + 48 + k)]};
 		}
@@ -99,8 +99,8 @@ class PixelGraphics extends RecordingGraphics {
 		var c = Math.cos(turn), s = Math.sin(turn);
 		var floats = [];
 		for (across in [[0, 0], [0, 1], [1, 1], [1, 0]]) {
-			var ox = (across[0] - pivot[0]) * w,
-				oy = (across[1] - pivot[1]) * h;
+			var ox = (across[0] - anchor[0]) * w,
+				oy = (across[1] - anchor[1]) * h;
 			floats.push(x + ox * c - oy * s);
 			floats.push(y + ox * s + oy * c);
 		}
@@ -108,10 +108,10 @@ class PixelGraphics extends RecordingGraphics {
 			top = r.getUInt16(at + 22),
 			width = r.getUInt16(at + 24),
 			height = r.getUInt16(at + 26);
-		floats.push(left / 65535 * pivot[2]);
-		floats.push(top / 65535 * pivot[3]);
-		floats.push((left + width) / 65535 * pivot[2]);
-		floats.push((top + height) / 65535 * pivot[3]);
+		floats.push(left / 65535 * anchor[2]);
+		floats.push(top / 65535 * anchor[3]);
+		floats.push((left + width) / 65535 * anchor[2]);
+		floats.push((top + height) / 65535 * anchor[3]);
 		return {floats: floats, color: [for (k in 0...4) r.get(at + 28 + k)]};
 	}
 

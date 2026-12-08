@@ -57,17 +57,17 @@ class UiImageBatch extends UiNode {
 		field._ */
 	public var quadCount(default, set):Int = 0;
 
-	/** Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's pivot is
+	/** Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's anchor is
 		placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default. */
 	public var positions(default, null):Array<Float> = [];
 
 	/** Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
 
-		A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its pivot. Before
+		A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its anchor. Before
 		the first read of `sizes`, every quad is the size of its region. */
 	public var sizes(get, never):Array<Float>;
 
-	/** Gets the quads' turns about their pivots in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
+	/** Gets the quads' turns about their anchors in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
 
 		Before the first read of `rotations`, every quad is unturned. */
 	public var rotations(get, never):Array<Float>;
@@ -342,7 +342,7 @@ class UiImageBatch extends UiNode {
 			disposeStatic();
 		var p = quads.useBatchProgram();
 		quads.writeView(p);
-		writePivot(p);
+		writeAnchor(p);
 		var pipeline = pipeline(quads);
 		quads.ensureBytes((quadCount < PART_QUADS ? quadCount : PART_QUADS) * RECORD_BYTES);
 		var graphics = renderer.graphics;
@@ -380,10 +380,10 @@ class UiImageBatch extends UiNode {
 		}
 	}
 
-	// The pivot and the region's scale written into the batches' program: batchPivot's x and y the pivot, z and w 65535 over the image's
-	// width and height (over 1 after the load failed, the white texture's).
-	function writePivot(p:Program):Void {
-		var block = p.blockOf("batchPivot"), at = p.offsetOf("batchPivot");
+	// The anchor and the region's scale written into the batches' program: batchAnchor's x and y the anchor, z and w 65535 over the
+	// image's width and height (over 1 after the load failed, the white texture's).
+	function writeAnchor(p:Program):Void {
+		var block = p.blockOf("batchAnchor"), at = p.offsetOf("batchAnchor");
 		block.setFloat(at, anchorX);
 		block.setFloat(at + 4, anchorY);
 		block.setFloat(at + 8, resolvedFailed ? 65535 : imageWidth > 0 ? 65535 / imageWidth : 0);
@@ -457,7 +457,7 @@ class UiImageBatch extends UiNode {
 		quads.writeView(p);
 		quads.viewOffsetX = offsetX;
 		quads.viewOffsetY = offsetY;
-		writePivot(p);
+		writeAnchor(p);
 		quads.useCorners();
 		quads.buffers[0] = quads.corners;
 		quads.buffers[1] = staticBuffer;

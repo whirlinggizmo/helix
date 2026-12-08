@@ -1207,10 +1207,10 @@ function trim():Void
   Raising the count adds quads at their defaults: at 0, 0, the size of their region, the whole image, unturned and white. Lowering it drops the quads past it. The arrays grow by doubling and don't shrink until `trim` is called, so setting the count each frame doesn't allocate once the arrays are large enough.
 
   _Note that the arrays are replaced when the count grows past their capacity. An array read before is then read again from its field._
-- `positions`: Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's pivot is placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default.
+- `positions`: Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's anchor is placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default.
 - `sizes`: Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
-  A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its pivot. Before the first read of `sizes`, every quad is the size of its region.
-- `rotations`: Gets the quads' turns about their pivots in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
+  A width or height of 0 is the region's width or height. A negative width or height mirrors the quad about its anchor. Before the first read of `sizes`, every quad is the size of its region.
+- `rotations`: Gets the quads' turns about their anchors in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
   Before the first read of `rotations`, every quad is unturned.
 - `regions`: Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the height. Written in place. 0 by default.
   Each value is clamped to 0 to 65535. A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image.
