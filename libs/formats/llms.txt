@@ -1,0 +1,102 @@
+# helix-formats
+
+> helix-formats is a pure Haxe library of file formats, read into plain data and written from it: glTF, OBJ and MTL, BMFont, TrueType tables, GIF, QOI, PNG (written), WAV, QOA, DEFLATE and sound headers. It doesn't perform any I/O. The application reads a file's bytes, passes them to a reader, and fetches the other files the data names (a model's buffers, a font's pages) itself.
+
+## Reading and writing
+
+- Each format is in `helix.formats.<format>`: `helix.formats.gltf.GltfFile`, `helix.formats.obj.ObjFile`, `helix.formats.wav.WavFile`.
+- A reader is a static `read`, which returns the format's type: `GltfFile.read(bytes, path)`. A writer is a static `write`, which returns the file's bytes: `PngFile.write(width, height, channelCount, pixels)`. `TrueTypeTables` is constructed: `new TrueTypeTables(bytes)`.
+- A broken file throws a `String`, which names the problem.
+- A reader that accepts a path resolves the paths the file names against its directory (`GltfFile.missingBuffers`, `ObjFile.materialLibraryPaths`, a `BmFontPage`'s `path`). The path isn't read.
+- Arrays are flat: a glTF primitive's `positions` is x, y and z for each vertex, its `texCoords` u and v.
+- Pixels are 8 bits a channel, rows from the top. Sound samples are interleaved by channel.
+
+```haxe
+import helix.formats.gltf.GltfFile;
+import helix.formats.obj.MtlFile;
+import helix.formats.obj.ObjFile;
+
+final model = GltfFile.read(bytes, "models/ship.gltf");
+for (missing in model.missingBuffers)
+	model.setBuffer(missing.bufferIndex, fetch(missing.path));
+for (mesh in model.meshes)
+	for (primitive in mesh.primitives)
+		trace(primitive.positions.length / 3, primitive.indices, primitive.materialIndex);
+
+final obj = ObjFile.read(objBytes, "models/house.obj");
+final materials = obj.computeMaterials(MtlFile.combine([for (path in obj.materialLibraryPaths) MtlFile.read(fetch(path), path)]));
+for (part in obj.computeParts(true))
+	trace(part.materialName, part.triangleCount, part.cornerIndices.length);
+```
+
+## The formats
+
+```haxe
+// GltfFile
+static function read(bytes:haxe.io.Bytes, path:String):GltfFile
+var meshes(get, never):Array<GltfMesh>
+var skins(get, never):Array<GltfSkin>
+var animations(get, never):Array<GltfAnimation>
+var images(get, never):Array<GltfImage>
+var missingBuffers(get, never):Array<{path:String, bufferIndex:Int}>
+function setBuffer(bufferIndex:Int, bytes:haxe.io.Bytes):Void
+// ObjFile
+static function read(bytes:haxe.io.Bytes, path:String):ObjFile
+function computeMaterials(library:MtlFile):Array<MtlMaterial>
+function computeParts(byGroup:Bool):Array<ObjPart>
+// MtlFile
+static function read(bytes:haxe.io.Bytes, path:String):MtlFile
+// BmFontFile
+static function read(text:String, path:String):BmFontFile
+// GifFile
+static function read(data:haxe.io.Bytes, ?maxFrameCount:Int):GifFile
+function computeFrames():Array<haxe.io.Bytes>
+// QoiFile
+static function read(data:haxe.io.Bytes):QoiFile
+static function write(width:Int, height:Int, channelCount:Int, pixels:haxe.io.Bytes):haxe.io.Bytes
+// PngFile
+static function write(width:Int, height:Int, channelCount:Int, pixels:haxe.io.Bytes):haxe.io.Bytes
+// WavFile
+static function read(data:haxe.io.Bytes):WavFile
+static function write(sampleRate:Int, channelCount:Int, sampleSize:Int, frameCount:Int, samples:haxe.io.Bytes):haxe.io.Bytes
+function toInt16():haxe.io.Bytes
+// QoaFile
+static function read(data:haxe.io.Bytes):QoaFile
+// Deflate
+static function compress(data:haxe.io.Bytes, level:Int):haxe.io.Bytes
+// AudioHeader
+static function readDuration(start:haxe.io.Bytes, ?end:haxe.io.Bytes, size:Int):Float
+// Utf8Text
+static function decode(bytes:haxe.io.Bytes, ?at:Int = 0, ?length:Int = -1):String
+```
+
+- **glTF.** `GltfFile.read` accepts a .gltf or a GLB. A buffer in a file of its own is listed in `missingBuffers` until the application passes its bytes to `setBuffer`. `meshes`, `images`, `skins` and `animations` are read when first requested, and throw while a buffer they need is missing. Positions are in the mesh's own units: the nodes' transforms aren't applied. A `GltfNode`'s `transform` is a helix-math `Matrix4`.
+- **OBJ.** `ObjFile` stores faces as the file writes them, as corner arrays. `computeParts` splits them into triangles, one part for each object, group and material. `computeMaterials` returns a material for each `usemtl` name, `MtlMaterial.DEFAULT`'s values for a name the material libraries don't define. Texture coordinates aren't flipped: v is 0 at the image's bottom, as OBJ has it.
+- **BMFont.** `BmFontFile.read` accepts the .fnt file's text, not its bytes (`Utf8Text.decode(bytes)`). Its `pages` name the page images for the application to load.
+- **GIF.** `GifFile.read` returns each frame as the file stores it. `computeFrames` returns each frame composited onto the screen, as RGBA bytes of `width` by `height`.
+- **Sound.** `WavFile.read` reads integer, floating-point, A-law and mu-law samples, and `toInt16` converts them to 16 bits. `QoaFile.read` returns 16-bit `samples`. `AudioHeader` reads the length, channels and rate of a WAV, Ogg, FLAC or MP3 file from its first bytes, without decoding it.
+- **TrueType.** `TrueTypeTables` measures glyphs: `glyphIndex`, `advance`, `box`, `kerning`, scaled by `scaleFor(size)`. It doesn't rasterize.
+- QOI, PNG, WAV, QOA and DEFLATE are byte for byte as raylib 5.5 reads and writes them.
+
+## What isn't here
+
+- **Decoding PNG, JPEG, Ogg or MP3.** helix-platform's decoder adapters decode them, and helix-services' `Images` and `Audio` load them.
+- **Loading a file.** helix-services' `Models` (`loadGltf`, `loadObj`) and `Fonts` (`loadBmFont`) fetch a model's or a font's other files and return `ModelData` and `FontData`. An application that draws a model uses those, and reads a format here only to read the file's own data.
+- **Writing glTF, OBJ, GIF or BMFont.**
+
+## Names from other libraries
+
+| Elsewhere | Here |
+|---|---|
+| cgltf's cgltf_parse_file, three.js's GLTFLoader | `GltfFile.read`, then `setBuffer` for each of `missingBuffers` |
+| tinyobjloader's LoadObj | `ObjFile.read` and `MtlFile.read` |
+| stb_image_write's stbi_write_png, raylib's ExportImage | `PngFile.write` |
+| raylib's LoadWave, ExportWave | `WavFile.read` with `toInt16`, `WavFile.write` |
+| raylib's CompressData | `Deflate.compress` |
+| stb_truetype's stbtt_FindGlyphIndex, stbtt_GetCodepointHMetrics | `TrueTypeTables`' `glyphIndex`, `advance` |
+| A loader that fetches a model's files | helix-services' `Models` |
+
+## More
+
+- [The API reference](api/README.md): every type and member, one page per format.
+- [The README](README.md): the formats and their credits.

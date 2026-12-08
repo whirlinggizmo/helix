@@ -53,7 +53,8 @@ haxelib git helix-math https://github.com/whirlinggizmo/helix main libs/math
 haxelib git helix-formats https://github.com/whirlinggizmo/helix main libs/formats
 ```
 
-The API reference is [api/](api/README.md). Its tests, in `tests/`, build with `-lib helix-formats` alone, from this repository's root: `TrueTypeTests` embeds the font
+The API reference is [api/](api/README.md). [llms.txt](llms.txt) is a one-page summary for agents:
+reading each format, and what the services load instead. Its tests, in `tests/`, build with `-lib helix-formats` alone, from this repository's root: `TrueTypeTests` embeds the font
 in `tests/assets` as it compiles, and `GifTests` the GIF files in `tests/assets/gif`.
 
 ## Credit
