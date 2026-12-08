@@ -194,7 +194,12 @@ class ImageBatchTests {
 		untouched.quadCount = 1;
 		RendererTests.graphics.forget();
 		frame();
-		check(record(drawsOf(untouched.resolvedTexture)[0], 2).color.join(",") == "255,255,255,128", "an untinted batch's opacity multiplies its alpha");
+		// Its own draw, after the other batch's of the same image.
+		var draws = drawsOf(untouched.resolvedTexture);
+		check(draws.length == 2
+			&& RendererTests.graphics.draws[draws[1]].instanceCount == 1
+			&& record(draws[1], 0).color.join(",") == "255,255,255,128",
+			"an untinted batch's opacity multiplies its alpha");
 	}
 
 	static function loading():Void {
@@ -402,7 +407,7 @@ class ImageBatchTests {
 		check(helix.gyre.ResourceTable.entryOf(image.toInt()).uses == uses - 1, "a disposed batch ends its image's use");
 		check(!retains(buffer), "a disposed batch's buffers are disposed");
 		batch.quadCount = 3;
-		check(batch.quadCount == 0, "a disposed batch's count is refused");
+		check(batch.quadCount == 1, "a disposed batch's count is refused, its count unchanged");
 	}
 
 	static function main():Void {
