@@ -49,6 +49,8 @@ function stop(?blendSeconds:Float = 0.2):Void
   - `blendSeconds`: Optional. The seconds over which the pose before it is blended out. 0.2 by default.
   - `loop`: Optional. Whether the animation loops. True by default.
   - returns: False when the model doesn't contain the animation. In that case the layer is unchanged.
+
+  A play during another play's blend is blended from the pose as blended at that moment, which stands still while it is blended out.
 - `setBone`: Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the upper body when the character starts to move. The bones it gains or loses are blended in or out.
   - `bone`: The name of the bone the layer starts at, or null for every bone.
   - `blendSeconds`: Optional. The seconds over which the change is blended. 0.2 by default.

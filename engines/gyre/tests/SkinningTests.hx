@@ -17,7 +17,7 @@ import helix.services.models.ModelData;
 /** Checks Gyre's skinning and animation (RENDERER.md step 7) over the platform's fakes and a stand-in GPU that records its draws: the
 	skinning installed by the first read of a skeleton; a model's base layer and layers created on a bone; its animations, its data's and
 	those added from another file, matched by bone name; play, loop, an animation that doesn't loop completing, the time, speed and
-	weight clamped, pause and resume, the scene's pause and a model running Always; the blend from the pose before; a layer over the
+	weight clamped, pause and resume, the scene's pause and a model running Always; the blend from the pose before, and a play during a blend blended from the pose as blended then; a layer over the
 	base, its weight, its stop and its bone changed; bindSkeleton, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
@@ -227,6 +227,36 @@ class SkinningTests {
 		check(near(arm.m0, 1, 1e-3) && near(model.computeBoneWorld("Root").m13, 1, 1e-3), "a stopped layer leaves the base's pose");
 	}
 
+	// A third play during a cross-fade: Lift half played (Root at 1), then Wave over 0.4 seconds, then 0.1 seconds later Lift again over
+	// 0.4: the fade starts from the pose as blended then (Root at 0.9), not from Wave's.
+	static function thirdPlay():Void {
+		var scene = started();
+		var model = warden(scene);
+		var base = model.base;
+		base.play("Lift", 0);
+		frame(.5);
+		base.play("Wave", .4);
+		frame(.1);
+		var blended = model.computeBoneWorld("Root").m13;
+		check(near(blended, .9, 1e-3), 'a quarter through the fade from Lift at 0.6 seconds, Root is at 0.9 ($blended)');
+		base.play("Lift", .4);
+		frame(.01);
+		var root = model.computeBoneWorld("Root").m13;
+		// The fade from 0.9 toward Lift at 0.01 seconds (Root at 0.02), 0.025 of the way.
+		check(near(root, .9 + (.02 - .9) * .025, 1e-3), 'the third play fades from the pose as blended, without a jump ($root)');
+		frame(.39);
+		root = model.computeBoneWorld("Root").m13;
+		check(near(root, .8, 1e-3), 'after the fade, Lift alone (${root})');
+		// A fourth play during the fade from the third's.
+		base.play("Wave", .4);
+		frame(.1);
+		base.play("Lift", .4);
+		frame(.01);
+		// The fade from Lift at 0.5 seconds (Root at 1) a quarter through toward Wave (Root at 0.75), then toward Lift at 0.01.
+		root = model.computeBoneWorld("Root").m13;
+		check(near(root, .75 + (.02 - .75) * .025, 1e-3), 'a fourth play fades from its blend too ($root)');
+	}
+
 	static function addedAnimations():Void {
 		var scene = started();
 		var model = warden(scene);
@@ -378,6 +408,7 @@ class SkinningTests {
 		installation();
 		playing();
 		layers();
+		thirdPlay();
 		addedAnimations();
 		drawing();
 		binding();

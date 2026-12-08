@@ -19,7 +19,7 @@ import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
-	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
+	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, a node on a bone), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), particle emitters (added, by alpha, opaque and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
@@ -228,6 +228,13 @@ class AllocationTests {
 				outfit = app.resources.loadModelData("outfit.gltf");
 			for (_ in 0...4)
 				frame();
+			// A play during another's blend, blended over 100 seconds from the pose as blended then.
+			var fading = scene.root.add(new Model3d(warden));
+			fading.transform.position.set(0, 1, -6);
+			fading.base.play("Wave", 0);
+			fading.base.play("Lift", 100);
+			frame();
+			fading.base.play("Wave", 100);
 			for (i in 0...3) {
 				var model = scene.root.add(new Model3d(warden));
 				model.transform.position.set(i * 2 - 2, -1, -6);

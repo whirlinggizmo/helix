@@ -43,6 +43,8 @@ class AnimationLayer3d {
 
 	/** Plays an animation from its start, blended from the pose before it.
 
+		A play during another play's blend is blended from the pose as blended at that moment, which stands still while it is blended out.
+
 		@param animationName  The animation's name, as listed by `Model3d.animationNames`.
 		@param blendSeconds  Optional. The seconds over which the pose before it is blended out. 0.2 by default.
 		@param loop  Optional. Whether the animation loops. True by default.
@@ -53,14 +55,19 @@ class AnimationLayer3d {
 			return false;
 		var blending = blendSeconds > 0;
 		if (current != null && presence > 0 && blending) {
-			previous = current;
-			previousTime = time;
-			previousLoop = this.loop;
-			previousDuration = duration;
+			if (previous != null || frozen)
+				freeze();
+			else {
+				previous = current;
+				previousTime = time;
+				previousLoop = this.loop;
+				previousDuration = duration;
+			}
 			fade = 0;
 			fadeRate = 1 / blendSeconds;
 		} else {
 			previous = null;
+			frozen = false;
 			fade = 1;
 		}
 		if (current == null || presence <= 0)
@@ -138,6 +145,10 @@ class AnimationLayer3d {
 	var previousLoop = true;
 	var fade = 1.;
 	var fadeRate = 0.;
+	// The pose blended out after a play during a fade, as the fade had blended it then (frozen), each bone's transform; created at the
+	// first such play and reused.
+	var snapshot:Null<Array<Transform3d>> = null;
+	var frozen = false;
 	// How much of the layer's pose is applied (0 to 1), its target (0 or 1), and how fast (a second's change; 0 at once).
 	var presence = 0.;
 	var presenceTarget = 0.;
@@ -197,6 +208,28 @@ class AnimationLayer3d {
 			mask[i] = masked[i];
 	}
 
+	// The pose as blended now, from the pose blended out to the animation playing, retained in the snapshot as the pose a play fades
+	// from: a play during a fade starts from where the fade is, without a jump.
+	function freeze():Void {
+		var count = skeleton.boneCount();
+		if (count == 0 || ModelSkeleton.layerPose.length < count) {
+			previous = null;
+			frozen = false;
+			return;
+		}
+		if (snapshot == null)
+			snapshot = [];
+		var into = snapshot;
+		while (into.length < count)
+			into.push(new Transform3d());
+		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
+		var from = previous != null ? skeleton.sample(previous, previousTime, ModelSkeleton.fromPose) : into;
+		for (i in 0...count)
+			blend(from[i], own[i], fade, into[i]);
+		previous = null;
+		frozen = true;
+	}
+
 	// The layer advanced by seconds: its time, the blends and the mask; then onComplete called when a non-looping animation ended.
 	function advance(seconds:Float):Void {
 		var ended = false;
@@ -207,12 +240,14 @@ class AnimationLayer3d {
 				ended = true;
 			}
 		}
-		if (previous != null) {
-			previousTime = step(previousTime + seconds * speed, previousDuration, previousLoop);
+		if (previous != null || frozen) {
+			if (previous != null)
+				previousTime = step(previousTime + seconds * speed, previousDuration, previousLoop);
 			fade += seconds * fadeRate;
 			if (fade >= 1) {
 				fade = 1;
 				previous = null;
+				frozen = false;
 			}
 		}
 		if (presence != presenceTarget) {
@@ -236,6 +271,9 @@ class AnimationLayer3d {
 		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
 		if (previous != null)
 			blendPoses(skeleton.sample(previous, previousTime, ModelSkeleton.fromPose), own, fade, own);
+		else if (frozen && snapshot.length >= pose.length)
+			for (i in 0...pose.length)
+				blend(snapshot[i], own[i], fade, own[i]);
 		var share = weight * presence;
 		for (i in 0...pose.length) {
 			var amount = mask == null ? share : share * mask[i];
@@ -271,6 +309,7 @@ class AnimationLayer3d {
 		presence = 0;
 		current = null;
 		previous = null;
+		frozen = false;
 		fade = 1;
 	}
 
