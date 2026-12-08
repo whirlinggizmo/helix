@@ -16,8 +16,8 @@ import helix.services.models.ModelImage;
 class SurfaceTextures {
 	final graphics:IGraphics;
 	final application:Application;
-	// The GPU texture of each image's handle: an ImageData's with its mipmaps, a model's image's without.
-	final copies = new Map<Int, Int>();
+	// The GPU texture of each image's handle: an ImageData's with its mipmaps, a model's image's without; 0 for one without a copy.
+	final copies = new HandleValues();
 	// The model's images decoded again after a lost context, by their handles: the decodes in flight, by their aborts, and the images
 	// decoded.
 	final decoding = new Map<Int, Void->Void>();
@@ -35,7 +35,7 @@ class SurfaceTextures {
 	function texture(handle:ResourceHandle<ImageData>):Int {
 		var key = handle.toInt();
 		var copy = copies.get(key);
-		if (copy != null)
+		if (copy != 0)
 			return copy;
 		var image = handle.resource;
 		if (image == null)
@@ -52,7 +52,7 @@ class SurfaceTextures {
 	function fileTexture(handle:ResourceHandle<ModelImage>):Int {
 		var key = handle.toInt();
 		var copy = copies.get(key);
-		if (copy != null)
+		if (copy != 0)
 			return copy;
 		var image = handle.resource;
 		if (image == null)
@@ -81,11 +81,9 @@ class SurfaceTextures {
 
 	// The copy of an image's handle disposed, created again at its next draw, and a decode of a model's image stopped.
 	function forget(key:Int):Void {
-		var copy = copies.get(key);
-		if (copy != null) {
-			copies.remove(key);
+		var copy = copies.remove(key);
+		if (copy != 0)
 			graphics.disposeTexture(copy);
-		}
 		var abort = decoding.get(key);
 		if (abort != null) {
 			abort();

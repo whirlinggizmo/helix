@@ -15,8 +15,8 @@ class GpuImages {
 	static var version = 0;
 
 	final graphics:IGraphics;
-	// The GPU texture of each image's handle.
-	final copies = new Map<Int, Int>();
+	// The GPU texture of each image's handle; 0 for one without a copy.
+	final copies = new HandleValues();
 
 	function new(graphics:IGraphics, resources:Resources) {
 		this.graphics = graphics;
@@ -29,7 +29,7 @@ class GpuImages {
 	function texture(handle:ResourceHandle<ImageData>):Int {
 		var key = handle.toInt();
 		var copy = copies.get(key);
-		if (copy != null)
+		if (copy != 0)
 			return copy;
 		var image = handle.resource;
 		if (image == null)
@@ -41,10 +41,9 @@ class GpuImages {
 
 	// The copy of a handle disposed, created again at its next draw.
 	function forget(key:Int):Void {
-		var copy = copies.get(key);
-		if (copy == null)
+		var copy = copies.remove(key);
+		if (copy == 0)
 			return;
-		copies.remove(key);
 		graphics.disposeTexture(copy);
 		version++;
 	}

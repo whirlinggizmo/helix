@@ -39,6 +39,10 @@ class ResourceTable {
 		entry.released = true;
 	}
 
+	// The slot of a handle other than 0.
+	static inline function slotOf(handle:Int):Int
+		return (handle & INDEX_MASK) - 1;
+
 	// Whether a handle other than 0 refers to a released resource.
 	static function isReleased(handle:Int):Bool {
 		if (handle == 0)
