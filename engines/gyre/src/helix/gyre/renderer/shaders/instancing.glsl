@@ -15,11 +15,13 @@ vec3 gyreInstancePosition(vec3 position) {
 }
 
 // A normal in the model's space turned into the world through the matrix's cofactors, which a scale doesn't skew, not normalized.
+// The cofactors carry the determinant's sign, so a mirroring matrix's are negated, and the normal still faces out.
 vec3 gyreInstanceNormal(vec3 normal) {
     vec3 c0 = vec3(instanceRow0.x, instanceRow1.x, instanceRow2.x);
     vec3 c1 = vec3(instanceRow0.y, instanceRow1.y, instanceRow2.y);
     vec3 c2 = vec3(instanceRow0.z, instanceRow1.z, instanceRow2.z);
-    return cross(c1, c2) * normal.x + cross(c2, c0) * normal.y + cross(c0, c1) * normal.z;
+    vec3 n = cross(c1, c2) * normal.x + cross(c2, c0) * normal.y + cross(c0, c1) * normal.z;
+    return dot(c0, cross(c1, c2)) < 0.0 ? -n : n;
 }
 
 #endif

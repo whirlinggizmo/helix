@@ -204,6 +204,20 @@ class BlendTests {
 		check(draws.length == 1 && draws[0].instanceCount == 3, "consecutive surfaces of one mesh and one material are one draw");
 		check(near(modelZ(draws[0], 0), -10) && near(modelZ(draws[0], 1), -7) && near(modelZ(draws[0], 2), -4), "its instances are drawn back to front");
 		check(draws[0].pipeline.buffers[0].attributes.length == 3, "an unlit blended surface is drawn through the unlit program");
+
+		// A mirrored surface between two of its mesh and material: drawn with the other winding as its front faces, in its order.
+		var mirroring = started();
+		var middle = null;
+		for (z in [-4., -7, -10]) {
+			var placed = box(mirroring, mesh, glass, 0, 0, z);
+			if (z == -7)
+				middle = placed;
+		}
+		middle.transform.scale.set(1, 1, -1);
+		draws = drawn();
+		check(draws.length == 3 && !draws[0].pipeline.clockwise && draws[1].pipeline.clockwise && !draws[2].pipeline.clockwise,
+			'a mirrored blended surface is drawn with the other winding, in its order (${draws.length} draws)');
+		check(near(modelZ(draws[1], 0), -7) && draws[1].pipeline.blend == Blend.ALPHA, "between the two others");
 	}
 
 	static function added():Void {

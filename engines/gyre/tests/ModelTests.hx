@@ -534,6 +534,34 @@ class ModelTests {
 			"the image and its GPU copy are released with the last material using it");
 	}
 
+	// A model mirrored by a negative scale is drawn with the other winding as its front faces, in a run of its own; the others of its
+	// mesh and material remain one instanced draw.
+	static function mirrored():Void {
+		var scene = new ModelScene();
+		started(scene);
+		var resources = app.resources;
+		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var material = resources.createMaterial3d();
+		for (x in [-2., 0, 2])
+			scene.root.add(Model3d.fromMesh(box, material)).transform.position.set(x, 0, -6);
+		var mirror = scene.root.add(Model3d.fromMesh(box, material));
+		mirror.transform.position.set(0, 2, -6);
+		mirror.transform.scale.set(-1, 1, 1);
+		var draws = drawn();
+		check(draws.length == 2, 'a mirrored model is drawn apart from the others of its mesh and material (${draws.length} draws)');
+		var plain = draws[0].instanceCount == 3 ? draws[0] : draws[1],
+			flipped = plain == draws[0] ? draws[1] : draws[0];
+		check(plain.instanceCount == 3 && flipped.instanceCount == 1, "the models that aren't mirrored remain one instanced draw");
+		check(plain.pipeline.cull == helix.platform.CullFace.Back
+			&& !plain.pipeline.clockwise
+			&& flipped.pipeline.cull == helix.platform.CullFace.Back
+			&& flipped.pipeline.clockwise,
+			"a mirrored model's front faces are those wound the other way");
+		mirror.transform.scale.set(-1, -1, 1);
+		draws = drawn();
+		check(draws.length == 1 && draws[0].instanceCount == 4, "a scale negative along two axes isn't mirrored");
+	}
+
 	static function bounds():Void {
 		var resources = app.resources;
 		var model = Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)));
@@ -599,6 +627,7 @@ class ModelTests {
 		replacement();
 		fileMaterialOutsideData();
 		bounds();
+		mirrored();
 		ending(false, true);
 		ending(true, false);
 		ending(true, true, true);

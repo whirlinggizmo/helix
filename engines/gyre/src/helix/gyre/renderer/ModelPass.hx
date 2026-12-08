@@ -12,8 +12,8 @@ import helix.gyre.renderer.GpuMeshes.MeshCopy;
 import helix.services.shaders.Shader;
 
 /** The models' opaque pass: each visible part of each model the walk places is culled by its mesh's box in the world against the
-	camera's frustum, sorted by its program (lit, then unlit), its material and its mesh, and a run of one program, one mesh and one
-	material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
+	camera's frustum, sorted by its program (lit, then unlit, then each mirrored), its material and its mesh, and a run of one program,
+	one mesh and one material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
 	bone. The records of a frame are appended to one stream buffer.
 
 	A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
@@ -38,9 +38,11 @@ class ModelPass {
 	static inline final RECORD_BYTES = 56;
 	// The color a surface is drawn with after its texture failed to load.
 	static inline final FAILED = 0xffff00ff;
-	// The programs, by their sort key: lit first.
+	// The programs, by their sort key: lit first. A part mirrored by its world matrix (a negative determinant) adds MIRRORED to its
+	// program's key, so it is drawn in runs of its own, through pipelines whose front faces are wound the other way.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
+	static inline final MIRRORED = 2;
 	// The pipelines' states, by their index: opaque, blended by alpha, added.
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
@@ -96,11 +98,13 @@ class ModelPass {
 		}
 	}
 
-	// A blended part passed to the blended pass, at the middle of its box in the world, its run's keys its material and its mesh.
+	// A blended part passed to the blended pass, at the middle of its box in the world, its run's keys its material and its mesh; a
+	// mirrored part's material key negated, so it is drawn in a run of its own.
 	static function addBlended(pass:ModelPass, part:Int, additive:Bool):Void {
 		var boxes = pass.partBoxes, b = part * 6;
+		var materialKey = pass.materialKeys[part];
 		BlendedPass.add(BlendedPass.PART, part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2,
-			pass.materialKeys[part], pass.meshKeys[part], additive);
+			pass.programKeys[part] >= MIRRORED ? -materialKey : materialKey, pass.meshKeys[part], additive);
 	}
 
 	// A run of the blended pass's parts drawn, by their indices in its order.
@@ -118,12 +122,12 @@ class ModelPass {
 
 	final graphics:IGraphics;
 	final renderer:Renderer;
-	// The unlit and the lit programs, created at their first draws, and their pipelines by state (OPAQUE, ALPHA, ADD), 0 until their
-	// first draws.
+	// The unlit and the lit programs, created at their first draws, and their pipelines by state (OPAQUE, ALPHA, ADD), then the same
+	// three for mirrored parts, 0 until their first draws.
 	var program:Null<Program> = null;
-	final pipelines = [0, 0, 0];
+	final pipelines = [0, 0, 0, 0, 0, 0];
 	var litProgram:Null<Program> = null;
-	final litPipelines = [0, 0, 0];
+	final litPipelines = [0, 0, 0, 0, 0, 0];
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -240,7 +244,7 @@ class ModelPass {
 				partTextures[count] = texture;
 				partModels[count] = model;
 				partWorlds[count] = world;
-				programKeys[count] = material.lit ? LIT : UNLIT;
+				programKeys[count] = (material.lit ? LIT : UNLIT) + (mirrors(world) ? MIRRORED : 0);
 				materialKeys[count] = handle.toInt();
 				var b = count * 6;
 				if (partBoxes.length < b + 6)
@@ -277,7 +281,7 @@ class ModelPass {
 		var first = 0;
 		while (first < count) {
 			var last = runEnd(first, count);
-			if (programKeys[order[first]] == LIT && splitRun != null)
+			if (programKeys[order[first]] & 1 == LIT && splitRun != null)
 				splitRun(this, first, last, false);
 			else
 				addDraw(first, last - first, -1);
@@ -296,7 +300,7 @@ class ModelPass {
 		for (k in 0...count)
 			order[base + k] = parts[k];
 		drawCount = 0;
-		if (programKeys[parts[0]] == LIT && splitRun != null)
+		if (programKeys[parts[0]] & 1 == LIT && splitRun != null)
 			splitRun(this, base, base + count, true);
 		else
 			addDraw(base, count, -1);
@@ -340,24 +344,26 @@ class ModelPass {
 			var kind = programKeys[lead];
 			if (kind != current) {
 				current = kind;
-				if (kind == LIT) {
+				var mirrored = kind >= MIRRORED;
+				var slot = state + (mirrored ? 3 : 0);
+				if (kind & 1 == LIT) {
 					p = useLitProgram();
-					if (litPipelines[state] == 0)
-						litPipelines[state] = createPipeline(p, true, state);
-					drawPipeline = litPipelines[state];
+					if (litPipelines[slot] == 0)
+						litPipelines[slot] = createPipeline(p, true, state, mirrored);
+					drawPipeline = litPipelines[slot];
 					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
 				} else {
 					p = useProgram();
-					if (pipelines[state] == 0)
-						pipelines[state] = createPipeline(p, false, state);
-					drawPipeline = pipelines[state];
+					if (pipelines[slot] == 0)
+						pipelines[slot] = createPipeline(p, false, state, mirrored);
+					drawPipeline = pipelines[slot];
 				}
 				writeViewProjection(p, viewProjection);
 			}
 			var copy = copies[lead], material = materials[lead];
 			meshesUpload(copy);
 			writeColor(p, material.color);
-			if (kind == LIT) {
+			if (kind & 1 == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
@@ -467,6 +473,10 @@ class ModelPass {
 		r.setFloat(at + 52, 0);
 	}
 
+	// Whether a world matrix mirrors what it places: its upper three rows and columns have a negative determinant.
+	static function mirrors(w:Matrix4):Bool
+		return w.m0 * (w.m5 * w.m10 - w.m6 * w.m9) - w.m4 * (w.m1 * w.m10 - w.m2 * w.m9) + w.m8 * (w.m1 * w.m6 - w.m2 * w.m5) < 0;
+
 	// A mesh's box placed in the world by a matrix: the box around its eight corners.
 	function placeBox(local:Aabb3d, world:Matrix4):Aabb3d {
 		box.makeEmpty();
@@ -544,8 +554,9 @@ class ModelPass {
 	}
 
 	// A program's pipeline in a state: the mesh's vertices (with their normals for a lit program) and the instances' records, depth
-	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it.
-	function createPipeline(p:Program, lit:Bool, state:Int):Int {
+	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it. A
+	// mirrored part's front faces are wound clockwise, as its world matrix turns the mesh's counter-clockwise faces round.
+	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool):Int {
 		var s = p.shader;
 		var vertices:Array<helix.platform.VertexAttribute> = [
 			{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
@@ -579,7 +590,7 @@ class ModelPass {
 			depthTest: LessEqual,
 			depthWrite: state == OPAQUE,
 			cull: Back,
-			clockwise: false,
+			clockwise: mirrored,
 			depthOnly: false,
 			flip: None
 		});
