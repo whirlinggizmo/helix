@@ -4,7 +4,7 @@ package helix.log;
 
 	`Log.level` and a tag's own level permit what's at or above them. A level reads as its name when traced or interpolated. */
 enum abstract LogLevel(Int) to Int {
-	/** Detail for locating a fault, written in debug builds and omitted from a release build. */
+	/** Detail for locating a fault, written in debug builds and not in a release build. */
 	var Debug;
 
 	/** What happened, worth knowing. */

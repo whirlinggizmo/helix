@@ -7,8 +7,8 @@ package helix.log;
 	console (console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines are written to the
 	standard output and warnings and errors to the standard error, colored by level unless the `NO_COLOR` environment variable is set.
 
-	What's written is what's at or above `Log.level`, or a tag's own level when it has one. `Log.debug` is omitted from a release build,
-	so a call to it can remain in the source freely. `trace` is routed through the log as Info once `install` is called.
+	What's written is what's at or above `Log.level`, or a tag's own level when it has one. A release build doesn't write `Log.debug`'s
+	message, but the message is still evaluated: a costly one is built inside `#if debug`. `trace` is routed through the log as Info once `install` is called.
 	```haxe
 	Log.install();
 	Log.info("level 3 loaded");
@@ -36,7 +36,7 @@ class Log {
 
 	/** Writes a message as Debug: detail for locating a fault.
 
-		A release build omits the call.
+		A release build doesn't write the message, but still evaluates the argument. A costly message is built inside `#if debug`.
 		@param message  The message: anything, written as a string.
 		@param tag  Optional. What it's about. */
 	public static inline function debug(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void {

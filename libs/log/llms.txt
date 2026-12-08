@@ -8,7 +8,7 @@
 Log.install(); // trace is routed through the log, as Info
 Log.info("level 3 loaded");
 Log.warn("no save yet", "saves"); // the second argument is a tag
-Log.debug('ball at $x, $y', "physics"); // omitted from a release build
+Log.debug('ball at $x, $y', "physics"); // not written in a release build
 Log.level = LogLevel.Warning; // only warnings and errors from now on
 Log.setTagLevel("physics", Debug); // one tag's own level
 Log.setTagLevel("physics", null); // the tag follows Log.level again
@@ -33,7 +33,7 @@ static function install():Void
 - `Log` is static. It isn't constructed or passed to a service.
 - The levels are `LogLevel.Debug`, `LogLevel.Info`, `LogLevel.Warning`, `LogLevel.Error` and `LogLevel.Off`. The method is `warn`, the level `Warning`.
 - `Log.level` starts as Debug in a debug build (`-debug`) and Info in a release build. A message is written when its level is at or above its tag's own level, or `Log.level` for a tag without one.
-- `Log.debug` is omitted from a release build, so a call to it can remain in the source.
+- A release build doesn't write `Log.debug`'s message, but still evaluates its argument. A costly message is built inside `#if debug`.
 - `Log.isWritten(level, tag)` skips building a costly message that wouldn't be written.
 - A tag is a plain string. A tag isn't registered before it is used.
 

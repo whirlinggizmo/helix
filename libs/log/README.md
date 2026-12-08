@@ -8,7 +8,7 @@ import helix.log.Log;
 Log.install();                                 // trace is routed through the log from now on
 Log.info("level 3 loaded");
 Log.warn("no save yet", "saves");              // a tag states what it's about
-Log.debug('ball at $x, $y', "physics");        // omitted from a release build
+Log.debug('ball at $x, $y', "physics");        // not written in a release build
 Log.setTagLevel("physics", Warning);           // that tag's debug and info quieted
 Log.listen((level, line) -> overlay.add(line)); // each line, for an in-application console
 ```

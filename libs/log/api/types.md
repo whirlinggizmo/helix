@@ -10,7 +10,7 @@ Provides the log: messages for whoever is developing the application, each with 
 
 A line states where it was written from, as trace does (`Game.hx:42: [physics] ball at 10, 4`). In the browser it is written to the console (console.debug, info, warn and error, so the console's own filter works); natively, debug and info lines are written to the standard output and warnings and errors to the standard error, colored by level unless the `NO_COLOR` environment variable is set.
 
-What's written is what's at or above `Log.level`, or a tag's own level when it has one. `Log.debug` is omitted from a release build, so a call to it can remain in the source freely. `trace` is routed through the log as Info once `install` is called.
+What's written is what's at or above `Log.level`, or a tag's own level when it has one. A release build doesn't write `Log.debug`'s message, but the message is still evaluated: a costly one is built inside `#if debug`. `trace` is routed through the log as Info once `install` is called.
 
 ```haxe
 Log.install();
@@ -42,7 +42,7 @@ static function uninstall():Void
   - `message`: The message: anything, written as a string.
   - `tag`: Optional. What it's about.
 
-  A release build omits the call.
+  A release build doesn't write the message, but still evaluates the argument. A costly message is built inside `#if debug`.
 - `info`: Writes a message as Info: what happened, worth knowing.
   - `message`: The message: anything, written as a string.
   - `tag`: Optional. What it's about.
@@ -84,7 +84,7 @@ Specifies how much a log message matters.
 
 `Log.level` and a tag's own level permit what's at or above them. A level reads as its name when traced or interpolated.
 
-- `LogLevel.Debug`: Detail for locating a fault, written in debug builds and omitted from a release build.
+- `LogLevel.Debug`: Detail for locating a fault, written in debug builds and not in a release build.
 - `LogLevel.Info`: What happened, worth knowing.
 - `LogLevel.Warning`: A problem occurred and the application continued.
 - `LogLevel.Error`: Something failed that the application may not recover from.
