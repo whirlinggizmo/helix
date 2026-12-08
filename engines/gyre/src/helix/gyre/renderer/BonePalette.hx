@@ -122,8 +122,9 @@ class BonePalette {
 	// The bones uploaded this frame: the shadows' casters' palette is uploaded before their passes, and again before the screen's only
 	// when the models drawn there wrote more.
 	var uploaded = 0;
-	// The data texture, its rows, 0 until the first upload and after a lost context, and the smaller ones it replaced this frame,
-	// disposed at the next frame's start: the palette may grow before the shadow passes and again before the screen's.
+	// The data texture, its rows, 0 until the first upload, and the smaller ones it replaced this frame, disposed at the next frame's
+	// start: the palette may grow before the shadow passes and again before the screen's. A lost context's restoration recreates a
+	// data texture under its handle, and the palette is uploaded again each frame that writes to it, so the texture is retained.
 	var texture = 0;
 	var textureRows = 0;
 	final retired:Array<Int> = [];
@@ -132,7 +133,6 @@ class BonePalette {
 		this.pass = pass;
 		frame = ++frames;
 		pass.renderer.starts.push(startFrame);
-		pass.renderer.restores.push(restored);
 	}
 
 	// A frame started: the bones written last frame forgotten, and the replaced textures disposed.
@@ -144,12 +144,6 @@ class BonePalette {
 				pass.graphics.disposeTexture(old);
 			retired.resize(0);
 		}
-	}
-
-	// After a lost context: the platform has disposed the textures, and the palette's is created again at the next upload.
-	function restored():Void {
-		texture = textureRows = 0;
-		retired.resize(0);
 	}
 
 	// A model's skin written into the palette, once a frame; returns its first bone there.

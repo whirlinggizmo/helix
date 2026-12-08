@@ -3,7 +3,8 @@ import helix.platform.*;
 
 /** Stands in for the GPU in Gyre's tests: what the renderer requests of it recorded as lines of text (passes, viewports,
 	scissors, updates, draws), the textures, buffers and pipelines it retains, and each stream buffer's bytes as last uploaded, so a test
-	reads the vertices a draw submitted, and its second buffer's (a run of sprites' records). */
+	reads the vertices a draw submitted, and its second buffer's (a run of sprites' records). A draw of a texture or a buffer it doesn't
+	retain, and a disposal of one, throw, and `loseContext` discards what a lost context does. */
 class RecordingGraphics implements IGraphics {
 	var next = 1;
 	var appended = new Map<Int, Bool>();
@@ -86,12 +87,28 @@ class RecordingGraphics implements IGraphics {
 
 	public function createTexture(width:Int, height:Int, levels:Array<Bytes>, format:TextureFormat = Rgba8):Int {
 		textures.set(next, {width: width, height: height, target: false});
+		lostWithContext.set(next, true);
 		return next++;
 	}
 
 	public function createCubeTexture(size:Int, levels:Array<Bytes>, format:TextureFormat):Int {
 		textures.set(next, {width: size, height: size, target: false});
+		lostWithContext.set(next, true);
 		return next++;
+	}
+
+	// The textures and static buffers a lost context discards, by handle.
+	final lostWithContext = new Map<Int, Bool>();
+
+	/** Loses the context as a page's GPU does before `GraphicsRestored`: the textures and the static buffers are discarded with their
+		handles, and the programs, pipelines, shadow maps, data textures and stream buffers retained under theirs. */
+	public function loseContext():Void {
+		for (handle in lostWithContext.keys()) {
+			textures.remove(handle);
+			buffers.remove(handle);
+		}
+		lostWithContext.clear();
+		log.push('context lost');
 	}
 
 	public function createDataTexture(width:Int, height:Int):Int {
@@ -140,6 +157,7 @@ class RecordingGraphics implements IGraphics {
 		if (!textures.exists(handle))
 			throw 'unknown texture $handle';
 		textures.remove(handle);
+		lostWithContext.remove(handle);
 		log.push('dispose texture $handle');
 	}
 
@@ -150,6 +168,7 @@ class RecordingGraphics implements IGraphics {
 
 	public function createStaticBuffer(data:Bytes, bytes:Int, index:Bool):Int {
 		buffers.set(next, data.sub(0, bytes));
+		lostWithContext.set(next, true);
 		return next++;
 	}
 
@@ -171,8 +190,12 @@ class RecordingGraphics implements IGraphics {
 		return before.length;
 	}
 
-	public function disposeBuffer(handle:Int):Void
+	public function disposeBuffer(handle:Int):Void {
+		if (!buffers.exists(handle))
+			throw 'unknown buffer $handle';
 		buffers.remove(handle);
+		lostWithContext.remove(handle);
+	}
 
 	public function createShader(source:ShaderSource):Int {
 		shaders.set(next, source);
@@ -233,6 +256,11 @@ class RecordingGraphics implements IGraphics {
 		for (t in textures)
 			if (t != 0 && !this.textures.exists(t))
 				throw 'draw of unknown texture $t';
+		for (b in buffers)
+			if (b != 0 && !this.buffers.exists(b))
+				throw 'draw of unknown buffer $b';
+		if (indexBuffer != 0 && !this.buffers.exists(indexBuffer))
+			throw 'draw of unknown index buffer $indexBuffer';
 		draws.push({
 			pipeline: pipelines.get(pipeline),
 			buffers: buffers.copy(),

@@ -19,7 +19,7 @@ import helix.services.assets.FileSystemSource;
 	emitter, from its oldest particle, through the pipeline of its blend; an emitter blended by alpha sorted with the blended surfaces,
 	an opaque one drawn first and writing the depth; culling by the particles' box; pause, resume, stop, the scene's pause and
 	`Always`; an emitter that isn't visible advancing without being drawn; the bounds under gravity; the clock's rebase; the records'
-	texture disposed with the emitter and created again after a lost context. */
+	texture disposed with the emitter, and retained under its handle and written again after a lost context. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class ParticleTests {
@@ -347,11 +347,12 @@ class ParticleTests {
 		drawn();
 		var texture = e.records;
 		check(texture != 0 && graphics.textures.exists(texture), "the records' texture is created at the first draw");
+		// The platform recreates a data texture under its handle, its texels cleared.
+		graphics.loseContext();
 		app.renderer.restored();
-		graphics.textures.remove(texture);
-		check(e.records == 0, "a lost context forgets the records' texture");
+		check(e.records == texture && e.recordsChanged, "a lost context retains the records' texture, to be written again");
 		drawn();
-		check(e.records != 0 && e.records != texture && particleDraws.length == 1, "the records' texture is created again at the next draw");
+		check(e.records == texture && graphics.textures.exists(texture) && particleDraws.length == 1, "the records' texture is drawn under its handle");
 		check([for (line in log) if (line.indexOf('update ${e.records} ') == 0) line].length == 1 && near(record(e, 0, 2), -5),
 			"the records are written again from the emitter's bytes");
 		texture = e.records;

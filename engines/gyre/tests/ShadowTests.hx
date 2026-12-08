@@ -24,7 +24,8 @@ import helix.services.models.ModelData;
 	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones, and in its bind pose after its texture failed, as it is drawn; the
 	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; a light whose
 	`castsShadows` is cleared, which doesn't add a pass; a frame without an opaque caster, whose lit draws don't read the map; the
-	default sun written without the caster of a light drawn before; and a lit sprite without a model, written without shadows. */
+	default sun written without the caster of a light drawn before; a lit sprite without a model, written without shadows; and a lost context, the skin's buffer and the sprites' squares created again,
+	the bone palette, the shadow map and the emitters' records retained. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class ShadowTests {
@@ -40,6 +41,7 @@ class ShadowTests {
 		return Math.abs(a - b) <= tolerance;
 
 	static var system:FakeSystem;
+	static var events:FakeEvents;
 	static var graphics:RecordingGraphics;
 	static var app:Application;
 
@@ -57,7 +59,7 @@ class ShadowTests {
 		var saves = new FakeFileSystem();
 		return {
 			window: window,
-			events: new FakeEvents(),
+			events: events = new FakeEvents(),
 			graphics: graphics,
 			system: system,
 			keyboard: devices,
@@ -296,6 +298,49 @@ class ShadowTests {
 		check(casterDraws.length == 1 && casterDraws[0].buffers.length == 2, 'its shadow is cast in its bind pose too (${casterDraws.length} draws)');
 	}
 
+	// A lost context with a skinned model casting under a sun, a sprite drawn with a material and an emitter: the skin's buffer, the
+	// sprite's square and the meshes are created again, the bone palette, the shadow map, the emitter's records and the programs are
+	// retained under their handles, and a handle isn't disposed twice or created again beside one retained.
+	static function lostContext():Void {
+		var scene = started();
+		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		var model = scene.root.add(new Model3d(data));
+		model.transform.position.set(0, -1, -5);
+		model.base.play("Wave");
+		box(scene, 1, 2, -1, -6);
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		var sprite = scene.root.add(new helix.gyre.Sprite3d(null, 1, 1));
+		sprite.transform.position.set(-2, 0, -5);
+		sprite.materialHandle = app.resources.createMaterial3d();
+		var sparks = scene.root.add(new helix.gyre.ParticleEmitter3d(8));
+		sparks.transform.position.set(0, 1, -5);
+		sparks.rate = 60;
+		for (_ in 0...3)
+			drawn();
+		var pass = app.renderer.installedModelPass;
+		var palette = pass.paletteTexture,
+			map = app.renderer.installedShadows.map;
+		var textures = Lambda.count(graphics.textures),
+			buffers = Lambda.count(graphics.buffers);
+		graphics.loseContext();
+		events.next.push(GraphicsRestored);
+		drawn();
+		drawn();
+		var skinnedCasts = [for (d in casterDraws) if (d.buffers.length == 3) d];
+		var skinnedDraws = [for (d in screenDraws) if (d.buffers.length == 3) d];
+		check(skinnedCasts.length == 1 && skinnedDraws.length == 1 && graphics.buffers.exists(skinnedDraws[0].buffers[2]),
+			"the skin's buffer is created again, and the model cast and drawn by its bones");
+		check(pass.paletteTexture == palette
+			&& skinnedDraws[0].textures.indexOf(palette) >= 0, "the bone palette is retained under its handle");
+		check(app.renderer.installedShadows.map == map
+			&& skinnedDraws[0].textures.indexOf(map) >= 0, "the shadow map is retained under its handle");
+		check(Lambda.count(graphics.textures) == textures && Lambda.count(graphics.buffers) == buffers,
+			'each texture and buffer is created again once, or retained (${Lambda.count(graphics.textures)} textures, $textures before; ${Lambda.count(graphics.buffers)} buffers, $buffers before)');
+	}
+
 	// The bone palette grown twice in one frame: by the casters' opaque skinned parts before the shadow passes, then by the screen's
 	// blended skinned parts. Each replaced texture is disposed at the next frame's start, the first one too.
 	static function paletteGrownTwice():Void {
@@ -400,6 +445,7 @@ class ShadowTests {
 		kinds();
 		skinned();
 		failedSkinned();
+		lostContext();
 		paletteGrownTwice();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

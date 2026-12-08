@@ -132,16 +132,14 @@ class EmitterDraws {
 		retired.resize(0);
 	}
 
-	// After a lost context: the static buffers and every emitter's records are created again at their next draw. The platform has
-	// disposed them.
+	// After a lost context: the static buffers are created again at their next draw, as the platform has disposed them. Every emitter's
+	// records, a data texture the platform recreated under its handle with its texels cleared, are uploaded again at its next draw.
 	function restored():Void {
 		corners = quadIndices = numbers = numberCount = 0;
 		retired.resize(0);
 		for (e in Emitters.emitters)
-			if (e.recordsGraphics == graphics) {
-				e.records = 0;
-				e.recordsGraphics = null;
-			}
+			if (e.recordsGraphics == graphics)
+				e.recordsChanged = true;
 	}
 
 	// An emitter's particles drawn: its records uploaded when they changed, its uniforms written, then one instanced draw from its
