@@ -359,37 +359,37 @@
    "variant": "",
    "application": "bunnymark",
    "where": "page-vulkan",
-   "version": "helix 22498569",
+   "version": "helix 50773df3",
    "date": "2026-12-08",
    "machine": "coinspinner: 13th Gen Intel(R) Core(TM) i9-13900HX, NVIDIA Corporation AD104M [GeForce RTX 4080 Max-Q / Mobile] (rev a1), Linux",
    "counts": {
     "10000": {
-     "meanMs": 0.25,
-     "p95Ms": 0.3,
+     "meanMs": 0.28,
+     "p95Ms": 0.4,
      "runs": 3
     },
     "50000": {
-     "meanMs": 1.05,
-     "p95Ms": 1.1,
+     "meanMs": 1.01,
+     "p95Ms": 1.2,
      "runs": 3
     },
     "100000": {
-     "meanMs": 2.13,
-     "p95Ms": 2.3,
+     "meanMs": 2.01,
+     "p95Ms": 2.1,
      "runs": 3
     },
     "150000": {
-     "meanMs": 3.23,
-     "p95Ms": 3.4,
+     "meanMs": 3.8,
+     "p95Ms": 6.4,
      "runs": 3
     },
     "200000": {
-     "meanMs": 4.42,
-     "p95Ms": 4.6,
+     "meanMs": 4.52,
+     "p95Ms": 5.5,
      "runs": 3
     }
    },
-   "maxCount": 564000,
+   "maxCount": 574000,
    "size": {
     "rawKB": 261.2,
     "gzipKB": 54.7,
@@ -407,32 +407,32 @@
    "machine": "coinspinner: 13th Gen Intel(R) Core(TM) i9-13900HX, NVIDIA Corporation AD104M [GeForce RTX 4080 Max-Q / Mobile] (rev a1), Linux",
    "counts": {
     "10000": {
-     "meanMs": 0.62,
+     "meanMs": 0.64,
      "p95Ms": 0.7,
      "runs": 3
     },
     "50000": {
-     "meanMs": 3.05,
-     "p95Ms": 3.3,
+     "meanMs": 2.94,
+     "p95Ms": 3.1,
      "runs": 3
     },
     "100000": {
-     "meanMs": 5.79,
-     "p95Ms": 6.3,
+     "meanMs": 6.0,
+     "p95Ms": 6.2,
      "runs": 3
     },
     "150000": {
-     "meanMs": 8.99,
-     "p95Ms": 9.8,
+     "meanMs": 8.78,
+     "p95Ms": 9.1,
      "runs": 3
     },
     "200000": {
-     "meanMs": 11.52,
-     "p95Ms": 12.4,
+     "meanMs": 11.58,
+     "p95Ms": 12.3,
      "runs": 3
     }
    },
-   "maxCount": 282000,
+   "maxCount": 272000,
    "size": {
     "rawKB": 362.0,
     "gzipKB": 119.1,
@@ -713,41 +713,41 @@
    "variant": "a UiImage each",
    "application": "bunnymark",
    "where": "page-vulkan",
-   "version": "helix 22498569",
+   "version": "helix 50773df3",
    "date": "2026-12-08",
    "machine": "coinspinner: 13th Gen Intel(R) Core(TM) i9-13900HX, NVIDIA Corporation AD104M [GeForce RTX 4080 Max-Q / Mobile] (rev a1), Linux",
    "counts": {
     "10000": {
-     "meanMs": 0.29,
+     "meanMs": 0.28,
      "p95Ms": 0.4,
      "runs": 3
     },
     "50000": {
-     "meanMs": 1.31,
+     "meanMs": 1.3,
      "p95Ms": 1.4,
      "runs": 3
     },
     "100000": {
-     "meanMs": 3.12,
+     "meanMs": 3.17,
      "p95Ms": 3.3,
      "runs": 3
     },
     "150000": {
-     "meanMs": 4.89,
-     "p95Ms": 5.7,
+     "meanMs": 4.98,
+     "p95Ms": 5.2,
      "runs": 3
     },
     "200000": {
-     "meanMs": 6.6,
-     "p95Ms": 6.9,
+     "meanMs": 6.66,
+     "p95Ms": 7.1,
      "runs": 3
     }
    },
    "maxCount": 360000,
    "size": {
-    "rawKB": 206.2,
+    "rawKB": 206.3,
     "gzipKB": 44.9,
-    "brotliKB": 38.1
+    "brotliKB": 38.2
    },
    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.357 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA)"
   },
@@ -756,41 +756,41 @@
    "variant": "one UiImageBatch",
    "application": "bunnymark",
    "where": "page-vulkan",
-   "version": "helix 22498569",
+   "version": "helix 50773df3",
    "date": "2026-12-08",
    "machine": "coinspinner: 13th Gen Intel(R) Core(TM) i9-13900HX, NVIDIA Corporation AD104M [GeForce RTX 4080 Max-Q / Mobile] (rev a1), Linux",
    "counts": {
     "10000": {
-     "meanMs": 0.19,
-     "p95Ms": 0.3,
+     "meanMs": 0.14,
+     "p95Ms": 0.2,
      "runs": 3
     },
     "50000": {
-     "meanMs": 0.72,
-     "p95Ms": 0.9,
+     "meanMs": 0.53,
+     "p95Ms": 0.7,
      "runs": 3
     },
     "100000": {
-     "meanMs": 1.07,
-     "p95Ms": 1.2,
+     "meanMs": 0.9,
+     "p95Ms": 1,
      "runs": 3
     },
     "150000": {
-     "meanMs": 1.71,
-     "p95Ms": 1.9,
+     "meanMs": 1.18,
+     "p95Ms": 1.3,
      "runs": 3
     },
     "200000": {
-     "meanMs": 3.84,
-     "p95Ms": 5.8,
+     "meanMs": 1.68,
+     "p95Ms": 1.8,
      "runs": 3
     }
    },
-   "maxCount": 631000,
+   "maxCount": 1807000,
    "size": {
-    "rawKB": 215.5,
-    "gzipKB": 46.7,
-    "brotliKB": 39.6
+    "rawKB": 219.4,
+    "gzipKB": 47.1,
+    "brotliKB": 39.9
    },
    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.357 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA)"
   },

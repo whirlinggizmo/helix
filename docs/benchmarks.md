@@ -47,16 +47,16 @@ Frame time in ms:
 <!-- gen_speed: bunnymark -->
 | application | where | 10k | 50k | 100k | 150k | 200k | most held | size |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **helix-raylib** | page, WebGL2 | 0.25 | 1.05 | 2.13 | 3.23 | 4.42 | 564k | 54.7 KB |
-| raylib C 5.5 | page, wasm, WebGL1 | 0.62 | 3.05 | 5.79 | 8.99 | 11.52 | 282k | 119.1 KB |
+| **helix-raylib** | page, WebGL2 | 0.28 | 1.01 | 2.01 | 3.80 | 4.52 | 574k | 54.7 KB |
+| raylib C 5.5 | page, wasm, WebGL1 | 0.64 | 2.94 | 6.00 | 8.78 | 11.58 | 272k | 119.1 KB |
 | Godot 4.7.2, MultiMesh | page, wasm, WebGL2 (2026-11-13) | 9.71 | 45.43 | 89.35 | 133.76 |  | 17k | 10,125.4 KB |
 | Godot 4.7.2, a Sprite2D each | page, wasm, WebGL2 (2026-11-13) | 19.05 | 93.97 | 186.54 | 282.36 | 376.07 | 8k | 10,125.4 KB |
 | three.js 0.187.0, InstancedMesh | page, WebGL2 (2026-11-13) | 0.13 | 0.52 | 1.00 | 3.15 | 2.90 | 512k | 136.2 KB bundled (422.4 as served) |
 | three.js 0.187.0, a Sprite each | page, WebGL2 (2026-11-13) | 10.57 | 55.26 | 110.93 | 167.38 | 227.62 | 16k | 136.2 KB bundled (422.4 as served) |
 | Lime 8.3.1 | page, WebGL (2026-11-13) | 0.35 | 3.84 | 5.45 | 7.83 | 11.45 | 287k | 151.2 KB |
 | helix-legacy, a Sprite2D each | page, WebGL2 (2026-11-13) | 2.55 | 12.83 | 27.97 | 41.42 | 56.92 | 67k | 83.1 KB |
-| Gyre, a UiImage each | page, WebGL2 | 0.29 | 1.31 | 3.12 | 4.89 | 6.60 | 360k | 44.9 KB |
-| Gyre, one UiImageBatch | page, WebGL2 | 0.19 | 0.72 | 1.07 | 1.71 | 3.84 | 631k | 46.7 KB |
+| Gyre, a UiImage each | page, WebGL2 | 0.28 | 1.30 | 3.17 | 4.98 | 6.66 | 360k | 44.9 KB |
+| Gyre, one UiImageBatch | page, WebGL2 | 0.14 | 0.53 | 0.90 | 1.18 | 1.68 | 1807k | 47.1 KB |
 | **helix-raylib** | native, GL (2026-11-13) | 0.24 | 0.95 | 1.84 | 2.82 | 3.89 | 681k | 8.0 MB |
 | raylib C 5.5 | native, GL (2026-11-13) | 0.76 | 2.96 | 5.83 | 9.03 | 11.81 | 305k | 0.9 MB |
 | Godot 4.7.2, MultiMesh | native, GL, Compatibility (2026-11-13) | 1.38 | 6.62 | 13.36 | 20.24 | 27.23 | 118k | 73.5 MB |
