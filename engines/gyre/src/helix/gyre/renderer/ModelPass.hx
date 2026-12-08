@@ -34,6 +34,10 @@ import helix.services.shaders.Shader;
 	(lit_shadowed.frag), each light's irradiance through its shadows, and the shadows' casters' records are appended to the frame's
 	stream buffer before the screen's pass.
 
+	A material with a surface shader is drawn through its shader's programs (`SurfaceShaders`, installed by the first surface shader),
+	each draw writing the material's and its model's values, and a model with values of its own is drawn in a run of its own. A sprite
+	with a material is added as a part, a square facing the camera (`SpriteMaterials`).
+
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
 	the pass. Cribbed from helix-render's `Batch3d` (the instance records and the sort) and helix-raylib's `MeshGpu`. */
 @:noCompletion
@@ -53,6 +57,10 @@ class ModelPass {
 	static inline final PROGRAM = 3;
 	static inline final SKINNED = 4;
 	static inline final MIRRORED = 8;
+	// A part whose material has a surface shader adds SURFACE_SHADER, drawn through its shader's programs (SurfaceShaders); CASTER is the
+	// kind of a surface shader's program that draws into a shadow map (ShadowPasses).
+	static inline final SURFACE_SHADER = 16;
+	static inline final CASTER = 32;
 	// The pipelines' states, by their index: opaque, blended by alpha, added.
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
@@ -90,6 +98,18 @@ class ModelPass {
 	// initial values, as splitRun.
 	static var shadowedProgram:Null<(pass:ModelPass, program:Int) -> Program>;
 	static var receiveShadows:Null<(pass:ModelPass, p:Program) -> Void>;
+	// The surface shaders' hooks, set by the first surface shader (SurfaceShaders.install): a material's surface shader's program of a
+	// kind (LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), created at its first draw with its own pipelines' table and textures;
+	// and what a draw of it writes besides the material's colors: the seconds played and the material's and the model's values.
+	// Without initial values, as splitRun.
+	static var surfaceProgram:Null<(pass:ModelPass, material:Material3d, kind:Int) -> Program>;
+	static var writeSurface:Null<(p:Program, material:Material3d, model:Null<Model3d>) -> Void>;
+	// A run of shadow casters whose material has a surface shader drawn through the shader's caster, the run read from the passes'
+	// fields (ShadowPasses.runLead and the others). Set by the first surface shader, as surfaceProgram.
+	static var surfaceCasters:Null<(passes:ShadowPasses, pass:ModelPass) -> Void>;
+	// The sprites' hook, set by the first sprite's material (SpriteMaterials.install): the sprites the walk placed with a material
+	// added as parts. Without an initial value, as splitRun.
+	static var addSprites:Null<(pass:ModelPass, scene:Scene) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -121,12 +141,13 @@ class ModelPass {
 		}
 	}
 
-	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key (so a skinned or a
-	// mirrored part is drawn in a run of its own) and its run's keys its material and its mesh.
+	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key and its values' key
+	// (so a skinned or a mirrored part, or a model with values of its own, is drawn in a run of its own) and its run's keys its material
+	// and its mesh.
 	static function addBlended(pass:ModelPass, part:Int, additive:Bool):Void {
 		var boxes = pass.partBoxes, b = part * 6;
-		BlendedPass.add(BlendedPass.PART + pass.programKeys[part], part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2,
-			(boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
+		BlendedPass.add(BlendedPass.PART + pass.programKeys[part] + pass.ownKeys[part] * 64, part, (boxes[b] + boxes[b + 3]) / 2,
+			(boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
 	}
 
 	// A run of the blended pass's parts drawn, by their indices in its order.
@@ -135,7 +156,7 @@ class ModelPass {
 
 	// The models placed this frame drawn, after the walk.
 	static function draw(renderer:Renderer, scene:Scene):Void {
-		if (modelCount > 0)
+		if (modelCount > 0 || addSprites != null)
 			renderer.useModelPass().drawModels(scene);
 		for (i in 0...modelCount)
 			models[i] = null;
@@ -173,16 +194,19 @@ class ModelPass {
 	var capacity = 0;
 	var appended = 0;
 	final retired:Array<Int> = [];
-	// The frame's drawn parts: each one's mesh copy, material, texture, record's model and world matrix, and its sort keys (the
-	// material's and the mesh's handles), by its index; order is the indices sorted.
+	// The frame's drawn parts: each one's mesh copy, material, texture, model (null for a sprite), world matrix, first bone and tint,
+	// and its sort keys (its program's, the material's handle, its model's values' key or 0, and the mesh's handle), by its index; order
+	// is the indices sorted.
 	final copies:Array<MeshCopy> = [];
 	final materials:Array<Material3d> = [];
 	final partTextures:Array<Int> = [];
-	final partModels:Array<Model3d> = [];
+	final partModels:Array<Null<Model3d>> = [];
 	final partWorlds:Array<Matrix4> = [];
 	final partBones:Array<Int> = [];
+	final partTints:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
+	final ownKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final order:Array<Int> = [];
 	// The frame's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
@@ -260,7 +284,8 @@ class ModelPass {
 		if (frustum == null || application == null)
 			return;
 		var meshes = renderer.useMeshes();
-		var count = 0, opaque = 0;
+		partCount = 0;
+		opaqueCount = 0;
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
@@ -296,42 +321,55 @@ class ModelPass {
 					bone = -1;
 					partWorld = world;
 				}
-				copies[count] = copy;
-				materials[count] = material;
-				partTextures[count] = texture;
-				partModels[count] = model;
-				partWorlds[count] = partWorld;
-				partBones[count] = bone;
-				programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT)
-					+ (bone >= 0 ? SKINNED : 0)
-					+ (mirrors(partWorld) ? MIRRORED : 0);
-				materialKeys[count] = handle.toInt();
-				var b = count * 6;
-				if (partBoxes.length < b + 6)
-					partBoxes.resize(b + 6);
-				partBoxes[b] = placed.minX;
-				partBoxes[b + 1] = placed.minY;
-				partBoxes[b + 2] = placed.minZ;
-				partBoxes[b + 3] = placed.maxX;
-				partBoxes[b + 4] = placed.maxY;
-				partBoxes[b + 5] = placed.maxZ;
-				meshKeys[count] = part.meshHandle.toInt();
-				var blend = material.blendState;
-				if (blend > OPAQUE && blendPart != null)
-					blendPart(this, count, blend == ADD);
-				else
-					order[opaque++] = count;
-				count++;
+				addPart(copy, material, handle.toInt(), texture, model, partWorld, bone, placed, part.meshHandle.toInt(), model.tint);
 			}
 		}
-		partCount = count;
-		opaqueCount = opaque;
+		if (addSprites != null)
+			addSprites(this, scene);
 		viewProjection = camera.drawnViewProjection;
 		cameraWorld = CameraView.world;
 		if (uploadBones != null)
 			uploadBones(this);
-		if (opaque > 0)
-			drawParts(opaque, application.window);
+		if (opaqueCount > 0)
+			drawParts(opaqueCount, application.window);
+	}
+
+	// A part added to the frame's: its mesh copy, its material and the material's key, its texture, its model (null for a sprite), its
+	// world matrix, its first bone (-1 for one that isn't skinned), its box in the world, its mesh's key and its tint. An opaque part is
+	// added to order, a blended one passed to the blended pass.
+	function addPart(copy:MeshCopy, material:Material3d, materialKey:Int, texture:Int, model:Null<Model3d>, world:Matrix4, bone:Int, placed:Aabb3d,
+			meshKey:Int, tint:Int):Void {
+		var count = partCount;
+		copies[count] = copy;
+		materials[count] = material;
+		partTextures[count] = texture;
+		partModels[count] = model;
+		partWorlds[count] = world;
+		partBones[count] = bone;
+		partTints[count] = tint;
+		var surface = surfaceProgram != null && material.shaderHandle != ResourceHandle.none && texture != failedTexture;
+		programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT)
+			+ (bone >= 0 ? SKINNED : 0)
+			+ (mirrors(world) ? MIRRORED : 0)
+			+ (surface ? SURFACE_SHADER : 0);
+		materialKeys[count] = materialKey;
+		ownKeys[count] = surface && model != null ? model.valuesKey : 0;
+		meshKeys[count] = meshKey;
+		var b = count * 6;
+		if (partBoxes.length < b + 6)
+			partBoxes.resize(b + 6);
+		partBoxes[b] = placed.minX;
+		partBoxes[b + 1] = placed.minY;
+		partBoxes[b + 2] = placed.minZ;
+		partBoxes[b + 3] = placed.maxX;
+		partBoxes[b + 4] = placed.maxY;
+		partBoxes[b + 5] = placed.maxZ;
+		partCount = count + 1;
+		var blend = material.blendState;
+		if (blend > OPAQUE && blendPart != null)
+			blendPart(this, count, blend == ADD);
+		else
+			order[opaqueCount++] = count;
 	}
 
 	// The opaque parts sorted into runs of one program, one material and one mesh, a lit run split into draws by the lights reaching it,
@@ -399,7 +437,7 @@ class ModelPass {
 	}
 
 	// The frame's draws drawn in a state (OPAQUE, ALPHA or ADD), their records at an offset in the stream buffer, the first of them the
-	// part at an index of order.
+	// part at an index of order. A surface's program is its material's shader's, so it is looked up at each draw.
 	function drawRuns(base:Int, offset:Int, state:Int):Void {
 		drawBuffers[1] = buffer;
 		offsets[1] = offset;
@@ -410,32 +448,43 @@ class ModelPass {
 		for (d in 0...drawCount) {
 			var at = drawFirsts[d], lead = order[at];
 			var kind = programKeys[lead];
-			if (kind != current) {
+			var program = kind & PROGRAM;
+			var copy = copies[lead], material = materials[lead];
+			var q = kind & SURFACE_SHADER != 0 ? surfaceProgram(this, material, kind & (PROGRAM | SKINNED)) : null;
+			if (kind != current || q != null && q != p) {
 				current = kind;
 				var mirrored = kind & MIRRORED != 0;
 				skinned = kind & SKINNED != 0;
-				var slot = state + (mirrored ? 3 : 0) + (skinned ? 6 : 0);
-				var program = kind & PROGRAM;
-				var table = program == FAILED_PROGRAM ? failedPipelines : program == LIT ? litPipelines : pipelines;
-				p = skinned ? useSkinnedProgram(program) : program == FAILED_PROGRAM ? useFailedProgram() : program == LIT ? useLitProgram() : useProgram();
+				var slot = state + (mirrored ? 3 : 0);
+				var table:Array<Int>;
+				if (q != null) {
+					p = q;
+					table = q.pipelines;
+				} else {
+					slot += skinned ? 6 : 0;
+					table = program == FAILED_PROGRAM ? failedPipelines : program == LIT ? litPipelines : pipelines;
+					p = skinned ? useSkinnedProgram(program) : program == FAILED_PROGRAM ? useFailedProgram() : program == LIT ? useLitProgram() : useProgram();
+				}
 				if (table[slot] == 0)
-					table[slot] = createPipeline(p, program == LIT, state, mirrored, skinned);
+					table[slot] = createPipeline(p, program == LIT || q != null, state, mirrored, skinned, false);
 				drawPipeline = table[slot];
-				if (program == LIT)
+				if (program == LIT || q != null)
 					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
 				writeViewProjection(p, viewProjection);
 			}
-			var copy = copies[lead], material = materials[lead];
 			meshesUpload(copy);
-			if (kind & PROGRAM != FAILED_PROGRAM)
+			if (program != FAILED_PROGRAM)
 				writeColor(p, material.color);
-			if (kind & PROGRAM == LIT) {
+			if (program == LIT || kind & SURFACE_SHADER != 0)
+				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
+			if (kind & SURFACE_SHADER != 0)
+				writeSurface(p, material, partModels[lead]);
+			if (program == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
-				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 				if (writeLights == null || !writeLights(p, drawChoices[d]))
 					writeSun(p, cameraWorld);
-				if (p.textures != null)
+				if (p.shadowSlot >= 0)
 					receiveShadows(this, p);
 			}
 			if (skinned) {
@@ -465,6 +514,7 @@ class ModelPass {
 		while (last < count
 			&& programKeys[order[last]] == programKeys[lead]
 			&& materialKeys[order[last]] == materialKeys[lead]
+			&& ownKeys[order[last]] == ownKeys[lead]
 			&& meshKeys[order[last]] == meshKeys[lead])
 			last++;
 		return last;
@@ -549,7 +599,7 @@ class ModelPass {
 		r.setFloat(at + 36, w.m6);
 		r.setFloat(at + 40, w.m10);
 		r.setFloat(at + 44, w.m14);
-		var tint = partModels[part].tint;
+		var tint = partTints[part];
 		// The tint's bytes red, green, blue and alpha in memory, one little-endian word.
 		r.setInt32(at + 48, (tint >>> 24) << 24 | (tint & 0xff) << 16 | (tint & 0xff00) | ((tint >> 16) & 0xff));
 		var bone = partBones[part];
@@ -660,8 +710,9 @@ class ModelPass {
 	// A program's pipeline in a state: the mesh's vertices (with their normals for a lit program) and the instances' records, depth
 	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it. A
 	// mirrored part's front faces are wound clockwise, as its world matrix turns the mesh's counter-clockwise faces round. A skinned
-	// program reads each record's first bone too, and the mesh's bones and weights from a third buffer.
-	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool, skinned:Bool):Int {
+	// program reads each record's first bone too, and the mesh's bones and weights from a third buffer. A surface shader's caster (caster
+	// true) writes the depth alone, both faces drawn.
+	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool, skinned:Bool, caster:Bool):Int {
 		var s = p.shader;
 		var vertices:Array<helix.platform.VertexAttribute> = [
 			{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
@@ -707,9 +758,9 @@ class ModelPass {
 			blend: state == OPAQUE ? COVER : state == ALPHA ? Blend.ALPHA : Blend.ADDITIVE,
 			depthTest: LessEqual,
 			depthWrite: state == OPAQUE,
-			cull: Back,
+			cull: caster ? None : Back,
 			clockwise: mirrored,
-			depthOnly: false,
+			depthOnly: caster,
 			flip: None
 		});
 	}
@@ -770,6 +821,9 @@ class PartOrder extends IndexSort {
 		var materials = pass.materialKeys;
 		if (materials[a] != materials[b])
 			return materials[a] < materials[b];
+		var own = pass.ownKeys;
+		if (own[a] != own[b])
+			return own[a] < own[b];
 		return pass.meshKeys[a] < pass.meshKeys[b];
 	}
 }

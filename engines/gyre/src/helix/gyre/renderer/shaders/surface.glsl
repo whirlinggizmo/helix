@@ -1,0 +1,71 @@
+// Gyre's surface shaders' include, for both stages: the Surface an application's surface function changes, gyre_time(), and in the
+// fragment stage the material's reading (gyreReadSurface, from helix-render's material.glsl): the texel decoded from sRGB, times the
+// vertex's color with the tint and the material's color (surfaceColor, linear), the normal in the world (a mesh without normals lit
+// by its triangles' flat normals), the material's metallic and rough values (surfaceMaterial's x and y), its emission when lit
+// (surfaceEmissive, linear), and where the point is. Compiled by Material3d.compileSurface around the application's file.
+#ifndef GYRE_SURFACE_GLSL
+#define GYRE_SURFACE_GLSL
+#include "color.glsl"
+
+struct Surface {
+    vec3 albedo;
+    float alpha;
+    vec3 normal;
+    float metallic;
+    float roughness;
+    vec3 emissive;
+    vec3 worldPosition;
+    vec3 modelPosition;
+    vec2 uv;
+    vec3 cameraPosition;
+};
+
+// The seconds played: the game's clock, stopped while the scene is paused.
+uniform float gyreTime;
+
+float gyre_time() {
+    return gyreTime;
+}
+
+#ifdef HELIX_FRAGMENT
+in vec3 fragPosition;
+in vec3 fragNormal;
+in vec2 fragTexCoord;
+in vec4 fragColor;
+in vec3 fragModelPosition;
+uniform sampler2D surfaceTexture;
+uniform vec4 surfaceColor;
+uniform vec4 surfaceMaterial;
+#ifdef GYRE_LIT
+uniform vec4 surfaceEmissive;
+#endif
+#ifndef GYRE_LIGHTS_GLSL
+uniform vec4 cameraPosition;
+#endif
+
+// The surface as the material shades it, before the application's surface function changes it.
+Surface gyreReadSurface() {
+    Surface s;
+    vec4 texel = texture(surfaceTexture, fragTexCoord);
+    s.albedo = gyreDecodeSrgb(texel.rgb) * fragColor.rgb * surfaceColor.rgb;
+    s.alpha = texel.a * fragColor.a * surfaceColor.a;
+    vec3 n = fragNormal;
+    if (dot(n, n) < 1e-12)
+        n = cross(dFdx(fragPosition), dFdy(fragPosition));
+    s.normal = normalize(n);
+    s.metallic = surfaceMaterial.x;
+    s.roughness = surfaceMaterial.y;
+#ifdef GYRE_LIT
+    s.emissive = surfaceEmissive.rgb;
+#else
+    s.emissive = vec3(0.0);
+#endif
+    s.worldPosition = fragPosition;
+    s.modelPosition = fragModelPosition;
+    s.uv = fragTexCoord;
+    s.cameraPosition = cameraPosition.xyz;
+    return s;
+}
+#endif
+
+#endif

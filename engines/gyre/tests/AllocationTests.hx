@@ -20,7 +20,8 @@ import helix.services.images.ImageData;
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
-	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, particle emitters (added, by alpha, opaque and
+	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, surface shaders on models and
+	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), particle emitters (added, by alpha, opaque and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
@@ -276,6 +277,47 @@ class AllocationTests {
 				scene.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
 			}
 		});
+		built.set("surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf");
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			var flash = app.resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
+			var sway = app.resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
+			var flashing = app.resources.createMaterial3d(flash);
+			flashing.resource.setFloat("flash", .5);
+			flashing.resource.setColor("glow", 0xff204080);
+			var swaying = app.resources.createMaterial3d(sway);
+			swaying.resource.setFloat("lift", .1);
+			var faded = app.resources.createMaterial3d(flash);
+			faded.resource.blend = Alpha;
+			faded.resource.color = 0x80ffffff;
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			for (i in 0...6) {
+				var post = box(scene, mesh, i % 2 == 0 ? flashing : swaying, i - 3, -1, -6 - i % 2);
+				if (i == 1)
+					post.transform.scale.set(-1, 1, 1);
+				if (i == 2)
+					post.setFloat("flash", .25);
+			}
+			box(scene, mesh, faded, 0, 0, -4);
+			var model = scene.root.add(new Model3d(warden));
+			model.transform.position.set(0, -1.5, -5);
+			model.base.play("Wave");
+			model.materialHandle = swaying;
+			model.setFloat("lift", .2);
+			var sun = scene.root.add(new DirectionalLight3d());
+			sun.transform.lookAt(1, -2, -1);
+			sun.castsShadows = true;
+			var unlit = app.resources.createMaterial3d();
+			unlit.resource.lit = false;
+			for (i in 0...4) {
+				var sprite = scene.root.add(new Sprite3d(image));
+				sprite.transform.position.set(i - 2, 1, -5 - i);
+				sprite.setRegion(i % 2, 0, 2, 2);
+				sprite.materialHandle = i % 2 == 0 ? flashing : unlit;
+			}
+		});
 		built.set("particle emitters: added, by alpha, opaque and under gravity", scene -> {
 			var sparks = scene.root.add(new ParticleEmitter3d(500));
 			sparks.transform.position.set(-1, 0, -6);
@@ -330,6 +372,7 @@ class AllocationTests {
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"sprites",
+		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",
 		"particle emitters: added, by alpha, opaque and under gravity",
 		"UI image batches: plain, tinted and turned, added, and static"
 	];

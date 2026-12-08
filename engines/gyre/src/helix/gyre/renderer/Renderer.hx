@@ -10,7 +10,8 @@ import helix.platform.IGraphics;
 	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the blended pass by the
 	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the
 	particles' by the first `ParticleEmitter3d` (`Emitters`, `EmitterDraws`), the
-	shadows by the first light casting them (`ShadowPasses`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
+	shadows by the first light casting them (`ShadowPasses`), the surface shaders' programs by the first surface shader
+	(`SurfaceShaders`), the sprites drawn with a material by the first sprite's material (`SpriteMaterials`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
 	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
 	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
 @:noCompletion
@@ -44,6 +45,8 @@ class Renderer {
 	var installedSprites:Null<SpriteDraws>;
 	// The particles' program, installed by the first emitter drawn. It doesn't have an initial value, as installedSprites.
 	var installedEmitters:Null<EmitterDraws>;
+	// The surface shaders' programs, installed by the first surface shader. It doesn't have an initial value, as installedSprites.
+	var installedSurfaces:Null<SurfaceShaders>;
 	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.
 	var drawFade:Null<Void->Void> = null;
 	var drawFailures:Null<Void->Void> = null;

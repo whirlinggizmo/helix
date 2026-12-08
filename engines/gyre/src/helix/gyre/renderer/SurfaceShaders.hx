@@ -1,0 +1,258 @@
+package helix.gyre.renderer;
+
+import helix.services.shaders.Shader;
+
+/** The surface shaders: each compiled by `Material3d.compileSurface` into eight programs (`SurfaceCompiler`), registered here by the
+	first, which is the shader `compileSurface` returns: lit, unlit, lit skinned, unlit skinned, the shadows' caster, the skinned caster,
+	lit through the shadows, and lit skinned through the shadows.
+
+	A surface shader's GPU copy is its programs, by its resource's handle: each program created at its first draw with its own
+	pipelines, disposed with the resource's release, and disposed when its shader is replaced in place (`Shader.reloadListeners`), so the
+	next draw creates it again from the new program. A draw of a surface writes the seconds played (`gyre_time()`) and each of the file's
+	uniforms: the model's value of that name, the material's, or 0. In a build that writes its shaders' files (`-D
+	helix-asset-directory`, a development build), each program is watched (`Shaders.watch`) and replaced at the frame's start.
+
+	Installed by the first `Resources.createShader`, which sets the models' pass's hooks, so an application without a surface shader
+	doesn't link it. */
+@:noCompletion
+@:allow(helix.gyre)
+class SurfaceShaders {
+	// The programs, by their index in a surface shader's eight.
+	static inline final LIT = 0;
+	static inline final UNLIT = 1;
+	static inline final LIT_SKINNED = 2;
+	static inline final UNLIT_SKINNED = 3;
+	static inline final CASTER = 4;
+	static inline final CASTER_SKINNED = 5;
+	static inline final SHADOWED = 6;
+	static inline final SHADOWED_SKINNED = 7;
+	static inline final PROGRAMS = 8;
+
+	// Each surface shader's eight, by its first.
+	static final sets = new haxe.ds.ObjectMap<Shader, Array<Shader>>();
+
+	// A surface shader's eight programs' shaders registered; returns the first, which stands for them. Inserted by compileSurface.
+	static function register(shaders:Array<Shader>):Shader {
+		sets.set(shaders[0], shaders);
+		return shaders[0];
+	}
+
+	// Whether a shader is a surface shader's, from compileSurface.
+	static function isSurface(shader:Shader):Bool
+		return sets.exists(shader);
+
+	// Installs the surface shaders in an application's renderer and the models' pass, called by each createShader.
+	static function install(application:Application):Void {
+		ModelPass.surfaceProgram = program;
+		ModelPass.writeSurface = write;
+		ModelPass.surfaceCasters = drawCasters;
+		var renderer = application.renderer;
+		if (renderer.installedSurfaces == null) {
+			var surfaces = new SurfaceShaders(renderer, application);
+			renderer.installedSurfaces = surfaces;
+			application.resources.releaseListeners.push((handle, _) -> surfaces.release(handle.toInt()));
+		}
+	}
+
+	// A material's surface shader's program of a kind (ModelPass's LIT or UNLIT plus SKINNED, or CASTER plus SKINNED), the lit ones
+	// through the shadows once they are installed.
+	static function program(pass:ModelPass, material:Material3d, kind:Int):Program {
+		var skinned = kind & ModelPass.SKINNED != 0;
+		var index = kind & ModelPass.CASTER != 0 ? (skinned ? CASTER_SKINNED : CASTER) : kind & ModelPass.PROGRAM == ModelPass.LIT ? (ModelPass.shadowedProgram != null ? (skinned ? SHADOWED_SKINNED : SHADOWED) : (skinned ? LIT_SKINNED : LIT)) : (skinned ? UNLIT_SKINNED : UNLIT);
+		return pass.renderer.installedSurfaces.use(material.shaderHandle.toInt(), material.shaderHandle.resource, index);
+	}
+
+	// The seconds played and the file's uniforms written into a surface's program: each the model's value of its name, the material's,
+	// or 0.
+	static function write(p:Program, material:Material3d, model:Null<Model3d>):Void {
+		var time = p.blockOf("gyreTime");
+		time.setFloat(p.offsetOf("gyreTime"), seconds);
+		var names = p.valueNames;
+		if (names.length == 0)
+			return;
+		var own = model != null ? model.values : null,
+			shared = material.values;
+		for (u in 0...names.length) {
+			var name = names[u];
+			var from = own, i = own != null ? own.names.indexOf(name) : -1;
+			if (i < 0) {
+				from = shared;
+				i = shared != null ? shared.names.indexOf(name) : -1;
+			}
+			var place = p.valuePlaces[u];
+			var bytes = place.bytes, at = place.offset;
+			for (k in 0...p.valueSizes[u])
+				bytes.setFloat(at + k * 4, i < 0 ? 0 : from.floats[i * 4 + k]);
+		}
+	}
+
+	// A run of one mesh whose material has a surface shader drawn into a shadow map's layer through the shader's caster, static or
+	// skinned: the material's values, the seconds played and the model's values written, and its texture bound, so a discard cuts the
+	// shadow. The run is the passes' (runLead and the others).
+	static function drawCasters(passes:ShadowPasses, pass:ModelPass):Void {
+		var lead = passes.runLead;
+		var copy = passes.copies[lead], material = passes.surfaces[lead];
+		var skinned = passes.bones[lead] >= 0;
+		var p = program(pass, material, ModelPass.CASTER + (skinned ? ModelPass.SKINNED : 0));
+		var table = p.pipelines;
+		if (table[0] == 0)
+			table[0] = pass.createPipeline(p, true, ModelPass.OPAQUE, false, skinned, true);
+		pass.writeViewProjection(p, passes.runMatrix);
+		pass.writeColor(p, material.color);
+		ModelPass.writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
+		var camera = CameraView.world;
+		ModelPass.writeVector(p, "cameraPosition", camera.m12, camera.m13, camera.m14);
+		write(p, material, passes.surfaceModels[lead]);
+		var bound = p.textures;
+		if (p.surfaceSlot >= 0)
+			bound[p.surfaceSlot] = pass.resolve(material, passes.runApplication);
+		var buffers = passes.drawBuffers, offsets = passes.offsets;
+		if (skinned) {
+			bound[p.paletteSlot] = pass.paletteTexture;
+			buffers = passes.skinBuffers;
+			offsets = passes.skinOffsets;
+			buffers[2] = copy.skinBuffer;
+		}
+		buffers[0] = copy.vertexBuffer;
+		buffers[1] = pass.buffer;
+		offsets[1] = passes.runOffset;
+		passes.graphics.draw(table[0], buffers, offsets, copy.indexBuffer, 0, copy.indexCount, passes.runFirst, passes.runInstances, bound, p.samplings,
+			p.uniforms);
+	}
+
+	// The seconds played, read at each frame's start.
+	static var seconds = 0.;
+
+	final renderer:Renderer;
+	final application:Application;
+	// Each surface shader's programs, by its resource's handle: null until each one's first draw.
+	final copies = new Map<Int, Array<Null<Program>>>();
+	// The function each shader calls after its replacement in place, by the shader, added with its first program.
+	final listeners = new haxe.ds.ObjectMap<Shader, Shader->Void>();
+	#if helix_asset_directory
+	// The watches of the programs' files, which replace them in place.
+	final shaders:helix.services.shaders.Shaders;
+	#end
+
+	function new(renderer:Renderer, application:Application) {
+		this.renderer = renderer;
+		this.application = application;
+		renderer.starts.push(startFrame);
+		#if helix_asset_directory
+		shaders = new helix.services.shaders.Shaders(application.useAssets());
+		#end
+	}
+
+	// The frame's start: the programs whose files changed replaced, and the seconds played read.
+	function startFrame():Void {
+		#if helix_asset_directory
+		shaders.prepareFrame();
+		#end
+		seconds = application.playClock.seconds;
+	}
+
+	// A surface shader's program, created at its first draw: its textures' slots and their samplings, its pipelines' table, and the
+	// places of the file's uniforms.
+	function use(handle:Int, shader:Shader, index:Int):Program {
+		var programs = copies.get(handle);
+		if (programs == null) {
+			programs = [for (_ in 0...PROGRAMS) null];
+			copies.set(handle, programs);
+		}
+		var p = programs[index];
+		if (p != null)
+			return p;
+		var compiled = sets.get(shader)[index];
+		watch(compiled);
+		p = programs[index] = new Program(renderer.graphics, compiled);
+		var s = p.shader;
+		p.surfaceSlot = slotOf(s, "surfaceTexture");
+		p.paletteSlot = slotOf(s, "bonePalette");
+		p.shadowSlot = slotOf(s, "shadowMap");
+		var samplers = s.samplers.length;
+		p.textures = [for (_ in 0...samplers) 0];
+		p.samplings = [for (_ in 0...samplers) ModelPass.SURFACE];
+		p.pipelines = [for (_ in 0...6) 0];
+		var names = [], places = [], sizes = [];
+		for (u in s.uniforms)
+			if (u.blockName == "helix_uniforms" && OWN.indexOf(u.name) < 0 && !StringTools.startsWith(u.name, "helix_")) {
+				names.push(u.name);
+				places.push(p.placeOf(u.name));
+				var type:String = u.type;
+				sizes.push(type == "vec4" ? 4 : type == "vec3" ? 3 : 1);
+			}
+		p.valueNames = names;
+		p.valuePlaces = places;
+		p.valueSizes = sizes;
+		return p;
+	}
+
+	// Gyre's own uniforms, which a draw writes itself. Every other loose uniform is the file's, but those the compiler and the
+	// platform's adapters write, whose names begin with helix_.
+	static final OWN = [
+		"viewProjection",
+		"gyreTime",
+		"surfaceColor",
+		"surfaceMaterial",
+		"surfaceEmissive",
+		"cameraPosition",
+		"lightPositions",
+		"lightDirections",
+		"lightColors",
+		"lightCones",
+		"skyLight",
+		"groundLight",
+		"lightCount",
+		"shadowMatrices",
+		"shadowCasters"
+	];
+
+	// A sampler's slot, or -1 when the program doesn't sample it.
+	static function slotOf(s:Shader, name:String):Int {
+		var sampler = s.findSampler(name);
+		return sampler == null ? -1 : sampler.slot;
+	}
+
+	// A program's shader's replacement in place listened for, once: the program disposed in every copy, created again at its next draw.
+	// In a development build, its file is watched.
+	function watch(shader:Shader):Void {
+		if (listeners.exists(shader))
+			return;
+		var listener = (replaced:Shader) -> replace(replaced);
+		listeners.set(shader, listener);
+		shader.reloadListeners.push(listener);
+		#if helix_asset_directory
+		shaders.watch(shader);
+		#end
+	}
+
+	// A replaced shader's programs disposed with their pipelines.
+	function replace(shader:Shader):Void
+		for (programs in copies)
+			for (i in 0...PROGRAMS) {
+				var p = programs[i];
+				if (p != null && p.shader == shader) {
+					dispose(p);
+					programs[i] = null;
+				}
+			}
+
+	// A released surface shader's programs disposed with their pipelines.
+	function release(handle:Int):Void {
+		var programs = copies.get(handle);
+		if (programs == null)
+			return;
+		copies.remove(handle);
+		for (p in programs)
+			if (p != null)
+				dispose(p);
+	}
+
+	// A program disposed with its pipelines.
+	function dispose(p:Program):Void {
+		for (pipeline in p.pipelines)
+			if (pipeline != 0)
+				renderer.graphics.disposePipeline(pipeline);
+		p.dispose();
+	}
+}

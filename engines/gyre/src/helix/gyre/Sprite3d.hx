@@ -31,8 +31,10 @@ class Sprite3d extends Node3d {
 	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the
-		image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has
-		one, is drawn in place of the image. The sprite retains it. */
+		image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, as a model's surface facing
+		the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the
+		material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces.
+		The sprite retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
 	/** Gets or sets the width, in world units. */
@@ -117,15 +119,24 @@ class Sprite3d extends Node3d {
 	}
 
 	function set_materialHandle(value:ResourceHandle<Material3d>):ResourceHandle<Material3d> {
+		if (refused("materialHandle") || value.toInt() == materialHandle.toInt())
+			return materialHandle;
 		if (value != ResourceHandle.none)
-			throw Unbuilt.member("Sprite3d.materialHandle");
-		return materialHandle = value;
+			helix.gyre.renderer.SpriteMaterials.install();
+		Resources.beginObjectUse(value);
+		var old = materialHandle;
+		materialHandle = value;
+		Resources.endObjectUse(old);
+		return value;
 	}
 
-	// The sprite's use of its image ended with the sprite.
+	// The sprite's uses of its image and its material ended with the sprite. The material's is ended without its setter, so a sprite
+	// without a material doesn't link the sprites drawn with one.
 	override function disposeTree():Void {
 		super.disposeTree();
 		imageHandle = ResourceHandle.none;
+		Resources.endObjectUse(materialHandle);
+		@:bypassAccessor materialHandle = ResourceHandle.none;
 	}
 
 	// The box around the sphere the sprite reaches in any facing, added to the subtree's.

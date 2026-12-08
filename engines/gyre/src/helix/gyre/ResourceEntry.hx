@@ -41,6 +41,8 @@ class ResourceEntry {
 	// Whether it was requested or created before any scene's requests were open, so it is retained while the application runs, or until
 	// `Resources.release` for one created in code.
 	var kept = false;
+	// Whether it is a surface shader, created by Resources.createShader: true then. Without an initial value, so it is read as "!= true".
+	var surfaceShader:Bool;
 
 	function new(path:Null<String>, key:Null<String>, load:Null<(delivered:Any->Void, failed:String->Void)->(Void->Void)>, dispose:Any->Void) {
 		this.path = path;

@@ -66,6 +66,8 @@ class ShadowPasses {
 	static var castCount = 0;
 	// Each frame's number, from 1, which a receiving program's stamp is checked against.
 	static var stamp = 0;
+	// The application of the frame's passes, whose images a surface shader's caster reads.
+	static var application:Null<Application> = null;
 
 	// Scratch values, reused.
 	static final view = new Matrix4();
@@ -155,6 +157,7 @@ class ShadowPasses {
 		casterCount = 0;
 		if (count == 0 || ModelPass.modelCount == 0)
 			return;
+		application = scene.owner;
 		var camera = scene.camera;
 		var cameraWorld = CameraView.world;
 		for (c in 0...count) {
@@ -286,11 +289,26 @@ class ShadowPasses {
 	var skinnedProgram:Null<Program> = null;
 	var skinnedPipeline = 0;
 	// The frame's casters: each one's mesh copy, world matrix, first bone (-1 for one that isn't skinned), mesh's handle and box in the
-	// world (6 values), by its index; and how many. order is their indices sorted by skinned, then mesh; reached those a layer's volume reaches.
+	// world (6 values), by its index; and how many. A caster whose material has a surface shader has its material, its model, its
+	// material's handle (surfaceKeys, 0 for the others) and its model's values' key (ownKeys, or 0), so the shader's caster draws it,
+	// cut and moved as the surface is. order is their indices sorted by skinned, then surface, then mesh; reached those a layer's volume
+	// reaches.
 	final copies:Array<MeshCopy> = [];
 	final worlds:Array<Matrix4> = [];
 	final bones:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
+	final surfaces:Array<Null<Material3d>> = [];
+	final surfaceModels:Array<Null<Model3d>> = [];
+	final surfaceKeys:Array<Int> = [];
+	final ownKeys:Array<Int> = [];
+	// The run of casters whose material has a surface shader that ModelPass.surfaceCasters draws: its layer's view and projection,
+	// the application whose images it reads, its first caster, its first instance, its count of instances and its records' offset.
+	var runMatrix:Null<Matrix4> = null;
+	var runApplication:Null<Application> = null;
+	var runLead = 0;
+	var runFirst = 0;
+	var runInstances = 0;
+	var runOffset = 0;
 	final boxes:Array<Float> = [];
 	var count = 0;
 	final order:Array<Int> = [];
@@ -371,6 +389,11 @@ class ShadowPasses {
 				worlds[count] = partWorld;
 				bones[count] = bone;
 				meshKeys[count] = part.meshHandle.toInt();
+				var surface = ModelPass.surfaceProgram != null && material.shaderHandle != ResourceHandle.none;
+				surfaces[count] = surface ? material : null;
+				surfaceModels[count] = surface ? model : null;
+				surfaceKeys[count] = surface ? handle.toInt() : 0;
+				ownKeys[count] = surface ? model.valuesKey : 0;
 				var b = count * 6;
 				if (boxes.length < b + 6)
 					boxes.resize(b + 6);
@@ -423,7 +446,11 @@ class ShadowPasses {
 			while (first < n) {
 				var lead = reached[first];
 				var last = first + 1;
-				while (last < n && copies[reached[last]] == copies[lead] && (bones[reached[last]] >= 0) == (bones[lead] >= 0))
+				while (last < n
+					&& copies[reached[last]] == copies[lead]
+					&& (bones[reached[last]] >= 0) == (bones[lead] >= 0)
+						&& surfaceKeys[reached[last]] == surfaceKeys[lead]
+						&& ownKeys[reached[last]] == ownKeys[lead])
 					last++;
 				drawRun(pass, k, lead, first, last - first, offset);
 				first = last;
@@ -437,6 +464,17 @@ class ShadowPasses {
 		var copy = copies[lead];
 		if (copy.vertexBuffer == 0)
 			renderer.useMeshes().upload(copy);
+		if (surfaces[lead] != null) {
+			// Passed through fields, as hxcpp boxes an integer past 255 passed through a function value.
+			runMatrix = matrices[k];
+			runApplication = application;
+			runLead = lead;
+			runFirst = first;
+			runInstances = instances;
+			runOffset = offset;
+			ModelPass.surfaceCasters(this, pass);
+			return;
+		}
 		if (bones[lead] >= 0) {
 			var p = useSkinnedProgram();
 			writeView(p, matrices[k]);
@@ -548,8 +586,8 @@ class ShadowPasses {
 	}
 }
 
-/** The order of a frame's casters by their indices: those that aren't skinned first, then by mesh, so a run of one mesh is one
-	instanced draw. */
+/** The order of a frame's casters by their indices: those that aren't skinned first, then by surface shader's material and model's
+	values, then by mesh, so a run of one mesh is one instanced draw. */
 @:noCompletion
 @:allow(helix.gyre)
 class CasterOrder extends IndexSort {
@@ -564,6 +602,12 @@ class CasterOrder extends IndexSort {
 		var skinnedA = passes.bones[a] >= 0, skinnedB = passes.bones[b] >= 0;
 		if (skinnedA != skinnedB)
 			return skinnedB;
+		var surfaces = passes.surfaceKeys;
+		if (surfaces[a] != surfaces[b])
+			return surfaces[a] < surfaces[b];
+		var own = passes.ownKeys;
+		if (own[a] != own[b])
+			return own[a] < own[b];
 		return passes.meshKeys[a] < passes.meshKeys[b];
 	}
 }

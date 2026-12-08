@@ -269,9 +269,10 @@ class ModelTests {
 		m.metallic = 2;
 		m.roughness = -1;
 		check(m.metallic == 1 && m.roughness == 0, "metallic and roughness are clamped");
-		check(refused(() -> resources.createMaterial3d(resources.createShader(Type.createEmptyInstance(helix.services.shaders.Shader)))),
-			"a surface shader waits for its step");
-		check(refused(() -> m.setFloat("flash", 1)), "a material's uniforms wait for the surface shaders");
+		check(refused(() -> resources.createShader(Type.createEmptyInstance(helix.services.shaders.Shader))),
+			"a shader that isn't a surface shader is refused");
+		m.setFloat("flash", 1);
+		check(m.getFloat("flash") == 1 && m.getFloat("other") == 0, "a material's value is retained, 0 for one that isn't set");
 		var wall = resources.loadImageData("wall.png");
 		frame();
 		var wallEntry = ResourceTable.entryOf(wall.toInt());

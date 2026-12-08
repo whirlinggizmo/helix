@@ -284,9 +284,15 @@ class Resources {
 		```
 
 		@param shader  The shader, from `Material3d.compileSurface`.
-		@return  The shader's handle, for `createMaterial3d` and `cloneMaterial3d`. */
+		@return  The shader's handle, for `createMaterial3d` and `cloneMaterial3d`.
+		@throws String  A shader that isn't from `Material3d.compileSurface`. */
 	public function createShader(shader:Shader):ResourceHandle<Shader> {
-		return new ResourceHandle(create(shader, _ -> {}));
+		if (shader == null || !helix.gyre.renderer.SurfaceShaders.isSurface(shader))
+			throw 'resources: createShader requires a surface shader, from Material3d.compileSurface';
+		helix.gyre.renderer.SurfaceShaders.install(owner);
+		var handle = create(shader, _ -> {});
+		ResourceTable.entryOf(handle).surfaceShader = true;
+		return new ResourceHandle(handle);
 	}
 
 	/** Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is
@@ -295,11 +301,21 @@ class Resources {
 		@param shaderHandle  Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values
 			alone.
 		@return  The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and
-			`Model3d.fromMesh`. */
+			`Model3d.fromMesh`.
+		@throws String  A handle that isn't a shader's from `createShader`, or a released shader's handle. */
 	public function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
+		var material = new Material3d();
 		if (shaderHandle != null && shaderHandle != ResourceHandle.none)
-			throw Unbuilt.member("Resources.createMaterial3d with a surface shader");
-		return new ResourceHandle(create(new Material3d(), m -> (m : Material3d).release()));
+			material.useShader(surfaceShader(shaderHandle, "createMaterial3d"));
+		return new ResourceHandle(create(material, m -> (m : Material3d).release()));
+	}
+
+	// A surface shader's handle, checked: a live shader's from createShader.
+	static function surfaceShader(handle:ResourceHandle<Shader>, call:String):ResourceHandle<Shader> {
+		var entry = ResourceTable.entryOf(handle.toInt());
+		if (entry == null || entry.surfaceShader != true)
+			throw 'resources: $call requires a surface shader\'s handle, from createShader';
+		return handle;
 	}
 
 	/** Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one
@@ -310,15 +326,18 @@ class Resources {
 		@param shaderHandle  Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's
 			own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
 		@return  The copy's handle.
-		@throws String  `ResourceHandle.none`, or a released material's handle. */
+		@throws String  `ResourceHandle.none`, a released material's handle, or a shader's handle that isn't from `createShader`. */
 	public function cloneMaterial3d(materialHandle:ResourceHandle<Material3d>, ?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d> {
 		var entry = ResourceTable.entryOf(materialHandle.toInt());
 		if (entry == null)
 			throw 'resources: cloneMaterial3d requires a material\'s handle, not ResourceHandle.none';
-		if (shaderHandle != null && shaderHandle != ResourceHandle.none)
-			throw Unbuilt.member("Resources.cloneMaterial3d with a surface shader");
+		var shader:ResourceHandle<Shader> = shaderHandle != null
+			&& shaderHandle != ResourceHandle.none ? surfaceShader(shaderHandle, "cloneMaterial3d") : ResourceHandle.none;
 		var source:Material3d = entry.resource;
-		return new ResourceHandle(create(source.copy(), m -> (m : Material3d).release()));
+		var copy = source.copy();
+		if (shader != ResourceHandle.none)
+			copy.useShader(shader);
+		return new ResourceHandle(create(copy, m -> (m : Material3d).release()));
 	}
 
 	/** Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application

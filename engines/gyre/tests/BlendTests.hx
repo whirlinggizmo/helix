@@ -24,7 +24,7 @@ import helix.services.assets.FileSystemSource;
 	by their material; a lit blended surface lit by its lights, a run more than 8 lights reach split in its order; a material's copy
 	retaining its blend; sprites placed facing the camera at their anchor and scale, culled by their spheres, one draw for one image's
 	sprites next to each other, between blended surfaces by depth, not drawn while their image loads, magenta after it failed, their
-	region; the anchor's clamp, the material's refusal and a sprite's bounds. */
+	region; the anchor's clamp and a sprite's bounds. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class BlendTests {
@@ -305,7 +305,6 @@ class BlendTests {
 		var bounds = bar.computeBounds();
 		check(bounds != null
 			&& near(bounds.maxX - bounds.minX, 2 * Math.sqrt(16 + 2.25)), "a sprite's bounds contain the sphere it reaches");
-		check(refused(() -> bar.materialHandle = app.resources.createMaterial3d()), "a sprite's material waits for the surface shaders");
 
 		// Culling: behind the camera and outside the view.
 		bar.transform.position.set(0, 0, 5);

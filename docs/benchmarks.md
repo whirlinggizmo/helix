@@ -155,7 +155,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from e3ef21ff 2026-12-08 with Haxe 4.3.7.
+Measured from 6636636f 2026-12-08 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -441,19 +441,19 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 |---|---|---:|---:|---:|
 | 1-window | a scene cleared: the application, its loop and the renderer's frame | 69.2 | 14.9 (13.2) |  |
 | 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 201.0 | 43.2 (36.8) | +28.3 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.8 | 47.8 (40.3) | +4.5 |
-| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 411.3 | 87.5 (71.3) | +39.8 |
-| 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 430.1 | 90.8 (73.9) | +3.2 |
-| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 486.6 | 100.4 (80.9) | +9.6 |
-| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 550.7 | 108.1 (85.2) | +7.8 |
-| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 584.8 | 115.0 (90.1) | +6.8 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.7 | 47.7 (40.4) | +4.5 |
+| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 412.5 | 87.8 (71.5) | +40.1 |
+| 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 431.3 | 91.1 (74.1) | +3.2 |
+| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 487.8 | 100.6 (81.1) | +9.6 |
+| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 553.2 | 108.7 (85.6) | +8.0 |
+| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 587.4 | 115.6 (90.4) | +6.9 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-ui | 3-text | 4-model | 5-lit | 6-skinned | 7-shadows | 8-particles |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 1.1 | 18.2 | 28.9 | 84.0 | 98.9 | 121.6 | 180.1 | 205.2 |
-| gyre | 19.6 | 34.4 | 37.1 | 50.3 | 51.2 | 75.0 | 75.2 | 76.6 |
+| gyre/renderer | 1.1 | 18.1 | 28.9 | 85.1 | 100.0 | 122.7 | 182.6 | 207.6 |
+| gyre | 19.6 | 34.4 | 37.1 | 50.4 | 51.3 | 75.1 | 75.3 | 76.6 |
 | platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 42.0 | 43.9 | 45.7 | 45.7 |
 | formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 | 44.9 | 44.9 |
 | math | 0.3 | 0.3 | 0.3 | 24.6 | 26.1 | 31.3 | 32.8 | 38.4 |

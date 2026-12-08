@@ -370,7 +370,7 @@ A surface shader is a GLSL file with one function, `void surface(inout Surface s
 - `float metallic` and `float roughness`, each from 0 to 1.
 - `vec3 emissive`: the light the surface emits, in linear light, added after the lights.
 
-These are provided to read: `s.worldPosition` and `s.modelPosition`, `s.uv`, `s.cameraPosition` and `gyre_time()`, in seconds. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`) and set with `setFloat`, `setVector` and `setColor`.
+These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space before the skinning and `vertex`, so a pattern laid by it stays on the surface), `s.uv`, `s.cameraPosition` and `gyre_time()`, the seconds played, which stop while the scene is paused. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`), each a `float`, a `vec3` or a `vec4`, and set with `setFloat`, `setVector` and `setColor`. A uniform that isn't set is 0. The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in `surface` cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 ```glsl
 uniform float flash;
@@ -389,7 +389,7 @@ flashing.resource.setFloat("flash", 1);
 ```
 
 ```haxe
-static function compileSurface(path:String):Shader
+static macro function compileSurface(path:String):haxe.macro.Expr.ExprOf<Shader>
 var shaderHandle(default, null):ResourceHandle<Shader>
 var color:Int
 var textureHandle(default, set):ResourceHandle<ImageData>
@@ -535,7 +535,7 @@ function getColor(name:String):Int
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged.
-- `setFloat`: Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with the same mesh and material are still drawn as one instanced draw, each with its own value. A uniform a shader doesn't declare is ignored.
+- `setFloat`: Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with the same mesh and material are drawn as one instanced draw, and a model with values of its own is drawn in a draw of its own. A uniform a shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
   - `value`: The value.
 - `getFloat`: Returns a float uniform set on this model.
@@ -877,6 +877,7 @@ function release(handle:ResourceHandle<T>):Void
 - `createShader`: Retains a surface shader as a resource, so materials share it and its programs on the GPU are counted and released as a loaded resource is. A second call with the same shader returns the same handle. In development, the shader is replaced in place when its file changes, and its handle remains the same.
   - `shader`: The shader, from `Material3d.compileSurface`.
   - returns: The shader's handle, for `createMaterial3d` and `cloneMaterial3d`.
+  - throws `String`: A shader that isn't from `Material3d.compileSurface`.
 
   ```haxe
   var flashHandle = resources.createShader(Material3d.compileSurface("shaders/flash.glsl"));
@@ -884,11 +885,12 @@ function release(handle:ResourceHandle<T>):Void
 - `createMaterial3d`: Creates a material: white, rough and not metallic, opaque, and lit. Its values are set through its handle's resource, which is ready at once (`materialHandle.resource.color = 0xFFFF0000`). The material retains its shader and its texture.
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`. When omitted, the material is shaded by its values alone.
   - returns: The material's handle, for `Model3d.materialHandle`, `MeshPart3d.materialHandle`, `Sprite3d.materialHandle` and `Model3d.fromMesh`.
+  - throws `String`: A handle that isn't a shader's from `createShader`, or a released shader's handle.
 - `cloneMaterial3d`: Creates a copy of a material: its shader, its values and its textures, those read from a model's file included. A change to one isn't applied to the other, so a file's material is changed for one model through a copy assigned to its parts.
   - `materialHandle`: The material copied, from `createMaterial3d`, `cloneMaterial3d` or a model's part (`MeshPart3d.materialHandle`).
   - `shaderHandle`: Optional. A surface shader's handle, from `createShader`, which shades the copy in place of the material's own. Every value and texture is copied, so a file's material is flashed or tinted by a shader and retains its maps.
   - returns: The copy's handle.
-  - throws `String`: `ResourceHandle.none`, or a released material's handle.
+  - throws `String`: `ResourceHandle.none`, a released material's handle, or a shader's handle that isn't from `createShader`.
 - `release`: Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application that creates resources over a long scene. For a resource created before the first scene's `preload`, the application's use ends. The resource is released at once, unless an object retains it, and its handle isn't valid after that. A loaded resource is released by its scenes, and doesn't require it.
   - `handle`: The resource's handle, from a `create` or `clone` call.
   - throws `String`: A handle of a loaded resource, a handle whose scene's use has ended already, `ResourceHandle.none`, or a released resource's handle.
@@ -1020,7 +1022,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
 - `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta.
-- `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has one, is drawn in place of the image. The sprite retains it.
+- `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, as a model's surface facing the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
 - `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.

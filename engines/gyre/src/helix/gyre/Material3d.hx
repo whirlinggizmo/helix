@@ -1,10 +1,12 @@
 package helix.gyre;
 
+#if !macro
 import helix.gyre.renderer.ModelPass;
 import helix.math.Vector3;
 import helix.services.models.ModelImage;
 import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
+#end
 
 /** Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application
 	provides.
@@ -27,10 +29,12 @@ import helix.services.shaders.Shader;
 	- `float metallic` and `float roughness`, each from 0 to 1.
 	- `vec3 emissive`: the light the surface emits, in linear light, added after the lights.
 
-	These are provided to read: `s.worldPosition` and `s.modelPosition`, `s.uv`, `s.cameraPosition` and `gyre_time()`, in seconds.
-	An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after the
-	skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`) and set with
-	`setFloat`, `setVector` and `setColor`.
+	These are provided to read: `s.worldPosition`, `s.modelPosition` (in model space before the skinning and `vertex`, so a pattern
+	laid by it stays on the surface), `s.uv`, `s.cameraPosition` and `gyre_time()`, the seconds played, which stop while the scene is
+	paused. An optional `void vertex(inout vec3 position, inout vec3 normal)` in the same file changes each vertex in model space, after
+	the skinning and before the instance's transform. The file's own uniforms are declared loose (`uniform float flash;`), each a
+	`float`, a `vec3` or a `vec4`, and set with `setFloat`, `setVector` and `setColor`. A uniform that isn't set is 0. The material's texture is read through `albedo` and `alpha`: the file doesn't declare a texture of its own. A `discard` in
+	`surface` cuts the surface's shadow too. Under `lit` false, the surface is drawn at `albedo` plus `emissive`.
 
 	```glsl
 	uniform float flash;
@@ -53,10 +57,11 @@ class Material3d {
 
 		@param path  The shader's file, relative to the build file.
 		@return  The shader, for `Resources.createShader`. */
-	public static function compileSurface(path:String):Shader {
-		throw Unbuilt.member("Material3d.compileSurface");
+	public static macro function compileSurface(path:String):haxe.macro.Expr.ExprOf<helix.services.shaders.Shader> {
+		return helix.gyre.macros.SurfaceCompiler.compile(path, haxe.macro.Context.currentPos());
 	}
 
+	#if !macro
 	// Created by `Resources.createMaterial3d` and `cloneMaterial3d`, and for a model file's materials.
 
 	@:allow(helix.gyre)
@@ -105,7 +110,7 @@ class Material3d {
 		@param name  The uniform's name in the shader.
 		@param value  The value. */
 	public function setFloat(name:String, value:Float):Void {
-		throw Unbuilt.member("Material3d.setFloat");
+		useValues().set(name, value, 0, 0, 0, 0);
 	}
 
 	/** Returns a float uniform of the material's shader, as it was last set.
@@ -113,7 +118,7 @@ class Material3d {
 		@param name  The uniform's name in the shader.
 		@return  The value, or 0 for a uniform that wasn't set. */
 	public function getFloat(name:String):Float {
-		throw Unbuilt.member("Material3d.getFloat");
+		return values == null ? 0 : values.getFloat(name);
 	}
 
 	/** Sets a vec3 uniform of the material's shader.
@@ -123,7 +128,7 @@ class Material3d {
 		@param y  The second component.
 		@param z  The third component. */
 	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
-		throw Unbuilt.member("Material3d.setVector");
+		useValues().set(name, x, y, z, 0, 0);
 	}
 
 	/** Returns a vec3 uniform of the material's shader, as it was last set.
@@ -132,7 +137,7 @@ class Material3d {
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The vector, which is zero for a uniform that wasn't set. */
 	public function getVector(name:String, ?out:Vector3):Vector3 {
-		throw Unbuilt.member("Material3d.getVector");
+		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
 	}
 
 	/** Sets a vec4 uniform of the material's shader from a color, which is converted to linear light.
@@ -140,7 +145,7 @@ class Material3d {
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */
 	public function setColor(name:String, color:Int):Void {
-		throw Unbuilt.member("Material3d.setColor");
+		useValues().setColor(name, color);
 	}
 
 	/** Returns a color uniform of the material's shader, as it was last set.
@@ -148,7 +153,17 @@ class Material3d {
 		@param name  The uniform's name in the shader.
 		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set. */
 	public function getColor(name:String):Int {
-		throw Unbuilt.member("Material3d.getColor");
+		return values == null ? 0 : values.getColor(name);
+	}
+
+	// The values set on the material's shader, created by the first one set.
+	@:allow(helix.gyre)
+	var values:Null<SurfaceValues> = null;
+
+	function useValues():SurfaceValues {
+		if (values == null)
+			values = new SurfaceValues();
+		return values;
 	}
 
 	// The base color's image read from a model's file, a resource the material retains, drawn when textureHandle is ResourceHandle.none:
@@ -185,6 +200,10 @@ class Material3d {
 		other.blendState = blendState;
 		other.fileImageHandle = fileImageHandle;
 		other.fileImageFailed = fileImageFailed;
+		if (shaderHandle != ResourceHandle.none)
+			other.useShader(shaderHandle);
+		if (values != null)
+			other.values = values.copy();
 		return other;
 	}
 
@@ -197,6 +216,19 @@ class Material3d {
 		released = true;
 		Resources.endObjectUse(textureHandle);
 		Resources.endObjectUse(fileImageHandle);
+		Resources.endObjectUse(shaderHandle);
+	}
+
+	// The material shaded by a surface shader, its use begun and the last one's ended.
+
+	@:allow(helix.gyre)
+	function useShader(handle:ResourceHandle<Shader>):Void {
+		if (handle == shaderHandle || released)
+			return;
+		Resources.beginObjectUse(handle);
+		var old = shaderHandle;
+		shaderHandle = handle;
+		Resources.endObjectUse(old);
 	}
 
 	function set_fileImageHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
@@ -227,4 +259,5 @@ class Material3d {
 		blendState = value == Alpha ? 1 : value == Add ? 2 : 0;
 		return blend = value;
 	}
+	#end
 }

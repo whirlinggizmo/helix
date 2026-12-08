@@ -167,13 +167,13 @@ class Model3d extends Node3d {
 	static var boneScratch:Null<Matrix4> = null;
 
 	/** Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with
-		the same mesh and material are still drawn as one instanced draw, each with its own value. A uniform a shader doesn't declare
-		is ignored.
+		the same mesh and material are drawn as one instanced draw, and a model with values of its own is drawn in a draw of its
+		own. A uniform a shader doesn't declare is ignored.
 
 		@param name  The uniform's name in the shader.
 		@param value  The value. */
 	public function setFloat(name:String, value:Float):Void {
-		throw Unbuilt.member("Model3d.setFloat");
+		useValues().set(name, value, 0, 0, 0, 0);
 	}
 
 	/** Returns a float uniform set on this model.
@@ -181,7 +181,7 @@ class Model3d extends Node3d {
 		@param name  The uniform's name in the shader.
 		@return  The value, or 0 for a uniform that wasn't set on this model. */
 	public function getFloat(name:String):Float {
-		throw Unbuilt.member("Model3d.getFloat");
+		return values == null ? 0 : values.getFloat(name);
 	}
 
 	/** Sets a vec3 uniform of this model's surface shaders for this model alone, over its materials' value of that name.
@@ -191,7 +191,7 @@ class Model3d extends Node3d {
 		@param y  The second component.
 		@param z  The third component. */
 	public function setVector(name:String, x:Float, y:Float, z:Float):Void {
-		throw Unbuilt.member("Model3d.setVector");
+		useValues().set(name, x, y, z, 0, 0);
 	}
 
 	/** Returns a vec3 uniform set on this model.
@@ -200,7 +200,7 @@ class Model3d extends Node3d {
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The vector, which is zero for a uniform that wasn't set on this model. */
 	public function getVector(name:String, ?out:Vector3):Vector3 {
-		throw Unbuilt.member("Model3d.getVector");
+		return values == null ? (out == null ? new Vector3() : out.set(0, 0, 0)) : values.getVector(name, out);
 	}
 
 	/** Sets a vec4 uniform of this model's surface shaders from a color for this model alone, over its materials' value of that
@@ -209,7 +209,7 @@ class Model3d extends Node3d {
 		@param name  The uniform's name in the shader.
 		@param color  The color, `0xAARRGGBB`. */
 	public function setColor(name:String, color:Int):Void {
-		throw Unbuilt.member("Model3d.setColor");
+		useValues().setColor(name, color);
 	}
 
 	/** Returns a color uniform set on this model.
@@ -217,7 +217,25 @@ class Model3d extends Node3d {
 		@param name  The uniform's name in the shader.
 		@return  The color, `0xAARRGGBB`, or 0 for a uniform that wasn't set on this model. */
 	public function getColor(name:String):Int {
-		throw Unbuilt.member("Model3d.getColor");
+		return values == null ? 0 : values.getColor(name);
+	}
+
+	// The values set on this model alone, created by the first one set, and a key of their own, 0 until then, by which the models'
+	// pass draws the model in a run of its own. The key is read apart, so an application without values doesn't link them.
+	@:allow(helix.gyre)
+	var values:Null<SurfaceValues> = null;
+	@:allow(helix.gyre)
+	var valuesKey = 0;
+
+	// The count of models with values of their own, which numbers each one's key.
+	static var valuesCount = 0;
+
+	function useValues():SurfaceValues {
+		if (values == null) {
+			values = new SurfaceValues();
+			valuesKey = ++valuesCount;
+		}
+		return values;
 	}
 
 	// The parts created from the model's data, or by fromMesh, and the data's parts they were created from and that parts' version.

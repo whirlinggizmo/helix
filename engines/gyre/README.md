@@ -6,7 +6,7 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first nine steps ([RENDERER.md](RENDERER.md))
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
 TrueType or distance-field font, `UiButton`, `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
@@ -22,8 +22,10 @@ from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`
 `computeBoneWorld`). Up to 4 lights with `castsShadows` set cast shadows of the opaque surfaces onto the lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
-`gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A member that
-waits for a later step, such as `Model3d.setFloat` or `Sprite3d.materialHandle`, is refused with an exception._
+`gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
+is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
+set by the material's and the model's values (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
+blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`._
 
 ## What exists
 
@@ -68,7 +70,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
   a vertex after the skinning. The engine's skinning, instancing, lighting and output are retained (`Material3d.compileSurface`, then
-  `Resources.createShader`).
+  `Resources.createShader`). See "Writing a surface shader" below.
 - **Assets, resources and objects.** An asset is a file the application ships. A resource is reusable data, loaded or created in
   code, shared through a handle and counted by its users (DECISIONS 98): a mesh, a texture, a skeleton, an animation, a decoded sound,
   a material, a surface shader. A loaded one is one for each path. An object is the application's own, and uses resources. A resource
@@ -108,6 +110,34 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
   application is an actual game.
 
+## Writing a surface shader
+
+A surface shader is one GLSL file with `void surface(inout Surface s)`, compiled into the engine's programs while the application
+builds, so the surface is still skinned, instanced, lit and shadowed. It changes `s.albedo` and `s.alpha` (linear light), `s.normal`
+(world space, normalized), `s.metallic`, `s.roughness` and `s.emissive` (linear, added after the lights). It reads `s.worldPosition`,
+`s.modelPosition` (model space before the skinning and `vertex`, so a pattern stays on a moving surface), `s.uv`, `s.cameraPosition` and
+`gyre_time()` (the seconds played). An optional `void vertex(inout vec3 position, inout vec3 normal)` moves each vertex in model
+space after the skinning, and the shadow follows. A `discard` in `surface` cuts the shadow too. Its own uniforms are loose `float`,
+`vec3` or `vec4`, set on the material for every model using it, and on a model for that model alone (a model with values of its own is
+drawn in a draw of its own). A uniform that isn't set is 0. The file doesn't declare a texture or a block of its own: the build stops,
+naming it. engines/gyre/examples/surfaces has a dissolve, painted bands and wind.
+
+```glsl
+uniform float amount;
+
+void surface(inout Surface s) {
+    if (fract(sin(dot(floor(s.modelPosition * 4.0), vec3(12.9, 78.2, 37.7))) * 43758.5) < amount)
+        discard;
+}
+```
+
+```haxe
+var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
+var material = resources.createMaterial3d(dissolve);
+material.resource.setFloat("amount", .35);
+model.setFloat("amount", .8); // this model alone
+```
+
 ## Open points
 
 1. **The resource registry.** `Resources` is Gyre's own registry, and is built: one resource for each path (a font's for each path
@@ -118,8 +148,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    registry's internal listeners, and so are the fonts' atlases. A `UiImage`, a `UiLabel` and a node's skin count their uses through the
    registry's internal calls, and so do a `Model3d`, its parts and a `Material3d`. A material is created (`createMaterial3d`) and
    copied (`cloneMaterial3d`), and a file's meshes and materials are registered with its model's data, each a resource the data
-   retains, replaced in place under their handles when the file changes. A surface shader on a material waits for the renderer's
-   last step, and the other objects are to count their uses as they are built.
+   retains, replaced in place under their handles when the file changes. A material retains its surface shader, and a `Sprite3d` its
+   material.
 2. **The loop.** `Application` and `Scene` are built: the window and the services, the fixed steps with their accumulator and the frame
    capped at a quarter of a second, the scene changes in their order (the next scene's preload and its requests, then the current
    scene's exit, its nodes, audio players, timers and tweens, then the next scene's enter), the saves, the configuration, the random
@@ -130,7 +160,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
-   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first nine steps are built:
+   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its ten steps are built:
    the frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles,
    text, skins and controls, the overlays, and the scene's walk and camera without the GPU (world matrices, interpolation between fixed
    steps, `follow`, `project`, `computeRay` and `isInView`), the models (the meshes' GPU copies, culling, the opaque sort and its
@@ -140,7 +170,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    palette, the skinned programs, a skinned part culled by its bones' boxes, a model bound to another's skeleton, the nodes on
    bones), the shadows (up to 4 casting lights, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
-   emitter computing each particle from its age). For the fonts, the built-in font is
+   emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
+   builds, the material's and the model's values written into each draw, a sprite with a material drawn as a square of the models'
+   pass, and the programs replaced in place in a development build). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.

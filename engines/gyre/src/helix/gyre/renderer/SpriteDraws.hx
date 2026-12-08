@@ -11,7 +11,7 @@ import helix.services.shaders.Shader;
 	and its color. `sprite.vert` places the corners facing the camera, over the quad batch's fragment stage (`quad.frag`), and the sprites
 	of one image next to each other in the order are one draw. A sprite's size is its width and height times its world matrix's scale
 	along x and y. A sprite without an image is drawn with a white texel, one whose image loads isn't drawn, and one whose image failed
-	is drawn solid magenta.
+	is drawn solid magenta. A sprite with a material is drawn by the models' pass instead (`SpriteMaterials`).
 
 	Installed by the first `Sprite3d`, which installs the walk and the blended pass, so an application without sprites doesn't link it.
 	Cribbed from helix-raylib's sprite runs (`Frame`, `sprite.vs`) and `DrawBillboardPro` (the corners along the camera's right and up). */
@@ -90,7 +90,7 @@ class SpriteDraws {
 		for (i in 0...spriteCount) {
 			var sprite = sprites[i], world = worlds[i];
 			var handle = sprite.imageHandle;
-			if (handle != ResourceHandle.none && !handle.ready && !handle.failed)
+			if (handle != ResourceHandle.none && !handle.ready && !handle.failed || sprite.materialHandle != ResourceHandle.none)
 				continue;
 			reach.set(world.m12, world.m13, world.m14, sides(sprite, world));
 			if (!frustum.intersectsSphere(reach))

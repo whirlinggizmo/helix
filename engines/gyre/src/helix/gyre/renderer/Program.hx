@@ -30,6 +30,13 @@ class Program {
 	var samplings:Null<Array<helix.platform.Sampling>>;
 	// The frame whose hemisphere lights' sum was last written into its uniforms (SceneLights).
 	var hemisphereFrame = 0;
+	// A surface shader's program's own pipelines, by state (ModelPass's OPAQUE, ALPHA or ADD, plus 3 for a mirrored part; a caster's at
+	// 0), and the places of the file's uniforms with their names and their floats (1, 3 or 4), which a draw writes from a material's
+	// and a model's values (SurfaceShaders). Without initial values, as only the surface shaders set them.
+	var pipelines:Null<Array<Int>>;
+	var valueNames:Null<Array<String>>;
+	var valuePlaces:Null<Array<UniformPlace>>;
+	var valueSizes:Null<Array<Int>>;
 
 	function new(graphics:IGraphics, shader:Shader) {
 		this.graphics = graphics;

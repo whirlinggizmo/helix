@@ -320,11 +320,13 @@ class ResourcesTests {
 		resources.release(another);
 		resources.release(clipHandle);
 		check(clip.unloaded, "created sound data is unloaded through the audio once released");
-		var flash:Shader = Type.createEmptyInstance(Shader);
+		var flash:Shader = helix.gyre.Material3d.compileSurface("shaders/flash.glsl");
 		var flashHandle = resources.createShader(flash);
 		check(flashHandle.ready && flashHandle.resource == flash, "a surface shader is ready at once");
 		check(resources.createShader(flash) == flashHandle, "the same shader returns the same handle");
-		check(refused(() -> resources.createMaterial3d(flashHandle)), "a material with a surface shader waits for the surface shaders");
+		check(refused(() -> resources.createShader(Type.createEmptyInstance(Shader))), "a shader that isn't a surface shader is refused");
+		var flashing = resources.createMaterial3d(flashHandle);
+		check(flashing.ready && flashing.resource.shaderHandle == flashHandle, "a material with a surface shader is ready at once");
 		check(resources.createMaterial3d().ready, "a material without a shader is ready at once");
 		var kept = Mesh3d.fromPlane(1, 1, 1, 1);
 		var keptHandle = resources.createMesh3d(kept);

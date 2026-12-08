@@ -246,12 +246,14 @@ class Application {
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
 	// What draws each frame: the view cleared to the scene's background, then the scene's UI.
+	@:allow(helix.gyre)
 	final renderer:Renderer;
 	final steps:FixedSteps;
 	// The frame's real time, capped at a quarter of a second (`Time.maxDelta`), and the frames a second.
 	@:allow(helix.gyre)
 	final frameTime:Time;
-	// The game's clock, the seconds played, which the scenes' timers read.
+	// The game's clock, the seconds played, which the scenes' timers and the surface shaders read.
+	@:allow(helix.gyre)
 	final playClock:PlayClock;
 	// What each frame polls after the platform's polled adapters, in the order the parts were installed.
 	final polls:Array<Void->Void> = [];
