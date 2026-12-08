@@ -75,7 +75,8 @@ class UiImageBatch extends UiNode {
 	/** Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the
 		height. Written in place. 0 by default.
 
-		A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image. */
+		Each value is clamped to 0 to 65535. A region of 0 width or 0 height is the whole image. Before the first read of `regions`,
+		every quad draws the whole image. */
 	public var regions(get, never):Array<Int>;
 
 	/** Gets the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
@@ -521,14 +522,14 @@ class UiImageBatch extends UiNode {
 			var width = fullWidth, height = fullHeight;
 			var corner = 0, extent = wholeRegion;
 			if (regionsOn) {
-				var regionWidth = regions[i * 4 + 2],
-					regionHeight = regions[i * 4 + 3];
+				var regionWidth = clampRegion(regions[i * 4 + 2]),
+					regionHeight = clampRegion(regions[i * 4 + 3]);
 				if (regionWidth != 0 && regionHeight != 0) {
 					width = regionWidth;
 					height = regionHeight;
 					if (!failed) {
-						corner = (regions[i * 4] & 0xffff) | (regions[i * 4 + 1] & 0xffff) << 16;
-						extent = (regionWidth & 0xffff) | (regionHeight & 0xffff) << 16;
+						corner = clampRegion(regions[i * 4]) | clampRegion(regions[i * 4 + 1]) << 16;
+						extent = regionWidth | regionHeight << 16;
 					}
 				}
 			}
@@ -560,6 +561,10 @@ class UiImageBatch extends UiNode {
 			at += RECORD_WORDS;
 		}
 	}
+
+	// A region's value clamped to a record's 16 bits, 0 to 65535.
+	static inline function clampRegion(value:Int):Int
+		return value < 0 ? 0 : value > 0xffff ? 0xffff : value;
 
 	// Writes a float at a word's index in the records: in a page through the records' float view, natively without Bytes.setFloat's
 	// bounds check and call.

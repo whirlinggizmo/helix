@@ -1213,7 +1213,7 @@ function trim():Void
 - `rotations`: Gets the quads' turns about their pivots in radians, one value a quad, clockwise on the screen. Written in place. 0 by default.
   Before the first read of `rotations`, every quad is unturned.
 - `regions`: Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the height. Written in place. 0 by default.
-  A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image.
+  Each value is clamped to 0 to 65535. A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image.
 - `tints`: Gets the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
   Before the first read of `tints`, every quad is white.
 - `pivotX`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's width from its left. 0.5 by default, the middle. The quad turns about the same point.

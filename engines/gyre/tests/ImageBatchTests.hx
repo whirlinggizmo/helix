@@ -8,7 +8,7 @@ import helix.services.images.ImageData;
 
 /** Checks Gyre's `UiImageBatch` over the renderer tests' fakes and their stand-in GPU that draws quads into pixels (`PixelGraphics`): a
 	batch's defaults; its count raised and lowered, its arrays grown by doubling, read again after they grow and shrunk by `trim`; each
-	value's effect on the records written (the pivot, a size and a mirrored one, a region, a turn, a tint and the opacity), the untouched
+	value's effect on the records written (the pivot, a size and a mirrored one, a region and its values clamped, a turn, a tint and the opacity), the untouched
 	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed (a quad without a size or a region a square of 32 design pixels); a static batch written once, again
 	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, a draw
 	of its own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's
@@ -164,6 +164,14 @@ class ImageBatchTests {
 			'a region is drawn at its size, its texture coordinates in the image (${r.floats})');
 		r = drawn(batch, 1);
 		check(cornersAre(r, 45 - 4, 35 - 2, 45 + 4, 35 + 2) && close(r.floats[10], 1), "a region of 0 height is the whole image");
+		// A region's values outside 0 to 65535, clamped: a left of -5 is 0, and a width of 70000 is 65535.
+		regions[0] = -5;
+		regions[2] = 70000;
+		RendererTests.graphics.forget();
+		frame();
+		r = drawn(batch, 0);
+		check(close(r.floats[8], 0) && close(r.floats[10], 65535 / 8) && cornersAre(r, 15 - 65535 / 2, 25 - 1, 15 + 65535 / 2, 25 + 1),
+			'a region\'s values are clamped to 0 to 65535 (${r.floats})');
 		regions[0] = regions[2] = regions[3] = regions[6] = 0;
 
 		// A turn about the pivot, clockwise on the screen.
