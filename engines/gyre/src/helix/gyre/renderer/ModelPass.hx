@@ -16,7 +16,8 @@ import helix.services.shaders.Shader;
 	one mesh and one material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
 	bone. The records of a frame are appended to one stream buffer.
 
-	A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
+	A surface whose texture failed to load, or whose file's image is missing, is drawn through unlit.vert and failed.frag: its magenta
+	texel alone, opaque, without the lights, the colors or the tint. A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
 	sRGB), an unlit material's through unlit.vert and unlit.frag at its color times its texture, its vertices' colors and its model's
 	tint. Colors are multiplied in linear light: a texel, a material's color and emission and a model's tint are decoded from sRGB, a
 	vertex's color is linear. A lit run is lit by the scene's lights through two hooks the first light installs (`SceneLights`): the run
@@ -38,11 +39,14 @@ class ModelPass {
 	static inline final RECORD_BYTES = 56;
 	// The color a surface is drawn with after its texture failed to load.
 	static inline final FAILED = 0xffff00ff;
-	// The programs, by their sort key: lit first. A part mirrored by its world matrix (a negative determinant) adds MIRRORED to its
-	// program's key, so it is drawn in runs of its own, through pipelines whose front faces are wound the other way.
+	// The programs, by their sort key: lit first, then unlit, then a surface whose texture failed (its magenta texel alone). A part
+	// mirrored by its world matrix (a negative determinant) adds MIRRORED to its program's key, so it is drawn in runs of its own,
+	// through pipelines whose front faces are wound the other way; a key's program is its key & PROGRAM.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
-	static inline final MIRRORED = 2;
+	static inline final FAILED_PROGRAM = 2;
+	static inline final PROGRAM = 3;
+	static inline final MIRRORED = 4;
 	// The pipelines' states, by their index: opaque, blended by alpha, added.
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
@@ -128,6 +132,8 @@ class ModelPass {
 	final pipelines = [0, 0, 0, 0, 0, 0];
 	var litProgram:Null<Program> = null;
 	final litPipelines = [0, 0, 0, 0, 0, 0];
+	var failedProgram:Null<Program> = null;
+	final failedPipelines = [0, 0, 0, 0, 0, 0];
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -192,6 +198,10 @@ class ModelPass {
 	static function shader():Shader
 		return Shader.compile("shaders/unlit.vert", "shaders/unlit.frag");
 
+	// The failed program's shader: unlit.vert and failed.frag, compiled as the application builds.
+	static function failedShader():Shader
+		return Shader.compile("shaders/unlit.vert", "shaders/failed.frag");
+
 	// The lit program's shader: lit.vert and lit.frag, compiled as the application builds.
 	static function litShader():Shader
 		return Shader.compile("shaders/lit.vert", "shaders/lit.frag");
@@ -244,7 +254,7 @@ class ModelPass {
 				partTextures[count] = texture;
 				partModels[count] = model;
 				partWorlds[count] = world;
-				programKeys[count] = (material.lit ? LIT : UNLIT) + (mirrors(world) ? MIRRORED : 0);
+				programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT) + (mirrors(world) ? MIRRORED : 0);
 				materialKeys[count] = handle.toInt();
 				var b = count * 6;
 				if (partBoxes.length < b + 6)
@@ -281,7 +291,7 @@ class ModelPass {
 		var first = 0;
 		while (first < count) {
 			var last = runEnd(first, count);
-			if (programKeys[order[first]] & 1 == LIT && splitRun != null)
+			if (programKeys[order[first]] & PROGRAM == LIT && splitRun != null)
 				splitRun(this, first, last, false);
 			else
 				addDraw(first, last - first, -1);
@@ -300,7 +310,7 @@ class ModelPass {
 		for (k in 0...count)
 			order[base + k] = parts[k];
 		drawCount = 0;
-		if (programKeys[parts[0]] & 1 == LIT && splitRun != null)
+		if (programKeys[parts[0]] & PROGRAM == LIT && splitRun != null)
 			splitRun(this, base, base + count, true);
 		else
 			addDraw(base, count, -1);
@@ -346,7 +356,12 @@ class ModelPass {
 				current = kind;
 				var mirrored = kind >= MIRRORED;
 				var slot = state + (mirrored ? 3 : 0);
-				if (kind & 1 == LIT) {
+				if (kind & PROGRAM == FAILED_PROGRAM) {
+					p = useFailedProgram();
+					if (failedPipelines[slot] == 0)
+						failedPipelines[slot] = createPipeline(p, false, state, mirrored);
+					drawPipeline = failedPipelines[slot];
+				} else if (kind & PROGRAM == LIT) {
 					p = useLitProgram();
 					if (litPipelines[slot] == 0)
 						litPipelines[slot] = createPipeline(p, true, state, mirrored);
@@ -362,8 +377,9 @@ class ModelPass {
 			}
 			var copy = copies[lead], material = materials[lead];
 			meshesUpload(copy);
-			writeColor(p, material.color);
-			if (kind & 1 == LIT) {
+			if (kind & PROGRAM != FAILED_PROGRAM)
+				writeColor(p, material.color);
+			if (kind & PROGRAM == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
@@ -544,6 +560,13 @@ class ModelPass {
 		if (program == null)
 			program = new Program(graphics, shader());
 		return program;
+	}
+
+	// The failed program, created at the first draw of a surface whose texture failed.
+	function useFailedProgram():Program {
+		if (failedProgram == null)
+			failedProgram = new Program(graphics, failedShader());
+		return failedProgram;
 	}
 
 	// The lit program, created at the first lit draw.

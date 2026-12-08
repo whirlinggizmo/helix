@@ -424,9 +424,13 @@ class ModelTests {
 			frame();
 		textured.resource.textureHandle = bad;
 		draws = drawn();
-		var failedDraw = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && d.textures[0] != bluePass.textures[0]);
+		var failedDraw:Dynamic = Lambda.find(draws, d -> d.count == 36 && d.instanceCount == 1 && d.textures[0] != bluePass.textures[0]);
 		check(failedDraw != null
 			&& graphics.textures.get(failedDraw.textures[0]).width == 1, "a surface whose texture failed is drawn with a 1x1 texture");
+		var failedProgram = app.renderer.installedModelPass.failedProgram;
+		check(failedProgram != null && failedDraw.pipeline.shader == failedProgram.handle,
+			"a surface whose texture failed is drawn through the failed program: its magenta texel alone, unlit and untinted");
+		check(Lambda.count(draws, d -> d.pipeline.shader == failedProgram.handle) == 2, "the file's part whose image is missing is drawn through it too");
 	}
 
 	static function steps():Void {
