@@ -9,6 +9,7 @@ import helix.platform.IGraphics;
 	The application constructs it, and its parts are installed by use: the scene's walk by the first `Camera3d.follow` or `Model3d`
 	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the blended pass by the
 	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the
+	particles' by the first `ParticleEmitter3d` (`Emitters`, `EmitterDraws`), the
 	shadows by the first light casting them (`ShadowPasses`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
 	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
 	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
@@ -41,6 +42,8 @@ class Renderer {
 	// The sprites' program, installed by the first sprite drawn. It doesn't have an initial value, so an application without sprites
 	// doesn't set it.
 	var installedSprites:Null<SpriteDraws>;
+	// The particles' program, installed by the first emitter drawn. It doesn't have an initial value, as installedSprites.
+	var installedEmitters:Null<EmitterDraws>;
 	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.
 	var drawFade:Null<Void->Void> = null;
 	var drawFailures:Null<Void->Void> = null;
@@ -127,6 +130,13 @@ class Renderer {
 		if (installedSprites == null)
 			installedSprites = new SpriteDraws(this);
 		return installedSprites;
+	}
+
+	// The particles' program, installed by the first emitter drawn.
+	function useEmitters():EmitterDraws {
+		if (installedEmitters == null)
+			installedEmitters = new EmitterDraws(this);
+		return installedEmitters;
 	}
 
 	// The GPU copies of the fonts' atlases, installed by the first glyph drawn.

@@ -1,0 +1,19 @@
+{
+  "what": "The background, the floor, the three opaque red squares (a centre and a corner, as squares cover their corners), the added blue and green dots over the background and where they add up, and the white dot blended by half its alpha over the dark box, the still markers at a design of 400 by 300 fitted to 800 by 600. The fountain, the smoke, the ball and its embers move, and aren't read.",
+  "printed": [
+    "the particles: a fountain, smoke, embers bursting where a ball lands, and still markers of each blend"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 20, 24], "tolerance": 3},
+    {"x": 100, "y": 550, "color": [83, 83, 83], "tolerance": 4},
+    {"x": 263, "y": 430, "color": [208, 32, 32], "tolerance": 3},
+    {"x": 240, "y": 405, "color": [208, 32, 32], "tolerance": 3},
+    {"x": 422, "y": 430, "color": [208, 32, 32], "tolerance": 3},
+    {"x": 300, "y": 430, "color": [84, 84, 84], "tolerance": 4},
+    {"x": 360, "y": 190, "color": [48, 84, 255], "tolerance": 4},
+    {"x": 450, "y": 190, "color": [48, 255, 88], "tolerance": 4},
+    {"x": 403, "y": 195, "color": [66, 252, 255], "tolerance": 6},
+    {"x": 637, "y": 360, "color": [134, 140, 148], "tolerance": 4},
+    {"x": 560, "y": 420, "color": [12, 24, 41], "tolerance": 4}
+  ]
+}

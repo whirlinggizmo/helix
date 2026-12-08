@@ -234,7 +234,12 @@ class Application {
 	@:allow(helix.gyre)
 	static var advanceSkeletons:Null<Scene->Void>;
 
-	// The frame's game seconds, 0 while the scene is paused, which advanceSkeletons reads.
+	// The emitters of the scene's tree advanced by the frame's game seconds (or its real seconds, for an emitter running Always), after
+	// the posed models: set by the first emitter (Emitters.install). Without an initial value, as advanceSkeletons.
+	@:allow(helix.gyre)
+	static var advanceEmitters:Null<Scene->Void>;
+
+	// The frame's game seconds, 0 while the scene is paused, which advanceSkeletons and advanceEmitters read.
 	@:allow(helix.gyre)
 	var gameDelta = 0.;
 
@@ -589,6 +594,8 @@ class Application {
 			gameDelta = delta;
 			if (advanceSkeletons != null)
 				advanceSkeletons(scene);
+			if (advanceEmitters != null)
+				advanceEmitters(scene);
 			running(null);
 		}
 		if (!hidden) {

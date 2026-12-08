@@ -2,23 +2,25 @@ package helix.gyre.renderer;
 
 import haxe.io.Bytes;
 
-/** The blended pass, drawn after the models' opaque pass: the surfaces blended by their alpha and the sprites, back to front by their
-	depth in the view, then the surfaces added, sorted by their state, as their order doesn't change the sum. Each item is depth tested
-	and doesn't write the depth. Consecutive items of one kind and one run's keys (a part's material and mesh, a sprite's image) share a
+/** The blended pass, drawn after the models' opaque pass: the opaque particle emitters first, then the surfaces blended by their alpha,
+	the sprites and the emitters blended by alpha, back to front by their depth in the view, then the surfaces and the emitters added,
+	sorted by their state, as their order doesn't change the sum. Each item is depth tested, and only an opaque emitter writes the
+	depth. Consecutive items of one kind and one run's keys (a part's material and mesh, a sprite's image) share a
 	draw.
 
 	The back-to-front order is a radix sort of the depths' bits (the earlier C renderer's), stable, so items at one depth retain the order
-	they were added in: the parts in the models' tree order, then the sprites in the tree's order. An item's depth is its middle's distance along the camera's
+	they were added in: the parts in the models' tree order, then the sprites and the emitters in the tree's order. An item's depth is its middle's distance along the camera's
 	forward direction.
 
-	Installed by the first `Sprite3d` (`SpriteDraws`) or the first material whose blend is set to `Alpha` or `Add` (`ModelPass`), each
-	of which sets its kind's hooks, so an application without either doesn't link the pass, and one with sprites alone doesn't link the
-	models' blended runs. */
+	Installed by the first `Sprite3d` (`SpriteDraws`), the first `ParticleEmitter3d` (`EmitterDraws`) or the first material whose blend
+	is set to `Alpha` or `Add` (`ModelPass`), each of which sets its kind's hooks, so an application without any doesn't link the pass,
+	and one with sprites alone doesn't link the models' blended runs. */
 @:noCompletion
 @:allow(helix.gyre)
 class BlendedPass {
-	// The kinds of item: a sprite, and a part of the models' pass, PART plus its program's key, so parts drawn by different programs are
-	// runs apart.
+	// The kinds of item: an emitter, a sprite, and a part of the models' pass, PART plus its program's key, so parts drawn by different
+	// programs are runs apart.
+	static inline final EMITTER = 0;
 	static inline final SPRITE = 1;
 	static inline final PART = 2;
 
@@ -28,6 +30,10 @@ class BlendedPass {
 	static var drawSprites:Null<(renderer:Renderer, sprites:Array<Int>, count:Int, additive:Bool) -> Void>;
 	static var endSprites:Null<Void->Void>;
 	static var drawParts:Null<(renderer:Renderer, parts:Array<Int>, count:Int, additive:Bool) -> Void>;
+	// The emitters' hooks, set by the first emitter, as the sprites' are.
+	static var addEmitters:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	static var drawEmitters:Null<(renderer:Renderer, emitters:Array<Int>, count:Int, additive:Bool) -> Void>;
+	static var endEmitters:Null<Void->Void>;
 
 	// The frame's items, by their index: each one's kind, its index among its kind's, its run's two keys and, for an item blended by
 	// alpha, its depth's sort key.
@@ -37,7 +43,9 @@ class BlendedPass {
 	static final secondKeys:Array<Int> = [];
 	static final depthKeys:Array<Int> = [];
 	static var itemCount = 0;
-	// The items blended by alpha and the items added, by their indices, and the scratch the radix sort moves them through.
+	// The opaque items, drawn first in the order they were added, the items blended by alpha and the items added, by their indices, and
+	// the scratch the radix sort moves them through.
+	static final covered:Array<Int> = [];
 	static final blended:Array<Int> = [];
 	static final added:Array<Int> = [];
 	static final scratch:Array<Int> = [];
@@ -81,11 +89,23 @@ class BlendedPass {
 		depthKeys[item] = ~(b < 0 ? ~b : b | (1 << 31));
 	}
 
-	// The frame's blended items drawn, after the models' opaque pass: the sprites added, the items blended by alpha sorted back to front
-	// and drawn, then the added items sorted by state and drawn. The items are forgotten after.
+	// Adds an opaque item of a kind, drawn before the items blended by alpha: its index among its kind's and its run's key.
+	static function addCovering(kind:Int, index:Int, firstKey:Int):Void {
+		var item = itemCount++;
+		kinds[item] = kind;
+		indices[item] = index;
+		firstKeys[item] = firstKey;
+		secondKeys[item] = 0;
+		covered.push(item);
+	}
+
+	// The frame's blended items drawn, after the models' opaque pass: the sprites and the emitters added, the items blended by alpha sorted back to front
+	// and drawn, then the added items sorted by state and drawn. The opaque items are drawn before them. The items are forgotten after.
 	static function draw(renderer:Renderer, scene:Scene):Void {
 		if (addSprites != null)
 			addSprites(renderer, scene);
+		if (addEmitters != null)
+			addEmitters(renderer, scene);
 		var application = scene.owner;
 		if (itemCount > 0 && application != null) {
 			var window = application.window;
@@ -97,12 +117,16 @@ class BlendedPass {
 					byState = new StateOrder();
 				byState.sort(added, 0, added.length);
 			}
+			drawItems(renderer, covered, false);
 			drawItems(renderer, blended, false);
 			drawItems(renderer, added, true);
 		}
 		if (endSprites != null)
 			endSprites();
+		if (endEmitters != null)
+			endEmitters();
 		itemCount = 0;
+		covered.resize(0);
 		blended.resize(0);
 		added.resize(0);
 	}
@@ -151,6 +175,8 @@ class BlendedPass {
 				run[i - first] = indices[list[i]];
 			if (kinds[lead] == SPRITE)
 				drawSprites(renderer, run, last - first, additive);
+			else if (kinds[lead] == EMITTER)
+				drawEmitters(renderer, run, last - first, additive);
 			else
 				drawParts(renderer, run, last - first, additive);
 			first = last;

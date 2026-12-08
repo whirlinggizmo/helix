@@ -1,81 +1,214 @@
 package helix.gyre;
 
+import haxe.io.Bytes;
+import helix.geometry.Aabb3d;
+import helix.gyre.renderer.Emitters;
+import helix.math.Matrix4;
+import helix.math.Random;
+
 /** Represents many small particles moved by the engine: sparks, dust, smoke.
 
 	One emitter is created for a kind of effect and burst wherever the effect happens, so 50 death bursts are one emitter and one
 	draw. Particles are moved in the world, not with the emitter. An emitter follows its `Node3d.processMode`: while the scene is
-	paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged. */
-extern class ParticleEmitter3d extends Node3d {
+	paused, a pausable emitter and its particles are stopped where they are, and its state is unchanged.
+
+	Each particle is a soft round dot facing the camera. Its place, its velocity, its lifetime and its color at birth are fixed when it
+	is emitted, and `size`, `gravity` and `endColor` apply to every particle alive. The particles of one emitter aren't sorted among
+	themselves. The particles of an emitter that isn't visible continue to move, and are drawn once the emitter is visible again. */
+class ParticleEmitter3d extends Node3d {
 	/** Creates an emitter, `Playing`. By default, 20 white particles are emitted a second. Each lasts a second and starts upward at 1 to 2
 		world units a second.
 
-		@param capacity  The maximum count of particles alive at once. The oldest particle is replaced by one emitted past the
-			capacity. */
-	function new(capacity:Int);
+		Each emitter's random numbers are seeded by the count of emitters created before it, so an application emits the same particles
+		on every target and in every run.
+
+		@param capacity  The maximum count of particles alive at once, 1 or more, clamped. The oldest particle is replaced by one
+			emitted past the capacity. */
+	public function new(capacity:Int) {
+		super();
+		this.capacity = capacity > 1 ? capacity : 1;
+		slots = [for (_ in 0...this.capacity * Emitters.SLOT) 0.];
+		recordBytes = Emitters.allocateRecords(this.capacity);
+		random = new Random(++Emitters.created);
+		Emitters.install();
+		drawsEmitter = true;
+		Emitters.emitters.push(this);
+	}
 
 	/** Gets the maximum count of particles alive at once. */
-	var capacity(default, null):Int;
+	public var capacity(default, null):Int;
 
 	/** Gets the count of particles alive. */
-	var particleCount(default, null):Int;
+	public var particleCount(default, null):Int = 0;
 
 	/** Gets the emitter's state. It is `Playing` once created, and while particles are emitted at `rate`. A burst is emitted in
 		every state. */
-	var state(default, null):PlayState;
+	public var state(default, null):PlayState = Playing;
 
 	/** Gets or sets how many particles are emitted a second while playing, 0 or more, clamped. 20 by default. At 0, particles are
-		emitted by `burst` alone. */
-	var rate:Float;
+		emitted by `burst` alone.
 
-	/** Gets or sets how long a particle lasts, in seconds. 1 by default. */
-	var lifetime:Float;
+		The particles of a frame are emitted evenly over the frame's time, along the way the emitter moved in it, so a moving emitter
+		leaves a trail. */
+	public var rate(default, set):Float = 20;
+
+	/** Gets or sets how long a particle lasts, in seconds, 0 or more, clamped. 1 by default. A particle lasts the lifetime set when it
+		was emitted. */
+	public var lifetime(default, set):Float = 1;
 
 	/** Gets or sets the minimum speed a particle starts at, in world units a second. 1 by default. */
-	var minSpeed:Float;
+	public var minSpeed:Float = 1;
 
-	/** Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default. */
-	var maxSpeed:Float;
+	/** Gets or sets the maximum speed a particle starts at, in world units a second. 2 by default. A maximum under `minSpeed` is read
+		as `minSpeed`. */
+	public var maxSpeed:Float = 2;
 
 	/** Gets or sets the width of the cone that particles start in, in radians around the emitter's up direction, from 0 to π,
 		clamped. π/4 by default. At π, particles are emitted in every direction. */
-	var spread:Float;
+	public var spread(default, set):Float = Math.PI / 4;
 
 	/** Gets or sets the acceleration on y, in world units a second squared. 0 by default. At -9.8, particles fall as they would on
 		Earth, where a world unit is a meter. */
-	var gravity:Float;
+	public var gravity:Float = 0;
 
-	/** Gets or sets a particle's size, in world units. 0.1 by default. */
-	var size:Float;
+	/** Gets or sets a particle's size, in world units, 0 or more, clamped. 0.1 by default. */
+	public var size(default, set):Float = .1;
 
 	/** Gets or sets a particle's color when emitted, `0xAARRGGBB`. White by default. */
-	var color:Int;
+	public var color:Int = 0xffffffff;
 
-	/** Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the particle's
-		lifetime. A
-		transparent white by default, so particles fade out. */
-	var endColor:Int;
+	/** Gets or sets a particle's color at the end of its life, `0xAARRGGBB`. A particle's color is blended toward it over the
+		particle's lifetime. A transparent white by default, so particles fade out. */
+	public var endColor:Int = 0x00ffffff;
 
-	/** Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow. */
-	var blend:BlendMode;
+	/** Gets or sets how particles are combined with what's behind them. `Add` by default, so that crossing particles glow.
+
+		Particles blended by `Alpha` are drawn with the surfaces blended by alpha, back to front by the middle of the emitter's
+		particles. `Opaque` particles are squares of their color, drawn before the blended surfaces. */
+	public var blend:BlendMode = Add;
 
 	/** Emits particles at once, at a point in the world, in every state. An emitter of bursts alone has a `rate` of 0.
 
-		@param count  The count of particles to emit.
+		The particles start in the cone around the emitter's up direction, as the rate's particles do.
+
+		@param count  The count of particles to emit. A count past `capacity` emits `capacity` particles.
 		@param x  The point's x, in world units.
 		@param y  The point's y.
 		@param z  The point's z.
 		@param color  Optional. The particles' color, `0xAARRGGBB`, used in place of `color` for this burst. */
-	function burst(count:Int, x:Float, y:Float, z:Float, ?color:Int):Void;
+	public inline function burst(count:Int, x:Float, y:Float, z:Float, ?color:Int):Void {
+		// Inline, so a color provided isn't boxed natively as an optional Int.
+		emitBurst(count, x, y, z, color != null ? color : this.color);
+	}
 
-	/** Starts emitting at `rate`. */
-	function play():Void;
+	// A burst emitted in a color.
+	function emitBurst(count:Int, x:Float, y:Float, z:Float, color:Int):Void {
+		if (!refused("burst"))
+			Emitters.burst(this, count, x, y, z, color);
+	}
+
+	/** Starts emitting at `rate`. The particles alive continue. */
+	public function play():Void {
+		if (!refused("play"))
+			state = Playing;
+	}
 
 	/** Pauses the particles where they are. */
-	function pause():Void;
+	public function pause():Void {
+		if (!refused("pause") && state == Playing)
+			state = Paused;
+	}
 
 	/** Continues a paused emitter. */
-	function resume():Void;
+	public function resume():Void {
+		if (!refused("resume") && state == Paused)
+			state = Playing;
+	}
 
-	/** Stops emitting and removes the particles alive. */
-	function stop():Void;
+	/** Stops emitting and removes the particles alive. A burst after it is emitted and moves. */
+	public function stop():Void {
+		if (refused("stop"))
+			return;
+		state = Stopped;
+		Emitters.clear(this);
+	}
+
+	function set_rate(value:Float):Float
+		return rate = value > 0 ? value : 0;
+
+	function set_lifetime(value:Float):Float
+		return lifetime = value > 0 ? value : 0;
+
+	function set_spread(value:Float):Float
+		return spread = value > 0 ? (value < Math.PI ? value : Math.PI) : 0;
+
+	function set_size(value:Float):Float
+		return size = value > 0 ? value : 0;
+
+	// The particles' slots, Emitters.SLOT floats each, as a ring: the next birth's slot, how many slots from the oldest to the newest
+	// are in use, and the births owed to the rate.
+	@:allow(helix.gyre)
+	final slots:Array<Float>;
+	@:allow(helix.gyre)
+	var head = 0;
+	@:allow(helix.gyre)
+	var span = 0;
+	@:allow(helix.gyre)
+	var owed = 0.;
+	// The emitter's clock, in seconds since it was created, and the time the records' birth times count from.
+	@:allow(helix.gyre)
+	var clock = 0.;
+	@:allow(helix.gyre)
+	var epoch = 0.;
+	// Where the emitter was at its last advance and its up direction there; started is false before the first advance and after a stop.
+	@:allow(helix.gyre)
+	var started = false;
+	@:allow(helix.gyre)
+	var lastX = 0.;
+	@:allow(helix.gyre)
+	var lastY = 0.;
+	@:allow(helix.gyre)
+	var lastZ = 0.;
+	@:allow(helix.gyre)
+	var upX = 0.;
+	@:allow(helix.gyre)
+	var upY = 1.;
+	@:allow(helix.gyre)
+	var upZ = 0.;
+	// The emitter's own random numbers.
+	@:allow(helix.gyre)
+	final random:Random;
+	// The box in the world the particles alive reach, computed at each advance and burst; empty without particles.
+	@:allow(helix.gyre)
+	final reach = new Aabb3d();
+	// The records the particles are drawn from, as the GPU's data texture reads them, and whether they changed since they were last
+	// uploaded.
+	@:allow(helix.gyre)
+	final recordBytes:Bytes;
+	@:allow(helix.gyre)
+	var recordsChanged = true;
+	// The records' data texture and the graphics that created it, 0 and null until the first draw and after a lost context.
+	@:allow(helix.gyre)
+	var records = 0;
+	@:allow(helix.gyre)
+	var recordsGraphics:Null<helix.platform.IGraphics> = null;
+
+	// The records' data texture disposed with the emitter.
+	override function disposeTree():Void {
+		super.disposeTree();
+		if (records != 0 && recordsGraphics != null)
+			recordsGraphics.disposeTexture(records);
+		records = 0;
+		recordsGraphics = null;
+	}
+
+	// The box the particles alive reach, added to the subtree's.
+	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
+		var drawn = super.addBounds(world, box, depth);
+		if (particleCount == 0 || reach.isEmpty)
+			return drawn;
+		box.expand(reach.minX, reach.minY, reach.minZ);
+		box.expand(reach.maxX, reach.maxY, reach.maxZ);
+		return true;
+	}
 }

@@ -267,6 +267,11 @@ class Node3d extends Node {
 	@:allow(helix.gyre)
 	var drawsSprite:Bool;
 
+	// Whether the node is a particle emitter the walk collects. Set by the kind's constructor. It doesn't have an initial value, as
+	// lightKind.
+	@:allow(helix.gyre)
+	var drawsEmitter:Bool;
+
 	// The kind of light the node is, which the walk collects: 1 directional, 2 point, 3 spot, 4 hemisphere (SceneLights' kinds), and
 	// not a light otherwise. Set by the kind's constructor. Read as more than 0, as it doesn't have an initial value.
 	@:allow(helix.gyre)

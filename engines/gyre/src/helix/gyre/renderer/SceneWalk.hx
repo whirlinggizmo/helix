@@ -12,10 +12,12 @@ import helix.math.Transform3d;
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
 	walk, before the screen's pass, computes the camera's view, then places the visible nodes of the scene's `root`, collecting the
-	models' parts for the model pass (`ModelPass`), the lights (`SceneLights`, installed by the first light) and the sprites
-	(`SpriteDraws`, installed by the first `Sprite3d`), then draws the shadows' passes (`ShadowPasses`, installed by the first light
+	models' parts for the model pass (`ModelPass`), the lights (`SceneLights`, installed by the first light), the sprites
+	(`SpriteDraws`, installed by the first `Sprite3d`) and the emitters (`EmitterDraws`, installed by the first `ParticleEmitter3d`),
+	then draws the shadows' passes (`ShadowPasses`, installed by the first light
 	casting shadows). In the screen's pass, the frame's draws (`draw`, a `Renderer` hook) draw the models' opaque pass and the blended
-	pass (`BlendedPass`). The walk and its draws are installed by the first `follow`, the first `Model3d` or the first `Sprite3d`. An application that doesn't read any of them doesn't link them. */
+	pass (`BlendedPass`). The walk and its draws are installed by the first `follow`, the first `Model3d`, the first `Sprite3d` or the first
+	`ParticleEmitter3d`. An application that doesn't read any of them doesn't link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -77,6 +79,9 @@ class SceneWalk {
 	// Without initial values, as collect.
 	static var collectSprite:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var drawBlended:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	// The emitters each placed emitter is collected by, set by the first emitter (EmitterDraws.install). Without an initial value, as
+	// collect.
+	static var collectEmitter:Null<(node:Node3d, world:Matrix4) -> Void>;
 	// The shadows' passes after the walk, before the screen's pass, set by the first light whose castsShadows is set
 	// (ShadowPasses.install). Without an initial value, as collect.
 	static var castShadows:Null<(renderer:Renderer, scene:Scene) -> Void>;
@@ -359,6 +364,8 @@ class SceneWalk {
 			collectLight(node, world);
 		if (node.drawsSprite)
 			collectSprite(node, world);
+		if (node.drawsEmitter)
+			collectEmitter(node, world);
 		for (child in node.children)
 			if (child.visible)
 				place(child, world, changed, fraction);

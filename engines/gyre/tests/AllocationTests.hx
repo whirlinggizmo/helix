@@ -7,6 +7,7 @@ import helix.gyre.DirectionalLight3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
+import helix.gyre.ParticleEmitter3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
@@ -19,7 +20,8 @@ import helix.services.images.ImageData;
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
-	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, particle emitters (added, by alpha, opaque and
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -139,20 +141,28 @@ class AllocationTests {
 	static final allocated:Array<String> = [];
 
 	// A case's frames checked: each draws (but for an empty scene's), and natively a frame doesn't allocate. A frame here is the renderer's:
-	// the scene's walk, the models' passes, the sprites and the UI, drawn as the application draws them after its scene's update, and
-	// before it the posed models advanced, once the skinning is installed.
+	// the scene's walk, the models' passes, the sprites, the particles and the UI, drawn as the application draws them after its
+	// scene's update, and before it the posed models and the emitters advanced, once each is installed.
 	static function frames(name:String, build:Scene->Void, draws = true):Void {
 		var scene = started(build);
 		var renderer = app.renderer;
-		var drawFrame = () -> {
-			if (Application.advanceSkeletons != null)
-				Application.advanceSkeletons(scene);
-			renderer.drawFrame(scene, scene.background, 100, 75);
-		};
+		var drawFrame = advancedFrame(scene);
 		graphics.forget();
 		drawFrame();
 		check(!draws || graphics.drawCount > 0, '$name: a frame draws');
 		measured(name, runs(drawFrame, FRAMES));
+	}
+
+	// A frame as the application draws it after its scene's update: the posed models and the emitters advanced, then the renderer's frame.
+	static function advancedFrame(scene:Scene):Void->Void {
+		var renderer = app.renderer;
+		return () -> {
+			if (Application.advanceSkeletons != null)
+				Application.advanceSkeletons(scene);
+			if (Application.advanceEmitters != null)
+				Application.advanceEmitters(scene);
+			renderer.drawFrame(scene, scene.background, 100, 75);
+		};
 	}
 
 	// A case's runs before the heap grew recorded: one that didn't run them all allocated.
@@ -266,6 +276,20 @@ class AllocationTests {
 				scene.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
 			}
 		});
+		built.set("particle emitters: added, by alpha, opaque and under gravity", scene -> {
+			var sparks = scene.root.add(new ParticleEmitter3d(500));
+			sparks.transform.position.set(-1, 0, -6);
+			sparks.rate = 300;
+			var smoke = scene.root.add(new ParticleEmitter3d(200));
+			smoke.transform.position.set(1, 0, -8);
+			smoke.blend = Alpha;
+			smoke.gravity = 1;
+			var grit = scene.root.add(new ParticleEmitter3d(100));
+			grit.transform.position.set(0, 1, -5);
+			grit.blend = Opaque;
+			grit.gravity = -9.8;
+			grit.rate = 60;
+		});
 		built.set("UI image batches: plain, tinted and turned, added, and static", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
@@ -306,6 +330,7 @@ class AllocationTests {
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"sprites",
+		"particle emitters: added, by alpha, opaque and under gravity",
 		"UI image batches: plain, tinted and turned, added, and static"
 	];
 
@@ -313,6 +338,26 @@ class AllocationTests {
 		var built = cases();
 		for (name in NAMES)
 			frames(name, built.get(name), name != "an empty scene");
+		// An emitter moved and burst each frame, once in its own color and once in another, then advanced and drawn: its rate's births
+		// spread along its way.
+		var burstScene = started(scene -> {});
+		var bursts = burstScene.root.add(new ParticleEmitter3d(1000));
+		bursts.rate = 200;
+		bursts.transform.position.set(0, 0, -5);
+		var burstFrame = advancedFrame(burstScene);
+		var step = 0;
+		var burstAndDraw = () -> {
+			step = (step + 1) % 100;
+			bursts.transform.position.x = step * .02 - 1;
+			bursts.burst(3, 0, 0, -5);
+			bursts.burst(2, 0, 1, -5, 0xff80ff40);
+			burstFrame();
+		};
+		burstAndDraw();
+		graphics.forget();
+		burstAndDraw();
+		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
+		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
 		// A model's bounds three nodes down, computed into an out.
 		started(scene -> {});
 		var top = new Node3d(), middle = top.add(new Node3d());

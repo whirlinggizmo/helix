@@ -6,7 +6,7 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first seven steps ([RENDERER.md](RENDERER.md))
+the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's first nine steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
 TrueType or distance-field font, `UiButton`, `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
@@ -21,8 +21,9 @@ them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createL
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), and has nodes on its bones (`createBoneNode`,
 `computeBoneWorld`). Up to 4 lights with `castsShadows` set cast shadows of the opaque surfaces onto the lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
-`range`. A member that waits for a later step, such as `Model3d.setFloat` or `Sprite3d.materialHandle`, is refused with an
-exception. The other types are `extern`, without an implementation._
+`range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
+`gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A member that
+waits for a later step, such as `Model3d.setFloat` or `Sprite3d.materialHandle`, is refused with an exception._
 
 ## What exists
 
@@ -129,7 +130,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    scene plays its own music (DECISIONS 95).
 3. **What Gyre draws through.** Gyre draws on helix-platform's graphics directly, as helix-raylib does, not on helix-raylib or
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
-   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first seven steps are built:
+   its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its first nine steps are built:
    the frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles,
    text, skins and controls, the overlays, and the scene's walk and camera without the GPU (world matrices, interpolation between fixed
    steps, `follow`, `project`, `computeRay` and `isInView`), the models (the meshes' GPU copies, culling, the opaque sort and its
@@ -137,7 +138,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
    lights' sum, the default sun and its ambient, tone mapping), the blended pass (the surfaces blended by alpha and the sprites
    back to front by a radix sort of their depths, then the surfaces added), and the skinning (the layers and their blends, the bone
    palette, the skinned programs, a skinned part culled by its bones' boxes, a model bound to another's skeleton, the nodes on
-   bones). For the fonts, the built-in font is
+   bones), the shadows (up to 4 casting lights, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
+   twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
+   emitter computing each particle from its age). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.
