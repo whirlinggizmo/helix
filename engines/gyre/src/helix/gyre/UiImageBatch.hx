@@ -2,6 +2,7 @@ package helix.gyre;
 
 import haxe.io.Bytes;
 import helix.gyre.renderer.GpuImages;
+import helix.gyre.renderer.Program;
 import helix.gyre.renderer.QuadBatch;
 import helix.gyre.renderer.Renderer;
 import helix.gyre.renderer.UiPass;
@@ -91,15 +92,14 @@ class UiImageBatch extends UiNode {
 
 	/** Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
 
-		An `Alpha` batch is drawn in one draw with the UI nodes beside it that draw the same image. An `Add` or `Opaque` batch is a draw of
-		its own. */
+		The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend. */
 	public var blend(default, set):BlendMode = Alpha;
 
 	/** Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
 
 		A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled
-		floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle`, the pivot or the opacity they are
-		drawn at changes. Moving the node or its parents doesn't write them again. */
+		floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle` or the opacity they are drawn at
+		changes. Moving the node or its parents doesn't write them again. */
 	public var isStatic(default, set):Bool = false;
 
 	/** Requests that a static batch's quads be written again at the next frame, after its arrays were written. A batch that isn't
@@ -128,8 +128,14 @@ class UiImageBatch extends UiNode {
 			tintValues = resizedInts(tintValues, capacity, WHITE);
 	}
 
-	// A quad's record in the quad batch: 13 words, its corners' 8 floats, its region's 4 and its color.
-	static inline final RECORD_WORDS = 13;
+	// A quad's record, as batch.vert reads it: 8 words, its position, its size and its turn as floats, its region's left and top, then
+	// its width and height, as two 16-bit numbers a word, and its color.
+	static inline final RECORD_WORDS = 8;
+	static inline final RECORD_BYTES = 32;
+	// The quads written and uploaded at a time, each part into a stream buffer of its own: an upload of more than a few megabytes at once
+	// is far slower a byte in a page (ANGLE over Vulkan), as is an upload into a buffer a draw of the frame reads, and the records written
+	// last are still in the CPU's cache.
+	static inline final PART_QUADS = 65536;
 	static inline final WHITE = 0xffffffff;
 	static inline final MAGENTA = 0xffff00ff;
 
@@ -165,8 +171,11 @@ class UiImageBatch extends UiNode {
 	var staticGraphics:Null<IGraphics> = null;
 	var staticRestores = 0;
 	var written = false;
-	var writtenPivotX = 0.;
-	var writtenPivotY = 0.;
+	// The stream buffers the parts are appended to, the first part's first, and the graphics they were created on. A buffer is created at
+	// its part's first use, replaced by a larger one while its part grows, and disposed with the batch.
+	final partBuffers:Array<Int> = [];
+	final partCapacities:Array<Int> = [];
+	var partGraphics:Null<IGraphics> = null;
 	var writtenOpacity = 0.;
 	var writtenChanges = -1;
 
@@ -317,12 +326,13 @@ class UiImageBatch extends UiNode {
 		return true;
 	}
 
-	// The quads drawn: written into the frame's quads after the nodes before the batch (by alpha, in their run), or drawn alone through
-	// the blend's pipeline, or drawn from the static buffer.
+	// The quads drawn through the batches' program, after the UI's quads before the batch: written and drawn a part at a time, or drawn
+	// from the static buffer.
 	override function draw(renderer:Renderer, opacity:Float):Void {
 		if (quadCount == 0 || ((resolvedVersion != GpuImages.version || resolvedFailed) && !resolve(renderer)))
 			return;
 		var quads = renderer.useQuads();
+		quads.flush();
 		var sampling = resolvedFailed ? Sampling.NEAREST : Sampling.LINEAR;
 		if (isStatic) {
 			drawStatic(renderer, quads, sampling, opacity);
@@ -330,38 +340,92 @@ class UiImageBatch extends UiNode {
 		}
 		if (staticBuffer != 0)
 			disposeStatic();
-		if (blendState != 0)
-			quads.flush();
-		// The quads written a flush's room at a time, by alpha after the nodes before them, or each part drawn through the blend's pipeline.
-		var done = 0;
+		var p = quads.useBatchProgram();
+		quads.writeView(p);
+		writePivot(p);
+		var pipeline = pipeline(quads);
+		quads.ensureBytes((quadCount < PART_QUADS ? quadCount : PART_QUADS) * RECORD_BYTES);
+		var graphics = renderer.graphics;
+		if (partGraphics != graphics) {
+			// Another renderer's graphics: the buffers created on the last are left to it.
+			partBuffers.resize(0);
+			partCapacities.resize(0);
+			partGraphics = graphics;
+		}
+		quads.useCorners();
+		quads.buffers[0] = quads.corners;
+		quads.offsets[1] = 0;
+		var done = 0, index = 0;
 		while (done < quadCount) {
-			var room = quads.room();
-			if (room == 0) {
-				quads.flush();
-				continue;
+			var part = quadCount - done < PART_QUADS ? quadCount - done : PART_QUADS;
+			var bytes = part * RECORD_BYTES;
+			if (index == partBuffers.length) {
+				partBuffers.push(graphics.createBuffer(bytes));
+				partCapacities.push(bytes);
+			} else if (partCapacities[index] < bytes) {
+				// Retired until the frame that drew from it has ended.
+				quads.retired.push(partBuffers[index]);
+				var grown = partCapacities[index] * 2;
+				partCapacities[index] = grown < bytes ? bytes : grown > PART_QUADS * RECORD_BYTES ? PART_QUADS * RECORD_BYTES : grown;
+				partBuffers[index] = graphics.createBuffer(partCapacities[index]);
 			}
-			var part = quadCount - done < room ? quadCount - done : room;
-			writeRecords(quads, quads.reserve(resolvedTexture, sampling, part), done, part, laidLeft, laidTop, opacity);
+			writeRecords(quads, done, part, laidLeft, laidTop, opacity);
+			graphics.appendBuffer(partBuffers[index], quads.records, bytes);
+			quads.buffers[1] = partBuffers[index];
+			quads.textures[0] = resolvedTexture;
+			quads.samplings[0] = sampling;
+			graphics.draw(pipeline, quads.buffers, quads.offsets, quads.indices, 0, 6, 0, part, quads.textures, quads.samplings, p.uniforms);
 			done += part;
-			if (blendState != 0)
-				flushBlended(quads);
+			index++;
 		}
 	}
 
-	// The quad batch's pipeline for the blend.
-	function pipeline(quads:QuadBatch):Int
-		return quads.pipelineOf(0, blendState, blendState == 0 ? Blend.ALPHA : blendState == 1 ? Blend.ADDITIVE : Blend.OPAQUE);
+	// The pivot and the region's scale written into the batches' program: batchPivot's x and y the pivot, z and w 65535 over the image's
+	// width and height (over 1 after the load failed, the white texture's).
+	function writePivot(p:Program):Void {
+		var block = p.blockOf("batchPivot"), at = p.offsetOf("batchPivot");
+		block.setFloat(at, pivotX);
+		block.setFloat(at + 4, pivotY);
+		block.setFloat(at + 8, resolvedFailed ? 65535 : imageWidth > 0 ? 65535 / imageWidth : 0);
+		block.setFloat(at + 12, resolvedFailed ? 65535 : imageHeight > 0 ? 65535 / imageHeight : 0);
+	}
 
-	// The quads added since the last flush drawn through the blend's pipeline.
-	function flushBlended(quads:QuadBatch):Void {
-		var p = quads.useProgram();
-		quads.writeView(p);
-		quads.flushThrough(p, pipeline(quads));
+	// The batches' pipeline for the blend: the quad's corner numbers, then the records as instances, without depth. Created at its first
+	// use, and by the platform again after a lost context under its handle.
+	function pipeline(quads:QuadBatch):Int {
+		var handle = quads.batchPipelines[blendState];
+		if (handle != 0)
+			return handle;
+		var s = quads.useBatchProgram().shader;
+		return quads.batchPipelines[blendState] = quads.graphics.createPipeline({
+			shader: quads.useBatchProgram().handle,
+			buffers: [
+				{stride: 4, instanced: false, attributes: [{slot: s.getAttribute("quadCorner").slot, format: Float1, offset: 0}]},
+				{
+					stride: RECORD_BYTES,
+					instanced: true,
+					attributes: [
+						{slot: s.getAttribute("batchPlace").slot, format: Float4, offset: 0},
+						{slot: s.getAttribute("batchTurn").slot, format: Float1, offset: 16},
+						{slot: s.getAttribute("batchRegion").slot, format: UShort4Norm, offset: 20},
+						{slot: s.getAttribute("quadColor").slot, format: UByte4Norm, offset: 28}
+					]
+				}
+			],
+			primitive: Triangles,
+			indexed: true,
+			blend: blendState == 0 ? Blend.ALPHA : blendState == 1 ? Blend.ADDITIVE : Blend.OPAQUE,
+			depthTest: Off,
+			depthWrite: false,
+			cull: None,
+			clockwise: false,
+			depthOnly: false,
+			flip: None
+		});
 	}
 
 	// A static batch drawn from its buffer, its records written again first when they changed, placed at the node through the view.
 	function drawStatic(renderer:Renderer, quads:QuadBatch, sampling:Sampling, opacity:Float):Void {
-		quads.flush();
 		if (countedRenderer != renderer) {
 			countedRenderer = renderer;
 			restoredCount++;
@@ -369,28 +433,26 @@ class UiImageBatch extends UiNode {
 		}
 		if (staticBuffer != 0 && (staticRestores != restoredCount || staticGraphics != renderer.graphics))
 			staticBuffer = 0;
-		if (staticBuffer == 0 || !written || pivotX != writtenPivotX || pivotY != writtenPivotY || opacity != writtenOpacity
-			|| resolvedChanges != writtenChanges) {
+		if (staticBuffer == 0 || !written || opacity != writtenOpacity || resolvedChanges != writtenChanges) {
 			if (staticBuffer != 0)
 				disposeStatic();
-			quads.ensureRecords(quadCount);
-			writeRecords(quads, 0, 0, quadCount, 0, 0, opacity);
-			staticBuffer = renderer.graphics.createStaticBuffer(quads.records, quadCount * QuadBatch.RECORD_BYTES, false);
+			quads.ensureBytes(quadCount * RECORD_BYTES);
+			writeRecords(quads, 0, quadCount, 0, 0, opacity);
+			staticBuffer = renderer.graphics.createStaticBuffer(quads.records, quadCount * RECORD_BYTES, false);
 			staticGraphics = renderer.graphics;
 			staticRestores = restoredCount;
 			written = true;
-			writtenPivotX = pivotX;
-			writtenPivotY = pivotY;
 			writtenOpacity = opacity;
 			writtenChanges = resolvedChanges;
 		}
-		var p = quads.useProgram();
+		var p = quads.useBatchProgram();
 		var offsetX = quads.viewOffsetX, offsetY = quads.viewOffsetY;
 		quads.viewOffsetX = offsetX + laidLeft * quads.viewScaleX;
 		quads.viewOffsetY = offsetY + laidTop * quads.viewScaleY;
 		quads.writeView(p);
 		quads.viewOffsetX = offsetX;
 		quads.viewOffsetY = offsetY;
+		writePivot(p);
 		quads.useCorners();
 		quads.buffers[0] = quads.corners;
 		quads.buffers[1] = staticBuffer;
@@ -408,10 +470,10 @@ class UiImageBatch extends UiNode {
 		staticGraphics = null;
 	}
 
-	// A number of the quads' records, from the quad at index from, written into the quad batch's records from a record's index, each
-	// placed from an origin in design pixels, its alpha multiplied by opacity. The quads whose values weren't read are written at their
-	// defaults, without reading the arrays.
-	function writeRecords(quads:QuadBatch, first:Int, from:Int, count:Int, originX:Float, originY:Float, opacity:Float):Void {
+	// A number of the quads' records, from the quad at index from, written into the quad batch's records from its start, each placed
+	// from an origin in design pixels, its alpha multiplied by opacity. The quads whose values weren't read are written at their defaults,
+	// without reading the arrays.
+	function writeRecords(quads:QuadBatch, from:Int, count:Int, originX:Float, originY:Float, opacity:Float):Void {
 		#if js
 		var floats = quads.floats, words = quads.words;
 		#elseif cpp
@@ -419,38 +481,29 @@ class UiImageBatch extends UiNode {
 		#else
 		var floats = quads.records, words = floats;
 		#end
-		var end = from + count, at = first * RECORD_WORDS, p = positions;
+		var end = from + count, at = 0, p = positions;
 		var failed = resolvedFailed;
-		// The whole image's size and region, and the color of a quad that isn't tinted.
+		// The whole image's size and region (the white texel's after the load failed), and the color of a quad that isn't tinted.
 		var fullWidth:Float = imageWidth, fullHeight:Float = imageHeight;
+		var wholeRegion = failed ? 1 | 1 << 16 : (imageWidth & 0xffff) | (imageHeight & 0xffff) << 16;
 		var plain = failed ? MAGENTA : WHITE;
 		var plainAlpha = Math.round(255 * opacity);
 		var plainWord = (plainAlpha > 255 ? 255 : plainAlpha) << 24 | (plain & 0xff) << 16 | (plain & 0xff00) | ((plain >> 16) & 0xff);
-		var pivotX = this.pivotX, pivotY = this.pivotY;
 		if (!sizesRead && !rotationsRead && !regionsRead && !tintsRead) {
-			// Every quad the whole image's size, unturned and white: its corners its position less the pivot's offsets.
-			var left = originX - pivotX * fullWidth,
-				top = originY - pivotY * fullHeight;
-			var right = left + fullWidth, bottom = top + fullHeight;
 			for (i in from...end) {
-				var x = p[i * 2], y = p[i * 2 + 1];
-				putFloat(floats, at, x + left);
-				putFloat(floats, at + 1, y + top);
-				putFloat(floats, at + 2, x + left);
-				putFloat(floats, at + 3, y + bottom);
-				putFloat(floats, at + 4, x + right);
-				putFloat(floats, at + 5, y + bottom);
-				putFloat(floats, at + 6, x + right);
-				putFloat(floats, at + 7, y + top);
-				putFloat(floats, at + 8, 0);
-				putFloat(floats, at + 9, 0);
-				putFloat(floats, at + 10, 1);
-				putFloat(floats, at + 11, 1);
-				putWord(words, at + 12, plainWord);
+				putFloat(floats, at, originX + p[i * 2]);
+				putFloat(floats, at + 1, originY + p[i * 2 + 1]);
+				putFloat(floats, at + 2, fullWidth);
+				putFloat(floats, at + 3, fullHeight);
+				putFloat(floats, at + 4, 0);
+				putWord(words, at + 5, 0);
+				putWord(words, at + 6, wholeRegion);
+				putWord(words, at + 7, plainWord);
 				at += RECORD_WORDS;
 			}
 			return;
 		}
+		var faded = opacity < 1;
 		var sizesOn = sizesRead,
 			rotationsOn = rotationsRead,
 			regionsOn = regionsRead,
@@ -459,13 +512,9 @@ class UiImageBatch extends UiNode {
 			rotations = rotationValues,
 			regions = regionValues,
 			tints = tintValues;
-		var scaleU = fullWidth > 0 ? 1 / fullWidth : 0.,
-			scaleV = fullHeight > 0 ? 1 / fullHeight : 0.;
-		var faded = opacity < 1;
 		for (i in from...end) {
-			var x = originX + p[i * 2], y = originY + p[i * 2 + 1];
 			var width = fullWidth, height = fullHeight;
-			var u0 = 0., v0 = 0., u1 = 1., v1 = 1.;
+			var corner = 0, extent = wholeRegion;
 			if (regionsOn) {
 				var regionWidth = regions[i * 4 + 2],
 					regionHeight = regions[i * 4 + 3];
@@ -473,12 +522,8 @@ class UiImageBatch extends UiNode {
 					width = regionWidth;
 					height = regionHeight;
 					if (!failed) {
-						var regionX = regions[i * 4],
-							regionY = regions[i * 4 + 1];
-						u0 = regionX * scaleU;
-						v0 = regionY * scaleV;
-						u1 = (regionX + regionWidth) * scaleU;
-						v1 = (regionY + regionHeight) * scaleV;
+						corner = (regions[i * 4] & 0xffff) | (regions[i * 4 + 1] & 0xffff) << 16;
+						extent = (regionWidth & 0xffff) | (regionHeight & 0xffff) << 16;
 					}
 				}
 			}
@@ -489,34 +534,13 @@ class UiImageBatch extends UiNode {
 				if (h != 0)
 					height = h;
 			}
-			var left = -pivotX * width, top = -pivotY * height;
-			var right = left + width, bottom = top + height;
-			var turn = rotationsOn ? rotations[i] : 0.;
-			if (turn == 0) {
-				putFloat(floats, at, x + left);
-				putFloat(floats, at + 1, y + top);
-				putFloat(floats, at + 2, x + left);
-				putFloat(floats, at + 3, y + bottom);
-				putFloat(floats, at + 4, x + right);
-				putFloat(floats, at + 5, y + bottom);
-				putFloat(floats, at + 6, x + right);
-				putFloat(floats, at + 7, y + top);
-			} else {
-				// Each corner turned about the pivot: clockwise on the screen, where y grows downward.
-				var c = Math.cos(turn), s = Math.sin(turn);
-				putFloat(floats, at, x + left * c - top * s);
-				putFloat(floats, at + 1, y + left * s + top * c);
-				putFloat(floats, at + 2, x + left * c - bottom * s);
-				putFloat(floats, at + 3, y + left * s + bottom * c);
-				putFloat(floats, at + 4, x + right * c - bottom * s);
-				putFloat(floats, at + 5, y + right * s + bottom * c);
-				putFloat(floats, at + 6, x + right * c - top * s);
-				putFloat(floats, at + 7, y + right * s + top * c);
-			}
-			putFloat(floats, at + 8, u0);
-			putFloat(floats, at + 9, v0);
-			putFloat(floats, at + 10, u1);
-			putFloat(floats, at + 11, v1);
+			putFloat(floats, at, originX + p[i * 2]);
+			putFloat(floats, at + 1, originY + p[i * 2 + 1]);
+			putFloat(floats, at + 2, width);
+			putFloat(floats, at + 3, height);
+			putFloat(floats, at + 4, rotationsOn ? rotations[i] : 0.);
+			putWord(words, at + 5, corner);
+			putWord(words, at + 6, extent);
 			if (tintsOn && !failed) {
 				var color = tints[i];
 				var alpha = color >>> 24;
@@ -525,9 +549,9 @@ class UiImageBatch extends UiNode {
 					if (alpha > 255)
 						alpha = 255;
 				}
-				putWord(words, at + 12, alpha << 24 | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
+				putWord(words, at + 7, alpha << 24 | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
 			} else
-				putWord(words, at + 12, plainWord);
+				putWord(words, at + 7, plainWord);
 			at += RECORD_WORDS;
 		}
 	}
@@ -554,10 +578,16 @@ class UiImageBatch extends UiNode {
 		bytes.setInt32(index << 2, value);
 	#end
 
-	// The batch's use of its image ended, and its static buffer disposed, with the node.
+	// The batch's use of its image ended, and its static buffer and its parts' buffers disposed, with the node.
 	override function disposeTree():Void {
 		super.disposeTree();
 		disposeStatic();
+		if (partGraphics != null)
+			for (b in partBuffers)
+				partGraphics.disposeBuffer(b);
+		partBuffers.resize(0);
+		partCapacities.resize(0);
+		partGraphics = null;
 		imageHandle = ResourceHandle.none;
 	}
 }

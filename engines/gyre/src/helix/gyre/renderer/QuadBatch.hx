@@ -11,17 +11,14 @@ import helix.services.shaders.Shader;
 	and its color (`addSprite`), drawn through a program of the sprites' own (`SpriteDraws`). Consecutive quads of one texture, one sampling and one program are one run, and
 	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
 	of their own (`quad.vert` and `quad_distance.frag`), installed by `Resources.loadBmFontData`, so an application that doesn't load a
-	baked font doesn't link it. A `UiImageBatch` reserves room for its quads in a run (`reserve`) and writes their records itself, and an
-	added or opaque batch draws through a pipeline of its blend (`pipelineOf`). Cribbed from helix-raylib's `Frame` (its sprite runs) and
-	`shaders/sprite.vs`. */
+	baked font doesn't link it. A `UiImageBatch` writes records of its own into the records, 32 bytes each, appends them to stream
+	buffers of its own and draws them through the batches' program (`batch.vert` and `quad.frag`), linked by the first batch. Cribbed
+	from helix-raylib's `Frame` (its sprite runs) and `shaders/sprite.vs`. */
 @:noCompletion
 @:allow(helix.gyre)
 class QuadBatch {
 	// A record's bytes: four corners' x and y, the region's u0, v0, u1 and v1 as floats, and the color as four bytes.
 	static inline final RECORD_BYTES = 52;
-	// The quads a UiImageBatch adds before a flush (room): an upload of more than a few megabytes at once is far slower a byte in a page
-	// (ANGLE over Vulkan), and the records written last are still in the CPU's cache.
-	static inline final FLUSH_QUADS = 32768;
 
 	// The distance-field program's shader, set by the first load of a baked font. Without an initial value, as hxcpp resets a static's
 	// initial value after the __init__s.
@@ -66,9 +63,12 @@ class QuadBatch {
 	var program:Null<Program> = null;
 	// The distance-field program, created at its first run.
 	var distanceProgram:Null<Program> = null;
-	// The pipelines, by program (0 the quads', 1 the distance field's) and blend (0 by alpha, 1 added, 2 opaque) at program * 3 + blend;
-	// 0 until first used. A lost context creates them again under their handles.
-	final pipelines = [0, 0, 0, 0, 0, 0];
+	// The image batches' program (UiImageBatch), created at its first draw, and its pipelines by blend (0 by alpha, 1 added, 2 opaque).
+	var batchProgram:Null<Program> = null;
+	final batchPipelines = [0, 0, 0];
+	// The pipelines, by program (0 the quads', 1 the distance field's), blended by alpha; 0 until first used. A lost context creates them
+	// again under their handles.
+	final pipelines = [0, 0];
 	// The view the quads are placed in: quadView's four values.
 	var viewScaleX = 1.;
 	var viewScaleY = 1.;
@@ -165,37 +165,16 @@ class QuadBatch {
 		#end
 	}
 
-	// The records grown, doubling, to contain at least a number of quads.
-	function ensureRecords(quadCount:Int):Void {
+	// The records grown, doubling, to contain at least a number of bytes.
+	function ensureBytes(bytes:Int):Void {
 		var length = records.length;
-		while (length < quadCount * RECORD_BYTES)
+		while (length < bytes)
 			length *= 2;
 		if (length > records.length)
 			growRecords(length);
 	}
 
-	// The quads that can be added before a flush is required (FLUSH_QUADS less those added), 0 or more.
-	inline function room():Int
-		return count < FLUSH_QUADS ? FLUSH_QUADS - count : 0;
-
-	// Reserves room for a number of quads of a texture's region after those added, in a run of that texture and sampling through the
-	// quads' program, for a caller that writes their records itself (UiImageBatch), at most room() quads. Returns the first quad's index
-	// in the records.
-	function reserve(texture:Int, sampling:Sampling, quadCount:Int):Int {
-		if (texture != lastTexture || (sampling : Int) != lastSampling || lastProgram != 0) {
-			runTextures[runCount] = lastTexture = texture;
-			runSamplings[runCount] = lastSampling = sampling;
-			runPrograms[runCount] = lastProgram = 0;
-			runFirsts[runCount] = count;
-			runCount++;
-		}
-		ensureRecords(count + quadCount);
-		var first = count;
-		count += quadCount;
-		return first;
-	}
-
-	// Writes a float into the records where add reserved room for it: natively without Bytes.setFloat's bounds check and call, in a page
+	// Writes a float into the records where add has room for it: natively without Bytes.setFloat's bounds check and call, in a page
 	// through the records' float view. Cribbed from helix-raylib's Frame.
 	inline function put(at:Int, value:Float):Void {
 		#if cpp
@@ -277,7 +256,7 @@ class QuadBatch {
 			samplings[0] = cast runSamplings[i];
 			var first = runFirsts[i],
 				last = i + 1 < runCount ? runFirsts[i + 1] : count;
-			graphics.draw(pipelineOf(runPrograms[i], 0, Blend.ALPHA), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
+			graphics.draw(pipelineOf(runPrograms[i]), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
 		}
 		empty();
 	}
@@ -324,14 +303,23 @@ class QuadBatch {
 		}
 	}
 
-	// The pipeline of a program (0 the quads', 1 the distance field's) in a blend, its state (0 by alpha, 1 added, 2 opaque) and the
-	// platform's, created at its first use.
-	function pipelineOf(programIndex:Int, blendState:Int, blend:Blend):Int {
-		var key = programIndex * 3 + blendState;
-		var handle = pipelines[key];
+	// The pipeline of a program (0 the quads', 1 the distance field's), blended by alpha, created at its first use.
+	function pipelineOf(programIndex:Int):Int {
+		var handle = pipelines[programIndex];
 		if (handle == 0)
-			handle = pipelines[key] = createPipeline(programIndex == 0 ? useProgram() : useDistanceProgram(), blend);
+			handle = pipelines[programIndex] = createPipeline(programIndex == 0 ? useProgram() : useDistanceProgram(), Blend.ALPHA);
 		return handle;
+	}
+
+	// The image batches' shader: batch.vert over quad.frag, linked by the first UiImageBatch.
+	static function batchShader():Shader
+		return Shader.compile("shaders/batch.vert", "shaders/quad.frag");
+
+	// The image batches' program, created on its first use.
+	function useBatchProgram():Program {
+		if (batchProgram == null)
+			batchProgram = new Program(graphics, batchShader());
+		return batchProgram;
 	}
 
 	// The program, created on its first use.

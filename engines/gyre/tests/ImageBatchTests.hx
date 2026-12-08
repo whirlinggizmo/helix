@@ -10,8 +10,8 @@ import helix.services.images.ImageData;
 	batch's defaults; its count raised and lowered, its arrays grown by doubling, read again after they grow and shrunk by `trim`; each
 	value's effect on the records written (the pivot, a size and a mirrored one, a region, a turn, a tint and the opacity), the untouched
 	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed; a static batch written once, again
-	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, one draw
-	with a sibling of its image by alpha and a draw of its own added or opaque; a thousand quads one draw; `hovered` over the node's
+	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, a draw
+	of its own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's
 	rectangle; and its image's use and buffer released with it. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
@@ -37,15 +37,9 @@ class ImageBatchTests {
 		return [for (i in 0...draws.length) if (draws[i].textures[0] == texture) i];
 	}
 
-	// A record drawn: its 12 floats (the corners and the region) and its color as the bytes red, green, blue and alpha.
-	static function record(drawIndex:Int, quadIndex:Int):{floats:Array<Float>, color:Array<Int>} {
-		var d = RendererTests.graphics.draws[drawIndex];
-		var at = (d.bufferOffsets.length > 1 ? d.bufferOffsets[1] : 0) + (d.firstInstance + quadIndex) * 52;
-		return {
-			floats: [for (k in 0...12) d.instances.getFloat(at + k * 4)],
-			color: [for (k in 0...4) d.instances.get(at + 48 + k)]
-		};
-	}
+	// A quad drawn: its 12 floats (the corners and the region) and its color as the bytes red, green, blue and alpha.
+	static function record(drawIndex:Int, quadIndex:Int):{floats:Array<Float>, color:Array<Int>}
+		return RendererTests.graphics.quadOf(drawIndex, quadIndex);
 
 	// A batch's first draw this frame and a record of it.
 	static function drawn(batch:UiImageBatch, quadIndex:Int):{floats:Array<Float>, color:Array<Int>} {
@@ -284,7 +278,7 @@ class ImageBatchTests {
 		RendererTests.graphics.forget();
 		frame();
 		check(batch.staticBuffer == 0 && !retains(buffer) && RendererTests.graphics.draws[0].buffers[1] != buffer,
-			"a batch that isn't static any more draws from the frame's quads, its buffer disposed");
+			"a batch that isn't static any more draws from its parts' buffers, its static buffer disposed");
 		batch.isStatic = true;
 		frame();
 		buffer = batch.staticBuffer;
@@ -319,8 +313,11 @@ class ImageBatchTests {
 		RendererTests.graphics.forget();
 		frame();
 		var draws = RendererTests.graphics.draws;
-		check(draws.length == 3 && draws[1].instanceCount == 3 && draws[1].pipeline.blend == Blend.ALPHA,
-			'a batch by alpha is one draw with the image before it (${draws.length} draws, ${[for (d in draws) d.instanceCount]})');
+		check(draws.length == 4
+			&& draws[1].instanceCount == 1
+			&& draws[2].instanceCount == 2
+			&& draws[2].pipeline.blend == Blend.ALPHA,
+			'a batch by alpha is a draw of its own after the image before it (${draws.length} draws, ${[for (d in draws) d.instanceCount]})');
 		check(RendererTests.at(11, 11) == 0xff0000ff && RendererTests.at(31, 11) == 0xff00ff00 && RendererTests.at(20, 20) == 0xffff0000,
 			"the batch is drawn over the panel before it and under the panel after it");
 
@@ -372,8 +369,21 @@ class ImageBatchTests {
 		RendererTests.graphics.forget();
 		frame();
 		var draws = RendererTests.graphics.draws;
-		check(draws.length == 1 && draws[0].instanceCount == 1000 && draws[0].instances.length >= 1000 * 52,
-			"a thousand quads, past the records' first capacity, are one draw from a grown buffer");
+		check(draws.length == 1 && draws[0].instanceCount == 1000 && draws[0].instances.length >= 1000 * 32,
+			"a thousand quads, past the records' first capacity, are one draw");
+		var count = UiImageBatch.PART_QUADS + 100;
+		batch.quadCount = count;
+		batch.positions[(count - 1) * 2] = 7;
+		RendererTests.graphics.forget();
+		frame();
+		draws = RendererTests.graphics.draws;
+		check(draws.length == 2
+			&& draws[0].instanceCount == UiImageBatch.PART_QUADS
+			&& draws[1].instanceCount == 100
+			&& draws[1].buffers[1] != draws[0].buffers[1]
+			&& draws[1].bufferOffsets[1] == 0
+			&& close(record(1, 99).floats[0], 7 - .5),
+			"more quads than a part are a draw a part, each from a buffer of its own");
 	}
 
 	static function disposed():Void {
@@ -383,9 +393,14 @@ class ImageBatchTests {
 			image = RendererTests.app.resources.createImageData(ImageData.filled(1, 1, 0xffffffff));
 			batch = s.ui.add(new UiImageBatch(image));
 		});
+		batch.quadCount = 1;
+		frame();
+		var buffer = batch.partBuffers[0];
+		check(retains(buffer), "a batch's quads are drawn from a buffer of its own");
 		var uses = helix.gyre.ResourceTable.entryOf(image.toInt()).uses;
 		batch.dispose();
 		check(helix.gyre.ResourceTable.entryOf(image.toInt()).uses == uses - 1, "a disposed batch ends its image's use");
+		check(!retains(buffer), "a disposed batch's buffers are disposed");
 		batch.quadCount = 3;
 		check(batch.quadCount == 0, "a disposed batch's count is refused");
 	}

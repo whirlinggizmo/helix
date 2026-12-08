@@ -1215,9 +1215,9 @@ function trim():Void
 - `pivotX`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's width from its left. 0.5 by default, the middle. The quad turns about the same point.
 - `pivotY`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the same point.
 - `blend`: Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
-  An `Alpha` batch is drawn in one draw with the UI nodes beside it that draw the same image. An `Add` or `Opaque` batch is a draw of its own.
+  The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend.
 - `isStatic`: Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
-  A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle`, the pivot or the opacity they are drawn at changes. Moving the node or its parents doesn't write them again.
+  A static batch's quads are written once, then drawn from the GPU's copy each frame, for quads that don't move, such as a tiled floor. The quads are written again after `invalidate`, and after `quadCount`, `imageHandle` or the opacity they are drawn at changes. Moving the node or its parents doesn't write them again.
 - `invalidate`: Requests that a static batch's quads be written again at the next frame, after its arrays were written. A batch that isn't static is written every frame, and the call is ignored.
 - `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used.
   _Note that the arrays are replaced. An array read before is then read again from its field._
