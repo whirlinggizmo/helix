@@ -13,18 +13,14 @@ import helix.math.Matrix4;
 	whose texture coordinates are that region's. Sprites of one material, one texture and one region next to each other in the order are
 	one instanced draw, each tinted by its `color`. A sprite with a material doesn't cast shadows, as a sprite doesn't.
 
-	Installed by the first sprite's material, which installs the models' pass, so an application without one doesn't link it. */
+	The squares are each renderer's own, created at the first sprite drawn with a material and retained until its renderer's lost
+	context. Installed by the first sprite's material, which installs the models' pass, so an application without one doesn't link it. */
 @:noCompletion
 @:allow(helix.gyre)
 class SpriteMaterials {
 	// The most squares retained: past it, they are disposed at the next frame's start and created again as drawn.
 	static inline final MOST_SQUARES = 256;
 
-	// The squares, each one's region's texture coordinates (4 values: the left, the top, the right and the bottom), and the renderer
-	// whose lost context forgets their buffers.
-	static final squares:Array<MeshCopy> = [];
-	static final regions:Array<Float> = [];
-	static var restoring:Null<Renderer> = null;
 	// The frame's runs: each one's square and texture, a sprite's mesh key its run's index, negated past the models' handles.
 	static final runSquares:Array<MeshCopy> = [];
 	static final runTextures:Array<Int> = [];
@@ -45,15 +41,11 @@ class SpriteMaterials {
 	static function add(pass:ModelPass, scene:Scene):Void {
 		var application = scene.owner, frustum = scene.camera.drawnFrustum;
 		var renderer = pass.renderer;
-		if (restoring != renderer) {
-			// Another application's renderer: the squares' buffers were the last one's.
-			restoring = renderer;
-			renderer.restores.push(restored);
-			squares.resize(0);
-			regions.resize(0);
-		}
-		if (squares.length > MOST_SQUARES)
-			forget(renderer);
+		var own = renderer.installedSpriteMaterials;
+		if (own == null)
+			own = renderer.installedSpriteMaterials = new SpriteMaterials(renderer);
+		if (own.squares.length > MOST_SQUARES)
+			own.forget();
 		runCount = 0;
 		var camera = CameraView.world;
 		var rx = camera.m0, ry = camera.m1, rz = camera.m2;
@@ -134,7 +126,7 @@ class SpriteMaterials {
 			m.m13 = world.m13 + ry * left + uy * bottom;
 			m.m14 = world.m14 + rz * left + uz * bottom;
 			m.m15 = 1;
-			var square = squareOf(u0, v0, u1, v1);
+			var square = own.squareOf(u0, v0, u1, v1);
 			var placed = pass.placeBox(square.bounds, m);
 			if (!frustum.intersectsBounds(placed))
 				continue;
@@ -153,9 +145,20 @@ class SpriteMaterials {
 		return -1 - runCount++;
 	}
 
+	final graphics:helix.platform.IGraphics;
+	// The renderer's squares, and each one's region's texture coordinates (4 values: the left, the top, the right and the bottom).
+	final squares:Array<MeshCopy> = [];
+	final regions:Array<Float> = [];
+
+	// A renderer's squares, created by its first sprite drawn with a material, and forgotten after its lost context.
+	function new(renderer:Renderer) {
+		graphics = renderer.graphics;
+		renderer.restores.push(restored);
+	}
+
 	// The square of a region, created at its first use: its corners 0 to 1 along x and y, facing +z, its texture coordinates the
 	// region's, the top's at the top.
-	static function squareOf(u0:Float, v0:Float, u1:Float, v1:Float):MeshCopy {
+	function squareOf(u0:Float, v0:Float, u1:Float, v1:Float):MeshCopy {
 		for (k in 0...squares.length) {
 			var at = k * 4;
 			if (regions[at] == u0 && regions[at + 1] == v0 && regions[at + 2] == u1 && regions[at + 3] == v1)
@@ -176,18 +179,18 @@ class SpriteMaterials {
 	}
 
 	// The squares disposed, created again as they are drawn.
-	static function forget(renderer:Renderer):Void {
+	function forget():Void {
 		for (square in squares)
 			if (square.vertexBuffer != 0) {
-				renderer.graphics.disposeBuffer(square.vertexBuffer);
-				renderer.graphics.disposeBuffer(square.indexBuffer);
+				graphics.disposeBuffer(square.vertexBuffer);
+				graphics.disposeBuffer(square.indexBuffer);
 			}
 		squares.resize(0);
 		regions.resize(0);
 	}
 
 	// After a lost context: the platform has disposed every static buffer, and each square's are created again at its next draw.
-	static function restored():Void
+	function restored():Void
 		for (square in squares)
 			square.vertexBuffer = square.indexBuffer = 0;
 }

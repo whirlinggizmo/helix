@@ -47,6 +47,12 @@ class Renderer {
 	var installedEmitters:Null<EmitterDraws>;
 	// The surface shaders' programs, installed by the first surface shader. It doesn't have an initial value, as installedSprites.
 	var installedSurfaces:Null<SurfaceShaders>;
+	// The squares the sprites with a material are drawn as, installed by the first one drawn. It doesn't have an initial value, as
+	// installedSprites.
+	var installedSpriteMaterials:Null<SpriteMaterials>;
+	// The lost contexts counted, by the first static UiImageBatch drawn, so a static batch's buffer created before one is created again
+	// and not disposed. It doesn't have an initial value, as installedSprites.
+	var staticBatchRestores:Null<Array<Int>>;
 	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.
 	var drawFade:Null<Void->Void> = null;
 	var drawFailures:Null<Void->Void> = null;

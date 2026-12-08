@@ -24,7 +24,7 @@ import helix.services.assets.FileSystemSource;
 	by their material; a lit blended surface lit by its lights, a run more than 8 lights reach split in its order; a material's copy
 	retaining its blend; sprites placed facing the camera at their anchor and scale, culled by their spheres, one draw for one image's
 	sprites next to each other, between blended surfaces by depth, not drawn while their image loads, magenta after it failed, their
-	region; the anchor's clamp and a sprite's bounds. */
+	region; the anchor's clamp and a sprite's bounds; and two applications drawn alternately, each retaining its own buffers. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class BlendTests {
@@ -371,8 +371,43 @@ class BlendTests {
 		check(c.imageHandle == ResourceHandle.none, "a disposed sprite ends its use of its image");
 	}
 
+	// Two applications drawn alternately, each with a sprite drawn with a material and a static batch of quads: each one's buffers are
+	// created once and retained, and its renderer's lost-context hooks don't grow.
+	static function twoApplications():Void {
+		var apps = [], graphicses = [], systems = [];
+		for (_ in 0...2) {
+			var scene = started();
+			var sprite = scene.root.add(new Sprite3d(null, 1, 1));
+			sprite.transform.position.set(0, 0, -5);
+			sprite.materialHandle = app.resources.createMaterial3d();
+			var batch = scene.ui.add(new helix.gyre.UiImageBatch(app.resources.createImageData(helix.services.images.ImageData.filled(2, 2, 0xffffffff))));
+			batch.quadCount = 4;
+			batch.isStatic = true;
+			apps.push(app);
+			graphicses.push(graphics);
+			systems.push(system);
+		}
+		function alternate(frames:Int):Void
+			for (_ in 0...frames)
+				for (k in 0...2) {
+					app = apps[k];
+					graphics = graphicses[k];
+					system = systems[k];
+					frame();
+				}
+		alternate(3);
+		var buffers = [for (g in graphicses) Lambda.count(g.buffers)],
+			restores = [for (a in apps) a.renderer.restores.length];
+		alternate(10);
+		var after = [for (g in graphicses) Lambda.count(g.buffers)],
+			restoresAfter = [for (a in apps) a.renderer.restores.length];
+		check(after.join(",") == buffers.join(","), 'each application\'s buffers are created once ($buffers, then $after)');
+		check(restoresAfter.join(",") == restores.join(","), 'each renderer\'s lost-context hooks are added once ($restores, then $restoresAfter)');
+	}
+
 	static function main():Void {
 		installation();
+		twoApplications();
 		backToFront();
 		added();
 		lights();

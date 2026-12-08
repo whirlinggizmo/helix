@@ -167,11 +167,12 @@ class UiImageBatch extends UiNode {
 	var imageWidth = 0;
 	var imageHeight = 0;
 
-	// A static batch's GPU copy of its records: a static buffer, 0 without one, the graphics it was created on and the lost contexts
-	// counted then (restoredCount), and the values its records were written with. written is false until the records are written, and
+	// A static batch's GPU copy of its records: a static buffer, 0 without one, the graphics it was created on, its renderer's lost
+	// contexts' count (Renderer.staticBatchRestores) and the lost contexts counted then, and the values its records were written with. written is false until the records are written, and
 	// after invalidate or a change to the count, the image or the blend's records.
 	var staticBuffer = 0;
 	var staticGraphics:Null<IGraphics> = null;
+	var staticCounter:Null<Array<Int>> = null;
 	var staticRestores = 0;
 	var written = false;
 	// The stream buffers the parts are appended to, the first part's first, and the graphics they were created on. A buffer is created at
@@ -181,11 +182,6 @@ class UiImageBatch extends UiNode {
 	var partGraphics:Null<IGraphics> = null;
 	var writtenOpacity = 0.;
 	var writtenChanges = -1;
-
-	// The lost contexts counted, so a static batch's buffer from before one is created again and not disposed; and the renderer whose
-	// lost contexts it counts.
-	static var restoredCount = 0;
-	static var countedRenderer:Null<Renderer>;
 
 	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
 		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
@@ -429,12 +425,16 @@ class UiImageBatch extends UiNode {
 
 	// A static batch drawn from its buffer, its records written again first when they changed, placed at the node through the view.
 	function drawStatic(renderer:Renderer, quads:QuadBatch, sampling:Sampling, opacity:Float):Void {
-		if (countedRenderer != renderer) {
-			countedRenderer = renderer;
-			restoredCount++;
-			renderer.restores.push(() -> restoredCount++);
+		var counter = renderer.staticBatchRestores;
+		if (counter == null) {
+			var counted = [0];
+			counter = renderer.staticBatchRestores = counted;
+			renderer.restores.push(() -> counted[0]++);
 		}
-		if (staticBuffer != 0 && (staticRestores != restoredCount || staticGraphics != renderer.graphics))
+		// A buffer of another renderer's is disposed on its graphics, one from before a lost context forgotten.
+		if (staticBuffer != 0 && staticCounter != counter)
+			disposeStatic();
+		if (staticBuffer != 0 && staticRestores != counter[0])
 			staticBuffer = 0;
 		if (staticBuffer == 0 || !written || opacity != writtenOpacity || resolvedChanges != writtenChanges) {
 			if (staticBuffer != 0)
@@ -443,7 +443,8 @@ class UiImageBatch extends UiNode {
 			writeRecords(quads, 0, quadCount, 0, 0, opacity);
 			staticBuffer = renderer.graphics.createStaticBuffer(quads.records, quadCount * RECORD_BYTES, false);
 			staticGraphics = renderer.graphics;
-			staticRestores = restoredCount;
+			staticCounter = counter;
+			staticRestores = counter[0];
 			written = true;
 			writtenOpacity = opacity;
 			writtenChanges = resolvedChanges;
@@ -465,12 +466,13 @@ class UiImageBatch extends UiNode {
 		renderer.graphics.draw(pipeline(quads), quads.buffers, quads.offsets, quads.indices, 0, 6, 0, quadCount, quads.textures, quads.samplings, p.uniforms);
 	}
 
-	// The static buffer disposed, unless a lost context or another renderer's graphics already did.
+	// The static buffer disposed on the graphics it was created on, unless a lost context since already did.
 	function disposeStatic():Void {
-		if (staticBuffer != 0 && staticRestores == restoredCount && staticGraphics != null)
+		if (staticBuffer != 0 && staticGraphics != null && staticCounter != null && staticRestores == staticCounter[0])
 			staticGraphics.disposeBuffer(staticBuffer);
 		staticBuffer = 0;
 		staticGraphics = null;
+		staticCounter = null;
 	}
 
 	// A number of the quads' records, from the quad at index from, written into the quad batch's records from its start, each placed
