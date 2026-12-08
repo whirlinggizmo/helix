@@ -24,7 +24,7 @@ import helix.services.assets.FileSystemSource;
 	by their material; a lit blended surface lit by its lights, a run more than 8 lights reach split in its order; a material's copy
 	retaining its blend; sprites placed facing the camera at their anchor and scale, culled by their spheres, one draw for one image's
 	sprites next to each other, between blended surfaces by depth, not drawn while their image loads, magenta after it failed, their
-	region; the anchor's clamp and a sprite's bounds; and two applications drawn alternately, each retaining its own buffers. */
+	region; the anchor's clamp and a sprite's bounds; two applications drawn alternately, each retaining its own buffers; and more sprites' squares than are retained, each created once and the undrawn disposed. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class BlendTests {
@@ -61,6 +61,7 @@ class BlendTests {
 		files.files.set("wall.png", Bytes.ofString("4x2 ff0000ff"));
 		files.files.set("late.png", Bytes.ofString("2x2 ff00ff00"));
 		files.files.set("bad.png", Bytes.ofString("junk"));
+		files.files.set("strip.png", Bytes.ofString("512x1 ff00ff00"));
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
@@ -405,9 +406,42 @@ class BlendTests {
 		check(restoresAfter.join(",") == restores.join(","), 'each renderer\'s lost-context hooks are added once ($restores, then $restoresAfter)');
 	}
 
+	// 300 sprites drawn with a material, each a region of its own, more squares than are retained: each square is created once, and
+	// the frames after don't create a buffer.
+	static function manyRegions():Void {
+		var scene = started();
+		var strip = app.resources.loadImageData("strip.png");
+		for (_ in 0...4)
+			frame();
+		var shaded = app.resources.createMaterial3d();
+		var sprites = [];
+		for (i in 0...300) {
+			var sprite = scene.root.add(new Sprite3d(strip, .1, .1));
+			sprites.push(sprite);
+			sprite.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+			sprite.setRegion(i, 0, 1, 1);
+			sprite.materialHandle = shaded;
+		}
+		frame();
+		var squares = app.renderer.installedSpriteMaterials.squares.length;
+		var handles = @:privateAccess graphics.next;
+		for (_ in 0...3)
+			frame();
+		check(squares == 300 && @:privateAccess graphics.next == handles,
+			'a frame of 300 regions creates its squares once (${squares} squares, ${@:privateAccess graphics.next - handles} handles created after)');
+		var buffers = Lambda.count(graphics.buffers);
+		for (i in 150...300)
+			sprites[i].visible = false;
+		frame();
+		frame();
+		check(app.renderer.installedSpriteMaterials.squares.length == 150 && Lambda.count(graphics.buffers) == buffers - 300,
+			"past the most retained, the squares a frame didn't draw are disposed");
+	}
+
 	static function main():Void {
 		installation();
 		twoApplications();
+		manyRegions();
 		backToFront();
 		added();
 		lights();

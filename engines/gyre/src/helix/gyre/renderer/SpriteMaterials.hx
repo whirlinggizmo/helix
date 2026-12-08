@@ -18,7 +18,8 @@ import helix.math.Matrix4;
 @:noCompletion
 @:allow(helix.gyre)
 class SpriteMaterials {
-	// The most squares retained: past it, they are disposed at the next frame's start and created again as drawn.
+	// The most squares retained: past it, the squares a frame didn't draw are disposed at the next frame's start, and the squares of a
+	// frame that draws more are retained.
 	static inline final MOST_SQUARES = 256;
 
 	// The frame's runs: each one's square and texture, a sprite's mesh key its run's index, negated past the models' handles.
@@ -44,8 +45,9 @@ class SpriteMaterials {
 		var own = renderer.installedSpriteMaterials;
 		if (own == null)
 			own = renderer.installedSpriteMaterials = new SpriteMaterials(renderer);
+		own.frame++;
 		if (own.squares.length > MOST_SQUARES)
-			own.forget();
+			own.evict();
 		runCount = 0;
 		var camera = CameraView.world;
 		var rx = camera.m0, ry = camera.m1, rz = camera.m2;
@@ -146,9 +148,12 @@ class SpriteMaterials {
 	}
 
 	final graphics:helix.platform.IGraphics;
-	// The renderer's squares, and each one's region's texture coordinates (4 values: the left, the top, the right and the bottom).
+	// The renderer's squares, each one's region's texture coordinates (4 values: the left, the top, the right and the bottom) and the
+	// frame it was last drawn in; and the frame's number.
 	final squares:Array<MeshCopy> = [];
 	final regions:Array<Float> = [];
+	final drawnFrames:Array<Int> = [];
+	var frame = 0;
 
 	// A renderer's squares, created by its first sprite drawn with a material, and forgotten after its lost context.
 	function new(renderer:Renderer) {
@@ -161,8 +166,10 @@ class SpriteMaterials {
 	function squareOf(u0:Float, v0:Float, u1:Float, v1:Float):MeshCopy {
 		for (k in 0...squares.length) {
 			var at = k * 4;
-			if (regions[at] == u0 && regions[at + 1] == v0 && regions[at + 2] == u1 && regions[at + 3] == v1)
+			if (regions[at] == u0 && regions[at + 1] == v0 && regions[at + 2] == u1 && regions[at + 3] == v1) {
+				drawnFrames[k] = frame;
 				return squares[k];
+			}
 		}
 		var mesh = new Mesh3d();
 		mesh.positions = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
@@ -171,6 +178,7 @@ class SpriteMaterials {
 		mesh.indices = [0, 1, 2, 0, 2, 3];
 		var square = new MeshCopy(mesh, new Aabb3d().set(0, 0, 0, 1, 1, 0));
 		squares.push(square);
+		drawnFrames.push(frame);
 		regions.push(u0);
 		regions.push(v0);
 		regions.push(u1);
@@ -178,15 +186,29 @@ class SpriteMaterials {
 		return square;
 	}
 
-	// The squares disposed, created again as they are drawn.
-	function forget():Void {
-		for (square in squares)
-			if (square.vertexBuffer != 0) {
-				graphics.disposeBuffer(square.vertexBuffer);
-				graphics.disposeBuffer(square.indexBuffer);
+	// The squares the last frame didn't draw disposed, created again if they are drawn; those it drew are retained, however many.
+	function evict():Void {
+		var kept = 0;
+		for (k in 0...squares.length) {
+			var square = squares[k];
+			if (drawnFrames[k] < frame - 1) {
+				if (square.vertexBuffer != 0) {
+					graphics.disposeBuffer(square.vertexBuffer);
+					graphics.disposeBuffer(square.indexBuffer);
+				}
+				continue;
 			}
-		squares.resize(0);
-		regions.resize(0);
+			squares[kept] = square;
+			drawnFrames[kept] = drawnFrames[k];
+			for (c in 0...4)
+				regions[kept * 4 + c] = regions[k * 4 + c];
+			kept++;
+		}
+		for (k in kept...squares.length)
+			squares[k] = null;
+		squares.resize(kept);
+		drawnFrames.resize(kept);
+		regions.resize(kept * 4);
 	}
 
 	// After a lost context: the platform has disposed every static buffer, and each square's are created again at its next draw.
