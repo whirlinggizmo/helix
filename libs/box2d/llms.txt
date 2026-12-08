@@ -1,0 +1,124 @@
+# helix-box2d
+
+> helix-box2d is Box2D 3.2 for Haxe, under Box2D's own C names: `b2CreateWorld`, `b2DefaultBodyDef`, `b2Body_GetPosition`, the ids, the defs and the constants, as Box2D's manual and samples write them. Natively Box2D is compiled into the application by hxcpp, and a build doesn't require anything but hxcpp. In a page Box2D executes as `box2d.wasm`, which the library ships and the build copies beside the page. It contains worlds, bodies, every shape and chain, every joint but the experimental ones, queries, the character mover, events, snapshots and the state hash. The dynamic tree and what Box2D 3.2 calls experimental aren't included.
+
+## Building
+
+```hxml
+-lib helix-box2d
+--macro helix.box2d.Box2d.copyWasm("web")
+```
+
+```haxe
+import helix.box2d.*;
+import helix.box2d.Box2d.*; // Box2D's functions and constants
+```
+
+`copyWasm` names the page's directory, and is skipped natively.
+
+## A world
+
+`Box2d.loadAsync` is called once, before any Box2D function. Natively it calls `loaded` before returning. In a page it fetches `box2d.wasm` first.
+
+```haxe
+static function start():Void {
+	Box2d.loadAsync(() -> {
+		var worldId = b2CreateWorld(b2DefaultWorldDef());
+
+		var groundDef = b2DefaultBodyDef();
+		groundDef.position = new B2Vec2(0, -10);
+		var groundId = b2CreateBody(worldId, groundDef);
+		b2CreatePolygonShape(groundId, b2DefaultShapeDef(), b2MakeBox(50, 10));
+
+		var bodyDef = b2DefaultBodyDef();
+		bodyDef.type = b2_dynamicBody;
+		bodyDef.position = new B2Vec2(0, 4);
+		bodyDef.userData = "crate"; // any Haxe value
+		var bodyId = b2CreateBody(worldId, bodyDef);
+		var shapeDef = b2DefaultShapeDef();
+		shapeDef.material.friction = 0.3;
+		shapeDef.enableContactEvents = true; // false by default
+		b2CreatePolygonShape(bodyId, shapeDef, b2MakeBox(1, 1));
+
+		var position = new B2Vec2();
+		var rotation = new B2Rot();
+		var contacts = new B2ContactEvents();
+		for (step in 0...120) { // in a game, once a fixed step
+			b2World_Step(worldId, 1 / 60, 4);
+			b2Body_GetPosition(bodyId, position);
+			var angle = b2Rot_GetAngle(b2Body_GetRotation(bodyId, rotation));
+			b2World_GetContactEvents(worldId, contacts);
+			for (i in 0...contacts.beginCount) {
+				var event = contacts.beginEvents[i];
+				if (B2_ID_EQUALS(b2Shape_GetBody(event.shapeIdB), bodyId))
+					trace('landed at ${position.y}, turned $angle');
+			}
+		}
+
+		var hit = b2World_CastRayClosest(worldId, new B2Vec2(0, 20), new B2Vec2(0, -40), b2DefaultQueryFilter());
+		if (hit.hit)
+			trace(hit.point.y, b2Body_GetUserData(b2Shape_GetBody(hit.shapeId)));
+
+		b2DestroyWorld(worldId); // and every body, shape and joint in it
+	});
+}
+```
+
+## Functions
+
+Each is a static of `Box2d`, its signature as the API reference writes it.
+
+```haxe
+static function b2CreateBody(worldId:B2WorldId, def:B2BodyDef, ?out:B2BodyId):B2BodyId
+static function b2DestroyBody(bodyId:B2BodyId):Void
+static function b2CreatePolygonShape(bodyId:B2BodyId, def:B2ShapeDef, polygon:B2Polygon, ?out:B2ShapeId):B2ShapeId
+static function b2CreateCircleShape(bodyId:B2BodyId, def:B2ShapeDef, circle:B2Circle, ?out:B2ShapeId):B2ShapeId
+static function b2World_Step(worldId:B2WorldId, timeStep:Float, subStepCount:Int):Void
+static function b2Body_GetPosition(bodyId:B2BodyId, ?out:B2Pos):B2Pos
+static function b2Body_GetRotation(bodyId:B2BodyId, ?out:B2Rot):B2Rot
+static function b2Body_SetTransform(bodyId:B2BodyId, position:B2Pos, rotation:B2Rot):Void
+static function b2Body_SetLinearVelocity(bodyId:B2BodyId, linearVelocity:B2Vec2):Void
+static function b2Body_ApplyLinearImpulseToCenter(bodyId:B2BodyId, impulse:B2Vec2, wake:Bool):Void
+static function b2World_GetContactEvents(worldId:B2WorldId, ?out:B2ContactEvents):B2ContactEvents
+static function b2World_GetSensorEvents(worldId:B2WorldId, ?out:B2SensorEvents):B2SensorEvents
+static function b2World_GetBodyEvents(worldId:B2WorldId, ?out:B2BodyEvents):B2BodyEvents
+static function b2World_CastRayClosest(worldId:B2WorldId, origin:B2Pos, translation:B2Vec2, filter:B2QueryFilter, ?out:B2RayResult):B2RayResult
+static function B2_ID_EQUALS(id1:{world0:Int, index1:Int, generation:Int}, id2:{world0:Int, index1:Int, generation:Int}):Bool
+```
+
+- **Shapes:** `b2MakeBox` (half extents), `b2MakeOffsetBox`, `b2MakePolygon` from `b2ComputeHull`, `B2Circle`, `B2Capsule`, `B2Segment`, and a chain from a `B2ChainDef` with `b2CreateChain`.
+- **Joints:** each kind's def from its `b2Default` function, such as `b2DefaultRevoluteJointDef`, then its create function, such as `b2CreateRevoluteJoint`. The bodies and local frames are set on the def's `base`.
+- **Events** are read after the step: `b2World_GetContactEvents`, `b2World_GetSensorEvents`, and `b2World_GetBodyEvents`, whose move events list the bodies that moved, for drawing them. The next step replaces them.
+- **Queries:** `b2World_CastRayClosest`, and `b2World_CastRay`, `b2World_OverlapAABB` and the shape casts with a callback.
+
+## Rules an agent gets wrong
+
+- **Types begin with a capital,** as Haxe requires: `b2BodyDef` is `B2BodyDef`. Functions, fields, enum values and constants keep Box2D's names (`b2_dynamicBody`).
+- **A struct is a Haxe object, assigned by reference,** where C copies it. A function returning one accepts an optional `out` and creates a new one when `out` is omitted. Per-step reads pass the same `out` each time, and an event array is reused and grows as required. `B2Vec2` wraps helix-math's `Vector2` and passes as one without a copy.
+- **Ids are compared with `B2_ID_EQUALS`, never `==`.** An id is an object here, and `==` compares references. `B2_IS_NULL` tests the null id.
+- **A def's structs exist already.** `b2DefaultShapeDef()` and `new B2ShapeDef()` contain Box2D's defaults, so `shapeDef.material.friction` and `jointDef.base.localFrameA.p` are set directly.
+- **Contact and sensor events are off by default** in Box2D 3.2. `enableContactEvents` on one of the two shapes reports touches. A sensor reports only when `enableSensorEvents` is true on the sensor and on the shape it overlaps.
+- **`userData` is any Haxe value,** returned as set, on the world, body, shape and joint defs.
+- **A callback's arguments are reused** from one call to the next, so a callback copies an id or a vector it retains. Natively, a callback during a step may execute on one of Box2D's threads when `workerCount` is above 1.
+- **Units are meters, kilograms, seconds and radians.** A 1 m box is `b2MakeBox(0.5, 0.5)`. Gravity defaults to (0, -10), and Box2D doesn't have an up direction. Pixels are converted by the application, or with `b2SetLengthUnitsPerMeter`.
+- **The simulation is deterministic at a fixed step.** `b2World_Step(worldId, 1 / 60, 4)` once a fixed step, never the frame's delta. The same steps from the same state produce the same bits natively and in a page, and natively on Box2D's threads as on one. In a page the module uses one worker.
+- **Everything stored in the module is freed by its destroy call:** `b2DestroyWorld`, `b2DestroyBody`, `b2DestroyShape`, `b2DestroyJoint`. The garbage collector frees the defs and the value structs.
+
+## Names from other engines
+
+| Elsewhere | Here |
+|---|---|
+| Box2D 2.4's `b2World` and `world->CreateBody` | `b2CreateWorld` returns a `B2WorldId`, and `b2CreateBody` a `B2BodyId` |
+| A fixture, Unity's Collider2D, Godot's CollisionShape2D | a shape, from `b2CreatePolygonShape` and the other create functions |
+| A rigid body: Unity's Rigidbody2D, Godot's RigidBody2D, Rapier's RigidBodyDesc | a `B2BodyDef` with `type = b2_dynamicBody` |
+| Static, kinematic and dynamic bodies | `b2_staticBody`, `b2_kinematicBody`, `b2_dynamicBody` |
+| A trigger, Godot's Area2D | `isSensor = true` on a `B2ShapeDef`, read with `b2World_GetSensorEvents` |
+| Unity's OnCollisionEnter2D, Box2D 2.4's BeginContact | `beginEvents` of `b2World_GetContactEvents` |
+| Unity's Physics2D.Raycast, Box2D 2.4's RayCast | `b2World_CastRayClosest` |
+| Collision layers and masks | `B2Filter`'s `categoryBits` and `maskBits` (64-bit integers), on the shape def's `filter` |
+
+## More
+
+- [The README](README.md): what it contains, and how Box2D is vendored and built.
+- [The API reference](api/README.md): every function, type and constant.
+- [The example](examples/falling/): Box2D's hello world, natively and in Node.

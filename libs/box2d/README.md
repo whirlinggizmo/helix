@@ -26,6 +26,9 @@ recording and replay) and the dynamic tree.
 The module is single precision and cross-platform deterministic: the same steps from the same state produce the same bits natively and
 in a page, and natively the same on Box2D's own threads as on one. In a page it executes on one.
 
+[llms.txt](llms.txt) is a one-page summary for agents: a world, the types, the rules agents get wrong, and the names other engines use mapped to
+Box2D's C names.
+
 ## Building it
 
 `python3 tools/gen_box2d.py` in the checkout vendors Box2D from the pinned release, writes hxcpp's list of its sources
