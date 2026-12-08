@@ -44,16 +44,28 @@ class Program {
 		return created;
 	}
 
+	// Each uniform's place, by its name, read from the shader at its first use, so a draw that writes it doesn't allocate.
+	final places = new Map<String, UniformPlace>();
+
 	// The bytes of the block containing a uniform, which a draw's uniforms submit.
-	function blockOf(name:String):Bytes {
-		var place = shader.findUniformPlace(shader.getUniform(name));
-		var bytes = uniforms[place.blockSlot];
-		return bytes != null ? bytes : uniforms[4 + place.blockSlot];
-	}
+	function blockOf(name:String):Bytes
+		return placeOf(name).bytes;
 
 	// The byte offset of a uniform in its block (blockOf).
 	function offsetOf(name:String):Int
-		return shader.findUniformPlace(shader.getUniform(name)).offset;
+		return placeOf(name).offset;
+
+	// A uniform's place: its block's bytes and its offset there, read from the shader at its first use.
+	function placeOf(name:String):UniformPlace {
+		var known = places.get(name);
+		if (known != null)
+			return known;
+		var place = shader.findUniformPlace(shader.getUniform(name));
+		var bytes = uniforms[place.blockSlot];
+		var found = new UniformPlace(bytes != null ? bytes : uniforms[4 + place.blockSlot], place.offset);
+		places.set(name, found);
+		return found;
+	}
 
 	// The pipelines and the program disposed.
 	function dispose():Void {
@@ -61,5 +73,18 @@ class Program {
 			graphics.disposePipeline(p);
 		pipelines.clear();
 		graphics.disposeShader(handle);
+	}
+}
+
+/** A uniform's place in a program: the bytes of its block and its offset there. */
+@:noCompletion
+@:allow(helix.gyre)
+class UniformPlace {
+	final bytes:Bytes;
+	final offset:Int;
+
+	function new(bytes:Bytes, offset:Int) {
+		this.bytes = bytes;
+		this.offset = offset;
 	}
 }
