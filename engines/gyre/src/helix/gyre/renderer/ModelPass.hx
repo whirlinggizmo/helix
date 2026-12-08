@@ -180,15 +180,12 @@ class ModelPass {
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
 
-	// The order of two parts by their indices: by their program, their material's handle, then their mesh's. Created once, so a sort
-	// doesn't allocate it.
-	final comparison:(a:Int, b:Int) -> Int;
+	// The opaque parts' sort by their program, their material's handle, then their mesh's.
+	final sorting:PartOrder;
 
 	function new(renderer:Renderer) {
 		this.renderer = renderer;
-		comparison = (a, b) -> programKeys[a] != programKeys[b] ? programKeys[a] - programKeys[b] : materialKeys[a] != materialKeys[b] ? materialKeys[a]
-			- materialKeys[b] : meshKeys[a]
-			- meshKeys[b];
+		sorting = new PartOrder(this);
 		graphics = renderer.graphics;
 		renderer.starts.push(startFrame);
 		renderer.restores.push(restored);
@@ -286,7 +283,7 @@ class ModelPass {
 	// their records appended, and each draw drawn as instances.
 	function drawParts(count:Int, window:helix.services.window.Window):Void {
 		order.resize(count);
-		haxe.ds.ArraySort.sort(order, comparison);
+		sorting.sort(order, 0, count);
 		drawCount = 0;
 		var first = 0;
 		while (first < count) {
@@ -654,5 +651,27 @@ class ModelPass {
 	// created again by the platform under their handles.
 	function restored():Void {
 		whiteTexture = failedTexture = 0;
+	}
+}
+
+/** The order of the models' pass's parts by their indices: by their program, their material's handle, then their mesh's. */
+@:noCompletion
+@:allow(helix.gyre)
+class PartOrder extends IndexSort {
+	final pass:ModelPass;
+
+	function new(pass:ModelPass) {
+		super();
+		this.pass = pass;
+	}
+
+	override function before(a:Int, b:Int):Bool {
+		var programs = pass.programKeys;
+		if (programs[a] != programs[b])
+			return programs[a] < programs[b];
+		var materials = pass.materialKeys;
+		if (materials[a] != materials[b])
+			return materials[a] < materials[b];
+		return pass.meshKeys[a] < pass.meshKeys[b];
 	}
 }

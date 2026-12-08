@@ -53,6 +53,22 @@ class ModelScene extends Scene {
 			onExit(this);
 }
 
+/** Sorts indices by their keys, for the check of the renderer's typed sort. */
+@:access(helix.gyre.renderer.IndexSort)
+class KeyOrder extends helix.gyre.renderer.IndexSort {
+	/** Gets the keys, by index. */
+	public final keys:Array<Int>;
+
+	/** Creates the order of keys. */
+	public function new(keys:Array<Int>) {
+		super();
+		this.keys = keys;
+	}
+
+	override function before(a:Int, b:Int):Bool
+		return keys[a] < keys[b];
+}
+
 /** Checks Gyre's models, unlit (RENDERER.md step 4), over the platform's fakes and a stand-in GPU that records its draws: the pass and
 	the walk installed by the first model; a material created, its values clamped, copied, its texture retained, and released with its
 	last use; `Model3d.fromMesh` with a material and with one of its own; a file's meshes and materials registered with its data,
@@ -591,6 +607,23 @@ class ModelTests {
 		check(draws.length == 1 && draws[0].instanceCount == 4, "a scale negative along two axes isn't mirrored");
 	}
 
+	// The renderer's typed sort: short and long ranges sorted, equal keys in their order, a range within an array alone.
+	static function indexSort():Void {
+		var random = new helix.math.Random(7);
+		for (count in [1, 2, 11, 12, 13, 100, 1000]) {
+			var keys = [for (_ in 0...count) random.nextInt(10)];
+			var indices = [-1].concat([for (i in 0...count) i]).concat([-2]);
+			new KeyOrder(keys).sort(indices, 1, count + 1);
+			var sorted = indices[0] == -1 && indices[count + 1] == -2;
+			for (i in 2...count + 1) {
+				var a = indices[i - 1], b = indices[i];
+				if (keys[a] > keys[b] || keys[a] == keys[b] && a > b)
+					sorted = false;
+			}
+			check(sorted, 'a range of $count indices is sorted by its keys, equal keys in their order');
+		}
+	}
+
 	static function bounds():Void {
 		var resources = app.resources;
 		var model = Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)));
@@ -657,6 +690,7 @@ class ModelTests {
 		replacedMaterials();
 		fileMaterialOutsideData();
 		bounds();
+		indexSort();
 		mirrored();
 		ending(false, true);
 		ending(true, false);

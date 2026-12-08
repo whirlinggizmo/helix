@@ -46,10 +46,9 @@ class SceneLights {
 	static final scores:Array<Float> = [for (_ in 0...DRAW_LIGHTS) 0.];
 	// The bounds scored: the least x, y and z, then the most.
 	static final box:Array<Float> = [0, 0, 0, 0, 0, 0];
-	// A run's instances' middles along the axis it is split on, by part index, and the scratch the run's part of order is sorted in.
+	// A run's instances' middles along the axis it is split on, by part index, and their sort, created at its first use.
 	static final middles:Array<Float> = [];
-	static final sorting:Array<Int> = [];
-	static var byMiddle:Null<(a:Int, b:Int) -> Int> = null;
+	static var byMiddle:Null<MiddleOrder> = null;
 
 	// Installs the lights' collection in the walk and their choice in the models' pass, called by each light as it is created.
 	static function install():Void {
@@ -170,19 +169,15 @@ class SceneLights {
 				axis = k;
 			}
 		}
-		sorting.resize(0);
 		for (i in first...last) {
 			var part = order[i];
-			sorting.push(part);
 			if (middles.length <= part)
 				middles.resize(part + 1);
 			middles[part] = boxes[part * 6 + axis] + boxes[part * 6 + axis + 3];
 		}
 		if (byMiddle == null)
-			byMiddle = (a, b) -> middles[a] < middles[b] ? -1 : middles[a] > middles[b] ? 1 : 0;
-		haxe.ds.ArraySort.sort(sorting, byMiddle);
-		for (i in first...last)
-			order[i] = sorting[i - first];
+			byMiddle = new MiddleOrder();
+		byMiddle.sort(order, first, last);
 	}
 
 	// How many lights reach the parts order contains from first to last: their bounds placed in box.
@@ -327,4 +322,15 @@ class SceneLights {
 		}
 		return true;
 	}
+}
+
+/** The order of a run's parts by their indices: by their middles along the axis the run is split on (`SceneLights.middles`). */
+@:noCompletion
+@:allow(helix.gyre)
+class MiddleOrder extends IndexSort {
+	function new()
+		super();
+
+	override function before(a:Int, b:Int):Bool
+		return SceneLights.middles[a] < SceneLights.middles[b];
 }

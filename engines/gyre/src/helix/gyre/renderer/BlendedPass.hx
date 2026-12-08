@@ -46,8 +46,8 @@ class BlendedPass {
 	static final run:Array<Int> = [];
 	// A depth's bits read through.
 	static final bits = Bytes.alloc(4);
-	// The order of two added items by their kind and their run's keys, created at its first use.
-	static var byState:Null<(a:Int, b:Int) -> Int> = null;
+	// The sort of the added items by their kind and their run's keys, created at its first use.
+	static var byState:Null<StateOrder> = null;
 
 	// Installs the pass in the walk, and the walk.
 	static function install():Void {
@@ -93,9 +93,8 @@ class BlendedPass {
 			sortByDepth();
 			if (added.length > 1) {
 				if (byState == null)
-					byState = (a, b) -> kinds[a] != kinds[b] ? kinds[a] - kinds[b] : firstKeys[a] != firstKeys[b] ? firstKeys[a] - firstKeys[b] : secondKeys[a]
-						- secondKeys[b];
-				haxe.ds.ArraySort.sort(added, byState);
+					byState = new StateOrder();
+				byState.sort(added, 0, added.length);
 			}
 			drawItems(renderer, blended, false);
 			drawItems(renderer, added, true);
@@ -155,5 +154,23 @@ class BlendedPass {
 				drawSprites(renderer, run, last - first, additive);
 			first = last;
 		}
+	}
+}
+
+/** The order of the blended pass's added items by their indices: by their kind, then their run's keys. */
+@:noCompletion
+@:allow(helix.gyre)
+class StateOrder extends IndexSort {
+	function new()
+		super();
+
+	override function before(a:Int, b:Int):Bool {
+		var kinds = BlendedPass.kinds;
+		if (kinds[a] != kinds[b])
+			return kinds[a] < kinds[b];
+		var first = BlendedPass.firstKeys;
+		if (first[a] != first[b])
+			return first[a] < first[b];
+		return BlendedPass.secondKeys[a] < BlendedPass.secondKeys[b];
 	}
 }
