@@ -35,8 +35,9 @@ class SceneLights {
 	static final sky:Array<Float> = [0, 0, 0];
 	static final ground:Array<Float> = [0, 0, 0];
 	static var hemisphereCount = 0;
-	// Whether the sum was written into the lit program this frame: once for the frame's draws.
-	static var hemisphereWritten = false;
+	// The frame's number, from 1, which a lit program's record of the frame whose sum it was written (Program.hemisphereFrame) is
+	// checked against: the sum is written once a frame into each lit program, the static one's and the skinned one's.
+	static var frame = 0;
 
 	// Each choice of a frame's draws: the count chosen, then DRAW_LIGHTS lights' indices, best first.
 	static final choices:Array<Int> = [];
@@ -65,7 +66,7 @@ class SceneLights {
 		lightCount = 0;
 		hemisphereCount = 0;
 		choiceCount = 0;
-		hemisphereWritten = false;
+		frame++;
 		for (k in 0...3)
 			sky[k] = ground[k] = 0;
 	}
@@ -315,8 +316,8 @@ class SceneLights {
 			cones.setFloat(conesAt + o + 4, values[v + 13]);
 		}
 		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), n);
-		if (!hemisphereWritten) {
-			hemisphereWritten = true;
+		if (p.hemisphereFrame != frame) {
+			p.hemisphereFrame = frame;
 			ModelPass.writeVector(p, "skyLight", sky[0], sky[1], sky[2]);
 			ModelPass.writeVector(p, "groundLight", ground[0], ground[1], ground[2]);
 		}

@@ -297,6 +297,33 @@ class SkinningTests {
 		check([for (d in draws) if (skinned(d)) d][0].instanceCount == 2, "a model is culled by its posed bounds, not its rest bounds");
 	}
 
+	// The hemisphere lights' sum is written into every lit program a frame draws through, the skinned one's too.
+	static function hemisphere():Void {
+		var scene = started();
+		warden(scene).base.play("Wave");
+		scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
+		var sky = scene.root.add(new helix.gyre.HemisphereLight());
+		sky.skyColor = 0xffffffff;
+		sky.intensity = 1;
+		var draws = drawn();
+		var pass = app.renderer.installedModelPass;
+		var lit = [
+			for (d in draws)
+				if (!skinned(d) && d.pipeline.buffers[0].attributes.length == 4) d
+		];
+		var body = [for (d in draws) if (skinned(d)) d];
+		check(lit.length >= 1 && body.length == 1, "a lit box and a skinned body are drawn");
+		check(near(skyOf(lit[0], pass.litProgram), 1) && near(skyOf(body[0], pass.skinnedPrograms[0]), 1),
+			'the hemisphere\'s sky is written into the lit and the skinned lit programs (${skyOf(lit[0], pass.litProgram)}, ${skyOf(body[0], pass.skinnedPrograms[0])})');
+	}
+
+	// The red of a draw's skyLight, through its program's uniform place.
+	static function skyOf(draw:Dynamic, program:helix.gyre.renderer.Program):Float {
+		var place = program.shader.findUniformPlace(program.shader.getUniform("skyLight"));
+		var block:haxe.io.Bytes = draw.uniforms[place.blockSlot] != null ? draw.uniforms[place.blockSlot] : draw.uniforms[4 + place.blockSlot];
+		return block.getFloat(place.offset);
+	}
+
 	static function binding():Void {
 		var scene = started();
 		var owner = warden(scene);
@@ -354,6 +381,7 @@ class SkinningTests {
 		addedAnimations();
 		drawing();
 		binding();
+		hemisphere();
 		replacing();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

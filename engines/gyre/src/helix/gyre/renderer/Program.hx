@@ -22,6 +22,8 @@ class Program {
 	// The slots of a skinned surface's samplers, its texture's and the bone palette's, set as its program is created (ModelPass).
 	var surfaceSlot = 0;
 	var paletteSlot = 0;
+	// The frame whose hemisphere lights' sum was last written into its uniforms (SceneLights).
+	var hemisphereFrame = 0;
 
 	function new(graphics:IGraphics, shader:Shader) {
 		this.graphics = graphics;

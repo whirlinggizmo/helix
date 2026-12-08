@@ -6,7 +6,7 @@
   "points": [
     {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
     {"x": 400, "y": 560, "color": [92, 90, 87], "tolerance": 4},
-    {"x": 180, "y": 262, "color": [212, 142, 24], "tolerance": 6},
-    {"x": 160, "y": 300, "color": [186, 124, 14], "tolerance": 4}
+    {"x": 180, "y": 262, "color": [224, 157, 41], "tolerance": 6},
+    {"x": 160, "y": 300, "color": [194, 133, 23], "tolerance": 4}
   ]
 }
