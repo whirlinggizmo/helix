@@ -28,6 +28,9 @@ class ModelScene extends Scene {
 	/** Gets or sets the code called at each fixed step, or null. */
 	public var onStep:ModelScene->Void = null;
 
+	/** Gets or sets the code called in exit, or null. */
+	public var onExit:ModelScene->Void = null;
+
 	/** Creates a scene without code. */
 	public function new() {
 		super();
@@ -44,6 +47,10 @@ class ModelScene extends Scene {
 	override public function fixedUpdate(step:Float):Void
 		if (onStep != null)
 			onStep(this);
+
+	override public function exit():Void
+		if (onExit != null)
+			onExit(this);
 }
 
 /** Checks Gyre's models, unlit (RENDERER.md step 4), over the platform's fakes and a stand-in GPU that records its draws: the pass and
@@ -83,6 +90,7 @@ class ModelTests {
 	static var files:FakeFileSystem;
 	static var decoder:PaintedDecoder;
 	static var app:Application;
+	static var saveFiles:FakeFileSystem;
 
 	// The fakes an application is constructed over: a window 100 by 75 at a pixel ratio of 1, and the files the tests load.
 	static function fakes(?options:ApplicationOptions):ApplicationPlatform {
@@ -94,7 +102,7 @@ class ModelTests {
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
 		var devices = new FakeDevices();
-		var saves = new FakeFileSystem();
+		var saves = saveFiles = new FakeFileSystem();
 		files.files.set("parts.gltf", Bytes.ofString(gltf(2, "tex.png")));
 		files.files.set("broken.gltf", Bytes.ofString(gltf(2, "missing.png")));
 		files.files.set("tex.png", Bytes.ofString("2x2 ff00ff00"));
@@ -539,6 +547,49 @@ class ModelTests {
 		check(all != null && near(all.minY, 4), "a parent's bounds contain its models'");
 	}
 
+	// The application ended with resources that retain others retained past its last scene: an image and a material using it, both
+	// created before the first scene (retained), and a model created from a file and never added to a tree (unplaced). The resources are
+	// released without a failure, and the saves are written. A scene whose exit fails (exitFails) doesn't prevent the rest of the end:
+	// the saves are written, and the failure is thrown once they are.
+	static function ending(retained:Bool, unplaced:Bool, exitFails = false):Void {
+		var scene = new ModelScene();
+		if (exitFails)
+			scene.onExit = s -> throw "the exit fails";
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		if (unplaced)
+			scene.onEnter = s -> check(new Model3d(data).parts.length == 2, "a model outside the tree has its parts");
+		Application.createPlatform = fakes;
+		app = new Application({title: "Ending", designWidth: 100, designHeight: 75});
+		var resources = app.resources;
+		var image:ResourceHandle<helix.services.images.ImageData> = ResourceHandle.none;
+		var material:ResourceHandle<Material3d> = ResourceHandle.none;
+		if (retained) {
+			image = resources.loadImageData("wall.png");
+			material = resources.createMaterial3d();
+			material.resource.textureHandle = image;
+		}
+		app.start(scene);
+		for (_ in 0...6)
+			frame();
+		check(app.scene == scene && (!retained || image.ready), "the scene is entered and the image retained");
+		app.saves.setInt("best", 9);
+		app.quit();
+		var failure:String = null;
+		try
+			frame()
+		catch (e:Dynamic)
+			failure = Std.string(e);
+		check(failure == null, 'the application ends without a failure ($failure, retained $retained, unplaced $unplaced)');
+		for (_ in 0...8)
+			app.pollWrites();
+		check(refused(app.dispose) == exitFails, "a failure of the end is thrown once the saves are written");
+		check(saveFiles.files.exists("saves.json")
+			&& saveFiles.files.get("saves.json").toString().indexOf("9") >= 0, "the saves are written");
+		check((!retained || refused(() -> material.ready) && refused(() -> image.ready))
+			&& refused(() -> data.ready), "every resource is released");
+	}
+
 	static function main():Void {
 		installation();
 		materials();
@@ -548,6 +599,9 @@ class ModelTests {
 		replacement();
 		fileMaterialOutsideData();
 		bounds();
+		ending(false, true);
+		ending(true, false);
+		ending(true, true, true);
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

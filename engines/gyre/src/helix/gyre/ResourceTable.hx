@@ -39,6 +39,15 @@ class ResourceTable {
 		entry.released = true;
 	}
 
+	// Whether a handle other than 0 refers to a released resource.
+	static function isReleased(handle:Int):Bool {
+		if (handle == 0)
+			return false;
+		var slot = (handle & INDEX_MASK) - 1;
+		var entry = slot >= 0 && slot < entries.length ? entries[slot] : null;
+		return entry == null || entry.handle != handle;
+	}
+
 	// The entry a handle refers to, or null for 0. A released resource's handle is refused.
 	static function entryOf(handle:Int):Null<ResourceEntry> {
 		if (handle == 0)

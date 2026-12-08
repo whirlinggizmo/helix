@@ -404,7 +404,7 @@ class Resources {
 
 	@:allow(helix.gyre)
 	function endUse<T>(handle:ResourceHandle<T>):Void {
-		var entry = ResourceTable.entryOf(handle.toInt());
+		var entry = liveEntryOf(handle.toInt());
 		if (entry == null)
 			return;
 		if (entry.uses == 0)
@@ -427,7 +427,7 @@ class Resources {
 
 	@:allow(helix.gyre)
 	static function endObjectUse<T>(handle:ResourceHandle<T>):Void {
-		var entry = ResourceTable.entryOf(handle.toInt());
+		var entry = liveEntryOf(handle.toInt());
 		if (entry != null)
 			entry.registry.endUse(handle);
 	}
@@ -453,15 +453,41 @@ class Resources {
 		}
 	}
 
-	// Releases every resource, as the application ends.
+	// Releases every resource, as the application ends. The scenes' and the application's uses end first, so each resource that only
+	// they retained is released, and with it its uses of others. A resource an object still retains (a model never added to a tree, or
+	// one retained elsewhere) is then released last first, and a use it ends of a resource released already is ignored.
 
 	@:allow(helix.gyre)
 	function dispose():Void {
-		for (entry in entries.copy())
-			releaseEntry(entry);
 		scenes.resize(0);
 		requested.clear();
+		for (entry in entries.copy())
+			if (!entry.released) {
+				entry.scenes.resize(0);
+				entry.kept = false;
+			}
+		for (entry in entries.copy())
+			if (!entry.released)
+				settle(entry);
+		ending++;
+		try {
+			while (entries.length > 0)
+				releaseEntry(entries[entries.length - 1]);
+		} catch (e:Dynamic) {
+			ending--;
+			throw e;
+		}
+		ending--;
 	}
+
+	// Positive while an application's dispose releases the resources objects still retain: a use ended of a resource released already
+	// is ignored then.
+	static var ending = 0;
+
+	// The entry a handle refers to, or null for 0; null too for a released resource's handle while an application's dispose releases
+	// the resources objects retain (ending).
+	static function liveEntryOf(handle:Int):Null<ResourceEntry>
+		return ending > 0 && ResourceTable.isReleased(handle) ? null : ResourceTable.entryOf(handle);
 
 	// The entry for a key, created and its load started on the first request, and the request attributed to the current scene.
 	function request(key:String, path:String, load:(delivered:Any->Void, failed:String->Void)->(Void->Void), dispose:Any->Void, watched:Bool):Int {

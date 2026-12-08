@@ -700,18 +700,36 @@ class Application {
 		resources.endSceneRequests(unentered.requests);
 	}
 
-	// The current scene exited, the next scene's requests ended, every resource released and the saves flushed.
+	// The current scene exited, the next scene's requests ended, every resource released and the saves flushed. Each of them runs
+	// whether or not one before it failed: a failure is logged and retained, and dispose throws the first once the saves are written.
 	function end():Void {
 		ended = true;
 		if (next != null) {
-			discard(next);
+			var unentered = next;
 			next = null;
+			ending(() -> discard(unentered));
 		}
-		if (scene != null)
-			leave(scene);
-		resources.dispose();
-		for (ending in endings)
-			ending();
+		if (scene != null) {
+			var left = scene;
+			ending(() -> leave(left));
+		}
+		ending(resources.dispose);
+		for (flush in endings)
+			ending(flush);
+	}
+
+	// The first failure of the application's end, thrown by dispose; null while none failed.
+	var endFailure:Null<Dynamic> = null;
+
+	// A part of the application's end run, its failure logged and the first retained for dispose.
+	function ending(part:Void->Void):Void {
+		try
+			part()
+		catch (e:Dynamic) {
+			Log.error('the application\'s end failed: $e', "gyre");
+			if (endFailure == null)
+				endFailure = e;
+		}
 	}
 
 	// Polls until the saves are written, then releases the services and the platform and closes the window. In a page, each frame polls
@@ -742,7 +760,7 @@ class Application {
 	}
 
 	// The parts and the platform released, and the window closed where the application owns one. In a page the graphics are retained,
-	// so the last frame remains on the canvas.
+	// so the last frame remains on the canvas. A failure of the application's end (end) is thrown then.
 
 	@:allow(helix.gyre)
 	function dispose():Void {
@@ -755,6 +773,11 @@ class Application {
 		platform.events.dispose();
 		if (platform.window.canClose())
 			platform.window.close();
+		if (endFailure != null) {
+			var failure = endFailure;
+			endFailure = null;
+			throw failure;
+		}
 	}
 
 	// A seed from the clock, for a session without the option `seed`.
