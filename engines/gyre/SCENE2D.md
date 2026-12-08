@@ -190,7 +190,9 @@ clips or tile maps.
 
 ## 4. Questions
 
-1. **Layers, or a second tree in the scene?** Recommended: layers (§1).
+1. **Layers, or a second tree in the scene?** Decided: layers (§1). A second tree isn't faster: either way the frame is one walk
+   and one pass for each tree. A layer adds a depth clear and ends the batch before it, so two layers sharing an image are two
+   draws, and each 3D layer casting shadows has depth passes of its own. Not measured.
 2. **Units:** design pixels, `y` downward, the camera at the view's middle. Recommended as written (§2).
 3. **Draw order:** the tree's order, with `sortChildrenByY` for a view from above, and no `zIndex`. A `zIndex` lets a node be drawn
    out of its tree's order, which costs a sort of the whole layer each frame. Recommended: without it until a game requires it.
