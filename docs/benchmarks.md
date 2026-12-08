@@ -47,23 +47,25 @@ Frame time in ms:
 <!-- gen_speed: bunnymark -->
 | application | where | 10k | 50k | 100k | 150k | 200k | most held | size |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **helix-raylib** | page, WebGL2 | 0.26 | 1.05 | 1.95 | 3.12 | 4.64 | 553k | 51.5 KB |
-| raylib C 5.5 | page, wasm, WebGL1 | 0.70 | 2.98 | 6.07 | 8.89 | 11.84 | 278k | 117.5 KB |
-| Godot 4.7.2, MultiMesh | page, wasm, WebGL2 | 9.71 | 45.43 | 89.35 | 133.76 |  | 17k | 10,125.4 KB |
-| Godot 4.7.2, a Sprite2D each | page, wasm, WebGL2 | 19.05 | 93.97 | 186.54 | 282.36 | 376.07 | 8k | 10,125.4 KB |
-| three.js 0.187.0, InstancedMesh | page, WebGL2 | 0.13 | 0.52 | 1.00 | 3.15 | 2.90 | 512k | 136.2 KB bundled (422.4 as served) |
-| three.js 0.187.0, a Sprite each | page, WebGL2 | 10.57 | 55.26 | 110.93 | 167.38 | 227.62 | 16k | 136.2 KB bundled (422.4 as served) |
-| Lime 8.3.1 | page, WebGL | 0.35 | 3.84 | 5.45 | 7.83 | 11.45 | 287k | 151.2 KB |
-| helix-legacy, a Sprite2D each | page, WebGL2 | 2.55 | 12.83 | 27.97 | 41.42 | 56.92 | 67k | 83.1 KB |
-| **helix-raylib** | native, GL | 0.24 | 0.95 | 1.84 | 2.82 | 3.89 | 681k | 8.0 MB |
-| raylib C 5.5 | native, GL | 0.76 | 2.96 | 5.83 | 9.03 | 11.81 | 305k | 0.9 MB |
-| Godot 4.7.2, MultiMesh | native, GL, Compatibility | 1.38 | 6.62 | 13.36 | 20.24 | 27.23 | 118k | 73.5 MB |
-| Godot 4.7.2, a Sprite2D each | native, GL, Compatibility | 13.27 | 65.41 | 133.89 | 197.46 | 265.38 | 12k | 73.5 MB |
-| **helix-raylib** | native, SDL_GPU (Vulkan) | 0.24 | 0.93 | 1.89 | 3.10 | 4.92 | 755k | 7.2 MB |
-| Godot 4.7.2, MultiMesh | native, Vulkan, Forward+ | 1.33 | 5.71 | 11.05 | 16.60 | 23.17 | 145k | 73.5 MB |
-| Godot 4.7.2, a Sprite2D each | native, Vulkan, Forward+ | 2.28 | 18.32 | 35.15 | 54.07 | 68.78 | 41k | 73.5 MB |
-| three.js 0.187.0, InstancedMesh | native, Electron 45.1.0 | 0.23 | 0.90 | 1.73 | 2.62 | 3.53 | 512k | 287.3 MB |
-| three.js 0.187.0, a Sprite each | native, Electron 45.1.0 | 10.55 | 54.51 | 110.08 | 166.00 | 218.72 | 17k | 287.3 MB |
+| **helix-raylib** | page, WebGL2 | 0.25 | 1.05 | 2.13 | 3.23 | 4.42 | 564k | 54.7 KB |
+| raylib C 5.5 | page, wasm, WebGL1 | 0.62 | 3.05 | 5.79 | 8.99 | 11.52 | 282k | 119.1 KB |
+| Godot 4.7.2, MultiMesh | page, wasm, WebGL2 (2026-11-13) | 9.71 | 45.43 | 89.35 | 133.76 |  | 17k | 10,125.4 KB |
+| Godot 4.7.2, a Sprite2D each | page, wasm, WebGL2 (2026-11-13) | 19.05 | 93.97 | 186.54 | 282.36 | 376.07 | 8k | 10,125.4 KB |
+| three.js 0.187.0, InstancedMesh | page, WebGL2 (2026-11-13) | 0.13 | 0.52 | 1.00 | 3.15 | 2.90 | 512k | 136.2 KB bundled (422.4 as served) |
+| three.js 0.187.0, a Sprite each | page, WebGL2 (2026-11-13) | 10.57 | 55.26 | 110.93 | 167.38 | 227.62 | 16k | 136.2 KB bundled (422.4 as served) |
+| Lime 8.3.1 | page, WebGL (2026-11-13) | 0.35 | 3.84 | 5.45 | 7.83 | 11.45 | 287k | 151.2 KB |
+| helix-legacy, a Sprite2D each | page, WebGL2 (2026-11-13) | 2.55 | 12.83 | 27.97 | 41.42 | 56.92 | 67k | 83.1 KB |
+| Gyre, a UiImage each | page, WebGL2 | 0.29 | 1.31 | 3.12 | 4.89 | 6.60 | 360k | 44.9 KB |
+| Gyre, one UiImageBatch | page, WebGL2 | 0.19 | 0.72 | 1.07 | 1.71 | 3.84 | 631k | 46.7 KB |
+| **helix-raylib** | native, GL (2026-11-13) | 0.24 | 0.95 | 1.84 | 2.82 | 3.89 | 681k | 8.0 MB |
+| raylib C 5.5 | native, GL (2026-11-13) | 0.76 | 2.96 | 5.83 | 9.03 | 11.81 | 305k | 0.9 MB |
+| Godot 4.7.2, MultiMesh | native, GL, Compatibility (2026-11-13) | 1.38 | 6.62 | 13.36 | 20.24 | 27.23 | 118k | 73.5 MB |
+| Godot 4.7.2, a Sprite2D each | native, GL, Compatibility (2026-11-13) | 13.27 | 65.41 | 133.89 | 197.46 | 265.38 | 12k | 73.5 MB |
+| **helix-raylib** | native, SDL_GPU (Vulkan) (2026-11-13) | 0.24 | 0.93 | 1.89 | 3.10 | 4.92 | 755k | 7.2 MB |
+| Godot 4.7.2, MultiMesh | native, Vulkan, Forward+ (2026-11-13) | 1.33 | 5.71 | 11.05 | 16.60 | 23.17 | 145k | 73.5 MB |
+| Godot 4.7.2, a Sprite2D each | native, Vulkan, Forward+ (2026-11-13) | 2.28 | 18.32 | 35.15 | 54.07 | 68.78 | 41k | 73.5 MB |
+| three.js 0.187.0, InstancedMesh | native, Electron 45.1.0 (2026-11-13) | 0.23 | 0.90 | 1.73 | 2.62 | 3.53 | 512k | 287.3 MB |
+| three.js 0.187.0, a Sprite each | native, Electron 45.1.0 (2026-11-13) | 10.55 | 54.51 | 110.08 | 166.00 | 218.72 | 17k | 287.3 MB |
 <!-- /gen_speed: bunnymark -->
 
 Godot's `Sprite2D` page past 50k is one run each.
