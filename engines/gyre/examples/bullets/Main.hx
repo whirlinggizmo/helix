@@ -40,7 +40,7 @@ class BulletScene extends Scene {
 		var floor = ui.add(new UiImageBatch(squares));
 		floor.anchor = BottomLeft;
 		floor.isStatic = true;
-		floor.pivotX = floor.pivotY = 0;
+		floor.anchorX = floor.anchorY = 0;
 		floor.quadCount = TILE_COUNT;
 		var positions = floor.positions,
 			regions = floor.regions,

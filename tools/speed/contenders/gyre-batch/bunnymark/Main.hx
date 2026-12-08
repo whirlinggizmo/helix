@@ -7,7 +7,7 @@ import helix.services.images.ImageData;
 
 /**
 	raylib's textures_bunnymark on Gyre, for tools/gen_speed.py: one `UiImageBatch` in the scene's UI drawing every bunny, each a quad whose
-	position and tint the scene writes into the batch's arrays, its pivot at the top left as raylib draws a texture, moved in `update`, in a
+	position and tint the scene writes into the batch's arrays, its anchor at the top left as raylib draws a texture, moved in `update`, in a
 	design of 800 by 450. It spawns from run options instead of the mouse: count=N spawns N bunnies, draws 120 frames to warm up and times
 	600, then prints one JSON line. incrementCount=N starts at startCount=M bunnies (N without it) and adds N each 60 frames while those
 	averaged 59 fps, printing the largest count that did. quit_after_frame=N quits after the Nth frame's update, the bunnies drawn where that frame left
@@ -89,8 +89,8 @@ class BunnyScene extends Scene {
 		count = incrementCount > 0 ? config.getInt("startCount", incrementCount) : config.getInt("count", 1000);
 		quitAfterFrame = config.getInt("quit_after_frame", -1);
 		batch = ui.add(new UiImageBatch(image));
-		batch.pivotX = 0;
-		batch.pivotY = 0;
+		batch.anchorX = 0;
+		batch.anchorY = 0;
 	}
 
 	function spawn(n:Int):Void {

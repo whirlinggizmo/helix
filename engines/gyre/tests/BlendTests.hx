@@ -282,7 +282,7 @@ class BlendTests {
 		var scene = started();
 		var bar = scene.root.add(new Sprite3d(null, 2, .5));
 		bar.transform.position.set(1, 2, -10);
-		bar.color = 0xff20e040;
+		bar.tint = 0xff20e040;
 		var draws = drawn();
 		check(draws.length == 1 && sprite(draws[0]) && draws[0].instanceCount == 1, "a sprite is drawn");
 		var d = draws[0];

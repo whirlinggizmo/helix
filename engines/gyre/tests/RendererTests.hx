@@ -983,12 +983,12 @@ class RendererTests {
 		check(graphics.pixelAt(5, 45) == 0xff00ff00 && graphics.pixelAt(15, 55) == 0xff00ff00, "a ready image is drawn with its texels");
 		pending.dispose();
 
-		// The opacity and the color multiplied.
-		image.color = 0xff808080;
+		// The opacity and the tint multiplied.
+		image.tint = 0xff808080;
 		image.opacity = .5;
 		graphics.forget();
 		frame(app);
-		check(near(graphics.pixelAt(180, 130), 0xff105010), "an image's color and opacity multiply its texels");
+		check(near(graphics.pixelAt(180, 130), 0xff105010), "an image's tint and opacity multiply its texels");
 
 		// Many quads: the records and the stream buffer grown, one run of the white texture.
 		var many = scene.ui.add(new UiNode());

@@ -133,7 +133,7 @@ class SpriteMaterials {
 			if (!frustum.intersectsBounds(placed))
 				continue;
 			n++;
-			pass.addPart(square, material, handle.toInt(), texture, null, m, -1, placed, runOf(square, texture), sprite.color);
+			pass.addPart(square, material, handle.toInt(), texture, null, m, -1, placed, runOf(square, texture), sprite.tint);
 		}
 	}
 

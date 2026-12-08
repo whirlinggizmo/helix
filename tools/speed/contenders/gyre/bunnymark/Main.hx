@@ -120,7 +120,7 @@ class BunnyScene extends Scene {
 			var g = rnd(80, 240);
 			var b = rnd(100, 240);
 			var node = ui.add(new UiImage(image));
-			node.color = 0xff000000 | (r << 16) | (g << 8) | b;
+			node.tint = 0xff000000 | (r << 16) | (g << 8) | b;
 			bunnies.push(new Bunny(px, py, sx, sy, node));
 		}
 	}

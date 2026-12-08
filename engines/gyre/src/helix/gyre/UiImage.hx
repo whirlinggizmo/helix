@@ -32,8 +32,8 @@ class UiImage extends UiNode {
 	/** Gets or sets the image. */
 	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
-	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
-	public var color:Int = 0xffffffff;
+	/** Gets or sets the tint, the color the image is multiplied by, `0xAARRGGBB`. White by default. */
+	public var tint:Int = 0xffffffff;
 
 	/** Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default. */
 	public var regionX(get, set):Int;
@@ -201,7 +201,7 @@ class UiImage extends UiNode {
 			return;
 		}
 		renderer.useQuads()
-			.add(drawnTexture, Sampling.LINEAR, laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight, drawnU0, drawnV0, drawnU1, drawnV1, color,
+			.add(drawnTexture, Sampling.LINEAR, laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight, drawnU0, drawnV0, drawnU1, drawnV1, tint,
 				opacity);
 	}
 

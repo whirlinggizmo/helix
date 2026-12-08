@@ -67,7 +67,7 @@ node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The re
 10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
     pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's
     opacity multiplied down its subtree, without depth. A `UiImageBatch` is drawn in draws of its own through `batch.vert`, which
-    places each quad from a 32-byte record of its position, size, turn, region and color, the pivot a uniform. The batch writes the
+    places each quad from a 32-byte record of its position, size, turn, region and tint, the anchor a uniform. The batch writes the
     records in one loop from the arrays the application writes, 65536 quads a part, each part uploaded into a stream buffer of its own
     and drawn: in a page over ANGLE and Vulkan an upload of more than a few megabytes, or one into a buffer a draw of the frame reads,
     is far slower a byte. A static batch draws from a buffer of its own written again only when it changes (DECISIONS 102).

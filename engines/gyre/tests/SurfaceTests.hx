@@ -324,7 +324,7 @@ class SurfaceTests {
 		glow.resource.lit = false;
 		var bar = scene.root.add(new Sprite3d(sheet, 2, 1));
 		bar.transform.position.set(1, 2, -10);
-		bar.color = 0xff20e040;
+		bar.tint = 0xff20e040;
 		bar.setRegion(2, 0, 2, 2);
 		bar.materialHandle = glow;
 		check(ResourceTable.entryOf(glow.toInt()).uses == 1 && ModelPass.addSprites != null,

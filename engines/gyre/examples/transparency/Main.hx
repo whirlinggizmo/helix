@@ -80,10 +80,10 @@ class TransparencyScene extends Scene {
 		// A health bar over each box: a dark back and a green fill anchored at its left.
 		for (place in [[-2.5, 2, -3, .7], [2.5, 2, 1, .35]]) {
 			var back = root.add(new Sprite3d(null, 1.6, .22));
-			back.color = 0xff202020;
+			back.tint = 0xff202020;
 			back.transform.position.set(place[0], place[1], place[2]);
 			var fill = root.add(new Sprite3d(null, 1.5 * place[3], .14));
-			fill.color = 0xff30d040;
+			fill.tint = 0xff30d040;
 			fill.anchorX = 0;
 			// A little nearer the camera than the back, so it is drawn after it.
 			fill.transform.position.set(place[0] - .75, place[1], place[2] + .02);

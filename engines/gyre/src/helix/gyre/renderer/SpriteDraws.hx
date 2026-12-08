@@ -108,7 +108,7 @@ class SpriteDraws {
 			sides(sprite, world);
 			var handle = sprite.imageHandle;
 			var image = handle.resource;
-			var texture = quads.white(), color = sprite.color;
+			var texture = quads.white(), color = sprite.tint;
 			var u0 = 0., v0 = 0., u1 = 1., v1 = 1.;
 			if (handle != ResourceHandle.none) {
 				if (image == null)

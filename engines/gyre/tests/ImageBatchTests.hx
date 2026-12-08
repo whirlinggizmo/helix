@@ -8,7 +8,7 @@ import helix.services.images.ImageData;
 
 /** Checks Gyre's `UiImageBatch` over the renderer tests' fakes and their stand-in GPU that draws quads into pixels (`PixelGraphics`): a
 	batch's defaults; its count raised and lowered, its arrays grown by doubling, read again after they grow and shrunk by `trim`; each
-	value's effect on the records written (the pivot, a size and a mirrored one, a region and its values clamped, a turn, a tint and the opacity), the untouched
+	value's effect on the records written (the anchor, a size and a mirrored one, a region and its values clamped, a turn, a tint and the opacity), the untouched
 	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed (a quad without a size or a region a square of 32 design pixels); a static batch written once, again
 	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, a draw
 	of its own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's
@@ -60,8 +60,8 @@ class ImageBatchTests {
 		RendererTests.started(s -> {
 			batch = s.ui.add(new UiImageBatch(RendererTests.app.resources.createImageData(ImageData.filled(8, 4, 0xffff0000))));
 		});
-		check(batch.quadCount == 0 && batch.positions.length == 0 && batch.pivotX == .5 && batch.pivotY == .5 && batch.blend == Alpha && !batch.isStatic,
-			"a batch is created without quads, its pivot in the middle, blended by alpha, not static");
+		check(batch.quadCount == 0 && batch.positions.length == 0 && batch.anchorX == .5 && batch.anchorY == .5 && batch.blend == Alpha && !batch.isStatic,
+			"a batch is created without quads, its anchor in the middle, blended by alpha, not static");
 		RendererTests.graphics.forget();
 		frame();
 		check(RendererTests.graphics.draws.length == 0, "a batch without quads isn't drawn");
@@ -127,15 +127,15 @@ class ImageBatchTests {
 		check(cornersAre(drawn(batch, 1), 5 + 40 - 4, 5 + 30 - 2, 5 + 40 + 4, 5 + 30 + 2), "each quad at its own position");
 		check(RendererTests.at(5 + 10, 5 + 20) == 0xffff0000, "the quad's pixels are the image's");
 
-		// The pivot.
-		batch.pivotX = 0;
-		batch.pivotY = 1;
+		// The anchor.
+		batch.anchorX = 0;
+		batch.anchorY = 1;
 		RendererTests.graphics.forget();
 		frame();
-		check(cornersAre(drawn(batch, 0), 15, 25 - 4, 15 + 8, 25), "the pivot places a fraction of the quad at its position");
-		batch.pivotX = batch.pivotY = .5;
+		check(cornersAre(drawn(batch, 0), 15, 25 - 4, 15 + 8, 25), "the anchor places a fraction of the quad at its position");
+		batch.anchorX = batch.anchorY = .5;
 
-		// A size, 0 the region's, and a negative one mirrored about the pivot.
+		// A size, 0 the region's, and a negative one mirrored about the anchor.
 		var sizes = batch.sizes;
 		sizes[0] = 16;
 		sizes[2] = -8;
@@ -143,7 +143,7 @@ class ImageBatchTests {
 		RendererTests.graphics.forget();
 		frame();
 		check(cornersAre(drawn(batch, 0), 15 - 8, 25 - 2, 15 + 8, 25 + 2), "a width set, the height the region's");
-		check(cornersAre(drawn(batch, 1), 45 + 4, 35 + 2, 45 - 4, 35 - 2), "a negative size mirrors the quad about its pivot");
+		check(cornersAre(drawn(batch, 1), 45 + 4, 35 + 2, 45 - 4, 35 - 2), "a negative size mirrors the quad about its anchor");
 		sizes[0] = sizes[2] = sizes[3] = 0;
 
 		// A region: its texture coordinates and its size.
@@ -174,7 +174,7 @@ class ImageBatchTests {
 			'a region\'s values are clamped to 0 to 65535 (${r.floats})');
 		regions[0] = regions[2] = regions[3] = regions[6] = 0;
 
-		// A turn about the pivot, clockwise on the screen.
+		// A turn about the anchor, clockwise on the screen.
 		batch.rotations[0] = Math.PI / 2;
 		RendererTests.graphics.forget();
 		frame();
@@ -224,7 +224,7 @@ class ImageBatchTests {
 		pending = scene.ui.add(new UiImageBatch(RendererTests.app.resources.loadImageData("late.png")));
 		for (b in [pending, failed, none, bare]) {
 			b.quadCount = 1;
-			b.pivotX = b.pivotY = 0;
+			b.anchorX = b.anchorY = 0;
 		}
 		pending.positions[0] = 10;
 		failed.positions[0] = 40;
@@ -259,7 +259,7 @@ class ImageBatchTests {
 			batch = s.ui.add(new UiImageBatch(RendererTests.app.resources.createImageData(ImageData.filled(2, 2, 0xff00ff00))));
 			batch.quadCount = 2;
 			batch.isStatic = true;
-			batch.pivotX = batch.pivotY = 0;
+			batch.anchorX = batch.anchorY = 0;
 			batch.positions[0] = 10;
 			batch.positions[1] = 10;
 			batch.positions[2] = 30;
@@ -323,7 +323,7 @@ class ImageBatchTests {
 			image.setRectangle(50, 0, 4, 4);
 			batch = s.ui.add(new UiImageBatch(blue));
 			batch.quadCount = 2;
-			batch.pivotX = batch.pivotY = 0;
+			batch.anchorX = batch.anchorY = 0;
 			batch.positions[0] = 10;
 			batch.positions[1] = 10;
 			batch.positions[2] = 30;

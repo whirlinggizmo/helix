@@ -79,18 +79,18 @@ class UiImageBatch extends UiNode {
 		every quad draws the whole image. */
 	public var regions(get, never):Array<Int>;
 
-	/** Gets the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
+	/** Gets the tints, the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
 
 		Before the first read of `tints`, every quad is white. */
 	public var tints(get, never):Array<Int>;
 
-	/** Gets or sets the point of every quad placed at its position, as a fraction of the quad's width from its left. 0.5 by default,
-		the middle. The quad turns about the same point. */
-	public var pivotX:Float = .5;
+	/** Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's width from its left.
+		0.5 by default, the middle. The quad turns about the anchor. */
+	public var anchorX:Float = .5;
 
-	/** Gets or sets the point of every quad placed at its position, as a fraction of the quad's height from its top. 0.5 by default,
-		the middle. The quad turns about the same point. */
-	public var pivotY:Float = .5;
+	/** Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's height from its top.
+		0.5 by default, the middle. The quad turns about the anchor. */
+	public var anchorY:Float = .5;
 
 	/** Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
 
@@ -384,8 +384,8 @@ class UiImageBatch extends UiNode {
 	// width and height (over 1 after the load failed, the white texture's).
 	function writePivot(p:Program):Void {
 		var block = p.blockOf("batchPivot"), at = p.offsetOf("batchPivot");
-		block.setFloat(at, pivotX);
-		block.setFloat(at + 4, pivotY);
+		block.setFloat(at, anchorX);
+		block.setFloat(at + 4, anchorY);
 		block.setFloat(at + 8, resolvedFailed ? 65535 : imageWidth > 0 ? 65535 / imageWidth : 0);
 		block.setFloat(at + 12, resolvedFailed ? 65535 : imageHeight > 0 ? 65535 / imageHeight : 0);
 	}

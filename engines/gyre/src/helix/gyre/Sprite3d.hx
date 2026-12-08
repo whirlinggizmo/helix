@@ -32,7 +32,7 @@ class Sprite3d extends Node3d {
 	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the
-		image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, as a model's surface facing
+		image unlit, multiplied by `tint`. A material shades the sprite by its values or its surface shader, as a model's surface facing
 		the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the
 		material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces.
 		The sprite retains it. */
@@ -44,14 +44,15 @@ class Sprite3d extends Node3d {
 	/** Gets or sets the height, in world units. */
 	public var height:Float;
 
-	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
-	public var color:Int = 0xffffffff;
+	/** Gets or sets the tint, the color the image is multiplied by, `0xAARRGGBB`. White by default. */
+	public var tint:Int = 0xffffffff;
 
-	/** Gets or sets the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by default.
-		A bar that shrinks from its right has an anchor of 0. */
+	/** Gets or sets the anchor, the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by
+		default. A bar that shrinks from its right has an anchor of 0. */
 	public var anchorX(default, set):Float = .5;
 
-	/** Gets or sets the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by default. */
+	/** Gets or sets the anchor, the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by
+		default. */
 	public var anchorY(default, set):Float = .5;
 
 	/** Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default. */

@@ -1009,7 +1009,7 @@ var imageHandle(default, set):ResourceHandle<ImageData>
 var materialHandle(default, set):ResourceHandle<Material3d>
 var width:Float
 var height:Float
-var color:Int
+var tint:Int
 var anchorX(default, set):Float
 var anchorY(default, set):Float
 var regionX:Int
@@ -1024,12 +1024,12 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
 - `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta at its `width` and `height`, which aren't read from the image.
-- `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, as a model's surface facing the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces. The sprite retains it.
+- `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `tint`. A material shades the sprite by its values or its surface shader, as a model's surface facing the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
-- `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
-- `anchorX`: Gets or sets the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by default. A bar that shrinks from its right has an anchor of 0.
-- `anchorY`: Gets or sets the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by default.
+- `tint`: Gets or sets the tint, the color the image is multiplied by, `0xAARRGGBB`. White by default.
+- `anchorX`: Gets or sets the anchor, the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by default. A bar that shrinks from its right has an anchor of 0.
+- `anchorY`: Gets or sets the anchor, the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by default.
 - `regionX`: Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default.
 - `regionY`: Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default.
 - `regionWidth`: Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default.
@@ -1134,7 +1134,7 @@ The node uses its image's resource while the image is assigned, and the use ends
 ```haxe
 function new(imageHandle:ResourceHandle<ImageData>)
 var imageHandle(default, set):ResourceHandle<ImageData>
-var color:Int
+var tint:Int
 var regionX(get, set):Int
 var regionY(get, set):Int
 var regionWidth(get, set):Int
@@ -1146,7 +1146,7 @@ function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 - `new`: Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless the size was set before then. An image whose load failed sets the node's size to 32 by 32 design pixels, unless the size was set before then, and an image ready later, reloaded or assigned, sets the image's size.
   - `imageHandle`: The image's handle.
 - `imageHandle`: Gets or sets the image.
-- `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
+- `tint`: Gets or sets the tint, the color the image is multiplied by, `0xAARRGGBB`. White by default.
 - `regionX`: Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default.
 - `regionY`: Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default.
 - `regionWidth`: Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default.
@@ -1192,8 +1192,8 @@ var sizes(get, never):Array<Float>
 var rotations(get, never):Array<Float>
 var regions(get, never):Array<Int>
 var tints(get, never):Array<Int>
-var pivotX:Float
-var pivotY:Float
+var anchorX:Float
+var anchorY:Float
 var blend(default, set):BlendMode
 var isStatic(default, set):Bool
 function invalidate():Void
@@ -1214,10 +1214,10 @@ function trim():Void
   Before the first read of `rotations`, every quad is unturned.
 - `regions`: Gets the regions of the image the quads draw, in the image's pixels, four values a quad: the left, the top, the width and the height. Written in place. 0 by default.
   Each value is clamped to 0 to 65535. A region of 0 width or 0 height is the whole image. Before the first read of `regions`, every quad draws the whole image.
-- `tints`: Gets the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
+- `tints`: Gets the tints, the colors the quads' images are multiplied by, `0xAARRGGBB`, one value a quad. Written in place. White by default.
   Before the first read of `tints`, every quad is white.
-- `pivotX`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's width from its left. 0.5 by default, the middle. The quad turns about the same point.
-- `pivotY`: Gets or sets the point of every quad placed at its position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the same point.
+- `anchorX`: Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's width from its left. 0.5 by default, the middle. The quad turns about the anchor.
+- `anchorY`: Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the anchor.
 - `blend`: Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
   The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend.
 - `isStatic`: Gets or sets a value indicating whether the quads are written to the GPU only after `invalidate` is called. False by default.
