@@ -7,11 +7,11 @@ import helix.gyre.UiPanel;
 /** An application on Gyre: one scene with a panel and an image in its UI.
 	Its image is docs/trials/templates/assets/player.png. */
 @:adds("helix.gyre.UiAnchor", "helix.gyre.UiImage", "helix.gyre.UiPanel", "helix.gyre.UiSkin", "helix.gyre.UiStretch", "helix.gyre.renderer.GpuImages",
-	"helix.gyre.renderer.NineSlices", "helix.gyre.renderer.Program", "helix.gyre.renderer.QuadBatch", "helix.gyre.renderer.UiPass",
-	"helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi", "helix.platform.adapters.imagedecoder.canvas",
-	"helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets", "helix.services.assets.CacheDecision",
-	"helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource", "helix.services.assets.StoredCopies", "helix.services.images",
-	"helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")
+	"helix.gyre.renderer.HandleValues", "helix.gyre.renderer.NineSlices", "helix.gyre.renderer.Program", "helix.gyre.renderer.QuadBatch",
+	"helix.gyre.renderer.UiPass", "helix.platform.adapters.filesystem.browser", "helix.platform.adapters.http.fetchapi",
+	"helix.platform.adapters.imagedecoder.canvas", "helix.services.assets.AssetCache", "helix.services.assets.AssetRequest", "helix.services.assets.Assets",
+	"helix.services.assets.CacheDecision", "helix.services.assets.RevalidateCache", "helix.services.assets.ServerSource",
+	"helix.services.assets.StoredCopies", "helix.services.images", "helix.services.window", "helix.services.shaders", "helix.services.shaders.compiled")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new UiScene());

@@ -39,14 +39,16 @@ class ModelPass {
 	static inline final RECORD_BYTES = 56;
 	// The color a surface is drawn with after its texture failed to load.
 	static inline final FAILED = 0xffff00ff;
-	// The programs, by their sort key: lit first, then unlit, then a surface whose texture failed (its magenta texel alone). A part
-	// mirrored by its world matrix (a negative determinant) adds MIRRORED to its program's key, so it is drawn in runs of its own,
-	// through pipelines whose front faces are wound the other way; a key's program is its key & PROGRAM.
+	// The programs, by their sort key: lit first, then unlit, then a surface whose texture failed (its magenta texel alone). A skinned
+	// part adds SKINNED to its program's key, drawn through the program's skinned twin, and a part mirrored by its world matrix (a
+	// negative determinant) adds MIRRORED, drawn through pipelines whose front faces are wound the other way, so each is drawn in runs of
+	// its own; a key's program is its key & PROGRAM.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
 	static inline final FAILED_PROGRAM = 2;
 	static inline final PROGRAM = 3;
-	static inline final MIRRORED = 4;
+	static inline final SKINNED = 4;
+	static inline final MIRRORED = 8;
 	// The pipelines' states, by their index: opaque, blended by alpha, added.
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
@@ -71,6 +73,13 @@ class ModelPass {
 	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index and
 	// whether it is added. Without an initial value, as splitRun.
 	static var blendPart:Null<(pass:ModelPass, part:Int, additive:Bool) -> Void>;
+	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a part of a posed model placed, its box in
+	// the world returned (null when it isn't drawn yet) with its first bone (poseBone) and its world matrix (poseWorld); the bone
+	// palette uploaded before the passes; and a program's skinned twin's shader, by program (lit or unlit: a skinned surface whose
+	// texture failed is drawn by the failed program in its bind pose). Without initial values, as splitRun.
+	static var posePart:Null<(pass:ModelPass, model:Model3d, index:Int, copy:MeshCopy, world:Matrix4) -> Null<Aabb3d>>;
+	static var uploadBones:Null<ModelPass->Void>;
+	static var skinnedShader:Null<Int->Shader>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -102,13 +111,12 @@ class ModelPass {
 		}
 	}
 
-	// A blended part passed to the blended pass, at the middle of its box in the world, its run's keys its material and its mesh; a
-	// mirrored part's material key negated, so it is drawn in a run of its own.
+	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key (so a skinned or a
+	// mirrored part is drawn in a run of its own) and its run's keys its material and its mesh.
 	static function addBlended(pass:ModelPass, part:Int, additive:Bool):Void {
 		var boxes = pass.partBoxes, b = part * 6;
-		var materialKey = pass.materialKeys[part];
-		BlendedPass.add(BlendedPass.PART, part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2,
-			pass.programKeys[part] >= MIRRORED ? -materialKey : materialKey, pass.meshKeys[part], additive);
+		BlendedPass.add(BlendedPass.PART + pass.programKeys[part], part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2,
+			(boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
 	}
 
 	// A run of the blended pass's parts drawn, by their indices in its order.
@@ -126,14 +134,22 @@ class ModelPass {
 
 	final graphics:IGraphics;
 	final renderer:Renderer;
-	// The unlit and the lit programs, created at their first draws, and their pipelines by state (OPAQUE, ALPHA, ADD), then the same
-	// three for mirrored parts, 0 until their first draws.
+	// The unlit, the lit and the failed programs, created at their first draws, and their pipelines by state (OPAQUE, ALPHA, ADD), then
+	// the same three for mirrored parts, then those six for skinned parts, 0 until their first draws; and the programs' skinned twins,
+	// by program.
 	var program:Null<Program> = null;
-	final pipelines = [0, 0, 0, 0, 0, 0];
+	final pipelines = [for (_ in 0...12) 0];
 	var litProgram:Null<Program> = null;
-	final litPipelines = [0, 0, 0, 0, 0, 0];
+	final litPipelines = [for (_ in 0...12) 0];
 	var failedProgram:Null<Program> = null;
-	final failedPipelines = [0, 0, 0, 0, 0, 0];
+	final failedPipelines = [for (_ in 0...12) 0];
+	final skinnedPrograms:Array<Null<Program>> = [null, null];
+	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded; each posed part's first
+	// bone and world matrix, as posePart returns them.
+	var bones:Any;
+	var paletteTexture = 0;
+	var poseBone = -1;
+	var poseWorld:Null<Matrix4> = null;
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -153,6 +169,7 @@ class ModelPass {
 	final partTextures:Array<Int> = [];
 	final partModels:Array<Model3d> = [];
 	final partWorlds:Array<Matrix4> = [];
+	final partBones:Array<Int> = [];
 	final programKeys:Array<Int> = [];
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
@@ -176,6 +193,12 @@ class ModelPass {
 	final offsets = [0, 0];
 	final textures = [0];
 	final samplings:Array<Sampling> = [SURFACE];
+	// A skinned draw's buffers (its mesh's vertices, the records, its mesh's bones and weights), their offsets, and its textures by
+	// their samplers' slots (its surface's and the bone palette).
+	final skinBuffers = [0, 0, 0];
+	final skinOffsets = [0, 0, 0];
+	final skinTextures = [0, 0];
+	final skinSamplings:Array<Sampling> = [SURFACE, SURFACE];
 
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
@@ -230,7 +253,9 @@ class ModelPass {
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
-			for (part in model.parts) {
+			var parts = model.parts;
+			for (index in 0...parts.length) {
+				var part = parts[index];
 				if (!part.visible)
 					continue;
 				var copy = meshes.copyOf(part.meshHandle);
@@ -240,18 +265,35 @@ class ModelPass {
 				var material = handle.resource;
 				if (material == null)
 					continue;
-				var placed = placeBox(copy.bounds, world);
+				var partWorld = world, bone = -1;
+				var placed:Null<Aabb3d>;
+				if (model.posing != null && posePart != null) {
+					placed = posePart(this, model, index, copy, world);
+					if (placed == null)
+						continue;
+					partWorld = poseWorld;
+					bone = poseBone;
+				} else
+					placed = placeBox(copy.bounds, world);
 				if (!frustum.intersectsBounds(placed))
 					continue;
 				var texture = resolve(material, application);
 				if (texture == 0)
 					continue;
+				// A skinned surface whose texture failed is drawn magenta in its bind pose, through the failed program itself.
+				if (texture == failedTexture && bone >= 0) {
+					bone = -1;
+					partWorld = world;
+				}
 				copies[count] = copy;
 				materials[count] = material;
 				partTextures[count] = texture;
 				partModels[count] = model;
-				partWorlds[count] = world;
-				programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT) + (mirrors(world) ? MIRRORED : 0);
+				partWorlds[count] = partWorld;
+				partBones[count] = bone;
+				programKeys[count] = (texture == failedTexture ? FAILED_PROGRAM : material.lit ? LIT : UNLIT)
+					+ (bone >= 0 ? SKINNED : 0)
+					+ (mirrors(partWorld) ? MIRRORED : 0);
 				materialKeys[count] = handle.toInt();
 				var b = count * 6;
 				if (partBoxes.length < b + 6)
@@ -275,6 +317,8 @@ class ModelPass {
 		opaqueCount = opaque;
 		viewProjection = camera.drawnViewProjection;
 		cameraWorld = CameraView.world;
+		if (uploadBones != null)
+			uploadBones(this);
 		if (opaque > 0)
 			drawParts(opaque, application.window);
 	}
@@ -346,30 +390,23 @@ class ModelPass {
 		var current = -1;
 		var p:Null<Program> = null;
 		var drawPipeline = 0;
+		var skinned = false;
 		for (d in 0...drawCount) {
 			var at = drawFirsts[d], lead = order[at];
 			var kind = programKeys[lead];
 			if (kind != current) {
 				current = kind;
-				var mirrored = kind >= MIRRORED;
-				var slot = state + (mirrored ? 3 : 0);
-				if (kind & PROGRAM == FAILED_PROGRAM) {
-					p = useFailedProgram();
-					if (failedPipelines[slot] == 0)
-						failedPipelines[slot] = createPipeline(p, false, state, mirrored);
-					drawPipeline = failedPipelines[slot];
-				} else if (kind & PROGRAM == LIT) {
-					p = useLitProgram();
-					if (litPipelines[slot] == 0)
-						litPipelines[slot] = createPipeline(p, true, state, mirrored);
-					drawPipeline = litPipelines[slot];
+				var mirrored = kind & MIRRORED != 0;
+				skinned = kind & SKINNED != 0;
+				var slot = state + (mirrored ? 3 : 0) + (skinned ? 6 : 0);
+				var program = kind & PROGRAM;
+				var table = program == FAILED_PROGRAM ? failedPipelines : program == LIT ? litPipelines : pipelines;
+				p = skinned ? useSkinnedProgram(program) : program == FAILED_PROGRAM ? useFailedProgram() : program == LIT ? useLitProgram() : useProgram();
+				if (table[slot] == 0)
+					table[slot] = createPipeline(p, program == LIT, state, mirrored, skinned);
+				drawPipeline = table[slot];
+				if (program == LIT)
 					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
-				} else {
-					p = useProgram();
-					if (pipelines[slot] == 0)
-						pipelines[slot] = createPipeline(p, false, state, mirrored);
-					drawPipeline = pipelines[slot];
-				}
 				writeViewProjection(p, viewProjection);
 			}
 			var copy = copies[lead], material = materials[lead];
@@ -382,6 +419,17 @@ class ModelPass {
 				writeVector(p, "surfaceMaterial", material.metallic, material.roughness, 0);
 				if (writeLights == null || !writeLights(p, drawChoices[d]))
 					writeSun(p, cameraWorld);
+			}
+			if (skinned) {
+				skinBuffers[0] = copy.vertexBuffer;
+				skinBuffers[1] = buffer;
+				skinBuffers[2] = copy.skinBuffer;
+				skinOffsets[1] = offset;
+				skinTextures[p.surfaceSlot] = partTextures[lead];
+				skinTextures[p.paletteSlot] = paletteTexture;
+				graphics.draw(drawPipeline, skinBuffers, skinOffsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], skinTextures,
+					skinSamplings, p.uniforms);
+				continue;
 			}
 			drawBuffers[0] = copy.vertexBuffer;
 			textures[0] = partTextures[lead];
@@ -463,8 +511,8 @@ class ModelPass {
 		if (copy.vertexBuffer == 0)
 			renderer.useMeshes().upload(copy);
 
-	// A part's record written at a byte offset: its world matrix's rows, its model's tint as four bytes, and its first bone (0, as the
-	// skinning isn't built).
+	// A part's record written at a byte offset: its world matrix's rows, its model's tint as four bytes, and its first bone in the bone
+	// palette (0 for a part that isn't skinned).
 	function writeRecord(at:Int, part:Int):Void {
 		var w = partWorlds[part];
 		var r = records;
@@ -483,7 +531,8 @@ class ModelPass {
 		var tint = partModels[part].tint;
 		// The tint's bytes red, green, blue and alpha in memory, one little-endian word.
 		r.setInt32(at + 48, (tint >>> 24) << 24 | (tint & 0xff) << 16 | (tint & 0xff00) | ((tint >> 16) & 0xff));
-		r.setFloat(at + 52, 0);
+		var bone = partBones[part];
+		r.setFloat(at + 52, bone >= 0 ? bone : 0);
 	}
 
 	// Whether a world matrix mirrors what it places: its upper three rows and columns have a negative determinant.
@@ -566,6 +615,17 @@ class ModelPass {
 		return failedProgram;
 	}
 
+	// A program's skinned twin, created at its first draw: its shader the skinning's (skinnedShader), with its samplers' slots.
+	function useSkinnedProgram(program:Int):Program {
+		var p = skinnedPrograms[program];
+		if (p == null) {
+			p = skinnedPrograms[program] = new Program(graphics, skinnedShader(program));
+			p.surfaceSlot = p.shader.findSampler("surfaceTexture").slot;
+			p.paletteSlot = p.shader.findSampler("bonePalette").slot;
+		}
+		return p;
+	}
+
 	// The lit program, created at the first lit draw.
 	function useLitProgram():Program {
 		if (litProgram == null)
@@ -575,8 +635,9 @@ class ModelPass {
 
 	// A program's pipeline in a state: the mesh's vertices (with their normals for a lit program) and the instances' records, depth
 	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it. A
-	// mirrored part's front faces are wound clockwise, as its world matrix turns the mesh's counter-clockwise faces round.
-	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool):Int {
+	// mirrored part's front faces are wound clockwise, as its world matrix turns the mesh's counter-clockwise faces round. A skinned
+	// program reads each record's first bone too, and the mesh's bones and weights from a third buffer.
+	function createPipeline(p:Program, lit:Bool, state:Int, mirrored:Bool, skinned:Bool):Int {
 		var s = p.shader;
 		var vertices:Array<helix.platform.VertexAttribute> = [
 			{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
@@ -585,25 +646,38 @@ class ModelPass {
 		];
 		if (lit)
 			vertices.push({slot: s.getAttribute("vertexNormal").slot, format: Float3, offset: 12});
+		var instances:Array<helix.platform.VertexAttribute> = [
+			{slot: s.getAttribute("instanceRow0").slot, format: Float4, offset: 0},
+			{slot: s.getAttribute("instanceRow1").slot, format: Float4, offset: 16},
+			{slot: s.getAttribute("instanceRow2").slot, format: Float4, offset: 32},
+			{slot: s.getAttribute("instanceTint").slot, format: UByte4Norm, offset: 48}
+		];
+		var buffers:Array<helix.platform.VertexBuffer> = [
+			{
+				stride: GpuMeshes.VERTEX_BYTES,
+				instanced: false,
+				attributes: vertices
+			},
+			{
+				stride: RECORD_BYTES,
+				instanced: true,
+				attributes: instances
+			}
+		];
+		if (skinned) {
+			instances.push({slot: s.getAttribute("instanceBone").slot, format: Float1, offset: 52});
+			buffers.push({
+				stride: GpuMeshes.SKIN_BYTES,
+				instanced: false,
+				attributes: [
+					{slot: s.getAttribute("vertexJoints").slot, format: UShort4Norm, offset: 0},
+					{slot: s.getAttribute("vertexWeights").slot, format: UShort4Norm, offset: 8}
+				]
+			});
+		}
 		return graphics.createPipeline({
 			shader: p.handle,
-			buffers: [
-				{
-					stride: GpuMeshes.VERTEX_BYTES,
-					instanced: false,
-					attributes: vertices
-				},
-				{
-					stride: RECORD_BYTES,
-					instanced: true,
-					attributes: [
-						{slot: s.getAttribute("instanceRow0").slot, format: Float4, offset: 0},
-						{slot: s.getAttribute("instanceRow1").slot, format: Float4, offset: 16},
-						{slot: s.getAttribute("instanceRow2").slot, format: Float4, offset: 32},
-						{slot: s.getAttribute("instanceTint").slot, format: UByte4Norm, offset: 48}
-					]
-				}
-			],
+			buffers: buffers,
 			primitive: Triangles,
 			indexed: true,
 			blend: state == OPAQUE ? COVER : state == ALPHA ? Blend.ALPHA : Blend.ADDITIVE,

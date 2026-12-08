@@ -153,7 +153,8 @@ class Resources {
 		// The model's images are decoded with it, and released once its animations are retained.
 		var models = owner.useModels();
 		return new ResourceHandle(request('animations $path', path, (delivered, failed) -> models.loadGltf(path, model -> {
-			var animations = new AnimationData(model.animations);
+			var skeleton = model.skeleton;
+			var animations = new AnimationData(model.animations, skeleton == null ? [] : [for (bone in skeleton.bones) bone.name]);
 			model.dispose();
 			delivered(animations);
 		}, failed), _ -> {}, true));

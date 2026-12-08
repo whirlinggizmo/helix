@@ -1,0 +1,19 @@
+# The skinning example natively, SDL3 drawing with GL: haxe build-native.hxml -> native/Main; hxcpp compiles the adapters' C with it and
+# links the SDL3 library HELIX_SDL3_LIBRARY names (BUILDING.md). The models are read from the application's directory, so they are
+# copied from web/ into native/ as it builds. --quit_after_frame=60 quits it after frame 60.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-skinning
+-cp .
+-main Main
+-dce full
+-D HXCPP_COMPILE_THREADS=4
+--macro sys.FileSystem.createDirectory("native")
+--macro sys.io.File.copy("web/robot.glb", "native/robot.glb")
+--macro sys.io.File.copy("web/Adventurer_Body.glb", "native/Adventurer_Body.glb")
+--macro sys.io.File.copy("web/Adventurer_Head.glb", "native/Adventurer_Head.glb")
+--macro sys.io.File.copy("web/Adventurer_Legs.glb", "native/Adventurer_Legs.glb")
+--macro sys.io.File.copy("web/Adventurer_Feet.glb", "native/Adventurer_Feet.glb")
+--macro sys.io.File.copy("web/Sword.glb", "native/Sword.glb")
+--macro sys.io.File.copy("web/Animations.glb", "native/Animations.glb")
+-cpp native

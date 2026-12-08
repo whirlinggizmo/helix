@@ -1,0 +1,12 @@
+{
+  "what": "The background, the floor, and the paused robot's head and its raised arm, lit and tone mapped, at a design of 400 by 300 fitted to 800 by 600. The running robot and the woman, whose poses depend on the frames' times, aren't read.",
+  "printed": [
+    "the skinning: a robot paused mid-punch, a robot running with its head shaking and a lamp in its hand, and a woman of five files slashing with a sword"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 400, "y": 560, "color": [92, 90, 87], "tolerance": 4},
+    {"x": 180, "y": 262, "color": [212, 142, 24], "tolerance": 6},
+    {"x": 160, "y": 300, "color": [186, 124, 14], "tolerance": 4}
+  ]
+}

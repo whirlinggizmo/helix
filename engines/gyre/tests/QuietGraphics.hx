@@ -1,8 +1,8 @@
 import haxe.io.Bytes;
 import helix.platform.*;
 
-/** Stands in for the GPU in Gyre's allocation tests: it retains what a frame needs and records only counts, so a frame drawn through it
-	allocates only what the renderer allocates. Its handles start at 1000, beyond the small integers hxcpp keeps boxed ahead, so a handle
+/** Stands in for the GPU in Gyre's allocation tests: it retains what a frame requires and records only counts, so a frame drawn through it
+	allocates only what the renderer allocates. Its handles start at 1000, beyond the small integers hxcpp boxes ahead, so a handle
 	boxed by the renderer is an allocation the tests see. */
 class QuietGraphics implements IGraphics {
 	var next = 1000;

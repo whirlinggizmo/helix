@@ -228,6 +228,16 @@ class Application {
 	@:allow(helix.gyre)
 	static var stepsEnded:Null<Scene->Void>;
 
+	// The posed models of the scene's tree advanced by the frame's game seconds (or its real seconds, for a model running Always) and
+	// posed, after update: set by the first read of a model's skeleton (ModelSkeleton.install). Without an initial value, as
+	// recordSteps.
+	@:allow(helix.gyre)
+	static var advanceSkeletons:Null<Scene->Void>;
+
+	// The frame's game seconds, 0 while the scene is paused, which advanceSkeletons reads.
+	@:allow(helix.gyre)
+	var gameDelta = 0.;
+
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
 	// What draws each frame: the view cleared to the scene's background, then the scene's UI.
@@ -576,6 +586,9 @@ class Application {
 				scene.tweens.update(delta);
 			scene.uiTweens.update(frameTime.realDelta);
 			scene.update(delta);
+			gameDelta = delta;
+			if (advanceSkeletons != null)
+				advanceSkeletons(scene);
 			running(null);
 		}
 		if (!hidden) {
@@ -718,7 +731,7 @@ class Application {
 			ending(flush);
 	}
 
-	// The first failure of the application's end, thrown by dispose; null while none failed.
+	// The first failure of the application's end, thrown by dispose; null while each part succeeded.
 	var endFailure:Null<Dynamic> = null;
 
 	// A part of the application's end run, its failure logged and the first retained for dispose.

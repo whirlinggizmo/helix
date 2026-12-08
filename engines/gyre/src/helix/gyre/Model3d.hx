@@ -21,6 +21,10 @@ import helix.services.models.ModelData;
 	model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A
 	weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
 
+	A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in
+	the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone,
+	a frame or two after the skeleton is first read.
+
 	```haxe
 	import helix.gyre.Model3d;
 
@@ -88,7 +92,7 @@ class Model3d extends Node3d {
 		the default. The model retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
-	/** Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton. */
+	/** Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready. */
 	public var base(get, never):AnimationLayer3d;
 
 	/** Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is
@@ -104,16 +108,17 @@ class Model3d extends Node3d {
 
 		@param animationDataHandle  The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's. */
 	public function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void {
-		throw Unbuilt.member("Model3d.addAnimations");
+		if (!refused("addAnimations"))
+			useSkeleton().addAnimations(animationDataHandle);
 	}
 
 	/** Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack
 		is played on the upper body while the legs are posed by `base`.
 
 		@param bone  The name of the bone the layer starts at.
-		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone. */
+		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
 	public function createLayer(bone:String):AnimationLayer3d {
-		throw Unbuilt.member("Model3d.createLayer");
+		return refused("createLayer") ? null : useSkeleton().createLayer(bone);
 	}
 
 	/** Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned
@@ -121,19 +126,22 @@ class Model3d extends Node3d {
 		are then ignored. A model bound to itself, or with `null`, is posed by its own layers again.
 
 		@param owner  The model whose pose is followed, or null.
-		@return  False when this model doesn't have a skin or a mesh under a bone, or the owner's skeleton doesn't contain a bone it requires. In that case the model
-			is unchanged. */
+		@return  False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins
+			require, or either model's data isn't ready. In that case the model is unchanged. */
 	public function bindSkeleton(owner:Model3d):Bool {
-		throw Unbuilt.member("Model3d.bindSkeleton");
+		if (refused("bindSkeleton"))
+			return false;
+		return useSkeleton().bind(owner == null || owner == this ? null : owner.useSkeleton());
 	}
 
 	/** Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it
 		follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
 
 		@param bone  The bone's name.
-		@return  The node, a child of the model, or null when the skeleton doesn't contain the bone. */
+		@return  The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's
+			data isn't ready. */
 	public function createBoneNode(bone:String):Node3d {
-		throw Unbuilt.member("Model3d.createBoneNode");
+		return refused("createBoneNode") ? null : useSkeleton().createBoneNode(bone);
 	}
 
 	/** Computes a bone's world transform in the current pose, as a matrix.
@@ -142,8 +150,21 @@ class Model3d extends Node3d {
 		@param out  Optional. The matrix written to. Created when omitted.
 		@return  The matrix, or null when the skeleton doesn't contain the bone. In that case the out is unchanged. */
 	public function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4 {
-		throw Unbuilt.member("Model3d.computeBoneWorld");
+		if (refused("computeBoneWorld"))
+			return null;
+		var skeleton = useSkeleton();
+		skeleton.refresh();
+		var index = skeleton.findBone(bone);
+		if (index < 0)
+			return null;
+		if (boneScratch == null)
+			boneScratch = new Matrix4();
+		var world = computeWorld(boneScratch);
+		return Matrix4.compose(skeleton.boneWorld(index), world, out == null ? new Matrix4() : out);
 	}
+
+	// The model's world matrix computeBoneWorld composes a bone's place with, shared.
+	static var boneScratch:Null<Matrix4> = null;
 
 	/** Sets a float uniform of this model's surface shaders for this model alone, over its materials' value of that name. Models with
 		the same mesh and material are still drawn as one instanced draw, each with its own value. A uniform a shader doesn't declare
@@ -203,7 +224,7 @@ class Model3d extends Node3d {
 	final ownParts:Array<MeshPart3d> = [];
 	var partsFrom:Null<ModelParts> = null;
 	var partsVersion = -1;
-	// The data's material of each part as the part last took it, by its index: a part whose material is still that one takes its mesh's
+	// The data's material of each part as last assigned to the part, by its index: a part whose material is still that one is assigned its mesh's
 	// new material when the data is loaded again.
 	final partsMaterials:Array<ResourceHandle<Material3d>> = [];
 
@@ -215,7 +236,7 @@ class Model3d extends Node3d {
 			return ownParts;
 		if (from == partsFrom && from.meshHandles.length == ownParts.length) {
 			// The data loaded again with as many meshes: each part retained, its meshes replaced in place, and a part whose material the
-			// application didn't replace takes its mesh's material in the new data.
+			// application didn't replace is assigned its mesh's material in the new data.
 			partsVersion = from.version;
 			for (i in 0...ownParts.length) {
 				var part = ownParts[i], material = from.partMaterials[i];
@@ -237,14 +258,39 @@ class Model3d extends Node3d {
 		return ownParts;
 	}
 
+	// The model's skeleton as its layers pose it (ModelSkeleton), created by the first read of one of the skeleton's members, which
+	// installs the skinning. Typed Any and without an initial value, so an application that doesn't read a skeleton doesn't link it.
+	@:allow(helix.gyre)
+	var posing:Any;
+
+	// The model's skeleton, created and the skinning installed at the first call.
+	function useSkeleton():ModelSkeleton {
+		if (posing == null) {
+			ModelSkeleton.install();
+			posing = new ModelSkeleton(this);
+		}
+		return cast posing;
+	}
+
+	// The box of a part of a posed model, its index among the parts, in the world, added to a box: set by the skinning's installation
+	// (ModelSkeleton.install). Returns false for a part it doesn't place: one that isn't skinned or under a bone. Without an initial value,
+	// as the renderer's hooks.
+	static var posedBounds:Null<(model:Model3d, index:Int, world:Matrix4, box:Aabb3d) -> Bool>;
+
 	function get_base():AnimationLayer3d
-		throw Unbuilt.member("Model3d.base");
+		return refused("base") ? null : useSkeleton().base();
 
-	function get_layers():Array<AnimationLayer3d>
-		throw Unbuilt.member("Model3d.layers");
+	function get_layers():Array<AnimationLayer3d> {
+		var skeleton = useSkeleton();
+		skeleton.refresh();
+		return skeleton.layers;
+	}
 
-	function get_animationNames():Array<String>
-		throw Unbuilt.member("Model3d.animationNames");
+	function get_animationNames():Array<String> {
+		var skeleton = useSkeleton();
+		skeleton.refresh();
+		return skeleton.animationNames;
+	}
 
 	function set_modelDataHandle(value:ResourceHandle<ModelData>):ResourceHandle<ModelData> {
 		if (refused("modelDataHandle") || value == modelDataHandle)
@@ -282,17 +328,20 @@ class Model3d extends Node3d {
 
 	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);
-		for (part in parts) {
+		var parts = this.parts;
+		for (index in 0...parts.length) {
+			var part = parts[index];
 			var bounds = part.visible ? boundsOf(part.meshHandle) : null;
 			if (bounds == null)
 				continue;
-			addBox(bounds, world, box);
+			if (posing == null || posedBounds == null || !posedBounds(this, index, world, box))
+				addBox(bounds, world, box);
 			drawn = true;
 		}
 		return drawn;
 	}
 
-	// A mesh's bounds, computed once for each mesh its resource holds (a changed file's mesh replaces it under the same handle) and
+	// A mesh's bounds, computed once for each mesh its resource contains (a changed file's mesh replaces it under the same handle) and
 	// retained with the resource; null for a mesh without vertices or a handle that isn't ready.
 
 	@:allow(helix.gyre)
@@ -309,6 +358,8 @@ class Model3d extends Node3d {
 	}
 
 	// A box's eight corners placed by a matrix, added to another box.
+
+	@:allow(helix.gyre)
 	static function addBox(local:Aabb3d, world:Matrix4, box:Aabb3d):Void
 		for (corner in 0...8) {
 			var x = corner & 1 == 0 ? local.minX : local.maxX,

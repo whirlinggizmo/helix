@@ -9,7 +9,7 @@ hours.
                                [--write] [--unchecked] [--no-control] [bunnymark] [robots] [CONTENDER ...]
 
 The applications are bunnymark and robots, both when the command line doesn't name one. The contenders are helix-raylib, raylib-c, godot,
-three, lime (the bunnymark alone), helix-legacy and gyre (Gyre, the bunnymark alone, each bunny a UiImage). Without a contender named, a run takes helix-raylib, raylib C as the control (not
+three, lime (the bunnymark alone), helix-legacy and gyre (Gyre: each bunny a UiImage, each robot a Model3d). Without a contender named, a run takes helix-raylib, raylib C as the control (not
 with --no-control), and each other contender whose rows are missing or were measured at another version than dependencies.json's speed
 entry pins; --all takes every contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock,
 with the assets taken from raylib's own release (the bunny's texture, the robot). A contender whose toolchain this machine lacks is
@@ -208,10 +208,8 @@ def build_helix_raylib(applications, page, native):
 
 
 def build_gyre(applications, page, native):
-    """Gyre's bunnymark: a page (release, unminified, as tools/gen_sizes.py builds) and natively for GL, the bunny's texture beside each, as
-    Gyre reads its assets from its application's directory. False without the bunnymark: Gyre doesn't have the robots yet."""
-    if 'bunnymark' not in applications:
-        return False
+    """Gyre's bunnymark and robots: each a page (release, unminified, as tools/gen_sizes.py builds) and natively for GL, its asset (the
+    bunny's texture, the robot) beside each, as Gyre reads its assets from its application's directory."""
     import native_build
     import pins as repo_pins
     import sdl3
@@ -219,19 +217,23 @@ def build_gyre(applications, page, native):
     if native:
         repo_pins.check_hxcpp()
     env = native_build.env(sdl3.find() if native else None)
-    asset = raylib_source() / 'examples/textures/resources/wabbit_alpha.png'
-    home = OUT / 'gyre/bunnymark'
-    common = ['-lib', 'helix-gyre', '-cp', CONTENDERS_DIR / 'gyre/bunnymark', '-main', 'Main', '-D', 'helix-company=helix', '-D', 'helix-product=speed-gyre-bunnymark',
-              '-dce', 'full', '-D', 'analyzer-optimize']
-    if page:
-        say('building gyre bunnymark page')
-        write_page(home / 'web', 'gyre bunnymark', 800, 450)
-        haxe(common + ['-js', home / 'web/app.js'], env)
-        shutil.copy(asset, home / 'web' / asset.name)
-    if native:
-        say('building gyre bunnymark native-gl')
-        haxe(common + ['-D', f'HXCPP_COMPILE_THREADS={os.cpu_count() or 4}', '-cpp', home / 'native-gl'], env)
-        shutil.copy(asset, home / 'native-gl' / asset.name)
+    source = raylib_source()
+    assets = {'bunnymark': source / 'examples/textures/resources/wabbit_alpha.png', 'robots': source / 'examples/models/resources/models/gltf/robot.glb'}
+    sizes = {'bunnymark': (800, 450), 'robots': (1280, 720)}
+    for application in applications:
+        asset = assets[application]
+        home = OUT / 'gyre' / application
+        common = ['-lib', 'helix-gyre', '-cp', CONTENDERS_DIR / 'gyre' / application, '-main', 'Main', '-D', 'helix-company=helix',
+                  '-D', f'helix-product=speed-gyre-{application}', '-dce', 'full', '-D', 'analyzer-optimize']
+        if page:
+            say(f'building gyre {application} page')
+            write_page(home / 'web', f'gyre {application}', *sizes[application])
+            haxe(common + ['-js', home / 'web/app.js'], env)
+            shutil.copy(asset, home / 'web' / asset.name)
+        if native:
+            say(f'building gyre {application} native-gl')
+            haxe(common + ['-D', f'HXCPP_COMPILE_THREADS={os.cpu_count() or 4}', '-cpp', home / 'native-gl'], env)
+            shutil.copy(asset, home / 'native-gl' / asset.name)
     return True
 
 
@@ -484,8 +486,9 @@ def pages(applications, contenders):
             found.append(('lime', '', application, OUT / 'lime/bunnymark/web', plain, size))
         if 'helix-legacy' in contenders and application == 'bunnymark':
             found.append(('helix-legacy', 'a Sprite2D each', application, OUT / 'helix-legacy', plain, size))
-        if 'gyre' in contenders and application == 'bunnymark':
-            found.append(('gyre', 'a UiImage each', application, OUT / 'gyre/bunnymark/web', plain, size))
+        if 'gyre' in contenders:
+            found.append(('gyre', 'a UiImage each' if application == 'bunnymark' else 'a Model3d each', application, OUT / 'gyre' / application / 'web',
+                          plain, size))
     return [p for p in found if (p[3] / 'index.html').is_file()]
 
 
@@ -511,9 +514,10 @@ def natives(applications, contenders):
                 for variant in ('gpu', 'cpu'):
                     home = OUT / 'raylib-c/robots' / f'native-{variant}'
                     found.append(('raylib-c', variant.upper() + ' skinning', application, 'native-gl', lambda mode, h=home: [str(h / 'application'), *options(mode)], home))
-        if 'gyre' in contenders and application == 'bunnymark':
-            home = OUT / 'gyre/bunnymark/native-gl'
-            found.append(('gyre', 'a UiImage each', application, 'native-gl', lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
+        if 'gyre' in contenders:
+            home = OUT / 'gyre' / application / 'native-gl'
+            found.append(('gyre', 'a UiImage each' if application == 'bunnymark' else 'a Model3d each', application, 'native-gl',
+                          lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
         if 'three' in contenders and ELECTRON.is_file():
             size = (800, 450) if application == 'bunnymark' else (1280, 720)
             home = OUT / 'three' / ('bunny' if application == 'bunnymark' else 'robots')

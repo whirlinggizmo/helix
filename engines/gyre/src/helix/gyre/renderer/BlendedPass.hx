@@ -17,9 +17,10 @@ import haxe.io.Bytes;
 @:noCompletion
 @:allow(helix.gyre)
 class BlendedPass {
-	// The kinds of item: a part of the models' pass, a sprite.
-	static inline final PART = 0;
+	// The kinds of item: a sprite, and a part of the models' pass, PART plus its program's key, so parts drawn by different programs are
+	// runs apart.
 	static inline final SPRITE = 1;
+	static inline final PART = 2;
 
 	// The kinds' hooks, set by their installations: the sprites culled and added before the sort, a run of sprites or of parts drawn
 	// by their indices, and the sprites forgotten after the pass. Without initial values, as SceneWalk's hooks.
@@ -148,10 +149,10 @@ class BlendedPass {
 				last++;
 			for (i in first...last)
 				run[i - first] = indices[list[i]];
-			if (kinds[lead] == PART)
-				drawParts(renderer, run, last - first, additive);
-			else
+			if (kinds[lead] == SPRITE)
 				drawSprites(renderer, run, last - first, additive);
+			else
+				drawParts(renderer, run, last - first, additive);
 			first = last;
 		}
 	}

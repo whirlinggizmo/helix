@@ -27,7 +27,7 @@ TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-mat
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests')),
       *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','FontsTests','WindowTests','ShaderTests')),
-      ('helix-render','RenderTests'),*(('helix-gyre',m) for m in ('ResourcesTests','ApplicationTests','RendererTests','SceneWalkTests','ModelTests','LightTests','BlendTests','AllocationTests')))
+      ('helix-render','RenderTests'),*(('helix-gyre',m) for m in ('ResourcesTests','ApplicationTests','RendererTests','SceneWalkTests','ModelTests','LightTests','BlendTests','SkinningTests','AllocationTests')))
 # The class paths a library's tests add beside its own: Gyre's run over the services' fakes.
 TEST_PATHS={'helix-gyre':['-cp',pins.LIBRARIES['helix-services']/'tests']}
 # The libraries whose tests link SDL3 natively: Gyre's application constructs the platform's adapters, which its tests replace with fakes.

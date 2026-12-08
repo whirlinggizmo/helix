@@ -1,0 +1,8 @@
+robot.glb is raylib's example model, from raylib 6.2's examples/models/resources/models/gltf/, unchanged:
+
+robot.glb model by @Quaternius (https://www.patreon.com/quaternius)
+Licensed under CC0 1.0 Universal (CC0 1.0) - Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/)
+
+Animations.glb, Adventurer_Head.glb, Adventurer_Body.glb, Adventurer_Legs.glb, Adventurer_Feet.glb and Sword.glb are from Ultimate
+Modular Women by Quaternius (https://quaternius.com), CC0 1.0 Universal (CC0 1.0) - Public Domain Dedication
+(https://creativecommons.org/publicdomain/zero/1.0/), converted to glTF binaries as engines/raylib/parity/assets/LICENSE states.

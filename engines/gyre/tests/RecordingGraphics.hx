@@ -99,8 +99,13 @@ class RecordingGraphics implements IGraphics {
 		return next++;
 	}
 
-	public function updateTexture(handle:Int, x:Int, y:Int, width:Int, height:Int, data:Bytes):Void
+	/** Gets each texture's bytes as last updated, by handle. */
+	public final textureData = new Map<Int, Bytes>();
+
+	public function updateTexture(handle:Int, x:Int, y:Int, width:Int, height:Int, data:Bytes):Void {
 		log.push('update $handle $x $y $width $height');
+		textureData.set(handle, data.sub(0, data.length));
+	}
 
 	public function canSample(format:TextureFormat):Bool
 		return true;

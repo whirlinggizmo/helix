@@ -20,15 +20,15 @@ var animations(default, null):Array<Animation3d>
 
 Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`.
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in the current scene's tree, by the game's seconds, or by the real seconds when the model's mode is `Always`.
 
 ```haxe
 var bone(default, null):String
 var animationName(default, null):String
 var state(default, null):PlayState
-var time:Float
-var speed:Float
-var weight:Float
+var time(default, set):Float
+var speed(default, set):Float
+var weight(default, set):Float
 var onComplete:String -> Void
 function play(animationName:String, ?blendSeconds:Float = 0.2, ?loop:Bool = true):Bool
 function setBone(bone:String, ?blendSeconds:Float = 0.2):Bool
@@ -453,7 +453,7 @@ var visible:Bool
 ```
 
 - `meshHandle`: Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone. The part retains it.
-- `materialHandle`: Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). The part retains it.
+- `materialHandle`: Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). When the file changes in development, the part is assigned its mesh's material in the changed file, unless another material was assigned to it. The part retains it.
 - `visible`: Gets or sets a value indicating whether the part is drawn. True by default.
 
 ## Model3d
@@ -467,6 +467,8 @@ A model is an object, the application's own. A glTF file is an asset, and the me
 Models with the same mesh and material are drawn as one instanced draw, so 200 of them cost little more than one.
 
 A skinned model is posed by animations, played by its layers (`base`, `createLayer`). The animations in its own data are played by name, and those of another file are added (`addAnimations`). A character built from several files, each a model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
+
+A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone, a frame or two after the skeleton is first read.
 
 ```haxe
 import helix.gyre.Model3d;
@@ -514,20 +516,20 @@ function getColor(name:String):Int
 - `parts`: Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready.
 - `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
 - `materialHandle`: Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is the default. The model retains it.
-- `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton.
+- `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton or its data isn't ready.
 - `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
 - `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
 - `addAnimations`: Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are added once the resource is ready, and added again when it is replaced.
   - `animationDataHandle`: The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's.
 - `createLayer`: Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
   - `bone`: The name of the bone the layer starts at.
-  - returns: The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone.
+  - returns: The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
 - `bindSkeleton`: Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers are then ignored. A model bound to itself, or with `null`, is posed by its own layers again.
   - `owner`: The model whose pose is followed, or null.
-  - returns: False when this model doesn't have a skin or a mesh under a bone, or the owner's skeleton doesn't contain a bone it requires. In that case the model is unchanged.
+  - returns: False when this model doesn't have a skin or a mesh under a bone, the owner's skeleton doesn't contain a bone its skins require, or either model's data isn't ready. In that case the model is unchanged.
 - `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
   - `bone`: The bone's name.
-  - returns: The node, a child of the model, or null when the skeleton doesn't contain the bone.
+  - returns: The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
 - `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.

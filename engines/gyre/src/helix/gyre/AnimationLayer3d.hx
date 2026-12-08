@@ -1,36 +1,48 @@
 package helix.gyre;
 
+import helix.geometry.Animation3d;
+import helix.math.Quaternion;
+import helix.math.Transform3d;
+
 /** Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
 	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's
 	`Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still
-	`Playing`. */
+	`Playing`. A layer advances while its model is in the current scene's tree, by the game's seconds, or by the real seconds when the
+	model's mode is `Always`. */
 class AnimationLayer3d {
-	// Created by its model, once the skinning is built.
-	function new() {}
+	// Created by its model's skeleton: posing every bone (bone null), or one bone and those under it.
+	@:allow(helix.gyre)
+	function new(skeleton:ModelSkeleton, bone:Null<String>) {
+		this.skeleton = skeleton;
+		this.bone = bone;
+		fitMask();
+		for (i in 0...mask.length)
+			mask[i] = masked[i];
+	}
 
 	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is
 		changed by `setBone`. */
 	public var bone(default, null):String;
 
 	/** Gets the name of the animation playing, or null when the layer is stopped. */
-	public var animationName(default, null):String;
+	public var animationName(default, null):String = null;
 
 	/** Gets the layer's state. */
-	public var state(default, null):PlayState;
+	public var state(default, null):PlayState = Stopped;
 
 	/** Gets or sets the time in the animation, in seconds, from 0 to the animation's length, clamped. */
-	public var time:Float;
+	public var time(default, set):Float = 0;
 
 	/** Gets or sets how fast the animation plays. 1 by default. At 0 the animation is stopped where it is. A negative speed is clamped to 0. */
-	public var speed:Float;
+	public var speed(default, set):Float = 1;
 
 	/** Gets or sets how strongly the layer's pose replaces the pose of the layers before it, from 0 to 1, clamped. 1 by default. */
-	public var weight:Float;
+	public var weight(default, set):Float = 1;
 
 	/** Gets or sets the function called with the animation's name when an animation that doesn't loop reaches its end, or null. Null by
 		default. */
-	public var onComplete:String->Void;
+	public var onComplete:String->Void = null;
 
 	/** Plays an animation from its start, blended from the pose before it.
 
@@ -39,7 +51,34 @@ class AnimationLayer3d {
 		@param loop  Optional. Whether the animation loops. True by default.
 		@return  False when the model doesn't contain the animation. In that case the layer is unchanged. */
 	public function play(animationName:String, blendSeconds:Float = 0.2, loop:Bool = true):Bool {
-		throw Unbuilt.member("AnimationLayer3d.play");
+		var animation = skeleton.findAnimation(animationName);
+		if (animation == null)
+			return false;
+		var blending = blendSeconds > 0;
+		if (current != null && presence > 0 && blending) {
+			previous = current;
+			previousTime = time;
+			previousLoop = this.loop;
+			previousDuration = duration;
+			fade = 0;
+			fadeRate = 1 / blendSeconds;
+		} else {
+			previous = null;
+			fade = 1;
+		}
+		if (current == null || presence <= 0)
+			presence = blending ? 0 : 1;
+		presenceTarget = 1;
+		presenceRate = blending ? 1 / blendSeconds : 0;
+		if (!blending)
+			presence = 1;
+		current = animation;
+		duration = animation.duration;
+		@:bypassAccessor time = 0;
+		this.loop = loop;
+		state = Playing;
+		this.animationName = animationName;
+		return true;
 	}
 
 	/** Changes the bones the layer poses while its animation plays on where it is, so an attack moves from the whole body to the
@@ -49,23 +88,188 @@ class AnimationLayer3d {
 		@param blendSeconds  Optional. The seconds over which the change is blended. 0.2 by default.
 		@return  False when the skeleton doesn't contain the bone. In that case the layer is unchanged. */
 	public function setBone(bone:String, blendSeconds:Float = 0.2):Bool {
-		throw Unbuilt.member("AnimationLayer3d.setBone");
+		if (bone != null && skeleton.findBone(bone) < 0)
+			return false;
+		this.bone = bone;
+		fitMask();
+		maskRate = blendSeconds > 0 ? 1 / blendSeconds : 0;
+		if (maskRate == 0)
+			for (i in 0...mask.length)
+				mask[i] = masked[i];
+		return true;
 	}
 
 	/** Pauses the animation where it is. */
 	public function pause():Void {
-		throw Unbuilt.member("AnimationLayer3d.pause");
+		if (state == Playing)
+			state = Paused;
 	}
 
 	/** Continues a paused animation. */
 	public function resume():Void {
-		throw Unbuilt.member("AnimationLayer3d.resume");
+		if (state == Paused)
+			state = Playing;
 	}
 
 	/** Stops the animation. The layer is blended out, so that only the layers before it are applied.
 
 		@param blendSeconds  Optional. The seconds over which the layer is blended out. 0.2 by default. */
 	public function stop(blendSeconds:Float = 0.2):Void {
-		throw Unbuilt.member("AnimationLayer3d.stop");
+		state = Stopped;
+		animationName = null;
+		presenceTarget = 0;
+		presenceRate = blendSeconds > 0 ? 1 / blendSeconds : 0;
+		if (presenceRate == 0)
+			forget();
 	}
+
+	// The model's skeleton the layer poses.
+	final skeleton:ModelSkeleton;
+	// The animation playing, or fading out after a stop, its length and whether it loops; null when the layer doesn't pose anything.
+	var current:Null<Animation3d> = null;
+	var duration = 0.;
+	var loop = true;
+	// The animation blended out after a play, where it is, its length, whether it loops, and how far the blend has advanced (0 to 1) and how
+	// fast (a second's change).
+	var previous:Null<Animation3d> = null;
+	var previousTime = 0.;
+	var previousDuration = 0.;
+	var previousLoop = true;
+	var fade = 1.;
+	var fadeRate = 0.;
+	// How much of the layer's pose is applied (0 to 1), its target (0 or 1), and how fast (a second's change; 0 at once).
+	var presence = 0.;
+	var presenceTarget = 0.;
+	var presenceRate = 0.;
+	// Each bone's share of the layer's pose (0 to 1), its target (masked: 1 for the bones under bone), and how fast.
+	final mask:Array<Float> = [];
+	final masked:Array<Float> = [];
+	var maskRate = 0.;
+
+	// The bones under bone (every bone for null) marked in masked, mask's length fitted to the skeleton's bones.
+	function fitMask():Void {
+		var bones = skeleton.boneCount();
+		while (mask.length < bones) {
+			mask.push(0);
+			masked.push(0);
+		}
+		mask.resize(bones);
+		masked.resize(bones);
+		var start = bone == null ? -1 : skeleton.findBone(bone);
+		for (i in 0...bones)
+			masked[i] = bone == null || skeleton.isUnder(i, start) ? 1 : 0;
+	}
+
+	// The layer advanced by seconds: its time, the blends and the mask; then onComplete called when a non-looping animation ended.
+	function advance(seconds:Float):Void {
+		var ended = false;
+		if (current != null && (state == Playing || state == Stopped)) {
+			@:bypassAccessor time = step(time + seconds * speed, duration, loop);
+			if (!loop && time >= duration && state == Playing) {
+				state = Complete;
+				ended = true;
+			}
+		}
+		if (previous != null) {
+			previousTime = step(previousTime + seconds * speed, previousDuration, previousLoop);
+			fade += seconds * fadeRate;
+			if (fade >= 1) {
+				fade = 1;
+				previous = null;
+			}
+		}
+		if (presence != presenceTarget) {
+			var change = seconds * presenceRate;
+			presence = presence < presenceTarget ? Math.min(presenceTarget, presence + change) : Math.max(presenceTarget, presence - change);
+			if (presence <= 0 && presenceTarget <= 0)
+				forget();
+		}
+		var change = seconds * maskRate;
+		for (i in 0...mask.length)
+			if (mask[i] != masked[i])
+				mask[i] = mask[i] < masked[i] ? Math.min(masked[i], mask[i] + change) : Math.max(masked[i], mask[i] - change);
+		if (ended && onComplete != null)
+			onComplete(animationName);
+	}
+
+	// The layer's pose blended into a pose, each bone by the layer's weight, its presence and the bone's share of the mask.
+	function apply(pose:Array<Transform3d>):Void {
+		if (current == null || presence <= 0 || weight <= 0)
+			return;
+		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
+		if (previous != null)
+			blendPoses(skeleton.sample(previous, previousTime, ModelSkeleton.fromPose), own, fade, own);
+		var share = weight * presence;
+		for (i in 0...pose.length) {
+			var amount = share * mask[i];
+			if (amount > 0)
+				blend(pose[i], own[i], amount, pose[i]);
+		}
+	}
+
+	// The animations found again by name in the model's list, after it changed: one that isn't there any more stops the layer.
+	function relist():Void {
+		if (previous != null) {
+			previous = skeleton.findAnimation(previous.name);
+			if (previous != null)
+				previousDuration = previous.duration;
+			else
+				fade = 1;
+		}
+		if (current == null)
+			return;
+		var found = skeleton.findAnimation(current.name);
+		if (found == null) {
+			state = Stopped;
+			animationName = null;
+			forget();
+			return;
+		}
+		current = found;
+		duration = found.duration;
+	}
+
+	// The animation and the blend from the one before discarded, once the layer has been blended out.
+	function forget():Void {
+		presence = 0;
+		current = null;
+		previous = null;
+		fade = 1;
+	}
+
+	// A time moved on in an animation of a length: wrapped when it loops, stopped at its end when it doesn't.
+	static function step(time:Float, length:Float, loop:Bool):Float {
+		if (length <= 0)
+			return 0;
+		if (loop)
+			return time - Math.ffloor(time / length) * length;
+		return time > length ? length : time < 0 ? 0 : time;
+	}
+
+	// Two poses blended bone by bone into out (which may be either).
+	static function blendPoses(from:Array<Transform3d>, to:Array<Transform3d>, amount:Float, out:Array<Transform3d>):Void
+		for (i in 0...out.length)
+			blend(from[i], to[i], amount, out[i]);
+
+	// Two transforms blended into out: their positions and scales straight, their rotations along the shorter arc.
+	static function blend(from:Transform3d, to:Transform3d, amount:Float, out:Transform3d):Void {
+		if (amount >= 1) {
+			out.copyFrom(to);
+			return;
+		}
+		var a = from.position, b = to.position;
+		out.position.set(a.x + (b.x - a.x) * amount, a.y + (b.y - a.y) * amount, a.z + (b.z - a.z) * amount);
+		var s = from.scale, t = to.scale;
+		out.scale.set(s.x + (t.x - s.x) * amount, s.y + (t.y - s.y) * amount, s.z + (t.z - s.z) * amount);
+		Quaternion.slerp(from.rotation, to.rotation, amount, out.rotation);
+	}
+
+	function set_time(value:Float):Float
+		return time = value < 0 ? 0 : value > duration ? duration : value;
+
+	function set_speed(value:Float):Float
+		return speed = value > 0 ? value : 0;
+
+	function set_weight(value:Float):Float
+		return weight = value > 0 ? (value < 1 ? value : 1) : 0;
 }

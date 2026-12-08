@@ -9,7 +9,7 @@ class MeshPart3d {
 
 	/** Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's
 		data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). When the file changes in
-		development, the part takes its mesh's material in the changed file, unless another material was assigned to it. The part
+		development, the part is assigned its mesh's material in the changed file, unless another material was assigned to it. The part
 		retains it. */
 	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 

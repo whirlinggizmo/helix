@@ -32,9 +32,12 @@ class ResourceEntry {
 	final scenes:Array<Int> = [];
 	// The objects using it.
 	var uses = 0;
-	// A mesh's bounds, and the mesh they were computed for: computed again when the resource holds another mesh (Model3d.boundsOf).
+	// A mesh's bounds, and the mesh they were computed for: computed again when the resource contains another mesh (Model3d.boundsOf).
 	var bounds:Null<helix.geometry.Aabb3d> = null;
 	var boundsOf:Null<Any> = null;
+	// A skinned mesh's bones' boxes, and the mesh they were computed for (ModelSkeleton.computeJointBoxes).
+	var jointBoxes:Null<Array<Float>> = null;
+	var jointBoxesOf:Null<Any> = null;
 	// Whether it was requested or created before any scene's requests were open, so it is retained while the application runs, or until
 	// `Resources.release` for one created in code.
 	var kept = false;

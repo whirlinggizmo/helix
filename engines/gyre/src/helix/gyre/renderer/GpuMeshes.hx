@@ -15,6 +15,8 @@ import helix.platform.IGraphics;
 class GpuMeshes {
 	// A vertex's bytes: its position (3 floats), its normal (3 floats), its texture coordinates (2 floats) and its color (4 bytes).
 	static inline final VERTEX_BYTES = 36;
+	// A skinned vertex's bytes in its mesh's skin buffer: its four bones and their four weights, each an unsigned 16-bit integer.
+	static inline final SKIN_BYTES = 16;
 
 	final graphics:IGraphics;
 	// The copy of each mesh's handle.
@@ -85,12 +87,14 @@ class GpuMeshes {
 			graphics.disposeBuffer(copy.vertexBuffer);
 			graphics.disposeBuffer(copy.indexBuffer);
 		}
+		if (copy.skinBuffer != 0)
+			graphics.disposeBuffer(copy.skinBuffer);
 	}
 
 	// After a lost context: the platform has disposed every static buffer, and each copy's are created again at its next draw.
 	function restored():Void
 		for (copy in copies)
-			copy.vertexBuffer = copy.indexBuffer = 0;
+			copy.vertexBuffer = copy.indexBuffer = copy.skinBuffer = 0;
 
 	// A color channel of 0 to 1 as a byte.
 	static function channel(value:Float):Int {
@@ -99,7 +103,8 @@ class GpuMeshes {
 	}
 }
 
-/** A mesh's copy on the GPU: its buffers, 0 until its first draw, the count of indices drawn, and its bounds. */
+/** A mesh's copy on the GPU: its buffers, 0 until its first draw, the count of indices drawn, its bounds, and for a skinned mesh its
+	bones' and weights' buffer and each bone's box (the skinning's, `BonePalette`). */
 @:noCompletion
 @:allow(helix.gyre)
 class MeshCopy {
@@ -108,6 +113,8 @@ class MeshCopy {
 	var vertexBuffer = 0;
 	var indexBuffer = 0;
 	var indexCount = 0;
+	var skinBuffer = 0;
+	var jointBoxes:Null<Array<Float>> = null;
 
 	function new(mesh:Mesh3d, bounds:Aabb3d) {
 		this.mesh = mesh;

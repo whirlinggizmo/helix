@@ -19,6 +19,9 @@ class Program {
 	final uniforms:Array<Null<Bytes>> = [for (_ in 0...8) null];
 	// The pipelines created, by the state each draws with.
 	final pipelines = new Map<Int, Int>();
+	// The slots of a skinned surface's samplers, its texture's and the bone palette's, set as its program is created (ModelPass).
+	var surfaceSlot = 0;
+	var paletteSlot = 0;
 
 	function new(graphics:IGraphics, shader:Shader) {
 		this.graphics = graphics;

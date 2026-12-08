@@ -15,7 +15,7 @@ class IndexSort {
 
 	function new() {}
 
-	// Whether index a sorts before index b. Equal indices keep their order.
+	// Whether index a sorts before index b. Equal indices retain their order.
 	function before(a:Int, b:Int):Bool
 		return a < b;
 

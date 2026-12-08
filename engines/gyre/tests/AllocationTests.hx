@@ -15,7 +15,8 @@ import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
-	added), a camera following a model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	added), skinned models posed by their layers (one blended over 100 seconds, one bound to another, a node on a bone), a camera
+	following a model, sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -48,6 +49,8 @@ class AllocationTests {
 		files.files.set("parts.gltf", Bytes.ofString(ModelTests.gltf(2, "tex.png")));
 		files.files.set("tex.png", Bytes.ofString("2x2 ff00ff00"));
 		files.files.set("sprite.png", Bytes.ofString("4x4 ff0000ff"));
+		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model()));
+		files.files.set("outfit.gltf", Bytes.ofString(SkinnedFiles.model(false, false, false)));
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
@@ -90,8 +93,8 @@ class AllocationTests {
 		return scene;
 	}
 
-	// A material created after another was created and released in its slot, so its handle is beyond the small integers hxcpp keeps
-	// boxed ahead, as a long-running application's handles are.
+	// A material created after another was created and released in its slot, so its handle is beyond the small integers hxcpp
+	// boxes ahead, as a long-running application's handles are.
 	static function material(color:Int):ResourceHandle<Material3d> {
 		var resources = app.resources;
 		resources.release(resources.createMaterial3d());
@@ -132,12 +135,17 @@ class AllocationTests {
 	// The cases that allocated, each its name and its runs before the heap grew.
 	static final allocated:Array<String> = [];
 
-	// A case's frames checked: each draws (but for an empty scene's), and natively none allocates. A frame here is the renderer's:
-	// the scene's walk, the models' passes, the sprites and the UI, drawn as the application draws them after its scene's update.
+	// A case's frames checked: each draws (but for an empty scene's), and natively a frame doesn't allocate. A frame here is the renderer's:
+	// the scene's walk, the models' passes, the sprites and the UI, drawn as the application draws them after its scene's update, and
+	// before it the posed models advanced, once the skinning is installed.
 	static function frames(name:String, build:Scene->Void, draws = true):Void {
 		var scene = started(build);
 		var renderer = app.renderer;
-		var drawFrame = () -> renderer.drawFrame(scene, scene.background, 100, 75);
+		var drawFrame = () -> {
+			if (Application.advanceSkeletons != null)
+				Application.advanceSkeletons(scene);
+			renderer.drawFrame(scene, scene.background, 100, 75);
+		};
 		graphics.forget();
 		drawFrame();
 		check(!draws || graphics.drawCount > 0, '$name: a frame draws');
@@ -201,6 +209,24 @@ class AllocationTests {
 				box(scene, mesh, i % 2 == 0 ? glow : ember, i - 2, 2, -6 - i);
 			}
 		});
+		built.set("skinned models, layered, blended from one animation to another, bound, with a node on a bone", scene -> {
+			var warden = app.resources.loadModelData("warden.gltf"),
+				outfit = app.resources.loadModelData("outfit.gltf");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...3) {
+				var model = scene.root.add(new Model3d(warden));
+				model.transform.position.set(i * 2 - 2, -1, -6);
+				model.base.play(i == 1 ? "Lift" : "Wave");
+				var dressed = model.add(new Model3d(outfit));
+				dressed.bindSkeleton(model);
+				if (i == 0) {
+					model.createLayer("Arm").play("Lift");
+					model.createBoneNode("Arm").add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(.2, .2, .2))));
+					model.base.play("Lift", 100);
+				}
+			}
+		});
 		built.set("a camera following a model", scene -> {
 			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
 			scene.camera.follow(model, 0, 2, 4);
@@ -225,6 +251,7 @@ class AllocationTests {
 		"models of several materials, sorted",
 		"a ring of posts under twelve lamps, split by place",
 		"blended models, by alpha and added",
+		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a camera following a model",
 		"sprites"
 	];
