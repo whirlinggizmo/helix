@@ -7,8 +7,8 @@ buffers and images, a font's pages) itself; it saves what a writer returns. Depe
 
 - `gltf.GltfFile`: a glTF 2.0 model, from a .gltf or a GLB: its nodes and their transforms, the default scene, meshes (positions,
   normals, texture coordinates, colors, indices), metallic-roughness materials and images. Buffers contained in the file are read at
-  once; those in files of their own are listed, their paths resolved, for the application to fetch and set. Skins and animations aren't
-  read yet.
+  once; those in files of their own are listed, their paths resolved, for the application to fetch and set. Skins (joints
+  and inverse bind matrices) and animations (translation, rotation, scale and weight channels) are read too.
 - `obj.ObjFile` and `obj.MtlFile`: a Wavefront OBJ model (.obj) and its material libraries (.mtl): positions (and the six-value
   positions' colors), texture coordinates and normals, faces as the file writes them, their groups and materials, split into
   triangles and gathered into parts; each material's colors, factors and texture paths, the PBR extension's too. The libraries a
