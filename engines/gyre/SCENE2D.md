@@ -1,0 +1,213 @@
+# Gyre's 2D slice: the proposed API
+
+A proposal, not yet built. It states what a 2D application writes, the questions to decide first, and the order it would be built in.
+Once agreed, each type is written as its members and doc comments before its code, as the renderer was (RENDERER.md).
+
+## 1. What a scene contains
+
+Today a scene has three fixed parts: `root` (a `Node3d` tree), `camera` (a `Camera3d`) and `ui`. A 2D application has no use for the
+first two, and a scene can't draw 2D behind 3D or two 2D trees through two cameras.
+
+**Proposed: a scene contains layers.** A layer is one tree and the camera it's drawn through. The layers are drawn in their order, and
+the UI is drawn over them all.
+
+```haxe
+class Level extends Scene {
+	var world = new Layer2d();
+
+	override function enter() {
+		addLayer(world);
+		var ship = world.root.add(new Sprite2d(shipImage));
+		world.camera.follow(ship, 0, 0);
+	}
+}
+```
+
+```haxe
+class Scene {
+	/** The scene's layers, drawn first to last. The UI is drawn over them. **/
+	public var layers(default, null):Array<Layer>;
+
+	/** Adds a layer above the scene's others, and returns it. **/
+	public function addLayer<T:Layer>(layer:T):T;
+
+	/** Removes a layer from the scene. The layer and its nodes aren't disposed. **/
+	public function removeLayer(layer:Layer):Void;
+}
+
+/** One tree of a scene and the camera it's drawn through. **/
+class Layer {
+	public var name:String = "";
+	public var visible:Bool = true;
+	/** Whether the layer's nodes stop while the scene is paused, as a node's. **/
+	public var processMode:ProcessMode = Inherit;
+}
+
+class Layer3d extends Layer {
+	public var root(default, null):Node3d;
+	public var camera(default, null):Camera3d;
+}
+
+class Layer2d extends Layer {
+	public var root(default, null):Node2d;
+	public var camera(default, null):Camera2d;
+
+	/** Converts a place in the window's design pixels into the layer's units, through its camera. **/
+	public function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2;
+
+	/** Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame. **/
+	public function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2;
+}
+```
+
+`Scene.root` and `Scene.camera` are removed, and every example and test adds a `Layer3d`. A 3D layer's lights and shadows are its
+own tree's. Each layer clears the depth before it draws.
+
+**What it gains:**
+- A 2D application doesn't link the 3D tree's walk, its culling or the camera's matrices. Today every Gyre application links them,
+  the 1-window rung included. The saving is measured in the first step.
+- A 2D backdrop behind a 3D scene, a 3D model over a 2D map, parallax by layers with cameras of their own, and a minimap are each
+  one more layer.
+- It is the shape the user's earlier C framework arrived at.
+
+**What it costs:**
+- One more line in every scene, and a 3D application names a layer where it named the scene.
+- Every example, test and size rung changes once.
+
+**The alternative:** `Scene.root2d` and `Scene.camera2d` beside today's parts, in a fixed order (3D, then 2D, then the UI). It changes
+no existing code, and a first 2D scene is one line shorter. It can't put 2D behind 3D, and every application links both trees.
+
+## 2. Units and axes
+
+- A 2D layer's unit is one design pixel at a zoom of 1. `x` grows to the right and `y` grows downward, as in the UI, Tiled, Godot
+  and raylib.
+- The camera's position is the middle of the view. A new layer's camera is placed so the layer's origin is the window's top left
+  corner, and a scene that never moves its camera places sprites as the UI places images.
+- A turn is in radians, clockwise on the screen.
+- A node's transform is helix-math's `Transform2d`, as a `Node3d`'s is `Transform3d`.
+
+## 3. The nodes
+
+```haxe
+class Node2d extends Node {
+	public var transform(default, null):Transform2d;
+	public var processMode:ProcessMode = Inherit;
+	/** Multiplies the node's alpha and its children's, 0 to 1. **/
+	public var opacity:Float = 1;
+	/** Draws the node's children from the smallest `y` to the largest instead of in their order, for a view from above. **/
+	public var sortChildrenByY:Bool = false;
+	public var parent(default, null):Node2d;
+	public var children(default, null):Array<Node2d>;
+	public function add<T:Node2d>(child:T):T;
+	public function remove(child:Node2d):Void;
+	public function findChild(name:String):Node2d;
+	public function findChildren(name:String, ?out:Array<Node2d>):Array<Node2d>;
+	public function resetInterpolation():Void;
+	public function computeWorld(?out:Matrix3):Matrix3;
+	public function computeWorldPosition(?out:Vector2):Vector2;
+	public function computeDrawnPosition(?out:Vector2):Vector2;
+	public function computeBounds(?out:Aabb2d):Aabb2d;
+}
+```
+
+A node is drawn before its children, and children in their order: a later node is drawn over an earlier one. A node moved in
+`fixedUpdate` is drawn between its last two steps, as a `Node3d` is, with the same world and drawn pair (DECISIONS 101).
+
+```haxe
+class Camera2d extends Node2d {
+	/** How many pixels one unit is drawn as. 2 draws everything twice as large. **/
+	public var zoom:Float = 1;
+	public var target(default, null):Node2d;
+	public var followOffset(default, null):Vector2;
+	public var followSmoothing:Float = 0.15;
+	public function follow(target:Node2d, offsetX:Float, offsetY:Float):Void;
+	/** The camera doesn't move while its target stays within this box around the view's middle. **/
+	public function setDeadZone(width:Float, height:Float):Void;
+	/** The view stays inside this box, for a map's edges. **/
+	public function setBounds(left:Float, top:Float, right:Float, bottom:Float):Void;
+	public function clearBounds():Void;
+	/** Shakes the view, 0 to 1, fading by itself. **/
+	public function shake(amount:Float):Void;
+	public function isInView(x:Float, y:Float, margin:Float = 0):Bool;
+}
+
+class Sprite2d extends Node2d {
+	public function new(?imageHandle:ResourceHandle<ImageData>);
+	public var imageHandle:ResourceHandle<ImageData>;
+	/** The drawn size in units. 0, the default, is the region's size in pixels. **/
+	public var width:Float = 0;
+	public var height:Float = 0;
+	public var color:Int = 0xffffffff;
+	public var anchorX:Float = .5;
+	public var anchorY:Float = .5;
+	public var flipX:Bool = false;
+	public var flipY:Bool = false;
+	public var blend:BlendMode = Alpha;
+	public var regionX:Int; public var regionY:Int; public var regionWidth:Int; public var regionHeight:Int;
+	public function setRegion(x:Int, y:Int, width:Int, height:Int):Void;
+	public function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void;
+}
+
+/** Many quads of one image as one node, written by the application in place. The same members as `UiImageBatch`. **/
+class SpriteBatch2d extends Node2d { }
+
+/** A sprite that plays the clips of a sprite sheet. **/
+class AnimatedSprite2d extends Sprite2d {
+	public function new(?sheetHandle:ResourceHandle<SpriteSheet>);
+	public var sheetHandle:ResourceHandle<SpriteSheet>;
+	public var speed:Float = 1;
+	/** The clip playing, or an empty string. **/
+	public var clip(default, null):String;
+	public var frame(default, null):Int;
+	public var finished(default, null):Bool;
+	public function play(clip:String, loop:Bool = true):Void;
+	public function stop():Void;
+}
+
+class Text2d extends Node2d { /* text, fontHandle, size, color, alignment: UiLabel's members in the layer's units */ }
+class Rectangle2d extends Node2d { /* width, height, color, outlineWidth */ }
+class Circle2d extends Node2d { /* radius, color, outlineWidth */ }
+class Line2d extends Node2d { /* points, width, color */ }
+class Polygon2d extends Node2d { /* points, color, outlineWidth */ }
+class TileMap2d extends Node2d { /* a Tiled map: a child node for each of its layers, cells read and set, its objects read */ }
+```
+
+The resources:
+
+```haxe
+class Resources {
+	/** A sheet of equal cells cut from an image, its clips added in code (`SpriteSheet.addClip`). **/
+	public function createSpriteSheet(imageHandle:ResourceHandle<ImageData>, cellWidth:Int, cellHeight:Int):ResourceHandle<SpriteSheet>;
+	/** A sheet and its clips from Aseprite's JSON beside its image. **/
+	public function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet>;
+	/** A Tiled map (`.tmj`) with its tilesets and their images. **/
+	public function loadTileMapData(path:String):ResourceHandle<TileMapData>;
+}
+```
+
+Each node installs its own part of the renderer when first constructed, so an application of sprites alone doesn't link text, shapes,
+clips or tile maps.
+
+## 4. Questions
+
+1. **Layers, or a second tree in the scene?** Recommended: layers (§1).
+2. **Units:** design pixels, `y` downward, the camera at the view's middle. Recommended as written (§2).
+3. **Draw order:** the tree's order, with `sortChildrenByY` for a view from above, and no `zIndex`. A `zIndex` lets a node be drawn
+   out of its tree's order, which costs a sort of the whole layer each frame. Recommended: without it until a game requires it.
+4. **One name for one thing.** `Sprite3d` and `UiImage` say `anchorX` and `color`. `UiImageBatch` says `pivotX` and `tints`.
+   Recommended: `anchor` and `color` everywhere, the batch's arrays `colors`, changed in the batch with this slice.
+5. **Clips:** `AnimatedSprite2d` as its own node (Godot's name), so a plain sprite doesn't link the clip code. The alternative is
+   `play` on `Sprite2d` itself, linked by its first call. Recommended: its own node.
+6. **Tiled's reader belongs in helix-formats,** beside glTF's, with the map's data in helix-services. That is a change to two lower
+   libraries, proposed with its pros and cons before it's made.
+7. **Not in this slice:** 2D particles, 2D lights, picking a sprite under the pointer, and collision. Picking comes with collision.
+
+## 5. The order it would be built in
+
+1. **Layers.** `Layer3d` with today's tree and camera, every example, test and rung changed. The drawing doesn't change. The rungs
+   are measured before and after.
+2. **`Node2d`, `Camera2d`, `Sprite2d`,** a `2d-sprites` size rung and an example with a followed camera.
+3. **`SpriteBatch2d`** and a bunnymark contender on `Sprite2d` and on the batch, timed on a quiet machine.
+4. **`SpriteSheet` and `AnimatedSprite2d`.**
+5. **`Text2d` and the shapes.**
+6. **`TileMap2d`,** after the reader's proposal.
