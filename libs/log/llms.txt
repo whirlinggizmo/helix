@@ -1,0 +1,52 @@
+# helix-log
+
+> helix-log is a Haxe library of logging (`helix.log.Log`): messages with a level and an optional tag, written to the browser's console or the process's output. Each line states the file and line it was written from, as trace does.
+
+## Logging
+
+```haxe
+Log.install(); // trace is routed through the log, as Info
+Log.info("level 3 loaded");
+Log.warn("no save yet", "saves"); // the second argument is a tag
+Log.debug('ball at $x, $y', "physics"); // omitted from a release build
+Log.level = LogLevel.Warning; // only warnings and errors from now on
+Log.setTagLevel("physics", Debug); // one tag's own level
+Log.setTagLevel("physics", null); // the tag follows Log.level again
+Log.listen((level, line) -> lines.push(line)); // each line, for an in-application console
+```
+
+```haxe
+// Log
+static var level:LogLevel
+static function debug(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
+static function info(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
+static function warn(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
+static function error(message:Dynamic, ?tag:String, ?pos:haxe.PosInfos):Void
+static function isWritten(level:LogLevel, ?tag:String):Bool
+static function setTagLevel(tag:String, level:Null<LogLevel>):Void
+static function listen(listener:(LogLevel, String) -> Void):Void
+static function install():Void
+```
+
+## Rules
+
+- `Log` is static. It isn't constructed or passed to a service.
+- The levels are `LogLevel.Debug`, `LogLevel.Info`, `LogLevel.Warning`, `LogLevel.Error` and `LogLevel.Off`. The method is `warn`, the level `Warning`.
+- `Log.level` starts as Debug in a debug build (`-debug`) and Info in a release build. A message is written when its level is at or above its tag's own level, or `Log.level` for a tag without one.
+- `Log.debug` is omitted from a release build, so a call to it can remain in the source.
+- `Log.isWritten(level, tag)` skips building a costly message that wouldn't be written.
+- A tag is a plain string. A tag isn't registered before it is used.
+
+## Names from other frameworks
+
+| Elsewhere | Here |
+|---|---|
+| TraceLog(LOG_INFO, ...), console.log, Debug.Log | `Log.info` |
+| LOG_WARNING, console.warn, Debug.LogWarning | `Log.warn` |
+| SetTraceLogLevel, a logger's minimum level | `Log.level` |
+| A category, channel or logger name | a tag, with `Log.setTagLevel` |
+| SetTraceLogCallback, a log handler | `Log.listen` |
+
+## More
+
+- [The API reference](api/README.md).

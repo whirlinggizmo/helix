@@ -25,5 +25,6 @@ Until it is on haxelib, install it from GitHub:
 haxelib git helix-log https://github.com/whirlinggizmo/helix main libs/log
 ```
 
-The API reference is [api/](api/README.md). Its tests, in `tests/`,
+The API reference is [api/](api/README.md). [llms.txt](llms.txt) is a one-page summary for agents:
+how to log, the levels, and the names other frameworks use mapped to the library's. Its tests, in `tests/`,
 build with `-lib helix-log` alone.
