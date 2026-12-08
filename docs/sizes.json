@@ -1,5 +1,5 @@
 {
- "commit": "961633bf 2026-12-08",
+ "commit": "8a233882 2026-12-08",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1416,17 +1416,17 @@
    },
    "6-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs",
-    "raw": 500158,
-    "gzip": 103205,
-    "brotli": 83139,
+    "raw": 496477,
+    "gzip": 102475,
+    "brotli": 82585,
     "packages": {
      "gyre/renderer": 122874,
-     "gyre": 80040,
+     "gyre": 76640,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 32094,
-     "haxe metadata": 30551,
-     "geometry": 25355,
+     "haxe metadata": 30466,
+     "geometry": 25159,
      "services/assets": 18708,
      "services/models": 17589,
      "services/shaders": 14549,

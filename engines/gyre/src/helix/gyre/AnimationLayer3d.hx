@@ -16,9 +16,6 @@ class AnimationLayer3d {
 	function new(skeleton:ModelSkeleton, bone:Null<String>) {
 		this.skeleton = skeleton;
 		this.bone = bone;
-		fitMask();
-		for (i in 0...mask.length)
-			mask[i] = masked[i];
 	}
 
 	/** Gets the name of the bone the layer starts at, or null for a layer that poses every bone, such as `Model3d.base`. It is
@@ -90,12 +87,16 @@ class AnimationLayer3d {
 	public function setBone(bone:String, blendSeconds:Float = 0.2):Bool {
 		if (bone != null && skeleton.findBone(bone) < 0)
 			return false;
+		installMasks();
+		if (mask == null) {
+			fitMask(this);
+			settleMask();
+		}
 		this.bone = bone;
-		fitMask();
+		fitMask(this);
 		maskRate = blendSeconds > 0 ? 1 / blendSeconds : 0;
 		if (maskRate == 0)
-			for (i in 0...mask.length)
-				mask[i] = masked[i];
+			settleMask();
 		return true;
 	}
 
@@ -141,13 +142,34 @@ class AnimationLayer3d {
 	var presence = 0.;
 	var presenceTarget = 0.;
 	var presenceRate = 0.;
-	// Each bone's share of the layer's pose (0 to 1), its target (masked: 1 for the bones under bone), and how fast.
-	final mask:Array<Float> = [];
-	final masked:Array<Float> = [];
+	// Each bone's share of the layer's pose (0 to 1), its target (masked: 1 for the bones under bone), how fast, and the seconds the
+	// mask advances by. Null until the masks are installed and the layer's mask is first fitted: every bone's share is then 1.
+	var mask:Null<Array<Float>> = null;
+	var masked:Null<Array<Float>> = null;
 	var maskRate = 0.;
+	var maskSeconds = 0.;
 
-	// The bones under bone (every bone for null) marked in masked, mask's length fitted to the skeleton's bones.
-	function fitMask():Void {
+	// The masks' hooks, set by the first createLayer or setBone (installMasks), so an application playing its models' base layers alone
+	// doesn't link them: a layer's mask fitted to its bone and its skeleton's bones, and advanced by maskSeconds. Without initial
+	// values, as the renderer's hooks.
+	static var fitMask:Null<AnimationLayer3d->Void>;
+	static var advanceMask:Null<AnimationLayer3d->Void>;
+
+	// Installs the masks.
+	static function installMasks():Void {
+		fitMask = fitBones;
+		advanceMask = advanceBones;
+	}
+
+	// The bones under a layer's bone (every bone for null) marked in masked, the mask's length fitted to the skeleton's bones, a new
+	// bone's share 0.
+	static function fitBones(layer:AnimationLayer3d):Void {
+		var skeleton = layer.skeleton, bone = layer.bone;
+		if (layer.mask == null) {
+			layer.mask = [];
+			layer.masked = [];
+		}
+		var mask = layer.mask, masked = layer.masked;
 		var bones = skeleton.boneCount();
 		while (mask.length < bones) {
 			mask.push(0);
@@ -158,6 +180,21 @@ class AnimationLayer3d {
 		var start = bone == null ? -1 : skeleton.findBone(bone);
 		for (i in 0...bones)
 			masked[i] = bone == null || skeleton.isUnder(i, start) ? 1 : 0;
+	}
+
+	// A layer's mask moved toward its target by maskSeconds at its rate.
+	static function advanceBones(layer:AnimationLayer3d):Void {
+		var mask = layer.mask, masked = layer.masked;
+		var change = layer.maskSeconds * layer.maskRate;
+		for (i in 0...mask.length)
+			if (mask[i] != masked[i])
+				mask[i] = mask[i] < masked[i] ? Math.min(masked[i], mask[i] + change) : Math.max(masked[i], mask[i] - change);
+	}
+
+	// The mask set to its target at once.
+	function settleMask():Void {
+		for (i in 0...mask.length)
+			mask[i] = masked[i];
 	}
 
 	// The layer advanced by seconds: its time, the blends and the mask; then onComplete called when a non-looping animation ended.
@@ -184,10 +221,10 @@ class AnimationLayer3d {
 			if (presence <= 0 && presenceTarget <= 0)
 				forget();
 		}
-		var change = seconds * maskRate;
-		for (i in 0...mask.length)
-			if (mask[i] != masked[i])
-				mask[i] = mask[i] < masked[i] ? Math.min(masked[i], mask[i] + change) : Math.max(masked[i], mask[i] - change);
+		if (mask != null) {
+			maskSeconds = seconds;
+			advanceMask(this);
+		}
 		if (ended && onComplete != null)
 			onComplete(animationName);
 	}
@@ -201,7 +238,7 @@ class AnimationLayer3d {
 			blendPoses(skeleton.sample(previous, previousTime, ModelSkeleton.fromPose), own, fade, own);
 		var share = weight * presence;
 		for (i in 0...pose.length) {
-			var amount = share * mask[i];
+			var amount = mask == null ? share : share * mask[i];
 			if (amount > 0)
 				blend(pose[i], own[i], amount, pose[i]);
 		}

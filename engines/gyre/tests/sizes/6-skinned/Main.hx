@@ -13,8 +13,7 @@ import helix.gyre.UiPanel;
 /** An application on Gyre: one scene with a panel, an image and a label in its UI, and a model in front of its camera lit by four
 	lights, playing one of its animations. Its image is docs/trials/templates/assets/player.png, its model
 	engines/raylib/parity/assets/robot.glb. */
-@:adds("helix.gyre.AnimationData", "helix.gyre.AnimationLayer3d", "helix.gyre.ModelSkeleton", "helix.gyre.PlayState", "helix.gyre.ProcessMode",
-	"helix.gyre.renderer.BonePalette")
+@:adds("helix.gyre.AnimationLayer3d", "helix.gyre.ModelSkeleton", "helix.gyre.PlayState", "helix.gyre.ProcessMode", "helix.gyre.renderer.BonePalette")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new SkinnedScene());

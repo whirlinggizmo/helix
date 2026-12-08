@@ -153,7 +153,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from 961633bf 2026-12-08 with Haxe 4.3.7.
+Measured from 8a233882 2026-12-08 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -442,19 +442,19 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 | 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.5 | 47.8 (40.3) | +4.6 |
 | 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 410.0 | 87.3 (71.1) | +39.6 |
 | 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 428.5 | 90.5 (73.7) | +3.2 |
-| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 488.4 | 100.8 (81.2) | +10.3 |
+| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 484.8 | 100.1 (80.6) | +9.5 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
 | package | 1-window | 2-ui | 3-text | 4-model | 5-lit | 6-skinned |
 |---|---:|---:|---:|---:|---:|---:|
 | gyre/renderer | 1.0 | 18.1 | 28.8 | 82.8 | 97.5 | 120.0 |
-| gyre | 19.5 | 34.3 | 37.0 | 50.2 | 51.0 | 78.2 |
+| gyre | 19.5 | 34.3 | 37.0 | 50.2 | 51.0 | 74.8 |
 | formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 |
 | platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 42.0 | 43.9 |
 | math | 0.3 | 0.3 | 0.3 | 24.6 | 26.1 | 31.3 |
 | haxe metadata | 11.4 | 20.2 | 21.0 | 26.7 | 27.9 | 29.8 |
-| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.1 | 24.8 |
+| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.1 | 24.6 |
 | services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
 | services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 |
 | services/shaders | 0.0 | 13.4 | 13.4 | 13.9 | 13.9 | 14.2 |

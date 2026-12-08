@@ -19,7 +19,11 @@ import helix.services.models.ModelData;
 	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's tree is advanced by the
 	game's seconds (the real seconds for a model whose mode is `Always`) and posed (`Application.advanceSkeletons`), and the renderer
 	draws its skinned parts by its bones (`BonePalette`). A model whose skeleton is never read is drawn in its bind pose, without
-	linking any of it. */
+	linking any of it.
+
+	The parts only some applications use are installed by their own members, as hooks the skeleton calls: the nodes following bones by
+	`createBoneNode`, the binding to another skeleton by `bindSkeleton`, the animations added by `addAnimations`, and the layers'
+	masks by `createLayer` and `AnimationLayer3d.setBone`. An application playing a model's own animations doesn't link any of them. */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.Resources)
@@ -33,6 +37,16 @@ class ModelSkeleton {
 	static final fromPose:Array<Transform3d> = [];
 	// A bone's place composed through, shared.
 	static final scratch = new Matrix4();
+	// The optional parts' hooks, each set by the member that first requires it. Without initial values, as the renderer's hooks:
+	// the nodes following a skeleton's bones placed (createBoneNode); whether a bound skeleton still matches its owner, after either
+	// changed (bind); and the animations added, by a step: ADDED_READ returns whether any was read again since, ADDED_LIST lists them,
+	// ADDED_END ends their uses (addAnimations).
+	static var placeNodes:Null<ModelSkeleton->Void>;
+	static var keepsOwner:Null<ModelSkeleton->Bool>;
+	static var addedStep:Null<(skeleton:ModelSkeleton, step:Int) -> Bool>;
+	static inline final ADDED_READ = 0;
+	static inline final ADDED_LIST = 1;
+	static inline final ADDED_END = 2;
 
 	// Installs the skinning: the advance of the posed models after each scene's update, and the renderer's bone palette.
 	static function install():Void {
@@ -101,11 +115,12 @@ class ModelSkeleton {
 		for (i in kept...posed.length)
 			posed[i] = null;
 		posed.resize(kept);
-		for (i in 0...posed.length) {
-			var skeleton = posed[i];
-			if (!skeleton.disposed && skeleton.inTree(root))
-				skeleton.placeBoneNodes();
-		}
+		if (placeNodes != null)
+			for (i in 0...posed.length) {
+				var skeleton = posed[i];
+				if (!skeleton.disposed && skeleton.inTree(root))
+					placeNodes(skeleton);
+			}
 	}
 
 	final model:Model3d;
@@ -174,26 +189,18 @@ class ModelSkeleton {
 			if (!same) {
 				baseLayer = null;
 				layers.resize(0);
-				for (handle in added)
-					Resources.endObjectUse(handle);
-				added.resize(0);
-				addedRead.resize(0);
+				if (addedStep != null)
+					addedStep(this, ADDED_END);
 				owner = null;
 			}
 			fitSkeleton();
 			changed = true;
 		}
-		for (i in 0...added.length) {
-			var handle = added[i];
-			var read:Null<AnimationData> = handle.ready ? handle.resource : null;
-			if (read != addedRead[i]) {
-				addedRead[i] = read;
-				changed = true;
-			}
-		}
+		if (addedStep != null && addedStep(this, ADDED_READ))
+			changed = true;
 		if (changed)
 			collectAnimations();
-		if (owner != null && (owner.disposed || owner.version != ownerVersion) && !match(owner))
+		if (owner != null && !keepsOwner(this))
 			owner = null;
 	}
 
@@ -228,10 +235,11 @@ class ModelSkeleton {
 		for (i in 0...worlds.length)
 			if (worlds[i].invert(restInverses[i]) == null)
 				restInverses[i].makeIdentity();
-		if (baseLayer != null)
-			baseLayer.fitMask();
+		if (baseLayer != null && baseLayer.mask != null)
+			AnimationLayer3d.fitMask(baseLayer);
 		for (layer in layers)
-			layer.fitMask();
+			if (layer.mask != null)
+				AnimationLayer3d.fitMask(layer);
 		var rigid = false;
 		for (skin in data.meshSkinIndices)
 			if (skin < 0)
@@ -251,10 +259,8 @@ class ModelSkeleton {
 			return;
 		for (animation in data.animations)
 			list(animation);
-		for (read in addedRead)
-			if (read != null)
-				for (animation in read.animations)
-					list(retarget(animation, read.boneNames));
+		if (addedStep != null)
+			addedStep(this, ADDED_LIST);
 		if (baseLayer != null)
 			baseLayer.relist();
 		for (layer in layers)
@@ -270,6 +276,35 @@ class ModelSkeleton {
 			animations.push(animation);
 			animationNames.push(animation.name);
 		}
+	}
+
+	// The animations added, by a step (addedStep, set by the first addAnimations): ADDED_READ reads each again and returns whether
+	// any changed, ADDED_LIST lists those ready, retargeted to this skeleton's bones, and ADDED_END ends their uses.
+	static function stepAdded(skeleton:ModelSkeleton, step:Int):Bool {
+		var added = skeleton.added, addedRead = skeleton.addedRead;
+		var changed = false;
+		switch step {
+			case ADDED_READ:
+				for (i in 0...added.length) {
+					var handle = added[i];
+					var read:Null<AnimationData> = handle.ready ? handle.resource : null;
+					if (read != addedRead[i]) {
+						addedRead[i] = read;
+						changed = true;
+					}
+				}
+			case ADDED_LIST:
+				for (read in addedRead)
+					if (read != null)
+						for (animation in read.animations)
+							skeleton.list(skeleton.retarget(animation, read.boneNames));
+			default:
+				for (handle in added)
+					Resources.endObjectUse(handle);
+				added.resize(0);
+				addedRead.resize(0);
+		}
+		return changed;
 	}
 
 	// An animation of another skeleton's bones moving this skeleton's bones of the same names; the tracks of a bone this skeleton
@@ -400,7 +435,10 @@ class ModelSkeleton {
 		refresh();
 		if (findBone(bone) < 0)
 			return null;
+		AnimationLayer3d.installMasks();
 		var layer = new AnimationLayer3d(this, bone);
+		AnimationLayer3d.fitMask(layer);
+		layer.settleMask();
 		layers.push(layer);
 		return layer;
 	}
@@ -409,6 +447,7 @@ class ModelSkeleton {
 	function addAnimations(handle:ResourceHandle<AnimationData>):Void {
 		if (handle == ResourceHandle.none)
 			return;
+		addedStep = stepAdded;
 		Resources.beginObjectUse(handle);
 		added.push(handle);
 		addedRead.push(null);
@@ -463,20 +502,22 @@ class ModelSkeleton {
 		return worlds[bone];
 	}
 
-	// The nodes following bones placed at their bones, relative to the model. A disposed one is forgotten.
-	function placeBoneNodes():Void {
+	// The nodes following a skeleton's bones placed at their bones, relative to the model (placeNodes, set by the first
+	// createBoneNode). A disposed one is forgotten.
+	static function placeBoneNodes(skeleton:ModelSkeleton):Void {
+		var nodes = skeleton.boneNodes, bones = skeleton.boneNodeBones;
 		var kept = 0;
-		for (i in 0...boneNodes.length) {
-			var node = boneNodes[i];
+		for (i in 0...nodes.length) {
+			var node = nodes[i];
 			if (node.disposed)
 				continue;
-			boneNodes[kept] = node;
-			boneNodeBones[kept++] = boneNodeBones[i];
-			if (skeleton != null && boneNodeBones[i] < worlds.length)
-				Transform3d.fromMatrix(boneWorld(boneNodeBones[i]), node.transform);
+			nodes[kept] = node;
+			bones[kept++] = bones[i];
+			if (skeleton.skeleton != null && bones[i] < skeleton.worlds.length)
+				Transform3d.fromMatrix(skeleton.boneWorld(bones[i]), node.transform);
 		}
-		boneNodes.resize(kept);
-		boneNodeBones.resize(kept);
+		nodes.resize(kept);
+		bones.resize(kept);
 	}
 
 	// A node following a bone, added under the model; null without a skeleton or the bone.
@@ -485,6 +526,7 @@ class ModelSkeleton {
 		var index = findBone(bone);
 		if (index < 0)
 			return null;
+		placeNodes = placeBoneNodes;
 		var node = model.add(new Node3d());
 		node.name = bone;
 		boneNodes.push(node);
@@ -510,10 +552,18 @@ class ModelSkeleton {
 				rigid = true;
 		if (data.skins.length == 0 && !rigid)
 			return false;
+		keepsOwner = matchesOwner;
 		if (!match(other))
 			return false;
 		owner = other;
 		return true;
+	}
+
+	// Whether a bound skeleton still matches its owner (keepsOwner, set by the first bind): matched again by name after either's data
+	// changed.
+	static function matchesOwner(skeleton:ModelSkeleton):Bool {
+		var owner = skeleton.owner;
+		return !owner.disposed && owner.version == skeleton.ownerVersion || skeleton.match(owner);
 	}
 
 	// This model's bones matched to another's by name, its skins' bones required. False when the other doesn't have one of them.
@@ -728,9 +778,8 @@ class ModelSkeleton {
 		if (disposed)
 			return;
 		disposed = true;
-		for (handle in added)
-			Resources.endObjectUse(handle);
-		added.resize(0);
+		if (addedStep != null)
+			addedStep(this, ADDED_END);
 		if (readingBones != null) {
 			readingBones();
 			readingBones = null;
