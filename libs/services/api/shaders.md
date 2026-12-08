@@ -296,8 +296,8 @@ function withNames(names:Map<String, String>):Shader
   ```haxe
   // raylib's names, as helix-draw populates them
   var lit = Shader.compile("lit.vs", "lit.fs").withNames([
-  "vertexPosition" => "position", "vertexTexCoord" => "texCoord", "vertexColor" => "color",
-  "mvp" => "modelViewProjection", "colDiffuse" => "baseColor", "texture0" => "baseColorTexture"
+  	"vertexPosition" => "position", "vertexTexCoord" => "texCoord", "vertexColor" => "color",
+  	"mvp" => "modelViewProjection", "colDiffuse" => "baseColor", "texture0" => "baseColorTexture"
   ]);
   ```
 
@@ -411,7 +411,7 @@ Represents how a build-time compile at a call compiles: every macro that compile
 
 ```haxe
 Shader.compile("lit.vert", "lit.frag", {defines: ["MAX_LIGHTS=8"], includes: "three.ShaderChunk", shared: [{name: "Frame"}],
-file: "shaders/lit.shader"});
+	file: "shaders/lit.shader"});
 ```
 
 - `shared:Null<Array<ShaderSharedBlock>>`: The blocks whose values are shared (`ShaderBlockValues`): a block the shader declares, or loose uniforms gathered into one. Optional; empty by default. A values drawn while a shared block isn't shared on it or on its base throws, so a frame's data is never silently 0, and a typed values class omits a shared block's members (`ShaderValueClasses.buildBlock` generates the block's own).
@@ -514,9 +514,9 @@ Provides shaders built on the GPU: a program for each shader, a pipeline for eac
 ```haxe
 var programs = new ShaderPrograms(graphics);
 programs.prepareVariants(lit, [
-{features: ShaderFeatures.NONE, state: ShaderPipelineState.OPAQUE, layout: mesh},
-{features: skinned, state: ShaderPipelineState.OPAQUE, layout: skinnedMesh},
-{features: ShaderFeatures.NONE, state: shadowCaster, layout: mesh}
+	{features: ShaderFeatures.NONE, state: ShaderPipelineState.OPAQUE, layout: mesh},
+	{features: skinned, state: ShaderPipelineState.OPAQUE, layout: skinnedMesh},
+	{features: ShaderFeatures.NONE, state: shadowCaster, layout: mesh}
 ]);
 var pipeline = programs.getPipeline(lit.getShader(skinned), ShaderPipelineState.OPAQUE, skinnedMesh);   // retained by the renderer
 // each frame:
@@ -1283,8 +1283,8 @@ It is created once, for a kind of mesh, and passed to `ShaderPrograms.getPipelin
 
 ```haxe
 var skinnedMesh = new ShaderVertexLayout([{stride: 40, placements: [
-{name: "position", offset: 0}, {name: "normal", offset: 12, format: Byte4Norm, optional: true},
-{name: "joints", offset: 16, optional: true}, {name: "weights", offset: 32, format: UShort4Norm, optional: true}
+	{name: "position", offset: 0}, {name: "normal", offset: 12, format: Byte4Norm, optional: true},
+	{name: "joints", offset: 16, optional: true}, {name: "weights", offset: 32, format: UShort4Norm, optional: true}
 ]}], [{name: "color", values: [1, 1, 1, 1]}]);
 ```
 

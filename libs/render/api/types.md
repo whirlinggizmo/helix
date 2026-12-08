@@ -35,8 +35,8 @@ uniform vec4 flashColor;
 uniform float flash;
 out vec4 fragColor;
 void main() {
-vec4 texel = texture(baseColorTexture, texCoord) * color;
-fragColor = vec4(mix(texel.rgb, flashColor.rgb, flash), texel.a);
+	vec4 texel = texture(baseColorTexture, texCoord) * color;
+	fragColor = vec4(mix(texel.rgb, flashColor.rgb, flash), texel.a);
 }
 ```
 
@@ -345,24 +345,24 @@ Its functions are helix-render's own shaders' shading, so an application's mater
 
 ```glsl
 struct Surface {
-vec3 position;             // world units
-vec3 normal;               // world space, unit length, turned toward the viewer: a back face's normal flipped
-vec3 baseColor;            // linear
-float alpha;               // 0 to 1: what blend mixes by; the shadings ignore it
-float metallic;            // 0 to 1
-float roughness;           // 0 to 1, treated as at least 0.03
-float occlusion;           // 1 when there isn't any occlusion: scales the ambient, baked and environment light
-vec3 specularColor;        // linear: MetallicRoughness's specular color times its intensity, Phong's specular color
-float ior;
-float shininess;           // Phong's exponent
-float clearcoat;
-float clearcoatRoughness;
-vec3 clearcoatNormal;      // world space, unit length, turned as normal is
-vec3 sheenColor;           // linear
-float sheenRoughness;
-float environmentIntensity;
-vec3 bakedLight;           // linear irradiance from a light map, added as the ambient light is; 0 when there isn't a light map
-vec3 emissive;             // linear light it emits; the shadings omit it
+	vec3 position;             // world units
+	vec3 normal;               // world space, unit length, turned toward the viewer: a back face's normal flipped
+	vec3 baseColor;            // linear
+	float alpha;               // 0 to 1: what blend mixes by; the shadings ignore it
+	float metallic;            // 0 to 1
+	float roughness;           // 0 to 1, treated as at least 0.03
+	float occlusion;           // 1 when there isn't any occlusion: scales the ambient, baked and environment light
+	vec3 specularColor;        // linear: MetallicRoughness's specular color times its intensity, Phong's specular color
+	float ior;
+	float shininess;           // Phong's exponent
+	float clearcoat;
+	float clearcoatRoughness;
+	vec3 clearcoatNormal;      // world space, unit length, turned as normal is
+	vec3 sheenColor;           // linear
+	float sheenRoughness;
+	float environmentIntensity;
+	vec3 bakedLight;           // linear irradiance from a light map, added as the ambient light is; 0 when there isn't a light map
+	vec3 emissive;             // linear light it emits; the shadings omit it
 };
 // A surface at a point with a normal and a base color: alpha 1, bakedLight and emissive 0, its other fields Material3d's defaults.
 // The normal is used as provided: the shader turns it toward the viewer (gl_FrontFacing ? n : -n) for a face drawn from behind.
@@ -1322,8 +1322,8 @@ It produces what glTF viewers light by: the irradiance (the light a surface faci
 var bake = EnvironmentBake3d.fromImage(sky); // an equirectangular image
 // each frame, until done:
 if (bake != null && bake.run(4)) {
-batch.environment.setMap(renderer.createEnvironmentMap(bake), 1, 0);
-bake = null;
+	batch.environment.setMap(renderer.createEnvironmentMap(bake), 1, 0);
+	bake = null;
 }
 ```
 
@@ -1648,8 +1648,8 @@ precision highp float;
 uniform vec2 scrollOffset;
 out vec4 fragColor;
 void main() {
-Surface surface = readMaterialSurface(texCoord + scrollOffset);
-fragColor = writeMaterialColor(surface, shadeMaterial(surface));
+	Surface surface = readMaterialSurface(texCoord + scrollOffset);
+	fragColor = writeMaterialColor(surface, shadeMaterial(surface));
 }
 ```
 

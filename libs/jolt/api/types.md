@@ -112,7 +112,7 @@ Represents what a body is created from: its shape, where it starts and how it mo
 
 ```haxe
 var settings = new BodyCreationSettings(new BoxShape(new Vec3(0.5, 0.5, 0.5)), new RVec3(0, 10, 0), Quat.sIdentity(),
-EMotionType_Dynamic, LAYER_MOVING);
+	EMotionType_Dynamic, LAYER_MOVING);
 settings.mRestitution = 0.5;
 var id = bodyInterface.CreateAndAddBody(settings, EActivation_Activate);
 ```
@@ -1041,9 +1041,9 @@ var event = new ContactEvent();
 // each frame:
 jolt.Step(1 / 60, 1);
 for (i in 0...contacts.GetNumEvents()) {
-contacts.GetEvent(i, event);
-if (event.mType == EContactEventType_Added && event.mBodyID1 == pickup)
-collect(event.mBodyID2);
+	contacts.GetEvent(i, event);
+	if (event.mType == EContactEventType_Added && event.mBodyID1 == pickup)
+		collect(event.mBodyID2);
 }
 ```
 
@@ -1630,11 +1630,11 @@ import helix.jolt.*;
 import helix.jolt.Jolt.*;
 
 Jolt.loadAsync(() -> {
-var settings = new JoltSettings();
-settings.mObjectLayerPairFilter = objectFilter;
-settings.mBroadPhaseLayerInterface = broadPhaseLayers;
-settings.mObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterTable(broadPhaseLayers, 2, objectFilter, 2);
-jolt = new JoltInterface(settings);
+	var settings = new JoltSettings();
+	settings.mObjectLayerPairFilter = objectFilter;
+	settings.mBroadPhaseLayerInterface = broadPhaseLayers;
+	settings.mObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterTable(broadPhaseLayers, 2, objectFilter, 2);
+	jolt = new JoltInterface(settings);
 });
 ```
 
@@ -2022,7 +2022,7 @@ var ray = new RRayCast(origin, direction.MulFloat(100));
 var collector = new CastRayClosestHitCollisionCollector();
 query.CastRay(ray, settings, collector);
 if (collector.HadHit())
-var point = ray.GetPointOnRay(collector.mHit.mFraction);
+	var point = ray.GetPointOnRay(collector.mHit.mFraction);
 ```
 
 A sensor is skipped by every query. Each query adds its hits to the collector, which is emptied with `Reset` before reuse.
@@ -2668,7 +2668,7 @@ var hull = new ConvexHullShapeSettings();
 hull.mPoints = points;
 var result = hull.Create();
 if (result.HasError())
-trace(result.GetError());
+	trace(result.GetError());
 var shape = result.Get();
 ```
 

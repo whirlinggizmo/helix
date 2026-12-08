@@ -14,13 +14,13 @@ The example `engines/raylib/examples/extras/lighting` uses it.
 var pbr = LoadPbrShader();
 SetShaderValue(pbr, GetShaderLocation(pbr, "ambient"), [0.1, 0.1, 0.1, 1.0], SHADER_UNIFORM_VEC4);
 for (m in model.materials)
-m.shader = pbr;
+	m.shader = pbr;
 var sun = CreateLight(LIGHT_DIRECTIONAL, new Vector3(4, 10, 2), new Vector3(0, 0, 0), WHITE, pbr);
 var lamp = CreateLight(LIGHT_POINT, new Vector3(-2, 1, -2), new Vector3(0, 0, 0), YELLOW, pbr);
 lamp.range = 6;
 // each frame
 SetShaderValue(pbr, pbr.locs[SHADER_LOC_VECTOR_VIEW], [camera.position.x, camera.position.y, camera.position.z],
-SHADER_UNIFORM_VEC3);
+	SHADER_UNIFORM_VEC3);
 ```
 
 **Lights.** `CreateLight` creates a light of the scene, as raylib's lighting examples' `rlights.h` does, as many as the application creates. A light shines on every lit draw, whichever shader it was created with: `LoadPbrShader`'s, `LoadLightingShader`'s, and an application's own that includes `<helix/raylib/shaders/lights.glsl>` or `<helix/raylib/shaders/pbr.glsl>`. Its fields (`enabled`, `position`, `target`, `color`, and the extra's `intensity`, `range`, `innerAngle` and `outerAngle`) are read at each draw, so a light moves or changes by setting them, without another call. A spot light is created with `LIGHT_SPOT` and its cone set by its angles. `UnloadLight` removes the light from the scene.
@@ -125,10 +125,10 @@ static function EndShadowMode():Void
   SetShaderValue(pbr, GetShaderLocation(pbr, "ambient"), [0.2, 0.2, 0.2, 1.0], SHADER_UNIFORM_VEC4);
   CreateLight(LIGHT_DIRECTIONAL, new Vector3(2, 4, 2), new Vector3(0, 0, 0), WHITE, pbr);
   for (m in model.materials)
-  m.shader = pbr;
+  	m.shader = pbr;
   // each frame
   SetShaderValue(pbr, pbr.locs[SHADER_LOC_VECTOR_VIEW], [camera.position.x, camera.position.y, camera.position.z],
-  SHADER_UNIFORM_VEC3);
+  	SHADER_UNIFORM_VEC3);
   ```
 - `UnloadLight`: Removes a light from the scene. It doesn't light anything after, and its shadows are freed.
   - `light`: The light, from `CreateLight`.

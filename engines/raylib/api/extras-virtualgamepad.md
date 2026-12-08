@@ -20,9 +20,9 @@ The virtual gamepad is drawn at `EndDrawing`, over everything the frame drew. On
 InitWindow(800, 450, "twin stick");
 EnableVirtualGamepad(0);
 while (!WindowShouldClose()) {
-var moveX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-var aimX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
-// ...
+	var moveX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+	var aimX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X);
+	// ...
 }
 ```
 
@@ -58,8 +58,8 @@ static function GetVirtualStickKnob(gamepad:Int, stick:Int, ?out:Vector2):Vector
 
   ```haxe
   EnableVirtualGamepad(0, {
-  right: {enabled: false},
-  buttons: [{button: GAMEPAD_BUTTON_RIGHT_FACE_DOWN}, {button: GAMEPAD_BUTTON_RIGHT_FACE_RIGHT}]
+  	right: {enabled: false},
+  	buttons: [{button: GAMEPAD_BUTTON_RIGHT_FACE_DOWN}, {button: GAMEPAD_BUTTON_RIGHT_FACE_RIGHT}]
   });
   ```
 - `DisableVirtualGamepad`: Disables the virtual gamepad in a slot, unplugging it. A physical gamepad in that slot is unaffected.

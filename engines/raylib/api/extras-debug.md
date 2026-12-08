@@ -37,11 +37,11 @@ static function StopFrameStatsRecording():FrameStats
 
   ```haxe
   for (i in 0...copies) {
-  UpdateModelAnimation(model, anim, frame + i * 10);
-  var at = new Vector3(i * 2, 0, 0);
-  DrawModel(model, at, 1, WHITE);
-  DrawModelSkeleton(model, at, 1, YELLOW);
-  DrawModelBoundingBoxPosed(model, at, 1, RED);
+  	UpdateModelAnimation(model, anim, frame + i * 10);
+  	var at = new Vector3(i * 2, 0, 0);
+  	DrawModel(model, at, 1, WHITE);
+  	DrawModelSkeleton(model, at, 1, YELLOW);
+  	DrawModelBoundingBoxPosed(model, at, 1, RED);
   }
   ```
 - `DrawModelBoundingBoxPosed`: Draws a model's bounds in the pose it has at the call, placed as DrawModel places the model. See `DrawModelSkeleton` for drawing its bones.

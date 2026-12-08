@@ -14,11 +14,11 @@ var ready = false;
 EnsureAssetsAsync(["assets/hero.png", "assets/ground.png"], () -> ready = true);
 var hero:Texture2D = null;
 while (!WindowShouldClose()) {
-if (ready && hero == null)
-hero = LoadTexture("assets/hero.png");
-BeginDrawing();
-// ...
-EndDrawing();
+	if (ready && hero == null)
+		hero = LoadTexture("assets/hero.png");
+	BeginDrawing();
+	// ...
+	EndDrawing();
 }
 ```
 

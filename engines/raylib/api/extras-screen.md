@@ -12,10 +12,10 @@ Provides a design size for the screen, fitted to the window: an application draw
 InitWindow(1280, 720, "fitted");
 SetScreenFit(640, 360, SCREEN_STRETCH_VIEWPORT, SCREEN_FIT_KEEP, true);
 while (!WindowShouldClose()) {
-BeginDrawing();
-ClearBackground(BLACK);
-DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), DARKBLUE); // the whole design, 640 x 360
-EndDrawing();
+	BeginDrawing();
+	ClearBackground(BLACK);
+	DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), DARKBLUE); // the whole design, 640 x 360
+	EndDrawing();
 }
 ```
 

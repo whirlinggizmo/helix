@@ -232,7 +232,15 @@ def doc_parts(node):
     an item a line, prose joined), and the Javadoc-style tags at the end, each (name, value, text); value is the parameter's name for param and throws."""
     d=node.find('haxe_doc')
     if d is None or not (d.text or '').strip():return '','',[]
-    lines=[l.strip() for l in d.text.strip().split('\n')]
+    raw=[l.rstrip() for l in d.text.strip().split('\n')]
+    # A fenced block's lines retain their indentation past the opening fence's, so its code reads as written.
+    lines=[];prefix=None
+    for line in raw:
+        if line.strip().startswith('```'):
+            prefix=None if prefix is not None else line[:len(line)-len(line.lstrip())]
+            lines.append(line.strip())
+        elif prefix is not None:lines.append(line[len(prefix):] if line.startswith(prefix) else line.lstrip())
+        else:lines.append(line.strip())
     tags=[];body=[]
     for line in lines:
         m=TAG.match(line)
@@ -608,7 +616,8 @@ def markdown(xml,native=frozenset()):
                 f=node.find('new').find('f');names=f.get('a','').split(':') if f.get('a') else []
                 fields=[n+':'+type_text(k[0] if n.startswith('?') and k.get('path')=='Null' and len(k) else k,known) for n,k in zip(names,list(f)[:-1])]
                 lines+=['Written as an object where one is expected; a field marked `?` may be omitted, for its default:','','```haxe','{'+', '.join(fields)+'}','```','']
-                members=[(sig+''.join(f' = {v[0].text}' for meta in n.findall('meta') for v in meta if v.get('n')==':value' and len(v)),d,n) for sig,d,n in members if not sig.split('(')[0].endswith(' new')]
+                # A field's :value is its default. A method's is its arguments' defaults, which its signature states already.
+                members=[(sig+''.join(f' = {v[0].text}' for meta in n.findall('meta') for v in meta if v.get('n')==':value' and len(v) and n.get('set')!='method'),d,n) for sig,d,n in members if not sig.split('(')[0].endswith(' new')]
             if members:lines+=paged(path,members) if path in LAYOUT and path.count('.')==2 and path.startswith('helix.raylib.') else sectioned(members,LAYOUT.get(path))
         elif node.tag=='enum':
             for c in node:

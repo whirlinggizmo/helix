@@ -388,8 +388,8 @@ It reports whether something is in view, so what isn't can be skipped before it 
 ```haxe
 camera.computeFrustum(aspect, frustum);
 for (thing in things)
-if (frustum.intersectsBounds(thing.bounds))
-draw(thing);
+	if (frustum.intersectsBounds(thing.bounds))
+		draw(thing);
 ```
 
 ```haxe
@@ -1007,7 +1007,7 @@ Represents a sphere: a center and a radius.
 ```haxe
 var reach = new Sphere(tower.x, tower.y, tower.z, 12);
 if (reach.contains(enemy.x, enemy.y, enemy.z))
-fire();
+	fire();
 ```
 
 A sphere with a radius below 0 is empty: the sphere doesn't contain any point or touch any shape. `set`, `copyFrom`, `makeEmpty` and `expand` change this sphere and return it. The others write their result into an optional out, the last argument, and return it: a new value when omitted.

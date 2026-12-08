@@ -267,7 +267,7 @@ queue.queueSamples(tone);
 var voice = queue.play(effects);
 // each frame, while fewer than a buffer's frames wait:
 if (queue.queuedFrameCount < 4096)
-queue.queueSamples(more());
+	queue.queueSamples(more());
 ```
 
 ```haxe

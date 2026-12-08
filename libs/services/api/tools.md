@@ -159,7 +159,7 @@ static macro function buildBlock(source:String, blockName:String):Array<Field>
   class LitValues extends ShaderValues {}
 
   @:build(helix.services.tools.ShaderValueClasses.buildVariants("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], Lit.OPTIONS,
-  "LitValues"))
+  	"LitValues"))
   class LitMaterial extends ShaderVariantValues {}
 
   var red = new LitMaterial(sceneDefaults);

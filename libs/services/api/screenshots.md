@@ -13,7 +13,7 @@ The application constructs one over its `IGraphics`, and calls `frameEnded` once
 ```haxe
 var screenshots = new Screenshots(graphics);
 screenshots.captureFrame(image -> export.export("shot.png", "image/png", PngFile.write(image.width, image.height, 4, image.pixels), _ -> {},
-_ -> {}));
+	_ -> {}));
 // each frame:
 graphics.endFrame();
 screenshots.frameEnded();

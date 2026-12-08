@@ -1166,8 +1166,8 @@ Written as an object where one is expected; a field marked `?` may be omitted, f
 
 ```haxe
 static function fromAxisAngle(axisX:Float, axisY:Float, axisZ:Float, radians:Float, ?out:Quaternion):Quaternion
-static function fromEuler(pitch:Float, yaw:Float, roll:Float, ?order:EulerOrder = EulerOrder.ZYX, ?out:Quaternion):Quaternion = { order : EulerOrder.ZYX }
-static function fromLookRotation(forwardX:Float, forwardY:Float, forwardZ:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0., ?out:Quaternion):Quaternion = { upZ : 0., upY : 1., upX : 0. }
+static function fromEuler(pitch:Float, yaw:Float, roll:Float, ?order:EulerOrder = EulerOrder.ZYX, ?out:Quaternion):Quaternion
+static function fromLookRotation(forwardX:Float, forwardY:Float, forwardZ:Float, ?upX:Float = 0., ?upY:Float = 1., ?upZ:Float = 0., ?out:Quaternion):Quaternion
 static function fromBetween(from:Vector3, to:Vector3, ?out:Quaternion):Quaternion
 static function fromRotationMatrix(matrix:Matrix4, ?out:Quaternion):Quaternion
 static function slerp(from:Quaternion, to:Quaternion, amount:Float, ?out:Quaternion):Quaternion
@@ -1187,11 +1187,11 @@ function prepend(other:Quaternion, ?out:Quaternion):Quaternion
 function invert(?out:Quaternion):Quaternion
 function normalize(?out:Quaternion):Quaternion
 function transformPoint(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
-function toEuler(?order:EulerOrder = EulerOrder.ZYX, ?out:Vector3):Vector3 = { order : EulerOrder.ZYX }
+function toEuler(?order:EulerOrder = EulerOrder.ZYX, ?out:Vector3):Vector3
 var angle(get, never):Float
 function getAxis(?out:Vector3):Vector3
 var length(get, never):Float
-function equals(other:Quaternion, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
+function equals(other:Quaternion, ?tolerance:Float = 0.):Bool
 function dot(other:Quaternion):Float
 function angleTo(other:Quaternion):Float
 function rotateToward(target:Quaternion, step:Float, ?out:Quaternion):Quaternion
@@ -1806,7 +1806,7 @@ Written as an object where one is expected; a field marked `?` may be omitted, f
 ```
 
 ```haxe
-static function fromAngle(radians:Float, ?length:Float = 1., ?out:Vector2):Vector2 = { length : 1. }
+static function fromAngle(radians:Float, ?length:Float = 1., ?out:Vector2):Vector2
 static function lerp(from:Vector2, to:Vector2, amount:Float, ?out:Vector2):Vector2
 static function hermite(from:Vector2, fromTangent:Vector2, to:Vector2, toTangent:Vector2, amount:Float, ?out:Vector2):Vector2
 var x:Float
@@ -1839,7 +1839,7 @@ function dot(other:Vector2):Float
 function cross(other:Vector2):Float
 function distance(other:Vector2):Float
 function distanceSquared(other:Vector2):Float
-function equals(other:Vector2, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
+function equals(other:Vector2, ?tolerance:Float = 0.):Bool
 ```
 
 - `fromAngle`: Returns the vector of an angle and a length.
@@ -2036,7 +2036,7 @@ var lengthSquared(get, never):Float
 function dot(other:Vector3):Float
 function distance(other:Vector3):Float
 function distanceSquared(other:Vector3):Float
-function equals(other:Vector3, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
+function equals(other:Vector3, ?tolerance:Float = 0.):Bool
 ```
 
 - `lerp`: Returns the vector a fraction of the way from one vector to another.
@@ -2242,7 +2242,7 @@ var lengthSquared(get, never):Float
 function dot(other:Vector4):Float
 function distance(other:Vector4):Float
 function distanceSquared(other:Vector4):Float
-function equals(other:Vector4, ?tolerance:Float = 0.):Bool = { tolerance : 0. }
+function equals(other:Vector4, ?tolerance:Float = 0.):Bool
 ```
 
 - `lerp`: Returns the vector a fraction of the way from one vector to another.

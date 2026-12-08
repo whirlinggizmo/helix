@@ -156,16 +156,16 @@ Its text is decoded as UTF-8 when the bytes are UTF-8, and otherwise as Latin-1,
 var obj = ObjFile.read(bytes, "models/house.obj");
 var libraries = [];
 for (path in obj.materialLibraryPaths) {
-var found = files.get(path); // a library that can't be located is the caller's to skip, as here, or refuse
-if (found != null)
-libraries.push(MtlFile.read(found, path));
+	var found = files.get(path); // a library that can't be located is the caller's to skip, as here, or refuse
+	if (found != null)
+		libraries.push(MtlFile.read(found, path));
 }
 var materials = obj.computeMaterials(MtlFile.combine(libraries));
 for (part in obj.computeParts(true)) {
-var material = part.materialIndex >= 0 ? materials[part.materialIndex] : MtlMaterial.DEFAULT;
-trace('${part.materialName}: ${material.defined ? "found" : "not found"}, ${part.triangleCount} triangles');
-var first = part.cornerIndices[0]; // the first triangle's first corner
-var x = obj.positions[3 * obj.cornerPositionIndices[first]];
+	var material = part.materialIndex >= 0 ? materials[part.materialIndex] : MtlMaterial.DEFAULT;
+	trace('${part.materialName}: ${material.defined ? "found" : "not found"}, ${part.triangleCount} triangles');
+	var first = part.cornerIndices[0]; // the first triangle's first corner
+	var x = obj.positions[3 * obj.cornerPositionIndices[first]];
 }
 ```
 

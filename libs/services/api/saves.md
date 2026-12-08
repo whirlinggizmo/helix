@@ -14,8 +14,8 @@ Set a value when it changes, not as the application ends. A page's end doesn't a
 
 ```haxe
 saves.load(() -> {
-x = saves.getFloat("x", 0);
-y = saves.getFloat("y", 0);
+	x = saves.getFloat("x", 0);
+	y = saves.getFloat("y", 0);
 });
 // as the position changes
 saves.setFloat("x", x);

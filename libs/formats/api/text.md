@@ -13,7 +13,7 @@ Haxe's `Bytes.getString` and `toString` throw a `RangeError` in a browser for by
 ```haxe
 var text = Utf8Text.decode(bytes); // throws a String for bytes that aren't UTF-8 text
 if (Utf8Text.matchesAscii(bytes, 0, "glTF"))
-readBinary(bytes);
+	readBinary(bytes);
 ```
 
 ```haxe

@@ -74,9 +74,9 @@ In a page, the frames are requested from the browser. A phone's browser discards
 import helix.gyre.Application;
 
 class Main {
-static function main() {
-new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(new TitleScene());
-}
+	static function main() {
+		new Application({title: "Wardens", designWidth: 1280, designHeight: 720}).run(new TitleScene());
+	}
 }
 ```
 
@@ -375,7 +375,7 @@ These are provided to read: `s.worldPosition` and `s.modelPosition`, `s.uv`, `s.
 uniform float flash;
 
 void surface(inout Surface s) {
-s.emissive += vec3(flash);
+	s.emissive += vec3(flash);
 }
 ```
 
@@ -895,13 +895,13 @@ import helix.gyre.Scene;
 import helix.gyre.Resources;
 
 class PlayScene extends Scene {
-override function preload(resources:Resources) {
-resources.loadModelData("assets/models/barrel.glb");
-}
+	override function preload(resources:Resources) {
+		resources.loadModelData("assets/models/barrel.glb");
+	}
 
-override function enter() {
-root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
-}
+	override function enter() {
+		root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
+	}
 }
 ```
 
