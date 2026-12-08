@@ -216,8 +216,8 @@ clips or tile maps.
 4. **One name for one thing:** decided. A node that draws an image has a `tint`, the color its image is multiplied by (`Sprite2d`,
    `Sprite3d`, `UiImage`, the batches' `tints`), as `Model3d` has. `color` is a thing's own color: a shape's, a panel's, a text's, a
    light's, a particle's. The point a sprite is placed at and turns about is its `anchor`, the batches' too.
-5. **Clips:** `AnimatedSprite2d` as its own node (Godot's name), so a plain sprite doesn't link the clip code. The alternative is
-   `play` on `Sprite2d` itself, linked by its first call. Recommended: its own node.
+5. **Clips:** decided. `AnimatedSprite2d` is its own node (Godot's name), so a plain sprite has fewer members and doesn't link the
+   clip code.
 6. **Tiled's reader belongs in helix-formats,** beside glTF's, with the map's data in helix-services. That is a change to two lower
    libraries, proposed with its pros and cons before it's made.
 7. **Decided: 2D particles and picking are in this slice.** 2D lights and collision are slices of their own, as each is large.
