@@ -150,8 +150,9 @@ draws in.
   with its last use. A material retains its texture and its surface shader, and both end when it is released. A
   `Model3d.fromMesh` without a material creates one, which the model alone uses.
 - **A file's images are drawn as the GPU decoded them.** A `ModelData`'s images are `ModelImage`s decoded for the GPU, not `ImageData`, so a
-  file's material draws its image through a table of its own, by the image, created at the first draw without mipmaps and disposed with
-  the data. A material's `textureHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
+  file's image is a resource of its own, retained by the data and by each material that draws it, and its copy is created at the first
+  draw without mipmaps and disposed with the image's last use. A file's material used after the data's release still draws its image,
+  and the material doesn't retain the data, which retains the material. A material's `textureHandle` is drawn with its mipmaps (`ImageData.getMipmaps`), a copy apart from the UI's.
 - **A file's meshes and materials receive handles.** `MeshPart3d.meshHandle` is a `ResourceHandle<Mesh3d>` and
   `MeshPart3d.materialHandle` a `ResourceHandle<Material3d>`, so `Resources` registers each mesh and material of a `ModelData` as a
   resource of its own, used by the model's data and shared by every model created with it. A per-model copy is

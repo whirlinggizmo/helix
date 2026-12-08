@@ -107,7 +107,7 @@ class Resources {
 		// it (installModelParts).
 		var arrived = (data:ModelData, delivered:Any->Void) -> {
 			if (!ResourceTable.entryOf(handle).ready)
-				ModelParts.register(this, handle, data);
+				ModelParts.register(this, data);
 			delivered(data);
 		};
 		handle = request('model $path', path,
@@ -115,8 +115,9 @@ class Resources {
 					failed) -> gltf ? models.loadGltf(path, data -> arrived(data, delivered),
 					failed) : models.loadObj(path, data -> arrived(data, delivered), failed),
 			model -> {
-				ModelParts.unregister(this, model);
-				(model : ModelData).dispose();
+				// A registered data's images are resources of their own, disposed as their last use ends.
+				if (!ModelParts.unregister(this, model))
+					(model : ModelData).dispose();
 			}, true);
 		return new ResourceHandle(handle);
 	}
@@ -133,7 +134,7 @@ class Resources {
 		replaceListeners.push((handle, old) -> {
 			var data:Null<ModelData> = old != null && ModelParts.byData.exists(old) ? old : null;
 			if (data != null)
-				ModelParts.replace(this, handle.toInt(), data, handle.resource);
+				ModelParts.replace(this, data, handle.resource);
 		});
 	}
 

@@ -31,6 +31,9 @@ speed where docs/benchmarks.md records them.
   UI, later `SpriteBatch2d`), so a scene of very many sprites doesn't keep a node for each. It is a sprite batch beside retained sprites,
   as other retained engines provide: three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where
   Gyre's bunnymark walks, places and records a `UiImage` for each (6.76 ms). Its API is agreed as types with doc comments before it is built.
+- **A copy of a file's material following a hot reload:** a copy (`Resources.cloneMaterial3d` of a part's material) retains the values
+  it was copied with when the file changes. The file's own materials are read again in place, and the copy draws the file's new image
+  only where that image retains its index in the file. A copy that follows would record its source and the values set on the copy.
 - **Gyre's behaviors, a later slice (DECISIONS 94):** an addable `Behavior` class, any number on a node, its typed fields its
   parameters, called by the engine each step and each frame, and following its node's `processMode`. `WhenPaused` and `Disabled` are
   added to `ProcessMode` when something requires them.

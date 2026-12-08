@@ -255,8 +255,8 @@ class ModelPass {
 	// failed; 0 while its image loads.
 	function resolve(material:Material3d, application:Application):Int {
 		var handle = material.textureHandle;
-		var image = material.fileImage;
-		if (handle == ResourceHandle.none && image == null)
+		var image = material.fileImageHandle;
+		if (handle == ResourceHandle.none && image == ResourceHandle.none)
 			return material.fileImageFailed ? failed() : white();
 		if (handle != ResourceHandle.none && handle.failed)
 			return failed();
@@ -266,7 +266,7 @@ class ModelPass {
 		}
 		if (handle != ResourceHandle.none)
 			return handle.ready ? surfaceTextures.texture(handle) : 0;
-		return surfaceTextures.fileTexture(image, material.fileImageData());
+		return surfaceTextures.fileTexture(image);
 	}
 
 	function white():Int {

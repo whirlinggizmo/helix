@@ -300,7 +300,7 @@ class ModelTests {
 			"the models created with one file's data share its meshes and materials");
 		var red = a.parts[0].materialHandle.resource;
 		check(red.color == 0xffff0000 && near(red.metallic, .25) && near(red.roughness, .5), "a file's material is read from the file");
-		check(a.parts[1].materialHandle.resource.fileImage != null, "a file's material retains its image");
+		check(a.parts[1].materialHandle.resource.fileImageHandle.ready, "a file's material retains its image");
 		var other = app.resources.createMaterial3d();
 		a.parts[0].materialHandle = other;
 		check(b.parts[0].materialHandle.resource == red, "a part's material is replaced on one model alone");
@@ -475,6 +475,58 @@ class ModelTests {
 		check(draws.length == 2 && draws[0].buffers[0] != before, "after a lost context the meshes are uploaded again");
 	}
 
+	static function fileMaterialOutsideData():Void {
+		var scene = new ModelScene();
+		var data:ResourceHandle<ModelData> = ResourceHandle.none;
+		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
+		started(scene);
+		var resources = app.resources;
+		var file = scene.root.add(new Model3d(data));
+		file.transform.position.set(0, 0, -3);
+		drawn();
+		var materialHandle = file.parts[1].materialHandle;
+		var imageHandle = materialHandle.resource.fileImageHandle;
+		var imageEntry = ResourceTable.entryOf(imageHandle.toInt());
+		check(imageEntry.uses == 2, "a file's image is used by its data and its material");
+		// A model of another mesh drawn with the file's material, and one drawn with a copy of it, each created apart from the file's data, moved into
+		// the next scene.
+		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+		var shared = Model3d.fromMesh(box, materialHandle);
+		var copyHandle = resources.cloneMaterial3d(materialHandle);
+		var copied = Model3d.fromMesh(box, copyHandle);
+		check(imageEntry.uses == 3, "a copy of a file's material retains the file's image, not the data");
+		var next = new ModelScene();
+		next.onEnter = s -> {
+			s.camera.transform.position.set(0, 0, 0);
+			s.root.add(shared).transform.position.set(-1, 0, -5);
+			s.root.add(copied).transform.position.set(1, 0, -5);
+		};
+		app.changeScene(next);
+		for (_ in 0...4)
+			frame();
+		check(app.scene == next && refused(() -> data.ready), "the file's data is released with its scene");
+		check(materialHandle.ready && imageHandle.ready && imageEntry.uses == 2,
+			"the file's material and its image outlive the data while a model uses the material");
+		var draws = drawn();
+		check(draws.length == 2, 'both models are drawn after the data\'s release (${draws.length} draws)');
+		var texture:Int = draws[0].textures[0];
+		check(draws[1].textures[0] == texture && graphics.textures.exists(texture) && graphics.textures.get(texture).width == 2,
+			"each is drawn with the file's image, its GPU copy retained");
+		// A lost context: the image decoded again from the file's bytes the resource retains.
+		events.next.push(GraphicsRestored);
+		frame();
+		frame();
+		draws = drawn();
+		check(draws.length == 2
+			&& graphics.textures.get(draws[0].textures[0]).width == 2, "after a lost context the image is decoded and drawn again");
+		texture = draws[0].textures[0];
+		shared.dispose();
+		check(refused(() -> materialHandle.ready) && imageHandle.ready, "the file's material is released with its last model, the copy's image retained");
+		copied.dispose();
+		check(refused(() -> imageHandle.ready) && !graphics.textures.exists(texture),
+			"the image and its GPU copy are released with the last material using it");
+	}
+
 	static function bounds():Void {
 		var resources = app.resources;
 		var model = Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 2, 2)));
@@ -495,6 +547,7 @@ class ModelTests {
 		drawing();
 		steps();
 		replacement();
+		fileMaterialOutsideData();
 		bounds();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

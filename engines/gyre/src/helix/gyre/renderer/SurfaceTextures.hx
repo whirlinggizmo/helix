@@ -5,38 +5,30 @@ import helix.platform.IGraphics;
 import helix.services.images.ImageData;
 import helix.services.models.ModelImage;
 
-/** The GPU's copies of the textures surfaces in 3D are drawn with, each created at its first draw: an image's with its mipmaps, by its
-	resource's handle, computed on the CPU (`ImageData.getMipmaps`), apart from the UI's copy without them (`GpuImages`); and an image
-	read from a model's file, from the image decoded for the GPU, which is then disposed. An image's copy is disposed when its resource is
-	replaced or released, and a file's images' copies when its model's data is. After a lost context, every copy is created again at its
-	next draw, and a file's image is decoded again first, the surfaces using it not drawn until it is. */
+/** The GPU's copies of the textures surfaces in 3D are drawn with, each created at its first draw by its resource's handle: an
+	image's with its mipmaps, computed on the CPU (`ImageData.getMipmaps`), apart from the UI's copy without them (`GpuImages`); and an
+	image read from a model's file, from the image decoded for the GPU, which is then disposed. A copy is disposed when its resource is
+	replaced or released: a file's image is a resource its data and its materials retain, so a material used after its data's
+	release still draws it. After a lost context, every copy is created again at its next draw, and a file's image is decoded again
+	first, the surfaces using it not drawn until it is. */
 @:noCompletion
 @:allow(helix.gyre)
 class SurfaceTextures {
 	final graphics:IGraphics;
 	final application:Application;
-	// The GPU texture of each image's handle, with its mipmaps.
+	// The GPU texture of each image's handle: an ImageData's with its mipmaps, a model's image's without.
 	final copies = new Map<Int, Int>();
-	// The GPU texture of each model's image.
-	final fileCopies = new haxe.ds.ObjectMap<ModelImage, Int>();
-	// The images whose copies were created, by their model's data, so a release disposes them.
-	final byData = new haxe.ds.ObjectMap<{}, Array<ModelImage>>();
-	// The images decoded again after a lost context: the decodes in flight, by their aborts, and the images decoded.
-	final decoding = new haxe.ds.ObjectMap<ModelImage, Void->Void>();
-	final decoded = new haxe.ds.ObjectMap<ModelImage, IDecodedImage>();
+	// The model's images decoded again after a lost context, by their handles: the decodes in flight, by their aborts, and the images
+	// decoded.
+	final decoding = new Map<Int, Void->Void>();
+	final decoded = new Map<Int, IDecodedImage>();
 
 	function new(graphics:IGraphics, application:Application) {
 		this.graphics = graphics;
 		this.application = application;
 		var resources = application.resources;
-		resources.replaceListeners.push((handle, old) -> {
-			forget(handle.toInt());
-			forgetData(old);
-		});
-		resources.releaseListeners.push((handle, resource) -> {
-			forget(handle.toInt());
-			forgetData(resource);
-		});
+		resources.replaceListeners.push((handle, _) -> forget(handle.toInt()));
+		resources.releaseListeners.push((handle, _) -> forget(handle.toInt()));
 	}
 
 	// The GPU texture of an image's handle with its mipmaps, created at its first draw; 0 for an image that isn't ready.
@@ -56,78 +48,58 @@ class SurfaceTextures {
 		return created;
 	}
 
-	// The GPU texture of a model's image, created at its first draw; 0 while it is decoded again.
-	function fileTexture(image:ModelImage, data:Null<{}>):Int {
-		var copy = fileCopies.get(image);
+	// The GPU texture of a model's image's handle, created at its first draw; 0 while it is decoded again.
+	function fileTexture(handle:ResourceHandle<ModelImage>):Int {
+		var key = handle.toInt();
+		var copy = copies.get(key);
 		if (copy != null)
 			return copy;
+		var image = handle.resource;
+		if (image == null)
+			return 0;
 		var picture = image.takeDecoded();
 		if (picture == null) {
-			picture = decoded.get(image);
-			decoded.remove(image);
+			picture = decoded.get(key);
+			decoded.remove(key);
 		}
 		if (picture == null) {
-			if (!decoding.exists(image))
-				decoding.set(image, application.useImages().decodeForGpu(image.encoded, d -> {
-					decoding.remove(image);
-					decoded.set(image, d);
+			if (!decoding.exists(key))
+				decoding.set(key, application.useImages().decodeForGpu(image.encoded, d -> {
+					decoding.remove(key);
+					decoded.set(key, d);
 				}, why -> {
-					decoding.remove(image);
+					decoding.remove(key);
 					helix.log.Log.warn('a model\'s image couldn\'t be decoded again: $why', "gyre");
 				}));
 			return 0;
 		}
 		var created = graphics.createTextureFromImage(picture);
 		picture.dispose();
-		fileCopies.set(image, created);
-		if (data != null) {
-			var list = byData.get(data);
-			if (list == null)
-				byData.set(data, list = []);
-			list.push(image);
-		}
+		copies.set(key, created);
 		return created;
 	}
 
-	// The copy of an image's handle disposed, created again at its next draw.
+	// The copy of an image's handle disposed, created again at its next draw, and a decode of a model's image stopped.
 	function forget(key:Int):Void {
 		var copy = copies.get(key);
 		if (copy != null) {
 			copies.remove(key);
 			graphics.disposeTexture(copy);
 		}
-	}
-
-	// The copies of a model's data's images disposed, as the data is released or replaced.
-	function forgetData(data:Null<Any>):Void {
-		if (data == null)
-			return;
-		var list = byData.get(data);
-		if (list == null)
-			return;
-		byData.remove(data);
-		for (image in list) {
-			var copy = fileCopies.get(image);
-			if (copy != null) {
-				fileCopies.remove(image);
-				graphics.disposeTexture(copy);
-			}
-			var abort = decoding.get(image);
-			if (abort != null) {
-				abort();
-				decoding.remove(image);
-			}
-			var picture = decoded.get(image);
-			if (picture != null) {
-				picture.dispose();
-				decoded.remove(image);
-			}
+		var abort = decoding.get(key);
+		if (abort != null) {
+			abort();
+			decoding.remove(key);
+		}
+		var picture = decoded.get(key);
+		if (picture != null) {
+			picture.dispose();
+			decoded.remove(key);
 		}
 	}
 
 	// After a lost context: the platform has disposed every texture, and each copy is created again at its next draw.
 	function restored():Void {
 		copies.clear();
-		fileCopies.clear();
 	}
 }

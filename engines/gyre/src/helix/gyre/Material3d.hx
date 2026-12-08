@@ -1,7 +1,6 @@
 package helix.gyre;
 
 import helix.math.Vector3;
-import helix.services.models.ModelData;
 import helix.services.models.ModelImage;
 import helix.services.images.ImageData;
 import helix.services.shaders.Shader;
@@ -141,23 +140,20 @@ class Material3d {
 		throw Unbuilt.member("Material3d.getColor");
 	}
 
-	// The base color's image read from a model's file, drawn when textureHandle is ResourceHandle.none: a file's images are decoded for the GPU, not
-	// retained as an ImageData. Null for a material without one.
+	// The base color's image read from a model's file, a resource the material retains, drawn when textureHandle is ResourceHandle.none:
+	// a file's images are decoded for the GPU, not retained as an ImageData. ResourceHandle.none for a material without one. Retaining
+	// the image, not the file's data, permits the material to draw it after the data's release.
 	@:allow(helix.gyre)
-	var fileImage:Null<ModelImage> = null;
+	var fileImageHandle(default, set):ResourceHandle<ModelImage> = ResourceHandle.none;
 
 	// Whether the file names a base color image that couldn't be read or decoded: the surfaces are drawn solid magenta.
 	@:allow(helix.gyre)
 	var fileImageFailed = false;
 
-	// The data whose image fileImage is, retained by a copy of a file's material (cloneMaterial3d) so the image outlives the copy's
-	// source; ResourceHandle.none for a file's own material, which its data retains.
-	var fileImageOwner:ResourceHandle<ModelData> = ResourceHandle.none;
-
 	// Whether the material was released: its uses ended.
 	var released = false;
 
-	// A copy: the values, the texture (its use begun) and the file's image (its data retained).
+	// A copy: the values, the texture and the file's image, the copy's uses of both begun.
 
 	@:allow(helix.gyre)
 	function copy():Material3d {
@@ -169,22 +165,12 @@ class Material3d {
 		other.emissive = emissive;
 		other.lit = lit;
 		other.blend = blend;
-		other.fileImage = fileImage;
+		other.fileImageHandle = fileImageHandle;
 		other.fileImageFailed = fileImageFailed;
-		if (fileImage != null) {
-			other.fileImageOwner = fileImageOwner != ResourceHandle.none ? fileImageOwner : ModelParts.ownerOf(this);
-			Resources.beginObjectUse(other.fileImageOwner);
-		}
 		return other;
 	}
 
-	// The data fileImage belongs to now, or null: the data a copy retains, or the data whose material this is.
-
-	@:allow(helix.gyre)
-	function fileImageData():Null<ModelData>
-		return fileImageOwner != ResourceHandle.none ? fileImageOwner.resource : ModelParts.ownerOf(this).resource;
-
-	// The material's uses of its texture and its file's data ended, as its resource is released.
+	// The material's uses of its texture and its file's image ended, as its resource is released.
 
 	@:allow(helix.gyre)
 	function release():Void {
@@ -192,7 +178,15 @@ class Material3d {
 			return;
 		released = true;
 		Resources.endObjectUse(textureHandle);
-		Resources.endObjectUse(fileImageOwner);
+		Resources.endObjectUse(fileImageHandle);
+	}
+
+	function set_fileImageHandle(value:ResourceHandle<ModelImage>):ResourceHandle<ModelImage> {
+		if (value != fileImageHandle && !released) {
+			Resources.beginObjectUse(value);
+			Resources.endObjectUse(fileImageHandle);
+		}
+		return fileImageHandle = value;
 	}
 
 	function set_textureHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
