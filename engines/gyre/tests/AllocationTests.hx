@@ -1,0 +1,248 @@
+import haxe.io.Bytes;
+import helix.geometry.Aabb3d;
+import helix.geometry.Mesh3d;
+import helix.gyre.Application;
+import helix.gyre.ApplicationPlatform;
+import helix.gyre.Material3d;
+import helix.gyre.Model3d;
+import helix.gyre.Node3d;
+import helix.gyre.PointLight3d;
+import helix.gyre.ResourceHandle;
+import helix.gyre.Scene;
+import helix.gyre.Sprite3d;
+import helix.services.assets.FileSystemSource;
+import helix.services.images.ImageData;
+
+/** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
+	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
+	added), sprites, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
+	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
+	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
+	polls allocate. */
+@:access(helix.gyre)
+@:access(helix.gyre.renderer)
+@:access(ModelTests)
+class AllocationTests {
+	static var checks = 0;
+	// The frames each case runs natively: enough for 16 bytes a frame to reserve another megabyte.
+	static inline final FRAMES = 100000;
+
+	static function check(value:Bool, message:String):Void {
+		if (!value)
+			throw message;
+		checks++;
+	}
+
+	static var system:FakeSystem;
+	static var graphics:QuietGraphics;
+	static var app:Application;
+	// Each case's frames until the heap grew natively, by its name; FRAMES when it didn't.
+	static final reached:Array<String> = [];
+
+	// The fakes an application is constructed over: a window 100 by 75, and a model file with its image.
+	static function fakes(?options:helix.gyre.ApplicationOptions):ApplicationPlatform {
+		system = new FakeSystem();
+		graphics = new QuietGraphics();
+		var files = new FakeFileSystem();
+		files.files.set("parts.gltf", Bytes.ofString(ModelTests.gltf(2, "tex.png")));
+		files.files.set("tex.png", Bytes.ofString("2x2 ff00ff00"));
+		files.files.set("sprite.png", Bytes.ofString("4x4 ff0000ff"));
+		var window = new FakeWindow();
+		window.logicalWidth = 100;
+		window.logicalHeight = 75;
+		var devices = new FakeDevices();
+		var saves = new FakeFileSystem();
+		return {
+			window: window,
+			events: new FakeEvents(),
+			graphics: graphics,
+			system: system,
+			keyboard: devices,
+			mouse: devices,
+			gamepads: devices,
+			touch: devices,
+			imageDecoder: new PaintedDecoder(),
+			saveFiles: saves,
+			sources: [new FileSystemSource(files)],
+			polled: [files, saves]
+		};
+	}
+
+	static function frame():Void {
+		system.now += 1 / 60;
+		app.frame();
+	}
+
+	// An application whose scene is built by the case once entered, its camera at the origin facing -z, drawn until its loads are drawn.
+	static function started(build:Scene->Void):Scene {
+		var scene = new Scene();
+		Application.createPlatform = fakes;
+		app = new Application({title: "Allocations", designWidth: 100, designHeight: 75});
+		app.start(scene);
+		for (_ in 0...4)
+			frame();
+		check(app.scene == scene, "the scene is entered");
+		scene.camera.transform.position.set(0, 0, 0);
+		build(scene);
+		for (_ in 0...8)
+			frame();
+		return scene;
+	}
+
+	// A material created after another was created and released in its slot, so its handle is beyond the small integers hxcpp keeps
+	// boxed ahead, as a long-running application's handles are.
+	static function material(color:Int):ResourceHandle<Material3d> {
+		var resources = app.resources;
+		resources.release(resources.createMaterial3d());
+		var handle = resources.createMaterial3d();
+		handle.resource.color = color;
+		return handle;
+	}
+
+	static function box(scene:Scene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.root.add(Model3d.fromMesh(mesh, material));
+		model.transform.position.set(x, y, z);
+		return model;
+	}
+
+	// Runs code count times; natively with the collector off, until the heap's reserved memory grows. Returns the runs before it grew, or
+	// count when it didn't.
+	static function runs(code:Void->Void, count:Int):Int {
+		#if cpp
+		cpp.vm.Gc.run(true);
+		cpp.vm.Gc.enable(false);
+		var start = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED);
+		var done = 0;
+		while (done < count) {
+			code();
+			done++;
+			if (cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED) != start)
+				break;
+		}
+		cpp.vm.Gc.enable(true);
+		return done == count && cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED) == start ? count : done;
+		#else
+		for (_ in 0...10)
+			code();
+		return count;
+		#end
+	}
+
+	// The cases that allocated, each its name and its runs before the heap grew.
+	static final allocated:Array<String> = [];
+
+	// A case's frames checked: each draws (but for an empty scene's), and natively none allocates. A frame here is the renderer's:
+	// the scene's walk, the models' passes, the sprites and the UI, drawn as the application draws them after its scene's update.
+	static function frames(name:String, build:Scene->Void, draws = true):Void {
+		var scene = started(build);
+		var renderer = app.renderer;
+		var drawFrame = () -> renderer.drawFrame(scene, scene.background, 100, 75);
+		graphics.forget();
+		drawFrame();
+		check(!draws || graphics.drawCount > 0, '$name: a frame draws');
+		measured(name, runs(drawFrame, FRAMES));
+	}
+
+	// A case's runs before the heap grew recorded: one that didn't run them all allocated.
+	static function measured(name:String, ran:Int):Void {
+		reached.push('$name $ran');
+		if (ran < FRAMES)
+			allocated.push('$name (the heap grew after $ran)');
+		checks++;
+	}
+
+	// The cases' scenes, built once the scene is entered, by name, in the order they run.
+	static function cases():Map<String, Scene->Void> {
+		var built = new Map<String, Scene->Void>();
+		built.set("an empty scene", scene -> {});
+		built.set("an unlit textured model", scene -> {
+			var image = new ImageData("painted", 2, 2, Bytes.alloc(16));
+			var textured = material(0xffffffff);
+			textured.resource.lit = false;
+			textured.resource.textureHandle = app.resources.createImageData(image);
+			box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), textured, 0, 0, -5);
+		});
+		built.set("a file's lit model and its image", scene -> {
+			var data = app.resources.loadModelData("parts.gltf");
+			for (_ in 0...4)
+				frame();
+			scene.root.add(new Model3d(data)).transform.position.set(0, 0, -4);
+		});
+		built.set("models of several materials, sorted", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var materials = [material(0xffff0000), material(0xff00ff00), material(0xff0000ff)];
+			for (i in 0...9)
+				box(scene, mesh, materials[i % 3], i - 4, 0, -8);
+		});
+		built.set("a ring of posts under twelve lamps, split by place", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.5, 2, .5));
+			var stone = material(0xff808080);
+			for (i in 0...12) {
+				var angle = i * Math.PI / 6;
+				box(scene, mesh, stone, Math.cos(angle) * 4, 0, -8 + Math.sin(angle) * 4);
+				var lamp = scene.root.add(new PointLight3d());
+				lamp.range = 1.5;
+				lamp.transform.position.set(Math.cos(angle) * 4, 1.2, -8 + Math.sin(angle) * 4);
+			}
+		});
+		built.set("blended models, by alpha and added", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var glass = material(0x80ffffff),
+				red = material(0x80ff0000),
+				glow = material(0xff204080),
+				ember = material(0xff802000);
+			glass.resource.blend = Alpha;
+			red.resource.blend = Alpha;
+			glow.resource.blend = Add;
+			ember.resource.blend = Add;
+			for (i in 0...4) {
+				box(scene, mesh, i % 2 == 0 ? glass : red, i - 2, 0, -6 - i);
+				box(scene, mesh, i % 2 == 0 ? glow : ember, i - 2, 2, -6 - i);
+			}
+		});
+		built.set("sprites", scene -> {
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...4) {
+				scene.root.add(new Sprite3d(image)).transform.position.set(i - 2, 0, -5 - i);
+				scene.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
+			}
+		});
+		return built;
+	}
+
+	// The cases, in the order they run.
+	static final NAMES = [
+		"an empty scene",
+		"an unlit textured model",
+		"a file's lit model and its image",
+		"models of several materials, sorted",
+		"a ring of posts under twelve lamps, split by place",
+		"blended models, by alpha and added",
+		"sprites"
+	];
+
+	static function main():Void {
+		var built = cases();
+		for (name in NAMES)
+			frames(name, built.get(name), name != "an empty scene");
+		// A model's bounds three nodes down, computed into an out.
+		started(scene -> {});
+		var top = new Node3d(), middle = top.add(new Node3d());
+		var model = middle.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromSphere(1, 16, 8))));
+		middle.transform.position.set(1, 0, 0);
+		model.transform.position.set(0, 2, 0);
+		var out = new Aabb3d();
+		check(top.computeBounds(out) != null && Math.abs(out.minY - 1) < 1e-6, "a model's bounds three nodes down");
+		measured("computeBounds", runs(() -> top.computeBounds(out), FRAMES));
+		check(allocated.length == 0, 'allocated: ${allocated.join("; ")}');
+		var report = haxe.Json.stringify({passed: true, checks: checks, runs: reached.join(", ")});
+		#if js
+		js.Syntax.code("console.log({0})", report);
+		#else
+		Sys.println(report);
+		#end
+	}
+}
