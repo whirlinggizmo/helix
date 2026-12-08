@@ -77,7 +77,7 @@ class DomTiltAdapter implements ITilt {
 			var angle:Float = js.Syntax.code("(screen.orientation && screen.orientation.angle) || window.orientation || 0");
 			stream.record(Tilt(e.beta, e.gamma, angle));
 		});
-		// Chrome doesn't report any readings while the page hasn't its focus, and its prompt retains the focus until the player's next
+		// Chrome doesn't report any readings while the page hasn't its focus, and its prompt retains the focus until the next
 		// tap: the time is counted from then.
 		var count = () -> haxe.Timer.delay(() -> if (!read && listening) stream.record(TiltState(Unavailable)), 1500);
 		if (Browser.document.hasFocus())
@@ -117,8 +117,7 @@ class DomTiltAdapter implements ITilt {
 	}
 
 	// Requests inside the next tap's own event, the only place the browser allows it to be requested. An event whose press is already
-	// spent (entering fullscreen on the same tap spends it) is passed over: requested there, Chrome returns "denied" without prompting
-	// the player. A failed request repeats at the next tap.
+	// spent (entering fullscreen on the same tap spends it) is passed over: requested there, Chrome returns "denied" without a prompt. A failed request repeats at the next tap.
 	function askAtNextTap():Void {
 		var window:Dynamic = Browser.window;
 		asking.removeAll();

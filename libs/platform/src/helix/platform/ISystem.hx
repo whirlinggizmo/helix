@@ -69,7 +69,7 @@ interface ISystem {
 	function getCacheDirectory():String;
 
 	/** Opens a URL in the system's browser. In a page it opens in a new tab, which the browser allows only soon after a key press, click
-		or tap; without one, it opens at the player's next.
+		or tap; without one, it opens at the next.
 
 		@param url  The URL: http, https or mailto.
 		@return  False, without opening anything, for a URL of another scheme. */

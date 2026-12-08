@@ -1,6 +1,6 @@
 package helix.platform;
 
-/** Defines the events, polled once a frame: what happens to the window, the player's first press, and what the devices built over it
+/** Defines the events, polled once a frame: what happens to the window, the first key press, click or tap, and what the devices built over it
 	add.
 
 	Each `poll` delivers what happened as `Event` records, in the order the OS reported them. Without a device, that is the window being

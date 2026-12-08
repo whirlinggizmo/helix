@@ -120,7 +120,7 @@ function dispose():Void
 
 Provides `IClipboard` in a browser page, over the Clipboard API (`navigator.clipboard`): text, and an image as `image/png`.
 
-The browser may request the player's permission before a read, and allows the page to write only while it has the keyboard, soon after a press. A page served without HTTPS (other than from localhost) doesn't have a clipboard, so every call fails, at the next `DomEventsAdapter` poll. Chromium re-encodes an image it places on the clipboard, so one read back is the same picture in another PNG.
+The browser may request permission before a read, and allows the page to write only while it has the keyboard, soon after a press. A page served without HTTPS (other than from localhost) doesn't have a clipboard, so every call fails, at the next `DomEventsAdapter` poll. Chromium re-encodes an image it places on the clipboard, so one read back is the same picture in another PNG.
 
 ```haxe
 function new()
@@ -156,7 +156,7 @@ function dispose():Void
 
 Provides `IEvents` in a browser page.
 
-It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on the canvas, and for the player's first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the last one, after which the window's requests complete, and the mouse's and the clipboard's whose result was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`, `DomTiltAdapter`) add their events to the same records.
+It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on the canvas, and for the first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the last one, after which the window's requests complete, and the mouse's and the clipboard's whose result was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`, `DomTiltAdapter`) add their events to the same records.
 
 ```haxe
 function new(options:DomEventsAdapterOptions)

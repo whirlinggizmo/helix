@@ -19,7 +19,7 @@ class DomPointer {
 
 	/** Captures a pressed pointer for the canvas: the canvas retains the pointer until it is released, and receives the keyboard's
 		focus. Prevented, the press doesn't move the keyboard's focus, so the canvas focuses itself: in a frame (itch.io's page) the keys
-		are sent to the page the player clicked.
+		are sent to the page clicked.
 
 		@param canvas  The canvas the application draws in.
 		@param event  The pointer's press. */

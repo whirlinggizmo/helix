@@ -104,7 +104,7 @@ interface IWindow {
 	/** Requests fullscreen or a window.
 
 		`fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser
-		grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the player's next one.
+		grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the next.
 		@param enabled  True for fullscreen, false for a window.
 		@param done  Optional. Called once the window is fullscreen, or windowed, as requested.
 		@param failed  Optional. Receives the reason when it is refused. The window is unchanged.
@@ -194,7 +194,7 @@ interface IWindow {
 		@return  True, because it always requests. */
 	function requestOpacity(opacity:Float, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Requests the smallest size the player can resize the window to; 0 by 0 to remove the limit. In a page it fails.
+	/** Requests the smallest size the window can be resized to; 0 by 0 to remove the limit. In a page it fails.
 
 		@param width  The width, in logical pixels.
 		@param height  The height.
@@ -203,7 +203,7 @@ interface IWindow {
 		@return  False, without calling either, for a size under 0. */
 	function requestMinimumSize(width:Int, height:Int, ?done:Void->Void, ?failed:String->Void):Bool;
 
-	/** Requests the largest size the player can resize the window to; 0 by 0 to remove the limit. In a page it fails.
+	/** Requests the largest size the window can be resized to; 0 by 0 to remove the limit. In a page it fails.
 
 		@param width  The width, in logical pixels.
 		@param height  The height.

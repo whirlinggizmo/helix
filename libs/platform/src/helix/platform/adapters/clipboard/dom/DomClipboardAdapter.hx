@@ -6,7 +6,7 @@ import helix.platform.adapters.shared.PollAnswers;
 
 /** Provides `IClipboard` in a browser page, over the Clipboard API (`navigator.clipboard`): text, and an image as `image/png`.
 
-	The browser may request the player's permission before a read, and allows the page to write only while it has the keyboard, soon
+	The browser may request permission before a read, and allows the page to write only while it has the keyboard, soon
 	after a press. A page served without HTTPS (other than from localhost) doesn't have a clipboard, so every call fails, at the next
 	`DomEventsAdapter` poll. Chromium re-encodes an image it places on the clipboard, so one read back is the same picture in another
 	PNG. */

@@ -279,14 +279,14 @@ Positions are in framebuffer pixels from the window's top-left corner. A key is 
 - `MouseDown(button:MouseButton, x:Float, y:Float)`: A mouse button was pressed.
 - `MouseUp(button:MouseButton, x:Float, y:Float)`: A mouse button was released.
 - `MouseLeave`: The mouse left the window.
-- `Wheel(dx:Float, dy:Float)`: The wheel turned, in notches. Right and away from the player are positive.
+- `Wheel(dx:Float, dy:Float)`: The wheel turned, in notches. A scroll right and a scroll up (the wheel's top rolled forward, toward the screen) are positive.
 - `TouchDown(id:Int, x:Float, y:Float)`: A finger touched the screen. id is the smallest one that isn't used by any finger down, and stays the same for that finger until it lifts.
 - `TouchMove(id:Int, x:Float, y:Float)`: A finger moved.
 - `TouchUp(id:Int, x:Float, y:Float)`: A finger lifted, or the OS canceled the touch.
 - `Tilt(beta:Float, gamma:Float, screenAngle:Float)`: Reports the device's orientation while tilt access is granted (`ITilt.requestAccess`). beta and gamma are in degrees, and screenAngle is the screen's angle.
 - `TiltState(status:TiltStatus)`: The tilt's status changed.
-- `Unlocked`: The player's first press: a key or a mouse button pressed, or a finger lifted, for the first time.
-  In a browser that press unlocks the page, which may then play sound, request tilt and enter fullscreen. It arrives once, before that press's own event, on every target, so a game's "press any key" start flows the same everywhere (`IEvents.unlocked`). A finger counts as it lifts because a browser counts a tap then. A gamepad's press doesn't count, as a browser doesn't treat one as the player's.
+- `Unlocked`: The first press: a key or a mouse button pressed, or a finger lifted, for the first time.
+  In a browser that press unlocks the page, which may then play sound, request tilt and enter fullscreen. It arrives once, before that press's own event, on every target, so an application's "press any key" start flows the same everywhere (`IEvents.unlocked`). A finger counts as it lifts, as a browser counts a tap then. A gamepad's press doesn't count, as a browser doesn't treat a gamepad's press as a user activation.
 - `GamepadConnected(slot:Int)`: A gamepad was connected in a slot, 0 to 3.
 - `GamepadDisconnected(slot:Int)`: The gamepad in a slot was disconnected. Its buttons count as up.
 - `GamepadButtonDown(slot:Int, button:GamepadButton)`: A gamepad's button was pressed. A trigger is also a button, down when pulled past half way.
@@ -296,8 +296,8 @@ Positions are in framebuffer pixels from the window's top-left corner. A key is 
 - `FocusLost`: The window lost the keyboard. Just before it, each key still down arrives as a `KeyUp`.
 - `Shown`: The window is visible again, because it was restored or its page moved to the front.
 - `Hidden`: The window isn't visible, because it is minimized or hidden, or its page is in the background.
-- `CloseRequested`: The player or the OS requested closing the window. The application decides whether to close it.
-  It arrives only natively. A page never receives it, because a closing tab doesn't provide a frame to decide in. A page's end is `IWindow.onClose`.
+- `CloseRequested`: Closing the window was requested, by its close button, a key combination or the OS. The application decides whether to close it.
+  It arrives only natively. A page doesn't receive it, because a closing tab doesn't provide a frame to decide in. A page's end is `IWindow.onClose`.
 - `FilesDropped(count:Int)`: Files were dropped on the window, count of them. `IWindow.readDroppedFile` reads each, 0 to count - 1, until the next `FilesDropped`.
   Every file dropped since the last poll is in the one event: natively from the desktop's drag and drop, in a page dropped on the canvas. A dropped directory isn't a file and isn't counted.
 - `GraphicsLost`: The GPU's context is lost. In a page, the WebGL context was lost to a GPU reset or an evicted tab. Until `GraphicsRestored`, the graphics accept every call and don't draw anything.
@@ -719,7 +719,7 @@ function dispose():Void
 
 Defines the system's clipboard: text, and an image as PNG.
 
-Each call responds once, never during the call, as a page's clipboard does: natively at the next `IEvents.poll`. A page reads only with the player's permission, which the browser may request, and writes only while it has the keyboard, soon after a key press, click or tap.
+Each call responds once, never during the call, as a page's clipboard does: natively at the next `IEvents.poll`. A page reads only with permission, which the browser may request, and writes only while it has the keyboard, soon after a key press, click or tap.
 
 ```haxe
 function requestText(read:String -> Void, ?failed:String -> Void):Bool
@@ -784,18 +784,18 @@ function dispose():Void
 
 *interface* in [`libs/platform/src/helix/platform/IEvents.hx`](../src/helix/platform/IEvents.hx), `import helix.platform.IEvents;`, extends `IPollable`
 
-Defines the events, polled once a frame: what happens to the window, the player's first press, and what the devices built over it add.
+Defines the events, polled once a frame: what happens to the window, the first key press, click or tap, and what the devices built over it add.
 
 Each `poll` delivers what happened as `Event` records, in the order the OS reported them. Without a device, that is the window being resized, focused, shown, hidden or closed, its graphics lost, and `Unlocked`. A device's adapter, constructed over the events adapter, adds its own events to the same records: `IKeyboard` keys and text, `IMouse` the mouse, `ITouch` fingers, `IGamepads` gamepads and `ITilt` the tilt. A device that isn't constructed isn't listened to. Events aren't delivered between polls, and the application isn't called. The application walks `events` itself.
 
 ```haxe
 events.poll();
 for (event in events.events)
-switch event {
-case KeyDown(key, _): pressed(key);
-case CloseRequested: window.close();
-case _:
-}
+	switch event {
+		case KeyDown(key, _): pressed(key);
+		case CloseRequested: window.close();
+		case _:
+	}
 ```
 
 ```haxe
@@ -1402,7 +1402,7 @@ function dispose():Void
   - `failed`: Optional. Receives the reason when it is refused.
   - returns: Whether the request was submitted: false where the mouse can't be locked.
 
-  One of `done` or `failed` is called once, never during the call, and `locked` reflects the result from then. Natively the result arrives at the next `IEvents.poll`. A page locks only soon after a key press, click or tap; without one, it requests the lock at the player's next. In a page, the player can release it too, with Escape.
+  One of `done` or `failed` is called once, never during the call, and `locked` reflects the result from then. Natively the result arrives at the next `IEvents.poll`. A page locks only soon after a key press, click or tap; without one, it requests the lock at the next. In a page, Escape releases it too.
 - `canSetPosition`: Returns whether `setPosition` can move the cursor. It is false in a page, where the browser doesn't allow an application to move it.
 - `setPosition`: Moves the cursor to a place over the canvas or window, and a `MouseMove` there arrives at the next poll.
   - `x`: The place across, in framebuffer pixels from the left.
@@ -1479,7 +1479,7 @@ function openUrl(url:String):Bool
   Natively it is the user's cache directory, then the company and the product (the `helix-company` and `helix-product` defines). The user's cache directory is `$XDG_CACHE_HOME` or `~/.cache` on Linux, and `~/Library/Caches` on macOS. On Windows it is `%LOCALAPPDATA%`, then the company, the product and `cache`. The directory may not exist yet.
 
   In a page it is the name of the database where the browser stores the application's files, "company/product/cache".
-- `openUrl`: Opens a URL in the system's browser. In a page it opens in a new tab, which the browser allows only soon after a key press, click or tap; without one, it opens at the player's next.
+- `openUrl`: Opens a URL in the system's browser. In a page it opens in a new tab, which the browser allows only soon after a key press, click or tap; without one, it opens at the next.
   - `url`: The URL: http, https or mailto.
   - returns: False, without opening anything, for a URL of another scheme.
 
@@ -1679,7 +1679,7 @@ var onClose(default, set):Null<() -> Void>
   - `failed`: Optional. Receives the reason when it is refused. The window is unchanged.
   - returns: False, without calling either, where it can't request (`canFullscreen`).
 
-  `fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the player's next one.
+  `fullscreen` reflects the result once the request completes. Natively the window manager applies it in its own time. A browser grants fullscreen only soon after a key press, click or tap. Without a recent one, the request waits for the next.
 - `orientation`: Gets the way up the screen is locked for the application, as `requestOrientation` requested: `Any` when it isn't locked. A page loses it as it exits fullscreen, as browsers release the lock then; natively it is always `Any`.
 - `requestOrientation`: Requests the screen to be locked one way up, or as the device is held.
   - `orientation`: Landscape, Portrait, or Any to release a lock.
@@ -1732,13 +1732,13 @@ var onClose(default, set):Null<() -> Void>
   - returns: True, because it always requests.
 
   `opacity` reflects the result once the request completes. A desktop without a compositor can't, and it fails.
-- `requestMinimumSize`: Requests the smallest size the player can resize the window to; 0 by 0 to remove the limit. In a page it fails.
+- `requestMinimumSize`: Requests the smallest size the window can be resized to; 0 by 0 to remove the limit. In a page it fails.
   - `width`: The width, in logical pixels.
   - `height`: The height.
   - `done`: Optional. Called once the window has the limit.
   - `failed`: Optional. Receives the reason it hasn't.
   - returns: False, without calling either, for a size under 0.
-- `requestMaximumSize`: Requests the largest size the player can resize the window to; 0 by 0 to remove the limit. In a page it fails.
+- `requestMaximumSize`: Requests the largest size the window can be resized to; 0 by 0 to remove the limit. In a page it fails.
   - `width`: The width, in logical pixels.
   - `height`: The height.
   - `done`: Optional. Called once the window has the limit.

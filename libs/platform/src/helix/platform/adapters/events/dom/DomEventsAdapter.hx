@@ -12,7 +12,7 @@ import js.html.CanvasElement;
 /** Provides `IEvents` in a browser page.
 
 	It listens to the page's focus and visibility, the viewport's size, which the canvas follows, a lost WebGL context and files dropped on
-	the canvas, and for the player's first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the
+	the canvas, and for the first press anywhere in the page, until it arrives. Each listener only records; `poll` delivers what was recorded since the
 	last one, after which the window's requests complete, and the mouse's and the clipboard's whose result was known at once. The device adapters built over it (`DomKeyboardAdapter`, `DomMouseAdapter`, `DomTouchAdapter`, `DomGamepadsAdapter`,
 	`DomTiltAdapter`) add their events to the same records. */
 class DomEventsAdapter implements IEvents {

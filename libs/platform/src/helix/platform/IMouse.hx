@@ -20,7 +20,7 @@ interface IMouse {
 
 		One of `done` or `failed` is called once, never during the call, and `locked` reflects the result from then. Natively the result
 		arrives at the next `IEvents.poll`. A page locks only soon after a key press, click or tap; without one, it requests the lock at
-		the player's next. In a page, the player can release it too, with Escape.
+		the next. In a page, Escape releases it too.
 		@param locked  True to lock it, false to release it.
 		@param done  Optional. Called once it is granted.
 		@param failed  Optional. Receives the reason when it is refused.

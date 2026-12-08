@@ -26,7 +26,7 @@ enum Event {
 	/** The mouse left the window. */
 	MouseLeave;
 
-	/** The wheel turned, in notches. Right and away from the player are positive. */
+	/** The wheel turned, in notches. A scroll right and a scroll up (the wheel's top rolled forward, toward the screen) are positive. */
 	Wheel(dx:Float, dy:Float);
 
 	/** A finger touched the screen. id is the smallest one that isn't used by any finger down, and stays the same for that finger until it
@@ -46,12 +46,12 @@ enum Event {
 	/** The tilt's status changed. */
 	TiltState(status:TiltStatus);
 
-	/** The player's first press: a key or a mouse button pressed, or a finger lifted, for the first time.
+	/** The first press: a key or a mouse button pressed, or a finger lifted, for the first time.
 
 		In a browser that press unlocks the page, which may then play sound, request tilt and enter fullscreen. It arrives once, before
-		that press's own event, on every target, so a game's "press any key" start flows the same everywhere (`IEvents.unlocked`). A
-		finger counts as it lifts because a browser counts a tap then. A gamepad's press doesn't count, as a browser doesn't treat one as
-		the player's. */
+		that press's own event, on every target, so an application's "press any key" start flows the same everywhere (`IEvents.unlocked`).
+		A finger counts as it lifts, as a browser counts a tap then. A gamepad's press doesn't count, as a browser doesn't treat a gamepad's
+		press as a user activation. */
 	Unlocked;
 
 	/** A gamepad was connected in a slot, 0 to 3. */
@@ -81,9 +81,9 @@ enum Event {
 	/** The window isn't visible, because it is minimized or hidden, or its page is in the background. */
 	Hidden;
 
-	/** The player or the OS requested closing the window. The application decides whether to close it.
+	/** Closing the window was requested, by its close button, a key combination or the OS. The application decides whether to close it.
 
-		It arrives only natively. A page never receives it, because a closing tab doesn't provide a frame to decide in. A page's end is
+		It arrives only natively. A page doesn't receive it, because a closing tab doesn't provide a frame to decide in. A page's end is
 		`IWindow.onClose`. */
 	CloseRequested;
 

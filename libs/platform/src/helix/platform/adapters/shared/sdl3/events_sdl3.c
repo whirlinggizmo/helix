@@ -4,7 +4,7 @@
 #include <string.h>
 
 /* SDL3's events, drained from SDL's one queue at each poll into records the Haxe adapters read (events_sdl3.h's kinds): the window's
-   focus, visibility, size, close and dropped files, and the player's first press, always; keys by physical position as Key numbers them,
+   focus, visibility, size, close and dropped files, and the first press, always; keys by physical position as Key numbers them,
    the mouse and fingers in framebuffer pixels, and gamepads connecting, only while their device is requested. A device not requested has
    its events disabled in SDL, and the gamepads' subsystem starts only when they are requested. Gamepads' buttons and axes are read as
    state, in the W3C standard layout. */

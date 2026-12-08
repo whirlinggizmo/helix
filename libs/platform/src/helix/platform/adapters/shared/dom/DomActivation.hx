@@ -2,15 +2,15 @@ package helix.platform.adapters.shared.dom;
 
 import js.Browser;
 
-/** Provides what the page's adapters share for what a browser allows only soon after the player presses something (fullscreen, the
-	mouse's lock): requesting now while a press is fresh, or inside the player's next lift, click or key. */
+/** Provides what the page's adapters share for what a browser allows only soon after a key press, click or tap (fullscreen, the
+	mouse's lock): requesting now while a press is fresh, or inside the next lift, click or key. */
 @:noCompletion
 class DomActivation {
 	// What's waiting to be requested at the next press, and the listener that requests it.
 	static var waiting:Array<Void->Void> = [];
 	static var listener:Null<Dynamic->Void>;
 
-	/** Requests now while a press is fresh, else inside the player's next lift, click or key: a phone's tap counts only as its finger
+	/** Requests now while a press is fresh, else inside the next lift, click or key: a phone's tap counts only as its finger
 		lifts, so requested from a frame as the finger lands, it would be refused.
 
 		@param ask  What to request. */

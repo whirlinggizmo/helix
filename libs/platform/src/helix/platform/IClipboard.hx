@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 /** Defines the system's clipboard: text, and an image as PNG.
 
 	Each call responds once, never during the call, as a page's clipboard does: natively at the next `IEvents.poll`. A page reads only
-	with the player's permission, which the browser may request, and writes only while it has the keyboard, soon after a key press,
+	with permission, which the browser may request, and writes only while it has the keyboard, soon after a key press,
 	click or tap. */
 interface IClipboard {
 	/** Requests the clipboard's text.
