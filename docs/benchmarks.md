@@ -155,7 +155,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from 6636636f 2026-12-08 with Haxe 4.3.7.
+Measured from 7a9a7407 2026-12-08 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -440,29 +440,29 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 | rung | adds | raw | gzip (brotli) | increment |
 |---|---|---:|---:|---:|
 | 1-window | a scene cleared: the application, its loop and the renderer's frame | 69.2 | 14.9 (13.2) |  |
-| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 201.0 | 43.2 (36.8) | +28.3 |
-| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 216.7 | 47.7 (40.4) | +4.5 |
-| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 412.5 | 87.8 (71.5) | +40.1 |
-| 5-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 431.3 | 91.1 (74.1) | +3.2 |
-| 6-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs | 487.8 | 100.6 (81.1) | +9.6 |
-| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 553.2 | 108.7 (85.6) | +8.0 |
-| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 587.4 | 115.6 (90.4) | +6.9 |
+| 2-ui | a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder | 201.2 | 43.2 (36.8) | +28.3 |
+| 3-text | a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies | 217.0 | 47.8 (40.4) | +4.6 |
+| 4-model | a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader | 413.5 | 88.0 (71.7) | +40.2 |
+| 5-skinned | skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun | 471.3 | 97.7 (78.8) | +9.7 |
+| 6-lit | light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place | 490.2 | 101.1 (81.5) | +3.4 |
+| 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 555.9 | 109.2 (85.9) | +8.1 |
+| 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 590.2 | 116.1 (90.9) | +6.9 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
-| package | 1-window | 2-ui | 3-text | 4-model | 5-lit | 6-skinned | 7-shadows | 8-particles |
+| package | 1-window | 2-ui | 3-text | 4-model | 5-skinned | 6-lit | 7-shadows | 8-particles |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 1.1 | 18.1 | 28.9 | 85.1 | 100.0 | 122.7 | 182.6 | 207.6 |
-| gyre | 19.6 | 34.4 | 37.1 | 50.4 | 51.3 | 75.1 | 75.3 | 76.6 |
-| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 42.0 | 43.9 | 45.7 | 45.7 |
+| gyre/renderer | 1.1 | 18.1 | 28.9 | 85.8 | 108.4 | 123.5 | 183.6 | 208.7 |
+| gyre | 19.5 | 34.7 | 37.4 | 50.6 | 75.9 | 76.8 | 77.0 | 78.3 |
+| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 43.9 | 43.9 | 45.7 | 45.7 |
 | formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 | 44.9 | 44.9 |
-| math | 0.3 | 0.3 | 0.3 | 24.6 | 26.1 | 31.3 | 32.8 | 38.4 |
-| haxe metadata | 11.4 | 20.2 | 21.0 | 26.7 | 27.9 | 29.8 | 30.9 | 32.3 |
-| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.1 | 24.6 | 24.8 | 25.1 |
+| math | 0.3 | 0.3 | 0.3 | 24.6 | 29.9 | 31.3 | 32.8 | 38.4 |
+| haxe metadata | 11.4 | 20.2 | 21.0 | 26.7 | 28.6 | 29.7 | 30.9 | 32.3 |
+| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.6 | 24.6 | 24.8 | 25.1 |
 | services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
 | services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 | 17.2 | 17.2 |
-| services/shaders | 0.0 | 13.4 | 13.4 | 13.9 | 13.9 | 14.2 | 14.8 | 15.0 |
-| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.1 | 11.3 | 11.3 | 11.3 |
+| services/shaders | 0.0 | 13.4 | 13.4 | 13.9 | 14.2 | 14.2 | 14.8 | 15.0 |
+| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.3 | 11.3 | 11.3 | 11.3 |
 | services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 | 7.3 | 7.3 |
 | platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 |
 | services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |
@@ -477,7 +477,7 @@ Each rung's JavaScript by package, raw KB, from its source map, a line's start (
 | platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 |
 | services/fonts | 0.0 | 0.0 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 |
 | log | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
-| application | 0.2 | 0.5 | 0.6 | 0.8 | 1.1 | 1.2 | 1.3 | 1.4 |
+| application | 0.2 | 0.5 | 0.6 | 0.8 | 0.8 | 1.2 | 1.3 | 1.4 |
 | std/core | 0.0 | 1.3 | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
 | platform/system | 0.2 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
 

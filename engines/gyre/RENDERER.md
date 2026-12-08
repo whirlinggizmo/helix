@@ -252,10 +252,11 @@ doc states. Every member is built, and none is refused as unbuilt.
 ## 8. How it is measured
 
 **Sizes.** A ladder for Gyre in `tools/gen_sizes.py`, `'gyre': (ROOT / 'engines/gyre/tests/sizes', ['-lib', 'helix-gyre'])`, a rung
-added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-text (a label in the built-in font), 4-model (an unlit
-glTF), 5-lit, 6-skinned, 7-shadows, 8-particles, 9-audio, 10-game (a Wardens scene with its UI). The proposed gate: each rung with a
-counterpart in helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against
-6-model, 5-lit against 8-lit, 6-skinned against 7-skinned, 9-audio, 10-game), DECISIONS 39's bar (decided). The shadows and particles rungs
+added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-text (a label in the built-in font), 4-model (a glTF
+under the default sun), 5-skinned (its animation played), 6-lit (four lights over the skinned model), 7-shadows, 8-particles,
+9-audio, 10-game (a Wardens scene with its UI), in helix-raylib's ladder's order. The proposed gate: each rung with a counterpart in
+helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
+5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The shadows and particles rungs
 record their increment. After that, gen_sizes' tolerance applies to every rung. The scenes example measures 21.7 KB gzip today, against
 helix-raylib's 1-window at 36.4.
 
