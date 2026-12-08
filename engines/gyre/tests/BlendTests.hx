@@ -90,8 +90,8 @@ class BlendTests {
 	}
 
 	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
-	static function started():Scene {
-		var scene = new Scene();
+	static function started():LayeredScene {
+		var scene = new LayeredScene();
 		Application.createPlatform = fakes;
 		app = new Application({
 			title: "Blends",
@@ -102,7 +102,7 @@ class BlendTests {
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		return scene;
 	}
 
@@ -149,8 +149,8 @@ class BlendTests {
 	}
 
 	// A box of a mesh and a material at a place.
-	static function box(scene:Scene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.root.add(Model3d.fromMesh(mesh, material));
+	static function box(scene:LayeredScene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -258,7 +258,7 @@ class BlendTests {
 		for (z in [-20., -50, -30, -40]) {
 			box(lit, mesh, glass, 0, 0, z);
 			for (i in 0...8) {
-				var lamp = lit.root.add(new PointLight3d());
+				var lamp = lit.world.root.add(new PointLight3d());
 				lamp.transform.position.set((i - 3.5) * .2, 1, z);
 				lamp.range = 3;
 			}
@@ -280,7 +280,7 @@ class BlendTests {
 
 	static function sprites():Void {
 		var scene = started();
-		var bar = scene.root.add(new Sprite3d(null, 2, .5));
+		var bar = scene.world.root.add(new Sprite3d(null, 2, .5));
 		bar.transform.position.set(1, 2, -10);
 		bar.tint = 0xff20e040;
 		var draws = drawn();
@@ -326,10 +326,10 @@ class BlendTests {
 		var wall = resources.loadImageData("wall.png");
 		for (_ in 0...3)
 			frame();
-		var a = scene.root.add(new Sprite3d(wall));
+		var a = scene.world.root.add(new Sprite3d(wall));
 		a.transform.position.set(0, 0, -8);
 		a.setRegion(2, 0, 2, 1);
-		var b = scene.root.add(new Sprite3d(wall));
+		var b = scene.world.root.add(new Sprite3d(wall));
 		b.transform.position.set(1, 0, -6);
 		var draws = drawn();
 		check(draws.length == 1 && draws[0].instanceCount == 2, "sprites of one image next to each other are one draw");
@@ -351,7 +351,7 @@ class BlendTests {
 		// An image that loads, then one that failed.
 		decoder.hold = true;
 		var late = resources.loadImageData("late.png");
-		var c = scene.root.add(new Sprite3d(late));
+		var c = scene.world.root.add(new Sprite3d(late));
 		c.transform.position.set(0, 0, -3);
 		draws = drawn();
 		check(Lambda.fold(draws, (d, n) -> n + (sprite(d) ? d.instanceCount : 0), 0) == 2, "a sprite whose image loads isn't drawn");
@@ -378,7 +378,7 @@ class BlendTests {
 		var apps = [], graphicses = [], systems = [];
 		for (_ in 0...2) {
 			var scene = started();
-			var sprite = scene.root.add(new Sprite3d(null, 1, 1));
+			var sprite = scene.world.root.add(new Sprite3d(null, 1, 1));
 			sprite.transform.position.set(0, 0, -5);
 			sprite.materialHandle = app.resources.createMaterial3d();
 			var batch = scene.ui.add(new helix.gyre.UiImageBatch(app.resources.createImageData(helix.services.images.ImageData.filled(2, 2, 0xffffffff))));
@@ -416,7 +416,7 @@ class BlendTests {
 		var shaded = app.resources.createMaterial3d();
 		var sprites = [];
 		for (i in 0...300) {
-			var sprite = scene.root.add(new Sprite3d(strip, .1, .1));
+			var sprite = scene.world.root.add(new Sprite3d(strip, .1, .1));
 			sprites.push(sprite);
 			sprite.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 			sprite.setRegion(i, 0, 1, 1);

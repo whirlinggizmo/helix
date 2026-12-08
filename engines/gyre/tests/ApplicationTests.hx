@@ -30,7 +30,7 @@ class ClearedGraphics extends FakeGraphics {
 }
 
 /** A scene that records its calls in a log the test reads. */
-class LoggedScene extends Scene {
+class LoggedScene extends LayeredScene {
 	/** Gets the calls, in order, each the scene's name and the call: "a preload", "a fixedUpdate", "a update 0.25". */
 	public static final calls:Array<String> = [];
 
@@ -65,7 +65,7 @@ class LoggedScene extends Scene {
 	override public function enter():Void {
 		savesLoaded = application.saves.loaded;
 		calls.push('$label enter');
-		child = root.add(new Node3d());
+		child = world.root.add(new Node3d());
 		panel = ui.add(new UiNode());
 	}
 
@@ -517,7 +517,7 @@ class ApplicationTests {
 			frame(app, .1);
 		var order = calls.filter(c -> c.indexOf("update") < 0 && c.indexOf("fixed") < 0);
 		check(order.join(",") == "b preload,a exit,b enter", "preload, then the current scene's exit, then the next scene's enter");
-		check(app.scene == b && a.child.disposed && a.panel.disposed && a.root.disposed, "the scene's nodes are disposed");
+		check(app.scene == b && a.child.disposed && a.panel.disposed && a.world.root.disposed, "the scene's nodes are disposed");
 		check(aTimer.done && a.tweens.tweenCount == 0, "its timers are cancelled and its tweens disposed");
 		check(shared.ready && shared.resource == sharedImage, "a resource both scenes request isn't loaded again");
 		check(try {
@@ -541,7 +541,7 @@ class ApplicationTests {
 		app.quit();
 		calls.resize(0);
 		check(!frame(app, .1), "the frame ends the application");
-		check(calls[calls.length - 1] == "b exit" && b.root.disposed, "the current scene's exit is called");
+		check(calls[calls.length - 1] == "b exit" && b.world.root.disposed, "the current scene's exit is called");
 		// What drain performs, without a page's frames.
 		for (_ in 0...8)
 			app.pollWrites();

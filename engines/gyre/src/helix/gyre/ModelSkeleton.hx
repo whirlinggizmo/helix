@@ -16,7 +16,7 @@ import helix.services.models.ModelData;
 	skinned is placed under.
 
 	Created by the first call of a model's skeleton's members (`Model3d.base`, `createLayer`, `addAnimations`, `bindSkeleton`, ...),
-	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's tree is advanced by the
+	which installs the skinning: each frame, after the scene's update, every posed model in the current scene's layers is advanced by the
 	game's seconds (the real seconds for a model whose mode is `Always`) and posed (`Application.advanceSkeletons`), and the renderer
 	draws its skinned parts by its bones (`BonePalette`). A model whose skeleton is never read is drawn in its bind pose, without
 	linking any of it.
@@ -92,7 +92,7 @@ class ModelSkeleton {
 	// A posed part's box in the model's space, shared.
 	static final localBounds = new helix.geometry.Aabb3d();
 
-	// The posed models of the current scene's tree advanced, each by the frame's game seconds, or its real seconds for a model running
+	// The posed models of the current scene's layers advanced, each by the frame's game seconds, or its real seconds for a model running
 	// Always, then posed, then the nodes following their bones placed. A disposed model's skeleton is forgotten. The seconds are read
 	// from the application, not passed, as a Float passed through a function value is boxed natively.
 	static function advanceAll(scene:Scene):Void {
@@ -101,7 +101,6 @@ class ModelSkeleton {
 			return;
 		var delta = application.gameDelta,
 			realDelta = application.frameTime.realDelta;
-		var root = scene.root;
 		var kept = 0;
 		for (i in 0...posed.length) {
 			var skeleton = posed[i];
@@ -110,7 +109,7 @@ class ModelSkeleton {
 			if (skeleton.disposed)
 				continue;
 			posed[kept++] = skeleton;
-			if (skeleton.inTree(root))
+			if (skeleton.model.inScene(scene))
 				skeleton.advance(skeleton.model.effectiveProcessMode() == Always ? realDelta : delta);
 		}
 		for (i in kept...posed.length)
@@ -119,7 +118,7 @@ class ModelSkeleton {
 		if (placeNodes != null)
 			for (i in 0...posed.length) {
 				var skeleton = posed[i];
-				if (!skeleton.disposed && skeleton.inTree(root))
+				if (!skeleton.disposed && skeleton.model.inScene(scene))
 					placeNodes(skeleton);
 			}
 	}
@@ -772,14 +771,6 @@ class ModelSkeleton {
 			b += 7;
 		}
 		return added;
-	}
-
-	// Whether the model is in a tree whose top is a root.
-	function inTree(root:Node3d):Bool {
-		var node:Node3d = model;
-		while (node.parent != null)
-			node = node.parent;
-		return node == root;
 	}
 
 	// The skeleton's uses ended, as its model is disposed: the animations added, the file's read stopped.

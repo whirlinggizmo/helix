@@ -2,6 +2,7 @@
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
@@ -24,6 +25,9 @@ class Main {
 /** The scene: its image and its model requested in its preload, then a panel, the image and a label placed in its UI, the model in
 	front of the camera playing its dance, and the lights. */
 class LitScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	public function new() {
 		super();
 	}
@@ -34,6 +38,7 @@ class LitScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;
@@ -41,14 +46,14 @@ class LitScene extends Scene {
 		image.setRectangle(20, 160, 64, 64);
 		var label = ui.add(new UiLabel("Wardens"));
 		label.setRectangle(20, 260, 0, 0);
-		var robot = root.add(new Model3d(application.resources.loadModelData("robot.glb")));
+		var robot = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		robot.transform.position.set(0, 0, -5);
 		robot.base.play("Robot_Dance");
-		root.add(new DirectionalLight3d()).transform.lookAt(1, -2, -1);
-		root.add(new PointLight3d()).transform.position.set(2, 3, -3);
-		var spot = root.add(new SpotLight3d());
+		world.root.add(new DirectionalLight3d()).transform.lookAt(1, -2, -1);
+		world.root.add(new PointLight3d()).transform.position.set(2, 3, -3);
+		var spot = world.root.add(new SpotLight3d());
 		spot.transform.position.set(0, 4, -5);
 		spot.transform.lookAt(0, 0, -5);
-		root.add(new HemisphereLight());
+		world.root.add(new HemisphereLight());
 	}
 }

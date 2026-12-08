@@ -1,13 +1,14 @@
 # Gyre
 
-Gyre is helix's retained engine. An application is a set of scenes, each a tree of 3D nodes and a tree of UI nodes, played by a
-loop that the engine owns. Gyre is a sibling of helix-raylib. It is built on helix's libraries (math, geometry, services, tweens),
+Gyre is helix's retained engine. An application is a set of scenes, each with its layers, each a tree of nodes and the camera it is
+drawn through, and a tree of UI nodes drawn over them, played by a loop that the engine owns. Gyre is a sibling of helix-raylib. It is built on helix's libraries (math, geometry, services, tweens),
 not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
-are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
+the scene's layers (`Layer`, `Layer3d`), the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
+are built: each frame the view is cleared to the scene's background, the scene's layers are drawn first to last, the depth cleared
+before each, and the UI is drawn over them (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
 TrueType or distance-field font, `UiButton`, `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
 when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform and its place drawn
@@ -15,11 +16,11 @@ between its last two fixed steps (`computeWorldPosition` and `computeDrawnPositi
 `computeRay` and `isInView` are built too, and so are the models and the lights: `Model3d` (from a file's data or `fromMesh`),
 `MeshPart3d` and `Material3d`, culled by the camera and drawn as one instanced draw for each mesh and material, a lit material through
 the metallic-roughness BRDF under `DirectionalLight3d`, `PointLight3d`, `SpotLight3d` and `HemisphereLight` (each draw by the 8 lights
-reaching it most, or the default sun and a dim ambient in a scene without a light), tone mapped, and an unlit one at its color. A
+reaching it most of its layer's lights, or the default sun and a dim ambient in a layer without a light), tone mapped, and an unlit one at its color. A
 material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to front with the `Sprite3d` nodes, and `Add` draws
 them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createLayer`), plays its file's animations and those added
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), and has nodes on its bones (`createBoneNode`,
-`computeBoneWorld`). Up to 4 lights with `castsShadows` set cast shadows of the opaque surfaces onto the lit ones: a directional light
+`computeBoneWorld`). Up to 4 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
@@ -31,7 +32,7 @@ blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `m
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
@@ -57,10 +58,14 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   object is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`, `materialHandle`) and has the properties the application
   reads. A node is an object, released with `dispose`.
 - **The application's state resides in the scene's fields, not in nodes.** The nodes are what's drawn.
+- **A scene contains layers.** A layer is one tree and the camera it is drawn through, such as a `Layer3d`'s `root` and `camera`.
+  The layers are drawn first to last, the depth cleared before each, and the UI over them all. A layer's lights and shadows are its
+  own tree's. A 2D backdrop behind a 3D scene, parallax and a minimap are each one more layer, and an application without a 3D layer
+  doesn't link the 3D walk (DECISIONS 103).
 - **The loop is owned by the engine.** A scene's `preload`, `enter`, `fixedUpdate`, `update` and `exit` are called by it.
 - **The scene is paused, a thing has a `processMode`, and its own `pause()` is its own state.** `Scene.paused` stops the fixed
   steps, the timers, `Scene.tweens`, and the animations, emitters and audio players whose `processMode` is `Pausable`. A node's mode is
-  `Inherit` by default and a scene's `root` runs as `Pausable`, so a tree stops as a whole. A node or a player set to `Always` continues,
+  `Inherit` by default and a layer's `root` runs as its layer's `processMode`, `Pausable` by default, so a tree stops as a whole. A node or a player set to `Always` continues,
   such as a pause menu's 3D preview or the music, and so do the UI and `Scene.uiTweens`. The game's clock (the seconds played) stops
   while the scene is paused, and the time paused is discarded, not executed later. The scene is also paused while its window is
   hidden, when every player's voices are stopped. A thing's own `pause()` sets its `PlayState.Paused`, which the scene's pause doesn't
@@ -162,13 +167,13 @@ model.setFloat("amount", .8); // this model alone
    helix-render (DECISIONS 97). [RENDERER.md](RENDERER.md) proposes the renderer, in `helix.gyre.renderer`: its frame, its GPU copies,
    its shaders, what it cribs, its measures and its order of building. Its questions are decided, and its ten steps are built:
    the frame, the images' and fonts' GPU copies through the registry's listeners, the quad batch, the UI's layout pass, its rectangles,
-   text, skins and controls, the overlays, and the scene's walk and camera without the GPU (world matrices, interpolation between fixed
+   text, skins and controls, the overlays, the scene's layers, and the 3D layers' walk and camera without the GPU (world matrices, interpolation between fixed
    steps, `follow`, `project`, `computeRay` and `isInView`), the models (the meshes' GPU copies, culling, the opaque sort and its
    instanced runs, the materials), and the lights (the lit program, the 8 lights a draw by score and the split by place, the hemisphere
    lights' sum, the default sun and its ambient, tone mapping), the blended pass (the surfaces blended by alpha and the sprites
    back to front by a radix sort of their depths, then the surfaces added), and the skinning (the layers and their blends, the bone
    palette, the skinned programs, a skinned part culled by its bones' boxes, a model bound to another's skeleton, the nodes on
-   bones), the shadows (up to 4 casting lights, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
+   bones), the shadows (up to 4 casting lights a layer, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
    builds, the material's and the model's values written into each draw, a sprite with a material drawn as a square of the models'

@@ -1,5 +1,6 @@
 import helix.geometry.Mesh3d;
 import helix.gyre.Application;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite3d;
@@ -22,6 +23,9 @@ class Main {
 
 /** The scene: a floor, two boxes with their health bars, three panes, a row of glass cubes and two glowing orbs. */
 class TransparencyScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	var orb:Model3d;
 	var played = 0.;
 	var frames = 0;
@@ -33,21 +37,22 @@ class TransparencyScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var resources = application.resources;
-		camera.transform.position.set(0, 4, 10);
-		camera.transform.lookAt(0, 1, 0);
+		world.camera.transform.position.set(0, 4, 10);
+		world.camera.transform.lookAt(0, 1, 0);
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff808080;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
 
 		var cube = resources.createMesh3d(Mesh3d.fromBox(1.4, 1.4, 1.4));
 		var red = resources.createMaterial3d();
 		red.resource.color = 0xffc0392b;
-		root.add(Model3d.fromMesh(cube, red)).transform.position.set(-2.5, .7, -3);
+		world.root.add(Model3d.fromMesh(cube, red)).transform.position.set(-2.5, .7, -3);
 		var white = resources.createMaterial3d();
 		white.resource.color = 0xffe0e0e0;
-		root.add(Model3d.fromMesh(cube, white)).transform.position.set(2.5, .7, 1);
+		world.root.add(Model3d.fromMesh(cube, white)).transform.position.set(2.5, .7, 1);
 
 		// Three panes at different depths, overlapping in the view.
 		var pane = resources.createMesh3d(Mesh3d.fromBox(3, 2.4, .1));
@@ -56,7 +61,7 @@ class TransparencyScene extends Scene {
 			var glass = resources.createMaterial3d();
 			glass.resource.color = tints[i];
 			glass.resource.blend = Alpha;
-			root.add(Model3d.fromMesh(pane, glass)).transform.position.set(-1.5 + i * 1.5, 1.2, -1 + i * 1.5);
+			world.root.add(Model3d.fromMesh(pane, glass)).transform.position.set(-1.5 + i * 1.5, 1.2, -1 + i * 1.5);
 		}
 
 		// A row of glass cubes of one mesh and one material: one instanced draw, back to front.
@@ -65,7 +70,7 @@ class TransparencyScene extends Scene {
 		clear.resource.color = 0x60c0e0ff;
 		clear.resource.blend = Alpha;
 		for (i in 0...5)
-			root.add(Model3d.fromMesh(small, clear)).transform.position.set(-4 + i * .4, .25, 3 - i * 1.2);
+			world.root.add(Model3d.fromMesh(small, clear)).transform.position.set(-4 + i * .4, .25, 3 - i * 1.2);
 
 		// Two glowing orbs, added.
 		var ball = resources.createMesh3d(Mesh3d.fromSphere(.5, 24, 16));
@@ -73,16 +78,16 @@ class TransparencyScene extends Scene {
 		glow.resource.color = 0xc0ff7020;
 		glow.resource.lit = false;
 		glow.resource.blend = Add;
-		root.add(Model3d.fromMesh(ball, glow)).transform.position.set(3.5, 2.6, -2);
-		orb = root.add(Model3d.fromMesh(ball, glow));
+		world.root.add(Model3d.fromMesh(ball, glow)).transform.position.set(3.5, 2.6, -2);
+		orb = world.root.add(Model3d.fromMesh(ball, glow));
 		orb.transform.position.set(-.5, 2.8, 2);
 
 		// A health bar over each box: a dark back and a green fill anchored at its left.
 		for (place in [[-2.5, 2, -3, .7], [2.5, 2, 1, .35]]) {
-			var back = root.add(new Sprite3d(null, 1.6, .22));
+			var back = world.root.add(new Sprite3d(null, 1.6, .22));
 			back.tint = 0xff202020;
 			back.transform.position.set(place[0], place[1], place[2]);
-			var fill = root.add(new Sprite3d(null, 1.5 * place[3], .14));
+			var fill = world.root.add(new Sprite3d(null, 1.5 * place[3], .14));
 			fill.tint = 0xff30d040;
 			fill.anchorX = 0;
 			// A little nearer the camera than the back, so it is drawn after it.

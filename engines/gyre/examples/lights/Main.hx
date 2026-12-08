@@ -2,6 +2,7 @@ import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Scene;
@@ -24,6 +25,9 @@ class Main {
 
 /** The scene: a floor, three lit shapes, a ring of posts with their lamps, and the four kinds of light. */
 class LightsScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	static inline final RING = 12;
 	static final LAMPS = [0xffff4040, 0xff40ff40, 0xff4060ff, 0xffffd040];
 
@@ -38,29 +42,30 @@ class LightsScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var resources = application.resources;
-		camera.transform.position.set(0, 7, 13);
-		camera.transform.lookAt(0, 0, 0);
+		world.camera.transform.position.set(0, 7, 13);
+		world.camera.transform.lookAt(0, 0, 0);
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff909090;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(24, 24, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(24, 24, 1, 1)), grey));
 
 		var ball = resources.createMesh3d(Mesh3d.fromSphere(1, 32, 24));
 		var white = resources.createMaterial3d();
 		white.resource.roughness = .5;
-		root.add(Model3d.fromMesh(ball, white)).transform.position.set(0, 1, 0);
+		world.root.add(Model3d.fromMesh(ball, white)).transform.position.set(0, 1, 0);
 
 		var gold = resources.createMaterial3d();
 		gold.resource.color = 0xffd4af37;
 		gold.resource.metallic = 1;
 		gold.resource.roughness = .35;
-		root.add(Model3d.fromMesh(ball, gold)).transform.position.set(-3.5, 1, 0);
+		world.root.add(Model3d.fromMesh(ball, gold)).transform.position.set(-3.5, 1, 0);
 
 		var red = resources.createMaterial3d();
 		red.resource.color = 0xffc0392b;
 		red.resource.roughness = .6;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.6, 1.6, 1.6)), red)).transform.position.set(3.5, .8, 0);
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.6, 1.6, 1.6)), red)).transform.position.set(3.5, .8, 0);
 
 		var post = resources.createMesh3d(Mesh3d.fromBox(.6, 1.6, .6));
 		var stone = resources.createMaterial3d();
@@ -68,28 +73,28 @@ class LightsScene extends Scene {
 		for (i in 0...RING) {
 			var turn = i * 2 * Math.PI / RING;
 			var x = 8 * Math.cos(turn), z = 8 * Math.sin(turn);
-			root.add(Model3d.fromMesh(post, stone)).transform.position.set(x, .8, z);
-			var light = root.add(new PointLight3d());
+			world.root.add(Model3d.fromMesh(post, stone)).transform.position.set(x, .8, z);
+			var light = world.root.add(new PointLight3d());
 			light.color = LAMPS[i % LAMPS.length];
 			light.intensity = 3;
 			light.range = 3;
 			light.transform.position.set(x * 1.12, 1.4, z * 1.12);
 		}
 
-		var sun = root.add(new DirectionalLight3d());
+		var sun = world.root.add(new DirectionalLight3d());
 		sun.color = 0xfffff0d8;
 		sun.intensity = .8;
 		sun.transform.lookAt(1, -2, -1);
 
-		var spot = root.add(new SpotLight3d());
+		var spot = world.root.add(new SpotLight3d());
 		spot.transform.position.set(3.5, 5, 0);
 		spot.transform.lookAt(3.5, 0, 0);
 		spot.intensity = 25;
 		spot.range = 9;
 
-		root.add(new HemisphereLight());
+		world.root.add(new HemisphereLight());
 
-		lamp = root.add(new PointLight3d());
+		lamp = world.root.add(new PointLight3d());
 		lamp.color = 0xff3070ff;
 		lamp.intensity = 4;
 		lamp.range = 2.5;

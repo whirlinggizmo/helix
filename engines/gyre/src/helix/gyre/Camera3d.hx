@@ -7,7 +7,7 @@ import helix.gyre.renderer.SceneWalk;
 import helix.math.Matrix4;
 import helix.math.Vector3;
 
-/** Represents the point of view a scene's 3D nodes are drawn from. A scene has one, `Scene.camera`.
+/** Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
 
 	The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the
 	world is framed at every size. */
@@ -102,9 +102,29 @@ class Camera3d extends Node3d {
 		return seen.set(CameraView.left + (seen.x + 1) / 2 * CameraView.width, CameraView.top + (1 - seen.y) / 2 * CameraView.height, (seen.z + 1) / 2);
 	}
 
-	// The scene whose camera this is, set as the scene is created.
+	// The layer whose camera this is, set as the layer is created; null for any other camera.
 	@:allow(helix.gyre)
-	var scene:Null<Scene>;
+	var layer:Null<Layer>;
+
+	// The scene of the layer whose camera this is, or null.
+	@:allow(helix.gyre)
+	var scene(get, never):Null<Scene>;
+
+	function get_scene():Null<Scene>
+		return layer != null ? layer.scene : null;
+
+	// The follow applied after the steps, recorded so the walk applies it again only when update changed what it read: whether it was
+	// applied this frame, the target it was applied for, and whether it had placed the camera already; and in followRecord, the
+	// camera's transform before it (10 values) and after it (10), and what it read (SceneWalk.FOLLOW_READ). Created by the first follow
+	// applied.
+	@:allow(helix.gyre)
+	var followApplied = false;
+	@:allow(helix.gyre)
+	var followedTarget:Null<Node3d> = null;
+	@:allow(helix.gyre)
+	var followedWasFollowing = false;
+	@:allow(helix.gyre)
+	var followRecord:Null<Array<Float>> = null;
 
 	// Whether the follow has placed the camera since its target was set: its first frame places it at once.
 	@:allow(helix.gyre)

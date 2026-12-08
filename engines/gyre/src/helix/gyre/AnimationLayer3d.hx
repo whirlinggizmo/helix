@@ -8,7 +8,7 @@ import helix.math.Transform3d;
 
 	A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's
 	`Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still
-	`Playing`. A layer advances while its model is in the current scene's tree, by the game's seconds, or by the real seconds when the
+	`Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.layers`), by the game's seconds, or by the real seconds when the
 	model's mode is `Always`. */
 class AnimationLayer3d {
 	// Created by its model's skeleton: posing every bone (bone null), or one bone and those under it.

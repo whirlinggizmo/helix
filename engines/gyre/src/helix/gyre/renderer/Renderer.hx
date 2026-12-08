@@ -2,11 +2,11 @@ package helix.gyre.renderer;
 
 import helix.platform.IGraphics;
 
-/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`: the scene's walk and the shadows' passes, then the screen cleared to
-	the scene's background, the scene's draws, the scene's UI over them, then the overlays: the Fade transition's color and the failed
-	loads' list.
+/** Gyre's renderer: a frame drawn on helix-platform's `IGraphics`: each layer's work before the screen's pass, such as its shadows'
+	passes, then the screen cleared to the scene's background, each layer drawn first to last, the scene's UI over them, then the
+	overlays: the Fade transition's color and the failed loads' list.
 
-	The application constructs it, and its parts are installed by use: the scene's walk by the first `Camera3d.follow` or `Model3d`
+	The application constructs it, and its parts are installed by use: the 3D layers' walk by the first `Camera3d.follow` or `Model3d`
 	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the blended pass by the
 	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the
 	particles' by the first `ParticleEmitter3d` (`Emitters`, `EmitterDraws`), the
@@ -21,11 +21,11 @@ class Renderer {
 	// __init__s.
 	static var drawUi:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
-	// The scene's walk and its draws, set by the first follow or model (SceneWalk.installPlacing): before the screen's pass, each 3D
-	// node placed as drawn, the camera's view and the shadows' passes; in it, the models and the sprites drawn. Without initial values,
-	// as drawUi.
-	static var walk3d:Null<(renderer:Renderer, scene:Scene) -> Void>;
-	static var draw3d:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	// The 3D layers' walk and their draws, set by the first follow or model (SceneWalk.installPlacing): before the screen's pass, a
+	// layer's follow and its shadows' passes; in it, the layer's nodes placed as drawn and its models and sprites drawn, the depth
+	// cleared first unless it is the first layer drawn (first). Without initial values, as drawUi.
+	static var walk3d:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var draw3d:Null<(renderer:Renderer, layer:Layer3d, first:Bool) -> Void>;
 
 	final graphics:IGraphics;
 	final resources:Resources;
@@ -45,6 +45,9 @@ class Renderer {
 	var installedSprites:Null<SpriteDraws>;
 	// The particles' program, installed by the first emitter drawn. It doesn't have an initial value, as installedSprites.
 	var installedEmitters:Null<EmitterDraws>;
+	// The depth's clear between two layers, installed by the first layer drawn after another. It doesn't have an initial value, as
+	// installedSprites.
+	var installedDepthClear:Null<DepthClear>;
 	// The surface shaders' programs, installed by the first surface shader. It doesn't have an initial value, as installedSprites.
 	var installedSurfaces:Null<SurfaceShaders>;
 	// The squares the sprites with a material are drawn as, installed by the first one drawn. It doesn't have an initial value, as
@@ -67,18 +70,30 @@ class Renderer {
 		this.resources = resources;
 	}
 
-	// Draws a frame: the parts' starts, the scene's walk and the passes before the screen's when a scene is entered, then the view cleared
-	// to the background, then the scene's draws and its UI, then the overlays, then the frame ended and presented.
+	// Draws a frame: the parts' starts, the visible layers' work before the screen's pass, last to first, when a scene is entered, then
+	// the view cleared to the background, then the visible layers drawn first to last and the scene's UI, then the overlays, then the
+	// frame ended and presented.
 	function drawFrame(scene:Null<Scene>, background:Int, width:Int, height:Int):Void {
 		frameWidth = width;
 		frameHeight = height;
 		for (start in starts)
 			start();
-		if (scene != null && walk3d != null)
-			walk3d(this, scene);
+		if (scene != null) {
+			var layers = scene.layers;
+			var i = layers.length;
+			while (i-- > 0)
+				if (layers[i].visible)
+					layers[i].prepare(this);
+		}
 		graphics.beginFrame(width, height, background);
-		if (scene != null && draw3d != null)
-			draw3d(this, scene);
+		if (scene != null) {
+			var first = true;
+			for (layer in scene.layers)
+				if (layer.visible) {
+					layer.draw(this, first);
+					first = false;
+				}
+		}
 		if (scene != null && drawUi != null)
 			drawUi(this, scene);
 		if (drawFade != null)
@@ -146,6 +161,13 @@ class Renderer {
 		if (installedEmitters == null)
 			installedEmitters = new EmitterDraws(this);
 		return installedEmitters;
+	}
+
+	// The depth's clear between two layers, installed by the first layer drawn after another.
+	function useDepthClear():DepthClear {
+		if (installedDepthClear == null)
+			installedDepthClear = new DepthClear(this);
+		return installedDepthClear;
 	}
 
 	// The GPU copies of the fonts' atlases, installed by the first glyph drawn.

@@ -215,7 +215,7 @@ class Application {
 	@:allow(helix.gyre)
 	static var disposePlayers:Null<Scene->Void>;
 
-	// The scene's 3D transforms recorded before the last fixed step of a frame (after false) and after it (after true), by which a node
+	// The scene's layers' 3D transforms recorded before the last fixed step of a frame (after false) and after it (after true), by which a node
 	// moved in fixed steps is drawn between its last two steps. Installed by the first read of a node's drawn place (the camera's
 	// follow, project, computeRay, isInView), so an application without one doesn't walk its tree at each step. Without an initial
 	// value, as the hooks above.
@@ -223,18 +223,18 @@ class Application {
 	static var recordSteps:Null<(scene:Scene, after:Bool) -> Void>;
 
 	// Called each frame after the scene's fixed steps, before its update, whether or not a step was due: the fraction of a step drawn now
-	// is read, and the camera's follow applied, so update reads where the nodes and the camera are drawn this frame. Installed with the
+	// is read, and the layers' cameras' follows applied, so update reads where the nodes and the camera are drawn this frame. Installed with the
 	// steps' records, and replaced by one applying the follow at the first follow. Without an initial value, as the hooks above.
 	@:allow(helix.gyre)
 	static var stepsEnded:Null<Scene->Void>;
 
-	// The posed models of the scene's tree advanced by the frame's game seconds (or its real seconds, for a model running Always) and
+	// The posed models of the scene's layers advanced by the frame's game seconds (or its real seconds, for a model running Always) and
 	// posed, after update: set by the first read of a model's skeleton (ModelSkeleton.install). Without an initial value, as
 	// recordSteps.
 	@:allow(helix.gyre)
 	static var advanceSkeletons:Null<Scene->Void>;
 
-	// The emitters of the scene's tree advanced by the frame's game seconds (or its real seconds, for an emitter running Always), after
+	// The emitters of the scene's layers advanced by the frame's game seconds (or its real seconds, for an emitter running Always), after
 	// the posed models: set by the first emitter (Emitters.install). Without an initial value, as advanceSkeletons.
 	@:allow(helix.gyre)
 	static var advanceEmitters:Null<Scene->Void>;
@@ -706,7 +706,8 @@ class Application {
 		running(null);
 		if (disposePlayers != null)
 			disposePlayers(left);
-		left.root.dispose();
+		for (layer in left.layers)
+			layer.disposeNodes();
 		left.ui.dispose();
 		left.time.dispose();
 		left.tweens.cancelAll();

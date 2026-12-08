@@ -10,7 +10,7 @@ import helix.math.Vector3;
 	the records its draw reads (`EmitterDraws`), and the vertex stage computes where it is from its age, so a frame doesn't move a
 	particle on the CPU.
 
-	Each frame, after the scene's update, every emitter in the current scene's tree is advanced by the game's seconds (the real seconds
+	Each frame, after the scene's update, every emitter in the current scene's layers is advanced by the game's seconds (the real seconds
 	for an emitter whose process mode resolves to `Always`, 0 while it is paused), at its drawn place. The births its rate owes are
 	spread evenly over the frame's time, along the way it moved, so a steady rate doesn't clump and a moving emitter leaves a trail.
 	Births draw from the emitter's own random numbers through `Trig` (`Random.nextInCone`), so a seed produces the same particles on
@@ -44,7 +44,7 @@ class Emitters {
 	// Half a square's diagonal over its side: how far a particle's corner reaches from its middle, in any facing, for a size of 1.
 	static inline final CORNER = 0.7071067811865476;
 
-	// Every emitter created and not disposed, advanced each frame while in the current scene's tree, and the count created, which
+	// Every emitter created and not disposed, advanced each frame while in the current scene's layers, and the count created, which
 	// seeds each one's random numbers.
 	static final emitters:Array<ParticleEmitter3d> = [];
 	static var created = 0;
@@ -77,7 +77,7 @@ class Emitters {
 		return bytes;
 	}
 
-	// The emitters of the current scene's tree advanced, each by the frame's game seconds, or its real seconds for an emitter running
+	// The emitters of the current scene's layers advanced, each by the frame's game seconds, or its real seconds for an emitter running
 	// Always, at its drawn place. A disposed emitter is forgotten. The seconds are read from the application, not passed, as a Float
 	// passed through a function value is boxed natively.
 	static function advanceAll(scene:Scene):Void {
@@ -86,14 +86,13 @@ class Emitters {
 			return;
 		var delta = application.gameDelta,
 			realDelta = application.frameTime.realDelta;
-		var root = scene.root;
 		var kept = 0;
 		for (i in 0...emitters.length) {
 			var e = emitters[i];
 			if (e.disposed)
 				continue;
 			emitters[kept++] = e;
-			if (!inTree(e, root))
+			if (!e.inScene(scene))
 				continue;
 			var seconds = e.state == Paused ? 0. : e.effectiveProcessMode() == Always ? realDelta : delta;
 			advance(e, seconds, SceneWalk.drawnWorld(e, SceneWalk.fraction, world));
@@ -101,13 +100,6 @@ class Emitters {
 		for (i in kept...emitters.length)
 			emitters[i] = null;
 		emitters.resize(kept);
-	}
-
-	// Whether a node is in a tree whose top is a root.
-	static function inTree(node:helix.gyre.Node3d, root:helix.gyre.Node3d):Bool {
-		while (node.parent != null)
-			node = node.parent;
-		return node == root;
 	}
 
 	// An emitter advanced by a time at its world matrix now: the births its rate owes while it plays, along the way from where it was,

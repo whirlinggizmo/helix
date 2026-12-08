@@ -71,21 +71,21 @@ class ParticleTests {
 	}
 
 	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
-	static function started():Scene {
-		var scene = new Scene();
+	static function started():LayeredScene {
+		var scene = new LayeredScene();
 		Application.createPlatform = fakes;
 		app = new Application({title: "Particles", designWidth: 100, designHeight: 75});
 		app.start(scene);
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		return scene;
 	}
 
-	// An emitter in a scene's root at a place.
-	static function emitter(scene:Scene, capacity:Int, x:Float, y:Float, z:Float):ParticleEmitter3d {
-		var e = scene.root.add(new ParticleEmitter3d(capacity));
+	// An emitter in the scene's layer's root at a place.
+	static function emitter(scene:LayeredScene, capacity:Int, x:Float, y:Float, z:Float):ParticleEmitter3d {
+		var e = scene.world.root.add(new ParticleEmitter3d(capacity));
 		e.transform.position.set(x, y, z);
 		return e;
 	}
@@ -231,7 +231,7 @@ class ParticleTests {
 		sparks.blend = Opaque;
 		var glass = app.resources.createMaterial3d();
 		glass.resource.blend = Alpha;
-		var pane = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, .1)), glass));
+		var pane = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, .1)), glass));
 		pane.transform.position.set(0, 0, -7);
 		glow.burst(2, 0, 0, -6);
 		smoke.burst(2, 0, 0, -8);

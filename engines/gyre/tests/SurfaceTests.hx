@@ -89,15 +89,15 @@ class SurfaceTests {
 	}
 
 	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
-	static function started():Scene {
-		var scene = new Scene();
+	static function started():LayeredScene {
+		var scene = new LayeredScene();
 		Application.createPlatform = fakes;
 		app = new Application({title: "Surfaces", designWidth: 100, designHeight: 75});
 		app.start(scene);
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		return scene;
 	}
 
@@ -135,12 +135,12 @@ class SurfaceTests {
 	static var boxOf:Null<Application> = null;
 
 	// A box of a material at a place, every box of an application one mesh.
-	static function box(scene:Scene, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+	static function box(scene:LayeredScene, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
 		if (boxOf != app) {
 			boxOf = app;
 			boxMesh = Mesh3d.fromBox(1, 1, 1);
 		}
-		var model = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(boxMesh), material));
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(boxMesh), material));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -279,7 +279,7 @@ class SurfaceTests {
 		var data:ResourceHandle<ModelData> = resources.loadModelData("warden.gltf");
 		for (_ in 0...4)
 			frame();
-		var warden = scene.root.add(new Model3d(data));
+		var warden = scene.world.root.add(new Model3d(data));
 		warden.transform.position.set(0, -1, -5);
 		warden.base.play("Wave");
 		warden.materialHandle = resources.cloneMaterial3d(warden.parts[0].materialHandle, swaying);
@@ -290,7 +290,7 @@ class SurfaceTests {
 			"a skinned model with a surface shader is drawn through its skinned program");
 		var skinned = [for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.LIT_SKINNED])) s][0];
 		check(near(uniform(skinned, programs[SurfaceShaders.LIT_SKINNED], "lift"), .25), "the skinned draw writes the model's value");
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		check([for (s in screenDraws) if (drawnBy(s, programs[SurfaceShaders.SHADOWED])) s].length == 1 && [
@@ -322,7 +322,7 @@ class SurfaceTests {
 			frame();
 		var glow = resources.createMaterial3d();
 		glow.resource.lit = false;
-		var bar = scene.root.add(new Sprite3d(sheet, 2, 1));
+		var bar = scene.world.root.add(new Sprite3d(sheet, 2, 1));
 		bar.transform.position.set(1, 2, -10);
 		bar.tint = 0xff20e040;
 		bar.setRegion(2, 0, 2, 2);
@@ -352,7 +352,7 @@ class SurfaceTests {
 		var shaded = resources.createMaterial3d(resources.createShader(flash));
 		shaded.resource.blend = BlendMode.Add;
 		shaded.resource.setFloat("flash", .25);
-		var spark = scene.root.add(new Sprite3d(null, 1, 1));
+		var spark = scene.world.root.add(new Sprite3d(null, 1, 1));
 		spark.transform.position.set(-1, 0, -8);
 		spark.materialHandle = shaded;
 		drawn();

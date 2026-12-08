@@ -1629,3 +1629,19 @@ Why things are the way they are, numbered, in order.
      an allocation for each and a field read through a pointer; the values copied from the application's arrays at each frame; and
      `haxe.io.Float32Array` for the arrays, slower to write natively. `SpriteBatch2d`, the same in the 2D scene, follows with the 2D
      slice.
+
+103. **A Gyre scene contains layers, each a tree and its camera, drawn in order under the UI.** `Scene.layers`, `addLayer` and
+     `removeLayer` replace the scene's fixed `root` and `camera`, which are removed with every caller. A `Layer` has a `name`, `visible`
+     and a `processMode`, which a layer's root runs as. `Layer3d` contains a `Node3d` tree (`root`) and its `Camera3d` (`camera`). The
+     layers are drawn first to last, the depth cleared before each after the first, and the UI over them all. A 3D layer's lights,
+     shadows, particles, blended pass and camera follow are its own tree's. A layer in a scene is disposed with the scene's nodes, and
+     a removed layer isn't disposed. A scene without a layer draws its background and its UI. The depth is cleared by one triangle at the far plane, its
+     colors masked, as the platform's screen pass clears the depth only as it begins. Rob, 2026-12-08 (SCENE2D.md, question 1):
+     a 2D application doesn't link the 3D tree, its walk, its culling or the camera's matrices. A 2D backdrop behind a 3D scene,
+     parallax by layers with cameras of their own, and a minimap are each one more layer. A second fixed tree isn't faster, as either
+     way the frame is one walk and one pass for each tree. An application that doesn't construct a `Layer3d` doesn't link
+     `Node3d` or `Camera3d`, measured by the 1-window, 2-ui and 3-text rungs.
+
+     Rejected: `Scene.root2d` and `Scene.camera2d` beside the 3D tree in a fixed order (3D, then 2D, then the UI). It doesn't
+     change existing code, and a first 2D scene is one line shorter, but it can't put 2D behind 3D, and every application links both
+     trees.

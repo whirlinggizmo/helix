@@ -46,6 +46,7 @@ class EmitterDraws {
 			BlendedPass.addEmitters = add;
 			BlendedPass.drawEmitters = draw;
 			BlendedPass.endEmitters = end;
+			SceneWalk.forgets.push(end);
 		}
 	}
 
@@ -53,7 +54,7 @@ class EmitterDraws {
 	static function collect(node:helix.gyre.Node3d, world:Matrix4):Void
 		placed[placedCount++] = cast node;
 
-	// The emitters forgotten after the blended pass.
+	// The emitters forgotten after the blended pass, or as a walk that isn't drawn is replaced.
 	static function end():Void {
 		for (i in 0...placedCount)
 			placed[i] = null;
@@ -62,9 +63,9 @@ class EmitterDraws {
 
 	// The emitters placed this frame with particles alive in the camera's frustum added to the blended pass, by their blend. A run's
 	// key is the emitter's index, so each emitter is a draw of its own.
-	static function add(renderer:Renderer, scene:Scene):Void {
-		var frustum = scene.camera.drawnFrustum;
-		viewProjection = scene.camera.drawnViewProjection;
+	static function add(renderer:Renderer, layer:Layer3d):Void {
+		var frustum = layer.camera.drawnFrustum;
+		viewProjection = layer.camera.drawnViewProjection;
 		if (frustum == null)
 			return;
 		for (i in 0...placedCount) {

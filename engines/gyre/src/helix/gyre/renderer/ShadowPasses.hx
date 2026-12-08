@@ -10,9 +10,12 @@ import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
-/** The shadows of the scene's lights: at most `MOST_CASTERS` lights casting, the first in the tree's order whose `castsShadows` is
-	set, each drawn into maps that are layers of one shadow map before the frame's screen pass, and read by every lit draw through the
-	lit programs' shadowed twins (`shadows.glsl`).
+/** The shadows of each 3D layer's lights: at most `MOST_CASTERS` lights casting in a layer, the first in the tree's order whose
+	`castsShadows` is set, each drawn into maps that are layers of one shadow map before the frame's screen pass, and read by every lit
+	draw of the layer through the lit programs' shadowed twins (`shadows.glsl`). The frame's layers share the shadow map's
+	`MOST_LAYERS` layers, so a light whose maps don't fit after the earlier layers' is drawn without shadows, which is logged once.
+	Each layer's casters' first map layers and kinds are retained on the layer (`Layer3d.shadowCasters`) and read back before its draws
+	(`restore`). A shadow map that grows in a frame is disposed at the next frame's start, as an earlier layer's draws read it.
 
 	A directional light's map is one square around the camera's target (the followed node, or the point half the distance ahead of an
 	unfollowing camera), `shadowDistance` wide, snapped to the map's texels so shadows don't crawl as the camera moves, reaching back
@@ -53,8 +56,9 @@ class ShadowPasses {
 	static inline final CASTER_VALUES = 10;
 	static final casters:Array<Float> = [for (_ in 0...MOST_CASTERS * CASTER_VALUES) 0.];
 	static var casterCount = 0;
-	// Whether a fifth light with castsShadows set was logged.
+	// Whether a fifth light with castsShadows set was logged, and whether a light past the frame's map layers was.
 	static var logged = false;
+	static var loggedLayers = false;
 
 	// The frame's layers: each one's view and projection, both composed, and the volume it covers; and how many. Each caster's first
 	// layer and kind, as shadows.glsl reads them; and how many casters have layers.
@@ -65,8 +69,15 @@ class ShadowPasses {
 	static var layerCount = 0;
 	static final casterLayers:Array<Float> = [for (_ in 0...MOST_CASTERS * 2) 0.];
 	static var castCount = 0;
-	// Each frame's number, from 1, which a receiving program's stamp is checked against.
+	// Each layer's passes' number, from 1, counted over the frames; the number of the layer drawn now, which a receiving program's stamp
+	// is checked against; and the shadow map its draws bind.
 	static var stamp = 0;
+	static var drawnStamp = 0;
+	static var drawnMap = 0;
+	// The first map layer of the layer's passes, the frame's layers before it drawn by the earlier layers' passes.
+	static var firstLayer = 0;
+	// The renderer whose starts the frame's start (startFrame) is added to, once.
+	static var startedRenderer:Null<Renderer> = null;
 	// The application of the frame's passes, whose images a surface shader's caster reads.
 	static var application:Null<Application> = null;
 
@@ -80,6 +91,7 @@ class ShadowPasses {
 		if (SceneLights.collectCaster == null) {
 			SceneLights.collectCaster = collect;
 			SceneWalk.castShadows = drawPasses;
+			SceneWalk.restoreShadows = restore;
 			ModelPass.shadowedProgram = shadowedProgram;
 			ModelPass.receiveShadows = receive;
 		}
@@ -146,31 +158,69 @@ class ShadowPasses {
 		pass.skinnedPrograms[ModelPass.LIT] = null;
 	}
 
-	// The shadows' pass, after the walk and before the screen's: the casting lights' layers fitted, and the casters drawn into each.
-	// The casters collected are forgotten for the next frame's walk.
-	static function drawPasses(renderer:Renderer, scene:Scene):Void {
+	// A frame started: the map layers counted from the first again, and a map replaced in the last frame disposed.
+	static function startFrame(renderer:Renderer):Void {
+		layerCount = 0;
+		var passes = renderer.installedShadows;
+		if (passes != null && passes.retired.length > 0) {
+			for (map in passes.retired)
+				renderer.graphics.disposeTexture(map);
+			passes.retired.resize(0);
+		}
+	}
+
+	// A layer's shadows' pass, after its walk and before the screen's: the casting lights' map layers fitted after the frame's earlier
+	// layers', and the casters drawn into each, then what the layer's draws read retained on the layer. The casters collected are
+	// forgotten for the next walk.
+	static function drawPasses(renderer:Renderer, layer:Layer3d):Void {
+		if (startedRenderer != renderer) {
+			startedRenderer = renderer;
+			layerCount = 0;
+			renderer.starts.push(() -> startFrame(renderer));
+		}
 		if (renderer.installedModelPass != null)
 			replaceLit(renderer.installedModelPass);
-		stamp++;
-		layerCount = 0;
+		drawnStamp = ++stamp;
 		castCount = 0;
 		var count = casterCount;
 		casterCount = 0;
-		if (count == 0)
-			return;
 		// Without a model placed, a lit sprite with a material is drawn without shadows.
-		if (ModelPass.modelCount == 0) {
-			forgetCasters();
-			return;
-		}
-		application = scene.owner;
-		var camera = scene.camera;
+		if (count > 0 && ModelPass.modelCount == 0)
+			forgetCasters(0);
+		else if (count > 0)
+			castLayer(renderer, layer, count);
+		drawnMap = renderer.installedShadows != null ? renderer.installedShadows.map : 0;
+		var kept = layer.shadowCasters;
+		if (kept == null)
+			kept = layer.shadowCasters = [for (_ in 0...MOST_CASTERS * 2) 0.];
+		for (i in 0...castCount * 2)
+			kept[i] = casterLayers[i];
+		layer.shadowCastCount = castCount;
+		layer.shadowStamp = drawnStamp;
+		layer.shadowMap = drawnMap;
+	}
+
+	// A layer's casting lights' map layers fitted, as many as fit in the frame's map layers left, and the casters drawn into each.
+	static function castLayer(renderer:Renderer, layer:Layer3d, count:Int):Void {
+		application = layer.scene.owner;
+		var camera = layer.camera;
 		var cameraWorld = CameraView.world;
+		firstLayer = layerCount;
 		for (c in 0...count) {
 			var at = c * CASTER_VALUES;
+			var kind = Std.int(casters[at]);
+			if (layerCount + (kind == FACES ? 6 : 1) > MOST_LAYERS) {
+				if (!loggedLayers) {
+					loggedLayers = true;
+					helix.log.Log.warn('a light\'s castsShadows is set, and it is drawn without shadows: the layers\' lights cast into $MOST_LAYERS maps at most',
+						"gyre");
+				}
+				count = c;
+				break;
+			}
 			casterLayers[c * 2] = layerCount;
 			casterLayers[c * 2 + 1] = casters[at];
-			switch Std.int(casters[at]) {
+			switch kind {
 				case SQUARE:
 					fitSquare(at, camera, cameraWorld);
 				case CONE:
@@ -180,17 +230,37 @@ class ShadowPasses {
 			}
 		}
 		castCount = count;
-		if (!renderer.useShadows().draw())
-			forgetCasters();
+		if (count == 0 || !renderer.useShadows().draw())
+			forgetCasters(0);
+		else
+			forgetCasters(count);
 	}
 
-	// The frame's lights written without shadows, when the frame doesn't draw a caster: a model isn't placed, or every placed model is
-	// blended, loading or hidden. The map retains an earlier frame's depth, so a lit draw doesn't read it.
-	static function forgetCasters():Void {
-		castCount = 0;
+	// A layer's shadows read back before its draws in the screen's pass: its casters' map layers and kinds, its passes' number and its
+	// map. Its walk collected its casting lights again, so the lights past those drawn are written without shadows.
+	static function restore(layer:Layer3d):Void {
+		casterCount = 0;
+		castCount = layer.shadowCastCount;
+		var kept = layer.shadowCasters;
+		for (i in 0...castCount * 2)
+			casterLayers[i] = kept[i];
+		drawnStamp = layer.shadowStamp;
+		drawnMap = layer.shadowMap;
+		forgetCasters(castCount);
+	}
+
+	// The lights whose caster's index is past a count written without shadows: every light when the layer doesn't draw a caster (a
+	// model isn't placed, or every placed model is blended, loading or hidden), and those whose maps don't fit. The map retains an
+	// earlier frame's depth, so a lit draw doesn't read it.
+	static function forgetCasters(from:Int):Void {
+		if (from == 0)
+			castCount = 0;
 		var values = SceneLights.values;
-		for (light in 0...SceneLights.lightCount)
-			values[light * SceneLights.LIGHT_VALUES + 14] = 0;
+		for (light in 0...SceneLights.lightCount) {
+			var at = light * SceneLights.LIGHT_VALUES + 14;
+			if (values[at] > from)
+				values[at] = 0;
+		}
 	}
 
 	// A directional light's square around the camera's target, its width the light's shadow distance, snapped to its texels.
@@ -258,10 +328,10 @@ class ShadowPasses {
 	// The frame's shadows written into a program a lit draw is drawn through, once a frame: each layer's matrix and each caster's first
 	// layer and kind; and the map the draw binds.
 	static function receive(pass:ModelPass, p:Program):Void {
-		p.textures[p.shadowSlot] = castCount > 0 && pass.renderer.installedShadows != null ? pass.renderer.installedShadows.map : 0;
-		if (p.shadowStamp == stamp)
+		p.textures[p.shadowSlot] = castCount > 0 ? drawnMap : 0;
+		if (p.shadowStamp == drawnStamp)
 			return;
-		p.shadowStamp = stamp;
+		p.shadowStamp = drawnStamp;
 		var block = p.blockOf("shadowMatrices"),
 			offset = p.offsetOf("shadowMatrices");
 		for (k in 0...layerCount)
@@ -296,9 +366,11 @@ class ShadowPasses {
 
 	final renderer:Renderer;
 	final graphics:IGraphics;
-	// The shadow map and its layers, 0 until the first pass.
+	// The shadow map and its layers, 0 until the first pass, and the maps a larger one replaced this frame, disposed at the next frame's
+	// start.
 	var map = 0;
 	var mapLayers = 0;
+	final retired:Array<Int> = [];
 	// The casters' programs, static and skinned, created at their first draws, and each one's pipeline.
 	var program:Null<Program> = null;
 	var pipeline = 0;
@@ -349,8 +421,8 @@ class ShadowPasses {
 		sorting = new CasterOrder(this);
 	}
 
-	// The frame's casters gathered from the models the walk placed, then each layer drawn; returns false when there isn't a caster, and
-	// the layers aren't drawn.
+	// The layer's casters gathered from the models the walk placed, then each of its map layers drawn, from firstLayer; returns false
+	// when there isn't a caster, and the map layers aren't drawn.
 	function draw():Bool {
 		var pass = renderer.useModelPass();
 		gather(pass);
@@ -360,7 +432,7 @@ class ShadowPasses {
 			ModelPass.uploadBones(pass);
 		if (map == 0 || mapLayers < layerCount) {
 			if (map != 0)
-				graphics.disposeTexture(map);
+				retired.push(map);
 			mapLayers = layerCount;
 			map = graphics.createShadowMap(MAP_SIZE, mapLayers);
 		}
@@ -368,7 +440,7 @@ class ShadowPasses {
 		for (i in 0...count)
 			order[i] = i;
 		sorting.sort(order, 0, count);
-		for (k in 0...layerCount)
+		for (k in firstLayer...layerCount)
 			drawLayer(pass, k);
 		return true;
 	}

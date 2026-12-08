@@ -18,7 +18,7 @@ import helix.services.assets.FileSystemSource;
 import helix.services.models.ModelData;
 
 /** A scene whose code is provided by the test: its preload, its enter, each fixed step and its update, each called with the scene. */
-class ModelScene extends Scene {
+class ModelScene extends LayeredScene {
 	/** Gets or sets the code called in preload, or null. */
 	public var onPreload:ModelScene->Void = null;
 
@@ -218,8 +218,8 @@ class ModelTests {
 		for (_ in 0...6)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
-		return scene.root.children.length >= 0 ? app : app;
+		scene.world.camera.transform.position.set(0, 0, 0);
+		return scene.world.root.children.length >= 0 ? app : app;
 	}
 
 	// The models' draws of the last frame: those through the unlit pipeline.
@@ -290,7 +290,7 @@ class ModelTests {
 		copy.color = 0xffffffff;
 		check(m.color == 0xff336699, "a change to the copy isn't applied to the material");
 		check(refused(() -> resources.cloneMaterial3d(ResourceHandle.none)), "a copy of ResourceHandle.none is refused");
-		var model = scene.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), copyHandle));
+		var model = scene.world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), copyHandle));
 		resources.release(copyHandle);
 		check(copyHandle.ready && wallEntry.uses == 2, "a material a model's part uses outlives the scene's use");
 		model.dispose();
@@ -317,8 +317,8 @@ class ModelTests {
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		started(scene);
 		check(data.ready, "the model's data is ready in enter");
-		var a = scene.root.add(new Model3d(data));
-		var b = scene.root.add(new Model3d(data));
+		var a = scene.world.root.add(new Model3d(data));
+		var b = scene.world.root.add(new Model3d(data));
 		check(a.parts.length == 2 && b.parts.length == 2, "a model has a part for each mesh");
 		check(a.parts[0].meshHandle == b.parts[0].meshHandle && a.parts[1].materialHandle == b.parts[1].materialHandle,
 			"the models created with one file's data share its meshes and materials");
@@ -330,7 +330,7 @@ class ModelTests {
 		check(b.parts[0].materialHandle.resource == red, "a part's material is replaced on one model alone");
 		var meshEntry = ResourceTable.entryOf(a.parts[1].meshHandle.toInt());
 		check(meshEntry.uses == 3, "a file's mesh is used by its data and each part");
-		var none = scene.root.add(new Model3d());
+		var none = scene.world.root.add(new Model3d());
 		check(none.parts.length == 0, "a model without data doesn't have parts");
 		none.modelDataHandle = data;
 		check(none.parts.length == 2, "the parts are created as data that is ready is assigned");
@@ -361,7 +361,7 @@ class ModelTests {
 		green.resource.color = 0xff00ff00;
 		var models = [];
 		for (x in [-1., 1, 0]) {
-			var model = scene.root.add(Model3d.fromMesh(box, x == 0 ? green : blue));
+			var model = scene.world.root.add(Model3d.fromMesh(box, x == 0 ? green : blue));
 			model.transform.position.set(x, 0, -5);
 			models.push(model);
 		}
@@ -404,10 +404,10 @@ class ModelTests {
 		check(draws.length == 1 && draws[0].instanceCount == 2, "a model's material is used for every part");
 		var tints = [recordTint(draws[0], 0), recordTint(draws[0], 1)];
 		check(tints.indexOf(0x80102030) >= 0 && tints.indexOf(0xffffffff) >= 0, "each record contains its model's tint");
-		scene.camera.visible = true;
+		scene.world.camera.visible = true;
 
 		// A file's parts: the textured one drawn with the file's image.
-		var file = scene.root.add(new Model3d(data));
+		var file = scene.world.root.add(new Model3d(data));
 		file.transform.position.set(0, 0, -3);
 		draws = drawn();
 		check(draws.length == 3, 'a file\'s two parts are drawn beside the boxes (${draws.length})');
@@ -454,7 +454,7 @@ class ModelTests {
 		var scene = new ModelScene();
 		var model:Model3d = null;
 		scene.onEnter = s -> {
-			model = s.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+			model = s.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
 			model.transform.position.set(0, 0, -10);
 		};
 		scene.onStep = s -> model.transform.position.x += 1;
@@ -473,7 +473,7 @@ class ModelTests {
 		var data:ResourceHandle<ModelData> = ResourceHandle.none;
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		started(scene);
-		var model = scene.root.add(new Model3d(data));
+		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, 0, -3);
 		var meshHandle = model.parts[0].meshHandle;
 		var materialHandle = model.parts[0].materialHandle;
@@ -510,8 +510,8 @@ class ModelTests {
 		var data:ResourceHandle<ModelData> = ResourceHandle.none;
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		started(scene);
-		var a = scene.root.add(new Model3d(data));
-		var b = scene.root.add(new Model3d(data));
+		var a = scene.world.root.add(new Model3d(data));
+		var b = scene.world.root.add(new Model3d(data));
 		var parts = ModelParts.of(data.resource);
 		var red = parts.materialHandles[0],
 			textured = parts.materialHandles[1];
@@ -534,7 +534,7 @@ class ModelTests {
 		scene.onPreload = s -> data = app.resources.loadModelData("parts.gltf");
 		started(scene);
 		var resources = app.resources;
-		var file = scene.root.add(new Model3d(data));
+		var file = scene.world.root.add(new Model3d(data));
 		file.transform.position.set(0, 0, -3);
 		drawn();
 		var materialHandle = file.parts[1].materialHandle;
@@ -550,9 +550,9 @@ class ModelTests {
 		check(imageEntry.uses == 3, "a copy of a file's material retains the file's image, not the data");
 		var next = new ModelScene();
 		next.onEnter = s -> {
-			s.camera.transform.position.set(0, 0, 0);
-			s.root.add(shared).transform.position.set(-1, 0, -5);
-			s.root.add(copied).transform.position.set(1, 0, -5);
+			s.world.camera.transform.position.set(0, 0, 0);
+			s.world.root.add(shared).transform.position.set(-1, 0, -5);
+			s.world.root.add(copied).transform.position.set(1, 0, -5);
 		};
 		app.changeScene(next);
 		for (_ in 0...4)
@@ -589,8 +589,8 @@ class ModelTests {
 		var box = resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
 		var material = resources.createMaterial3d();
 		for (x in [-2., 0, 2])
-			scene.root.add(Model3d.fromMesh(box, material)).transform.position.set(x, 0, -6);
-		var mirror = scene.root.add(Model3d.fromMesh(box, material));
+			scene.world.root.add(Model3d.fromMesh(box, material)).transform.position.set(x, 0, -6);
+		var mirror = scene.world.root.add(Model3d.fromMesh(box, material));
 		mirror.transform.position.set(0, 2, -6);
 		mirror.transform.scale.set(-1, 1, 1);
 		var draws = drawn();

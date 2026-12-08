@@ -7,7 +7,7 @@ import helix.math.Matrix4;
 import helix.math.Vector3;
 import helix.services.models.ModelData;
 
-/** Represents a model placed in a scene: its parts, each a mesh drawn with a material, lit by the scene's lights, and the pose of its
+/** Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its
 	skeleton when it has one.
 
 	A model is an object, the application's own. A glTF file is an asset, and the meshes, materials, textures, skeleton and animations read

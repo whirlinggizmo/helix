@@ -43,6 +43,7 @@ class SpriteDraws {
 			BlendedPass.addSprites = add;
 			BlendedPass.drawSprites = draw;
 			BlendedPass.endSprites = end;
+			SceneWalk.forgets.push(end);
 		}
 	}
 
@@ -53,7 +54,7 @@ class SpriteDraws {
 		spriteCount++;
 	}
 
-	// The sprites forgotten after the blended pass.
+	// The sprites forgotten after the blended pass, or as a walk that isn't drawn is replaced.
 	static function end():Void {
 		for (i in 0...spriteCount) {
 			sprites[i] = null;
@@ -79,9 +80,9 @@ class SpriteDraws {
 
 	// The sprites placed this frame added to the blended pass, those outside the camera's frustum and those whose image loads left
 	// out; a run's key is the sprite's image.
-	static function add(renderer:Renderer, scene:Scene):Void {
-		var frustum = scene.camera.drawnFrustum;
-		viewProjection = scene.camera.drawnViewProjection;
+	static function add(renderer:Renderer, layer:Layer3d):Void {
+		var frustum = layer.camera.drawnFrustum;
+		viewProjection = layer.camera.drawnViewProjection;
 		if (frustum == null)
 			return;
 		var reach = sphere;

@@ -2,6 +2,7 @@
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.PointLight3d;
@@ -25,6 +26,9 @@ class Main {
 /** The scene: its image and its model requested in its preload, then a panel, the image and a label placed in its UI, the model in
 	front of the camera playing its dance, and the lights casting its shadows. */
 class ParticlesScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	public function new() {
 		super();
 	}
@@ -35,6 +39,7 @@ class ParticlesScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(20, 20, 120, 60);
 		panel.color = 0xff800000;
@@ -42,21 +47,21 @@ class ParticlesScene extends Scene {
 		image.setRectangle(20, 160, 64, 64);
 		var label = ui.add(new UiLabel("Wardens"));
 		label.setRectangle(20, 260, 0, 0);
-		var robot = root.add(new Model3d(application.resources.loadModelData("robot.glb")));
+		var robot = world.root.add(new Model3d(application.resources.loadModelData("robot.glb")));
 		robot.transform.position.set(0, 0, -5);
 		robot.base.play("Robot_Dance");
-		var sun = root.add(new DirectionalLight3d());
+		var sun = world.root.add(new DirectionalLight3d());
 		sun.transform.lookAt(1, -2, -1);
 		sun.castsShadows = true;
-		var lamp = root.add(new PointLight3d());
+		var lamp = world.root.add(new PointLight3d());
 		lamp.transform.position.set(2, 3, -3);
 		lamp.castsShadows = true;
-		var spot = root.add(new SpotLight3d());
+		var spot = world.root.add(new SpotLight3d());
 		spot.transform.position.set(0, 4, -5);
 		spot.transform.lookAt(0, 0, -5);
 		spot.castsShadows = true;
-		root.add(new HemisphereLight());
-		var sparks = root.add(new ParticleEmitter3d(200));
+		world.root.add(new HemisphereLight());
+		var sparks = world.root.add(new ParticleEmitter3d(200));
 		sparks.transform.position.set(0, 3, -5);
 		sparks.color = 0xffffc040;
 	}

@@ -16,7 +16,7 @@ import helix.math.Vector3;
 import helix.services.assets.FileSystemSource;
 
 /** A scene whose code is provided by the test: its fixed steps, each called with the scene. */
-class LightScene extends Scene {
+class LightScene extends LayeredScene {
 	/** Gets or sets the code called at each fixed step, or null. */
 	public var onStep:LightScene->Void = null;
 
@@ -109,7 +109,7 @@ class LightTests {
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 	}
 
 	// The models' draws of the next frame.
@@ -158,8 +158,8 @@ class LightTests {
 		return near(uniform(draw, "skyLight", 0, 0), 0) && near(uniform(draw, "groundLight", 0, 0), 0);
 
 	// A lit box in front of the camera, at a place.
-	static function box(scene:Scene, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
+	static function box(scene:LayeredScene, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1))));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -219,7 +219,7 @@ class LightTests {
 		var scene = new LightScene();
 		started(scene);
 		box(scene, 0, 0, -5);
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.transform.lookAt(1, -1, 0);
 		sun.color = 0xff808080;
 		sun.intensity = 2;
@@ -249,7 +249,7 @@ class LightTests {
 			&& near(uniform(draws[0], "lightColors", 0, 0), 1), "a disposed light doesn't light, and the default sun returns");
 		check(ambient(draws[0]), "the default ambient returns with the default sun");
 		// A hemisphere light alone: the scene's own light, which replaces the default sun and its ambient.
-		var sky = scene.root.add(new HemisphereLight());
+		var sky = scene.world.root.add(new HemisphereLight());
 		sky.skyColor = 0xff808080;
 		sky.groundColor = 0xff000000;
 		sky.intensity = 1;
@@ -272,7 +272,7 @@ class LightTests {
 		box(scene, 0, 0, -5);
 		// Ten lamps at growing distances along x: the eight nearest light the box.
 		for (i in 0...10) {
-			var lamp = scene.root.add(new PointLight3d());
+			var lamp = scene.world.root.add(new PointLight3d());
 			lamp.transform.position.set(1 + i, 0, -5);
 			lamp.range = 20;
 		}
@@ -287,10 +287,10 @@ class LightTests {
 		var far = new LightScene();
 		started(far);
 		box(far, 0, 0, -5);
-		var lamp = far.root.add(new PointLight3d());
+		var lamp = far.world.root.add(new PointLight3d());
 		lamp.transform.position.set(5, 0, -5);
 		lamp.range = 3;
-		var spot = far.root.add(new SpotLight3d());
+		var spot = far.world.root.add(new SpotLight3d());
 		spot.transform.position.set(0, 3, -5);
 		spot.transform.lookAt(0, 10, -5);
 		draws = drawn();
@@ -301,11 +301,11 @@ class LightTests {
 		check(near(uniform(draws[0], "lightCones", 0, 0), Math.cos(Math.PI / 6))
 			&& near(uniform(draws[0], "lightCones", 0, 1), Math.cos(Math.PI / 4)),
 			"a spot light's cone is written as cosines");
-		var sky = far.root.add(new HemisphereLight());
+		var sky = far.world.root.add(new HemisphereLight());
 		sky.skyColor = 0xffffffff;
 		sky.groundColor = 0xff000000;
 		sky.intensity = .5;
-		var other = far.root.add(new HemisphereLight());
+		var other = far.world.root.add(new HemisphereLight());
 		other.skyColor = 0xff808080;
 		other.intensity = 1;
 		draws = drawn();
@@ -322,10 +322,10 @@ class LightTests {
 		// Four boxes of one mesh and one material far apart, each with eight lamps of short range around it.
 		var places = [-30., -10, 10, 30];
 		for (x in places) {
-			var model = scene.root.add(Model3d.fromMesh(mesh, material));
+			var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
 			model.transform.position.set(x, 0, -60);
 			for (i in 0...8) {
-				var lamp = scene.root.add(new PointLight3d());
+				var lamp = scene.world.root.add(new PointLight3d());
 				lamp.transform.position.set(x + (i - 3.5) * .2, 1, -60);
 				lamp.range = 3;
 			}
@@ -342,10 +342,10 @@ class LightTests {
 		// One box alone, the same lights: a run of one isn't split.
 		var near = new LightScene();
 		started(near);
-		var model = near.root.add(Model3d.fromMesh(mesh, material));
+		var model = near.world.root.add(Model3d.fromMesh(mesh, material));
 		model.transform.position.set(0, 0, -5);
 		for (i in 0...12) {
-			var lamp = near.root.add(new PointLight3d());
+			var lamp = near.world.root.add(new PointLight3d());
 			lamp.transform.position.set(i * .1, 1, -5);
 		}
 		draws = drawn();
@@ -358,7 +358,7 @@ class LightTests {
 		scene.onStep = s -> lamp.transform.position.x += 1;
 		started(scene);
 		box(scene, 0, 0, -5);
-		lamp = scene.root.add(new PointLight3d());
+		lamp = scene.world.root.add(new PointLight3d());
 		lamp.transform.position.set(0, 2, -5);
 		frame();
 		app.steps.reset();

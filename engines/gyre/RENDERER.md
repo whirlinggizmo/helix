@@ -36,12 +36,17 @@ resources, created through `Resources` and counted by their users (DECISIONS 98)
 
 ## 2. A frame
 
-The loop's fixed steps run first, then the camera's `follow`, then `update`, as built. `update` reads the camera of this frame, and a
-node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The renderer follows, in this order.
+The loop's fixed steps run first, then each layer's camera's `follow`, then `update`, as built. `update` reads the cameras of this
+frame, and a node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The renderer follows, in this order. A scene
+contains layers (`Scene.layers`, DECISIONS 103), each a tree and its camera, and steps 2 to 9 are each visible 3D layer's own: its
+walk, its camera, its lights, its shadows and its draws. The layers are drawn first to last in the screen's pass, the depth cleared
+before each after the first by one triangle at the far plane, its colors masked. A layer's shadow passes precede the screen's, so
+once a light casts shadows, each layer is walked before the screen's pass, last to first, and walked again in the screen's pass
+unless its walk was the last.
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
-2. **The walk.** One depth-first walk of `root`. A node's world matrix is computed again only where its transform or a parent's changed
+2. **The walk.** One depth-first walk of the layer's `root`. A node's world matrix is computed again only where its transform or a parent's changed
    (a change count on each transform). A node moved in fixed steps is drawn between its last two steps, by `Application.interpolation`.
    Animation layers and emitters are advanced by the game's clock before the frame, unless their effective `processMode` is paused. The
    walk collects the visible parts, sprites and emitters, and the lights.
@@ -94,11 +99,11 @@ light), as `DirectionalLight3d`'s doc states. Lit surfaces use the metallic-roug
 decoded from sRGB in the shader. An unlit material is drawn at its color: its texel, its color and the tint decoded, multiplied with
 the vertex's linear color, and encoded back, so a white texel draws the color as set. A `0xAARRGGBB` color is sRGB, and a model file's
 linear factors are encoded to it as the file is read. A light that isn't visible isn't collected, so the default sun and its ambient
-light a scene without a visible light, and a light at intensity 0 darkens it.
+light a layer without a visible light, and a light at intensity 0 darkens it.
 
-**Shadows.** At most 4 lights cast shadows, of any kind (decided): the first 4 in the tree's order with `castsShadows` set. A fifth is
-logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps are layers of one shared
-shadow map, 2048 texels wide, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
+**Shadows.** At most 4 lights of a layer cast shadows, of any kind (decided): the first 4 in the layer's tree order with
+`castsShadows` set. A fifth is logged once and drawn without shadows, as `Light3d`'s doc states. The casting lights' maps, every
+layer's, are layers of one shared shadow map, 2048 texels wide, 24 at most a frame, and each map is its own depth pass, which the platform's `beginShadowPass` clears whole. A light's passes are added only while its `castsShadows` is set:
 
 - a directional light's map covers the square around the camera's target that the API states, `shadowDistance` wide, snapped to the
   map's texels, so shadows don't crawl as the camera moves;

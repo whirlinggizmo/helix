@@ -8,7 +8,7 @@ import helix.math.Vector3;
 
 /** Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
-	A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's
+	A node is drawn while it is under a layer's `root` (`Layer3d.root`) and visible. Its world transform is its own transform applied after its parent's
 	world transform.
 
 	A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any
@@ -35,8 +35,8 @@ class Node3d extends Node {
 	/** Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the
 		scene is paused. `Inherit` by default.
 
-		A node at `Inherit` runs as its parent does, and a scene's `root` runs as `Pausable`, so a tree left at `Inherit` stops as a
-		whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview. */
+		A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at
+		`Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview. */
 	public var processMode:ProcessMode = Inherit;
 
 	/** Gets the node's parent, or null when the node isn't in a tree. */
@@ -297,18 +297,36 @@ class Node3d extends Node {
 	// so computeBounds with an out doesn't allocate.
 	static final levelWorlds:Array<Matrix4> = [];
 
-	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or `Pausable` at the
-	// top of its tree. The drawing step's animations and emitters follow it.
+	// The layer whose root the node is, set by the layer; null for any other node. It doesn't have an initial value, as lightKind.
+	@:allow(helix.gyre)
+	var rootOf:Null<Layer>;
+
+	// The mode the node runs in, `Pausable` or `Always`: its own, or the first one above it that isn't `Inherit`, or at the top of its
+	// tree its layer's when that isn't `Inherit`, or `Pausable`. The drawing step's animations and emitters follow it.
 
 	@:allow(helix.gyre)
 	function effectiveProcessMode():ProcessMode {
 		var node = this;
-		while (node != null) {
+		while (true) {
 			if (node.processMode != Inherit)
 				return node.processMode;
+			if (node.parent == null)
+				break;
 			node = node.parent;
 		}
-		return Pausable;
+		var layer = node.rootOf;
+		return layer != null && layer.processMode != Inherit ? layer.processMode : Pausable;
+	}
+
+	// Whether the node is in one of a scene's layers: the top of its tree is the root of a layer in the scene.
+
+	@:allow(helix.gyre)
+	function inScene(scene:Scene):Bool {
+		var node = this;
+		while (node.parent != null)
+			node = node.parent;
+		var layer = node.rootOf;
+		return layer != null && layer.scene == scene;
 	}
 
 	// Whether this node is above another, at any depth.

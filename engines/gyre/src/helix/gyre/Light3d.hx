@@ -2,14 +2,15 @@ package helix.gyre;
 
 import helix.gyre.renderer.SceneLights;
 
-/** Represents a light placed in a scene: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. Each draw is lit by the 8 lights
-	reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
+/** Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes
+	alone, and each draw is lit by the 8 lights of its layer reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
 
 	A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its
 	place drawn between its last two steps.
 
-	4 lights of any kind cast shadows at most, the first 4 in the scene's tree order with `castsShadows` set. A fifth light with
-	`castsShadows` set is logged once and drawn without shadows. */
+	4 lights of any kind cast shadows in a layer at most, the first 4 in the layer's tree order with `castsShadows` set. A fifth light
+	with `castsShadows` set is logged once and drawn without shadows. The layers of a scene share 24 shadow maps, a point light's six
+	and another light's one, and a light whose maps don't fit after the earlier layers' is logged once and drawn without shadows. */
 class Light3d extends Node3d {
 	// Created as one of its kinds, which installs the lights' collection.
 	@:allow(helix.gyre)

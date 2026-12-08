@@ -4,6 +4,7 @@ import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
+import helix.gyre.Layer3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node3d;
@@ -20,7 +21,8 @@ import helix.services.images.ImageData;
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), a camera
-	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, surface shaders on models and
+	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
+	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
 	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
@@ -84,15 +86,15 @@ class AllocationTests {
 	}
 
 	// An application whose scene is built by the case once entered, its camera at the origin facing -z, drawn until its loads are drawn.
-	static function started(build:Scene->Void):Scene {
-		var scene = new Scene();
+	static function started(build:LayeredScene->Void):LayeredScene {
+		var scene = new LayeredScene();
 		Application.createPlatform = fakes;
 		app = new Application({title: "Allocations", designWidth: 100, designHeight: 75});
 		app.start(scene);
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		build(scene);
 		for (_ in 0...8)
 			frame();
@@ -109,8 +111,8 @@ class AllocationTests {
 		return handle;
 	}
 
-	static function box(scene:Scene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.root.add(Model3d.fromMesh(mesh, material));
+	static function box(scene:LayeredScene, mesh:ResourceHandle<Mesh3d>, material:ResourceHandle<Material3d>, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.world.root.add(Model3d.fromMesh(mesh, material));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -149,7 +151,7 @@ class AllocationTests {
 	// A case's frames checked: each draws (but for an empty scene's), and natively a frame doesn't allocate. A frame here is the renderer's:
 	// the scene's walk, the models' passes, the sprites, the particles and the UI, drawn as the application draws them after its
 	// scene's update, and before it the posed models and the emitters advanced, once each is installed.
-	static function frames(name:String, build:Scene->Void, draws = true):Void {
+	static function frames(name:String, build:LayeredScene->Void, draws = true):Void {
 		var scene = started(build);
 		var renderer = app.renderer;
 		var drawFrame = advancedFrame(scene);
@@ -162,7 +164,7 @@ class AllocationTests {
 	}
 
 	// A frame as the application draws it after its scene's update: the posed models and the emitters advanced, then the renderer's frame.
-	static function advancedFrame(scene:Scene):Void->Void {
+	static function advancedFrame(scene:LayeredScene):Void->Void {
 		var renderer = app.renderer;
 		return () -> {
 			if (Application.advanceSkeletons != null)
@@ -182,8 +184,8 @@ class AllocationTests {
 	}
 
 	// The cases' scenes, built once the scene is entered, by name, in the order they run.
-	static function cases():Map<String, Scene->Void> {
-		var built = new Map<String, Scene->Void>();
+	static function cases():Map<String, LayeredScene->Void> {
+		var built = new Map<String, LayeredScene->Void>();
 		built.set("an empty scene", scene -> {});
 		built.set("an unlit textured model", scene -> {
 			var image = new ImageData("painted", 2, 2, Bytes.alloc(16));
@@ -196,7 +198,7 @@ class AllocationTests {
 			var data = app.resources.loadModelData("parts.gltf");
 			for (_ in 0...4)
 				frame();
-			scene.root.add(new Model3d(data)).transform.position.set(0, 0, -4);
+			scene.world.root.add(new Model3d(data)).transform.position.set(0, 0, -4);
 		});
 		built.set("models of several materials, sorted", scene -> {
 			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
@@ -210,7 +212,7 @@ class AllocationTests {
 			for (i in 0...12) {
 				var angle = i * Math.PI / 6;
 				box(scene, mesh, stone, Math.cos(angle) * 4, 0, -8 + Math.sin(angle) * 4);
-				var lamp = scene.root.add(new PointLight3d());
+				var lamp = scene.world.root.add(new PointLight3d());
 				lamp.range = 1.5;
 				lamp.transform.position.set(Math.cos(angle) * 4, 1.2, -8 + Math.sin(angle) * 4);
 			}
@@ -236,14 +238,14 @@ class AllocationTests {
 			for (_ in 0...4)
 				frame();
 			// A play during another's blend, blended over 100 seconds from the pose as blended then.
-			var fading = scene.root.add(new Model3d(warden));
+			var fading = scene.world.root.add(new Model3d(warden));
 			fading.transform.position.set(0, 1, -6);
 			fading.base.play("Wave", 0);
 			fading.base.play("Lift", 100);
 			frame();
 			fading.base.play("Wave", 100);
 			for (i in 0...3) {
-				var model = scene.root.add(new Model3d(warden));
+				var model = scene.world.root.add(new Model3d(warden));
 				model.transform.position.set(i * 2 - 2, -1, -6);
 				model.base.play(i == 1 ? "Lift" : "Wave");
 				var dressed = model.add(new Model3d(outfit));
@@ -259,8 +261,8 @@ class AllocationTests {
 			var warden = app.resources.loadModelData("warden.gltf");
 			for (_ in 0...4)
 				frame();
-			var owner = scene.root.add(new Model3d(warden));
-			var bound = scene.root.add(new Model3d(warden));
+			var owner = scene.world.root.add(new Model3d(warden));
+			var bound = scene.world.root.add(new Model3d(warden));
 			bound.transform.position.set(0, -1, -6);
 			bound.bindSkeleton(owner);
 			bound.base.play("Lift");
@@ -272,7 +274,7 @@ class AllocationTests {
 			var stone = material(0xff808080), marble = material(0xffc0c0c0);
 			for (i in 0...301)
 				box(scene, mesh, i < 300 ? stone : marble, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
-			scene.root.add(new DirectionalLight3d());
+			scene.world.root.add(new DirectionalLight3d());
 		});
 		built.set("300 lit boxes blended by alpha, one run, under a sun", scene -> {
 			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
@@ -280,24 +282,24 @@ class AllocationTests {
 			glass.resource.blend = Alpha;
 			for (i in 0...300)
 				box(scene, mesh, glass, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
-			scene.root.add(new DirectionalLight3d());
+			scene.world.root.add(new DirectionalLight3d());
 		});
 		built.set("300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights", scene -> {
 			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
 			for (i in 0...300)
 				box(scene, mesh, material(0xff000000 | i), (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
-			scene.root.add(new DirectionalLight3d());
+			scene.world.root.add(new DirectionalLight3d());
 		});
 		built.set("300 sprites of one image, one run", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
 				frame();
 			for (i in 0...300)
-				scene.root.add(new Sprite3d(image, .1, .1)).transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+				scene.world.root.add(new Sprite3d(image, .1, .1)).transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 		});
 		built.set("300 emitters, added", scene -> {
 			for (i in 0...300) {
-				var emitter = scene.root.add(new ParticleEmitter3d(4));
+				var emitter = scene.world.root.add(new ParticleEmitter3d(4));
 				emitter.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
 				emitter.rate = 60;
 				emitter.lifetime = 100;
@@ -305,7 +307,7 @@ class AllocationTests {
 		});
 		built.set("a camera following a model", scene -> {
 			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
-			scene.camera.follow(model, 0, 2, 4);
+			scene.world.camera.follow(model, 0, 2, 4);
 		});
 		built.set("shadows of a sun, a spot light and a point light, cast by boxes and a skinned model", scene -> {
 			var warden = app.resources.loadModelData("warden.gltf");
@@ -316,27 +318,48 @@ class AllocationTests {
 			for (i in 0...6)
 				box(scene, mesh, stone, i - 3, -1, -6 - i % 2);
 			box(scene, app.resources.createMesh3d(Mesh3d.fromBox(20, .1, 20)), material(0xffc0c0c0), 0, -1.6, -8);
-			var model = scene.root.add(new Model3d(warden));
+			var model = scene.world.root.add(new Model3d(warden));
 			model.transform.position.set(0, -1.5, -5);
 			model.base.play("Wave");
-			var sun = scene.root.add(new DirectionalLight3d());
+			var sun = scene.world.root.add(new DirectionalLight3d());
 			sun.transform.lookAt(1, -2, -1);
 			sun.castsShadows = true;
-			var spot = scene.root.add(new SpotLight3d());
+			var spot = scene.world.root.add(new SpotLight3d());
 			spot.transform.position.set(0, 3, -6);
 			spot.transform.lookAt(0, -1, -6);
 			spot.castsShadows = true;
-			var lamp = scene.root.add(new PointLight3d());
+			var lamp = scene.world.root.add(new PointLight3d());
 			lamp.transform.position.set(2, 1, -6);
 			lamp.castsShadows = true;
+		});
+		built.set("two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box", scene -> {
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
+			var stone = material(0xff808080);
+			var front = scene.addLayer(new Layer3d());
+			front.camera.transform.position.set(0, 0, 0);
+			for (layer in [scene.world, front]) {
+				for (i in 0...4)
+					layer.root.add(Model3d.fromMesh(mesh, stone)).transform.position.set(i - 2, -1, -6 - i % 2);
+				layer.root.add(new Sprite3d(image)).transform.position.set(1, 1, -5);
+				layer.root.add(new ParticleEmitter3d(100)).transform.position.set(-1, 1, -5);
+				var sun = layer.root.add(new DirectionalLight3d());
+				sun.transform.lookAt(1, -2, -1);
+				sun.castsShadows = true;
+			}
+			var target = front.root.add(Model3d.fromMesh(mesh, stone));
+			target.transform.position.set(0, 0, -8);
+			front.camera.follow(target, 0, 2, 4);
 		});
 		built.set("sprites", scene -> {
 			var image = app.resources.loadImageData("sprite.png");
 			for (_ in 0...4)
 				frame();
 			for (i in 0...4) {
-				scene.root.add(new Sprite3d(image)).transform.position.set(i - 2, 0, -5 - i);
-				scene.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
+				scene.world.root.add(new Sprite3d(image)).transform.position.set(i - 2, 0, -5 - i);
+				scene.world.root.add(new Sprite3d()).transform.position.set(i - 2, 2, -5 - i);
 			}
 		});
 		built.set("surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own", scene -> {
@@ -363,32 +386,32 @@ class AllocationTests {
 					post.setFloat("flash", .25);
 			}
 			box(scene, mesh, faded, 0, 0, -4);
-			var model = scene.root.add(new Model3d(warden));
+			var model = scene.world.root.add(new Model3d(warden));
 			model.transform.position.set(0, -1.5, -5);
 			model.base.play("Wave");
 			model.materialHandle = swaying;
 			model.setFloat("lift", .2);
-			var sun = scene.root.add(new DirectionalLight3d());
+			var sun = scene.world.root.add(new DirectionalLight3d());
 			sun.transform.lookAt(1, -2, -1);
 			sun.castsShadows = true;
 			var unlit = app.resources.createMaterial3d();
 			unlit.resource.lit = false;
 			for (i in 0...4) {
-				var sprite = scene.root.add(new Sprite3d(image));
+				var sprite = scene.world.root.add(new Sprite3d(image));
 				sprite.transform.position.set(i - 2, 1, -5 - i);
 				sprite.setRegion(i % 2, 0, 2, 2);
 				sprite.materialHandle = i % 2 == 0 ? flashing : unlit;
 			}
 		});
 		built.set("particle emitters: added, by alpha, opaque and under gravity", scene -> {
-			var sparks = scene.root.add(new ParticleEmitter3d(500));
+			var sparks = scene.world.root.add(new ParticleEmitter3d(500));
 			sparks.transform.position.set(-1, 0, -6);
 			sparks.rate = 300;
-			var smoke = scene.root.add(new ParticleEmitter3d(200));
+			var smoke = scene.world.root.add(new ParticleEmitter3d(200));
 			smoke.transform.position.set(1, 0, -8);
 			smoke.blend = Alpha;
 			smoke.gravity = 1;
-			var grit = scene.root.add(new ParticleEmitter3d(100));
+			var grit = scene.world.root.add(new ParticleEmitter3d(100));
 			grit.transform.position.set(0, 1, -5);
 			grit.blend = Opaque;
 			grit.gravity = -9.8;
@@ -442,6 +465,7 @@ class AllocationTests {
 		"300 emitters, added",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
+		"two 3D layers, each with lit boxes, a sprite and an emitter under a sun casting shadows, the second's camera following a box",
 		"sprites",
 		"surface shaders on models and sprites: static, skinned, shadowed, blended, mirrored, with values of their own",
 		"particle emitters: added, by alpha, opaque and under gravity",
@@ -455,7 +479,7 @@ class AllocationTests {
 		// An emitter moved and burst each frame, once in its own color and once in another, then advanced and drawn: its rate's births
 		// spread along its way.
 		var burstScene = started(scene -> {});
-		var bursts = burstScene.root.add(new ParticleEmitter3d(1000));
+		var bursts = burstScene.world.root.add(new ParticleEmitter3d(1000));
 		bursts.rate = 200;
 		bursts.transform.position.set(0, 0, -5);
 		var burstFrame = advancedFrame(burstScene);

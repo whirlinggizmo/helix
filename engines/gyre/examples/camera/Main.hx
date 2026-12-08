@@ -1,4 +1,5 @@
 import helix.gyre.Application;
+import helix.gyre.Layer3d;
 import helix.gyre.Node3d;
 import helix.gyre.Scene;
 import helix.gyre.UiPanel;
@@ -21,6 +22,9 @@ class Main {
 
 /** The scene: a runner circling the origin, followed by the camera, and the posts around it, each marked where it is drawn. */
 class CameraScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	static inline final POSTS = 8;
 	static inline final RING = 6.;
 	static inline final RUN = 3.;
@@ -43,17 +47,18 @@ class CameraScene extends Scene {
 	}
 
 	override public function enter():Void {
-		runner = root.add(new Node3d());
+		addLayer(world);
+		runner = world.root.add(new Node3d());
 		runner.transform.position.set(RUN, 0, 0);
 		for (i in 0...POSTS) {
-			var post = root.add(new Node3d());
+			var post = world.root.add(new Node3d());
 			var turn = i * 2 * Math.PI / POSTS;
 			post.transform.position.set(RING * Math.cos(turn), 0, RING * Math.sin(turn));
 			posts.push(post);
 			postMarkers.push(marker(0xfff1faee));
 		}
 		runnerMarker = marker(0xfff4a261);
-		camera.follow(runner, 0, 6, 8);
+		world.camera.follow(runner, 0, 6, 8);
 		trace("the camera: a runner circles the origin in fixed steps, followed by the camera, and the posts are marked where they are drawn");
 	}
 
@@ -71,7 +76,7 @@ class CameraScene extends Scene {
 		for (i in 0...POSTS) {
 			var post = posts[i].transform.position;
 			var marker = postMarkers[i];
-			marker.visible = camera.isInView(post.x, post.y, post.z);
+			marker.visible = world.camera.isInView(post.x, post.y, post.z);
 			if (marker.visible)
 				place(marker, post.x, post.y, post.z);
 		}
@@ -87,7 +92,7 @@ class CameraScene extends Scene {
 
 	// A marker centred on where a point in the world is drawn.
 	function place(marker:UiPanel, x:Float, y:Float, z:Float):Void {
-		camera.project(x, y, z, seen);
+		world.camera.project(x, y, z, seen);
 		marker.x = seen.x - MARKER / 2;
 		marker.y = seen.y - MARKER / 2;
 	}

@@ -112,7 +112,7 @@ class ModelPass {
 	static var surfaceCasters:Null<(passes:ShadowPasses, pass:ModelPass) -> Void>;
 	// The sprites' hook, set by the first sprite's material (SpriteMaterials.install): the sprites the walk placed with a material
 	// added as parts. Without an initial value, as splitRun.
-	static var addSprites:Null<(pass:ModelPass, scene:Scene) -> Void>;
+	static var addSprites:Null<(pass:ModelPass, layer:Layer3d) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -125,6 +125,7 @@ class ModelPass {
 			SceneWalk.installPlacing();
 			SceneWalk.collect = collect;
 			SceneWalk.drawCollected = draw;
+			SceneWalk.forgets.push(forget);
 		}
 	}
 
@@ -158,10 +159,15 @@ class ModelPass {
 	static function drawBlended(renderer:Renderer, parts:Array<Int>, additive:Bool):Void
 		renderer.useModelPass().drawRun(parts, BlendedPass.runLength, additive ? ADD : ALPHA);
 
-	// The models placed this frame drawn, after the walk.
-	static function draw(renderer:Renderer, scene:Scene):Void {
+	// The models a layer's walk placed drawn, after the walk.
+	static function draw(renderer:Renderer, layer:Layer3d):Void {
 		if (modelCount > 0 || addSprites != null)
-			renderer.useModelPass().drawModels(scene);
+			renderer.useModelPass().drawModels(layer);
+		forget();
+	}
+
+	// The models a walk placed forgotten, once drawn or as a walk that isn't drawn is replaced.
+	static function forget():Void {
 		for (i in 0...modelCount)
 			models[i] = null;
 		modelCount = 0;
@@ -213,9 +219,11 @@ class ModelPass {
 	final ownKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final order:Array<Int> = [];
-	// The frame's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
+	// The layer's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
 	var partCount = 0;
 	var opaqueCount = 0;
+	// The most parts an earlier layer of the frame drew, which the next frame's start forgets with the last layer's.
+	var layerPartCount = 0;
 	// The camera's view and projection and its drawn world matrix, for the frame's draws.
 	var viewProjection:Null<Matrix4> = null;
 	var cameraWorld:Null<Matrix4> = null;
@@ -277,23 +285,26 @@ class ModelPass {
 			graphics.disposeBuffer(b);
 		retired.resize(0);
 		appended = 0;
-		for (i in 0...partCount) {
+		var count = partCount > layerPartCount ? partCount : layerPartCount;
+		for (i in 0...count) {
 			copies[i] = null;
 			materials[i] = null;
 			partModels[i] = null;
 			partWorlds[i] = null;
 		}
-		partCount = 0;
+		partCount = layerPartCount = 0;
 	}
 
-	// The visible parts of the models placed this frame culled, sorted and drawn.
-	function drawModels(scene:Scene):Void {
-		var camera = scene.camera;
+	// The visible parts of the models a layer's walk placed culled, sorted and drawn.
+	function drawModels(layer:Layer3d):Void {
+		var camera = layer.camera;
 		var frustum = camera.drawnFrustum;
-		var application = scene.owner;
+		var application = layer.scene.owner;
 		if (frustum == null || application == null)
 			return;
 		var meshes = renderer.useMeshes();
+		if (partCount > layerPartCount)
+			layerPartCount = partCount;
 		partCount = 0;
 		opaqueCount = 0;
 		for (m in 0...modelCount) {
@@ -336,7 +347,7 @@ class ModelPass {
 			}
 		}
 		if (addSprites != null)
-			addSprites(this, scene);
+			addSprites(this, layer);
 		viewProjection = camera.drawnViewProjection;
 		cameraWorld = CameraView.world;
 		if (uploadBones != null)

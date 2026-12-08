@@ -20,7 +20,7 @@ var animations(default, null):Array<Animation3d>
 
 Represents one animation playing on a model's skeleton, or on a part of it, blended from the animation before it.
 
-A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in the current scene's tree, by the game's seconds, or by the real seconds when the model's mode is `Always`.
+A layer is played, paused, resumed and stopped in the same way as everything else that plays over time. A layer follows its model's `Node3d.processMode`: while the scene is paused, the layer of a pausable model is stopped where it is, and its state is still `Playing`. A layer advances while its model is in one of the current scene's layers (`Scene.layers`), by the game's seconds, or by the real seconds when the model's mode is `Always`.
 
 ```haxe
 var bone(default, null):String
@@ -242,7 +242,7 @@ Specifies how a surface's color is combined with what's drawn behind it.
 
 *class* in [`engines/gyre/src/helix/gyre/Camera3d.hx`](../src/helix/gyre/Camera3d.hx), `import helix.gyre.Camera3d;`, extends `Node3d`
 
-Represents the point of view a scene's 3D nodes are drawn from. A scene has one, `Scene.camera`.
+Represents the point of view a 3D layer's nodes are drawn from. A layer has one, `Layer3d.camera`.
 
 The view's aspect follows the window. The vertical field of view is retained when the window is resized, so the same height of the world is framed at every size.
 
@@ -300,7 +300,7 @@ Represents a light from far away in one direction, such as the sun.
 
 Its direction is the node's forward direction, which is set with `transform.lookAt`. A directional light reaches every draw, and each draw is lit by the 8 lights reaching it most.
 
-In a scene without any visible light, surfaces are lit by a default sun, white from above and behind the camera, and a dim gray ambient, so a model isn't drawn black and its faces turned away from the sun are dark but readable. A scene with a light of its own, `HemisphereLight` included, is lit by its own lights alone, and a scene is darkened by a light at an intensity of 0.
+In a layer without any visible light, surfaces are lit by a default sun, white from above and behind the camera, and a dim gray ambient, so a model isn't drawn black and its faces turned away from the sun are dark but readable. A layer with a light of its own, `HemisphereLight` included, is lit by its own lights alone, and a layer is darkened by a light at an intensity of 0.
 
 With `castsShadows`, shadows are cast in a square around the camera's target, `shadowDistance` wide, at the cost of one depth pass.
 
@@ -318,9 +318,9 @@ var shadowDistance(default, set):Float
 
 Represents a soft light from all around: a sky color from above and a ground color from below, blended by a surface's normal.
 
-Its position and rotation are ignored. Every hemisphere light in the scene is summed into every lit draw, in addition to the 8 lights that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
+Its position and rotation are ignored. Every hemisphere light in a layer is summed into every lit draw of the layer, in addition to the 8 lights that reach each draw most. A hemisphere light that isn't visible, or is under a node that isn't, isn't summed.
 
-A scene without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light replaces: a scene lit by a hemisphere light alone isn't lit by the default sun.
+A layer without any visible light is lit by a default sun and a dim gray ambient (`DirectionalLight3d`), which a hemisphere light replaces: a layer lit by a hemisphere light alone isn't lit by the default sun.
 
 ```haxe
 function new()
@@ -334,15 +334,64 @@ var intensity(default, set):Float
 - `groundColor`: Gets or sets the color from below, `0xAARRGGBB`. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 0.3 by default.
 
+## Layer
+
+*class* in [`engines/gyre/src/helix/gyre/Layer.hx`](../src/helix/gyre/Layer.hx), `import helix.gyre.Layer;`
+
+Represents one tree of a scene and the camera it is drawn through. A scene's layers are drawn first to last, and the UI is drawn over them all.
+
+A layer is created as its kind, such as `Layer3d`, and added to a scene with `Scene.addLayer`. The depth is cleared before each layer is drawn, so a later layer is drawn over an earlier one. A layer in a scene is disposed with the scene's nodes, and a layer removed with `Scene.removeLayer` isn't disposed.
+
+```haxe
+var name:String
+var visible:Bool
+var processMode:ProcessMode
+```
+
+- `name`: Gets or sets the layer's name. Empty by default.
+- `visible`: Gets or sets a value indicating whether the layer is drawn. True by default. The nodes of a layer that isn't visible aren't walked or drawn, and their animations and particles continue.
+- `processMode`: Gets or sets the layer's process mode: whether the animations and particles of the layer's nodes stop while the scene is paused, as a node's `processMode` does for the nodes under it. `Inherit` by default, which runs as `Pausable`.
+  The layer's `root` and the nodes under it at `Inherit` run as the layer does. `Always` is set on a layer that runs while the scene is paused, such as a pause menu's 3D preview.
+
+## Layer3d
+
+*class* in [`engines/gyre/src/helix/gyre/Layer3d.hx`](../src/helix/gyre/Layer3d.hx), `import helix.gyre.Layer3d;`, extends `Layer`
+
+Represents a layer of 3D nodes: a tree and the camera it is drawn from.
+
+The layer's lights light its own nodes alone, and its shadows are cast by its own nodes. The depth is cleared before the layer is drawn, so its nodes are drawn over the layers before it.
+
+```haxe
+class PlayScene extends Scene {
+	final world = new Layer3d();
+
+	override function enter() {
+		addLayer(world);
+		var barrel = world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
+		world.camera.follow(barrel, 0, 4, 8);
+	}
+}
+```
+
+```haxe
+function new()
+var root(default, null):Node3d
+var camera(default, null):Camera3d
+```
+
+- `new`: Creates a layer with an empty tree and its camera.
+- `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
+- `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
+
 ## Light3d
 
 *class* in [`engines/gyre/src/helix/gyre/Light3d.hx`](../src/helix/gyre/Light3d.hx), `import helix.gyre.Light3d;`, extends `Node3d`
 
-Represents a light placed in a scene: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. Each draw is lit by the 8 lights reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
+Represents a light placed in a layer: a `DirectionalLight3d`, a `PointLight3d` or a `SpotLight3d`. It lights the layer's nodes alone, and each draw is lit by the 8 lights of its layer reaching it most. A `HemisphereLight` isn't one of them: it is summed into every lit draw beside them.
 
 A light that isn't visible, or is under a node that isn't, doesn't light anything. A light moved in fixed steps lights from its place drawn between its last two steps.
 
-4 lights of any kind cast shadows at most, the first 4 in the scene's tree order with `castsShadows` set. A fifth light with `castsShadows` set is logged once and drawn without shadows.
+4 lights of any kind cast shadows in a layer at most, the first 4 in the layer's tree order with `castsShadows` set. A fifth light with `castsShadows` set is logged once and drawn without shadows. The layers of a scene share 24 shadow maps, a point light's six and another light's one, and a light whose maps don't fit after the earlier layers' is logged once and drawn without shadows.
 
 ```haxe
 var color:Int
@@ -463,7 +512,7 @@ var visible:Bool
 
 *class* in [`engines/gyre/src/helix/gyre/Model3d.hx`](../src/helix/gyre/Model3d.hx), `import helix.gyre.Model3d;`, extends `Node3d`
 
-Represents a model placed in a scene: its parts, each a mesh drawn with a material, lit by the scene's lights, and the pose of its skeleton when it has one.
+Represents a model placed in a layer: its parts, each a mesh drawn with a material, lit by the layer's lights, and the pose of its skeleton when it has one.
 
 A model is an object, the application's own. A glTF file is an asset, and the meshes, materials, textures, skeleton and animations read from it are resources, shared by every model created with that file's data (`Resources.loadModelData`). The file is read once. A part's mesh or material is replaced on one model without a change to the others.
 
@@ -583,7 +632,7 @@ function dispose():Void
 
 Represents a place in a scene's 3D tree: a transform relative to its parent, and the 3D nodes under it.
 
-A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's world transform.
+A node is drawn while it is under a layer's `root` (`Layer3d.root`) and visible. Its world transform is its own transform applied after its parent's world transform.
 
 A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and the `computeDrawn` ones where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
 
@@ -610,7 +659,7 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(0, 1, 0)`).
 - `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
 - `processMode`: Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the scene is paused. `Inherit` by default.
-  A node at `Inherit` runs as its parent does, and a scene's `root` runs as `Pausable`, so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
@@ -905,17 +954,24 @@ Represents one part of an application, such as a game's title, its play or its g
 
 This class is extended, and the methods a scene requires are overridden. Resources are requested in `preload`, and each is ready when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is drawn.
 
+A scene's nodes are in its layers, each a tree and the camera it is drawn through, such as a `Layer3d`, and in its `ui`. A scene without a layer draws its background and its UI.
+
 ```haxe
-import helix.gyre.Scene;
+import helix.gyre.Layer3d;
+import helix.gyre.Model3d;
 import helix.gyre.Resources;
+import helix.gyre.Scene;
 
 class PlayScene extends Scene {
+	final world = new Layer3d();
+
 	override function preload(resources:Resources) {
 		resources.loadModelData("assets/models/barrel.glb");
 	}
 
 	override function enter() {
-		root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
+		addLayer(world);
+		world.root.add(new Model3d(application.resources.loadModelData("assets/models/barrel.glb")));
 	}
 }
 ```
@@ -923,8 +979,7 @@ class PlayScene extends Scene {
 ```haxe
 function new()
 var application(default, null):Application
-var root(default, null):Node3d
-var camera(default, null):Camera3d
+var layers(default, null):Array<Layer>
 var ui(default, null):UiNode
 var background:Int
 var paused:Bool
@@ -932,6 +987,8 @@ var pausedNow(get, never):Bool
 var time(default, null):Time
 var tweens(default, null):Tweens
 var uiTweens(default, null):Tweens
+function addLayer(layer:T):T
+function removeLayer(layer:Layer):Void
 function preload(resources:Resources):Void
 function enter():Void
 function fixedUpdate(step:Float):Void
@@ -941,18 +998,22 @@ function exit():Void
 
 - `new`: Creates a scene. Its nodes are created in `enter`, once the application and the scene's resources are available.
 - `application`: Gets the application playing this scene, or null before the scene is entered.
-- `root`: Gets the root of the scene's 3D nodes.
-- `camera`: Gets the camera the 3D nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
-- `ui`: Gets the root of the scene's UI, which is drawn over the 3D nodes and laid out in the design size.
-- `background`: Gets or sets the color the view is cleared to before the 3D nodes are drawn, `0xAARRGGBB`. Dark grey by default.
+- `layers`: Gets the scene's layers, drawn first to last. The UI is drawn over them. The array is the scene's own. It is changed only through `addLayer` and `removeLayer`.
+- `ui`: Gets the root of the scene's UI, which is drawn over the layers and laid out in the design size.
+- `background`: Gets or sets the color the view is cleared to before the layers are drawn, `0xAARRGGBB`. Dark grey by default.
 - `paused`: Gets or sets a value indicating whether the scene is paused, which is how a game is paused as a whole. False by default, and set to false when the scene is entered.
-  While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node whose `Node3d.processMode` is `Pausable`, and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later. The UI, `uiTweens`, and the nodes and players whose `processMode` is `Always` continue.
+  While the scene is paused, frames are still drawn and `update` is still called with a delta of 0, so a pause menu's input is read. The fixed steps aren't executed. The scene's timers and `tweens` stop, and so do the animations and particles of each node that runs as `Pausable` (`Node3d.processMode`, `Layer.processMode`), and the voices of each `AudioPlayer` whose `processMode` is `Pausable`. Each stops where it is and continues from there once the pause ends. The time that passes while paused is discarded, not executed later. The UI, `uiTweens`, and the nodes, layers and players whose `processMode` is `Always` continue.
 
   A thing's own `pause` is its own state (`PlayState.Paused`), which the scene's pause doesn't change.
 - `pausedNow`: Gets a value indicating whether the scene is paused now, for any reason. The reasons are: `paused` is true, the window is hidden (a page's tab or a phone's application in the background), or the window isn't focused while `Application.pauseWhenUnfocused` is set. Each reason pauses the scene as `paused` does, and the value of `paused` is unchanged. While the window is hidden, the voices of every `AudioPlayer` are stopped too, whatever its `processMode`.
 - `time`: Gets the scene's timers (`time.after(0.8, strike)`, `time.every(30, raiseCap)`). They are read on the game's clock, the seconds played, so they stop while the scene is paused, and they are cancelled when the scene is exited.
 - `tweens`: Gets the scene's tweens. They are advanced by the seconds played, so they stop while the scene is paused, and they are disposed when the scene is exited.
 - `uiTweens`: Gets the UI's tweens. They are advanced by the real seconds, so they continue while the scene is paused, as the UI does, such as a card sliding in on a pause menu, and they are disposed when the scene is exited.
+- `addLayer`: Adds a layer above the scene's others, and returns it. A layer already in a scene is removed from that scene first, so a layer added again to its own scene is moved above the others.
+  - `layer`: The layer to add.
+  - returns: The layer, so that a layer is created, added and assigned in one line.
+- `removeLayer`: Removes a layer from the scene. A layer that isn't the scene's is ignored.
+  - `layer`: The layer to remove. The layer and its nodes aren't disposed, and the layer may be added again.
 - `preload`: Requests the resources the scene requires before it is entered. Called before `enter`. Each resource requested here is ready when `enter` is called. A failed load prevents the scene from being entered, and the asset's path and the reason are logged, and also displayed on the screen when `Application.failedLoadsDisplayed` is set. Empty by default.
   - `resources`: The application's resources, which are also available later as `application.resources`.
 - `enter`: Creates the scene's nodes and initializes its state. Called once the resources requested in `preload` are ready. Empty by default.

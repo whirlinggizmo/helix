@@ -2,6 +2,7 @@ import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Resources;
@@ -26,6 +27,9 @@ class Main {
 
 /** The scene: a floor, a dissolved box, two painted pillars, a swaying robot and reeds, a painted sprite and a sun. */
 class SurfacesScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	var frames = 0;
 
 	/** Creates the scene, its background a dark blue. */
@@ -39,14 +43,15 @@ class SurfacesScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var resources = application.resources;
-		camera.transform.position.set(0, 6, 9);
-		camera.transform.lookAt(0, 1, 0);
+		world.camera.transform.position.set(0, 6, 9);
+		world.camera.transform.lookAt(0, 1, 0);
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xffa0a0a0;
 		grey.resource.roughness = .9;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
 
 		// A box dissolved: its cells below the amount cut away, its shadow with them.
 		var dissolve = resources.createShader(Material3d.compileSurface("shaders/dissolve.glsl"));
@@ -54,23 +59,23 @@ class SurfacesScene extends Scene {
 		dissolving.resource.color = 0xffe0e0e0;
 		dissolving.resource.setFloat("amount", .35);
 		dissolving.resource.setColor("edgeColor", 0xffff8020);
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.5, 1.5, 1.5)), dissolving)).transform.position.set(-3, .75, 0);
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(1.5, 1.5, 1.5)), dissolving)).transform.position.set(-3, .75, 0);
 
 		// Two pillars of one material, each painted its own color.
 		var paint = resources.createShader(Material3d.compileSurface("shaders/paint.glsl"));
 		var painted = resources.createMaterial3d(paint);
 		painted.resource.setFloat("stripes", 1.5);
 		var pillar = resources.createMesh3d(Mesh3d.fromBox(.7, 2.4, .7));
-		var front = root.add(Model3d.fromMesh(pillar, painted));
+		var front = world.root.add(Model3d.fromMesh(pillar, painted));
 		front.transform.position.set(-.4, 1.2, 1.2);
 		front.setColor("paint", 0xffd02020);
-		var back = root.add(Model3d.fromMesh(pillar, painted));
+		var back = world.root.add(Model3d.fromMesh(pillar, painted));
 		back.transform.position.set(.6, 1.2, -1);
 		back.setColor("paint", 0xff2040e0);
 
 		// A robot and reeds swaying in the wind, each part of the robot's file shaded by a copy of its material with the shader.
 		var sway = resources.createShader(Material3d.compileSurface("shaders/sway.glsl"));
-		var robot = root.add(new Model3d(resources.loadModelData("robot.glb")));
+		var robot = world.root.add(new Model3d(resources.loadModelData("robot.glb")));
 		robot.transform.position.set(3.2, 0, -.5);
 		robot.transform.scale.set(.5, .5, .5);
 		for (part in robot.parts)
@@ -84,23 +89,23 @@ class SurfacesScene extends Scene {
 		reedColor.resource.setFloat("strength", .04);
 		var reed = resources.createMesh3d(Mesh3d.fromCylinder(.06, .03, 2.2, 6, 8, true));
 		for (i in 0...4)
-			root.add(Model3d.fromMesh(reed, reedColor)).transform.position.set(1.8 + i * .3, 1.1, 1.6 - i * .2);
+			world.root.add(Model3d.fromMesh(reed, reedColor)).transform.position.set(1.8 + i * .3, 1.1, 1.6 - i * .2);
 
 		// A sprite drawn with an unlit material of the paint shader: its upper half orange.
 		var sign = resources.createMaterial3d(paint);
 		sign.resource.lit = false;
 		sign.resource.setColor("paint", 0xffff9020);
 		sign.resource.setFloat("stripes", 1);
-		var sprite = root.add(new Sprite3d(1.4, .8));
+		var sprite = world.root.add(new Sprite3d(1.4, .8));
 		sprite.transform.position.set(0, 3.4, 0);
 		sprite.materialHandle = sign;
 
-		var sun = root.add(new DirectionalLight3d());
+		var sun = world.root.add(new DirectionalLight3d());
 		sun.color = 0xfffff0d8;
 		sun.transform.lookAt(.8, -1.2, -.6);
 		sun.shadowDistance = 20;
 		sun.castsShadows = true;
-		var sky = root.add(new HemisphereLight());
+		var sky = world.root.add(new HemisphereLight());
 		sky.intensity = .5;
 		trace("the surfaces: a dissolved box, two painted pillars, a swaying robot and reeds, and a painted sprite, casting shadows");
 	}

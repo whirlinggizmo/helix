@@ -13,7 +13,7 @@ import helix.math.Quaternion;
 import helix.math.Vector3;
 
 /** A scene whose code is provided by the test: its enter, each fixed step and its update, each called with the scene. */
-class WalkedScene extends Scene {
+class WalkedScene extends LayeredScene {
 	/** Gets or sets the code called in enter, or null. */
 	public var onEnter:WalkedScene->Void = null;
 
@@ -140,20 +140,20 @@ class SceneWalkTests {
 	static function installation():Void {
 		var scene = new WalkedScene();
 		var app = started(scene);
-		var node = scene.root.add(new Node3d());
+		var node = scene.world.root.add(new Node3d());
 		for (_ in 0...3)
 			frame(app, .25);
 		check(Application.recordSteps == null && Renderer.walk3d == null, "the steps' records and the walk aren't installed before use");
 		check(node.steps == null && node.drawnWorld == null, "a node isn't recorded or placed before");
-		scene.camera.project(0, 0, 0);
+		scene.world.camera.project(0, 0, 0);
 		check(Application.recordSteps != null
 			&& Reflect.compareMethods(Application.stepsEnded, SceneWalk.endSteps)
 			&& Renderer.walk3d == null,
 			"project installs the steps' records alone");
 		frame(app, .25);
 		check(node.steps != null && node.drawnWorld == null, "the steps are recorded from then");
-		scene.camera.follow(node, 0, 1, 1);
-		check(Renderer.walk3d != null && Reflect.compareMethods(Application.stepsEnded, SceneWalk.followAfterSteps),
+		scene.world.camera.follow(node, 0, 1, 1);
+		check(Renderer.walk3d != null && Reflect.compareMethods(Application.stepsEnded, SceneWalk.followLayersAfterSteps),
 			"follow installs the walk and the follow after the steps");
 		frame(app, .001);
 		check(node.drawnWorld != null && node.placed, "the walk places the nodes");
@@ -170,11 +170,11 @@ class SceneWalkTests {
 			added:Node3d = null,
 			updateX = Math.NaN;
 		scene.onEnter = s -> {
-			moved = s.root.add(new Node3d());
+			moved = s.world.root.add(new Node3d());
 			child = moved.add(new Node3d());
 			child.transform.position.set(0, 1, 0);
-			turned = s.root.add(new Node3d());
-			still = s.root.add(new Node3d());
+			turned = s.world.root.add(new Node3d());
+			still = s.world.root.add(new Node3d());
 			still.transform.position.set(5, 0, 0);
 		};
 		scene.onStep = s -> {
@@ -186,7 +186,7 @@ class SceneWalkTests {
 				teleport = false;
 			}
 			if (adding) {
-				added = s.root.add(new Node3d());
+				added = s.world.root.add(new Node3d());
 				added.transform.position.set(7, 0, 0);
 				adding = false;
 			}
@@ -235,10 +235,10 @@ class SceneWalkTests {
 			updateWorld = Math.NaN,
 			updateDrawn = Math.NaN;
 		scene.onEnter = s -> {
-			moved = s.root.add(new Node3d());
+			moved = s.world.root.add(new Node3d());
 			child = moved.add(new Node3d());
 			child.transform.position.set(0, 0, 2);
-			still = s.root.add(new Node3d());
+			still = s.world.root.add(new Node3d());
 			still.transform.position.set(5, 0, 0);
 		};
 		scene.onStep = s -> {
@@ -294,20 +294,20 @@ class SceneWalkTests {
 			moveInUpdate = Math.NaN,
 			cameraInUpdate = Math.NaN,
 			projected:Vector3 = null;
-		scene.onEnter = s -> target = s.root.add(new Node3d());
+		scene.onEnter = s -> target = s.world.root.add(new Node3d());
 		scene.onStep = s -> if (stepping) target.transform.position.x += 1;
 		scene.onUpdate = s -> {
 			if (!Math.isNaN(moveInUpdate))
 				target.transform.position.x = moveInUpdate;
 			if (!Math.isNaN(cameraInUpdate))
-				s.camera.transform.position.x = cameraInUpdate;
+				s.world.camera.transform.position.x = cameraInUpdate;
 			if (projected != null) {
 				var at = target.computeDrawnPosition();
-				s.camera.project(at.x, at.y, at.z, projected);
+				s.world.camera.project(at.x, at.y, at.z, projected);
 			}
 		};
 		var app = started(scene);
-		var camera = scene.camera;
+		var camera = scene.world.camera;
 		camera.followSmoothing = 0;
 		camera.follow(target, 0, 10, 10);
 		frame(app, .001);
@@ -358,9 +358,9 @@ class SceneWalkTests {
 		// A follow started in update is applied by the walk, at once.
 		var other:Node3d = null;
 		scene.onStep = null;
-		other = scene.root.add(new Node3d());
+		other = scene.world.root.add(new Node3d());
 		other.transform.position.set(-20, 0, 0);
-		scene.onUpdate = s -> if (s.camera.target != other) s.camera.follow(other, 0, 10, 10);
+		scene.onUpdate = s -> if (s.world.camera.target != other) s.world.camera.follow(other, 0, 10, 10);
 		frame(app, .02);
 		check(near(camera.transform.position.x, -20)
 			&& near(camera.transform.position.z, 10), "a follow started in update places the camera at once");
@@ -376,13 +376,13 @@ class SceneWalkTests {
 			leaf:Node3d = null,
 			other:Node3d = null;
 		scene.onEnter = s -> {
-			top = s.root.add(new Node3d());
+			top = s.world.root.add(new Node3d());
 			middle = top.add(new Node3d());
 			middle.transform.position.set(0, 1, 0);
 			leaf = middle.add(new Node3d());
 			leaf.transform.position.set(0, 0, 1);
-			other = s.root.add(new Node3d());
-			s.camera.follow(other, 0, 1, 1);
+			other = s.world.root.add(new Node3d());
+			s.world.camera.follow(other, 0, 1, 1);
 		};
 		var app = started(scene);
 		frame(app, .001);
@@ -407,18 +407,18 @@ class SceneWalkTests {
 		middle.visible = true;
 		frame(app, .001);
 		check(middle.placed && near(leaf.drawnWorld.m12, 4), "it is placed again once it is visible, with its parent's change");
-		var moved = scene.root.add(leaf);
+		var moved = scene.world.root.add(leaf);
 		moved.drawnWorld.m0 = 7;
 		frame(app, .001);
 		check(near(moved.drawnWorld.m0, 1) && near(moved.drawnWorld.m12, 0) && near(moved.drawnWorld.m13, 0), "a node moved to another parent is placed again");
-		check(scene.camera.drawnFrustum != null
-			&& scene.camera.drawnFrustum.contains(0, 0, 0), "the walk retains the camera's frustum, its target in view");
+		check(scene.world.camera.drawnFrustum != null && scene.world.camera.drawnFrustum.contains(0, 0, 0),
+			"the walk retains the camera's frustum, its target in view");
 	}
 
 	static function camera():Void {
 		var scene = new WalkedScene();
 		var app = started(scene);
-		var camera = scene.camera;
+		var camera = scene.world.camera;
 		var p = camera.project(0, 10, -5);
 		check(near(p.x, 50) && near(p.y, 37.5) && p.z > 0 && p.z < 1, 'a point ahead of the camera is drawn at the view\'s centre (${p.x}, ${p.y}, ${p.z})');
 		var out = new Vector3();
@@ -454,7 +454,7 @@ class SceneWalkTests {
 		window.logicalWidth = 100;
 
 		// A camera under a parent.
-		var rig = scene.root.add(new Node3d());
+		var rig = scene.world.root.add(new Node3d());
 		rig.transform.position.set(0, 0, 10);
 		rig.add(camera);
 		p = camera.project(0, 10, 5);
@@ -468,10 +468,10 @@ class SceneWalkTests {
 	static function follow():Void {
 		var scene = new WalkedScene();
 		var target:Node3d = null, stepping = false;
-		scene.onEnter = s -> target = s.root.add(new Node3d());
+		scene.onEnter = s -> target = s.world.root.add(new Node3d());
 		scene.onStep = s -> if (stepping) target.transform.position.x += 1;
 		var app = started(scene);
-		var camera = scene.camera;
+		var camera = scene.world.camera;
 		camera.follow(target, 0, 10, 10);
 		frame(app, .001);
 		var at = camera.computeWorldPosition();
@@ -513,7 +513,7 @@ class SceneWalkTests {
 		target.transform.position.x = 30;
 		frame(app, .1);
 		var held = camera.transform.position.x;
-		check(near(held, 21.5, 1e-6), "a paused scene's camera doesn't follow");
+		check(near(held, 21.5, 1e-6), "a paused scene's layer's camera doesn't follow");
 		camera.processMode = Always;
 		frame(app, .1);
 		check(camera.transform.position.x > held, "a camera running Always follows while paused");
@@ -522,7 +522,7 @@ class SceneWalkTests {
 
 		// The camera under a parent.
 		camera.followSmoothing = 0;
-		var rig = scene.root.add(new Node3d());
+		var rig = scene.world.root.add(new Node3d());
 		rig.transform.position.set(5, 0, 0);
 		rig.transform.yaw(1);
 		rig.add(camera);

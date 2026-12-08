@@ -79,21 +79,21 @@ class ShadowTests {
 	}
 
 	// An application at a design of 100 by 75, its scene entered, its camera at the origin facing -z.
-	static function started():Scene {
-		var scene = new Scene();
+	static function started():LayeredScene {
+		var scene = new LayeredScene();
 		Application.createPlatform = fakes;
 		app = new Application({title: "Shadows", designWidth: 100, designHeight: 75});
 		app.start(scene);
 		for (_ in 0...4)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		return scene;
 	}
 
 	// A lit box of a size at a place.
-	static function box(scene:Scene, size:Float, x:Float, y:Float, z:Float):Model3d {
-		var model = scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(size, size, size))));
+	static function box(scene:LayeredScene, size:Float, x:Float, y:Float, z:Float):Model3d {
+		var model = scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(size, size, size))));
 		model.transform.position.set(x, y, z);
 		return model;
 	}
@@ -141,7 +141,7 @@ class ShadowTests {
 	static function installation():Void {
 		var scene = started();
 		box(scene, 1, 0, 0, -5);
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		drawn();
 		check(SceneWalk.castShadows == null && SceneLights.collectCaster == null && ModelPass.shadowedProgram == null,
 			"the shadows aren't installed before a light casts them");
@@ -193,8 +193,8 @@ class ShadowTests {
 		var scene = started();
 		box(scene, 1, 0, 0, -5);
 		var target = box(scene, 1, 3, 0, -10);
-		scene.camera.follow(target, 0, 5, 5);
-		var sun = scene.root.add(new DirectionalLight3d());
+		scene.world.camera.follow(target, 0, 5, 5);
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.transform.lookAt(1, -2, -1);
 		sun.castsShadows = true;
 		sun.shadowDistance = 20;
@@ -224,17 +224,17 @@ class ShadowTests {
 		var scene = started();
 		var mesh = app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1));
 		for (i in 0...3)
-			scene.root.add(Model3d.fromMesh(mesh)).transform.position.set(i * 2 - 2, 0, -6);
+			scene.world.root.add(Model3d.fromMesh(mesh)).transform.position.set(i * 2 - 2, 0, -6);
 		var glass = Model3d.fromMesh(app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)));
 		glass.parts[0].materialHandle.resource.blend = Alpha;
-		scene.root.add(glass).transform.position.set(0, 2, -6);
-		var sun = scene.root.add(new DirectionalLight3d());
+		scene.world.root.add(glass).transform.position.set(0, 2, -6);
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
-		var spot = scene.root.add(new SpotLight3d());
+		var spot = scene.world.root.add(new SpotLight3d());
 		spot.transform.position.set(0, 5, -6);
 		spot.transform.lookAt(0, 0, -6);
 		spot.castsShadows = true;
-		var lamp = scene.root.add(new PointLight3d());
+		var lamp = scene.world.root.add(new PointLight3d());
 		lamp.transform.position.set(0, 1.5, -6);
 		lamp.castsShadows = true;
 		drawn();
@@ -249,7 +249,7 @@ class ShadowTests {
 		check(near(ShadowPasses.projections[1].m11, -1, 1e-9), "the spot light's layer is a perspective view");
 		var map = [for (line in log) if (StringTools.startsWith(line, "shadow map")) line];
 		check(map.length == 1 && map[0].split(" ")[4] == "8", 'the map is created again with 8 layers ($map)');
-		var fifth = [for (i in 0...2) scene.root.add(new SpotLight3d())];
+		var fifth = [for (i in 0...2) scene.world.root.add(new SpotLight3d())];
 		for (light in fifth)
 			light.castsShadows = true;
 		drawn();
@@ -265,10 +265,10 @@ class ShadowTests {
 		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
 		for (_ in 0...4)
 			frame();
-		var model = scene.root.add(new Model3d(data));
+		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
 		model.base.play("Wave");
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		check(casterDraws.length == 1 && casterDraws[0].buffers.length == 3 && casterDraws[0].textures.length == 1,
@@ -285,13 +285,13 @@ class ShadowTests {
 		var bad = app.resources.loadImageData("bad.png");
 		for (_ in 0...4)
 			frame();
-		var model = scene.root.add(new Model3d(data));
+		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
 		model.base.play("Wave");
 		var failed = app.resources.createMaterial3d();
 		failed.resource.textureHandle = bad;
 		model.materialHandle = failed;
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		check(bad.failed && screenDraws.length == 1 && screenDraws[0].buffers.length == 2, "the model is drawn in its bind pose");
@@ -306,16 +306,16 @@ class ShadowTests {
 		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
 		for (_ in 0...4)
 			frame();
-		var model = scene.root.add(new Model3d(data));
+		var model = scene.world.root.add(new Model3d(data));
 		model.transform.position.set(0, -1, -5);
 		model.base.play("Wave");
 		box(scene, 1, 2, -1, -6);
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
-		var sprite = scene.root.add(new helix.gyre.Sprite3d(null, 1, 1));
+		var sprite = scene.world.root.add(new helix.gyre.Sprite3d(null, 1, 1));
 		sprite.transform.position.set(-2, 0, -5);
 		sprite.materialHandle = app.resources.createMaterial3d();
-		var sparks = scene.root.add(new helix.gyre.ParticleEmitter3d(8));
+		var sparks = scene.world.root.add(new helix.gyre.ParticleEmitter3d(8));
 		sparks.transform.position.set(0, 1, -5);
 		sparks.rate = 60;
 		for (_ in 0...3)
@@ -350,12 +350,12 @@ class ShadowTests {
 			frame();
 		var glass = app.resources.createMaterial3d();
 		glass.resource.blend = Alpha;
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		// One model first, so the palette's texture of one row is created; then 40 opaque models of 2 bones each fill 80 bones, more than
 		// the palette's first row of 64, and 30 blended ones 140, more than 2 rows.
 		for (i in 0...70) {
-			var model = scene.root.add(new Model3d(data));
+			var model = scene.world.root.add(new Model3d(data));
 			model.transform.position.set((i % 10) - 5, -1, -5 - Std.int(i / 10));
 			model.base.play("Wave");
 			if (i >= 40)
@@ -386,7 +386,7 @@ class ShadowTests {
 		var crate = box(scene, 1, 0, 0, -5);
 		var water = box(scene, 4, 0, -3, -5);
 		water.parts[0].materialHandle.resource.blend = Alpha;
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		var shadowSlot = app.renderer.installedModelPass.litProgram.shadowSlot;
@@ -412,7 +412,7 @@ class ShadowTests {
 	static function defaultSunAfterShadows():Void {
 		var scene = started();
 		box(scene, 1, 0, 0, -5);
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		check(readCone(screenDraws[0], 0) == 1, "the casting sun's caster index plus 1 is written");
@@ -426,10 +426,10 @@ class ShadowTests {
 	static function spriteWithoutModels():Void {
 		var scene = started();
 		var material = app.resources.createMaterial3d();
-		var sprite = scene.root.add(new helix.gyre.Sprite3d(null, 1, 1));
+		var sprite = scene.world.root.add(new helix.gyre.Sprite3d(null, 1, 1));
 		sprite.transform.position.set(0, 0, -5);
 		sprite.materialHandle = material;
-		var sun = scene.root.add(new DirectionalLight3d());
+		var sun = scene.world.root.add(new DirectionalLight3d());
 		sun.castsShadows = true;
 		drawn();
 		check(casterDraws.length == 0 && screenDraws.length == 1, "the sprite is drawn, and doesn't cast");

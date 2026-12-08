@@ -2,6 +2,7 @@ import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.HemisphereLight;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Resources;
@@ -24,6 +25,9 @@ class Main {
 
 /** The scene: a floor, two robots and a woman, a sun and a hemisphere light. */
 class SkinningScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	static final PARTS = ["Adventurer_Head.glb", "Adventurer_Legs.glb", "Adventurer_Feet.glb", "Sword.glb"];
 
 	var frames = 0;
@@ -43,23 +47,24 @@ class SkinningScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var resources = application.resources;
-		camera.transform.position.set(0, 3, 9);
-		camera.transform.lookAt(0, 1.5, 0);
+		world.camera.transform.position.set(0, 3, 9);
+		world.camera.transform.lookAt(0, 1.5, 0);
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff707070;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
 
 		var robot = resources.loadModelData("robot.glb");
-		var still = root.add(new Model3d(robot));
+		var still = world.root.add(new Model3d(robot));
 		still.transform.position.set(-2.6, 0, 0);
 		still.transform.scale.set(.5, .5, .5);
 		still.base.play("Robot_Punch", 0, false);
 		still.base.time = .4;
 		still.base.pause();
 
-		var runner = root.add(new Model3d(robot));
+		var runner = world.root.add(new Model3d(robot));
 		runner.transform.scale.set(.5, .5, .5);
 		runner.base.play("Robot_Running");
 		runner.createLayer("Head").play("Robot_No");
@@ -68,17 +73,17 @@ class SkinningScene extends Scene {
 		lamp.intensity = 3;
 		lamp.range = 2;
 
-		var body = root.add(new Model3d(resources.loadModelData("Adventurer_Body.glb")));
+		var body = world.root.add(new Model3d(resources.loadModelData("Adventurer_Body.glb")));
 		body.transform.position.set(2.6, 0, 0);
 		for (part in PARTS)
 			body.add(new Model3d(resources.loadModelData(part))).bindSkeleton(body);
 		body.addAnimations(resources.loadAnimationData("Animations.glb"));
 		body.base.play("CharacterArmature|Sword_Slash");
 
-		var sun = root.add(new DirectionalLight3d());
+		var sun = world.root.add(new DirectionalLight3d());
 		sun.color = 0xfffff0d8;
 		sun.transform.lookAt(1, -2, -2);
-		root.add(new HemisphereLight());
+		world.root.add(new HemisphereLight());
 		trace("the skinning: a robot paused mid-punch, a robot running with its head shaking and a lamp in its hand, and a woman of five files slashing with a sword");
 	}
 

@@ -4,20 +4,24 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Transform3d;
 
-/** The scene's walk: each 3D node's place as drawn, between its last two fixed steps, and its world matrix, computed again only where
-	its transform or a parent's changed.
+/** The 3D layers' walk: each 3D node's place as drawn, between its last two fixed steps, and its world matrix, computed again only
+	where its transform or a parent's changed.
 
 	Installed by use. The steps' records (`recordSteps` and `endSteps`, `Application` hooks) are installed by the first read of a node's
 	drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the camera's `follow`, `project`, `computeRay` and
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
-	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
-	walk, before the screen's pass, computes the camera's view, then places the visible nodes of the scene's `root`, collecting the
-	models' parts for the model pass (`ModelPass`), the lights (`SceneLights`, installed by the first light), the sprites
-	(`SpriteDraws`, installed by the first `Sprite3d`) and the emitters (`EmitterDraws`, installed by the first `ParticleEmitter3d`),
-	then draws the shadows' passes (`ShadowPasses`, installed by the first light
-	casting shadows). In the screen's pass, the frame's draws (`draw`, a `Renderer` hook) draw the models' opaque pass and the blended
-	pass (`BlendedPass`). The walk and its draws are installed by the first `follow`, the first `Model3d`, the first `Sprite3d` or the first
-	`ParticleEmitter3d`. An application that doesn't read any of them doesn't link them. */
+	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`.
+
+	Each visible 3D layer is walked on its own. Before the screen's pass, last layer to first, each layer's follow is applied again, and
+	once a light casts shadows, the layer is walked and its shadows' passes drawn (`ShadowPasses`, installed by the first light casting
+	shadows). In the screen's pass, first layer to last, the depth is cleared when a layer was drawn before (`DepthClear`), the
+	layer is walked unless its walk before the screen's pass is the last one, and its draws (`draw`, a `Renderer` hook) draw the models'
+	opaque pass and the blended pass (`BlendedPass`). A walk computes the camera's view, then places the visible nodes of the layer's
+	`root`, collecting the models' parts for the model pass (`ModelPass`), the lights (`SceneLights`, installed by the first light), the
+	sprites (`SpriteDraws`, installed by the first `Sprite3d`) and the emitters (`EmitterDraws`, installed by the first
+	`ParticleEmitter3d`). A layer's walk that isn't drawn next is forgotten by each part's `forgets` before the next walk. A layer's
+	lights, shadows, sprites and emitters are its own tree's. The walk and its draws are installed by the first `follow`, the first
+	`Model3d`, the first `Sprite3d` or the first `ParticleEmitter3d`. An application that doesn't read any of them doesn't link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -40,21 +44,25 @@ class SceneWalk {
 	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (endSteps); 0 until then.
 	static var fraction = 0.;
 
-	// The follow applied after the steps, before update, recorded so the walk applies it again only when update changed what it read:
-	// the scene and the target it was applied for, the camera's transform before and after it, whether it had placed the camera
-	// already, and what it read (the target's drawn position, the offset and the camera's drawn world). followedScene is null once the
-	// walk has read the record.
-	static var followedScene:Null<Scene> = null;
-	static var followedTarget:Null<Node3d> = null;
-	static var followedWasFollowing = false;
-	static final followedBefore:Array<Float> = [for (_ in 0...VALUES) 0.];
-	static final followedAfter:Array<Float> = [for (_ in 0...VALUES) 0.];
-	static final followedRead:Array<Float> = [for (_ in 0...FOLLOW_READ) 0.];
+	// What the follow read in the walk, compared with what it read after the steps (Camera3d.followRecord), and the camera's drawn world
+	// it is read through.
 	static final followRead:Array<Float> = [for (_ in 0...FOLLOW_READ) 0.];
 	static final cameraWorld:Matrix4 = new Matrix4();
 
 	// What the follow reads: the target's drawn position (3), the offset (3) and the camera's drawn world (16).
 	static inline final FOLLOW_READ = 22;
+	// A camera's follow record (Camera3d.followRecord): its transform before the follow after the steps, at FOLLOWED_BEFORE, and after
+	// it, at FOLLOWED_AFTER, then what that follow read, at FOLLOWED_READ.
+	static inline final FOLLOWED_BEFORE = 0;
+	static inline final FOLLOWED_AFTER = VALUES;
+	static inline final FOLLOWED_READ = VALUES * 2;
+	static inline final FOLLOW_RECORD = VALUES * 2 + FOLLOW_READ;
+
+	// The layer whose nodes the last walk collected, until they are drawn; null once they are.
+	static var walked:Null<Layer3d> = null;
+	// What each part installed forgets of a walk's collection that isn't drawn, as a later walk replaces it, added by each part's
+	// installation.
+	static final forgets:Array<Void->Void> = [];
 
 	// Installs the steps' records, by which a node moved in fixed steps is drawn between its last two steps.
 	static function install():Void {
@@ -68,8 +76,8 @@ class SceneWalk {
 	// (ModelPass.install); and the follow applied again in the walk, set by the first follow. Without initial values, as hxcpp resets a
 	// static's initial value after the __init__s.
 	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
-	static var drawCollected:Null<(renderer:Renderer, scene:Scene) -> Void>;
-	static var followInWalk:Null<Scene->Void>;
+	static var drawCollected:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var followInWalk:Null<Layer3d->Void>;
 	// The lights each placed light is collected by, and what starts the frame's lights before the walk, set by the first light
 	// (SceneLights.install). Without initial values, as collect.
 	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
@@ -78,13 +86,14 @@ class SceneWalk {
 	// and the sprites after the models' opaque pass, set by the first sprite or the first material blended (BlendedPass.install).
 	// Without initial values, as collect.
 	static var collectSprite:Null<(node:Node3d, world:Matrix4) -> Void>;
-	static var drawBlended:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	static var drawBlended:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
 	// The emitters each placed emitter is collected by, set by the first emitter (EmitterDraws.install). Without an initial value, as
 	// collect.
 	static var collectEmitter:Null<(node:Node3d, world:Matrix4) -> Void>;
-	// The shadows' passes after the walk, before the screen's pass, set by the first light whose castsShadows is set
-	// (ShadowPasses.install). Without an initial value, as collect.
-	static var castShadows:Null<(renderer:Renderer, scene:Scene) -> Void>;
+	// The shadows' passes after a layer's walk, before the screen's pass, and the layer's shadows read back before its draws in the
+	// screen's pass, set by the first light whose castsShadows is set (ShadowPasses.install). Without initial values, as collect.
+	static var castShadows:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
+	static var restoreShadows:Null<Layer3d->Void>;
 
 	// Installs the frame's walk and its draws, and the steps' records the walk reads.
 	static function installPlacing():Void {
@@ -100,7 +109,7 @@ class SceneWalk {
 		installPlacing();
 		if (followInWalk == null) {
 			followInWalk = followAfterUpdate;
-			Application.stepsEnded = followAfterSteps;
+			Application.stepsEnded = followLayersAfterSteps;
 		}
 	}
 
@@ -110,95 +119,109 @@ class SceneWalk {
 		fraction = application != null ? application.interpolation : 0;
 	}
 
-	// After a frame's fixed steps: the fraction read, then the camera's follow applied, so update reads the camera as drawn this frame,
-	// and the follow recorded for the walk.
-	static function followAfterSteps(scene:Scene):Void {
+	// After a frame's fixed steps: the fraction read, then each layer's camera's follow applied, so update reads the cameras as drawn
+	// this frame.
+	static function followLayersAfterSteps(scene:Scene):Void {
 		endSteps(scene);
-		var camera = scene.camera;
+		for (layer in scene.layers)
+			layer.followAfterSteps();
+	}
+
+	// After a frame's fixed steps: a 3D layer's camera's follow applied, and recorded for the walk.
+	static function followAfterSteps(layer:Layer3d):Void {
+		var camera = layer.camera;
 		var target = camera.target;
-		followedScene = null;
-		if (target == null || target.disposed || scene.owner == null)
+		var scene = layer.scene;
+		camera.followApplied = false;
+		if (target == null || target.disposed || scene == null || scene.owner == null)
 			return;
-		write(camera.transform, followedBefore, 0);
-		followedWasFollowing = camera.following;
+		var record = camera.followRecord;
+		if (record == null)
+			record = camera.followRecord = [for (_ in 0...FOLLOW_RECORD) 0.];
+		write(camera.transform, record, FOLLOWED_BEFORE);
+		camera.followedWasFollowing = camera.following;
 		follow(camera, scene, fraction);
-		write(camera.transform, followedAfter, 0);
-		readFollow(camera, followedRead);
-		followedScene = scene;
-		followedTarget = target;
+		write(camera.transform, record, FOLLOWED_AFTER);
+		readFollow(camera, record, FOLLOWED_READ);
+		camera.followApplied = true;
+		camera.followedTarget = target;
 	}
 
-	// What the follow of a camera reads, written into an array: the target's drawn position, the offset and the camera's drawn world.
-	static function readFollow(camera:Camera3d, into:Array<Float>):Void {
+	// What the follow of a camera reads, written into an array from an index: the target's drawn position, the offset and the camera's
+	// drawn world.
+	static function readFollow(camera:Camera3d, into:Array<Float>, at:Int):Void {
 		var t = drawnWorld(camera.target, fraction, targetWorld);
-		into[0] = t.m12;
-		into[1] = t.m13;
-		into[2] = t.m14;
+		into[at] = t.m12;
+		into[at + 1] = t.m13;
+		into[at + 2] = t.m14;
 		var offset = camera.followOffset;
-		into[3] = offset.x;
-		into[4] = offset.y;
-		into[5] = offset.z;
+		into[at + 3] = offset.x;
+		into[at + 4] = offset.y;
+		into[at + 5] = offset.z;
 		var c = drawnWorld(camera, fraction, cameraWorld);
-		into[6] = c.m0;
-		into[7] = c.m1;
-		into[8] = c.m2;
-		into[9] = c.m3;
-		into[10] = c.m4;
-		into[11] = c.m5;
-		into[12] = c.m6;
-		into[13] = c.m7;
-		into[14] = c.m8;
-		into[15] = c.m9;
-		into[16] = c.m10;
-		into[17] = c.m11;
-		into[18] = c.m12;
-		into[19] = c.m13;
-		into[20] = c.m14;
-		into[21] = c.m15;
+		into[at + 6] = c.m0;
+		into[at + 7] = c.m1;
+		into[at + 8] = c.m2;
+		into[at + 9] = c.m3;
+		into[at + 10] = c.m4;
+		into[at + 11] = c.m5;
+		into[at + 12] = c.m6;
+		into[at + 13] = c.m7;
+		into[at + 14] = c.m8;
+		into[at + 15] = c.m9;
+		into[at + 16] = c.m10;
+		into[at + 17] = c.m11;
+		into[at + 18] = c.m12;
+		into[at + 19] = c.m13;
+		into[at + 20] = c.m14;
+		into[at + 21] = c.m15;
 	}
 
-	// The follow in the walk, after update: applied again only when update moved the target or the camera, changed the offset or
+	// The follow in a layer's walk, after update: applied again only when update moved the target or the camera, changed the offset or
 	// set another target, or when the follow wasn't applied after this frame's steps (a follow started in update). Applied again, it
 	// starts from where the camera was before the steps' follow, unless update moved the camera, so it advances once a frame. The
 	// fraction of a step is read from the application, not passed, as a Float passed through a function value is boxed natively.
-	static function followAfterUpdate(scene:Scene):Void {
+	static function followAfterUpdate(layer:Layer3d):Void {
+		var scene = layer.scene;
 		var application = scene.owner;
 		var fraction = application != null ? application.interpolation : 0;
-		var camera = scene.camera;
+		var camera = layer.camera;
 		var target = camera.target;
-		var applied = followedScene == scene;
-		followedScene = null;
+		var applied = camera.followApplied;
+		camera.followApplied = false;
 		if (target == null)
 			return;
-		if (applied && target == followedTarget && !target.disposed) {
-			readFollow(camera, followRead);
+		var record = camera.followRecord;
+		if (applied && target == camera.followedTarget && !target.disposed) {
+			readFollow(camera, followRead, 0);
 			var changed = false;
 			for (i in 0...FOLLOW_READ)
-				if (followRead[i] != followedRead[i]) {
+				if (followRead[i] != record[FOLLOWED_READ + i]) {
 					changed = true;
 					break;
 				}
 			if (!changed)
 				return;
 			write(camera.transform, values, 0);
-			if (same(values, 0, followedAfter, 0)) {
-				read(followedBefore, camera.transform);
-				camera.following = followedWasFollowing;
+			if (same(values, 0, record, FOLLOWED_AFTER)) {
+				read(record, FOLLOWED_BEFORE, camera.transform);
+				camera.following = camera.followedWasFollowing;
 			}
 		}
 		follow(camera, scene, fraction);
 	}
 
-	// A transform's values read from an array.
-	static function read(from:Array<Float>, transform:Transform3d):Void {
-		transform.position.set(from[0], from[1], from[2]);
-		transform.rotation.set(from[3], from[4], from[5], from[6]);
-		transform.scale.set(from[7], from[8], from[9]);
+	// A transform's values read from an array, from an index.
+	static function read(from:Array<Float>, at:Int, transform:Transform3d):Void {
+		transform.position.set(from[at], from[at + 1], from[at + 2]);
+		transform.rotation.set(from[at + 3], from[at + 4], from[at + 5], from[at + 6]);
+		transform.scale.set(from[at + 7], from[at + 8], from[at + 9]);
 	}
 
-	// The scene's transforms recorded before its last fixed step of a frame (after false) or after it (after true).
+	// The scene's transforms recorded before its last fixed step of a frame (after false) or after it (after true): each layer's.
 	static function recordSteps(scene:Scene, after:Bool):Void
-		record(scene.root, after);
+		for (layer in scene.layers)
+			layer.recordSteps(after);
 
 	// A node's transform recorded, and its children's. A node recorded the first time, or placed at once since the last record, starts
 	// and ends the step where it is: one added or reset before the step is drawn from there, one added or reset in the step at its new
@@ -303,33 +326,52 @@ class SceneWalk {
 		return out;
 	}
 
-	// The frame's walk, before the screen's pass: the camera's follow applied again when update changed what it read, the camera's view
-	// computed, then each visible node of the scene's root placed, its parts, lights and sprites collected, then the shadows' passes.
-	static function walk(renderer:Renderer, scene:Scene):Void {
-		var application = scene.owner;
-		if (application == null)
+	// A layer's work before the screen's pass: its camera's follow applied again when update changed what it read, then, once a light
+	// casts shadows, the layer walked and its shadows' passes drawn.
+	static function walk(renderer:Renderer, layer:Layer3d):Void {
+		var scene = layer.scene;
+		if (scene == null || scene.owner == null)
 			return;
-		var fraction = application.interpolation;
 		if (followInWalk != null)
-			followInWalk(scene);
-		CameraView.computeDrawn(scene.camera, fraction);
-		if (startLights != null)
-			startLights();
-		var root = scene.root;
-		if (root.visible)
-			place(root, null, false, fraction);
-		if (castShadows != null)
-			castShadows(renderer, scene);
+			followInWalk(layer);
+		if (castShadows != null) {
+			collectLayer(layer, scene.owner.interpolation);
+			castShadows(renderer, layer);
+		}
 	}
 
-	// The parts the walk collected drawn, in the screen's pass: the opaque ones, then the blended ones and the sprites.
-	static function draw(renderer:Renderer, scene:Scene):Void {
-		if (scene.owner == null)
+	// A layer drawn in the screen's pass: the depth cleared when a layer was drawn before it, the layer walked unless its walk is the last
+	// one, its shadows read back, then the parts the walk collected drawn: the opaque ones, then the blended ones and the sprites.
+	static function draw(renderer:Renderer, layer:Layer3d, first:Bool):Void {
+		var scene = layer.scene;
+		if (scene == null || scene.owner == null)
 			return;
+		if (!first)
+			renderer.useDepthClear().draw();
+		if (walked != layer)
+			collectLayer(layer, scene.owner.interpolation);
+		walked = null;
+		if (restoreShadows != null)
+			restoreShadows(layer);
 		if (drawCollected != null)
-			drawCollected(renderer, scene);
+			drawCollected(renderer, layer);
 		if (drawBlended != null)
-			drawBlended(renderer, scene);
+			drawBlended(renderer, layer);
+	}
+
+	// A layer walked: the collection of an earlier walk that wasn't drawn forgotten, the camera's view computed, then each visible node
+	// of the layer's root placed, its parts, lights, sprites and emitters collected.
+	static function collectLayer(layer:Layer3d, fraction:Float):Void {
+		if (walked != null)
+			for (forget in forgets)
+				forget();
+		walked = layer;
+		CameraView.computeDrawn(layer.camera, fraction);
+		if (startLights != null)
+			startLights();
+		var root = layer.root;
+		if (root.visible)
+			place(root, null, false, fraction);
 	}
 
 	// A node placed: its world matrix computed again when its drawn transform or a parent's changed, or when it was added or shown again

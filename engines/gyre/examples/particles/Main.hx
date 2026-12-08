@@ -1,5 +1,6 @@
 import helix.geometry.Mesh3d;
 import helix.gyre.Application;
+import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.Scene;
@@ -20,6 +21,9 @@ class Main {
 
 /** The scene: a floor, a dark box, the fountain, the smoke, the bouncing ball and its embers, and the still markers. */
 class ParticlesScene extends Scene {
+	// The scene's 3D layer: its nodes and its camera.
+	final world = new Layer3d();
+
 	var ball:Model3d;
 	var embers:ParticleEmitter3d;
 	var height = 3.;
@@ -33,19 +37,20 @@ class ParticlesScene extends Scene {
 	}
 
 	override public function enter():Void {
+		addLayer(world);
 		var resources = application.resources;
-		camera.transform.position.set(0, 3, 9);
-		camera.transform.lookAt(0, 1, 0);
+		world.camera.transform.position.set(0, 3, 9);
+		world.camera.transform.lookAt(0, 1, 0);
 
 		var grey = resources.createMaterial3d();
 		grey.resource.color = 0xff606060;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromPlane(20, 20, 1, 1)), grey));
 		var dark = resources.createMaterial3d();
 		dark.resource.color = 0xff303848;
-		root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 1.6, .6)), dark)).transform.position.set(2.2, .8, 2);
+		world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromBox(2, 1.6, .6)), dark)).transform.position.set(2.2, .8, 2);
 
 		// A fountain of sparks, added, falling back under gravity.
-		var fountain = root.add(new ParticleEmitter3d(400));
+		var fountain = world.root.add(new ParticleEmitter3d(400));
 		fountain.transform.position.set(-3, .1, -1);
 		fountain.rate = 200;
 		fountain.minSpeed = 4;
@@ -57,7 +62,7 @@ class ParticlesScene extends Scene {
 		fountain.endColor = 0x00ff3010;
 
 		// Smoke, blended by its alpha, rising slowly and fading.
-		var smoke = root.add(new ParticleEmitter3d(120));
+		var smoke = world.root.add(new ParticleEmitter3d(120));
 		smoke.transform.position.set(4.6, .2, -4);
 		smoke.rate = 30;
 		smoke.lifetime = 3;
@@ -73,9 +78,9 @@ class ParticlesScene extends Scene {
 		// A ball bouncing in fixed steps; each landing bursts embers from one emitter that emits by its bursts alone.
 		var white = resources.createMaterial3d();
 		white.resource.color = 0xffe0e0e0;
-		ball = root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromSphere(.3, 16, 12)), white));
+		ball = world.root.add(Model3d.fromMesh(resources.createMesh3d(Mesh3d.fromSphere(.3, 16, 12)), white));
 		ball.transform.position.set(0, height, -3);
-		embers = root.add(new ParticleEmitter3d(300));
+		embers = world.root.add(new ParticleEmitter3d(300));
 		embers.rate = 0;
 		embers.spread = Math.PI / 2;
 		embers.minSpeed = 1;
@@ -100,7 +105,7 @@ class ParticlesScene extends Scene {
 
 	// An emitter of still particles of a blend, a size and a color, which emits by its bursts alone.
 	function marker(blend:helix.gyre.BlendMode, size:Float, color:Int):ParticleEmitter3d {
-		var e = root.add(new ParticleEmitter3d(4));
+		var e = world.root.add(new ParticleEmitter3d(4));
 		e.rate = 0;
 		e.minSpeed = e.maxSpeed = 0;
 		e.lifetime = 1000;

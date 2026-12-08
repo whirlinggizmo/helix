@@ -83,7 +83,7 @@ class SkinningTests {
 
 	// An application with a scene entered, the warden's, the outfit's and the moves' data loaded in its preload, its camera at the origin
 	// facing -z.
-	static function started():Scene {
+	static function started():LayeredScene {
 		var scene = new LoadingScene(["warden.gltf", "outfit.gltf", "other.gltf", "plain.gltf"]);
 		Application.createPlatform = fakes;
 		app = new Application({title: "Skinning", designWidth: 100, designHeight: 75});
@@ -91,7 +91,7 @@ class SkinningTests {
 		for (_ in 0...6)
 			frame();
 		check(app.scene == scene, "the scene is entered");
-		scene.camera.transform.position.set(0, 0, 0);
+		scene.world.camera.transform.position.set(0, 0, 0);
 		return scene;
 	}
 
@@ -99,8 +99,8 @@ class SkinningTests {
 		return app.resources.loadModelData(path);
 
 	// The warden placed 5 units in front of the camera.
-	static function warden(scene:Scene):Model3d {
-		var model = scene.root.add(new Model3d(data("warden.gltf")));
+	static function warden(scene:LayeredScene):Model3d {
+		var model = scene.world.root.add(new Model3d(data("warden.gltf")));
 		model.transform.position.set(0, 0, -5);
 		return model;
 	}
@@ -296,7 +296,7 @@ class SkinningTests {
 	static function ownerDisposed():Void {
 		var scene = started();
 		var owner = warden(scene);
-		var outfit = scene.root.add(new Model3d(data("plain.gltf")));
+		var outfit = scene.world.root.add(new Model3d(data("plain.gltf")));
 		outfit.transform.position.set(0, 0, -5);
 		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
 		owner.base.play("Wave", 0);
@@ -375,7 +375,7 @@ class SkinningTests {
 			'a skinned model\'s bounds follow its pose (${bounds.minY}, ${bounds.maxY})');
 		// Below the view at rest (its top 2 above its place), in view as posed (3 above): the view's half height at 5 units is
 		// 5 tan(fov / 2).
-		var half = 5 * Math.tan(scene.camera.fieldOfView / 2);
+		var half = 5 * Math.tan(scene.world.camera.fieldOfView / 2);
 		b.transform.position.set(0, -half - 2.5, -5);
 		draws = drawn(0);
 		check([for (d in draws) if (skinned(d)) d][0].instanceCount == 2, "a model is culled by its posed bounds, not its rest bounds");
@@ -385,8 +385,8 @@ class SkinningTests {
 	static function hemisphere():Void {
 		var scene = started();
 		warden(scene).base.play("Wave");
-		scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
-		var sky = scene.root.add(new helix.gyre.HemisphereLight());
+		scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1)))).transform.position.set(2, 0, -5);
+		var sky = scene.world.root.add(new helix.gyre.HemisphereLight());
 		sky.skyColor = 0xffffffff;
 		sky.intensity = 1;
 		var draws = drawn();
@@ -420,9 +420,9 @@ class SkinningTests {
 			theirs = owner.computeBoneWorld("Arm");
 		check(near(mine.m0, theirs.m0) && near(mine.m13, theirs.m13) && near(mine.m0, Math.sqrt(.5), 1e-3),
 			"a bound model is posed by its owner, its own layers ignored");
-		var other = scene.root.add(new Model3d(data("other.gltf")));
+		var other = scene.world.root.add(new Model3d(data("other.gltf")));
 		check(!other.bindSkeleton(owner), "a model whose skin names a bone the owner doesn't have isn't bound");
-		check(!owner.bindSkeleton(scene.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1))))),
+		check(!owner.bindSkeleton(scene.world.root.add(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1))))),
 			"a model without a skeleton can't be followed");
 		check(outfit.bindSkeleton(null), "bound to null, a model is posed by its own layers again");
 		frame(0);
@@ -480,7 +480,7 @@ class SkinningTests {
 }
 
 /** A scene that loads model files in its preload. */
-class LoadingScene extends Scene {
+class LoadingScene extends LayeredScene {
 	final paths:Array<String>;
 
 	/** Creates the scene.
