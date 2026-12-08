@@ -23,7 +23,8 @@ import helix.services.models.ModelData;
 	layer and a point light's six; the passes before the screen's, one a layer, each drawing the opaque casters its view reaches as
 	instances of one mesh, through depth-only pipelines; a blended part that doesn't cast; a skinned caster drawn by its bones; the
 	lights' caster indices written into a lit draw with the map bound; a fifth casting light drawn without shadows; a light whose
-	`castsShadows` is cleared, which doesn't add a pass; and a frame without an opaque caster, whose lit draws don't read the map. */
+	`castsShadows` is cleared, which doesn't add a pass; a frame without an opaque caster, whose lit draws don't read the map; the
+	default sun written without the caster of a light drawn before; and a lit sprite without a model, written without shadows. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 class ShadowTests {
@@ -341,9 +342,39 @@ class ShadowTests {
 			&& readCone(waterDraw, 0) == 1, "the crate shown again casts again");
 	}
 
+	// The default sun after a casting light was drawn: the light hidden, the default sun is written without the light's caster.
+	static function defaultSunAfterShadows():Void {
+		var scene = started();
+		box(scene, 1, 0, 0, -5);
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		check(readCone(screenDraws[0], 0) == 1, "the casting sun's caster index plus 1 is written");
+		sun.visible = false;
+		drawn();
+		check(readCone(screenDraws[0], 0) == 0, 'the default sun is written without a caster (${readCone(screenDraws[0], 0)})');
+	}
+
+	// A lit sprite with a material, without a model, under a casting sun: a caster isn't drawn, and the sprite's sun is written
+	// without one.
+	static function spriteWithoutModels():Void {
+		var scene = started();
+		var material = app.resources.createMaterial3d();
+		var sprite = scene.root.add(new helix.gyre.Sprite3d(null, 1, 1));
+		sprite.transform.position.set(0, 0, -5);
+		sprite.materialHandle = material;
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		drawn();
+		check(casterDraws.length == 0 && screenDraws.length == 1, "the sprite is drawn, and doesn't cast");
+		check(readCone(screenDraws[0], 0) == 0, 'without a caster drawn, the sprite\'s sun is written without shadows (${readCone(screenDraws[0], 0)})');
+	}
+
 	static function main():Void {
 		installation();
 		withoutCasters();
+		defaultSunAfterShadows();
+		spriteWithoutModels();
 		square();
 		kinds();
 		skinned();

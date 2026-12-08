@@ -529,8 +529,9 @@ class ModelPass {
 	}
 
 	// The default sun written into the lit program, for a scene without any light: one white directional light from above, behind
-	// and a little right of the camera, its directions read from the camera's drawn world matrix, and the default ambient as the
-	// hemisphere.
+	// and a little right of the camera, its directions read from the camera's drawn world matrix, without a range, a cone or shadows,
+	// and the default ambient as the hemisphere. Each of the light's values is written, as a light written in an earlier draw of the
+	// program retains them.
 	function writeSun(p:Program, camera:Matrix4):Void {
 		var x = camera.m0 * SUN_RIGHT + camera.m8 * SUN_BACK,
 			y = camera.m1 * SUN_RIGHT + SUN_UP + camera.m9 * SUN_BACK,
@@ -548,7 +549,20 @@ class ModelPass {
 		directions.setFloat(at + 4, -y);
 		directions.setFloat(at + 8, -z);
 		directions.setFloat(at + 12, 0);
-		writeVector(p, "lightColors", 1, 1, 1);
+		var positions = p.blockOf("lightPositions"),
+			positionsAt = p.offsetOf("lightPositions");
+		for (k in 0...4)
+			positions.setFloat(positionsAt + k * 4, 0);
+		var colors = p.blockOf("lightColors"),
+			colorsAt = p.offsetOf("lightColors");
+		for (k in 0...4)
+			colors.setFloat(colorsAt + k * 4, 1);
+		// The cone's inner and outer cosines, and the caster's index plus 1: 0, without shadows.
+		var cones = p.blockOf("lightCones"),
+			conesAt = p.offsetOf("lightCones");
+		cones.setFloat(conesAt, 1);
+		cones.setFloat(conesAt + 4, 1);
+		cones.setFloat(conesAt + 8, 0);
 		p.blockOf("lightCount").setFloat(p.offsetOf("lightCount"), 1);
 		writeVector(p, "skyLight", AMBIENT_SKY, AMBIENT_SKY, AMBIENT_SKY);
 		writeVector(p, "groundLight", AMBIENT_GROUND, AMBIENT_GROUND, AMBIENT_GROUND);

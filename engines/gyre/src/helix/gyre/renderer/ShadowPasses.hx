@@ -156,8 +156,13 @@ class ShadowPasses {
 		castCount = 0;
 		var count = casterCount;
 		casterCount = 0;
-		if (count == 0 || ModelPass.modelCount == 0)
+		if (count == 0)
 			return;
+		// Without a model placed, a lit sprite with a material is drawn without shadows.
+		if (ModelPass.modelCount == 0) {
+			forgetCasters();
+			return;
+		}
 		application = scene.owner;
 		var camera = scene.camera;
 		var cameraWorld = CameraView.world;
@@ -179,8 +184,8 @@ class ShadowPasses {
 			forgetCasters();
 	}
 
-	// The frame's lights written without shadows, when the frame doesn't draw a caster: every placed model is blended, loading or
-	// hidden. The map retains an earlier frame's depth, so a lit draw doesn't read it.
+	// The frame's lights written without shadows, when the frame doesn't draw a caster: a model isn't placed, or every placed model is
+	// blended, loading or hidden. The map retains an earlier frame's depth, so a lit draw doesn't read it.
 	static function forgetCasters():Void {
 		castCount = 0;
 		var values = SceneLights.values;
