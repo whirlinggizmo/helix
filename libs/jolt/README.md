@@ -24,6 +24,9 @@ constraints. `Jolt`'s doc describes how the module loads and what is freed how, 
 The module is single precision, single threaded and cross-platform deterministic: the same steps from the same state produce the same
 bits natively and in a page.
 
+[llms.txt](llms.txt) is a one-page summary for agents: a world, the types, the rules agents get wrong, and the names other engines use mapped to
+JoltPhysics.js's names.
+
 ## Building it
 
 `python3 tools/gen_jolt.py` in the checkout vendors Jolt from the pinned release, writes hxcpp's list of its sources

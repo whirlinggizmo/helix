@@ -1,0 +1,141 @@
+# helix-jolt
+
+> helix-jolt is Jolt Physics 5.7 for Haxe, with the API of JoltPhysics.js, Jolt's own JavaScript binding: the same classes, members and constants, in Jolt's C++ names (`BodyInterface.CreateAndAddBody`, `EMotionType_Dynamic`). Natively Jolt is compiled into the application by hxcpp, and a build doesn't require anything but hxcpp. In a page Jolt executes as `jolt.wasm`, which the library ships and the build copies beside the page. It contains rigid bodies, layers, the common shapes, queries, contact events and the common constraints. Soft bodies, characters and vehicles aren't included.
+
+## Building
+
+```hxml
+-lib helix-jolt
+--macro helix.jolt.Jolt.copyWasm("web")
+```
+
+```haxe
+import helix.jolt.*;
+import helix.jolt.Jolt.*; // Jolt's constants, such as EMotionType_Dynamic
+```
+
+`copyWasm` names the page's directory, and is skipped natively.
+
+## A world
+
+`Jolt.loadAsync` is called once, before anything else in `helix.jolt` is constructed. Natively it calls `loaded` before returning. In a page it fetches `jolt.wasm` first. A world is a `JoltInterface`, constructed from `JoltSettings` with its three layer objects set.
+
+```haxe
+static inline final NON_MOVING = 0;
+static inline final MOVING = 1;
+
+static function start():Void {
+	Jolt.loadAsync(() -> {
+		var objectFilter = new ObjectLayerPairFilterTable(2);
+		objectFilter.EnableCollision(NON_MOVING, MOVING);
+		objectFilter.EnableCollision(MOVING, MOVING);
+		var broadPhaseLayers = new BroadPhaseLayerInterfaceTable(2, 2);
+		broadPhaseLayers.MapObjectToBroadPhaseLayer(NON_MOVING, new BroadPhaseLayer(0));
+		broadPhaseLayers.MapObjectToBroadPhaseLayer(MOVING, new BroadPhaseLayer(1));
+		var settings = new JoltSettings();
+		settings.mObjectLayerPairFilter = objectFilter;
+		settings.mBroadPhaseLayerInterface = broadPhaseLayers;
+		settings.mObjectVsBroadPhaseLayerFilter = new ObjectVsBroadPhaseLayerFilterTable(broadPhaseLayers, 2, objectFilter, 2);
+		var jolt = new JoltInterface(settings);
+		var physicsSystem = jolt.GetPhysicsSystem();
+		var bodyInterface = physicsSystem.GetBodyInterface();
+
+		bodyInterface.CreateAndAddBody(new BodyCreationSettings(new BoxShape(new Vec3(10, 0.5, 10)), new RVec3(0, -0.5, 0), Quat.sIdentity(),
+			EMotionType_Static, NON_MOVING), EActivation_DontActivate);
+		var box = bodyInterface.CreateAndAddBody(new BodyCreationSettings(new BoxShape(new Vec3(0.5, 0.5, 0.5)), new RVec3(0, 5, 0),
+			Quat.sIdentity(), EMotionType_Dynamic, MOVING), EActivation_Activate);
+
+		var contacts = new ContactEventQueue(1024);
+		physicsSystem.SetContactListener(contacts);
+		var event = new ContactEvent();
+		var position = new RVec3();
+		var rotation = Quat.sIdentity();
+		for (step in 0...120) { // in a game, once a fixed step
+			jolt.Step(1 / 60, 1);
+			bodyInterface.GetPositionAndRotation(box, position, rotation);
+			for (i in 0...contacts.GetNumEvents()) {
+				contacts.GetEvent(i, event);
+				if (event.mType == EContactEventType_Added)
+					trace('${event.mBodyID1.GetIndex()} touched ${event.mBodyID2.GetIndex()}');
+			}
+		}
+
+		var ray = new RRayCast(new RVec3(0, 10, 0), new Vec3(0, -20, 0)); // the direction's length is the ray's reach
+		var collector = new CastRayClosestHitCollisionCollector();
+		physicsSystem.GetNarrowPhaseQuery().CastRay(ray, new RayCastSettings(), collector);
+		if (collector.HadHit())
+			trace(ray.GetPointOnRay(collector.mHit.mFraction).y, collector.mHit.mBodyID == box);
+
+		Jolt.destroy(jolt); // the world, and every body, shape and constraint in it
+	});
+}
+```
+
+## Types
+
+`BodyInterface` changes and reads bodies by their `BodyID`. A read of a value accepts an optional `out` and returns it.
+
+```haxe
+// BodyInterface
+function CreateAndAddBody(inSettings:BodyCreationSettings, inActivationMode:EActivation):BodyID
+function RemoveBody(inBodyID:BodyID):Void
+function DestroyBody(inBodyID:BodyID):Void
+function GetPosition(inBodyID:BodyID, ?out:RVec3):RVec3
+function GetRotation(inBodyID:BodyID, ?out:Quat):Quat
+function GetWorldTransform(inBodyID:BodyID, ?out:RMat44):RMat44
+function SetPositionAndRotation(inBodyID:BodyID, inPosition:RVec3, inRotation:Quat, inActivationMode:EActivation):Void
+function MoveKinematic(inBodyID:BodyID, inTargetPosition:RVec3, inTargetRotation:Quat, inDeltaTime:Float):Void
+function SetLinearVelocity(inBodyID:BodyID, inLinearVelocity:Vec3):Void
+function AddForce(inBodyID:BodyID, inForce:Vec3, ?inPoint:RVec3, inActivationMode:EActivation):Void
+function AddImpulse(inBodyID:BodyID, inImpulse:Vec3, ?inPoint:RVec3):Void
+function IsActive(inBodyID:BodyID):Bool
+function SetUserData(inBodyID:BodyID, inUserData:Int):Void
+function GetPositionsAndRotations(inBodyIDs:BodyIDVector, outValues:haxe.io.Float32Array):Int
+function GetWorldTransforms(inBodyIDs:BodyIDVector, outTransforms:Array<Mat44>):Int
+// PhysicsSystem
+function SetGravity(inGravity:Vec3):Void
+function GetActiveBodies(inBodyType:EBodyType, outBodies:BodyIDVector):Void
+function AddConstraint(inConstraint:Constraint):Void
+function SetContactListener(inListener:Null<ContactListener>):Void
+function GetNarrowPhaseQuery():NarrowPhaseQuery
+// JoltInterface
+function Step(inDeltaTime:Float, inCollisionSteps:Int):Void
+```
+
+- **Shapes:** `BoxShape` (half extents), `SphereShape`, `CapsuleShape`, `CylinderShape`, `PlaneShape`, `EmptyShape`, `ScaledShape`, `OffsetCenterOfMassShape`. Built from settings with `Create()`: `ConvexHullShapeSettings`, `MeshShapeSettings` (`MeshShapeSettings.sFromBuffers` for a renderer's vertices and indices), `HeightFieldShapeSettings`, `StaticCompoundShapeSettings`, `RotatedTranslatedShapeSettings`, `TaperedCapsuleShapeSettings`. A mesh or height field is for a static body alone.
+- **Constraints:** `FixedConstraintSettings`, `PointConstraintSettings`, `HingeConstraintSettings`, `SliderConstraintSettings`, `DistanceConstraintSettings`, `ConeConstraintSettings`, `SixDOFConstraintSettings`. `BodyInterface.CreateConstraint` creates one, and `PhysicsSystem.AddConstraint` applies it. `JoltInterface.sGetFixedToWorldBody().GetID()` for either body fixes the other to the world.
+- **Queries** are on `PhysicsSystem.GetNarrowPhaseQuery()`: `CastRay`, `CollidePoint`, `CollideShape`, `CastShape`, each into a collector (`...ClosestHitCollisionCollector`, `...AnyHitCollisionCollector`, `...AllHitCollisionCollector`). A collector is emptied with `Reset` before reuse. A sensor is skipped by every query.
+- **Contacts** are read after the step from a `ContactEventQueue`, an extra of helix-jolt's in place of Jolt's `ContactListener` callbacks. `JoltInterface.Step` empties it first. A sensor's body entering it is `EContactEventType_Added`, and leaving it `EContactEventType_Removed`.
+
+## Rules an agent gets wrong
+
+- **Value types are assigned by reference.** `Vec3`, `RVec3` and `Quat` wrap helix-math's `Vector3` and `Quaternion` and pass as them without a copy. An operation writes into its optional `out` and creates a new value when `out` is omitted. Per-frame code passes `out`.
+- **`RVec3` is a `Vec3`.** The module is single precision.
+- **The garbage collector frees the value types and the settings.** JoltPhysics.js's `Jolt.destroy(value)` for each of them isn't called here. What lives in the module (the world, a body, a shape, a constraint) is freed by `Jolt.destroy(jolt)`, or one at a time: a body with `RemoveBody` then `DestroyBody`, and a shape with `Release` once its bodies are destroyed. A shape retained to create bodies later is referenced with `AddRef`.
+- **A body is named by its `BodyID`,** compared with `==`. A body's own number for the application is `mUserData` on its settings, or `SetUserData`, an `Int`.
+- **Units are meters, seconds, kilograms and radians.** Y is up, and gravity defaults to (0, -9.81, 0).
+- **The simulation is deterministic at a fixed step.** `Step(1 / 60, 1)` once a fixed step, never the frame's delta. The same steps from the same state produce the same bits natively and in a page. A rotation computed by the application for a simulation uses `helix.math.Trig`.
+- **Layers are the application's own numbers.** An object layer is an `Int` the application chooses. Each is mapped to a `BroadPhaseLayer`, and the tables state which collide.
+- **Drawing many bodies** reads them in one call: `GetActiveBodies` into a `BodyIDVector`, then `GetWorldTransforms` for helix-raylib's `DrawMeshInstanced`, or `GetPositionsAndRotations`.
+
+## Names from other engines
+
+| Elsewhere | Here |
+|---|---|
+| Jolt's C++ `PhysicsSystem::Init`, a world or scene | `new JoltInterface(settings)`, then `GetPhysicsSystem()` |
+| Jolt's C++ `PhysicsSystem::Update`, Unity's Physics.Simulate, Rapier's world.step | `jolt.Step(1 / 60, 1)` |
+| A rigid body: Unity's Rigidbody, Godot's RigidBody3D, Rapier's RigidBodyDesc | `BodyCreationSettings`, and a `BodyID` from `CreateAndAddBody` |
+| A collider: Godot's CollisionShape3D, Rapier's ColliderDesc | a `Shape`, such as `BoxShape` |
+| Static, kinematic and dynamic bodies | `EMotionType_Static`, `EMotionType_Kinematic`, `EMotionType_Dynamic` |
+| A trigger, Godot's Area3D, a sensor collider | `mIsSensor = true` on `BodyCreationSettings` |
+| Unity's OnCollisionEnter, Godot's body_entered, a contact callback | a `ContactEventQueue` read after the step |
+| Unity's Physics.Raycast, Godot's intersect_ray, Rapier's castRay | `NarrowPhaseQuery.CastRay` with a `CastRayClosestHitCollisionCollector` |
+| A joint | a constraint's settings, such as `HingeConstraintSettings`, then `CreateConstraint` and `AddConstraint` |
+| Collision layers and masks | object layers, an `ObjectLayerPairFilterTable` and a `BroadPhaseLayerInterfaceTable` |
+| Jolt's C++ `RefConst<Shape>` | a `Shape` with `AddRef` and `Release` |
+
+## More
+
+- [The README](README.md): what it contains, and how Jolt is vendored and built.
+- [The API reference](api/README.md): every type and member.
+- [The example](examples/falling/): a box falling onto the floor, natively and in Node.
