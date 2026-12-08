@@ -34,6 +34,9 @@ speed where docs/benchmarks.md records them.
   arrays the application writes in place, written into the quad batch's records in one loop, and a static batch draws from a buffer of
   its own. The bunnymark's `gyre-batch` contender draws every bunny with one batch, timed later on a quiet machine. Its API waits for
   the user's review. `SpriteBatch2d`, the same in the 2D scene, follows with the 2D slice.
+- **Gyre's size, a later pass:** an application whose models are all unlit links the lit path, 3.1 KB gzip (the model and skinned
+  rungs' allowance, engines/gyre/RENDERER.md §8). A build define that leaves it out keeps the lit default. A surface shader adds
+  about 8 KB.
 - **Gyre's debug drawing:** lines, wire boxes, wire spheres, rays and a frustum's edges in a 3D scene, drawn for one frame by a call
   from a step or a frame, each with a color. It shows a collider, a path, a light's range or a camera's view while a game is built. One
   batch of lines draws them after the scene, and an application that doesn't call it doesn't link it. It comes before the 2D slice.

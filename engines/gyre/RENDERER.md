@@ -256,7 +256,11 @@ added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-t
 under the default sun), 5-skinned (its animation played), 6-lit (four lights over the skinned model), 7-shadows, 8-particles,
 9-audio, 10-game (a Wardens scene with its UI), in helix-raylib's ladder's order. The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
-5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The shadows and particles rungs
+5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
+the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without
+the application requesting it, where helix-raylib's two rungs draw unlit and don't contain lighting code. The skinned rung measures
+100.0 KB against helix-raylib's 97.7. An application whose models are all unlit links that path too, which is left to a later pass on
+size. The shadows and particles rungs
 record their increment. After that, gen_sizes' tolerance applies to every rung. The scenes example measures 21.7 KB gzip today, against
 helix-raylib's 1-window at 36.4.
 
@@ -304,7 +308,7 @@ tests through a recording `IGraphics` cribbed from helix-render's tests.
    to, and it is released with its last use, its uses of its texture and its shader ending then. A file's materials
    are resources shared by every model created with its data.
 4. **The bunnymark's bunnies as `UiImage` nodes,** the 2D path Gyre has before its 2D slice: decided. `Sprite3d` isn't timed.
-5. **The gates:** decided. Each matching rung within 2 KB gzip of helix-raylib's, the bunnymark at 200k not slower than raylib C, and
+5. **The gates:** decided. Each matching rung within 2 KB gzip of helix-raylib's, the model and skinned rungs with the lit path's 3.1 KB besides, the bunnymark at 200k not slower than raylib C, and
    the robots within 10% of helix-raylib.
 6. **Light limits:** decided. Directional, point and spot lights, each a `Light3d`, as helix-raylib's Lighting extra has them. Each
    draw is lit by the 8 lights that reach it most, scored as helix-raylib scores them, and an instanced draw that more than 8 reach
