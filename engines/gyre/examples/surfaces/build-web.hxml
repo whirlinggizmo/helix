@@ -1,0 +1,10 @@
+# The surfaces example in a page: haxe build-web.hxml -> web/app.js, beside web/index.html; serve web/ and open it (?quit_after_frame=60
+# quits after frame 60). The robot is the skinning example's, copied into web/ as it builds.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-surfaces
+-cp .
+-main Main
+-dce full
+--macro sys.io.File.copy("../skinning/web/robot.glb", "web/robot.glb")
+-js web/app.js

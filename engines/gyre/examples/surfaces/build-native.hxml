@@ -1,0 +1,13 @@
+# The surfaces example natively, SDL3 drawing with GL: haxe build-native.hxml -> native/Main; hxcpp compiles the adapters' C with it and
+# links the SDL3 library HELIX_SDL3_LIBRARY names (BUILDING.md). The robot is the skinning example's, read from the application's
+# directory, so it is copied into native/ as it builds. --quit_after_frame=60 quits it after frame 60.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-surfaces
+-cp .
+-main Main
+-dce full
+-D HXCPP_COMPILE_THREADS=4
+--macro sys.FileSystem.createDirectory("native")
+--macro sys.io.File.copy("../skinning/web/robot.glb", "native/robot.glb")
+-cpp native

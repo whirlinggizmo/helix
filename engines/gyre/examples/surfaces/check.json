@@ -1,0 +1,20 @@
+{
+  "what": "The background; the sprite drawn with the paint shader's unlit material, orange above and white below; the front pillar's red band and a band of its own color between, and the back pillar's blue band, one material painted by each model's own value; a glowing edge on the dissolved box; the floor in the dissolved box's shadow, and a lit cell inside that shadow where the box is cut away, so a discard cuts the shadow; the swaying robot's body, a skinned model with a vertex function, and its shadow; and the lit floor. At a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the surfaces: a dissolved box, two painted pillars, a swaying robot and reeds, and a painted sprite, casting shadows"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 400, "y": 115, "color": [255, 144, 32], "tolerance": 4},
+    {"x": 400, "y": 150, "color": [255, 255, 255], "tolerance": 3},
+    {"x": 365, "y": 245, "color": [207, 24, 27], "tolerance": 6},
+    {"x": 365, "y": 290, "color": [185, 184, 181], "tolerance": 6},
+    {"x": 440, "y": 240, "color": [7, 40, 162], "tolerance": 6},
+    {"x": 201, "y": 331, "color": [247, 174, 145], "tolerance": 6},
+    {"x": 285, "y": 330, "color": [63, 83, 101], "tolerance": 6},
+    {"x": 278, "y": 352, "color": [156, 156, 154], "tolerance": 8},
+    {"x": 630, "y": 235, "color": [235, 169, 63], "tolerance": 8},
+    {"x": 700, "y": 330, "color": [63, 83, 101], "tolerance": 6},
+    {"x": 450, "y": 500, "color": [156, 156, 154], "tolerance": 4}
+  ]
+}
