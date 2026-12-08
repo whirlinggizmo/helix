@@ -1,0 +1,105 @@
+# helix-tweens
+
+> helix-tweens is a Haxe library of tweens over helix-math: a number, a vector, a rotation or a color moved from a start to an end along an easing curve. The application steps each tween, or a `Tweens` set of them, with the seconds since the last frame. Stepping doesn't allocate natively.
+
+## A tween
+
+```haxe
+import helix.math.Ease;
+import helix.math.Vector3;
+import helix.tweens.FloatTween;
+import helix.tweens.Tweens;
+import helix.tweens.Vector3Tween;
+
+final tweens = new Tweens();
+final position = new Vector3(0, 0, 0);
+final rise = tweens.add(new Vector3Tween(position, new Vector3(0, 3, 0), 1.5, Ease.inOutCubic, position));
+rise.onComplete = () -> trace("open");
+final glow = tweens.add(new FloatTween(0, 1, 0.5));
+glow.delay = 1.5;
+
+tweens.update(dt); // each frame
+light.intensity = glow.value;
+```
+
+- A tween is constructed: `new FloatTween(from, to, seconds, ?ease)`. It starts playing at once. There isn't a `start()` or `to()` call.
+- A tween moves only when stepped: `update(dt)` is called on the tween each frame, or on the `Tweens` set it was added to. A set removes a tween once it is done, so a tween added to it needn't be retained.
+- The value is read from `value` after the step. A vector, rotation or color tween writes its `out` in place when one is provided (`position` above). `from` and `to` are copied, so `out` may be the object's own vector, `from` included.
+- The easing curve is `helix.math.Ease`: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of the thirty, `Ease.linear`, or `Ease.of(t -> t * t)` for a function of the application's own. A straight line when omitted.
+- Settings are fields, read at each `update`: `delay`, `repeatCount` (-1 for ever), `repeatDelay`, `yoyo`, `timeScale`, `paused`. Callbacks are fields too: `onStart`, `onUpdate`, `onRepeat`, `onComplete`.
+- Control: `play()`, `reverse()`, `seek(seconds)`, `restart()`, `finish()` (jumps to the end and calls `onComplete`), `cancel()` (stops, and doesn't call `onComplete`). `done` is true once it ended or was cancelled.
+- Times are seconds. Colors are `0xAARRGGBB` integers, each channel tweened on its own.
+
+## Kinds
+
+```haxe
+// FloatTween
+function new(from:Float, to:Float, duration:Float, ?ease:Ease)
+var value(get, never):Float
+function append(to:Float, duration:Float, ?ease:Ease):FloatTween
+function appendDelay(seconds:Float):FloatTween
+// Vector3Tween
+function new(from:Vector3, to:Vector3, duration:Float, ?ease:Ease, ?out:Vector3)
+// QuaternionTween
+function new(from:Quaternion, to:Quaternion, duration:Float, ?ease:Ease, ?out:Quaternion)
+// ColorTween
+function new(from:Int, to:Int, duration:Float, ?ease:Ease)
+// Vector3CurveTween
+function new(curve:Curve, duration:Float, ?ease:Ease, ?out:Vector3)
+// EasedTween
+function new(duration:Float, ?ease:Ease)
+var amount(default, null):Float
+```
+
+- `Vector2Tween` and `Vector4Tween` are as `Vector3Tween`. `QuaternionTween` turns along the shortest arc.
+- `Vector2CurveTween` and `Vector3CurveTween` move a point along a `helix.math.Curve` at a steady speed (`Curve.through(points, 3)` for a 3D path through points). `direction` is the curve's heading there. `from` and `to` are fractions of the curve's length.
+- `EasedTween` is the easing curve alone. `amount` goes from 0 to 1 for a value the application mixes itself.
+
+## Several moves, or several tweens
+
+One value that moves, waits and moves on is one tween: `append` adds a leg and `appendDelay` a wait. It has one `value`, and repeats and seeks through every leg as one play.
+
+```haxe
+final x = new FloatTween(-4, 4, 2, Ease.outBounce).appendDelay(1).append(-4, 2, Ease.inOutSine).appendDelay(1);
+x.repeatCount = -1;
+```
+
+Tweens of different values are placed in a `TweenSequence`, which is a tween too. The sequence steps the tweens in it, so the sequence alone is stepped, and its tweens aren't added to a `Tweens` set.
+
+```haxe
+// TweenSequence
+function append(tween:Tween):TweenSequence
+function join(tween:Tween):TweenSequence
+function insert(seconds:Float, tween:Tween):TweenSequence
+function appendDelay(seconds:Float):TweenSequence
+function appendCall(call:() -> Void):TweenSequence
+```
+
+```haxe
+final fade = new FloatTween(0, 1, 0.5);
+final grow = new FloatTween(1, 2, 0.5);
+final intro = new TweenSequence().append(fade).join(grow).appendDelay(0.25).appendCall(() -> trace("ready"));
+tweens.add(intro);
+```
+
+`join` starts a tween with the one placed before it. `insert` places one at a time of its own. A tween's time is fixed when it is placed, so its `append` is refused after that.
+
+## Names from other libraries
+
+| Elsewhere | Here |
+|---|---|
+| DOTween's To, gsap.to, Tween.js's new Tween(obj).to, Phaser's scene.tweens.add | `new FloatTween(from, to, seconds, ease)`, or a vector tween with `out` |
+| Ease.OutQuad, "power2.out", Easing.Quadratic.Out | `Ease.outQuad` |
+| A timeline, a Sequence, a chain | `TweenSequence` (`append`, `join`, `insert`) |
+| SetDelay, SetLoops with LoopType.Yoyo, repeat: -1 | `delay`, `repeatCount` (-1 for ever), `yoyo` |
+| OnComplete, onUpdate, chain(next) | `onComplete`, `onUpdate`, `TweenSequence.append` |
+| Kill, Complete, Restart, PlayBackwards, Goto | `cancel`, `finish`, `restart`, `reverse`, `seek` |
+| The tween manager stepped by the engine | `Tweens`, stepped by the application |
+| A tween of an object's property by name | A tween with `out` set to the object's vector, or `value` read each frame |
+
+A property isn't named by a string, and a tween doesn't step itself.
+
+## More
+
+- [The API reference](api/README.md): every type and member.
+- [The README](README.md).

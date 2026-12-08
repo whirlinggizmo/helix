@@ -69,7 +69,8 @@ haxelib git helix-math https://github.com/whirlinggizmo/helix main libs/math
 haxelib git helix-tweens https://github.com/whirlinggizmo/helix main libs/tweens
 ```
 
-The API reference is [api/](api/README.md). Its tests, in `tests/`,
+The API reference is [api/](api/README.md). [llms.txt](llms.txt) is a one-page summary for agents:
+a tween, sequences, and the names other tween libraries use mapped to the library's. Its tests, in `tests/`,
 build with `-lib helix-tweens` alone.
 
 ## Depends on
