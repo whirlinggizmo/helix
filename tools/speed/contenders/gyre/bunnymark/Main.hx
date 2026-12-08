@@ -34,7 +34,8 @@ class Bunny {
 	raylib's textures_bunnymark on Gyre, for tools/gen_speed.py: each bunny a `UiImage` in the scene's UI, moved in `update`, in a design of
 	800 by 450. It spawns from run options instead of the mouse: count=N spawns N bunnies, draws 120 frames to warm up and times 600, then
 	prints one JSON line. incrementCount=N starts at startCount=M bunnies (N without it) and adds N each 60 frames while those averaged 59
-	fps, printing the largest count that did. Every bunny starts the same from a fixed xorshift32 seed, as in the C version.
+	fps, printing the largest count that did. quit_after_frame=N quits after the Nth frame's update, the bunnies drawn where that frame left
+	them, for comparing a picture. Every bunny starts the same from a fixed xorshift32 seed, as in the C version.
 **/
 class Main {
 	static function main():Void {
@@ -64,6 +65,7 @@ class BunnyScene extends Scene {
 	var windowStart = 0.;
 	var maxCount = 0;
 	var done = false;
+	var quitAfterFrame = -1;
 
 	/** Creates the scene, cleared to raylib's RAYWHITE. */
 	public function new() {
@@ -105,6 +107,7 @@ class BunnyScene extends Scene {
 		var config = application.config;
 		incrementCount = config.getInt("incrementCount", 0);
 		count = incrementCount > 0 ? config.getInt("startCount", incrementCount) : config.getInt("count", 1000);
+		quitAfterFrame = config.getInt("quit_after_frame", -1);
 	}
 
 	function spawn(n:Int):Void {
@@ -145,6 +148,11 @@ class BunnyScene extends Scene {
 			var node = b.node;
 			node.x = Std.int(b.x);
 			node.y = Std.int(b.y);
+		}
+		if (quitAfterFrame >= 0 && frame >= quitAfterFrame) {
+			done = true;
+			application.quit();
+			return;
 		}
 		if (frame == 0)
 			firstFrameMs = wallMs();

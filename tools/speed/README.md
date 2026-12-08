@@ -1,6 +1,6 @@
 # Speed
 
-`tools/gen_speed.py` measures helix-raylib against raylib C, Godot, three.js, Lime, helix-legacy and Gyre on the same two applications and
+`tools/gen_speed.py` measures helix-raylib against raylib C, Godot, three.js, Lime, helix-legacy and Gyre (a node each, and one batch) on the same two applications and
 writes the numbers into `docs/speed.json`, and `docs/benchmarks.md`'s speed tables and charts. `gen_speed.py --help` has the command
 line.
 
@@ -11,9 +11,10 @@ Each contender's are in `contenders/<name>/`.
 - **bunnymark**: raylib's `textures_bunnymark`. 800 x 450, the 32 x 32 `wabbit_alpha.png`, without a counter bar. Every bunny spawns from
   the same xorshift32 seed (2463534242): x in [0, 768], y in [40, 418], a speed of rnd(-250, 250) / 60 a frame on each axis, a color of
   (rnd(50, 240), rnd(80, 240), rnd(100, 240), 255). The update and the bounce are raylib's, and positions are truncated to whole pixels
-  as raylib draws them. Options: `count=N`, or `incrementCount=N` with `startCount=M`. Gyre's bunnies are `UiImage` nodes in its
-  scene's UI, each moved in `update` (engines/gyre/RENDERER.md); Gyre doesn't have the robots yet. Gyre's contender opens its window with vsync off
-  (`ApplicationOptions.vsync`).
+  as raylib draws them. Options: `count=N`, or `incrementCount=N` with `startCount=M`. Gyre's bunnies (`gyre`) are `UiImage` nodes in
+  its scene's UI, each moved in `update` (engines/gyre/RENDERER.md). `gyre-batch` draws the same bunnies with one `UiImageBatch`, each
+  bunny a quad whose position and tint the application writes into the batch's arrays, its pivot at the top left as raylib draws a
+  texture. Both Gyre contenders open their windows with vsync off (`ApplicationOptions.vsync`).
 - **robots**: raylib's `models_animation`, many at once. 1280 x 720, `robot.glb` (7218 vertices, 43 bones), count robots in a grid of
   ceil(sqrt(count)) columns at a spacing of 4, the camera at (0, 0.9w, 0.9w) looking at (0, 1.5, 0) with a 45 degree field of view
   where w is the columns times 4, each robot posed at frame (frame + 1 + i * 5) % frameCount of the first animation, drawn unlit.

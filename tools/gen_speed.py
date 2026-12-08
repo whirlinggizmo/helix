@@ -9,7 +9,8 @@ hours.
                                [--write] [--unchecked] [--no-control] [bunnymark] [robots] [CONTENDER ...]
 
 The applications are bunnymark and robots, both when the command line doesn't name one. The contenders are helix-raylib, raylib-c, godot,
-three, lime (the bunnymark alone), helix-legacy and gyre (Gyre: each bunny a UiImage, each robot a Model3d). Without a contender named, a run takes helix-raylib, raylib C as the control (not
+three, lime (the bunnymark alone), helix-legacy, gyre (Gyre: each bunny a UiImage, each robot a Model3d) and gyre-batch (Gyre, the
+bunnymark alone: one UiImageBatch drawing every bunny). Without a contender named, a run takes helix-raylib, raylib C as the control (not
 with --no-control), and each other contender whose rows are missing or were measured at another version than dependencies.json's speed
 entry pins; --all takes every contender, and the pages over Vulkan and GL. Each is built into build/speed/<contender>/ under build/.lock,
 with the assets taken from raylib's own release (the bunny's texture, the robot). A contender whose toolchain this machine lacks is
@@ -67,7 +68,7 @@ LOCK = ROOT / 'build/.lock'
 STORE = ROOT / 'docs/speed.json'
 PAGE = ROOT / 'docs/benchmarks.md'
 APPLICATIONS = ['bunnymark', 'robots']
-CONTENDERS = ['helix-raylib', 'raylib-c', 'godot', 'three', 'lime', 'helix-legacy', 'gyre']
+CONTENDERS = ['helix-raylib', 'raylib-c', 'godot', 'three', 'lime', 'helix-legacy', 'gyre', 'gyre-batch']
 BUNNY_COUNTS = [10000, 50000, 100000, 150000, 200000]
 # The bunnies a ramp adds each 60 frames that sustained 59 a second.
 INCREMENT_COUNT = 1000
@@ -85,7 +86,8 @@ ELECTRON = OUT / 'three/npm/node_modules/electron/dist/electron'
 # Where each contender runs: the rows it can have.
 WHERES = {'helix-raylib': ['page-vulkan', 'page-gl', 'native-gl', 'native-sdlgpu'], 'raylib-c': ['page-vulkan', 'page-gl', 'native-gl'],
           'godot': ['page-vulkan', 'page-gl', 'native-gl', 'native-vulkan'], 'three': ['page-vulkan', 'page-gl', 'native-electron'],
-          'lime': ['page-vulkan', 'page-gl'], 'helix-legacy': ['page-vulkan', 'page-gl'], 'gyre': ['page-vulkan', 'page-gl', 'native-gl']}
+          'lime': ['page-vulkan', 'page-gl'], 'helix-legacy': ['page-vulkan', 'page-gl'], 'gyre': ['page-vulkan', 'page-gl', 'native-gl'],
+          'gyre-batch': ['page-vulkan', 'page-gl', 'native-gl']}
 # The quiet machine timing requires: the 1-minute load average at most, and a pinned loop of 20 million additions in Python within so
 # many seconds (0.83 on coinspinner; a CPU its firmware clamps takes 0.9 and up, docs/benchmarks.md).
 QUIET_LOAD = 2.0
@@ -207,9 +209,10 @@ def build_helix_raylib(applications, page, native):
                 haxe(common + defines + ['-D', jobs, '-cpp', home / where], env)
 
 
-def build_gyre(applications, page, native):
-    """Gyre's bunnymark and robots: each a page (release, unminified, as tools/gen_sizes.py builds) and natively for GL, its asset (the
-    bunny's texture, the robot) beside each, as Gyre reads its assets from its application's directory."""
+def build_gyre(applications, page, native, contender='gyre'):
+    """Gyre's bunnymark and robots (gyre), or its bunnymark drawn by one batch (gyre-batch): each a page (release, unminified, as
+    tools/gen_sizes.py builds) and natively for GL, its asset (the bunny's texture, the robot) beside each, as Gyre reads its assets from
+    its application's directory."""
     import native_build
     import pins as repo_pins
     import sdl3
@@ -221,17 +224,19 @@ def build_gyre(applications, page, native):
     assets = {'bunnymark': source / 'examples/textures/resources/wabbit_alpha.png', 'robots': source / 'examples/models/resources/models/gltf/robot.glb'}
     sizes = {'bunnymark': (800, 450), 'robots': (1280, 720)}
     for application in applications:
+        if not (CONTENDERS_DIR / contender / application).is_dir():
+            continue
         asset = assets[application]
-        home = OUT / 'gyre' / application
-        common = ['-lib', 'helix-gyre', '-cp', CONTENDERS_DIR / 'gyre' / application, '-main', 'Main', '-D', 'helix-company=helix',
-                  '-D', f'helix-product=speed-gyre-{application}', '-dce', 'full', '-D', 'analyzer-optimize']
+        home = OUT / contender / application
+        common = ['-lib', 'helix-gyre', '-cp', CONTENDERS_DIR / contender / application, '-main', 'Main', '-D', 'helix-company=helix',
+                  '-D', f'helix-product=speed-{contender}-{application}', '-dce', 'full', '-D', 'analyzer-optimize']
         if page:
-            say(f'building gyre {application} page')
-            write_page(home / 'web', f'gyre {application}', *sizes[application])
+            say(f'building {contender} {application} page')
+            write_page(home / 'web', f'{contender} {application}', *sizes[application])
             haxe(common + ['-js', home / 'web/app.js'], env)
             shutil.copy(asset, home / 'web' / asset.name)
         if native:
-            say(f'building gyre {application} native-gl')
+            say(f'building {contender} {application} native-gl')
             haxe(common + ['-D', f'HXCPP_COMPILE_THREADS={os.cpu_count() or 4}', '-cpp', home / 'native-gl'], env)
             shutil.copy(asset, home / 'native-gl' / asset.name)
     return True
@@ -445,8 +450,8 @@ def build(applications, contenders, page, native):
             elif contender == 'helix-legacy':
                 if not page or 'bunnymark' not in applications or not build_legacy():
                     continue
-            elif contender == 'gyre':
-                if not build_gyre(applications, page, native):
+            elif contender in ('gyre', 'gyre-batch'):
+                if not build_gyre(applications, page, native, contender):
                     continue
             built.append(contender)
     return built
@@ -489,6 +494,8 @@ def pages(applications, contenders):
         if 'gyre' in contenders:
             found.append(('gyre', 'a UiImage each' if application == 'bunnymark' else 'a Model3d each', application, OUT / 'gyre' / application / 'web',
                           plain, size))
+        if 'gyre-batch' in contenders and application == 'bunnymark':
+            found.append(('gyre-batch', 'one UiImageBatch', application, OUT / 'gyre-batch' / application / 'web', plain, size))
     return [p for p in found if (p[3] / 'index.html').is_file()]
 
 
@@ -518,6 +525,9 @@ def natives(applications, contenders):
             home = OUT / 'gyre' / application / 'native-gl'
             found.append(('gyre', 'a UiImage each' if application == 'bunnymark' else 'a Model3d each', application, 'native-gl',
                           lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
+        if 'gyre-batch' in contenders and application == 'bunnymark':
+            home = OUT / 'gyre-batch' / application / 'native-gl'
+            found.append(('gyre-batch', 'one UiImageBatch', application, 'native-gl', lambda mode, h=home: [str(h / 'Main'), *options(mode)], home))
         if 'three' in contenders and ELECTRON.is_file():
             size = (800, 450) if application == 'bunnymark' else (1280, 720)
             home = OUT / 'three' / ('bunny' if application == 'bunnymark' else 'robots')
@@ -711,7 +721,8 @@ def versions_of(contenders):
     versions = pins()
     commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     return {'helix-raylib': f'helix {commit}', 'raylib-c': f'raylib {RAYLIB}', 'godot': f'Godot {versions["godot"]}', 'three': f'three.js {versions["three"]}',
-            'lime': f'Lime {versions["lime"]}', 'helix-legacy': 'helix-legacy', 'gyre': f'helix {commit}'}
+            'lime': f'Lime {versions["lime"]}', 'helix-legacy': 'helix-legacy', 'gyre': f'helix {commit}',
+            'gyre-batch': f'helix {commit}'}
 
 
 def electron_version(row):
@@ -792,12 +803,14 @@ def write_store(entries):
 WHERE = {'page-vulkan': 'page', 'page-gl': 'page', 'native-gl': 'native, GL', 'native-sdlgpu': 'native, SDL_GPU (Vulkan)', 'native-vulkan': 'native, Vulkan',
          'native-electron': 'native, Electron'}
 API = {('helix-raylib', 'page'): 'WebGL2', ('raylib-c', 'page'): 'wasm, WebGL1', ('godot', 'page'): 'wasm, WebGL2', ('three', 'page'): 'WebGL2',
-       ('helix-legacy', 'page'): 'WebGL2', ('lime', 'page'): 'WebGL', ('gyre', 'page'): 'WebGL2', ('godot', 'native-vulkan'): 'Forward+', ('godot', 'native-gl'): 'Compatibility'}
+       ('helix-legacy', 'page'): 'WebGL2', ('lime', 'page'): 'WebGL', ('gyre', 'page'): 'WebGL2', ('gyre-batch', 'page'): 'WebGL2',
+       ('godot', 'native-vulkan'): 'Forward+', ('godot', 'native-gl'): 'Compatibility'}
 
 
 def label(row):
     name = {'helix-raylib': '**helix-raylib**', 'raylib-c': 'raylib C ' + row['version'].split()[-1], 'godot': 'Godot ' + row['version'].split()[-1],
-            'three': 'three.js ' + row['version'].split()[-1], 'lime': 'Lime ' + row['version'].split()[-1], 'helix-legacy': 'helix-legacy', 'gyre': 'Gyre'}[row['contender']]
+            'three': 'three.js ' + row['version'].split()[-1], 'lime': 'Lime ' + row['version'].split()[-1], 'helix-legacy': 'helix-legacy', 'gyre': 'Gyre',
+            'gyre-batch': 'Gyre'}[row['contender']]
     return name + (f', {row["variant"]}' if row['variant'] else '')
 
 
@@ -1052,7 +1065,7 @@ def main():
     parser.add_argument('--ramp-start', action='store_true', help="start each ramp at half its row's last most held (start_count)")
     parser.add_argument('--no-control', action='store_true', help='omit raylib C, the control, from a run that doesn\'t name a contender')
     parser.add_argument('--unchecked', action='store_true', help="write without the quiet machine's check and the control's")
-    parser.add_argument('names', nargs='*', metavar='NAME', help='applications (bunnymark, robots) and contenders (helix-raylib, raylib-c, godot, three, lime, helix-legacy, gyre)')
+    parser.add_argument('names', nargs='*', metavar='NAME', help='applications (bunnymark, robots) and contenders (helix-raylib, raylib-c, godot, three, lime, helix-legacy, gyre, gyre-batch)')
     a = parser.parse_args()
     if not sys.platform.startswith('linux'):
         print('gen_speed: Linux only')
