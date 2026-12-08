@@ -274,11 +274,50 @@ class ShadowTests {
 		check(lit.length == 1 && lit[0].textures.length == 3, "the skinned lit draw binds its texture, the bone palette and the shadow map");
 	}
 
+	// The bone palette grown twice in one frame: by the casters' opaque skinned parts before the shadow passes, then by the screen's
+	// blended skinned parts. Each replaced texture is disposed at the next frame's start, the first one too.
+	static function paletteGrownTwice():Void {
+		var scene = started();
+		var data:ResourceHandle<ModelData> = app.resources.loadModelData("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		var glass = app.resources.createMaterial3d();
+		glass.resource.blend = Alpha;
+		var sun = scene.root.add(new DirectionalLight3d());
+		sun.castsShadows = true;
+		// One model first, so the palette's texture of one row is created; then 40 opaque models of 2 bones each fill 80 bones, more than
+		// the palette's first row of 64, and 30 blended ones 140, more than 2 rows.
+		for (i in 0...70) {
+			var model = scene.root.add(new Model3d(data));
+			model.transform.position.set((i % 10) - 5, -1, -5 - Std.int(i / 10));
+			model.base.play("Wave");
+			if (i >= 40)
+				model.materialHandle = glass;
+			if (i == 0)
+				drawn();
+		}
+		var first = app.renderer.installedModelPass.paletteTexture;
+		check(graphics.textures.get(first).height == 1, "the palette starts with one row");
+		var before = [for (handle in graphics.textures.keys()) handle];
+		drawn();
+		var palette = app.renderer.installedModelPass.paletteTexture;
+		check(graphics.textures.get(palette).height == 4, 'the palette grew to 4 rows in one frame (${graphics.textures.get(palette).height})');
+		drawn();
+		drawn();
+		// The palette's textures are 256 texels wide (64 bones of 4 texels): the first, and those created since.
+		var palettes = [
+			for (handle in graphics.textures.keys())
+				if (graphics.textures.get(handle).width == 256 && (handle == first || before.indexOf(handle) < 0)) handle
+		];
+		check(palettes.length == 1 && palettes[0] == palette, 'each texture the palette replaced in one frame is disposed ($palettes)');
+	}
+
 	static function main():Void {
 		installation();
 		square();
 		kinds();
 		skinned();
+		paletteGrownTwice();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -121,11 +121,11 @@ class BonePalette {
 	// The bones uploaded this frame: the shadows' casters' palette is uploaded before their passes, and again before the screen's only
 	// when the models drawn there wrote more.
 	var uploaded = 0;
-	// The data texture, its rows, 0 until the first upload and after a lost context, and a smaller one it replaced, disposed at the
-	// next frame's start.
+	// The data texture, its rows, 0 until the first upload and after a lost context, and the smaller ones it replaced this frame,
+	// disposed at the next frame's start: the palette may grow before the shadow passes and again before the screen's.
 	var texture = 0;
 	var textureRows = 0;
-	var retired = 0;
+	final retired:Array<Int> = [];
 
 	function new(pass:ModelPass) {
 		this.pass = pass;
@@ -134,19 +134,21 @@ class BonePalette {
 		pass.renderer.restores.push(restored);
 	}
 
-	// A frame started: the bones written last frame forgotten, and a replaced texture disposed.
+	// A frame started: the bones written last frame forgotten, and the replaced textures disposed.
 	function startFrame():Void {
 		frame = ++frames;
 		used = uploaded = 0;
-		if (retired != 0) {
-			pass.graphics.disposeTexture(retired);
-			retired = 0;
+		if (retired.length > 0) {
+			for (old in retired)
+				pass.graphics.disposeTexture(old);
+			retired.resize(0);
 		}
 	}
 
-	// After a lost context: the platform has disposed the texture, which is created again at the next upload.
+	// After a lost context: the platform has disposed the textures, and the palette's is created again at the next upload.
 	function restored():Void {
 		texture = textureRows = 0;
+		retired.resize(0);
 	}
 
 	// A model's skin written into the palette, once a frame; returns its first bone there.
@@ -204,7 +206,7 @@ class BonePalette {
 		var graphics = pass.graphics;
 		if (texture == 0 || textureRows != rows) {
 			if (texture != 0)
-				retired = texture;
+				retired.push(texture);
 			texture = graphics.createDataTexture(ROW_BONES * 4, rows);
 			textureRows = rows;
 		}
