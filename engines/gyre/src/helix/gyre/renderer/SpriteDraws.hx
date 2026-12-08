@@ -99,10 +99,10 @@ class SpriteDraws {
 		}
 	}
 
-	// A run of sprites of one image drawn, by their indices, through the quad batch.
-	static function draw(renderer:Renderer, indices:Array<Int>, count:Int, additive:Bool):Void {
+	// A run of sprites of one image drawn, by their indices, BlendedPass.runLength of them, through the quad batch.
+	static function draw(renderer:Renderer, indices:Array<Int>, additive:Bool):Void {
 		var quads = renderer.useQuads();
-		for (k in 0...count) {
+		for (k in 0...BlendedPass.runLength) {
 			var i = indices[k];
 			var sprite = sprites[i], world = worlds[i];
 			sides(sprite, world);

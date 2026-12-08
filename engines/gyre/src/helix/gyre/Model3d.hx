@@ -292,8 +292,9 @@ class Model3d extends Node3d {
 
 	// The box of a part of a posed model, its index among the parts, in the world, added to a box: set by the skinning's installation
 	// (ModelSkeleton.install). Returns false for a part it doesn't place: one that isn't skinned or under a bone. Without an initial value,
-	// as the renderer's hooks.
-	static var posedBounds:Null<(model:Model3d, index:Int, world:Matrix4, box:Aabb3d) -> Bool>;
+	// as the renderer's hooks. The part's index is posedPart, as hxcpp boxes an integer past 255 passed through a function value.
+	static var posedBounds:Null<(model:Model3d, world:Matrix4, box:Aabb3d) -> Bool>;
+	static var posedPart:Int;
 
 	function get_base():AnimationLayer3d
 		return refused("base") ? null : useSkeleton().base();
@@ -352,7 +353,9 @@ class Model3d extends Node3d {
 			var bounds = part.visible ? boundsOf(part.meshHandle) : null;
 			if (bounds == null)
 				continue;
-			if (posing == null || posedBounds == null || !posedBounds(this, index, world, box))
+			if (posing != null && posedBounds != null)
+				posedPart = index;
+			if (posing == null || posedBounds == null || !posedBounds(this, world, box))
 				addBox(bounds, world, box);
 			drawn = true;
 		}

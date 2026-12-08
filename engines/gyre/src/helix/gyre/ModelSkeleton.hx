@@ -59,7 +59,8 @@ class ModelSkeleton {
 
 	// A posed model's part's box in the world added to a box: a skinned part's from its bones' boxes in their pose, a part under a bone
 	// at the bone's place. False for a part that isn't skinned or under a bone.
-	static function addPartBounds(model:Model3d, index:Int, world:Matrix4, box:helix.geometry.Aabb3d):Bool {
+	static function addPartBounds(model:Model3d, world:Matrix4, box:helix.geometry.Aabb3d):Bool {
+		var index = Model3d.posedPart;
 		var skeleton:ModelSkeleton = cast model.posing;
 		skeleton.refresh();
 		if (skeleton.skeleton == null)

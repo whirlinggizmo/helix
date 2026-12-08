@@ -53,9 +53,11 @@ class SceneFade {
 			case _: half > 0 ? Math.max(0, 1 - elapsed / half) : 0;
 		}
 
-	// Advances the fade by a frame's real seconds: covered once its first half has passed, uncovering once the scene changed or the
-	// next scene wasn't entered, and removed once uncovered.
-	function advance(delta:Float):Void {
+	// Advances the fade by a frame's real seconds, read from the application as a Float passed through a function value is boxed
+	// natively: covered once its first half has passed, uncovering once the scene changed or the next scene wasn't entered, and removed
+	// once uncovered.
+	function advance():Void {
+		var delta = application.frameTime.realDelta;
 		switch phase {
 			case COVERING:
 				elapsed += delta;

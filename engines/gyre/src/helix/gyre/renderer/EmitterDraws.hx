@@ -83,10 +83,10 @@ class EmitterDraws {
 		}
 	}
 
-	// A run of emitters drawn, by their indices: each one a draw of its own.
-	static function draw(renderer:Renderer, indices:Array<Int>, count:Int, additive:Bool):Void {
+	// A run of emitters drawn, by their indices, BlendedPass.runLength of them: each one a draw of its own.
+	static function draw(renderer:Renderer, indices:Array<Int>, additive:Bool):Void {
 		var draws = renderer.useEmitters();
-		for (k in 0...count)
+		for (k in 0...BlendedPass.runLength)
 			draws.drawEmitter(placed[indices[k]]);
 	}
 

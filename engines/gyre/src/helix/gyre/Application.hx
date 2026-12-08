@@ -295,7 +295,7 @@ class Application {
 	var failedLoads:Array<String> = [];
 	// The Fade in progress, set by SceneFade: advanced by each frame's real seconds, and whether it delays the scene's change.
 	@:allow(helix.gyre)
-	var advanceFade:Null<Float->Void> = null;
+	var advanceFade:Null<Void->Void> = null;
 	@:allow(helix.gyre)
 	var holdsScene:Null<Void->Bool> = null;
 	// The UI's actions, a device of the actions' own that the buttons and sticks set.
@@ -562,7 +562,7 @@ class Application {
 			return false;
 		poll();
 		if (advanceFade != null)
-			advanceFade(frameTime.realDelta);
+			advanceFade();
 		var pausedFrame = scene != null ? scene.pausedNow : pausesScene;
 		if (updatePlayers != null) {
 			if (scene != null)

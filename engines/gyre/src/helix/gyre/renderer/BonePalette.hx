@@ -48,7 +48,8 @@ class BonePalette {
 	// A part of a posed model placed: a skinned part's skin written into the palette, its first bone (poseBone) and its box from its
 	// bones'; a part under a bone at the bone's place (poseWorld). Returns its box in the world, or null for a part under a bone while
 	// its file is read again for it.
-	static function posePart(pass:ModelPass, model:Model3d, index:Int, copy:MeshCopy, world:Matrix4):Null<Aabb3d> {
+	static function posePart(pass:ModelPass, model:Model3d, copy:MeshCopy, world:Matrix4):Null<Aabb3d> {
+		var index = pass.hookPart;
 		var skeleton:ModelSkeleton = cast model.posing;
 		pass.poseBone = -1;
 		pass.poseWorld = world;

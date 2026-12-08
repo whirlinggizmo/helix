@@ -78,18 +78,21 @@ class ModelPass {
 	static inline final AMBIENT_GROUND = 0.05;
 
 	// The lights' hooks, set by the first light (SceneLights.install): a lit run split into draws by place, each with its choice of
-	// lights (addDraw), in its order for a blended run (inOrder), and a draw's lights written into the lit program, false when the scene
-	// doesn't have any light. Without initial values, as SceneWalk's hooks.
-	static var splitRun:Null<(pass:ModelPass, first:Int, last:Int, inOrder:Bool) -> Void>;
-	static var writeLights:Null<(p:Program, choice:Int) -> Bool>;
-	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index and
-	// whether it is added. Without an initial value, as splitRun.
-	static var blendPart:Null<(pass:ModelPass, part:Int, additive:Bool) -> Void>;
+	// lights (addDraw), in its order for a blended run (inOrder), the run the parts order contains from the pass's hookFirst to its
+	// hookLast; and a draw's lights written into the lit program, its choice the pass's hookChoice, false when the scene doesn't have any
+	// light. Without initial values, as SceneWalk's hooks. The hooks' indices are passed through the pass's fields, as hxcpp boxes an
+	// integer past 255 passed through a function value.
+	static var splitRun:Null<(pass:ModelPass, inOrder:Bool) -> Void>;
+	static var writeLights:Null<(pass:ModelPass, p:Program) -> Bool>;
+	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index the
+	// pass's hookPart, and whether it is added. Without an initial value, as splitRun.
+	static var blendPart:Null<(pass:ModelPass, additive:Bool) -> Void>;
 	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a part of a posed model placed, its box in
 	// the world returned (null when it isn't drawn yet) with its first bone (poseBone) and its world matrix (poseWorld); the bone
 	// palette uploaded before the passes; and a program's skinned twin's shader, by program (lit or unlit: a skinned surface whose
-	// texture failed is drawn by the failed program in its bind pose). Without initial values, as splitRun.
-	static var posePart:Null<(pass:ModelPass, model:Model3d, index:Int, copy:MeshCopy, world:Matrix4) -> Null<Aabb3d>>;
+	// texture failed is drawn by the failed program in its bind pose). Without initial values, as splitRun. posePart's part is the
+	// pass's hookPart, its index among the model's parts.
+	static var posePart:Null<(pass:ModelPass, model:Model3d, copy:MeshCopy, world:Matrix4) -> Null<Aabb3d>>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
@@ -144,15 +147,16 @@ class ModelPass {
 	// A blended part passed to the blended pass, at the middle of its box in the world, its kind its program's key and its values' key
 	// (so a skinned or a mirrored part, or a model with values of its own, is drawn in a run of its own) and its run's keys its material
 	// and its mesh.
-	static function addBlended(pass:ModelPass, part:Int, additive:Bool):Void {
+	static function addBlended(pass:ModelPass, additive:Bool):Void {
+		var part = pass.hookPart;
 		var boxes = pass.partBoxes, b = part * 6;
 		BlendedPass.add(BlendedPass.PART + pass.programKeys[part] + pass.ownKeys[part] * 64, part, (boxes[b] + boxes[b + 3]) / 2,
 			(boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2, pass.materialKeys[part], pass.meshKeys[part], additive);
 	}
 
-	// A run of the blended pass's parts drawn, by their indices in its order.
-	static function drawBlended(renderer:Renderer, parts:Array<Int>, count:Int, additive:Bool):Void
-		renderer.useModelPass().drawRun(parts, count, additive ? ADD : ALPHA);
+	// A run of the blended pass's parts drawn, by their indices in its order, BlendedPass.runLength of them.
+	static function drawBlended(renderer:Renderer, parts:Array<Int>, additive:Bool):Void
+		renderer.useModelPass().drawRun(parts, BlendedPass.runLength, additive ? ADD : ALPHA);
 
 	// The models placed this frame drawn, after the walk.
 	static function draw(renderer:Renderer, scene:Scene):Void {
@@ -234,6 +238,12 @@ class ModelPass {
 	final skinOffsets = [0, 0, 0];
 	final skinTextures = [0, 0];
 	final skinSamplings:Array<Sampling> = [SURFACE, SURFACE];
+	// The indices passed to the hooks (splitRun, writeLights, blendPart, posePart): a run's first and last in order, a draw's choice of
+	// lights, and a part's index. Each is set before its hook is called, so they don't have initial values.
+	var hookFirst:Int;
+	var hookLast:Int;
+	var hookChoice:Int;
+	var hookPart:Int;
 
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
@@ -304,7 +314,8 @@ class ModelPass {
 				var partWorld = world, bone = -1;
 				var placed:Null<Aabb3d>;
 				if (model.posing != null && posePart != null) {
-					placed = posePart(this, model, index, copy, world);
+					hookPart = index;
+					placed = posePart(this, model, copy, world);
 					if (placed == null)
 						continue;
 					partWorld = poseWorld;
@@ -366,9 +377,10 @@ class ModelPass {
 		partBoxes[b + 5] = placed.maxZ;
 		partCount = count + 1;
 		var blend = material.blendState;
-		if (blend > OPAQUE && blendPart != null)
-			blendPart(this, count, blend == ADD);
-		else
+		if (blend > OPAQUE && blendPart != null) {
+			hookPart = count;
+			blendPart(this, blend == ADD);
+		} else
 			order[opaqueCount++] = count;
 	}
 
@@ -381,9 +393,11 @@ class ModelPass {
 		var first = 0;
 		while (first < count) {
 			var last = runEnd(first, count);
-			if (programKeys[order[first]] & PROGRAM == LIT && splitRun != null)
-				splitRun(this, first, last, false);
-			else
+			if (programKeys[order[first]] & PROGRAM == LIT && splitRun != null) {
+				hookFirst = first;
+				hookLast = last;
+				splitRun(this, false);
+			} else
 				addDraw(first, last - first, -1);
 			first = last;
 		}
@@ -400,9 +414,11 @@ class ModelPass {
 		for (k in 0...count)
 			order[base + k] = parts[k];
 		drawCount = 0;
-		if (programKeys[parts[0]] & PROGRAM == LIT && splitRun != null)
-			splitRun(this, base, base + count, true);
-		else
+		if (programKeys[parts[0]] & PROGRAM == LIT && splitRun != null) {
+			hookFirst = base;
+			hookLast = base + count;
+			splitRun(this, true);
+		} else
 			addDraw(base, count, -1);
 		drawRuns(base, appendRecords(base, count), state);
 	}
@@ -482,7 +498,8 @@ class ModelPass {
 			if (program == LIT) {
 				var e = material.emissive;
 				writeVector(p, "surfaceEmissive", linear((e >> 16) & 0xff), linear((e >> 8) & 0xff), linear(e & 0xff));
-				if (writeLights == null || !writeLights(p, drawChoices[d]))
+				hookChoice = drawChoices[d];
+				if (writeLights == null || !writeLights(this, p))
 					writeSun(p, cameraWorld);
 				if (p.shadowSlot >= 0)
 					receiveShadows(this, p);

@@ -25,14 +25,15 @@ class BlendedPass {
 	static inline final PART = 2;
 
 	// The kinds' hooks, set by their installations: the sprites culled and added before the sort, a run of sprites or of parts drawn
-	// by their indices, and the sprites forgotten after the pass. Without initial values, as SceneWalk's hooks.
+	// by their indices, runLength of them, and the sprites forgotten after the pass. Without initial values, as SceneWalk's hooks. The
+	// run's length is passed through runLength, as hxcpp boxes an integer past 255 passed through a function value.
 	static var addSprites:Null<(renderer:Renderer, scene:Scene) -> Void>;
-	static var drawSprites:Null<(renderer:Renderer, sprites:Array<Int>, count:Int, additive:Bool) -> Void>;
+	static var drawSprites:Null<(renderer:Renderer, sprites:Array<Int>, additive:Bool) -> Void>;
 	static var endSprites:Null<Void->Void>;
-	static var drawParts:Null<(renderer:Renderer, parts:Array<Int>, count:Int, additive:Bool) -> Void>;
+	static var drawParts:Null<(renderer:Renderer, parts:Array<Int>, additive:Bool) -> Void>;
 	// The emitters' hooks, set by the first emitter, as the sprites' are.
 	static var addEmitters:Null<(renderer:Renderer, scene:Scene) -> Void>;
-	static var drawEmitters:Null<(renderer:Renderer, emitters:Array<Int>, count:Int, additive:Bool) -> Void>;
+	static var drawEmitters:Null<(renderer:Renderer, emitters:Array<Int>, additive:Bool) -> Void>;
 	static var endEmitters:Null<Void->Void>;
 
 	// The frame's items, by their index: each one's kind, its index among its kind's, its run's two keys and, for an item blended by
@@ -51,8 +52,9 @@ class BlendedPass {
 	static final scratch:Array<Int> = [];
 	// The radix sort's count of each digit.
 	static final digits:Array<Int> = [for (_ in 0...256) 0];
-	// A run's items' indices among their kind's, passed to the kind's hook.
+	// A run's items' indices among their kind's, passed to the kind's hook, and how many.
 	static final run:Array<Int> = [];
+	static var runLength = 0;
 	// A depth's bits read through.
 	static final bits = Bytes.alloc(4);
 	// The sort of the added items by their kind and their run's keys, created at its first use.
@@ -173,12 +175,13 @@ class BlendedPass {
 				last++;
 			for (i in first...last)
 				run[i - first] = indices[list[i]];
+			runLength = last - first;
 			if (kinds[lead] == SPRITE)
-				drawSprites(renderer, run, last - first, additive);
+				drawSprites(renderer, run, additive);
 			else if (kinds[lead] == EMITTER)
-				drawEmitters(renderer, run, last - first, additive);
+				drawEmitters(renderer, run, additive);
 			else
-				drawParts(renderer, run, last - first, additive);
+				drawParts(renderer, run, additive);
 			first = last;
 		}
 	}

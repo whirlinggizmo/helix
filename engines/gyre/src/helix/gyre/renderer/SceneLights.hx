@@ -61,7 +61,7 @@ class SceneLights {
 		if (SceneWalk.collectLight == null) {
 			SceneWalk.collectLight = collect;
 			SceneWalk.startLights = start;
-			ModelPass.splitRun = split;
+			ModelPass.splitRun = splitHooked;
 			ModelPass.writeLights = write;
 		}
 	}
@@ -132,6 +132,10 @@ class SceneLights {
 		into[at + 1] += ModelPass.linear((color >> 8) & 0xff) * intensity;
 		into[at + 2] += ModelPass.linear(color & 0xff) * intensity;
 	}
+
+	// The models' pass's run (its hookFirst to its hookLast) split, through splitRun.
+	static function splitHooked(pass:ModelPass, inOrder:Bool):Void
+		split(pass, pass.hookFirst, pass.hookLast, inOrder);
 
 	// Splits a lit run of the models' pass, its parts order contains from first to last, into draws by place, each lit by its own
 	// choice: a part more lights reach than a draw's is halved across its longest side, by its parts' middles, until a part's lights
@@ -288,11 +292,12 @@ class SceneLights {
 	static inline function clamp(value:Float, least:Float, most:Float):Float
 		return value < least ? least : value > most ? most : value;
 
-	// A draw's lights written into a lit program: its choice's lights, and the hemisphere lights' sum once a frame. False when the scene doesn't
-	// have any visible light, so the default sun and its ambient light the draw.
-	static function write(p:Program, choice:Int):Bool {
+	// A draw's lights written into a lit program: its choice's lights (the pass's hookChoice), and the hemisphere lights' sum once a
+	// frame. False when the scene doesn't have any visible light, so the default sun and its ambient light the draw.
+	static function write(pass:ModelPass, p:Program):Bool {
 		if (lightCount == 0 && hemisphereCount == 0)
 			return false;
+		var choice = pass.hookChoice;
 		var at = choice * (DRAW_LIGHTS + 1);
 		var n = choice >= 0 && choice < choiceCount ? choices[at] : 0;
 		var positions = p.blockOf("lightPositions"),

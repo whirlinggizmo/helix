@@ -21,8 +21,8 @@ import helix.services.images.ImageData;
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
 	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, sprites, surface shaders on models and
-	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, added, static), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -115,10 +115,15 @@ class AllocationTests {
 		return model;
 	}
 
+	// The code runs executes, retained in a static: natively, a closure referred to only from the stack was collected by the major
+	// collection that starts runs, and its next call read its captured values as null.
+	static var running:Null<Void->Void>;
+
 	// Runs code count times; natively with the collector off, until the heap's reserved memory grows. Returns the runs before it grew, or
 	// count when it didn't.
 	static function runs(code:Void->Void, count:Int):Int {
 		#if cpp
+		running = code;
 		cpp.vm.Gc.run(true);
 		cpp.vm.Gc.enable(false);
 		var start = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_RESERVED);
@@ -151,6 +156,8 @@ class AllocationTests {
 		graphics.forget();
 		drawFrame();
 		check(!draws || graphics.drawCount > 0, '$name: a frame draws');
+		if (name == LAMPS)
+			check(helix.gyre.renderer.SceneLights.choiceCount > 255, '$name: more than 255 choices of lights (${helix.gyre.renderer.SceneLights.choiceCount})');
 		measured(name, runs(drawFrame, FRAMES));
 	}
 
@@ -259,6 +266,42 @@ class AllocationTests {
 			bound.base.play("Lift");
 			frame();
 			owner.dispose();
+		});
+		built.set("301 opaque lit boxes, the last a run of its own past index 255, under a sun", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			var stone = material(0xff808080), marble = material(0xffc0c0c0);
+			for (i in 0...301)
+				box(scene, mesh, i < 300 ? stone : marble, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+			scene.root.add(new DirectionalLight3d());
+		});
+		built.set("300 lit boxes blended by alpha, one run, under a sun", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			var glass = material(0x80ffffff);
+			glass.resource.blend = Alpha;
+			for (i in 0...300)
+				box(scene, mesh, glass, (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+			scene.root.add(new DirectionalLight3d());
+		});
+		built.set("300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights", scene -> {
+			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
+			for (i in 0...300)
+				box(scene, mesh, material(0xff000000 | i), (i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+			scene.root.add(new DirectionalLight3d());
+		});
+		built.set("300 sprites of one image, one run", scene -> {
+			var image = app.resources.loadImageData("sprite.png");
+			for (_ in 0...4)
+				frame();
+			for (i in 0...300)
+				scene.root.add(new Sprite3d(image, .1, .1)).transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+		});
+		built.set("300 emitters, added", scene -> {
+			for (i in 0...300) {
+				var emitter = scene.root.add(new ParticleEmitter3d(4));
+				emitter.transform.position.set((i % 20) * .2 - 2, Std.int(i / 20) * .2 - 1.5, -8);
+				emitter.rate = 60;
+				emitter.lifetime = 100;
+			}
 		});
 		built.set("a camera following a model", scene -> {
 			var model = box(scene, app.resources.createMesh3d(Mesh3d.fromBox(1, 1, 1)), material(0xffffffff), 0, 0, -6);
@@ -379,6 +422,9 @@ class AllocationTests {
 		return built;
 	}
 
+	// The case whose draws' choices of lights are checked to pass 255.
+	static inline final LAMPS = "300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights";
+
 	// The cases, in the order they run.
 	static final NAMES = [
 		"an empty scene",
@@ -389,6 +435,11 @@ class AllocationTests {
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a skinned model bound to an owner since disposed",
+		"301 opaque lit boxes, the last a run of its own past index 255, under a sun",
+		"300 lit boxes blended by alpha, one run, under a sun",
+		"300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights",
+		"300 sprites of one image, one run",
+		"300 emitters, added",
 		"a camera following a model",
 		"shadows of a sun, a spot light and a point light, cast by boxes and a skinned model",
 		"sprites",
@@ -421,6 +472,17 @@ class AllocationTests {
 		burstAndDraw();
 		check(graphics.drawCount > 0, "an emitter moved and burst each frame: a frame draws");
 		measured("an emitter moved and burst each frame", runs(burstAndDraw, FRAMES));
+		// A Fade transition advanced each frame, and drawn.
+		var fadeScene = started(scene -> {});
+		app.changeScene(new Scene(), Fade(1000000, 0xff000000));
+		var fadeFrame = advancedFrame(fadeScene);
+		var fadeAndDraw = () -> {
+			app.advanceFade();
+			fadeFrame();
+		};
+		fadeAndDraw();
+		check(app.advanceFade != null, "a Fade is advanced");
+		measured("a Fade advanced and drawn", runs(fadeAndDraw, FRAMES));
 		// A model's bounds three nodes down, computed into an out.
 		started(scene -> {});
 		var top = new Node3d(), middle = top.add(new Node3d());

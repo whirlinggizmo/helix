@@ -396,7 +396,8 @@ class ShadowPasses {
 				var partWorld = world, bone = -1;
 				var placed:Null<Aabb3d>;
 				if (model.posing != null && ModelPass.posePart != null) {
-					placed = ModelPass.posePart(pass, model, index, copy, world);
+					pass.hookPart = index;
+					placed = ModelPass.posePart(pass, model, copy, world);
 					if (placed == null)
 						continue;
 					partWorld = pass.poseWorld;
