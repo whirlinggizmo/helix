@@ -60,7 +60,7 @@ class DrawnScene extends Scene {
 	cleared to the scene's background and the UI drawn over the screen's viewport; a panel, an image and a bar placed by their anchors,
 	their stretch and the design size's fit, and drawn in tree order as runs of one texture, an opacity multiplied down its subtree, a
 	node that isn't visible skipped, and 300 quads one draw from a grown buffer; `computeRectangle`; `hovered` from the mouse and a finger, a hidden parent's child not hovered;
-	an image's size set once it is ready, an image left undrawn while it loads and drawn magenta after its load failed, its region and cells; the GPU copy of an image created at
+	an image's size set once it is ready, an image left undrawn while it loads and drawn magenta after its load failed (a node without a size a square of 32 design pixels), its region and cells; the GPU copy of an image created at
 	its first draw, replaced when its asset changes, created again after a lost context and released with its resource, and a node drawing
 	the texture it resolved until its image, its region, its cell or the copies change (a hot reload, a lost context, another's release); a panel's skin
 	refused until the nine slices are built; and an application without UI kinds drawing only its background. */
@@ -952,10 +952,12 @@ class RendererTests {
 		graphics.forget();
 		frame(app);
 		var quads = instancesDrawn();
-		var pending:UiImage = null;
+		var pending:UiImage = null, bare:UiImage = null;
 		scene.onUpdate = s -> {
 			pending = s.ui.add(new UiImage(app.resources.loadImageData("bad.png")));
 			pending.setRectangle(0, 20, 10, 10);
+			bare = s.ui.add(new UiImage(app.resources.loadImageData("bad.png")));
+			bare.x = 60;
 			s.onUpdate = null;
 		};
 		graphics.forget();
@@ -969,6 +971,13 @@ class RendererTests {
 		check(pending.imageHandle.failed, "the image's load failed");
 		check(graphics.pixelAt(5, 45) == 0xffff00ff && graphics.pixelAt(15, 55) == 0xffff00ff && graphics.pixelAt(21, 45) == 0xff202020,
 			"an image whose load failed is drawn solid magenta over its rectangle");
+		check(bare.width == 32 && bare.height == 32 && at(60, 0) == 0xffff00ff && at(91, 31) == 0xffff00ff && at(92, 16) == 0xff202020
+			&& at(76, 32) == 0xff202020,
+			'a node without a size whose image failed is a magenta square of 32 design pixels (${bare.width} by ${bare.height})');
+		bare.imageHandle = green;
+		frame(app);
+		check(bare.width == green.resource.width && bare.height == green.resource.height, "an image ready later sets the node's size");
+		bare.dispose();
 		pending.imageHandle = green;
 		frame(app);
 		check(graphics.pixelAt(5, 45) == 0xff00ff00 && graphics.pixelAt(15, 55) == 0xff00ff00, "a ready image is drawn with its texels");

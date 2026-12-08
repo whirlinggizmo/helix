@@ -362,6 +362,11 @@ class BlendTests {
 		draws = drawn();
 		var last = draws[draws.length - 1];
 		check(sprite(last) && word(last, 0, 48) == 0xffff00ff | 0, "a sprite whose image failed is drawn solid magenta");
+		c.width = 2;
+		draws = drawn();
+		last = draws[draws.length - 1];
+		check(sprite(last) && record(last, 0, 6) - record(last, 0, 4) == 2 && record(last, 0, 7) - record(last, 0, 5) == 1,
+			"a sprite whose image failed is drawn at its width and height");
 		c.dispose();
 		check(c.imageHandle == ResourceHandle.none, "a disposed sprite ends its use of its image");
 	}

@@ -1021,7 +1021,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
   - `imageHandle`: Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
   - `width`: Optional. The width, in world units. 1 by default.
   - `height`: Optional. The height, in world units. 1 by default.
-- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta.
+- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta at its `width` and `height`, which aren't read from the image.
 - `materialHandle`: Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, as a model's surface facing the camera, and its texture, when it has one, is drawn whole in place of the image and its region. The sprite is drawn in the material's `blend`: `Opaque` with the opaque models, writing the depth, `Alpha` back to front, and `Add` with the added surfaces. The sprite retains it.
 - `width`: Gets or sets the width, in world units.
 - `height`: Gets or sets the height, in world units.
@@ -1127,7 +1127,7 @@ function focus():Void
 
 Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
-The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. While its image loads, the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta.
+The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. While its image loads, the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta, and a node whose size is set from the image is 32 by 32 design pixels, as `UiImageBatch`'s quads are.
 
 ```haxe
 function new(imageHandle:ResourceHandle<ImageData>)
@@ -1141,7 +1141,7 @@ function setRegion(x:Int, y:Int, width:Int, height:Int):Void
 function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
 ```
 
-- `new`: Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless the size was set before then.
+- `new`: Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless the size was set before then. An image whose load failed sets the node's size to 32 by 32 design pixels, unless the size was set before then, and an image ready later, reloaded or assigned, sets the image's size.
   - `imageHandle`: The image's handle.
 - `imageHandle`: Gets or sets the image.
 - `color`: Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default.
@@ -1169,7 +1169,7 @@ The batch is placed, anchored, shown and parented as any UI node, and its quads 
 
 `quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each frame if the quads move. Every quad is written into the frame's quads while the batch is visible, unless `isStatic` is set.
 
-The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads, the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta.
+The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads, the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design pixels, which a quad without a size or a region is drawn at, as a `UiImage` without a size is.
 
 ```haxe
 var sparks = ui.add(new UiImageBatch(resources.loadImageData("spark.png")));

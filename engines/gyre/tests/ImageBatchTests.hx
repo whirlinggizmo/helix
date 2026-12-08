@@ -9,7 +9,7 @@ import helix.services.images.ImageData;
 /** Checks Gyre's `UiImageBatch` over the renderer tests' fakes and their stand-in GPU that draws quads into pixels (`PixelGraphics`): a
 	batch's defaults; its count raised and lowered, its arrays grown by doubling, read again after they grow and shrunk by `trim`; each
 	value's effect on the records written (the pivot, a size and a mirrored one, a region, a turn, a tint and the opacity), the untouched
-	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed; a static batch written once, again
+	values skipped; a batch left undrawn while its image loads and drawn magenta after the load failed (a quad without a size or a region a square of 32 design pixels); a static batch written once, again
 	after `invalidate` and after a lost context, and moved through the view; its place in the UI's order beside its siblings, a draw
 	of its own in each blend; a thousand quads one draw, and more than a part a draw a part; `hovered` over the node's
 	rectangle; and its image's use and buffer released with it. */
@@ -205,27 +205,36 @@ class ImageBatchTests {
 	static function loading():Void {
 		var pending:UiImageBatch = null,
 			failed:UiImageBatch = null,
-			none:UiImageBatch = null;
+			none:UiImageBatch = null,
+			bare:UiImageBatch = null;
 		var scene = RendererTests.started(s -> {
 			failed = s.ui.add(new UiImageBatch(RendererTests.app.resources.loadImageData("bad.png")));
 			none = s.ui.add(new UiImageBatch(ResourceHandle.none));
+			bare = s.ui.add(new UiImageBatch(RendererTests.app.resources.loadImageData("bad.png")));
 		});
 		RendererTests.decoder.hold = true;
 		pending = scene.ui.add(new UiImageBatch(RendererTests.app.resources.loadImageData("late.png")));
-		for (b in [pending, failed, none]) {
+		for (b in [pending, failed, none, bare]) {
 			b.quadCount = 1;
 			b.pivotX = b.pivotY = 0;
 		}
 		pending.positions[0] = 10;
 		failed.positions[0] = 40;
 		failed.sizes[0] = failed.sizes[1] = 10;
+		bare.positions[0] = 60;
+		bare.positions[1] = 10;
 		check(failed.imageHandle.failed && !pending.imageHandle.ready, "one image loads, another failed");
 		RendererTests.graphics.forget();
 		frame();
 		check(RendererTests.at(12, 2) == 0xff202020, "a batch whose image loads isn't drawn");
 		check(RendererTests.at(45, 5) == 0xffff00ff, "a batch whose image failed is drawn magenta");
 		check(drawn(failed, 0).color.join(",") == "255,0,255,255", "every quad magenta");
-		check(RendererTests.graphics.draws.length == 1, "a batch without an image isn't drawn");
+		check(RendererTests.at(60, 10) == 0xffff00ff
+			&& RendererTests.at(91, 41) == 0xffff00ff
+			&& RendererTests.at(92, 20) == 0xff202020
+			&& RendererTests.at(70, 42) == 0xff202020,
+			"a quad without a size or a region whose image failed is a magenta square of 32 design pixels");
+		check(RendererTests.graphics.draws.length == 2, "a batch without an image isn't drawn");
 		RendererTests.decoder.hold = false;
 		for (_ in 0...3)
 			frame();

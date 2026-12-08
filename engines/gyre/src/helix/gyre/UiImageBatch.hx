@@ -22,7 +22,8 @@ import helix.services.images.ImageData;
 	frame if the quads move. Every quad is written into the frame's quads while the batch is visible, unless `isStatic` is set.
 
 	The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads,
-	the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta.
+	the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design
+	pixels, which a quad without a size or a region is drawn at, as a `UiImage` without a size is.
 
 	```haxe
 	var sparks = ui.add(new UiImageBatch(resources.loadImageData("spark.png")));
@@ -138,6 +139,8 @@ class UiImageBatch extends UiNode {
 	static inline final PART_QUADS = 65536;
 	static inline final WHITE = 0xffffffff;
 	static inline final MAGENTA = 0xffff00ff;
+	// The image's width and height after its load failed, in design pixels, as UiImage.FAILED_SIZE.
+	static inline final FAILED_SIZE = 32;
 
 	// The quads the arrays have room for.
 	var capacity = 0;
@@ -314,8 +317,8 @@ class UiImageBatch extends UiNode {
 		if (failed && !imageHandle.failed)
 			return false;
 		var texture = failed ? renderer.useQuads().white() : renderer.useImages().texture(imageHandle);
-		var width = failed ? 0 : image.width,
-			height = failed ? 0 : image.height;
+		var width = failed ? FAILED_SIZE : image.width,
+			height = failed ? FAILED_SIZE : image.height;
 		if (failed != resolvedFailed || texture != resolvedTexture || width != imageWidth || height != imageHeight)
 			resolvedChanges++;
 		resolvedFailed = failed;

@@ -9,10 +9,12 @@ import helix.services.images.ImageData;
 /** Represents an image, or a region of one, stretched to the node's size: an icon, a portrait.
 
 	The node uses its image's resource while the image is assigned, and the use ends when the node is disposed. While its image loads,
-	the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta. */
+	the node isn't drawn. After the image's load failed, the node's rectangle is drawn solid magenta, and a node whose size is set from
+	the image is 32 by 32 design pixels, as `UiImageBatch`'s quads are. */
 class UiImage extends UiNode {
 	/** Creates a node drawing an image at the image's size. An image that isn't ready yet sets the node's size once it is ready, unless
-		the size was set before then.
+		the size was set before then. An image whose load failed sets the node's size to 32 by 32 design pixels, unless the size was set
+		before then, and an image ready later, reloaded or assigned, sets the image's size.
 
 		@param imageHandle  The image's handle. */
 	public function new(imageHandle:ResourceHandle<ImageData>) {
@@ -73,8 +75,14 @@ class UiImage extends UiNode {
 		this.cellHeight = cellHeight;
 	}
 
-	// Whether the node's size is set from the image once the image is ready.
+	// Whether the node's size is set from the image once the image is ready; and whether the node's size is FAILED_SIZE, set as the
+	// image's load failed, which a later load that is ready replaces.
 	var sizePending = false;
+	var failedSized = false;
+
+	// A node's width and height while its image's load failed and its size is set from the image, in design pixels.
+	static inline final FAILED_SIZE = 32;
+
 	// The region set, its width and height -1 for the image's own.
 	var regionLeft = 0;
 	var regionTop = 0;
@@ -162,18 +170,24 @@ class UiImage extends UiNode {
 		return image != null && cellWidth > 0 ? Std.int(image.width / cellWidth) : 0;
 	}
 
-	// The image's size, once the image is ready, when the node's size wasn't set before then.
+	// The image's size, once the image is ready, when the node's size wasn't set before then; FAILED_SIZE while the image's load failed.
 	override function prepare():Void {
 		if (!sizePending)
 			return;
 		var image = imageHandle.resource;
-		if (image == null)
+		if (image == null) {
+			if (imageHandle.failed && width == 0 && height == 0) {
+				width = height = FAILED_SIZE;
+				failedSized = true;
+			}
 			return;
+		}
 		sizePending = false;
-		if (width == 0 && height == 0) {
+		if (width == 0 && height == 0 || failedSized && width == FAILED_SIZE && height == FAILED_SIZE) {
 			width = image.width;
 			height = image.height;
 		}
+		failedSized = false;
 	}
 
 	// The region of the image's copy on the GPU stretched over the node. The node isn't drawn while its image loads, and is a magenta

@@ -27,7 +27,8 @@ class Sprite3d extends Node3d {
 	}
 
 	/** Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite
-		isn't drawn. After the image's load failed, the sprite is drawn solid magenta. */
+		isn't drawn. After the image's load failed, the sprite is drawn solid magenta at its `width` and `height`, which aren't read from
+		the image. */
 	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the
