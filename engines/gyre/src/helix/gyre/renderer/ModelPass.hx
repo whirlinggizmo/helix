@@ -4,6 +4,8 @@ import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
 import helix.platform.Blend;
+import helix.platform.BlendFactor;
+import helix.platform.BlendOperation;
 import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.gyre.renderer.GpuMeshes.MeshCopy;
@@ -22,6 +24,11 @@ import helix.services.shaders.Shader;
 	scene, or in an application that doesn't create one, a lit draw is lit by the default sun (white, from above, behind and a little
 	right of the camera) and a dim gray ambient.
 
+	A part whose material's blend is `Alpha` or `Add` is passed to the blended pass (`BlendedPass`) through a hook the first such
+	material installs (`installBlending`), and drawn there in runs of its order: depth tested and not written, blended by its alpha, and
+	lit by the lights chosen for the run, split in its order when more lights reach it than a draw is lit by. An application whose
+	materials are all opaque doesn't link the blended pass.
+
 	Installed by the first `Model3d`, which installs the walk too, so an application without models doesn't link the meshes' uploads or
 	the pass. Cribbed from helix-render's `Batch3d` (the instance records and the sort) and helix-raylib's `MeshGpu`. */
 @:noCompletion
@@ -34,6 +41,12 @@ class ModelPass {
 	// The programs, by their sort key: lit first.
 	static inline final LIT = 0;
 	static inline final UNLIT = 1;
+	// The pipelines' states, by their index: opaque, blended by alpha, added.
+	static inline final OPAQUE = 0;
+	static inline final ALPHA = 1;
+	static inline final ADD = 2;
+	// The opaque pipelines' blend: the color replaces the target's and the target's alpha is retained, so a surface's alpha is ignored.
+	static inline final COVER:Blend = new Blend(BlendFactor.One, BlendFactor.Zero, BlendOperation.Add, BlendFactor.Zero, BlendFactor.One);
 	// The default sun's direction toward the light in the camera's space: up, back and right, normalized from (0.4, 1, 0.6).
 	static inline final SUN_RIGHT = 0.4;
 	static inline final SUN_UP = 1.0;
@@ -45,10 +58,13 @@ class ModelPass {
 	static inline final AMBIENT_GROUND = 0.05;
 
 	// The lights' hooks, set by the first light (SceneLights.install): a lit run split into draws by place, each with its choice of
-	// lights (addDraw), and a draw's lights written into the lit program, false when the scene doesn't have any light. Without initial
-	// values, as SceneWalk's hooks.
-	static var splitRun:Null<(pass:ModelPass, first:Int, last:Int) -> Void>;
+	// lights (addDraw), in its order for a blended run (inOrder), and a draw's lights written into the lit program, false when the scene
+	// doesn't have any light. Without initial values, as SceneWalk's hooks.
+	static var splitRun:Null<(pass:ModelPass, first:Int, last:Int, inOrder:Bool) -> Void>;
 	static var writeLights:Null<(p:Program, choice:Int) -> Bool>;
+	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index and
+	// whether it is added. Without an initial value, as splitRun.
+	static var blendPart:Null<(pass:ModelPass, part:Int, additive:Bool) -> Void>;
 
 	// The models the walk placed this frame, and each one's drawn world matrix.
 	static final models:Array<Model3d> = [];
@@ -71,6 +87,26 @@ class ModelPass {
 		modelCount++;
 	}
 
+	// Installs the blended pass and the models' hooks in it, called by each material as its blend is set to Alpha or Add.
+	static function installBlending():Void {
+		if (blendPart == null) {
+			BlendedPass.install();
+			blendPart = addBlended;
+			BlendedPass.drawParts = drawBlended;
+		}
+	}
+
+	// A blended part passed to the blended pass, at the middle of its box in the world, its run's keys its material and its mesh.
+	static function addBlended(pass:ModelPass, part:Int, additive:Bool):Void {
+		var boxes = pass.partBoxes, b = part * 6;
+		BlendedPass.add(BlendedPass.PART, part, (boxes[b] + boxes[b + 3]) / 2, (boxes[b + 1] + boxes[b + 4]) / 2, (boxes[b + 2] + boxes[b + 5]) / 2,
+			pass.materialKeys[part], pass.meshKeys[part], additive);
+	}
+
+	// A run of the blended pass's parts drawn, by their indices in its order.
+	static function drawBlended(renderer:Renderer, parts:Array<Int>, count:Int, additive:Bool):Void
+		renderer.useModelPass().drawRun(parts, count, additive ? ADD : ALPHA);
+
 	// The models placed this frame drawn, after the walk.
 	static function draw(renderer:Renderer, scene:Scene):Void {
 		if (modelCount > 0)
@@ -82,21 +118,23 @@ class ModelPass {
 
 	final graphics:IGraphics;
 	final renderer:Renderer;
-	// The unlit and the lit programs and their pipelines, created at their first draws.
+	// The unlit and the lit programs, created at their first draws, and their pipelines by state (OPAQUE, ALPHA, ADD), 0 until their
+	// first draws.
 	var program:Null<Program> = null;
-	var pipeline = 0;
+	final pipelines = [0, 0, 0];
 	var litProgram:Null<Program> = null;
-	var litPipeline = 0;
+	final litPipelines = [0, 0, 0];
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
 	var whiteTexture = 0;
 	var failedTexture = 0;
-	// The frame's records, the stream buffer they are appended to and its capacity in bytes (0 until the first draw), and the buffers a
-	// larger one replaced, disposed at the next frame's start.
+	// The frame's records, the stream buffer they are appended to, its capacity in bytes (0 until the first draw) and the bytes appended
+	// to it this frame, and the buffers a larger one replaced, disposed at the next frame's start.
 	var records = Bytes.alloc(RECORD_BYTES * 64);
 	var buffer = 0;
 	var capacity = 0;
+	var appended = 0;
 	final retired:Array<Int> = [];
 	// The frame's drawn parts: each one's mesh copy, material, texture, record's model and world matrix, and its sort keys (the
 	// material's and the mesh's handles), by its index; order is the indices sorted.
@@ -109,6 +147,12 @@ class ModelPass {
 	final materialKeys:Array<Int> = [];
 	final meshKeys:Array<Int> = [];
 	final order:Array<Int> = [];
+	// The frame's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
+	var partCount = 0;
+	var opaqueCount = 0;
+	// The camera's view and projection and its drawn world matrix, for the frame's draws.
+	var viewProjection:Null<Matrix4> = null;
+	var cameraWorld:Null<Matrix4> = null;
 	// Each drawn part's box in the world, 6 values by its index: the least x, y and z, then the most.
 	final partBoxes:Array<Float> = [];
 	// The frame's draws: each one's first part in order, its count of parts and its choice of lights (-1 for an unlit draw or one
@@ -148,11 +192,19 @@ class ModelPass {
 	static function litShader():Shader
 		return Shader.compile("shaders/lit.vert", "shaders/lit.frag");
 
-	// The buffers a larger one replaced in the last frame disposed.
+	// The buffers a larger one replaced in the last frame disposed, and the last frame's parts forgotten.
 	function startFrame():Void {
 		for (b in retired)
 			graphics.disposeBuffer(b);
 		retired.resize(0);
+		appended = 0;
+		for (i in 0...partCount) {
+			copies[i] = null;
+			materials[i] = null;
+			partModels[i] = null;
+			partWorlds[i] = null;
+		}
+		partCount = 0;
 	}
 
 	// The visible parts of the models placed this frame culled, sorted and drawn.
@@ -163,7 +215,7 @@ class ModelPass {
 		if (frustum == null || application == null)
 			return;
 		var meshes = renderer.useMeshes();
-		var count = 0;
+		var count = 0, opaque = 0;
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
@@ -200,23 +252,25 @@ class ModelPass {
 				partBoxes[b + 4] = placed.maxY;
 				partBoxes[b + 5] = placed.maxZ;
 				meshKeys[count] = part.meshHandle.toInt();
-				order[count] = count;
+				var blend = material.blendState;
+				if (blend > OPAQUE && blendPart != null)
+					blendPart(this, count, blend == ADD);
+				else
+					order[opaque++] = count;
 				count++;
 			}
 		}
-		if (count > 0)
-			drawParts(count, application.window, camera.drawnViewProjection, CameraView.world);
-		for (i in 0...count) {
-			copies[i] = null;
-			materials[i] = null;
-			partModels[i] = null;
-			partWorlds[i] = null;
-		}
+		partCount = count;
+		opaqueCount = opaque;
+		viewProjection = camera.drawnViewProjection;
+		cameraWorld = CameraView.world;
+		if (opaque > 0)
+			drawParts(opaque, application.window);
 	}
 
-	// The parts sorted into runs of one program, one material and one mesh, a lit run split into draws by the lights reaching it, their
-	// records appended, and each draw drawn as instances.
-	function drawParts(count:Int, window:helix.services.window.Window, viewProjection:Matrix4, cameraWorld:Matrix4):Void {
+	// The opaque parts sorted into runs of one program, one material and one mesh, a lit run split into draws by the lights reaching it,
+	// their records appended, and each draw drawn as instances.
+	function drawParts(count:Int, window:helix.services.window.Window):Void {
 		order.resize(count);
 		haxe.ds.ArraySort.sort(order, comparison);
 		drawCount = 0;
@@ -224,11 +278,33 @@ class ModelPass {
 		while (first < count) {
 			var last = runEnd(first, count);
 			if (programKeys[order[first]] == LIT && splitRun != null)
-				splitRun(this, first, last);
+				splitRun(this, first, last, false);
 			else
 				addDraw(first, last - first, -1);
 			first = last;
 		}
+		var offset = appendRecords(0, count);
+		var viewportHeight = window.viewportHeight;
+		graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		drawRuns(0, offset, OPAQUE);
+	}
+
+	// A run of the blended pass drawn: its parts, by their indices, placed in order after the opaque ones in its order, a lit run split
+	// in its order by the lights reaching it, their records appended, and each draw drawn as instances in a state (ALPHA or ADD).
+	function drawRun(parts:Array<Int>, count:Int, state:Int):Void {
+		var base = opaqueCount;
+		for (k in 0...count)
+			order[base + k] = parts[k];
+		drawCount = 0;
+		if (programKeys[parts[0]] == LIT && splitRun != null)
+			splitRun(this, base, base + count, true);
+		else
+			addDraw(base, count, -1);
+		drawRuns(base, appendRecords(base, count), state);
+	}
+
+	// The records of the parts order contains from first, count of them, appended to the stream buffer; returns their offset in bytes.
+	function appendRecords(first:Int, count:Int):Int {
 		var bytes = count * RECORD_BYTES;
 		if (bytes > records.length) {
 			var size = records.length;
@@ -237,17 +313,23 @@ class ModelPass {
 			records = Bytes.alloc(size);
 		}
 		for (k in 0...count)
-			writeRecord(k * RECORD_BYTES, order[k]);
-		if (bytes > capacity) {
+			writeRecord(k * RECORD_BYTES, order[first + k]);
+		// A buffer too small for this frame's records is replaced by a larger one, retired until the frame has ended.
+		if (appended + bytes > capacity) {
 			if (buffer != 0)
 				retired.push(buffer);
 			capacity = Std.int(Math.max(bytes, capacity * 2));
 			capacity = (capacity + 3) & ~3;
 			buffer = graphics.createBuffer(capacity);
+			appended = 0;
 		}
-		var offset = graphics.appendBuffer(buffer, records, bytes);
-		var viewportHeight = window.viewportHeight;
-		graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
+		appended += bytes;
+		return graphics.appendBuffer(buffer, records, bytes);
+	}
+
+	// The frame's draws drawn in a state (OPAQUE, ALPHA or ADD), their records at an offset in the stream buffer, the first of them the
+	// part at an index of order.
+	function drawRuns(base:Int, offset:Int, state:Int):Void {
 		drawBuffers[1] = buffer;
 		offsets[1] = offset;
 		var current = -1;
@@ -260,11 +342,15 @@ class ModelPass {
 				current = kind;
 				if (kind == LIT) {
 					p = useLitProgram();
-					drawPipeline = litPipeline;
+					if (litPipelines[state] == 0)
+						litPipelines[state] = createPipeline(p, true, state);
+					drawPipeline = litPipelines[state];
 					writeVector(p, "cameraPosition", cameraWorld.m12, cameraWorld.m13, cameraWorld.m14);
 				} else {
 					p = useProgram();
-					drawPipeline = pipeline;
+					if (pipelines[state] == 0)
+						pipelines[state] = createPipeline(p, false, state);
+					drawPipeline = pipelines[state];
 				}
 				writeViewProjection(p, viewProjection);
 			}
@@ -280,7 +366,7 @@ class ModelPass {
 			}
 			drawBuffers[0] = copy.vertexBuffer;
 			textures[0] = partTextures[lead];
-			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at, drawCounts[d], textures, samplings, p.uniforms);
+			graphics.draw(drawPipeline, drawBuffers, offsets, copy.indexBuffer, 0, copy.indexCount, at - base, drawCounts[d], textures, samplings, p.uniforms);
 		}
 	}
 
@@ -443,29 +529,23 @@ class ModelPass {
 		return graphics.createTexture(1, 1, [texel]);
 	}
 
-	// The unlit program and its pipeline, created at the first draw.
+	// The unlit program, created at the first draw.
 	function useProgram():Program {
-		if (program == null) {
-			var p = new Program(graphics, shader());
-			program = p;
-			pipeline = createPipeline(p, false);
-		}
+		if (program == null)
+			program = new Program(graphics, shader());
 		return program;
 	}
 
-	// The lit program and its pipeline, created at the first lit draw.
+	// The lit program, created at the first lit draw.
 	function useLitProgram():Program {
-		if (litProgram == null) {
-			var p = new Program(graphics, litShader());
-			litProgram = p;
-			litPipeline = createPipeline(p, true);
-		}
+		if (litProgram == null)
+			litProgram = new Program(graphics, litShader());
 		return litProgram;
 	}
 
-	// A program's pipeline: the mesh's vertices (with their normals for a lit program) and the instances' records, opaque, depth tested
-	// and written, back faces culled.
-	function createPipeline(p:Program, lit:Bool):Int {
+	// A program's pipeline in a state: the mesh's vertices (with their normals for a lit program) and the instances' records, depth
+	// tested, back faces culled; opaque (OPAQUE) with the depth written, or blended by alpha (ALPHA) or added (ADD) without it.
+	function createPipeline(p:Program, lit:Bool, state:Int):Int {
 		var s = p.shader;
 		var vertices:Array<helix.platform.VertexAttribute> = [
 			{slot: s.getAttribute("vertexPosition").slot, format: Float3, offset: 0},
@@ -495,9 +575,9 @@ class ModelPass {
 			],
 			primitive: Triangles,
 			indexed: true,
-			blend: Blend.OPAQUE,
+			blend: state == OPAQUE ? COVER : state == ALPHA ? Blend.ALPHA : Blend.ADDITIVE,
 			depthTest: LessEqual,
-			depthWrite: true,
+			depthWrite: state == OPAQUE,
 			cull: Back,
 			clockwise: false,
 			depthOnly: false,

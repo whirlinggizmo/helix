@@ -129,13 +129,30 @@ class SceneLights {
 
 	// Splits a lit run of the models' pass, its parts order contains from first to last, into draws by place, each lit by its own
 	// choice: a part more lights reach than a draw's is halved across its longest side, by its parts' middles, until a part's lights
-	// fit, it contains one instance, or each half is reached by as many lights as it or more.
-	static function split(pass:ModelPass, first:Int, last:Int):Void {
+	// fit, it contains one instance, or each half is reached by as many lights as it or more. A run of the blended pass is halved in its
+	// order (inOrder), which is back to front, its parts not sorted by place.
+	static function split(pass:ModelPass, first:Int, last:Int, inOrder:Bool):Void {
 		var reached = reaching(pass, first, last);
 		if (reached <= DRAW_LIGHTS || last - first < 2) {
 			pass.addDraw(first, last - first, choose());
 			return;
 		}
+		if (!inOrder)
+			sortByPlace(pass, first, last);
+		var half = first + ((last - first) >> 1);
+		var below = reaching(pass, first, half),
+			above = reaching(pass, half, last);
+		if (below >= reached && above >= reached) {
+			reaching(pass, first, last);
+			pass.addDraw(first, last - first, choose());
+			return;
+		}
+		split(pass, first, half, inOrder);
+		split(pass, half, last, inOrder);
+	}
+
+	// The parts order contains from first to last sorted by their middles along the longest side of the middles' bounds.
+	static function sortByPlace(pass:ModelPass, first:Int, last:Int):Void {
 		var boxes = pass.partBoxes, order = pass.order;
 		// The longest side of their middles' bounds.
 		var axis = 0, longest = -1.;
@@ -166,16 +183,6 @@ class SceneLights {
 		haxe.ds.ArraySort.sort(sorting, byMiddle);
 		for (i in first...last)
 			order[i] = sorting[i - first];
-		var half = first + ((last - first) >> 1);
-		var below = reaching(pass, first, half),
-			above = reaching(pass, half, last);
-		if (below >= reached && above >= reached) {
-			reaching(pass, first, last);
-			pass.addDraw(first, last - first, choose());
-			return;
-		}
-		split(pass, first, half);
-		split(pass, half, last);
 	}
 
 	// How many lights reach the parts order contains from first to last: their bounds placed in box.

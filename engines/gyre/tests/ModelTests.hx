@@ -245,7 +245,6 @@ class ModelTests {
 		m.metallic = 2;
 		m.roughness = -1;
 		check(m.metallic == 1 && m.roughness == 0, "metallic and roughness are clamped");
-		check(refused(() -> m.blend = Alpha), "a blend other than Opaque waits for the transparent pass");
 		check(refused(() -> resources.createMaterial3d(resources.createShader(Type.createEmptyInstance(helix.services.shaders.Shader)))),
 			"a surface shader waits for its step");
 		check(refused(() -> m.setFloat("flash", 1)), "a material's uniforms wait for the surface shaders");

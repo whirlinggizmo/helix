@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.gyre.renderer.ModelPass;
 import helix.math.Vector3;
 import helix.services.models.ModelImage;
 import helix.services.images.ImageData;
@@ -66,7 +67,10 @@ class Material3d {
 	public var shaderHandle(default, null):ResourceHandle<Shader> = ResourceHandle.none;
 
 	/** Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A
-		file's linear base color factor is encoded to sRGB here. */
+		file's linear base color factor is encoded to sRGB here.
+
+		The alpha is multiplied with the texture's, the vertices' and the model's `tint`. The product is the surface's opacity under
+		`blend` `Alpha` and `Add`, and is ignored under `Opaque`. */
 	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains
@@ -88,7 +92,12 @@ class Material3d {
 		drawn at its color times its texture, without the lights or the tone mapping. */
 	public var lit:Bool = true;
 
-	/** Gets or sets how the surface is combined with what's behind it. `Opaque` by default. */
+	/** Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
+
+		An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces
+		are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted
+		against each other. `Add`
+		surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw. */
 	public var blend(default, set):BlendMode = Opaque;
 
 	/** Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
@@ -152,6 +161,11 @@ class Material3d {
 	@:allow(helix.gyre)
 	var fileImageFailed = false;
 
+	// The blend as the models' pass reads it: 0 opaque, 1 blended by alpha, 2 added; set with blend. It doesn't have an initial value,
+	// so an application that doesn't set a blend doesn't link BlendMode, and reads 0 (undefined in a page, read as more than 0 or not).
+	@:allow(helix.gyre)
+	var blendState:Int;
+
 	// Whether the material was released: its uses ended.
 	var released = false;
 
@@ -166,7 +180,9 @@ class Material3d {
 		other.roughness = roughness;
 		other.emissive = emissive;
 		other.lit = lit;
-		other.blend = blend;
+		// Written without the setter: the blend's installation is the original's.
+		@:bypassAccessor other.blend = blend;
+		other.blendState = blendState;
 		other.fileImageHandle = fileImageHandle;
 		other.fileImageFailed = fileImageFailed;
 		return other;
@@ -207,7 +223,8 @@ class Material3d {
 
 	function set_blend(value:BlendMode):BlendMode {
 		if (value != Opaque)
-			throw Unbuilt.member('Material3d.blend = $value');
+			ModelPass.installBlending();
+		blendState = value == Alpha ? 1 : value == Add ? 2 : 0;
 		return blend = value;
 	}
 }

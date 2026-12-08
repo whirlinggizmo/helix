@@ -12,8 +12,9 @@ import helix.math.Transform3d;
 	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
 	walk computes the camera's view, then places the visible nodes of the scene's `root`, collecting the models' parts for the model pass
-	(`ModelPass`) and the lights (`SceneLights`, installed by the first light); the walk is installed by the first `follow` or the first `Model3d`. An application that doesn't read either doesn't
-	link them. */
+	(`ModelPass`), the lights (`SceneLights`, installed by the first light) and the sprites (`SpriteDraws`, installed by the first
+	`Sprite3d`), then draws the models' opaque pass and the blended pass (`BlendedPass`); the walk is installed by the first `follow`,
+	the first `Model3d` or the first `Sprite3d`. An application that doesn't read any of them doesn't link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -70,6 +71,11 @@ class SceneWalk {
 	// (SceneLights.install). Without initial values, as collect.
 	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var startLights:Null<Void->Void>;
+	// The sprites each placed sprite is collected by, set by the first sprite (SpriteDraws.install), and what draws the blended surfaces
+	// and the sprites after the models' opaque pass, set by the first sprite or the first material blended (BlendedPass.install).
+	// Without initial values, as collect.
+	static var collectSprite:Null<(node:Node3d, world:Matrix4) -> Void>;
+	static var drawBlended:Null<(renderer:Renderer, scene:Scene) -> Void>;
 
 	// Installs the frame's walk, and the steps' records it reads.
 	static function installPlacing():Void {
@@ -284,7 +290,7 @@ class SceneWalk {
 	}
 
 	// The frame's walk: the camera's follow applied again when update changed what it read, the camera's view computed, then each
-	// visible node of the scene's root placed, and the parts collected drawn.
+	// visible node of the scene's root placed, and the parts collected drawn: the opaque ones, then the blended ones and the sprites.
 	static function walk(renderer:Renderer, scene:Scene):Void {
 		var application = scene.owner;
 		if (application == null)
@@ -300,6 +306,8 @@ class SceneWalk {
 			place(root, null, false, fraction);
 		if (drawCollected != null)
 			drawCollected(renderer, scene);
+		if (drawBlended != null)
+			drawBlended(renderer, scene);
 	}
 
 	// A node placed: its world matrix computed again when its drawn transform or a parent's changed, or when it was added or shown again
@@ -332,6 +340,8 @@ class SceneWalk {
 			collect(node, world);
 		if (node.lightKind > 0)
 			collectLight(node, world);
+		if (node.drawsSprite)
+			collectSprite(node, world);
 		for (child in node.children)
 			if (child.visible)
 				place(child, world, changed, fraction);

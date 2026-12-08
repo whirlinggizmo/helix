@@ -1,6 +1,6 @@
 # Gyre's renderer: a proposal
 
-_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 5 are built. The questions in section
+_Note that this is a proposal for review. Each step below is agreed before it's written, and steps 1 to 6 are built. The questions in section
 10 are decided._
 
 Gyre draws on helix-platform's `IGraphics` directly, as helix-raylib does. It isn't built on helix-raylib or on helix-render. Code that
@@ -58,7 +58,8 @@ node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The re
    instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
    bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is
-   tested and not written. Consecutive items of one mesh and one material still share a draw.
+   tested and not written. Consecutive items of one mesh and one material still share a draw. A lit run more than 8 lights reach is
+   split in its order, not by place, so its instances stay back to front.
 9. **Additive.** `Add` parts and the emitters, last, sorted by state, as their order doesn't change the sum.
 10. **The UI.** A layout pass places each node from its anchor, its stretch and the design size's fit, then `hovered` is read from the
     pointer and the touches. The nodes are drawn in tree order through the quad batch, a run of one texture one draw, each node's

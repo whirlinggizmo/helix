@@ -6,8 +6,9 @@ import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
-/** Gyre's quad batch: the UI's rectangles and glyphs, and later `Sprite3d`, each a 52-byte record of its four corners, its region of a
-	texture and its color, drawn as instances of one quad. Consecutive quads of one texture, one sampling and one program are one run, and
+/** Gyre's quad batch: the UI's rectangles and glyphs, each a 52-byte record of its four corners, its region of a texture and its
+	color, drawn as instances of one quad, and `Sprite3d`'s, a record of the same size of its place in the world, its sides, its region
+	and its color (`addSprite`), drawn through a program of the sprites' own (`SpriteDraws`). Consecutive quads of one texture, one sampling and one program are one run, and
 	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
 	of their own (`quad.vert` and `quad_distance.frag`), installed by `Resources.loadBmFontData`, so an application that doesn't load a
 	baked font doesn't link it. Cribbed from helix-raylib's `Frame` (its sprite runs) and `shaders/sprite.vs`. */
@@ -175,10 +176,88 @@ class QuadBatch {
 		#end
 	}
 
+	// Adds a sprite of a texture's region, multiplied by a color, 0xAARRGGBB: its place in the world (x, y and z) and its sides along the
+	// camera's right and up from there, in world units, in a run of its texture. The record's first four floats are the place and 0,
+	// its next four the left, the bottom, the right and the top.
+	function addSprite(texture:Int, x:Float, y:Float, z:Float, left:Float, bottom:Float, right:Float, top:Float, u0:Float, v0:Float, u1:Float, v1:Float,
+			color:Int):Void {
+		if (texture != lastTexture || lastSampling != (Sampling.LINEAR : Int) || lastProgram != 0) {
+			runTextures[runCount] = lastTexture = texture;
+			runSamplings[runCount] = lastSampling = Sampling.LINEAR;
+			runPrograms[runCount] = lastProgram = 0;
+			runFirsts[runCount] = count;
+			runCount++;
+		}
+		var at = count * RECORD_BYTES;
+		if (at + RECORD_BYTES > records.length) {
+			var grown = Bytes.alloc(records.length * 2);
+			grown.blit(0, records, 0, at);
+			records = grown;
+			#if js
+			floats = new js.lib.Float32Array(records.getData());
+			words = new js.lib.Uint32Array(records.getData());
+			#end
+		}
+		put(at, x);
+		put(at + 4, y);
+		put(at + 8, z);
+		put(at + 12, 0);
+		put(at + 16, left);
+		put(at + 20, bottom);
+		put(at + 24, right);
+		put(at + 28, top);
+		put(at + 32, u0);
+		put(at + 36, v0);
+		put(at + 40, u1);
+		put(at + 44, v1);
+		putWord(at + 48, (color >>> 24) << 24 | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
+		count++;
+	}
+
+	// Draws the sprites added since the last flush through a program and a pipeline of the caller's, a run a draw, and starts again
+	// empty.
+	function flushThrough(p:Program, pipeline:Int):Void {
+		if (count == 0)
+			return;
+		append();
+		for (i in 0...runCount) {
+			textures[0] = runTextures[i];
+			samplings[0] = cast runSamplings[i];
+			var first = runFirsts[i],
+				last = i + 1 < runCount ? runFirsts[i + 1] : count;
+			graphics.draw(pipeline, buffers, offsets, indices, 0, 6, first, last - first, textures, samplings, p.uniforms);
+		}
+		empty();
+	}
+
 	// Draws the quads added since the last flush, a run a draw, and starts again empty.
 	function flush():Void {
 		if (count == 0)
 			return;
+		append();
+		for (i in 0...runCount) {
+			var p = runPrograms[i] == 0 ? useProgram() : useDistanceProgram();
+			writeView(p);
+			textures[0] = runTextures[i];
+			samplings[0] = cast runSamplings[i];
+			var first = runFirsts[i],
+				last = i + 1 < runCount ? runFirsts[i + 1] : count;
+			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings,
+				p.uniforms);
+		}
+		empty();
+	}
+
+	// The runs forgotten after a flush.
+	function empty():Void {
+		count = 0;
+		runCount = 0;
+		lastTexture = lastSampling = lastProgram = -1;
+	}
+
+	// The records added since the last flush appended to the stream buffer, and the buffers a draw reads set: the quad's corner numbers
+	// (created at the first flush) and the records at their offset.
+	function append():Void {
 		var bytes = count * RECORD_BYTES;
 		// A buffer too small for this flush is replaced by a larger one, retired until the frame has ended.
 		if (appended + bytes > capacity) {
@@ -204,19 +283,6 @@ class QuadBatch {
 		buffers[0] = corners;
 		buffers[1] = buffer;
 		offsets[1] = offset;
-		for (i in 0...runCount) {
-			var p = runPrograms[i] == 0 ? useProgram() : useDistanceProgram();
-			writeView(p);
-			textures[0] = runTextures[i];
-			samplings[0] = cast runSamplings[i];
-			var first = runFirsts[i],
-				last = i + 1 < runCount ? runFirsts[i + 1] : count;
-			graphics.draw(p.pipeline(0, shader -> createPipeline(p, shader)), buffers, offsets, indices, 0, 6, first, last - first, textures, samplings,
-				p.uniforms);
-		}
-		count = 0;
-		runCount = 0;
-		lastTexture = lastSampling = lastProgram = -1;
 	}
 
 	// The program, created on its first use.

@@ -198,7 +198,8 @@ class Node3d extends Node {
 
 	/** Computes the box in the world that contains everything drawn by the node and the nodes under it.
 
-		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+		It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A sprite's box is the one
+		around the sphere the sprite reaches in any facing.
 
 		@param out  Optional. The box written to. Created when omitted.
 		@return  The box, or null when they don't draw anything. In that case the out is unchanged. */
@@ -261,6 +262,10 @@ class Node3d extends Node {
 	// Whether the node draws parts the walk collects: a model. Set by the kind's constructor.
 	@:allow(helix.gyre)
 	var drawsParts:Bool;
+
+	// Whether the node is a sprite the walk collects. Set by the kind's constructor. It doesn't have an initial value, as lightKind.
+	@:allow(helix.gyre)
+	var drawsSprite:Bool;
 
 	// The kind of light the node is, which the walk collects: 1 directional, 2 point, 3 spot, 4 hemisphere (SceneLights' kinds), and
 	// not a light otherwise. Set by the kind's constructor. Read as more than 0, as it doesn't have an initial value.

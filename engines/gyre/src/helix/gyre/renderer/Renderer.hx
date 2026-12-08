@@ -6,7 +6,8 @@ import helix.platform.IGraphics;
 	scene's UI over it, then the overlays: the Fade transition's color and the failed loads' list.
 
 	The application constructs it, and its parts are installed by use: the scene's walk by the first `Camera3d.follow` or `Model3d`
-	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
+	(`SceneWalk`), the models' pass and the meshes' GPU copies by the first `Model3d` (`ModelPass`, `GpuMeshes`), the blended pass by the
+	first `Sprite3d` or the first material blended (`BlendedPass`), the sprites' draws by the first `Sprite3d` (`SpriteDraws`), the GPU copies of the images by the first image drawn, the fonts' atlases by the first glyph, the quad batch by the first quad, the UI's
 	pass by the first UI node that draws (`UiPass.install`), the Fade's overlay by the first Fade (`SceneFade`) and the failed loads' by
 	`Application.failedLoadsDisplayed` (`FailedLoads`), so an application without one doesn't link it. */
 @:noCompletion
@@ -31,6 +32,9 @@ class Renderer {
 	var installedFonts:Null<GpuFonts> = null;
 	var installedMeshes:Null<GpuMeshes> = null;
 	var installedModelPass:Null<ModelPass> = null;
+	// The sprites' program, installed by the first sprite drawn. It doesn't have an initial value, so an application without sprites
+	// doesn't set it.
+	var installedSprites:Null<SpriteDraws>;
 	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.
 	var drawFade:Null<Void->Void> = null;
 	var drawFailures:Null<Void->Void> = null;
@@ -101,6 +105,13 @@ class Renderer {
 		if (installedModelPass == null)
 			installedModelPass = new ModelPass(this);
 		return installedModelPass;
+	}
+
+	// The sprites' program, installed by the first sprite drawn.
+	function useSprites():SpriteDraws {
+		if (installedSprites == null)
+			installedSprites = new SpriteDraws(this);
+		return installedSprites;
 	}
 
 	// The GPU copies of the fonts' atlases, installed by the first glyph drawn.

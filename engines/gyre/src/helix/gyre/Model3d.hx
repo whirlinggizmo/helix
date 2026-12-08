@@ -81,7 +81,7 @@ class Model3d extends Node3d {
 	public var parts(get, never):Array<MeshPart3d>;
 
 	/** Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are
-		drawn as authored. */
+		drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`. */
 	public var tint:Int = 0xffffffff;
 
 	/** Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is

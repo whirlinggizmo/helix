@@ -1,0 +1,19 @@
+{
+  "what": "The background, the floor, the red box through the blue pane, the blue and green panes over each other, the green pane over the floor, the amber pane over the white box, the still orb added over the background, the white box's health bar (its green fill and its dark back) through the amber pane, the nearest glass cube and the red box's bar's fill through the blue pane, under the default sun and its ambient, at a design of 400 by 300 fitted to 800 by 600. The bobbing orb isn't read.",
+  "printed": [
+    "the transparency: three panes of glass, a row of glass cubes, two glowing orbs and two health bars"
+  ],
+  "points": [
+    {"x": 20, "y": 20, "color": [16, 24, 32], "tolerance": 3},
+    {"x": 400, "y": 540, "color": [118, 118, 118], "tolerance": 4},
+    {"x": 240, "y": 280, "color": [74, 51, 97], "tolerance": 4},
+    {"x": 340, "y": 320, "color": [38, 123, 99], "tolerance": 4},
+    {"x": 330, "y": 365, "color": [65, 134, 83], "tolerance": 4},
+    {"x": 600, "y": 360, "color": [172, 141, 81], "tolerance": 4},
+    {"x": 612, "y": 170, "color": [208, 108, 56], "tolerance": 4},
+    {"x": 555, "y": 247, "color": [117, 167, 34], "tolerance": 4},
+    {"x": 630, "y": 247, "color": [109, 79, 18], "tolerance": 4},
+    {"x": 25, "y": 450, "color": [124, 134, 143], "tolerance": 4},
+    {"x": 245, "y": 198, "color": [30, 141, 125], "tolerance": 4}
+  ]
+}

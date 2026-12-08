@@ -410,12 +410,14 @@ function getColor(name:String):Int
   - returns: The shader, for `Resources.createShader`.
 - `shaderHandle`: Gets the surface shader's handle, or `ResourceHandle.none` when the material is shaded by its values alone. The material retains it.
 - `color`: Gets or sets the base color, `0xAARRGGBB` in sRGB, which is multiplied with the texture's in linear light. White by default. A file's linear base color factor is encoded to sRGB here.
+  The alpha is multiplied with the texture's, the vertices' and the model's `tint`. The product is the surface's opacity under `blend` `Alpha` and `Add`, and is ignored under `Opaque`.
 - `textureHandle`: Gets or sets the base color's texture, or `ResourceHandle.none` when there isn't one, which is the default. The material retains it. While the texture loads, the surfaces using the material aren't drawn. After the texture's load failed, those surfaces are drawn solid magenta.
 - `metallic`: Gets or sets how metallic the surface is, from 0 to 1, clamped. 0 by default.
 - `roughness`: Gets or sets how rough the surface is, from 0 (a mirror) to 1, clamped. 1 by default.
 - `emissive`: Gets or sets the color the surface emits regardless of the lights, `0xAARRGGBB` in sRGB. Black by default. Added to a lit surface's light, and ignored when `lit` is false.
 - `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
+  An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
 - `setFloat`: Sets a float uniform of the material's shader. A uniform the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
   - `value`: The value.
@@ -510,7 +512,7 @@ function getColor(name:String):Int
   - returns: The model.
 - `modelDataHandle`: Gets or sets the data the model is created from, or `ResourceHandle.none`. When it is set, the parts are created again, and a material or a mesh replaced on a part is discarded. Data of the same skeleton, matched by bone name, retains the layers, their animations playing where they are, the animations added, and the models bound to this one, so an outfit's part is swapped without a jump. Data of another skeleton discards them. A model bound to another (`bindSkeleton`) remains bound when its own handle is set to data of the same skeleton. The parts exist as soon as the handle is assigned when its data is ready, and once it is ready otherwise.
 - `parts`: Gets the model's parts, one for each mesh. The array is the model's own. It is empty until the model's data is ready.
-- `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are drawn as authored.
+- `tint`: Gets or sets the color the model's surfaces are multiplied by, `0xAARRGGBB`. White by default. With white, the materials are drawn as authored. The alpha is multiplied with the opacity of a material whose `blend` is `Alpha` or `Add`.
 - `materialHandle`: Gets or sets a material used for every part in place of the part's own, or `ResourceHandle.none` for each part's own, which is the default. The model retains it.
 - `base`: Gets the layer posing the whole skeleton, or null when the model doesn't have a skeleton.
 - `layers`: Gets the layers created by `createLayer`, in the order they are applied, after `base`. The array is the model's own. It is changed only through `createLayer`.
@@ -655,7 +657,7 @@ function computeBounds(?out:Aabb3d):Aabb3d
   - `out`: Optional. The box written to. Created when omitted.
   - returns: The box, or null when they don't draw anything. In that case the out is unchanged.
 
-  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+  It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A sprite's box is the one around the sphere the sprite reaches in any facing.
 
 ## ParticleEmitter3d
 
@@ -984,21 +986,21 @@ var outerAngle(default, set):Float
 
 Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
 
-Its size is in world units and isn't changed by the camera's distance. Sprites with the same image are drawn as one batch.
+Its size is in world units and isn't changed by the camera's distance. The node's scale multiplies it. Sprites are drawn after the opaque models, back to front with the surfaces blended by alpha, depth tested against the models without writing the depth. Sprites of one image next to each other in that order are drawn as one batch.
 
 ```haxe
 function new(?imageHandle:ResourceHandle<ImageData>, ?width:Float = 1, ?height:Float = 1)
-var imageHandle:ResourceHandle<ImageData>
-var materialHandle:ResourceHandle<Material3d>
+var imageHandle(default, set):ResourceHandle<ImageData>
+var materialHandle(default, set):ResourceHandle<Material3d>
 var width:Float
 var height:Float
 var color:Int
-var anchorX:Float
-var anchorY:Float
+var anchorX(default, set):Float
+var anchorY(default, set):Float
 var regionX:Int
 var regionY:Int
-var regionWidth:Int
-var regionHeight:Int
+var regionWidth(get, set):Int
+var regionHeight(get, set):Int
 function setRegion(x:Int, y:Int, width:Int, height:Int):Void
 ```
 

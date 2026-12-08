@@ -1,54 +1,67 @@
 package helix.gyre;
 
+import helix.geometry.Aabb3d;
+import helix.gyre.renderer.SpriteDraws;
+import helix.math.Matrix4;
 import helix.services.images.ImageData;
 
 /** Represents a flat image in the world that always faces the camera: a health bar over a head, a marker.
 
-	Its size is in world units and isn't changed by the camera's distance. Sprites with the same image are drawn as one batch. */
-extern class Sprite3d extends Node3d {
+	Its size is in world units and isn't changed by the camera's distance. The node's scale multiplies it. Sprites are drawn after the
+	opaque models, back to front with the surfaces blended by alpha, depth tested against the models without writing the depth. Sprites of
+	one image next to each other in that order are drawn as one batch. */
+class Sprite3d extends Node3d {
 	/** Creates a sprite.
 
 		@param imageHandle  Optional. The image's handle. A white square is drawn when omitted, which suits a bar drawn in a single color.
 		@param width  Optional. The width, in world units. 1 by default.
 		@param height  Optional. The height, in world units. 1 by default. */
-	function new(?imageHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1);
+	public function new(?imageHandle:ResourceHandle<ImageData>, width:Float = 1, height:Float = 1) {
+		super();
+		SpriteDraws.install();
+		drawsSprite = true;
+		this.width = width;
+		this.height = height;
+		if (imageHandle != null)
+			this.imageHandle = imageHandle;
+	}
 
 	/** Gets or sets the image, or `ResourceHandle.none` for a white square. The sprite retains it. While the image loads, the sprite
 		isn't drawn. After the image's load failed, the sprite is drawn solid magenta. */
-	var imageHandle:ResourceHandle<ImageData>;
+	public var imageHandle(default, set):ResourceHandle<ImageData> = ResourceHandle.none;
 
 	/** Gets or sets the material the sprite is drawn with, or `ResourceHandle.none` for the engine's own, which is the default: the
 		image unlit, multiplied by `color`. A material shades the sprite by its values or its surface shader, and its texture, when it has
 		one, is drawn in place of the image. The sprite retains it. */
-	var materialHandle:ResourceHandle<Material3d>;
+	public var materialHandle(default, set):ResourceHandle<Material3d> = ResourceHandle.none;
 
 	/** Gets or sets the width, in world units. */
-	var width:Float;
+	public var width:Float;
 
 	/** Gets or sets the height, in world units. */
-	var height:Float;
+	public var height:Float;
 
 	/** Gets or sets the color the image is multiplied by, `0xAARRGGBB`. White by default. */
-	var color:Int;
+	public var color:Int = 0xffffffff;
 
 	/** Gets or sets the point of the sprite placed at the node's position, from 0 to 1 across its width, clamped. 0.5 by default.
 		A bar that shrinks from its right has an anchor of 0. */
-	var anchorX:Float;
+	public var anchorX(default, set):Float = .5;
 
 	/** Gets or sets the point of the sprite placed at the node's position, from 0 to 1 up its height, clamped. 0.5 by default. */
-	var anchorY:Float;
+	public var anchorY(default, set):Float = .5;
 
 	/** Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default. */
-	var regionX:Int;
+	public var regionX:Int = 0;
 
 	/** Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default. */
-	var regionY:Int;
+	public var regionY:Int = 0;
 
 	/** Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default. */
-	var regionWidth:Int;
+	public var regionWidth(get, set):Int;
 
 	/** Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default. */
-	var regionHeight:Int;
+	public var regionHeight(get, set):Int;
 
 	/** Sets all four values of the region at once, for an image that contains several.
 
@@ -56,5 +69,71 @@ extern class Sprite3d extends Node3d {
 		@param y  The region's top.
 		@param width  The region's width.
 		@param height  The region's height. */
-	function setRegion(x:Int, y:Int, width:Int, height:Int):Void;
+	public function setRegion(x:Int, y:Int, width:Int, height:Int):Void {
+		regionX = x;
+		regionY = y;
+		regionColumns = width;
+		regionRows = height;
+	}
+
+	// The region's width and height as set, -1 for the image's own.
+	var regionColumns = -1;
+	var regionRows = -1;
+
+	function get_regionWidth():Int {
+		if (regionColumns >= 0)
+			return regionColumns;
+		var image = imageHandle.resource;
+		return image != null ? image.width : 0;
+	}
+
+	function get_regionHeight():Int {
+		if (regionRows >= 0)
+			return regionRows;
+		var image = imageHandle.resource;
+		return image != null ? image.height : 0;
+	}
+
+	function set_regionWidth(value:Int):Int
+		return regionColumns = value;
+
+	function set_regionHeight(value:Int):Int
+		return regionRows = value;
+
+	function set_anchorX(value:Float):Float
+		return anchorX = value > 0 ? (value < 1 ? value : 1) : 0;
+
+	function set_anchorY(value:Float):Float
+		return anchorY = value > 0 ? (value < 1 ? value : 1) : 0;
+
+	function set_imageHandle(value:ResourceHandle<ImageData>):ResourceHandle<ImageData> {
+		if (refused("imageHandle") || value.toInt() == imageHandle.toInt())
+			return imageHandle;
+		Resources.beginObjectUse(value);
+		var old = imageHandle;
+		imageHandle = value;
+		Resources.endObjectUse(old);
+		return value;
+	}
+
+	function set_materialHandle(value:ResourceHandle<Material3d>):ResourceHandle<Material3d> {
+		if (value != ResourceHandle.none)
+			throw Unbuilt.member("Sprite3d.materialHandle");
+		return materialHandle = value;
+	}
+
+	// The sprite's use of its image ended with the sprite.
+	override function disposeTree():Void {
+		super.disposeTree();
+		imageHandle = ResourceHandle.none;
+	}
+
+	// The box around the sphere the sprite reaches in any facing, added to the subtree's.
+	override function addBounds(world:Matrix4, box:Aabb3d):Bool {
+		super.addBounds(world, box);
+		var radius = SpriteDraws.sides(this, world);
+		box.expand(world.m12 - radius, world.m13 - radius, world.m14 - radius);
+		box.expand(world.m12 + radius, world.m13 + radius, world.m14 + radius);
+		return true;
+	}
 }
