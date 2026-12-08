@@ -7,10 +7,12 @@ import helix.math.Transform3d;
 /** The scene's walk: each 3D node's place as drawn, between its last two fixed steps, and its world matrix, computed again only where
 	its transform or a parent's changed.
 
-	Installed by use. The steps' records (`recordSteps`, an `Application` hook) are installed by the first read of a node's drawn place:
-	the camera's `follow`, `project`, `computeRay` and `isInView`. The frame's walk (`walk`, a `Renderer` hook) is installed by the first
-	`follow`: it applies the follow, then places the visible nodes of the scene's `root` and computes the camera's view. An application
-	that doesn't read either doesn't link them. */
+	Installed by use. The steps' records (`recordSteps` and `endSteps`, `Application` hooks) are installed by the first read of a node's
+	drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the camera's `follow`, `project`, `computeRay` and
+	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
+	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`. The
+	walk then places the visible nodes of the scene's `root` and computes the camera's view. An application that doesn't read either
+	doesn't link them. */
 @:noCompletion
 @:allow(helix.gyre)
 class SceneWalk {
@@ -30,38 +32,149 @@ class SceneWalk {
 	static final facing:Quaternion = new Quaternion();
 	static final turned:Quaternion = new Quaternion();
 
+	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (endSteps); 0 until then.
+	static var fraction = 0.;
+
+	// The follow applied after the steps, before update, recorded so the walk applies it again only when update changed what it read:
+	// the scene and the target it was applied for, the camera's transform before and after it, whether it had placed the camera
+	// already, and what it read (the target's drawn position, the offset and the camera's drawn world). followedScene is null once the
+	// walk has read the record.
+	static var followedScene:Null<Scene> = null;
+	static var followedTarget:Null<Node3d> = null;
+	static var followedWasFollowing = false;
+	static final followedBefore:Array<Float> = [for (_ in 0...VALUES) 0.];
+	static final followedAfter:Array<Float> = [for (_ in 0...VALUES) 0.];
+	static final followedRead:Array<Float> = [for (_ in 0...FOLLOW_READ) 0.];
+	static final followRead:Array<Float> = [for (_ in 0...FOLLOW_READ) 0.];
+	static final cameraWorld:Matrix4 = new Matrix4();
+
+	// What the follow reads: the target's drawn position (3), the offset (3) and the camera's drawn world (16).
+	static inline final FOLLOW_READ = 22;
+
 	// Installs the steps' records, by which a node moved in fixed steps is drawn between its last two steps.
 	static function install():Void {
-		if (Application.recordSteps == null)
+		if (Application.recordSteps == null) {
 			Application.recordSteps = recordSteps;
+			Application.stepsEnded = endSteps;
+		}
 	}
 
-	// Installs the frame's walk, and the steps' records it reads.
+	// Installs the follow after the steps and the frame's walk, and the steps' records they read.
 	static function installWalk():Void {
 		install();
-		if (Renderer.walk3d == null)
+		if (Renderer.walk3d == null) {
 			Renderer.walk3d = walk;
+			Application.stepsEnded = followAfterSteps;
+		}
+	}
+
+	// After a frame's fixed steps: the fraction of a step drawn now read.
+	static function endSteps(scene:Scene):Void {
+		var application = scene.owner;
+		fraction = application != null ? application.interpolation : 0;
+	}
+
+	// After a frame's fixed steps: the fraction read, then the camera's follow applied, so update reads the camera as drawn this frame,
+	// and the follow recorded for the walk.
+	static function followAfterSteps(scene:Scene):Void {
+		endSteps(scene);
+		var camera = scene.camera;
+		var target = camera.target;
+		followedScene = null;
+		if (target == null || target.disposed || scene.owner == null)
+			return;
+		write(camera.transform, followedBefore, 0);
+		followedWasFollowing = camera.following;
+		follow(camera, scene, fraction);
+		write(camera.transform, followedAfter, 0);
+		readFollow(camera, followedRead);
+		followedScene = scene;
+		followedTarget = target;
+	}
+
+	// What the follow of a camera reads, written into an array: the target's drawn position, the offset and the camera's drawn world.
+	static function readFollow(camera:Camera3d, into:Array<Float>):Void {
+		var t = drawnWorld(camera.target, fraction, targetWorld);
+		into[0] = t.m12;
+		into[1] = t.m13;
+		into[2] = t.m14;
+		var offset = camera.followOffset;
+		into[3] = offset.x;
+		into[4] = offset.y;
+		into[5] = offset.z;
+		var c = drawnWorld(camera, fraction, cameraWorld);
+		into[6] = c.m0;
+		into[7] = c.m1;
+		into[8] = c.m2;
+		into[9] = c.m3;
+		into[10] = c.m4;
+		into[11] = c.m5;
+		into[12] = c.m6;
+		into[13] = c.m7;
+		into[14] = c.m8;
+		into[15] = c.m9;
+		into[16] = c.m10;
+		into[17] = c.m11;
+		into[18] = c.m12;
+		into[19] = c.m13;
+		into[20] = c.m14;
+		into[21] = c.m15;
+	}
+
+	// The follow in the walk, after update: applied again only when update moved the target or the camera, changed the offset or
+	// set another target, or when the follow wasn't applied after this frame's steps (a follow started in update). Applied again, it
+	// starts from where the camera was before the steps' follow, unless update moved the camera, so it advances once a frame.
+	static function followAfterUpdate(scene:Scene, fraction:Float):Void {
+		var camera = scene.camera;
+		var target = camera.target;
+		var applied = followedScene == scene;
+		followedScene = null;
+		if (target == null)
+			return;
+		if (applied && target == followedTarget && !target.disposed) {
+			readFollow(camera, followRead);
+			var changed = false;
+			for (i in 0...FOLLOW_READ)
+				if (followRead[i] != followedRead[i]) {
+					changed = true;
+					break;
+				}
+			if (!changed)
+				return;
+			write(camera.transform, values, 0);
+			if (same(values, 0, followedAfter, 0)) {
+				read(followedBefore, camera.transform);
+				camera.following = followedWasFollowing;
+			}
+		}
+		follow(camera, scene, fraction);
+	}
+
+	// A transform's values read from an array.
+	static function read(from:Array<Float>, transform:Transform3d):Void {
+		transform.position.set(from[0], from[1], from[2]);
+		transform.rotation.set(from[3], from[4], from[5], from[6]);
+		transform.scale.set(from[7], from[8], from[9]);
 	}
 
 	// The scene's transforms recorded before its last fixed step of a frame (after false) or after it (after true).
 	static function recordSteps(scene:Scene, after:Bool):Void
 		record(scene.root, after);
 
-	// A node's transform recorded, and its children's. A node recorded the first time, or placed at once, starts and ends the step where
-	// it is.
+	// A node's transform recorded, and its children's. A node recorded the first time, or placed at once since the last record, starts
+	// and ends the step where it is: one added or reset before the step is drawn from there, one added or reset in the step at its new
+	// place.
 	static function record(node:Node3d, after:Bool):Void {
 		var steps = node.steps;
-		if (steps == null) {
+		var fresh = steps == null;
+		if (fresh)
 			steps = node.steps = [for (_ in 0...VALUES * 2) 0.];
-			write(node.transform, steps, 0);
-			write(node.transform, steps, VALUES);
-		} else if (after && node.snapped) {
+		if (fresh || node.snapped) {
 			write(node.transform, steps, 0);
 			write(node.transform, steps, VALUES);
 		} else
 			write(node.transform, steps, after ? VALUES : 0);
-		if (after)
-			node.snapped = false;
+		node.snapped = false;
 		for (child in node.children)
 			record(child, after);
 	}
@@ -151,13 +264,14 @@ class SceneWalk {
 		return out;
 	}
 
-	// The frame's walk: the camera's follow applied, then each visible node of the scene's root placed, and the camera's view computed.
+	// The frame's walk: the camera's follow applied again when update changed what it read, then each visible node of the scene's root
+	// placed, and the camera's view computed.
 	static function walk(renderer:Renderer, scene:Scene):Void {
 		var application = scene.owner;
 		if (application == null)
 			return;
 		var fraction = application.interpolation;
-		follow(scene.camera, scene, fraction);
+		followAfterUpdate(scene, fraction);
 		var root = scene.root;
 		if (root.visible)
 			place(root, null, false, fraction);

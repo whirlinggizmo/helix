@@ -37,6 +37,10 @@ class Camera3d extends Node3d {
 	/** Follows a node. Each frame the camera is moved toward the node's drawn position plus `followOffset`, and rotated to face the
 		node. The drawn position is used, so a node moved in fixed steps is followed without a judder.
 
+		The camera is moved after the fixed steps and before `update`, so `project`, `computeRay` and `isInView` in `update` read
+		the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn,
+		once a frame.
+
 		The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while
 		the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow.
 

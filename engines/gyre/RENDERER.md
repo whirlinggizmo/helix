@@ -35,7 +35,8 @@ resources, created through `Resources` and counted by their users (DECISIONS 98)
 
 ## 2. A frame
 
-The loop's fixed steps and `update` run first, as built. The renderer follows, in this order.
+The loop's fixed steps run first, then the camera's `follow`, then `update`, as built. `update` reads the camera of this frame, and a
+node's drawn place through `Node3d.computeDrawnPosition` (DECISIONS 101). The renderer follows, in this order.
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -43,7 +44,8 @@ The loop's fixed steps and `update` run first, as built. The renderer follows, i
    (a change count on each transform). A node moved in fixed steps is drawn between its last two steps, by `Application.interpolation`.
    Animation layers and emitters are advanced by the game's clock, unless their effective `processMode` is paused. The walk collects the
    visible parts, sprites and emitters, and the lights.
-3. **The camera.** `follow` is applied (smoothed the same at every frame rate, as helix-legacy's `CameraFollow3D`), then the view, the
+3. **The camera.** `follow` is applied again only when `update` moved the target or the camera (smoothed the same at every frame
+   rate, as helix-legacy's `CameraFollow3D`, and advanced once a frame), then the view, the
    projection for the design size's fit, and the frustum.
 4. **Culling.** Each part's box in the world is tested against the frustum. A skinned part's box is grown from its bones' boxes in the
    current pose (helix-render's `GpuMesh3d` records a box for each joint). A sprite is tested by its sphere, an emitter by the box its

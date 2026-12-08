@@ -10,8 +10,9 @@ the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The r
 are built: each frame the view is cleared to the scene's background and the UI is drawn over it (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiBar`, `UiLabel` in the built-in font or a baked, TrueType or distance-field font, `UiButton`,
 `UiSlider` and `UiStick` with the focus and their actions), with `UiNode.computeRectangle` and `hovered`, then the `Fade` transition and,
-when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform, its place drawn
-between its last two fixed steps, and the camera's `follow`, `project`, `computeRay` and `isInView` are built too. The 3D nodes aren't
+when the application sets `failedLoadsDisplayed`, the failed-load screen over everything. A node's world transform and its place drawn
+between its last two fixed steps (`computeWorldPosition` and `computeDrawnPosition`), and the camera's `follow`, `project`,
+`computeRay` and `isInView` are built too. The 3D nodes aren't
 drawn yet, and a member that waits for a later step, such as `Resources.createMaterial3d`, is refused with an exception. The other types are `extern`, without an
 implementation._
 
@@ -83,6 +84,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **An object is named for its kind** (`Model3d`, `Sprite3d`, `Camera3d`, `DirectionalLight3d`), and a resource for what it contains
   (`Mesh3d`, `ImageData`, `Skeleton3d`). A material created in code is `Material3d`, not `MaterialData`: `Data` names what a
   services loader decodes from a file (the stage rule). The directional, point and spot lights share `Light3d`.
+- **A node's world and drawn places are two computations.** `computeWorldPosition` and `computeWorldDirection` return what the
+  simulation set, the same in `fixedUpdate` and `update`. `computeDrawnPosition` and `computeDrawnDirection` return where the node is
+  drawn this frame, between its last two fixed steps, for a camera, a UI marker or an effect placed in `update` (DECISIONS 101).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
 - **`Camera3d` is Gyre's node,** and helix-geometry's projection is also `Camera3d`. A Gyre application imports Gyre's. If both are

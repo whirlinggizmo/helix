@@ -270,6 +270,8 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
   - `offsetY`: The offset on y.
   - `offsetZ`: The offset on z.
 
+  The camera is moved after the fixed steps and before `update`, so `project`, `computeRay` and `isInView` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
+
   The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow.
 - `isInView`: Returns whether a point in the world is in the camera's view.
   - `x`: The point's x, in world units.
@@ -570,7 +572,7 @@ Represents a place in a scene's 3D tree: a transform relative to its parent, and
 
 A node is drawn while it is in a scene's `root` and visible. Its world transform is its own transform applied after its parent's world transform.
 
-A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
+A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and the `computeDrawn` ones where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
 
 ```haxe
 function new()
@@ -585,6 +587,9 @@ function findChild(name:String):Node3d
 function findChildren(name:String, ?out:Array<Node3d>):Array<Node3d>
 function computeWorld(?out:Matrix4):Matrix4
 function computeWorldPosition(?out:Vector3):Vector3
+function computeDrawnPosition(?out:Vector3):Vector3
+function computeWorldDirection(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
+function computeDrawnDirection(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
 function computeBounds(?out:Aabb3d):Aabb3d
 ```
 
@@ -611,12 +616,35 @@ function computeBounds(?out:Aabb3d):Aabb3d
   - `out`: Optional. The matrix written to. Created when omitted.
   - returns: The matrix.
 
-  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
-- `computeWorldPosition`: Computes the node's position in the world.
+  It is computed from the transforms as the simulation sets them, not as they are drawn between two fixed steps.
+- `computeWorldPosition`: Computes the node's position in the world, as the simulation sets it. See `computeDrawnPosition` for reading where the node is drawn this frame.
   - `out`: Optional. The vector written to. Created when omitted.
   - returns: The position, in world units.
 
-  It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+  The position is the same in `fixedUpdate` and in `update`. Simulation code reads it: movement, collisions, the game's rules.
+- `computeDrawnPosition`: Computes where the node is drawn this frame, in the world. See `computeWorldPosition` for reading the position the simulation sets.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The position, in world units.
+
+  A node moved in fixed steps, or a node under one, is drawn between its last two steps. Any other node is drawn at its world position. Code in `update` that places something on the drawn node reads it: a camera, a UI marker, an effect.
+
+  The steps are recorded from the first call, so until the next step the drawn position is the world position.
+- `computeWorldDirection`: Computes a direction in the node's local space as a direction in the world, as the simulation sets the transforms. See `computeDrawnDirection` for reading the direction as drawn this frame.
+  - `x`: The direction's x, in the node's local space.
+  - `y`: The direction's y.
+  - `z`: The direction's z.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The direction, of length 1, or 0 for a direction of length 0.
+
+  The direction is rotated and scaled by the node's and its parents' transforms, then normalized. `(0, 0, -1)` is the node's forward. Simulation code reads it.
+- `computeDrawnDirection`: Computes a direction in the node's local space as a direction in the world, as the node is drawn this frame. See `computeWorldDirection` for reading the direction the simulation sets.
+  - `x`: The direction's x, in the node's local space.
+  - `y`: The direction's y.
+  - `z`: The direction's z.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The direction, of length 1, or 0 for a direction of length 0.
+
+  A node turned in fixed steps, or a node under one, is drawn between its last two steps. Code in `update` that aims something along the drawn node reads it: a camera, an effect.
 - `computeBounds`: Computes the box in the world that contains everything drawn by the node and the nodes under it.
   - `out`: Optional. The box written to. Created when omitted.
   - returns: The box, or null when they don't draw anything. In that case the out is unchanged.

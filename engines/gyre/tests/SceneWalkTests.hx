@@ -146,11 +146,15 @@ class SceneWalkTests {
 		check(Application.recordSteps == null && Renderer.walk3d == null, "the steps' records and the walk aren't installed before use");
 		check(node.steps == null && node.drawnWorld == null, "a node isn't recorded or placed before");
 		scene.camera.project(0, 0, 0);
-		check(Application.recordSteps != null && Renderer.walk3d == null, "project installs the steps' records alone");
+		check(Application.recordSteps != null
+			&& Reflect.compareMethods(Application.stepsEnded, SceneWalk.endSteps)
+			&& Renderer.walk3d == null,
+			"project installs the steps' records alone");
 		frame(app, .25);
 		check(node.steps != null && node.drawnWorld == null, "the steps are recorded from then");
 		scene.camera.follow(node, 0, 1, 1);
-		check(Renderer.walk3d != null, "follow installs the walk");
+		check(Renderer.walk3d != null && Reflect.compareMethods(Application.stepsEnded, SceneWalk.followAfterSteps),
+			"follow installs the walk and the follow after the steps");
 		frame(app, .001);
 		check(node.drawnWorld != null && node.placed, "the walk places the nodes");
 	}
@@ -222,6 +226,146 @@ class SceneWalkTests {
 		scene.paused = true;
 		frame(app, .05);
 		check(near(drawnX(app, moved), 50) && near(drawnX(app, turned), before), "a paused scene's nodes stay where they are drawn");
+	}
+
+	static function drawn():Void {
+		var scene = new WalkedScene();
+		var moved:Node3d = null, child:Node3d = null, still:Node3d = null;
+		var stepWorld = Math.NaN,
+			updateWorld = Math.NaN,
+			updateDrawn = Math.NaN;
+		scene.onEnter = s -> {
+			moved = s.root.add(new Node3d());
+			child = moved.add(new Node3d());
+			child.transform.position.set(0, 0, 2);
+			still = s.root.add(new Node3d());
+			still.transform.position.set(5, 0, 0);
+		};
+		scene.onStep = s -> {
+			moved.transform.position.x += 1;
+			moved.transform.yaw(.2);
+			stepWorld = moved.computeWorldPosition().x;
+		};
+		scene.onUpdate = s -> {
+			updateWorld = moved.computeWorldPosition().x;
+			updateDrawn = moved.computeDrawnPosition().x;
+		};
+		var app = started(scene);
+		// The parts installed by the tests before are removed, so the test starts as an application does.
+		Application.recordSteps = null;
+		Application.stepsEnded = null;
+		Renderer.walk3d = null;
+		SceneWalk.fraction = 0;
+		var out = new Vector3();
+		check(moved.computeDrawnPosition(out) == out
+			&& near(out.x, 0), "computeDrawnPosition writes into its out, the world position before a step");
+		check(Application.recordSteps != null && Renderer.walk3d == null, "computeDrawnPosition installs the steps' records alone");
+		frame(app, .25);
+		check(near(stepWorld, 2) && near(updateWorld, 2), "the world position is the same in fixedUpdate and update");
+		check(near(updateDrawn, 1.5, 1e-6), 'the drawn position in update is between the last two steps ($updateDrawn)');
+		var p = child.computeDrawnPosition();
+		var expected = SceneWalk.drawnWorld(child, app.interpolation, new Matrix4());
+		check(near(p.x, expected.m12) && near(p.z, expected.m14) && !near(p.x, child.computeWorldPosition().x, 1e-3),
+			"a node under one moved in steps is drawn with it");
+		check(near(still.computeDrawnPosition().x, 5)
+			&& near(still.computeWorldPosition().x, 5), "a node the steps don't move is drawn at its world position");
+
+		var forward = moved.computeWorldDirection(0, 0, -1);
+		check(near(forward.length, 1) && near(Math.atan2(-forward.x, -forward.z), .4, 1e-6),
+			'computeWorldDirection turns a local direction by the transforms as set (${forward.x}, ${forward.z})');
+		var seen = moved.computeDrawnDirection(0, 0, -1, out);
+		check(seen == out && near(seen.length, 1) && near(Math.atan2(-seen.x, -seen.z), .3, 1e-6),
+			"computeDrawnDirection turns it as drawn, between the steps");
+		moved.transform.scale.set(3, 3, 3);
+		check(near(moved.computeWorldDirection(0, 0, -1).length, 1), "a scaled node's direction is normalized");
+		check(near(moved.computeWorldDirection(0, 0, 0).length, 0), "a direction of length 0 stays 0");
+		moved.transform.scale.set(1, 1, 1);
+		var loose = new Node3d();
+		loose.transform.position.set(4, 5, 6);
+		var q = loose.computeDrawnPosition();
+		check(near(q.x, 4) && near(q.y, 5) && near(q.z, 6), "a node outside a scene is drawn at its world position");
+	}
+
+	static function followOrder():Void {
+		var scene = new WalkedScene();
+		var target:Node3d = null,
+			stepping = false,
+			moveInUpdate = Math.NaN,
+			cameraInUpdate = Math.NaN,
+			projected:Vector3 = null;
+		scene.onEnter = s -> target = s.root.add(new Node3d());
+		scene.onStep = s -> if (stepping) target.transform.position.x += 1;
+		scene.onUpdate = s -> {
+			if (!Math.isNaN(moveInUpdate))
+				target.transform.position.x = moveInUpdate;
+			if (!Math.isNaN(cameraInUpdate))
+				s.camera.transform.position.x = cameraInUpdate;
+			if (projected != null) {
+				var at = target.computeDrawnPosition();
+				s.camera.project(at.x, at.y, at.z, projected);
+			}
+		};
+		var app = started(scene);
+		var camera = scene.camera;
+		camera.followSmoothing = 0;
+		camera.follow(target, 0, 10, 10);
+		frame(app, .001);
+
+		// project in update reads this frame's follow.
+		stepping = true;
+		projected = new Vector3();
+		app.steps.reset();
+		frame(app, .25);
+		check(near(projected.x, 50, 1e-6) && near(projected.y, 37.5, 1e-6),
+			'project in update reads the camera followed this frame, its target at the centre (${projected.x}, ${projected.y})');
+		frame(app, .06);
+		check(near(projected.x, 50, 1e-6), "and again in a frame without a step");
+		stepping = false;
+		projected = null;
+
+		// A smoothed follow advances once a frame when update moves the target.
+		camera.followSmoothing = .15;
+		for (_ in 0...200)
+			frame(app, .02);
+		var start = camera.transform.position.x;
+		var from = target.transform.position.x;
+		check(near(start, from, 1e-6), "the camera reached its target");
+		moveInUpdate = from + 10;
+		frame(app, .02);
+		var expected = start + 10 * (1 - Math.exp(-3 * .02 / camera.followSmoothing));
+		check(near(camera.transform.position.x, expected, 1e-9),
+			'a target moved in update is followed once a frame, not twice (${camera.transform.position.x}, $expected)');
+		var after = camera.transform.position.x;
+		frame(app, .02);
+		var gap = from + 10 - after;
+		expected = after + gap * (1 - Math.exp(-3 * .02 / camera.followSmoothing));
+		check(near(camera.transform.position.x, expected, 1e-9), "and the next frame advances once from there");
+		moveInUpdate = Math.NaN;
+
+		// A camera moved in update is followed from where update placed it.
+		camera.followSmoothing = 0;
+		frame(app, .02);
+		camera.followSmoothing = .15;
+		var want = camera.transform.position.x;
+		cameraInUpdate = want - 4;
+		frame(app, .02);
+		expected = want - 4 + 4 * (1 - Math.exp(-3 * .02 / camera.followSmoothing));
+		check(near(camera.transform.position.x, expected, 1e-9),
+			'a camera moved in update is followed from there, once (${camera.transform.position.x}, $expected)');
+		cameraInUpdate = Math.NaN;
+
+		// A follow started in update is applied by the walk, at once.
+		var other:Node3d = null;
+		scene.onStep = null;
+		other = scene.root.add(new Node3d());
+		other.transform.position.set(-20, 0, 0);
+		scene.onUpdate = s -> if (s.camera.target != other) s.camera.follow(other, 0, 10, 10);
+		frame(app, .02);
+		check(near(camera.transform.position.x, -20)
+			&& near(camera.transform.position.z, 10), "a follow started in update places the camera at once");
+		scene.onUpdate = null;
+		frame(app, .02);
+		check(near(camera.transform.position.x, -20), "and stays");
 	}
 
 	static function walk():Void {
@@ -403,10 +547,12 @@ class SceneWalkTests {
 	static function main():Void {
 		computations();
 		installation();
+		drawn();
 		interpolation();
 		walk();
 		camera();
 		follow();
+		followOrder();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

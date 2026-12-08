@@ -9,7 +9,8 @@ import helix.math.Vector3;
 
 	A runner circles the origin in fixed steps, and the camera follows it from above and behind, facing it, so its orange marker stays
 	at the centre of the view. Eight posts stand in a ring around the origin, each marked by a white square while it is in view
-	(`isInView`), drawn at the place `project` computes. Gyre doesn't draw 3D nodes yet, so the markers are all the scene displays. The
+	(`isInView`), drawn at the place `project` computes. The runner's marker is placed at the runner's drawn position
+	(`computeDrawnPosition`), between its last two steps. Gyre doesn't draw 3D nodes yet, so the markers are all the scene displays. The
 	`quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame, for a check
 	that executes it unattended. */
 class Main {
@@ -65,7 +66,7 @@ class CameraScene extends Scene {
 		var last = application.config.getInt("quit_after_frame", -1);
 		if (last > 0 && ++frames >= last)
 			application.quit();
-		runner.computeWorldPosition(at);
+		runner.computeDrawnPosition(at);
 		place(runnerMarker, at.x, at.y, at.z);
 		for (i in 0...POSTS) {
 			var post = posts[i].transform.position;

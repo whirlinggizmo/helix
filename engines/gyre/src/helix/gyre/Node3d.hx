@@ -1,6 +1,7 @@
 package helix.gyre;
 
 import helix.geometry.Aabb3d;
+import helix.gyre.renderer.SceneWalk;
 import helix.math.Matrix4;
 import helix.math.Transform3d;
 import helix.math.Vector3;
@@ -11,7 +12,8 @@ import helix.math.Vector3;
 	world transform.
 
 	A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any
-	frame rate. One changed in `enter` or `update` is drawn as it is. A node added to a tree, or moved with `resetInterpolation`, is
+	frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and
+	the `computeDrawn` ones where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is
 	drawn at its new place without passing through the places between. */
 class Node3d extends Node {
 	/** Creates an empty node at the origin, with an identity transform. */
@@ -109,7 +111,7 @@ class Node3d extends Node {
 
 	/** Computes the node's world transform as a matrix.
 
-		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+		It is computed from the transforms as the simulation sets them, not as they are drawn between two fixed steps.
 
 		@param out  Optional. The matrix written to. Created when omitted.
 		@return  The matrix. */
@@ -127,9 +129,10 @@ class Node3d extends Node {
 		return out;
 	}
 
-	/** Computes the node's position in the world.
+	/** Computes the node's position in the world, as the simulation sets it. See `computeDrawnPosition` for reading where the node is
+		drawn this frame.
 
-		It is computed from the transforms as they are set, not as they are drawn between two fixed steps.
+		The position is the same in `fixedUpdate` and in `update`. Simulation code reads it: movement, collisions, the game's rules.
 
 		@param out  Optional. The vector written to. Created when omitted.
 		@return  The position, in world units. */
@@ -142,6 +145,55 @@ class Node3d extends Node {
 			above = above.parent;
 		}
 		return out;
+	}
+
+	/** Computes where the node is drawn this frame, in the world. See `computeWorldPosition` for reading the position the simulation
+		sets.
+
+		A node moved in fixed steps, or a node under one, is drawn between its last two steps. Any other node is drawn at its world
+		position. Code in `update` that places something on the drawn node reads it: a camera, a UI marker, an effect.
+
+		The steps are recorded from the first call, so until the next step the drawn position is the world position.
+
+		@param out  Optional. The vector written to. Created when omitted.
+		@return  The position, in world units. */
+	public function computeDrawnPosition(?out:Vector3):Vector3 {
+		SceneWalk.install();
+		var world = SceneWalk.drawnWorld(this, SceneWalk.fraction, scratchWorld());
+		return out == null ? new Vector3(world.m12, world.m13, world.m14) : out.set(world.m12, world.m13, world.m14);
+	}
+
+	/** Computes a direction in the node's local space as a direction in the world, as the simulation sets the transforms. See
+		`computeDrawnDirection` for reading the direction as drawn this frame.
+
+		The direction is rotated and scaled by the node's and its parents' transforms, then normalized. `(0, 0, -1)` is the node's
+		forward. Simulation code reads it.
+
+		@param x  The direction's x, in the node's local space.
+		@param y  The direction's y.
+		@param z  The direction's z.
+		@param out  Optional. The vector written to. Created when omitted.
+		@return  The direction, of length 1, or 0 for a direction of length 0. */
+	public function computeWorldDirection(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
+		var direction = computeWorld(scratchWorld()).transformDirection(x, y, z, out);
+		return direction.normalize(direction);
+	}
+
+	/** Computes a direction in the node's local space as a direction in the world, as the node is drawn this frame. See
+		`computeWorldDirection` for reading the direction the simulation sets.
+
+		A node turned in fixed steps, or a node under one, is drawn between its last two steps. Code in `update` that aims something
+		along the drawn node reads it: a camera, an effect.
+
+		@param x  The direction's x, in the node's local space.
+		@param y  The direction's y.
+		@param z  The direction's z.
+		@param out  Optional. The vector written to. Created when omitted.
+		@return  The direction, of length 1, or 0 for a direction of length 0. */
+	public function computeDrawnDirection(x:Float, y:Float, z:Float, ?out:Vector3):Vector3 {
+		SceneWalk.install();
+		var direction = SceneWalk.drawnWorld(this, SceneWalk.fraction, scratchWorld()).transformDirection(x, y, z, out);
+		return direction.normalize(direction);
 	}
 
 	/** Computes the box in the world that contains everything drawn by the node and the nodes under it.
@@ -173,11 +225,20 @@ class Node3d extends Node {
 
 	// The matrix a parent's transform is written to as computeWorld composes it, and the box computeBounds grows, shared.
 	static var aboveWorld:Null<Matrix4> = null;
+	// The world matrix the computations of a position or a direction are written to, shared.
+	static var sharedWorld:Null<Matrix4> = null;
+
+	static function scratchWorld():Matrix4 {
+		if (sharedWorld == null)
+			sharedWorld = new Matrix4();
+		return sharedWorld;
+	}
+
 	static var boundsScratch:Null<Aabb3d> = null;
 	static var boundsWorld:Null<Matrix4> = null;
 
 	// Whether the node is drawn at its transform as it is, without interpolating from its last step: set as it is added to a tree and
-	// by resetInterpolation, cleared once its steps are recorded after a step or the walk places it. A node whose steps aren't recorded
+	// by resetInterpolation, cleared once its steps are recorded, before or after a step, or the walk places it. A node whose steps aren't recorded
 	// is drawn as it is too. The fields below don't have initial values, so an application that doesn't read a drawn place doesn't
 	// set them as each node is created.
 	@:allow(helix.gyre)

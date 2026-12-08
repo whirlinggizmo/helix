@@ -1587,3 +1587,21 @@ Why things are the way they are, numbered, in order.
      `WindowFit`, constructed over the platform's `IWindow` as `Screen` was. Its `toScreenX` and `toScreenY` return framebuffer
      positions and are `toFramebufferX` and `toFramebufferY`, the pair of `toDesignX` and `toDesignY`. Gyre's `application.screen` is
      `application.window`. helix-raylib's `Screen` extra, its `GetScreen*` and `GetMonitor*` are unchanged.
+
+101. **Gyre's nodes have a world place and a drawn place, read by two computations.** A node moved in fixed steps is drawn between its
+     last two steps, so where it is drawn in a frame differs from where the simulation set it. `Node3d.computeWorldPosition` and
+     `computeWorldDirection` return the simulation's values, the same in `fixedUpdate` and `update`. `computeDrawnPosition` and
+     `computeDrawnDirection` return where the node is drawn this frame: between its last two steps for a node moved in steps or a node
+     under one, the world value otherwise. Simulation code reads the world pair, and a camera, a UI marker or an effect placed in
+     `update` reads the drawn pair. The drawn pair is installed by use (95): its first call installs the steps' records. Rob,
+     2026-12-07: the explicit pair, as the earlier frameworks by the same author found necessary.
+
+     The camera's `follow` is applied after the fixed steps and before `update`, so `project`, `computeRay` and `isInView` in `update`
+     read the camera of this frame. The walk applies the follow again only when `update` moved the target or the camera, changed the
+     offset or set another target, starting from where the camera was before the first application, so a smoothed follow advances
+     once a frame.
+
+     Rejected: the world computations returning the drawn value when called in `update` and the simulation's in `fixedUpdate`. One call
+     would then return two values for one node in one frame, depending on where it is called, a timer's or a tween's callback being
+     neither. Simulation code moved from one to the other would change its results silently, and a test reading the node outside the
+     loop couldn't tell which it read.

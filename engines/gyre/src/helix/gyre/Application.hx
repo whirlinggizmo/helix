@@ -222,6 +222,12 @@ class Application {
 	@:allow(helix.gyre)
 	static var recordSteps:Null<(scene:Scene, after:Bool) -> Void>;
 
+	// Called each frame after the scene's fixed steps, before its update, whether or not a step was due: the fraction of a step drawn now
+	// is read, and the camera's follow applied, so update reads where the nodes and the camera are drawn this frame. Installed with the
+	// steps' records, and replaced by one applying the follow at the first follow. Without an initial value, as the hooks above.
+	@:allow(helix.gyre)
+	static var stepsEnded:Null<Scene->Void>;
+
 	final options:ApplicationOptions;
 	final platform:ApplicationPlatform;
 	// What draws each frame: the view cleared to the scene's background, then the scene's UI.
@@ -564,6 +570,8 @@ class Application {
 			}
 			if (due > 0 && recordSteps != null)
 				recordSteps(scene, true);
+			if (stepsEnded != null)
+				stepsEnded(scene);
 			if (!pausedFrame)
 				scene.tweens.update(delta);
 			scene.uiTweens.update(frameTime.realDelta);
