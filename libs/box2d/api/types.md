@@ -74,7 +74,7 @@ var enableContactRecycling:Bool
 
 *class* in [`libs/box2d/src/helix/box2d/B2BodyEvents.hx`](../src/helix/box2d/B2BodyEvents.hx), `import helix.box2d.B2BodyEvents;`
 
-The body events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies invalidates them.
+Represents the body events of the last step, buffered in the world and populated by Box2D. The events are read right after the step, as the next step replaces them. Destroying a body invalidates them.
 
 ```haxe
 function new()
@@ -389,7 +389,7 @@ var contactId:B2ContactId
 
 *class* in [`libs/box2d/src/helix/box2d/B2ContactEvents.hx`](../src/helix/box2d/B2ContactEvents.hx), `import helix.box2d.B2ContactEvents;`
 
-The contact events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can invalidate them.
+Represents the contact events of the last step, buffered in the world and populated by Box2D. The events are read right after the step, as the next step replaces them. Destroying a body or a shape can invalidate them.
 
 ```haxe
 function new()
@@ -964,7 +964,7 @@ var userData:Dynamic
 
 *class* in [`libs/box2d/src/helix/box2d/B2JointEvents.hx`](../src/helix/box2d/B2JointEvents.hx), `import helix.box2d.B2JointEvents;`
 
-The joint events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying joints invalidates them.
+Represents the joint events of the last step, buffered in the world and populated by Box2D. The events are read right after the step, as the next step replaces them. Destroying a joint invalidates them.
 
 ```haxe
 function new()
@@ -1490,7 +1490,7 @@ var hit:Bool
 - `fraction`: The fraction of the input ray.
 - `nodeVisits`: The number of BVH nodes visited. Diagnostic.
 - `leafVisits`: The number of BVH leaves visited. Diagnostic.
-- `hit`: Did the ray hit? If false, all other data is invalid.
+- `hit`: Whether the ray hit a shape. While false, the other fields are invalid.
 
 ## B2RestitutionCallbackFcn
 
@@ -1634,7 +1634,7 @@ var visitorShapeId:B2ShapeId
 
 *class* in [`libs/box2d/src/helix/box2d/B2SensorEvents.hx`](../src/helix/box2d/B2SensorEvents.hx), `import helix.box2d.B2SensorEvents;`
 
-The sensor events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying bodies or shapes can invalidate them.
+Represents the sensor events of the last step, buffered in the world and populated by Box2D. The events are read right after the step, as the next step replaces them. Destroying a body or a shape can invalidate them.
 
 ```haxe
 function new()
@@ -2118,7 +2118,9 @@ var capacity:B2Capacity
 
 *class* in [`libs/box2d/src/helix/box2d/B2WorldId.hx`](../src/helix/box2d/B2WorldId.hx), `import helix.box2d.B2WorldId;`
 
-References a world. An application treats it as an opaque handle: it retains it, passes it back to Box2D and compares ids with `B2_ID_EQUALS`, never `==`. Its fields are Box2D's own and an application doesn't read or set them. A new one is the null id until Box2D populates it.
+References a world. An application treats it as an opaque handle: it retains it and passes it back to Box2D. A new one is the null id until Box2D populates it.
+
+Two world ids are compared by `index1` and `generation` together, as in Box2D's C, never with `==`, which compares references. `B2_ID_EQUALS` accepts the other ids alone, since a world id doesn't have `world0`. The fields are Box2D's own, and an application doesn't set them.
 
 ```haxe
 function new()
@@ -2151,18 +2153,18 @@ import helix.box2d.*;
 import helix.box2d.Box2d.*;
 
 Box2d.loadAsync(() -> {
-var worldDef = b2DefaultWorldDef();
-worldDef.gravity = new B2Vec2(0, -10);
-var worldId = b2CreateWorld(worldDef);
+	var worldDef = b2DefaultWorldDef();
+	worldDef.gravity = new B2Vec2(0, -10);
+	var worldId = b2CreateWorld(worldDef);
 
-var bodyDef = b2DefaultBodyDef();
-bodyDef.type = b2_dynamicBody;
-bodyDef.position = new B2Vec2(0, 4);
-var bodyId = b2CreateBody(worldId, bodyDef);
-b2CreatePolygonShape(bodyId, b2DefaultShapeDef(), b2MakeBox(1, 1));
+	var bodyDef = b2DefaultBodyDef();
+	bodyDef.type = b2_dynamicBody;
+	bodyDef.position = new B2Vec2(0, 4);
+	var bodyId = b2CreateBody(worldId, bodyDef);
+	b2CreatePolygonShape(bodyId, b2DefaultShapeDef(), b2MakeBox(1, 1));
 
-for (i in 0...90)
-b2World_Step(worldId, 1 / 60, 4);
+	for (i in 0...90)
+		b2World_Step(worldId, 1 / 60, 4);
 });
 ```
 

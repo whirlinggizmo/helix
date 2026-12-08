@@ -20,7 +20,7 @@ class B2RayResult {
 	/** The number of BVH leaves visited. Diagnostic. */
 	public var leafVisits:Int;
 
-	/** Did the ray hit? If false, all other data is invalid. */
+	/** Whether the ray hit a shape. While false, the other fields are invalid. */
 	public var hit:Bool;
 
 	/** Creates one, its fields zero. */

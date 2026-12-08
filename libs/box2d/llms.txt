@@ -95,7 +95,7 @@ static function B2_ID_EQUALS(id1:{world0:Int, index1:Int, generation:Int}, id2:{
 
 - **Types begin with a capital,** as Haxe requires: `b2BodyDef` is `B2BodyDef`. Functions, fields, enum values and constants keep Box2D's names (`b2_dynamicBody`).
 - **A struct is a Haxe object, assigned by reference,** where C copies it. A function returning one accepts an optional `out` and creates a new one when `out` is omitted. Per-step reads pass the same `out` each time, and an event array is reused and grows as required. `B2Vec2` wraps helix-math's `Vector2` and passes as one without a copy.
-- **Ids are compared with `B2_ID_EQUALS`, never `==`.** An id is an object here, and `==` compares references. `B2_IS_NULL` tests the null id.
+- **Ids are compared with `B2_ID_EQUALS`, never `==`.** An id is an object here, and `==` compares references. A world id doesn't have `world0`, so two are compared by `index1` and `generation`. `B2_IS_NULL` tests the null id.
 - **A def's structs exist already.** `b2DefaultShapeDef()` and `new B2ShapeDef()` contain Box2D's defaults, so `shapeDef.material.friction` and `jointDef.base.localFrameA.p` are set directly.
 - **Contact and sensor events are off by default** in Box2D 3.2. `enableContactEvents` on one of the two shapes reports touches. A sensor reports only when `enableSensorEvents` is true on the sensor and on the shape it overlaps.
 - **`userData` is any Haxe value,** returned as set, on the world, body, shape and joint defs.

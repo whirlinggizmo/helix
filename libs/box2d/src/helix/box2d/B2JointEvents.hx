@@ -1,6 +1,6 @@
 package helix.box2d;
 
-/** The joint events of the last step, buffered in the world. Box2D populates it. Read the events right after the step, as the next step replaces them, and destroying joints invalidates them. */
+/** Represents the joint events of the last step, buffered in the world and populated by Box2D. The events are read right after the step, as the next step replaces them. Destroying a joint invalidates them. */
 class B2JointEvents {
 	/** The joint events, from index 0 up to `count`. The array may be longer when it is reused. */
 	public var jointEvents:Array<B2JointEvent>;
