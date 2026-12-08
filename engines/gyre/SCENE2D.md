@@ -57,6 +57,10 @@ class Layer2d extends Layer {
 
 	/** Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame. **/
 	public function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2;
+
+	/** The topmost visible node drawn at a place in the window's design pixels, or null. A sprite is hit within its drawn quad, a
+		shape within its outline, and a text within its box. A node with `pickable` false isn't hit, nor is any node under it. **/
+	public function pick(x:Float, y:Float):Node2d;
 }
 ```
 
@@ -99,6 +103,8 @@ class Node2d extends Node {
 	/** Draws the node over every node of the layer with a smaller sum, whatever their places in the tree. It is added to the
 		parent's. Nodes with equal sums are drawn in the tree's order. **/
 	public var zIndex:Int = 0;
+	/** Whether `Layer2d.pick` can return the node and the nodes under it. **/
+	public var pickable:Bool = true;
 	public var parent(default, null):Node2d;
 	public var children(default, null):Array<Node2d>;
 	public function add<T:Node2d>(child:T):T;
@@ -175,6 +181,9 @@ class Rectangle2d extends Node2d { /* width, height, color, outlineWidth */ }
 class Circle2d extends Node2d { /* radius, color, outlineWidth */ }
 class Line2d extends Node2d { /* points, width, color */ }
 class Polygon2d extends Node2d { /* points, color, outlineWidth */ }
+/** Particles in a 2D layer, with `ParticleEmitter3d`'s members in the layer's units and an optional image. **/
+class ParticleEmitter2d extends Node2d { /* capacity, rate, lifetime, minSpeed, maxSpeed, spread, gravity, size, color, endColor,
+	blend, imageHandle, burst(count, x, y, ?color), play, pause, resume, stop */ }
 class TileMap2d extends Node2d { /* a Tiled map: a child node for each of its layers, cells read and set, its objects read */ }
 ```
 
@@ -209,7 +218,7 @@ clips or tile maps.
    `play` on `Sprite2d` itself, linked by its first call. Recommended: its own node.
 6. **Tiled's reader belongs in helix-formats,** beside glTF's, with the map's data in helix-services. That is a change to two lower
    libraries, proposed with its pros and cons before it's made.
-7. **Not in this slice:** 2D particles, 2D lights, picking a sprite under the pointer, and collision. Picking comes with collision.
+7. **Decided: 2D particles and picking are in this slice.** 2D lights and collision are slices of their own, as each is large.
 
 ## 5. The order it would be built in
 
@@ -219,4 +228,6 @@ clips or tile maps.
 3. **`SpriteBatch2d`** and a bunnymark contender on `Sprite2d` and on the batch, timed on a quiet machine.
 4. **`SpriteSheet` and `AnimatedSprite2d`.**
 5. **`Text2d` and the shapes.**
-6. **`TileMap2d`,** after the reader's proposal.
+6. **`Layer2d.pick`.**
+7. **`ParticleEmitter2d`.**
+8. **`TileMap2d`,** after the reader's proposal.
