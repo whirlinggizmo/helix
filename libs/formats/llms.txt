@@ -92,7 +92,7 @@ static function decode(bytes:haxe.io.Bytes, ?at:Int = 0, ?length:Int = -1):Strin
 ## What isn't here
 
 - **Decoding PNG, JPEG, Ogg or MP3.** helix-platform's decoder adapters decode them, and helix-services' `Images` and `Audio` load them.
-- **Loading a file.** helix-services' `Models` (`loadGltf`, `loadObj`) and `Fonts` (`loadBmFont`) fetch a model's or a font's other files and return `ModelData` and `FontData`. An application that draws a model uses those, and reads a format here only to read the file's own data.
+- **Loading a file.** helix-services' `Models` (`loadGltf`, `loadObj`), `Fonts` (`loadBmFont`) and `TileMaps` (`loadTiled`) fetch a model's, a font's or a map's other files and return `ModelData`, `FontData` and `TileMapData`. An application that draws a model uses those, and reads a format here only to read the file's own data.
 - **Writing glTF, OBJ, GIF, BMFont or Tiled's maps.**
 
 ## Names from other libraries

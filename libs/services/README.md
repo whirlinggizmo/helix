@@ -10,6 +10,7 @@ What a game application requires over [helix-platform](../platform/README.md) th
 | `helix.services.audio` | `Audio`: sounds loaded whole, streamed or generated from samples, their lengths, queues of samples played as they are added, voices played in groups with fades, their positions moved |
 | `helix.services.images` | `Images`: image files by path, or images inside other bytes, decoded into pixels, or decoded for the GPU so a page never stores their pixels |
 | `helix.services.models` | `Models`: glTF, GLB and OBJ models by path, with the files they name (buffers, material libraries) and their images decoded for the GPU, as meshes and materials |
+| `helix.services.tilemaps` | `TileMaps`: maps created in Tiled (.tmj) by path, with the tilesets they name in files of their own and the images their tilesets, tiles and image layers name, decoded, an image's transparent color rendered transparent |
 | `helix.services.fonts` | `Fonts`: TrueType and OpenType fonts rasterized onto an atlas at a size, and BMFont files |
 | `helix.services.window` | `Window`: the platform's window as the application draws in it, a design size fitted to the window (letterboxed, pixel-perfect, stretched or expanded), fullscreen with the windowed size and position to return to, resizes, and the window retained between runs |
 | `helix.services.saves` | `Saves`: small values stored between runs, set before they are read if required |

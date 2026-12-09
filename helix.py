@@ -26,7 +26,7 @@ TESTS=(('helix-platform','PlatformTests'),('helix-log','LogTests'),*(('helix-mat
       *(('helix-geometry',m) for m in ('AabbTests','PlaneTests','SphereTests','GeometryTests','Geometry3dTests','Camera2dTests','FrustumTests','Camera3dTests','Ray3dTests','Mesh3dTests','AnimationTests')),
       *(('helix-tweens',m) for m in ('TweenTests','TweenSequenceTests')),
       *(('helix-formats',m) for m in ('Utf8TextTests','GltfTests','ObjTests','BmFontTests','TrueTypeTests','DeflateTests','PngTests','QoiTests','QoaTests','GifTests','WavTests','AudioHeaderTests','TiledTests')),
-      *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','FontsTests','WindowTests','ShaderTests')),
+      *(('helix-services',m) for m in ('ConfigTests','TimeTests','InputTests','VirtualGamepadTests','GesturesTests','SavesTests','AssetsTests','AudioTests','ImagesTests','ImageTests','ModelsTests','TileMapsTests','FontsTests','WindowTests','ShaderTests')),
       ('helix-render','RenderTests'),*(('helix-gyre',m) for m in ('ResourcesTests','ApplicationTests','RendererTests','ImageBatchTests','SceneWalkTests','LayerTests','Layer2dTests','SpriteBatch2dTests','AnimatedSprite2dTests','Text2dTests','Shapes2dTests','Pick2dTests','ParticleEmitter2dTests','ModelTests','LightTests','BlendTests','SkinningTests','ShadowTests','ParticleTests','SurfaceTests','AllocationTests')))
 # The class paths a library's tests add beside its own: Gyre's run over the services' fakes.
 TEST_PATHS={'helix-gyre':['-cp',pins.LIBRARIES['helix-services']/'tests']}

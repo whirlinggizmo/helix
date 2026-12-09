@@ -1,12 +1,12 @@
 # helix-services
 
-> helix-services is a Haxe library of game services over helix-platform: files, sounds, images, fonts, models, input and time. The application constructs each service itself, over the platform's adapters, and polls it once a frame. A load call returns at once and delivers its result in a later poll.
+> helix-services is a Haxe library of game services over helix-platform: files, sounds, images, fonts, models, tile maps, input and time. The application constructs each service itself, over the platform's adapters, and polls it once a frame. A load call returns at once and delivers its result in a later poll.
 
 ## Constructing and polling
 
-- Services are in `helix.services.<package>`: `helix.services.assets.Assets`, `helix.services.audio.Audio`, `helix.services.images.Images`, `helix.services.fonts.Fonts`, `helix.services.models.Models`, `helix.services.input.Keyboard`, `helix.services.time.Time`.
+- Services are in `helix.services.<package>`: `helix.services.assets.Assets`, `helix.services.audio.Audio`, `helix.services.images.Images`, `helix.services.fonts.Fonts`, `helix.services.models.Models`, `helix.services.tilemaps.TileMaps`, `helix.services.input.Keyboard`, `helix.services.time.Time`.
 - Adapters are in `helix.platform.adapters.<device>.<api>`. In a page: `DomWindowAdapter`, `DomEventsAdapter`, `WebGl2GraphicsAdapter`, `DomSystemAdapter`, `DomKeyboardAdapter`, `FetchApiHttpAdapter`, `BrowserFileSystemAdapter`, `WebAudioAdapter`, `WebAudioDecoderAdapter`, `CanvasImageDecoderAdapter`, `CanvasFontRasterizerAdapter`.
-- Each frame, call `poll()` on the events, the pollable adapters, and `Assets`, `Audio`, `Images`, `Keyboard` and `Time`. `Fonts` and `Models` aren't polled. Their results arrive as the assets, images and rasterizer are polled.
+- Each frame, call `poll()` on the events, the pollable adapters, and `Assets`, `Audio`, `Images`, `Keyboard` and `Time`. `Fonts`, `Models` and `TileMaps` aren't polled. Their results arrive as the assets, images and rasterizer are polled.
 - Every load call returns `() -> Void`, which aborts it. `failed` is optional. When it's omitted, the failure is logged.
 
 ## Services
@@ -83,6 +83,18 @@ function loadGltf(path:String, loaded:ModelData -> Void, ?failed:String -> Void)
 function loadObj(path:String, loaded:ModelData -> Void, ?failed:String -> Void):() -> Void
 ```
 
+### TileMaps
+
+```haxe
+function new(assets:Assets, images:Images)
+function loadTiled(path:String, loaded:TileMapData -> Void, ?failed:String -> Void):() -> Void
+// TileMapData
+final map:TiledMap
+function findImage(path:String, ?transparentColor:Int = 0):Int
+```
+
+- `TileMapData.map` is helix-formats' `TiledMap`, every tileset read: its layers, cells, objects, tilesets and properties. `images` are beside `imagePaths`, one for each image and transparent color the map names; `findImage(tileset.imagePath, tileset.transparentColor)` locates a tileset's. An image that can't be decoded is null and logged; a tileset that can't be read fails the load.
+
 ### Keyboard
 
 Gives the state this frame.
@@ -112,7 +124,7 @@ function every(seconds:Float, f:() -> Void):Timer
 
 ## Naming rules
 
-- The type a loader delivers is the service's name in the singular with Data after it: `ImageData`, `AudioData`, `FontData`, `ModelData`. Data means a file's contents decoded in memory.
+- The type a loader delivers is the service's name in the singular with Data after it: `ImageData`, `AudioData`, `FontData`, `ModelData`, `TileMapData`. Data means a file's contents decoded in memory.
 - `AudioStream` is the exception. It is read from its file as it plays, so it isn't held in memory.
 - One playing of `AudioData` or of an `AudioStream` is a `Voice`.
 - `2d` and `3d` end a name and are written as words: `Mesh3d`, `Camera2d`, `Texture2d`.
@@ -127,6 +139,7 @@ function every(seconds:Float, f:() -> Void):Timer
 | Image, or a texture's file | `ImageData` |
 | Font | `FontData` |
 | Model | `ModelData` |
+| A tile map, a Tiled map | `TileMapData` |
 | A sound instance or channel | `Voice` |
 | A bus or mixer group | `AudioGroup` |
 | A screen, or a design resolution fitted to the window | `Window` |
