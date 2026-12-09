@@ -29,7 +29,9 @@ set by the material's and the model's values (`setFloat`, `setVector`, `setColor
 blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `Layer2d`'s `Sprite2d` nodes are
 drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's order, by `y` under a node that sorts its children, and by
 `zIndex`, sprites of one image and blend in one draw through the UI's quad batch, between their last two fixed steps, and the camera
-follows a node through a dead zone and bounds, fits a box and shakes (SCENE2D.md step 2)._
+follows a node through a dead zone and bounds, fits a box and shakes. A `SpriteBatch2d` draws many quads of one image as one node of a
+2D layer, placed by the node's world transform through the camera at its place in the layer's order, and moving the node or the
+camera doesn't write its quads again (SCENE2D.md steps 2 and 3)._
 
 ## What exists
 
@@ -37,7 +39,7 @@ follows a node through a dead zone and bounds, fits a box and shakes (SCENE2D.md
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d` |
+| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -56,8 +58,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   skeletons are posed in flat arrays, and particles of one kind are one emitter. Where there are too many things to make each a node
   (bullets, a crowd, a bunnymark's bunnies), a `UiImageBatch` draws many quads of one image as one node, and the application writes
   their positions, sizes, turns, regions and tints into the batch's own arrays by index (DECISIONS 102). The arrays mark their writes,
-  and the batch writes its quads to the GPU only after a change (DECISIONS 104). A batch in the 3D scene,
-  `SpriteBatch2d`, waits for the 2D slice.
+  and the batch writes its quads to the GPU only after a change (DECISIONS 104). A `SpriteBatch2d` is the same in a 2D layer, its
+  quads in local units.
 - **Resources are referred to by handles, nodes are Haxe objects.** `Resources` retains every resource, loaded or created in code,
   and returns a typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data.
   `ResourceHandle.none` doesn't refer to any resource, and a handle isn't null (DECISIONS 96). An application works with handles: an
@@ -193,7 +195,7 @@ model.setFloat("amount", .8); // this model alone
    moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
-5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera and sprites are built. Sprite batches, sprite
+5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites and sprite batches are built. Sprite
    clips, text and shapes, picking, particles and Tiled maps follow, in SCENE2D.md's order.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.

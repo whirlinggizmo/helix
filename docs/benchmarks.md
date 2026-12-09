@@ -155,7 +155,7 @@ one before, so a rung's increment is what the feature costs. Every rung is a rel
 JavaScript unminified, as Haxe alone writes it; sizes in KB.
 
 <!-- gen_sizes -->
-Measured from ce817701 2026-12-08 with Haxe 4.3.7.
+Measured from 08666f7b 2026-12-08 with Haxe 4.3.7.
 
 ### helix-platform
 
@@ -448,39 +448,40 @@ Applications on Gyre, helix's retained engine (`engines/gyre/tests/sizes/`), eac
 | 7-shadows | shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it | 565.0 | 110.7 (87.1) | +8.5 |
 | 8-particles | particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces | 599.2 | 117.5 (92.0) | +6.9 |
 | 9-2d-sprites | adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree | 235.2 | 50.3 (42.5) | +-67.3 |
+| 10-2d-sprite-batch | a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program | 257.8 | 54.1 (45.6) | +3.8 |
 
 Each rung's JavaScript by package, raw KB, from its source map, a line's start (its indentation, a declaration's name) counted with the code it leads; "haxe metadata" is what the map doesn't attribute to a source: Haxe's per-class and per-enum metadata (names, links, constructor tables), which grows with the classes a build links.
 
-| package | 1-window | 2-ui | 3-text | 4-model | 5-skinned | 6-lit | 7-shadows | 8-particles | 9-2d-sprites |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| gyre/renderer | 1.3 | 18.3 | 29.0 | 88.5 | 111.1 | 126.2 | 189.4 | 214.5 | 33.7 |
-| gyre | 18.4 | 33.5 | 36.2 | 52.8 | 78.4 | 79.3 | 79.5 | 80.8 | 40.9 |
-| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 43.9 | 43.9 | 45.7 | 45.7 | 41.2 |
-| formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 | 44.9 | 44.9 | 0.0 |
-| math | 0.0 | 0.0 | 0.0 | 24.6 | 29.9 | 31.3 | 32.8 | 38.4 | 10.2 |
-| haxe metadata | 11.0 | 19.9 | 20.6 | 27.2 | 29.0 | 30.2 | 31.3 | 32.8 | 21.4 |
-| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.6 | 24.6 | 24.8 | 25.1 | 0.0 |
-| services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
-| services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 | 17.2 | 17.2 | 0.0 |
-| services/shaders | 0.0 | 13.4 | 13.4 | 14.1 | 14.4 | 14.4 | 15.0 | 15.1 | 13.4 |
-| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.3 | 11.3 | 11.3 | 11.3 | 9.8 |
-| services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 | 7.3 | 7.3 | 2.7 |
-| platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 | 6.5 |
-| services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |
-| platform/http | 0.0 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 |
-| tweens | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 |
-| platform/events | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 |
-| std/haxe | 0.4 | 1.3 | 1.3 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 2.0 |
-| platform/filesystem | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
-| services/time | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 |
-| platform | 0.1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
-| platform/window | 0.9 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 |
-| platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 1.8 |
-| application | 0.2 | 0.5 | 0.6 | 0.8 | 0.9 | 1.3 | 1.4 | 1.5 | 1.0 |
-| services/fonts | 0.0 | 0.0 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 0.0 |
-| log | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
-| std/core | 0.0 | 1.3 | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.3 |
-| platform/system | 0.2 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
+| package | 1-window | 2-ui | 3-text | 4-model | 5-skinned | 6-lit | 7-shadows | 8-particles | 9-2d-sprites | 10-2d-sprite-batch |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gyre/renderer | 1.3 | 18.3 | 29.0 | 88.5 | 111.1 | 126.2 | 189.4 | 214.5 | 33.7 | 53.1 |
+| gyre | 18.4 | 33.5 | 36.2 | 52.8 | 78.4 | 79.3 | 79.5 | 80.8 | 40.9 | 42.8 |
+| platform/graphics | 14.3 | 41.2 | 41.2 | 42.0 | 43.9 | 43.9 | 45.7 | 45.7 | 41.2 | 41.2 |
+| formats | 0.0 | 0.0 | 0.0 | 44.9 | 44.9 | 44.9 | 44.9 | 44.9 | 0.0 | 0.0 |
+| math | 0.0 | 0.0 | 0.0 | 24.6 | 29.9 | 31.3 | 32.8 | 38.4 | 10.2 | 10.2 |
+| haxe metadata | 11.0 | 19.9 | 20.6 | 27.2 | 29.0 | 30.2 | 31.3 | 32.8 | 21.4 | 22.1 |
+| geometry | 0.0 | 0.0 | 0.0 | 24.1 | 24.6 | 24.6 | 24.8 | 25.1 | 0.0 | 0.0 |
+| services/assets | 0.0 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 | 18.3 |
+| services/models | 0.0 | 0.0 | 0.0 | 17.2 | 17.2 | 17.2 | 17.2 | 17.2 | 0.0 | 0.0 |
+| services/shaders | 0.0 | 13.4 | 13.4 | 14.1 | 14.4 | 14.4 | 15.0 | 15.1 | 13.4 | 13.5 |
+| std/js | 4.9 | 9.8 | 9.8 | 11.1 | 11.3 | 11.3 | 11.3 | 11.3 | 9.8 | 9.8 |
+| services/images | 0.0 | 2.7 | 2.7 | 7.3 | 7.3 | 7.3 | 7.3 | 7.3 | 2.7 | 2.7 |
+| platform/shared | 4.1 | 6.5 | 6.5 | 6.7 | 6.7 | 6.7 | 6.7 | 6.7 | 6.5 | 6.5 |
+| services/window | 0.0 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 | 5.7 |
+| platform/http | 0.0 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 |
+| tweens | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 | 4.1 |
+| platform/events | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 |
+| std/haxe | 0.4 | 1.3 | 1.3 | 3.7 | 3.7 | 3.7 | 3.7 | 3.7 | 2.0 | 2.0 |
+| platform/filesystem | 0.0 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 | 3.2 |
+| services/time | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 | 2.6 |
+| platform | 0.1 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
+| platform/window | 0.9 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 | 2.1 |
+| platform/imagedecoder | 0.0 | 1.8 | 1.8 | 1.9 | 1.9 | 1.9 | 1.9 | 1.9 | 1.8 | 1.8 |
+| application | 0.2 | 0.5 | 0.6 | 0.8 | 0.9 | 1.3 | 1.4 | 1.5 | 1.0 | 1.5 |
+| services/fonts | 0.0 | 0.0 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 0.0 | 0.0 |
+| log | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 |
+| std/core | 0.0 | 1.3 | 1.3 | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | 1.3 | 1.3 |
+| platform/system | 0.2 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 |
 
 ### helix-jolt
 

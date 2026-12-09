@@ -6,6 +6,7 @@ import helix.gyre.Model3d;
 import helix.gyre.Node2d;
 import helix.gyre.Scene;
 import helix.gyre.Sprite2d;
+import helix.gyre.SpriteBatch2d;
 import helix.gyre.UiLabel;
 import helix.gyre.UiPanel;
 import helix.math.Random;
@@ -15,16 +16,17 @@ import helix.services.images.ImageData;
 /** Demonstrates Gyre's 2D layers in a design of 400 by 300 fitted to the window: a field of sprites under a camera following a runner,
 	and the field behind a 3D layer with another 2D layer in front of it.
 
-	The field is a 2D layer 1600 by 1200 units: 192 tiles of one image, drawn as one draw, and 40 trees and the runner under one node
-	that draws its children by their `y` (`sortChildrenByY`), so the runner passes behind a tree's canopy and in front of its trunk. A
-	cloud under the same node is lifted over them all by its `zIndex`. The runner moves in fixed steps, drawn between its last two
-	steps, and the camera follows it with smoothing and a dead zone, confined to the field by its bounds.
+	The field is a 2D layer 1600 by 1200 units: 192 tiles of one image as the quads of one `SpriteBatch2d`, written once and drawn from
+	the batch's copy on the GPU as the camera moves, and 40 trees and the runner under one node that draws its children by their `y`
+	(`sortChildrenByY`), so the runner passes behind a tree's canopy and in front of its trunk. A cloud under the same node is lifted
+	over them all by its `zIndex`. The runner moves in fixed steps, drawn between its last two steps, and the camera follows it with
+	smoothing and a dead zone, confined to the field by its bounds.
 
 	The field is the scene's first layer. Over it is a 3D layer with a turning teal cube, unlit, on the view's left, clear of the runner
-	at the view's middle, then a 2D layer in front whose camera
-	isn't moved, so its orange rectangle is placed as the UI places a node, and the UI's yellow panel over them all. The Tab key removes
-	the 3D layer and the front layer, leaving the field alone, and adds them again. The `quit_after_frame` option (`--quit_after_frame=60`
-	natively, `?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
+	at the view's middle, then a 2D layer in front whose camera isn't moved, so its orange rectangle is placed as the UI places a node,
+	and the UI's yellow panel over them all. The Tab key removes the 3D layer and the front layer, leaving the field alone, and adds
+	them again. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that
+	frame, for a check that executes it unattended. */
 class Main {
 	static function main():Void {
 		new Application({title: "Gyre: 2D sprites", designWidth: 400, designHeight: 300}).run(new FieldScene());
@@ -61,14 +63,15 @@ class FieldScene extends Scene {
 		var resources = application.resources;
 		addLayer(field);
 
-		// The ground: tiles of one checked image, one draw.
-		var tile = resources.createImageData(ImageData.checked(TILE, TILE, 50, 50, 0xff4c7a3c, 0xff588a46));
-		for (row in 0...Std.int(FIELD_HEIGHT / TILE))
-			for (column in 0...Std.int(FIELD_WIDTH / TILE)) {
-				var ground = field.root.add(new Sprite2d(tile));
-				ground.anchorX = ground.anchorY = 0;
-				ground.transform.position.set(column * TILE, row * TILE);
-			}
+		// The ground: tiles of one checked image, the quads of one batch.
+		var ground = field.root.add(new SpriteBatch2d(resources.createImageData(ImageData.checked(TILE, TILE, 50, 50, 0xff4c7a3c, 0xff588a46))));
+		var columns = Std.int(FIELD_WIDTH / TILE);
+		ground.anchorX = ground.anchorY = 0;
+		ground.quadCount = columns * Std.int(FIELD_HEIGHT / TILE);
+		for (i in 0...ground.quadCount) {
+			ground.positions[i * 2] = (i % columns) * TILE;
+			ground.positions[i * 2 + 1] = Std.int(i / columns) * TILE;
+		}
 
 		// The trees and the runner, drawn by their feet's y.
 		var things = field.root.add(new Node2d());

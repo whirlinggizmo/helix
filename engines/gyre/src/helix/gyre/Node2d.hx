@@ -258,7 +258,7 @@ class Node2d extends Node {
 	@:allow(helix.gyre)
 	var childOrder:Null<Array<Int>> = null;
 
-	// Whether the node draws a quad the walk collects: a sprite. Set by the kind's constructor.
+	// Whether the node draws quads the walk collects: a sprite or a sprite batch. Set by the kind's constructor.
 	@:allow(helix.gyre)
 	var drawsQuad = false;
 

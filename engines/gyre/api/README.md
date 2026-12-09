@@ -40,6 +40,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [SpotLight3d](types.md#spotlight3d)
   - [Sprite2d](types.md#sprite2d)
   - [Sprite3d](types.md#sprite3d)
+  - [SpriteBatch2d](types.md#spritebatch2d)
   - [TextData](types.md#textdata)
   - [UiAnchor](types.md#uianchor)
   - [UiBar](types.md#uibar)

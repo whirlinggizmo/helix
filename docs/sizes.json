@@ -1,5 +1,5 @@
 {
- "commit": "ce817701 2026-12-08",
+ "commit": "08666f7b 2026-12-08",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1548,6 +1548,38 @@
      "log": 1482,
      "std/core": 1310,
      "application": 1033,
+     "platform/system": 329
+    }
+   },
+   "10-2d-sprite-batch": {
+    "adds": "a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program",
+    "raw": 263940,
+    "gzip": 55381,
+    "brotli": 46738,
+    "packages": {
+     "gyre/renderer": 54384,
+     "gyre": 43833,
+     "platform/graphics": 42142,
+     "haxe metadata": 22595,
+     "services/assets": 18708,
+     "services/shaders": 13799,
+     "math": 10464,
+     "std/js": 10010,
+     "platform/shared": 6689,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "platform/filesystem": 3284,
+     "services/images": 2764,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "std/haxe": 2026,
+     "platform/imagedecoder": 1843,
+     "application": 1503,
+     "log": 1482,
+     "std/core": 1310,
      "platform/system": 329
     }
    }

@@ -43,7 +43,9 @@ walk, its camera, its lights, its shadows and its draws. The layers are drawn fi
 before each after the first by one triangle at the far plane, its colors masked. A layer's shadow passes precede the screen's, so
 once a light casts shadows, each layer is walked before the screen's pass, last to first, and walked again in the screen's pass
 unless its walk was the last. A 2D layer is drawn at its place among them through the quad batch of step 10, its sprites placed
-through its camera in design pixels, without testing or writing the depth (SCENE2D.md, DECISIONS 105).
+through its camera in design pixels, without testing or writing the depth (SCENE2D.md, DECISIONS 105). A `SpriteBatch2d` ends the
+sprites' run before it and draws its quads through `batch.vert` as a `UiImageBatch` does (step 10), the node's drawn world through the
+camera written into the program's uniforms (`batchAxes` and `quadView`), so a moved node or camera doesn't write its records again.
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -188,7 +190,8 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **Surfaces:** `lit` and `unlit`, each static and skinned, and the shadow's casters, static and skinned: six programs for the
   engine's default surface, with the lit programs' shadowed twins once a light casts shadows (`lit_shadowed.frag`), and a program
   drawing a failed texture's magenta texel. Every draw is instanced, so instancing isn't a variant.
-- **Quads:** one program for the UI and the glyphs (`quad.vert`), one for a `UiImageBatch` (`batch.vert`), and one for `Sprite3d`,
+- **Quads:** one program for the UI, the glyphs and the 2D sprites (`quad.vert`), one for the image batches, `UiImageBatch` and
+  `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
   facing the camera (`sprite.vert`), over one fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
 - **Particles:** one program, unlit, as the API's particles are.
 - **Includes:** `surface.glsl` (the `Surface` struct and the material's reading, from helix-render's `material.glsl`, for the surface
@@ -263,7 +266,8 @@ doc states. Every member is built, and none is refused as unbuilt.
 added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-text (a label in the built-in font), 4-model (a glTF
 under the default sun), 5-skinned (its animation played), 6-lit (four lights over the skinned model), 7-shadows, 8-particles,
 then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
-each built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites (SCENE2D.md). The proposed gate: each rung with a counterpart in
+built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites, then 10-2d-sprite-batch
+on it (SCENE2D.md). The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

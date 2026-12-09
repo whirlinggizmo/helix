@@ -32,9 +32,11 @@ speed where docs/benchmarks.md records them.
   three.js's `InstancedMesh` draws 200k bunnies in 2.90 ms in a page (docs/benchmarks.md), where Gyre's bunnymark walks, places and
   records a `UiImage` for each (6.76 ms). `UiImageBatch` is built, in the UI: an application sets `quadCount` and writes its quads'
   positions, sizes, turns, regions and tints by index into the batch's arrays, which are written into the quad batch's records in one
-  loop. The arrays mark their writes, and a batch without writes draws from a copy on the GPU (DECISIONS 104). The bunnymark's
-  `gyre-batch` contender draws every bunny with one batch, timed later on a quiet machine. `SpriteBatch2d`, the same in the 2D scene,
-  follows with the 2D slice.
+  loop. The arrays mark their writes, and a batch without writes draws from a copy on the GPU (DECISIONS 104). `SpriteBatch2d` is
+  built too, the same in a 2D layer, its quads placed by the node's world transform through the camera without being written
+  again, and both nodes share one implementation (SCENE2D.md step 3). The bunnymark's `gyre-batch` contender draws every bunny with
+  one `UiImageBatch`, `gyre-2d` with a `Sprite2d` each in a 2D layer, and `gyre-2d-batch` with one `SpriteBatch2d`, each timed later
+  on a quiet machine.
 - **Gyre's size, a later pass:** an application whose models are all unlit links the lit path, 3.1 KB gzip (the model and skinned
   rungs' allowance, engines/gyre/RENDERER.md §8). A build define that leaves it out keeps the lit default. A surface shader adds
   about 8 KB.

@@ -1,6 +1,6 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its second step: a scene's layers, and the 2D nodes, camera and sprites (§5). It states what a 2D
+A proposal, built as far as its third step: a scene's layers, the 2D nodes, camera and sprites, and the sprite batch (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -92,7 +92,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 
 ## 3. The nodes
 
-`Node2d`, `Camera2d` and `Sprite2d` are built, but for `Node2d.pickable` (step 6). The other nodes below are proposed.
+`Node2d`, `Camera2d`, `Sprite2d` and `SpriteBatch2d` are built, but for `Node2d.pickable` (step 6). The other nodes below are
+proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -163,8 +164,26 @@ class Sprite2d extends Node2d {
 	public function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void;
 }
 
-/** Many quads of one image as one node, written by the application in place. The same members as `UiImageBatch`. **/
-class SpriteBatch2d extends Node2d { }
+/** Many quads of one image as one node, written by the application in place, in local units: placed by its world transform
+	through the layer's camera, and drawn at its place in the layer's order. The same members as `UiImageBatch`. It isn't culled: the
+	GPU discards the quads outside the view. **/
+class SpriteBatch2d extends Node2d {
+	public function new(imageHandle:ResourceHandle<ImageData>);
+	public var imageHandle:ResourceHandle<ImageData>;
+	public var quadCount:Int;
+	public var positions(default, null):BatchFloats;
+	public var sizes(get, never):BatchFloats;
+	public var rotations(get, never):BatchFloats;
+	public var regions(get, never):BatchInts;
+	public var tints(get, never):BatchInts;
+	public var anchorX:Float = .5;
+	public var anchorY:Float = .5;
+	public var blend:BlendMode = Alpha;
+	public function swapQuads(firstIndex:Int, secondIndex:Int):Bool;
+	public function copyQuad(fromIndex:Int, toIndex:Int):Bool;
+	public function removeQuad(quadIndex:Int):Bool;
+	public function trim():Void;
+}
 
 /** A sprite that plays the clips of a sprite sheet. **/
 class AnimatedSprite2d extends Sprite2d {
@@ -231,7 +250,11 @@ clips or tile maps.
 1. **Layers (built).** `Layer3d` with a tree and its camera, and every example, test and rung adds one.
 2. **`Node2d`, `Camera2d`, `Sprite2d` (built),** the `9-2d-sprites` size rung and the `sprites2d` example with a followed camera, its
    field behind a 3D layer and a 2D layer in front of it (DECISIONS 105).
-3. **`SpriteBatch2d`** and a bunnymark contender on `Sprite2d` and on the batch, timed on a quiet machine.
+3. **`SpriteBatch2d` (built),** the `10-2d-sprite-batch` size rung, the `sprites2d` example's ground as one batch, and two bunnymark
+   contenders, `gyre-2d` on `Sprite2d` and `gyre-2d-batch` on the batch. The contenders are built, and are timed once the machine is
+   quiet. The batch and `UiImageBatch` share one implementation of the quads, their write marks and their copies on the GPU. The
+   node's world transform and the camera reach the batches' program as uniforms, and a moved node or camera doesn't write the quads
+   again.
 4. **`SpriteSheet` and `AnimatedSprite2d`.**
 5. **`Text2d` and the shapes.**
 6. **`Layer2d.pick`.**

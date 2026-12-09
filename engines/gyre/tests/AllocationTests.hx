@@ -16,6 +16,7 @@ import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
 import helix.gyre.SpotLight3d;
 import helix.gyre.Sprite2d;
+import helix.gyre.SpriteBatch2d;
 import helix.gyre.Sprite3d;
 import helix.gyre.UiImageBatch;
 import helix.gyre.renderer.Walk2d;
@@ -28,7 +29,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -602,6 +603,51 @@ class AllocationTests {
 		check(graphics.drawCount > 0 && Walk2d.sorted && layer2d.drawnCount == 300,
 			'2D sprites moving, sorted and followed: a frame draws them (${layer2d.drawnCount})');
 		measured("a 2D layer of sprites moving in steps, sorted by y and by z index, under a following camera", runs(moveAndDraw, FRAMES));
+		// Two sprite batches in a 2D layer under a camera following one of them: one moving and turning in fixed steps under a parent, its
+		// quads written each frame, and one still, drawn from its copy.
+		var batchesScene = started(scene -> {});
+		var batchImage = app.resources.loadImageData("sprite.png");
+		for (_ in 0...4)
+			frame();
+		var batchLayer = batchesScene.addLayer(new Layer2d());
+		var carrier = batchLayer.root.add(new Node2d());
+		var movingBatch = carrier.add(new SpriteBatch2d(batchImage)),
+			stillBatch = batchLayer.root.add(new SpriteBatch2d(batchImage));
+		movingBatch.quadCount = stillBatch.quadCount = 300;
+		var movingTints = movingBatch.tints,
+			movingRotations = movingBatch.rotations;
+		for (i in 0...300) {
+			stillBatch.positions[i * 2] = i % 100;
+			stillBatch.positions[i * 2 + 1] = i * 7 % 75;
+		}
+		batchLayer.camera.follow(movingBatch, 0, 0);
+		var batchesFrame = advancedFrame(batchesScene);
+		var batchesStep = 0;
+		var moveBatchAndDraw = () -> {
+			batchesStep++;
+			Application.recordSteps(batchesScene, false);
+			movingBatch.transform.position.set(batchesStep % 100, batchesStep % 75);
+			carrier.transform.rotation = batchesStep * .01;
+			Application.recordSteps(batchesScene, true);
+			Application.stepsEnded(batchesScene);
+			var positions = movingBatch.positions;
+			for (i in 0...300) {
+				positions[i * 2] = (i + batchesStep) % 100;
+				positions[i * 2 + 1] = i % 75;
+				movingRotations[i] = batchesStep * .02;
+				movingTints[i] = 0xff000000 + i * 1000;
+			}
+			batchesFrame();
+		};
+		moveBatchAndDraw();
+		moveBatchAndDraw();
+		graphics.forget();
+		moveBatchAndDraw();
+		check(graphics.drawCount >= 2 && batchLayer.drawnCount == 2,
+			'2D sprite batches, one moving and one still: a frame draws both (${batchLayer.drawnCount})');
+		check(stillBatch.quads.staticBuffers.length == 1 && movingBatch.quads.staticBuffers.length == 0,
+			"the still batch is drawn from its copy, the moving one streamed");
+		measured("2D sprite batches, one moving in steps and written each frame and one still, under a following camera", runs(moveBatchAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

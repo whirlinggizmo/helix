@@ -15,8 +15,9 @@ import helix.platform.Blend;
 	is computed, the visible nodes of the layer's `root` are placed, each node's children in their order or by their drawn y (`YOrder2d`,
 	installed by the first `Node2d.sortChildrenByY` set), and the sprites collected; once a sum of z indices isn't 0, the sprites are
 	sorted by their sums (`ZOrder2d`, installed by the first `Node2d.zIndex` set); then each sprite's quad is written into the quad batch
-	in design pixels, a sprite outside the view skipped, and the batch is flushed over the window's viewport. The depth isn't tested or
-	written. */
+	in design pixels, a sprite outside the view skipped, and the batch is flushed over the window's viewport. A sprite batch
+	(`SpriteBatch2d`) is collected as a sprite is, and draws its own quads in its place, after the sprites before it. The depth isn't
+	tested or written. */
 @:noCompletion
 @:allow(helix.gyre)
 class Walk2d {

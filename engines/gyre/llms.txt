@@ -54,6 +54,7 @@ A resource requested in `preload` is ready in `enter`. An application includes o
 - **`Node2d`:** `transform` (helix-math's `Transform2d`: `position`, `rotation`, `scale`, set in place), `parent`, `children`, `name`, `visible`, `processMode`, `opacity` (multiplied down the tree), `sortChildrenByY` (the children drawn from the smallest `y` to the largest), `zIndex` (added to the parent's; a node is drawn over every node of the layer with a smaller sum, equal sums in the tree's order), `add(child)`, `remove(child)`, `findChild(name)`, `findChildren(name, ?out)`, `computeWorld(?out)` (a `Matrix3`), `computeWorldPosition(?out)`, `computeDrawnPosition(?out)`, `computeBounds(?out)` (an `Aabb2d`), `resetInterpolation()`, `dispose()`. A node is drawn before its children, the children in their order.
 - **`Sprite2d(?imageHandle)`:** `imageHandle` (`ResourceHandle.none` for a white rectangle), `width`, `height` (0 for the region's size in pixels), `tint`, `anchorX`, `anchorY` (0.5 by default, the point placed and turned about), `flipX`, `flipY`, `blend` (`Alpha`, `Add`, `Opaque`), `regionX`, `regionY`, `regionWidth`, `regionHeight`, `setRegion(x, y, width, height)`, `setCell(cellIndex, cellWidth, cellHeight)`. Sprites of one image and blend next to each other in the draw order are one draw, and a sprite outside the view isn't drawn. Isn't drawn while its image loads, and is magenta after its load failed, 32 by 32 units without a size.
 - **`Camera2d`:** a `Node2d` whose position is the view's middle: `zoom` (design pixels a unit), `follow(target, offsetX, offsetY)`, `target`, `followOffset`, `followSmoothing`, `setDeadZone(width, height)`, `setBounds(left, top, right, bottom)`, `clearBounds()`, `fit(left, top, width, height)` (the box whole in the view's middle; sets the position and `zoom`), `shake(amount)` (0 to 1, fading by itself, seeded), `isInView(x, y, margin = 0)`. The follow is applied after the fixed steps and before `update`.
+- **`SpriteBatch2d(imageHandle)`:** many quads of one image drawn as one node of a 2D layer, with `UiImageBatch`'s members (`quadCount`, `positions`, `sizes`, `rotations`, `regions`, `tints`, `anchorX`, `anchorY`, `blend`, `swapQuads`, `copyQuad`, `removeQuad`, `trim()`), its quads in local units: placed by the node's world transform, interpolated between fixed steps, through the layer's camera, multiplied by the tree's `opacity`, and drawn at the node's place in the layer's order (`sortChildrenByY` reads the node's own `y`). Moving or turning the node, its parents or the camera doesn't write the quads again. It isn't culled: the GPU discards the quads outside the view.
 - **`Resources`:** `loadModelData`, `loadAnimationData`, `loadAudioData`, `loadAudioStream`, `loadImageData`, `loadBmFontData(path)` (a font baked into a BMFont's `.fnt` and PNG pages by `helix.services.tools.FontBaker.bake` as the application builds, read without a font rasterizer), `loadFontData(path, size)` (a TrueType or OpenType font, rasterized as the application runs, which includes the rasterizer), `loadTextData`, `pendingCount`. For a resource created in code: `createMesh3d(mesh)`, `createImageData(image)`, `createAudioData(samples, channelCount)`, `createShader(shader)`, `createMaterial3d(?shaderHandle)`, `cloneMaterial3d(materialHandle, ?shaderHandle)`, and `release(handle)`, which ends the creating scene's use early.
 - **`Node3d`:** `transform` (`position`, `rotation`, `scale`, set in place), `parent`, `children`, `name`, `visible`, `processMode`, `add(child)`, `remove(child)`, `findChild(name)`, `computeWorld(?out)`, `computeWorldPosition(?out)`, `computeWorldDirection(x, y, z, ?out)`, `computeDrawnPosition(?out)`, `computeDrawnDirection(x, y, z, ?out)`, `computeBounds(?out)`, `resetInterpolation()`, `dispose()`.
 - **`Model3d`:** `modelDataHandle`, `parts` (each a `MeshPart3d` with `meshHandle`, `materialHandle`, `visible`), `tint`, `materialHandle`, `base`, `layers`, `animationNames`, `addAnimations(animationDataHandle)`, `createLayer(bone)`, `bindSkeleton(owner)`, `createBoneNode(bone)`, `computeBoneWorld(bone, ?out)`, `setFloat`/`setVector`/`setColor(name, …)` for a shader value of this model alone (drawn in a draw of its own), `Model3d.fromMesh(meshHandle, ?materialHandle)`.
@@ -78,17 +79,17 @@ A resource requested in `preload` is ready in `enter`. An application includes o
 
 | Elsewhere | Here |
 |---|---|
-| A sprite batch (MonoGame's SpriteBatch, PixiJS's ParticleContainer) | `UiImageBatch` |
-| Instancing of 2D quads (three.js's InstancedMesh of sprites, Godot's MultiMesh) | `UiImageBatch` |
-| Particles or bullets drawn in 2D, the application moving them | `UiImageBatch` |
-| A sprite batch in the 3D scene | `Sprite3d` nodes for now, a 2D batch node planned with the 2D slice |
+| A sprite batch (MonoGame's SpriteBatch, PixiJS's ParticleContainer) | `SpriteBatch2d` in a 2D layer, `UiImageBatch` in the UI |
+| Instancing of 2D quads (three.js's InstancedMesh of sprites, Godot's MultiMesh) | `SpriteBatch2d`, `UiImageBatch` |
+| Particles or bullets drawn in 2D, the application moving them | `SpriteBatch2d`, `UiImageBatch` |
+| A sprite batch in the 3D scene | `Sprite3d` nodes, or a `SpriteBatch2d` in a 2D layer behind or over the 3D layer |
 | A 2D canvas layer (Godot's CanvasLayer) | `Layer2d` |
 | Godot's Camera2D, Phaser's camera | `Camera2d` |
 | Godot's y-sort, Phaser's depth | `Node2d.sortChildrenByY`, `Node2d.zIndex` |
 
 ## Not provided
 
-Collision and physics, 2D sprite batches, clips, text, shapes, particles and maps, picking in 2D, a modal UI node, node pooling, and a bar in the world. An application writes its own.
+Collision and physics, 2D clips, text, shapes, particles and maps, picking in 2D, a modal UI node, node pooling, and a bar in the world. An application writes its own.
 
 ## More
 
