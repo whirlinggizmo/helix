@@ -40,7 +40,7 @@ speed where docs/benchmarks.md records them.
   about 8 KB.
 - **Gyre's debug drawing:** lines, wire boxes, wire spheres, rays and a frustum's edges in a 3D scene, drawn for one frame by a call
   from a step or a frame, each with a color. It shows a collider, a path, a light's range or a camera's view while a game is built. One
-  batch of lines draws them after the scene, and an application that doesn't call it doesn't link it. It comes before the 2D slice.
+  batch of lines draws them after the scene, and an application that doesn't call it doesn't link it. It comes after the 2D slice.
 - **Gyre's 2D shape nodes, with the 2D slice:** `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d`, each filled or outlined, in the 2D
   scene's order with its sprites and through the same quad batch where a shape is a quad. The UI's rectangle stays the UI's. A game
   drawn from shapes alone, as raylib's examples are, then doesn't require an image.
