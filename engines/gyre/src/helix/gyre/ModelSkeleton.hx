@@ -5,9 +5,7 @@ import helix.formats.gltf.GltfFile;
 import helix.geometry.Animation3d;
 import helix.geometry.AnimationTrack3d;
 import helix.geometry.Skeleton3d;
-import helix.math.Interpolate;
 import helix.math.Matrix4;
-import helix.math.Quaternion;
 import helix.math.Transform3d;
 import helix.services.models.ModelData;
 
@@ -131,6 +129,10 @@ class ModelSkeleton {
 	// The animations the model may play and their names: the data's, then those added, an animation added replacing one of its name.
 	final animations:Array<Animation3d> = [];
 	final animationNames:Array<String> = [];
+	// Each listed animation's sampler, beside it, null until its first sample; and the sampler of the last animation sampled that isn't
+	// listed.
+	final samplers:Array<Null<AnimationSampler3d>> = [];
+	var unlistedSampler:Null<AnimationSampler3d> = null;
 	// The animations added, and each one's resource as it was last read (null until it is ready).
 	final added:Array<ResourceHandle<AnimationData>> = [];
 	final addedRead:Array<Null<AnimationData>> = [];
@@ -255,6 +257,8 @@ class ModelSkeleton {
 	function collectAnimations():Void {
 		animations.resize(0);
 		animationNames.resize(0);
+		samplers.resize(0);
+		unlistedSampler = null;
 		if (skeleton == null)
 			return;
 		for (animation in data.animations)
@@ -270,11 +274,13 @@ class ModelSkeleton {
 	// An animation listed, replacing one of its name.
 	function list(animation:Animation3d):Void {
 		var at = animationNames.indexOf(animation.name);
-		if (at >= 0)
+		if (at >= 0) {
 			animations[at] = animation;
-		else {
+			samplers[at] = null;
+		} else {
 			animations.push(animation);
 			animationNames.push(animation.name);
+			samplers.push(null);
 		}
 	}
 
@@ -370,55 +376,26 @@ class ModelSkeleton {
 		}
 	}
 
-	// An animation's pose at a time sampled into out: the rest pose, with each track's part of its bone's transform at that time, as
-	// helix-geometry's Animation3d.computePose samples it, cribbed so it doesn't allocate (that calls computeRestPose).
-	function sample(animation:Animation3d, time:Float, out:Array<Transform3d>):Array<Transform3d> {
-		restPose(out);
-		var bones = skeleton.bones.length;
-		for (track in animation.tracks) {
-			var keys = track.times, count = keys.length;
-			if (count == 0 || track.boneIndex < 0 || track.boneIndex >= bones)
-				continue;
-			var rotation = track.property == Rotation;
-			var size = rotation ? 4 : 3,
-				cubic = track.interpolation == CubicSpline;
-			var v = track.values, target = out[track.boneIndex];
-			var k = 0;
-			while (k + 1 < count && keys[k + 1] <= time)
-				k++;
-			var span = k + 1 < count ? keys[k + 1] - keys[k] : 0.;
-			var t = span > 0 && time > keys[k] ? (time - keys[k]) / span : 0.;
-			if (time <= keys[0] || k + 1 >= count || track.interpolation == Step || span <= 0)
-				t = 0;
-			// A key's value starts after its in-tangent, for a cubic track.
-			var at = cubic ? k * size * 3 + size : k * size;
-			var next = k + 1 < count ? (cubic ? (k + 1) * size * 3 + size : (k + 1) * size) : at;
-			for (c in 0...size) {
-				var a = v[at + c], b = v[next + c];
-				values[c] = cubic
-					&& t > 0 ? Interpolate.hermite(a, span * v[at + size + c], b, span * v[next - size + c], t) : t == 0 ? a : a + (b - a) * t;
-			}
-			switch track.property {
-				case Translation:
-					target.position.set(values[0], values[1], values[2]);
-				case Scale:
-					target.scale.set(values[0], values[1], values[2]);
-				case Rotation:
-					if (track.interpolation == Linear && t > 0) {
-						from.set(v[at], v[at + 1], v[at + 2], v[at + 3]);
-						to.set(v[next], v[next + 1], v[next + 2], v[next + 3]);
-						Quaternion.slerp(from, to, t, target.rotation);
-					} else
-						target.rotation.set(values[0], values[1], values[2], values[3]).normalize(target.rotation);
-			}
-		}
-		return out;
-	}
+	// An animation's pose at a time sampled into out, without allocating: the rest pose, with each track's part of its bone's transform
+	// at that time, as helix-geometry's Animation3d.computePose samples it, but for the still tracks, retained at their first key
+	// (AnimationSampler3d). The animation is prepared for this skeleton at its first sample, and again after the animations are listed
+	// again.
+	function sample(animation:Animation3d, time:Float, out:Array<Transform3d>):Array<Transform3d>
+		return samplerOf(animation).sample(time, out);
 
-	// A key's components between keys, and two rotations to go between, shared.
-	static final values = [0., 0, 0, 0];
-	static final from = new Quaternion();
-	static final to = new Quaternion();
+	// An animation's sampler for this skeleton, prepared at its first sample: a listed animation's retained beside it, another's alone.
+	function samplerOf(animation:Animation3d):AnimationSampler3d {
+		for (i in 0...animations.length)
+			if (animations[i] == animation) {
+				var sampler = samplers[i];
+				if (sampler == null)
+					sampler = samplers[i] = new AnimationSampler3d(skeleton, animation);
+				return sampler;
+			}
+		if (unlistedSampler == null || unlistedSampler.animation != animation || unlistedSampler.skeleton != skeleton)
+			unlistedSampler = new AnimationSampler3d(skeleton, animation);
+		return unlistedSampler;
+	}
 
 	// The layer posing every bone, created with the skeleton; null without one.
 	function base():Null<AnimationLayer3d> {

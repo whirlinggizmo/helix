@@ -39,7 +39,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -47,6 +47,7 @@ import helix.services.images.ImageData;
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(ModelTests)
+@:access(SamplingTests)
 class AllocationTests {
 	static var checks = 0;
 	// The frames each case runs natively: enough for 16 bytes a frame to reserve another megabyte.
@@ -521,6 +522,18 @@ class AllocationTests {
 		var built = cases();
 		for (name in NAMES)
 			frames(name, built.get(name), name != "an empty scene");
+		// An animation of every kind of track (SamplingTests') sampled at a time changing each run, past both of its ends: its moving
+		// tracks' keys guessed, searched and scanned.
+		var sampler = new helix.gyre.AnimationSampler3d(SamplingTests.skeleton(), SamplingTests.madeAnimation());
+		var sampledPose = [for (_ in 0...10) new helix.math.Transform3d()];
+		var sampleStep = 0;
+		var sampleAll = () -> {
+			sampleStep = (sampleStep + 1) % 500;
+			sampler.sample(sampleStep * .0071 - .5, sampledPose);
+		};
+		sampleAll();
+		check(sampler.kinds.length > 0, "an animation of every kind of track: its moving tracks are sampled");
+		measured("an animation of every kind of track sampled", runs(sampleAll, FRAMES));
 		// An emitter moved and burst each frame, once in its own color and once in another, then advanced and drawn: its rate's births
 		// spread along its way.
 		var burstScene = started(scene -> {});

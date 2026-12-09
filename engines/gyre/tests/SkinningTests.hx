@@ -21,9 +21,10 @@ import helix.services.models.ModelData;
 	base, its weight, its stop and its bone changed; bindSkeleton, a binding ended by its owner's disposal, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
-	retaining the layers, and of another discarding them. The files are `SkinnedFiles`'. */
+	retaining the layers, and of another discarding them; and a model's animations, its data's and those added, sampled as `SamplingTests`' reference samples them. The files are `SkinnedFiles`'. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
+@:access(SamplingTests)
 class SkinningTests {
 	static var checks = 0;
 
@@ -311,6 +312,25 @@ class SkinningTests {
 			'the model is posed by its own layers again: Lift, which doesn\'t turn Arm (${outfit.computeBoneWorld("Arm").m0})');
 	}
 
+	// A model's listed animations sampled through its skeleton as the reference samples them, to the bit, across their lengths: each
+	// prepared for the skeleton the model has now.
+	static function sampledAsBefore(model:Model3d, label:String):Void {
+		var skeleton:ModelSkeleton = cast model.posing;
+		var count = skeleton.boneCount();
+		var sampled = [for (_ in 0...count) new helix.math.Transform3d()],
+			expected = [for (_ in 0...count) new helix.math.Transform3d()];
+		check(skeleton.animations.length > 0, '$label: the model lists animations');
+		for (animation in skeleton.animations)
+			for (i in 0...150) {
+				var time = animation.duration * (i - 10) / 128;
+				skeleton.sample(animation, time, sampled);
+				SamplingTests.reference(skeleton.skeleton, animation, time, expected);
+				var mismatch = SamplingTests.mismatchOf(sampled, expected,
+					SamplingTests.tolerancesOf(skeleton.skeleton, animation, skeleton.samplerOf(animation)), count);
+				check(mismatch == null, '$label: ${animation.name} at $time is sampled as before ($mismatch)');
+			}
+	}
+
 	static function addedAnimations():Void {
 		var scene = started();
 		var model = warden(scene);
@@ -327,6 +347,7 @@ class SkinningTests {
 		frame(.5);
 		var arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, Math.sqrt(.5), 1e-3), "its tracks are matched to the model's bones by name, past the other file's extra bone");
+		sampledAsBefore(model, "animations added");
 		model.dispose();
 		frame();
 		check(entry.uses == 0, "a disposed model's added animations' uses end");
@@ -444,8 +465,10 @@ class SkinningTests {
 		var upper = model.createLayer("Arm");
 		upper.play("Wave", 0);
 		frame(.25);
+		sampledAsBefore(model, "the warden's data");
 		model.modelDataHandle = data("plain.gltf");
 		frame(.25);
+		sampledAsBefore(model, "data of the same skeleton");
 		check(model.layers[0] == upper && upper.state == Playing && upper.animationName == "Wave" && near(upper.time, .5, 1e-3),
 			"data of the same skeleton with the animation retains the layer playing where it is");
 		model.modelDataHandle = data("outfit.gltf");
