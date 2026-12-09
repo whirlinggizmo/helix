@@ -22,7 +22,7 @@ def targets(web=False):
     found.append(('math StandardTrigTests',['-lib','helix-math','-cp','libs/math/tests','-main','StandardTrigTests','-D','helix-math-standard-trig','--interp']))
     found.append(('geometry AabbTests',['-lib','helix-geometry','-cp','libs/geometry/tests','-main','AabbTests','--interp']))
     for main in ('TweenTests','TweenSequenceTests'):found.append((f'tweens {main}',['-lib','helix-tweens','-cp','libs/tweens/tests','-main',main,'--interp']))
-    for main in ('GltfTests','ObjTests','BmFontTests','TrueTypeTests'):found.append((f'formats {main}',['-lib','helix-formats','-cp','libs/formats/tests','-main',main,'--interp']))
+    for main in ('GltfTests','ObjTests','BmFontTests','TrueTypeTests','TiledTests'):found.append((f'formats {main}',['-lib','helix-formats','-cp','libs/formats/tests','-main',main,'--interp']))
     # Each platform example and the graphics, audio, window and HTTP tests, with the library alone, on both targets (their own hxml files build them:
     # tools/test_platform.py).
     for directory,main in [(p.parent,'Main') for p in sorted((ROOT/'libs/platform/examples').glob('*/Main.hx'))]+[(ROOT/'libs/platform/tests/graphics','GraphicsTests'),(ROOT/'libs/platform/tests/audio','AudioTests'),(ROOT/'libs/platform/tests/window','WindowTests'),(ROOT/'libs/platform/tests/http','HttpTests')]:

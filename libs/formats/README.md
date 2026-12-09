@@ -2,7 +2,7 @@
 
 File formats read into plain data, and written from it: bytes or text in, typed data out, and pixels in, a file's bytes out. Pure Haxe,
 without I/O: an application reads the file, passes its bytes to a parser, and loads whatever other files the data names (a model's
-buffers and images, a font's pages) itself; it saves what a writer returns. Depends on helix-math (a glTF node's transform is a
+buffers and images, a font's pages, a map's tilesets) itself; it saves what a writer returns. Depends on helix-math (a glTF node's transform is a
 `Matrix4`).
 
 - `gltf.GltfFile`: a glTF 2.0 model, from a .gltf or a GLB: its nodes and their transforms, the default scene, meshes (positions,
@@ -23,6 +23,11 @@ buffers and images, a font's pages) itself; it saves what a writer returns. Depe
   it (its rectangle, color indices with interlaced rows placed in order, transparent index, disposal and delay), and the frames
   composited onto the screen as RGBA, as a browser displays them.
 - `qoa.QoaFile`: a QOA sound ("Quite OK Audio"): its rate, channels and 16-bit samples, read as raylib 5.5 does (qoa.h's), bit for bit.
+- `tiled.TiledMap`: a map created in Tiled, from its JSON (.tmj): its grid and orientation, its layers (tiles, objects, images and
+  groups, with their offsets, opacity, tint and parallax), each tile layer's cells with their flip bits (an array of ids, or base64
+  uncompressed, zlib or gzip; an infinite map's chunks read into one grid), its objects of every shape, its tilesets (an image cut into
+  tiles, or a collection of images, with their tiles' classes, animations and collision shapes) and the custom properties of each,
+  typed. A tileset in a .tsj file of its own is listed, its path resolved, for the application to fetch and set (`setTileset`).
 - `deflate.Deflate`: DEFLATE compression, byte for byte as raylib 5.5's `CompressData` compresses (sdefl's).
 - `wav.WavFile`: a WAV file's sound, read as raylib 5.5's `LoadWave` reads it (dr_wav's: integer, floating-point, A-law and mu-law
   samples, its 16-bit samples identical) and written byte for byte as its `ExportWave` writes one.

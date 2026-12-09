@@ -1,6 +1,6 @@
 # helix-formats
 
-> helix-formats is a pure Haxe library of file formats, read into plain data and written from it: glTF, OBJ and MTL, BMFont, TrueType tables, GIF, QOI, PNG (written), WAV, QOA, DEFLATE and sound headers. It doesn't perform any I/O. The application reads a file's bytes, passes them to a reader, and fetches the other files the data names (a model's buffers, a font's pages) itself.
+> helix-formats is a pure Haxe library of file formats, read into plain data and written from it: glTF, OBJ and MTL, BMFont, TrueType tables, GIF, QOI, PNG (written), WAV, QOA, DEFLATE, sound headers and Tiled's maps. It doesn't perform any I/O. The application reads a file's bytes, passes them to a reader, and fetches the other files the data names (a model's buffers, a font's pages, a map's tilesets) itself.
 
 ## Reading and writing
 
@@ -66,6 +66,16 @@ static function read(data:haxe.io.Bytes):QoaFile
 static function compress(data:haxe.io.Bytes, level:Int):haxe.io.Bytes
 // AudioHeader
 static function readDuration(start:haxe.io.Bytes, ?end:haxe.io.Bytes, size:Int):Float
+// TiledMap
+static function read(text:String, path:String):TiledMap
+var tilesets(get, never):haxe.ds.ReadOnlyArray<TiledTileset>
+var missingTilesets(get, never):Array<{tilesetIndex:Int, path:String}>
+function setTileset(tilesetIndex:Int, text:String):Void
+function findTileset(globalId:Int):Int
+function findTile(globalId:Int):Null<TiledTile>
+function findLayer(name:String):Null<TiledLayer>
+// TiledLayer
+function getCell(column:Int, row:Int):Int
 // Utf8Text
 static function decode(bytes:haxe.io.Bytes, ?at:Int = 0, ?length:Int = -1):String
 ```
@@ -76,13 +86,14 @@ static function decode(bytes:haxe.io.Bytes, ?at:Int = 0, ?length:Int = -1):Strin
 - **GIF.** `GifFile.read` returns each frame as the file stores it. `computeFrames` returns each frame composited onto the screen, as RGBA bytes of `width` by `height`.
 - **Sound.** `WavFile.read` reads integer, floating-point, A-law and mu-law samples, and `toInt16` converts them to 16 bits. `QoaFile.read` returns 16-bit `samples`. `AudioHeader` reads the length, channels and rate of a WAV, Ogg, FLAC or MP3 file from its first bytes, without decoding it.
 - **TrueType.** `TrueTypeTables` measures glyphs: `glyphIndex`, `advance`, `box`, `kerning`, scaled by `scaleFor(size)`. It doesn't rasterize.
+- **Tiled.** `TiledMap.read` accepts a `.tmj` map's text. A tileset in a `.tsj` file of its own is listed in `missingTilesets` until the application passes its text to `setTileset`; `tilesets` throws until then. A cell is a global id: its tile's id plus its tileset's `firstGlobalId` in `ID_MASK`'s bits, and the flips in the top bits (`FLIPPED_HORIZONTALLY`, `FLIPPED_VERTICALLY`, `FLIPPED_DIAGONALLY`). Every orientation's fields are read; drawing them is an engine's. Base64 data compressed with Zstandard, Tiled's XML (`.tmx`, `.tsx`) and the fields of an object's template aren't read. Angles are radians, an animation frame's duration seconds and colors 0xAARRGGBB.
 - QOI, PNG, WAV, QOA and DEFLATE are byte for byte as raylib 5.5 reads and writes them.
 
 ## What isn't here
 
 - **Decoding PNG, JPEG, Ogg or MP3.** helix-platform's decoder adapters decode them, and helix-services' `Images` and `Audio` load them.
 - **Loading a file.** helix-services' `Models` (`loadGltf`, `loadObj`) and `Fonts` (`loadBmFont`) fetch a model's or a font's other files and return `ModelData` and `FontData`. An application that draws a model uses those, and reads a format here only to read the file's own data.
-- **Writing glTF, OBJ, GIF or BMFont.**
+- **Writing glTF, OBJ, GIF, BMFont or Tiled's maps.**
 
 ## Names from other libraries
 
@@ -94,6 +105,7 @@ static function decode(bytes:haxe.io.Bytes, ?at:Int = 0, ?length:Int = -1):Strin
 | raylib's LoadWave, ExportWave | `WavFile.read` with `toInt16`, `WavFile.write` |
 | raylib's CompressData | `Deflate.compress` |
 | stb_truetype's stbtt_FindGlyphIndex, stbtt_GetCodepointHMetrics | `TrueTypeTables`' `glyphIndex`, `advance` |
+| A Tiled map loader (libtmx's tmx_load, Godot's Tiled importers) | `TiledMap.read`, then `setTileset` for each of `missingTilesets` |
 | A loader that fetches a model's files | helix-services' `Models` |
 
 ## More
