@@ -580,6 +580,28 @@ var intensity(default, set):Float
 - `groundColor`: Gets or sets the color from below, `0xAARRGGBB`. Its alpha is ignored.
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 0.3 by default.
 
+## ImageLayer2d
+
+*class* in [`engines/gyre/src/helix/gyre/ImageLayer2d.hx`](../src/helix/gyre/ImageLayer2d.hx), `import helix.gyre.ImageLayer2d;`, extends `Node2d`
+
+Represents an image layer of a `TileMap2d`: one image, its top left corner at the node's origin, at its size in pixels, repeated across the view when the layer repeats it (`repeatX`, `repeatY`).
+
+The image is the map's data's, decoded with it, and isn't drawn while it is missing. An image that failed to load is drawn magenta.
+
+```haxe
+final tiledLayer:TiledLayer
+final imageHandle:ResourceHandle<ImageData>
+var tint:Int
+final parallaxX:Float
+final parallaxY:Float
+```
+
+- `tiledLayer`: Gets the layer as the map's data has it.
+- `imageHandle`: Gets the layer's image, decoded with the map's data: `ResourceHandle.none` for a layer without an image, or an image that failed to load. The map's data retains it.
+- `tint`: Gets or sets the color the image is multiplied by, 0xAARRGGBB: the layer's tint multiplied by its groups'.
+- `parallaxX`: Gets how far the layer moves on x for a move of the camera: the layer's parallax multiplied by its groups'.
+- `parallaxY`: Gets how far the layer moves on y for a move of the camera.
+
 ## Layer
 
 *class* in [`engines/gyre/src/helix/gyre/Layer.hx`](../src/helix/gyre/Layer.hx), `import helix.gyre.Layer;`
@@ -1122,6 +1144,32 @@ function computeBounds(?out:Aabb3d):Aabb3d
 
   It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A sprite's box is the one around the sphere the sprite reaches in any facing.
 
+## ObjectLayer2d
+
+*class* in [`engines/gyre/src/helix/gyre/ObjectLayer2d.hx`](../src/helix/gyre/ObjectLayer2d.hx), `import helix.gyre.ObjectLayer2d;`, extends `Node2d`
+
+Represents an object layer of a `TileMap2d`: the layer's objects, read as data, and its tile objects drawn.
+
+An object's place, size and points are in the node's local units, the map's pixels, as `TiledObject` has them. What an object stands for is the application's: a spawn point, a trigger area, a path, read by name (`findObject`) or from `objects`. A visible tile object is drawn as a tile, placed by its tileset's object alignment, `width` by `height`, turned by its rotation and flipped; the layer's objects are drawn by their y, or in their order when the layer's draw order is `index`. The other shapes aren't drawn.
+
+```haxe
+final tiledLayer:TiledLayer
+var objects(get, never):haxe.ds.ReadOnlyArray<TiledObject>
+var tint:Int
+final parallaxX:Float
+final parallaxY:Float
+function findObject(name:String):Null<TiledObject>
+```
+
+- `tiledLayer`: Gets the layer as the map's data has it.
+- `objects`: Gets the layer's objects, in the map's order.
+- `tint`: Gets or sets the color the layer's tile objects are multiplied by, 0xAARRGGBB: the layer's tint multiplied by its groups'.
+- `parallaxX`: Gets how far the layer moves on x for a move of the camera: the layer's parallax multiplied by its groups'.
+- `parallaxY`: Gets how far the layer moves on y for a move of the camera.
+- `findObject`: Returns the first object of a name.
+  - `name`: The object's name.
+  - returns: The object, or null when there isn't one.
+
 ## ParticleEmitter2d
 
 *class* in [`engines/gyre/src/helix/gyre/ParticleEmitter2d.hx`](../src/helix/gyre/ParticleEmitter2d.hx), `import helix.gyre.ParticleEmitter2d;`, extends `Node2d`
@@ -1385,7 +1433,7 @@ Provides an application's resources: those loaded from its assets (a model's dat
 
 An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
-Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer, and `loadSpriteSheet` alone Aseprite's reader.
+Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer, `loadSpriteSheet` alone Aseprite's reader, and `loadTileMapData` alone Tiled's.
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
@@ -1393,7 +1441,7 @@ There is one resource for each path. A second request for the same path returns 
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
-A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't detected. A stream isn't loaded again.
+A changed asset is loaded again once the assets are notified of the change (`Assets.notifyChanged`, which a page's development build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't detected. A tile map is the exception: its tilesets' files and its images are watched with it. A stream isn't loaded again.
 
 ```haxe
 var pendingCount(default, null):Int
@@ -1414,6 +1462,7 @@ function createShader(shader:Shader):ResourceHandle<Shader>
 function createMaterial3d(?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d>
 function cloneMaterial3d(materialHandle:ResourceHandle<Material3d>, ?shaderHandle:ResourceHandle<Shader>):ResourceHandle<Material3d>
 function release(handle:ResourceHandle<T>):Void
+function loadTileMapData(path:String):ResourceHandle<TileMapData>
 ```
 
 - `pendingCount`: Gets the count of resources requested that aren't ready yet and haven't failed.
@@ -1493,6 +1542,12 @@ function release(handle:ResourceHandle<T>):Void
 - `release`: Ends the use of a resource created in code by the scenes whose code created it, before those scenes end, for an application that creates resources over a long scene. For a resource created before the first scene's `preload`, the application's use ends. The resource is released at once, unless an object retains it, and its handle isn't valid after that. A loaded resource is released by its scenes, and doesn't require it.
   - `handle`: The resource's handle, from a `create` or `clone` call.
   - throws `String`: A handle of a loaded resource, a handle whose scene's use has ended already, `ResourceHandle.none`, or a released resource's handle.
+- `loadTileMapData`: Requests a map created in Tiled, saved as JSON (`.tmj`, or `.json`): its tilesets in `.tsj` files of their own beside it, and the images its tilesets, tiles and image layers name, decoded, for `TileMap2d`. A tileset that can't be read fails the map, logged. An image that can't be read or decoded is logged, and its tiles are drawn magenta.
+  - `path`: The map's path, relative to the application's directory.
+  - returns: The map's data's handle, for `TileMap2d`.
+  - throws `String`: Another extension.
+
+  The map's file, its tilesets' files and its images are watched: a change of any of them loads the map again with every file it names, and each `TileMap2d` of the map creates its layers again from the new data, the cells set by the application discarded.
 
 ## Scene
 
@@ -1873,6 +1928,109 @@ var text(default, null):String
 ```
 
 - `text`: Gets the file's text, read as UTF-8.
+
+## TileLayer2d
+
+*class* in [`engines/gyre/src/helix/gyre/TileLayer2d.hx`](../src/helix/gyre/TileLayer2d.hx), `import helix.gyre.TileLayer2d;`, extends `Node2d`
+
+Represents a tile layer of a `TileMap2d`: a grid of cells, each a global tile id with its flip bits, drawn from the map's tilesets.
+
+A cell is `TileMap2d.tileWidth` by `tileHeight` of the node's local units, the map's pixels, from the map's top left corner; an infinite map's layer starts at `firstColumn` and `firstRow`, which may be negative. A tile is drawn from its cell's bottom left corner at its own size, moved by its tileset's offset, flipped as its id's bits state (`TiledMap.FLIPPED_HORIZONTALLY`, `FLIPPED_VERTICALLY`, `FLIPPED_DIAGONALLY`), its pixels sampled nearest. An animated tile displays its frames on the scene's clock, the real one under `Always`, every cell of it in step. A tile whose image failed to load is drawn magenta.
+
+The layer's cells are its own copy of the map's: `setCell` changes this layer alone, and is drawn at the next frame. Only the cells in the camera's view are written each frame, so a large map costs the cells its view displays. The tiles of one image in a layer are one draw, unless the map's tiles reach out of their cells, when they are drawn in the map's render order and a draw ends where the image changes.
+
+```haxe
+final tiledLayer:TiledLayer
+var tint:Int
+final parallaxX:Float
+final parallaxY:Float
+final firstColumn:Int
+final firstRow:Int
+final columnCount:Int
+final rowCount:Int
+function getCell(column:Int, row:Int):Int
+function setCell(column:Int, row:Int, globalId:Int):Bool
+function getTile(column:Int, row:Int):Null<TiledTile>
+function getColumnAt(x:Float):Int
+function getRowAt(y:Float):Int
+function computeCellCenter(column:Int, row:Int, ?out:Vector2):Vector2
+```
+
+- `tiledLayer`: Gets the layer as the map's data has it.
+- `tint`: Gets or sets the color the layer's tiles are multiplied by, 0xAARRGGBB: the layer's tint multiplied by its groups'.
+- `parallaxX`: Gets how far the layer moves on x for a move of the camera: the layer's parallax multiplied by its groups'. 1 moves with the map, 0 stays in place in the view. The layer is moved by the camera's distance from the map's parallax origin (`TiledMap.parallaxOriginX`) times 1 less this.
+- `parallaxY`: Gets how far the layer moves on y for a move of the camera.
+- `firstColumn`: Gets the layer's first column: negative or past 0 in an infinite map.
+- `firstRow`: Gets the layer's first row.
+- `columnCount`: Gets the count of the layer's columns.
+- `rowCount`: Gets the count of the layer's rows.
+- `getCell`: Returns a cell's global tile id, its flip bits included (`TiledMap.ID_MASK`).
+  - `column`: The cell's column, from `firstColumn`.
+  - `row`: The cell's row, from `firstRow`.
+  - returns: The global id, or 0 for an empty cell or a place outside the layer.
+- `setCell`: Sets a cell's global tile id, its flip bits included, drawn at the next frame. 0 empties the cell.
+  - `column`: The cell's column, from `firstColumn`.
+  - `row`: The cell's row, from `firstRow`.
+  - `globalId`: The global id: a tileset's `firstGlobalId` plus the tile's id, and the flip bits (`TiledMap.FLIPPED_HORIZONTALLY`).
+  - returns: False when the place is outside the layer or the id isn't a tile of the map's tilesets.
+- `getTile`: Returns a cell's tile as its tileset lists it, with its class, properties, animation and collision shapes.
+  - `column`: The cell's column, from `firstColumn`.
+  - `row`: The cell's row, from `firstRow`.
+  - returns: The tile, or null for an empty cell, a place outside the layer, or a tile its tileset doesn't list.
+- `getColumnAt`: Returns the column containing a place in the node's local units, the map's pixels. A place outside the layer returns a column outside it.
+  - `x`: The place's x, in the node's local units.
+  - returns: The column.
+- `getRowAt`: Returns the row containing a place in the node's local units, the map's pixels. A place outside the layer returns a row outside it.
+  - `y`: The place's y, in the node's local units, growing downward.
+  - returns: The row.
+- `computeCellCenter`: Computes the middle of a cell in the node's local units, the map's pixels.
+  - `column`: The cell's column.
+  - `row`: The cell's row.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The cell's middle.
+
+## TileMap2d
+
+*class* in [`engines/gyre/src/helix/gyre/TileMap2d.hx`](../src/helix/gyre/TileMap2d.hx), `import helix.gyre.TileMap2d;`, extends `Node2d`
+
+Represents a map created in Tiled in a 2D layer: a child node for each of the map's layers, in their order, a tile layer's cells read and set, and an object layer's objects read.
+
+Each of the map's layers is a child of its kind: a `TileLayer2d`, an `ObjectLayer2d`, an `ImageLayer2d`, or a `Node2d` for a group, its own layers under it, each named as the map names it (`findTileLayer`, `findObjectLayer`, `findImageLayer`). A layer's offset is its node's position, its opacity and visibility the node's, and its tint and parallax its node's own, multiplied by its groups'. The map's pixels are the node's local units: a cell is `tileWidth` by `tileHeight` of them, from the map's top left corner.
+
+The map's layers are created when its data is ready, at the first frame drawn or the first member read after, and nodes the application adds under the map follow them. A map loaded again creates its layers again: the cells set are discarded, and the layers' nodes are other nodes. While the data loads, and after its load failed, the map doesn't have layers. Only an orthogonal map's tiles are drawn: an isometric, staggered or hexagonal map's layers are created and read, its image layers drawn, and its tiles not, logged.
+
+```haxe
+var map = world.root.add(new TileMap2d(resources.loadTileMapData("maps/level1.tmj")));
+var walls = map.findTileLayer("walls");
+if (walls.getCell(walls.getColumnAt(x), walls.getRowAt(y)) != 0) blocked = true;
+```
+
+```haxe
+function new(?dataHandle:ResourceHandle<TileMapData>)
+var dataHandle(default, set):ResourceHandle<TileMapData>
+var tileWidth(get, never):Int
+var tileHeight(get, never):Int
+var layers(get, never):haxe.ds.ReadOnlyArray<Node2d>
+function findTileLayer(name:String):Null<TileLayer2d>
+function findObjectLayer(name:String):Null<ObjectLayer2d>
+function findImageLayer(name:String):Null<ImageLayer2d>
+```
+
+- `new`: Creates a map.
+  - `dataHandle`: Optional. The map's data, from `Resources.loadTileMapData`.
+- `dataHandle`: Gets or sets the map's data, from `Resources.loadTileMapData`. The map retains it. Another data creates the map's layers again.
+- `tileWidth`: Gets a cell's width, in the map's pixels: 0 until the data is ready.
+- `tileHeight`: Gets a cell's height, in the map's pixels: 0 until the data is ready.
+- `layers`: Gets the map's layers' nodes at the top, in the map's order: a group's own layers are its node's children. Empty until the data is ready.
+- `findTileLayer`: Returns the first tile layer of a name, the groups' layers searched in their place.
+  - `name`: The layer's name, as the map names it.
+  - returns: The layer, or null when there isn't one or the data isn't ready.
+- `findObjectLayer`: Returns the first object layer of a name, the groups' layers searched in their place.
+  - `name`: The layer's name, as the map names it.
+  - returns: The layer, or null when there isn't one or the data isn't ready.
+- `findImageLayer`: Returns the first image layer of a name, the groups' layers searched in their place.
+  - `name`: The layer's name, as the map names it.
+  - returns: The layer, or null when there isn't one or the data isn't ready.
 
 ## UiAnchor
 

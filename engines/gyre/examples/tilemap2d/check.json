@@ -1,0 +1,12 @@
+{
+  "what": "The map created in Tiled, level.tmj with its tileset tiles.tsj and its image tiles.png, under a camera placed on the runner at the start object (320, 192): the ground's grass at the view's top right; the pond's water, an animated tile, in either of its two frames, at the view's top left; a stone of the walls layer's row near the view's bottom; and the gold band of the chest, a tile object of the spawns layer, right of the view's middle, at a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the tile map: 3 layers, the runner at the start object, a Chest at 400, 176"
+  ],
+  "points": [
+    {"x": 720, "y": 116, "color": [82, 150, 70], "tolerance": 3},
+    {"x": 114, "y": 76, "color": [42, 104, 204], "tolerance": 6},
+    {"x": 280, "y": 500, "color": [130, 120, 108], "tolerance": 3},
+    {"x": 576, "y": 253, "color": [232, 184, 48], "tolerance": 3}
+  ]
+}

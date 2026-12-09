@@ -1,7 +1,7 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its seventh step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
-and animated sprites, the texts and shapes, picking, and particles (§5). It states what a 2D
+A proposal, built through its eighth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
+and animated sprites, the texts and shapes, picking, particles, and Tiled's maps (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -94,8 +94,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 
 ## 3. The nodes
 
-`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d` and
-`ParticleEmitter2d` are built. `TileMap2d` is proposed.
+`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`,
+`ParticleEmitter2d` and `TileMap2d` with its layers' nodes are built.
 
 ```haxe
 class Node2d extends Node {
@@ -326,10 +326,66 @@ class ParticleEmitter2d extends Node2d {
 	public function stop():Void;
 }
 
-class TileMap2d extends Node2d { /* a Tiled map: a child node for each of its layers, cells read and set, its objects read */ }
+/** A map created in Tiled: a child node for each of its layers, in their order, each named as the map names it: a `TileLayer2d`, an
+	`ObjectLayer2d`, an `ImageLayer2d`, or a `Node2d` for a group with its layers under it. The map's pixels are its local units. The
+	layers are created once the data is ready, and again when it is loaded again, the cells set discarded. Only an orthogonal map's
+	tiles are drawn. **/
+class TileMap2d extends Node2d {
+	public function new(?dataHandle:ResourceHandle<TileMapData>);
+	public var dataHandle:ResourceHandle<TileMapData>;
+	public var tileWidth(get, never):Int;
+	public var tileHeight(get, never):Int;
+	/** The layers' nodes at the top: a group's layers are its node's children. **/
+	public var layers(get, never):ReadOnlyArray<Node2d>;
+	public function findTileLayer(name:String):TileLayer2d;
+	public function findObjectLayer(name:String):ObjectLayer2d;
+	public function findImageLayer(name:String):ImageLayer2d;
+}
+
+/** A grid of cells, each a global tile id with its flip bits, the node's own copy of the map's. A layer's offset is its node's position,
+	its opacity and visibility the node's. **/
+class TileLayer2d extends Node2d {
+	public final tiledLayer:TiledLayer;
+	/** The layer's tint multiplied by its groups'. **/
+	public var tint:Int;
+	/** The layer's parallax multiplied by its groups': it is moved by the view's middle's distance from the map's parallax origin
+		times 1 less this. **/
+	public final parallaxX:Float;
+	public final parallaxY:Float;
+	public final firstColumn:Int;
+	public final firstRow:Int;
+	public final columnCount:Int;
+	public final rowCount:Int;
+	public function getCell(column:Int, row:Int):Int;
+	/** False outside the layer or for an id outside the map's tilesets. Drawn at the next frame. **/
+	public function setCell(column:Int, row:Int, globalId:Int):Bool;
+	public function getTile(column:Int, row:Int):TiledTile;
+	public function getColumnAt(x:Float):Int;
+	public function getRowAt(y:Float):Int;
+	public function computeCellCenter(column:Int, row:Int, ?out:Vector2):Vector2;
+}
+
+/** The layer's objects read as data, its visible tile objects drawn. **/
+class ObjectLayer2d extends Node2d {
+	public final tiledLayer:TiledLayer;
+	public var objects(get, never):ReadOnlyArray<TiledObject>;
+	public var tint:Int;
+	public final parallaxX:Float;
+	public final parallaxY:Float;
+	public function findObject(name:String):TiledObject;
+}
+
+/** One image, its top left corner at the node's origin, repeated across the view when the layer repeats it. **/
+class ImageLayer2d extends Node2d {
+	public final tiledLayer:TiledLayer;
+	public final imageHandle:ResourceHandle<ImageData>;
+	public var tint:Int;
+	public final parallaxX:Float;
+	public final parallaxY:Float;
+}
 ```
 
-The resources. `createSpriteSheet`, `loadSpriteSheet` and `SpriteSheet` are built.
+The resources. `createSpriteSheet`, `loadSpriteSheet`, `SpriteSheet` and `loadTileMapData` are built.
 
 ```haxe
 class Resources {
@@ -340,7 +396,7 @@ class Resources {
 		cell for its own duration, each tag a clip in its direction (forward, reverse, ping-pong, ping-pong reversed), a trimmed frame at
 		its place in its source, and one clip, `default`, of every frame without tags. Only the JSON is watched. **/
 	public function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet>;
-	/** A Tiled map (`.tmj`) with its tilesets and their images. **/
+	/** A Tiled map (`.tmj`) with its tilesets and their images. The map's file, its tilesets' files and its images are watched. **/
 	public function loadTileMapData(path:String):ResourceHandle<TileMapData>;
 }
 
@@ -366,7 +422,8 @@ code: the sprites' rungs (9 to 12) don't link a shape or a text, `13-2d-rectangl
 code, `14-2d-circle`, `15-2d-line` (with the strokes a polygon's outline shares) and `16-2d-polygon` add one each, and `17-2d-text` adds the
 text, its layout and the built-in font. `18-2d-pick` adds `Layer2d.pick`: the rungs before it don't link the picking or a kind's hit
 test, and `Node2d.pickable` doesn't add a byte to them. `19-2d-particles` adds a `ParticleEmitter2d`: the rungs before it don't link the 2D
-particles, and a 2D application with particles doesn't link the 3D emitters' records, program or blended pass.
+particles, and a 2D application with particles doesn't link the 3D emitters' records, program or blended pass. `20-2d-tile-map` adds a
+`TileMap2d` of `loadTileMapData`: the rungs before it don't link Tiled's reader, the tile maps' loader or the map's nodes.
 
 **Particles (built).** A 2D emitter's members and behaviour are `ParticleEmitter3d`'s: births on the CPU from the emitter's own random
 numbers through `Trig`, the rate's births spread over the frame and along the way the emitter moved, the oldest replaced past the
@@ -380,6 +437,23 @@ in the layer, drawn turned with the layer under a turned camera. Its size is in 
 by the node's scale. A particle outside the view isn't written, and an emitter whose particles' box is outside the view isn't either.
 `computeBounds` contains the particles' squares where they are now. `Layer2d.pick` doesn't return an emitter. An image is drawn whole: a
 region or a sheet's cell isn't provided.
+
+**Tile maps (built).** helix-formats' `TiledMap` reads the `.tmj` and its `.tsj` tilesets into plain data, and helix-services'
+`TileMaps.loadTiled` returns `TileMapData`: the map, its tilesets read, and its images decoded, an image once for each transparent color
+it is drawn with. `Resources.loadTileMapData` registers each image as a resource the data retains, and builds a table of each global id's
+image, region, drawn size, offset and animation, shared by the data's maps. A tile layer draws in its node's `drawQuads`: the camera's
+visible area is brought into the layer's units, and only the cells in it, widened by how far the map's tiles reach out of their cells, are
+written into the quad batch each frame, each a quad of its tile's region sampled nearest, flipped as its bits state (the diagonal first,
+then across, then down, as Tiled has it), so a 500 by 500 map costs the cells its view shows and a set cell costs a write into an array.
+The layer's tiles of one image are written together, one draw for each image in the view; when the map's tiles reach out of their cells,
+they are written in the map's render order, a draw for each change of image. An animated tile displays the frame its tile's animation is
+at on the scene's clock (`scene.time.elapsed`, the real clock under `Always`), every cell of it in step, without a hook of its own. A
+tile is drawn from its cell's bottom left corner at its size (the cell's for a tileset of `grid` render size), moved by its tileset's
+offset. A tile whose image failed is drawn magenta. A tile object is drawn at its tileset's object alignment, its size and rotation, and
+the other objects aren't drawn. `Layer2d.pick` returns a tile layer where one of its tiles is drawn, an object layer where a tile object
+is, and an image layer within its image; `computeBounds` contains each tile, tile object and image once. A layer's parallax moves it by
+the view's middle's distance from the map's parallax origin times 1 less its factor, in drawing and in picking, and not in
+`computeBounds`. Collision isn't acted on: a tile's collision shapes are read (`TiledTile.objects`).
 
 ## 4. Questions
 
@@ -422,4 +496,6 @@ region or a sheet's cell isn't provided.
 6. **`Layer2d.pick` and `Node2d.pickable` (built),** the `18-2d-pick` size rung, and the `shapes2d` example's probe, the node under it
    drawn at half its opacity.
 7. **`ParticleEmitter2d` (built),** the `19-2d-particles` size rung, and the `shapes2d` example's fountain of sparks and its stars.
-8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d`.**
+8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d` (built),** with `TileLayer2d`,
+   `ObjectLayer2d` and `ImageLayer2d`, `Resources.loadTileMapData`, the `20-2d-tile-map` size rung and the `tilemap2d` example: a map
+   of a `.tsj` tileset and a generated image, a runner placed at an object read from the map, and a camera following it.

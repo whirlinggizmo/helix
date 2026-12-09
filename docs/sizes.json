@@ -1,5 +1,5 @@
 {
- "commit": "cee9d132 2026-12-09",
+ "commit": "5c37a36b 2026-12-09",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1878,6 +1878,42 @@
      "services/fonts": 1508,
      "log": 1482,
      "formats": 1326,
+     "std/core": 1325,
+     "geometry": 499,
+     "platform/system": 329
+    }
+   },
+   "20-2d-tile-map": {
+    "adds": "a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame",
+    "raw": 475265,
+    "gzip": 99850,
+    "brotli": 80526,
+    "packages": {
+     "gyre": 126994,
+     "gyre/renderer": 103140,
+     "platform/graphics": 42142,
+     "formats": 34051,
+     "haxe metadata": 33185,
+     "std/haxe": 21975,
+     "services/assets": 19075,
+     "services/shaders": 13799,
+     "math": 13509,
+     "std/js": 11311,
+     "platform/shared": 6685,
+     "services/tilemaps": 5874,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "application": 3716,
+     "platform/filesystem": 3284,
+     "services/images": 2764,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1843,
+     "services/fonts": 1508,
+     "log": 1482,
      "std/core": 1325,
      "geometry": 499,
      "platform/system": 329

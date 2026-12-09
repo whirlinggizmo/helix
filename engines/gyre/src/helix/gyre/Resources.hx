@@ -19,8 +19,8 @@ import helix.services.shaders.Shader;
 	asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
 	Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls
-	that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer, and
-	`loadSpriteSheet` alone Aseprite's reader.
+	that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer,
+	`loadSpriteSheet` alone Aseprite's reader, and `loadTileMapData` alone Tiled's.
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
 	assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while
@@ -44,7 +44,7 @@ import helix.services.shaders.Shader;
 	build calls), and its handle refers to the new data from the start of the next frame, so every object that uses it displays the new
 	contents. The old data is retained when the new fails to load. A failed asset that is changed and then loads becomes ready. Only the
 	requested file is watched: a change of a file that a glTF, OBJ or BMFont file names, such as its buffer, a texture or a page, isn't
-	detected. A stream isn't loaded again. */
+	detected. A tile map is the exception: its tilesets' files and its images are watched with it. A stream isn't loaded again. */
 class Resources {
 	// The glyphs a font is rasterized with: printable ASCII and Latin-1's.
 	static final CODEPOINTS = [for (c in 32...127) c].concat([for (c in 0xA0...0x100) c]);
@@ -733,5 +733,74 @@ class Resources {
 	static function decodeText(bytes:Bytes):String {
 		var start = bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF ? 3 : 0;
 		return Utf8Text.decode(bytes, start, bytes.length - start);
+	}
+
+	/** Requests a map created in Tiled, saved as JSON (`.tmj`, or `.json`): its tilesets in `.tsj` files of their own beside it, and the
+		images its tilesets, tiles and image layers name, decoded, for `TileMap2d`. A tileset that can't be read fails the map, logged. An
+		image that can't be read or decoded is logged, and its tiles are drawn magenta.
+
+		The map's file, its tilesets' files and its images are watched: a change of any of them loads the map again with every file it
+		names, and each `TileMap2d` of the map creates its layers again from the new data, the cells set by the application discarded.
+
+		@param path  The map's path, relative to the application's directory.
+		@return  The map's data's handle, for `TileMap2d`.
+		@throws String  Another extension. */
+	public function loadTileMapData(path:String):ResourceHandle<helix.services.tilemaps.TileMapData> {
+		switch extension(path) {
+			case "tmj" | "json":
+			case _:
+				throw 'resources: loadTileMapData reads Tiled\'s .tmj or .json, not $path';
+		}
+		var maps = new helix.services.tilemaps.TileMaps(owner.useAssets(), owner.useImages());
+		installTileMaps();
+		var handle = 0, watched = new Map<String, Void->Void>();
+		// The data's images are registered as each copy arrives, and the files it names watched. A copy loaded again replaces the
+		// TileMap2d's layers at the poll that applies it (installTileMaps).
+		var arrived = (data:helix.services.tilemaps.TileMapData, delivered:Any->Void) -> {
+			TileMapParts.register(this, data);
+			watchNamed(ResourceTable.entryOf(handle), data, watched);
+			delivered(data);
+		};
+		handle = request('tile map $path', path, (delivered, failed) -> maps.loadTiled(path, data -> arrived(data, delivered), failed),
+			data -> TileMapParts.unregister(this, (data : helix.services.tilemaps.TileMapData)), true);
+		return new ResourceHandle(handle);
+	}
+
+	// Whether the replace listener of the tile maps' data is added.
+	var tileMapsInstalled = false;
+
+	// Adds the replace listener of the tile maps' data, by the first loadTileMapData: data loaded again creates its TileMap2d's layers
+	// again, before the old data is released.
+	function installTileMaps():Void {
+		if (tileMapsInstalled)
+			return;
+		tileMapsInstalled = true;
+		replaceListeners.push((handle, _) -> TileMap2d.replaced(handle.toInt()));
+	}
+
+	// The files a tile map's data names watched beside its own, each once: its tilesets' files and its images. A change of one loads the
+	// map again. The entry's unwatch stops them with its own.
+	function watchNamed(entry:Null<ResourceEntry>, data:helix.services.tilemaps.TileMapData, watched:Map<String, Void->Void>):Void {
+		if (entry == null || entry.released)
+			return;
+		var paths = [for (tileset in data.map.tilesets) if (tileset.path != "") tileset.path];
+		for (image in data.imagePaths)
+			if (paths.indexOf(image) < 0)
+				paths.push(image);
+		var assets = owner.useAssets();
+		for (path in paths)
+			if (!watched.exists(path))
+				watched.set(path, assets.watch(path, _ -> reload(entry)));
+		var own = entry.unwatch;
+		if (own == null || !watched.exists(""))
+			entry.unwatch = () -> {
+				if (own != null)
+					own();
+				for (unwatch in watched)
+					if (unwatch != null)
+						unwatch();
+				watched.clear();
+			};
+		watched.set("", null);
 	}
 }

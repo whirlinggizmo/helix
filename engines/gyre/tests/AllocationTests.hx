@@ -25,6 +25,7 @@ import helix.gyre.Sprite2d;
 import helix.gyre.SpriteBatch2d;
 import helix.gyre.Sprite3d;
 import helix.gyre.Text2d;
+import helix.gyre.TileMap2d;
 import helix.gyre.UiImageBatch;
 import helix.gyre.renderer.Walk2d;
 import helix.geometry.Aabb2d;
@@ -86,6 +87,23 @@ class AllocationTests {
 		files.files.set("field.fnt",
 			Bytes.ofString('common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="field_0.png"\n${glyphs}distanceField fieldType=sdf distanceRange=4\n'));
 		files.files.set("field_0.png", Bytes.ofString("8x8 ffc8c8c8"));
+		// A Tiled map of 64 by 64 cells: a tile layer of every flip, an animated tile and a tile larger than its cell; a layer moving at
+		// half the camera's speed; an object layer's tile object; and an image layer repeated across the view.
+		var cells = [
+			for (i in 0...64 * 64)
+				i % 7 == 0 ? 0 : (i % 3 == 0 ? 2 : 1) + [0, 0x80000000, 0x40000000, 0x20000000, 0xe0000000][i % 5]
+		];
+		var ids = "[" + [for (c in cells) c < 0 ? Std.string((c >>> 1) * 2. + (c & 1)) : Std.string(c)].join(",") + "]";
+		files.files.set("level.tmj", Bytes.ofString('{"type": "map", "orientation": "orthogonal", "width": 64, "height": 64, "tilewidth": 8, "tileheight": 8,
+			"tilesets": [{"firstgid": 1, "name": "t", "image": "tiles.png", "tilewidth": 8, "tileheight": 8, "tilecount": 2, "columns": 2,
+				"tiles": [{"id": 1, "animation": [{"tileid": 1, "duration": 100}, {"tileid": 0, "duration": 150}]}]},
+				{"firstgid": 3, "name": "tall", "image": "tall.png", "tilewidth": 8, "tileheight": 16, "tilecount": 1, "columns": 1}],
+			"layers": [{"type": "tilelayer", "name": "ground", "width": 64, "height": 64, "data": $ids},
+				{"type": "tilelayer", "name": "far", "width": 64, "height": 64, "parallaxx": 0.5, "parallaxy": 0.5, "data": $ids},
+				{"type": "objectgroup", "name": "things", "objects": [{"id": 1, "gid": 3, "x": 40, "y": 40, "width": 8, "height": 16, "rotation": 30}]},
+				{"type": "imagelayer", "name": "sky", "image": "tall.png", "repeatx": true, "repeaty": true, "opacity": 0.5}]}'));
+		files.files.set("tiles.png", Bytes.ofString("16x8 ffff0000 ff0000ff"));
+		files.files.set("tall.png", Bytes.ofString("8x16 ff00ff00"));
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model()));
 		files.files.set("outfit.gltf", Bytes.ofString(SkinnedFiles.model(false, false, false)));
 		var window = new FakeWindow();
@@ -917,6 +935,46 @@ class AllocationTests {
 			'2D emitters moving, bursting and followed: a frame draws them (${particlesLayer.drawnCount})');
 		measured("2D emitters moving in steps at their rates and bursting each frame, dots and an image's, under a following, zoomed, turned camera",
 			runs(emitAndDraw, FRAMES));
+		// A Tiled map in a layer under a camera following a node moving in fixed steps, zoomed and turned: its cells in view written each
+		// frame, flipped, animated, a tile larger than its cell, a layer's parallax, a tile object and a repeated image; a cell set each
+		// frame; picking at places each frame; and its bounds computed into an out.
+		var mapScene = started(scene -> {});
+		var mapData = app.resources.loadTileMapData("level.tmj");
+		for (_ in 0...6)
+			frame();
+		check(mapData.ready, "the map of the tile map's case is ready");
+		var mapLayer = mapScene.addLayer(new Layer2d());
+		var tileMap = mapLayer.root.add(new TileMap2d(mapData));
+		var runner = mapLayer.root.add(new Node2d());
+		mapLayer.camera.follow(runner, 0, 0);
+		mapLayer.camera.zoom = 1.5;
+		mapLayer.camera.transform.rotation = .1;
+		var ground = tileMap.findTileLayer("ground");
+		var mapFrame = advancedFrame(mapScene);
+		var mapStep = 0;
+		var mapBounds = new Aabb2d();
+		var tiled = 0;
+		var moveAndDraw = () -> {
+			mapStep++;
+			Application.recordSteps(mapScene, false);
+			runner.transform.position.set(100 + mapStep % 300, 100 + mapStep * 2 % 250);
+			Application.recordSteps(mapScene, true);
+			Application.stepsEnded(mapScene);
+			ground.setCell(mapStep % 64, mapStep * 7 % 64, mapStep % 2 == 0 ? 0 : 1 | 0x80000000);
+			mapFrame();
+			for (k in 0...8)
+				if (mapLayer.pick(k * 11.3 % 100, k * 7.9 % 75) != null)
+					tiled++;
+			tileMap.computeBounds(mapBounds);
+		};
+		for (_ in 0...30)
+			moveAndDraw();
+		graphics.forget();
+		tiled = 0;
+		moveAndDraw();
+		check(graphics.drawCount > 0 && tiled > 0, 'a tile map followed: a frame draws it, and Layer2d.pick returns its layers ($tiled of 8)');
+		measured("a Tiled map in view of a following, zoomed, turned camera: cells flipped, animated and set each frame, a parallax layer, a tile object, a repeated image, returned by Layer2d.pick and bounded",
+			runs(moveAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

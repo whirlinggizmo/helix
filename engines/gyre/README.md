@@ -38,7 +38,10 @@ outlined, through the same quad batch, turned and scaled by their nodes, so a 2D
 returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn, in the layer's order and through the camera
 as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. A `ParticleEmitter2d` emits particles in the layer at
 its `rate` or in a `burst`, with `ParticleEmitter3d`'s members in the layer's units, each a soft round dot or the emitter's image, moved on
-the CPU and drawn through the same quad batch at the emitter's place in the layer's order (SCENE2D.md steps 2 to 7)._
+the CPU and drawn through the same quad batch at the emitter's place in the layer's order. A `TileMap2d` draws a map created in Tiled
+(`Resources.loadTileMapData`, read by helix-formats and loaded by helix-services as `TileMapData`): a node for each of its layers, the
+cells in the camera's view written each frame through the same quad batch, flipped and animated, cells read and set, and objects read
+(SCENE2D.md steps 2 to 8)._
 
 ## What exists
 
@@ -46,7 +49,7 @@ the CPU and drawn through the same quad batch at the emitter's place in the laye
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d` |
+| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -54,7 +57,7 @@ the CPU and drawn through the same quad batch at the emitter's place in the laye
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioStream`, `AudioGroup`, `Saves`, `Window`, `Config`, `Time`, `Tweens`,
-`Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types
+`Random`, `ModelData`, `TileMapData` (and helix-formats' `TiledMap`, `TiledObject` and `TiledTile` it contains), `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types
 (`Transform2d` and `Matrix3` for the 2D nodes).
 
 [llms.txt](llms.txt) is a one-page summary for agents: the rules that name things, an application, and each type's members.
@@ -203,7 +206,7 @@ model.setFloat("amount", .8); // this model alone
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
-   animated sprites, texts, shapes, picking and particles are built. Tiled maps follow, in SCENE2D.md's order.
+   animated sprites, texts, shapes, picking, particles and Tiled maps are built.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
