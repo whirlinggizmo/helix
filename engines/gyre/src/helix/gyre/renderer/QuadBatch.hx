@@ -6,7 +6,9 @@ import helix.platform.IGraphics;
 import helix.platform.Sampling;
 import helix.services.shaders.Shader;
 
-/** Gyre's quad batch: the UI's rectangles and glyphs and the 2D layers' sprites (`addCorners`, by alpha, added or opaque), each a 52-byte
+/** Gyre's quad batch: the UI's rectangles and glyphs, the 2D layers' sprites (`addCorners`, by alpha, added or opaque), their shapes
+	(`addCorners` of the white texture, a triangle a quad whose last two corners are the same) and their texts' glyphs
+	(`addSampledCorners`, sampled as their font is), each a 52-byte
 	record of its four corners, its region of a texture and its color, drawn as instances of one quad, and `Sprite3d`'s, a record of the same size of its place in the world, its sides, its region
 	and its color (`addSprite`), drawn through a program of the sprites' own (`SpriteDraws`). Consecutive quads of one texture, one sampling and one program are one run, and
 	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
@@ -167,6 +169,40 @@ class QuadBatch {
 		if (texture != lastTexture || lastSampling != (Sampling.LINEAR : Int) || programIndex != lastProgram) {
 			runTextures[runCount] = lastTexture = texture;
 			runSamplings[runCount] = lastSampling = Sampling.LINEAR;
+			runPrograms[runCount] = lastProgram = programIndex;
+			runFirsts[runCount] = count;
+			runCount++;
+		}
+		var at = count * RECORD_BYTES;
+		if (at + RECORD_BYTES > records.length)
+			growRecords(records.length * 2);
+		put(at, ax);
+		put(at + 4, ay);
+		put(at + 8, bx);
+		put(at + 12, by);
+		put(at + 16, cx);
+		put(at + 20, cy);
+		put(at + 24, dx);
+		put(at + 28, dy);
+		put(at + 32, u0);
+		put(at + 36, v0);
+		put(at + 40, u1);
+		put(at + 44, v1);
+		putWord(at + 48, ((alpha > 255 ? 255 : alpha) << 24) | (color & 0xff) << 16 | (color & 0xff00) | ((color >> 16) & 0xff));
+		count++;
+	}
+
+	// Adds a quad of a texture's region through a sampling and a program (0 by alpha, 1 the distance field's), its four corners in design
+	// pixels in raylib's order, multiplied by a color, 0xAARRGGBB, its alpha multiplied by opacity: a 2D layer's glyph, turned and scaled
+	// by its node (Corners2d.region).
+	function addSampledCorners(texture:Int, sampling:Sampling, programIndex:Int, ax:Float, ay:Float, bx:Float, by:Float, cx:Float, cy:Float, dx:Float,
+			dy:Float, u0:Float, v0:Float, u1:Float, v1:Float, color:Int, opacity:Float):Void {
+		var alpha = Math.round((color >>> 24) * opacity);
+		if (alpha <= 0)
+			return;
+		if (texture != lastTexture || (sampling : Int) != lastSampling || programIndex != lastProgram) {
+			runTextures[runCount] = lastTexture = texture;
+			runSamplings[runCount] = lastSampling = sampling;
 			runPrograms[runCount] = lastProgram = programIndex;
 			runFirsts[runCount] = count;
 			runCount++;

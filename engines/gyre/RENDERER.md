@@ -45,7 +45,9 @@ once a light casts shadows, each layer is walked before the screen's pass, last 
 unless its walk was the last. A 2D layer is drawn at its place among them through the quad batch of step 10, its sprites placed
 through its camera in design pixels, without testing or writing the depth (SCENE2D.md, DECISIONS 105). A `SpriteBatch2d` ends the
 sprites' run before it and draws its quads through `batch.vert` as a `UiImageBatch` does (step 10), the node's drawn world through the
-camera written into the program's uniforms (`batchAxes` and `quadView`), so a moved node or camera doesn't write its records again.
+camera written into the program's uniforms (`batchAxes` and `quadView`), so a moved node or camera doesn't write its records again. A
+shape's and a text's quads are written as a sprite's are, their corners in the node's units through its drawn world and the camera,
+in the sprites' runs.
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -190,7 +192,8 @@ every dialect. Each feature is a program, not a flag in the fragment stage (DECI
 - **Surfaces:** `lit` and `unlit`, each static and skinned, and the shadow's casters, static and skinned: six programs for the
   engine's default surface, with the lit programs' shadowed twins once a light casts shadows (`lit_shadowed.frag`), and a program
   drawing a failed texture's magenta texel. Every draw is instanced, so instancing isn't a variant.
-- **Quads:** one program for the UI, the glyphs and the 2D sprites (`quad.vert`), one for the image batches, `UiImageBatch` and
+- **Quads:** one program for the UI, the glyphs and the 2D layers' sprites, shapes and texts (`quad.vert`), a shape's quads of the
+  batch's white texture, a triangle a quad whose last two corners are the same, one for the image batches, `UiImageBatch` and
   `SpriteBatch2d` (`batch.vert`), and one for `Sprite3d`,
   facing the camera (`sprite.vert`), over one fragment stage. A distance-field font's fragment stage is its own program, linked only when such a font is loaded.
 - **Particles:** one program, unlit, as the API's particles are.
@@ -267,7 +270,8 @@ added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-t
 under the default sun), 5-skinned (its animation played), 6-lit (four lights over the skinned model), 7-shadows, 8-particles,
 then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
 built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites, then 10-2d-sprite-batch
-on it, 11-2d-animated-sprites (a sheet created in code) on that, and 12-2d-aseprite-sheet (Aseprite's reader) last (SCENE2D.md). The proposed gate: each rung with a counterpart in
+on it, 11-2d-animated-sprites (a sheet created in code) on that, 12-2d-aseprite-sheet (Aseprite's reader), then a rung for each shape
+and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text (SCENE2D.md). The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

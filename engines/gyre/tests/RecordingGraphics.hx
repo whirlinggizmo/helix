@@ -12,7 +12,8 @@ class RecordingGraphics implements IGraphics {
 	/** Gets what was requested, in order, one line each. */
 	public final log:Array<String> = [];
 
-	/** Gets the draws performed, in order: their pipeline's description, buffers, range, textures and uniform blocks as submitted. */
+	/** Gets the draws performed, in order: their pipeline's description, buffers, range, textures, samplings and uniform blocks as
+		submitted. */
 	public final draws:Array<{
 		pipeline:PipelineDesc,
 		buffers:Array<Int>,
@@ -23,6 +24,7 @@ class RecordingGraphics implements IGraphics {
 		firstInstance:Int,
 		instanceCount:Int,
 		textures:Array<Int>,
+		samplings:Array<Sampling>,
 		uniforms:Array<Null<Bytes>>,
 		vertices:Null<Bytes>,
 		instances:Null<Bytes>
@@ -279,6 +281,7 @@ class RecordingGraphics implements IGraphics {
 			firstInstance: firstInstanceIndex,
 			instanceCount: instanceCount,
 			textures: textures.copy(),
+			samplings: samplings.copy(),
 			uniforms: [for (u in uniforms) u == null ? null : u.sub(0, u.length)],
 			vertices: buffers.length > 0 && this.buffers.exists(buffers[0]) ? this.buffers.get(buffers[0]) : null,
 			instances: buffers.length > 1 && this.buffers.exists(buffers[1]) ? this.buffers.get(buffers[1]) : null});

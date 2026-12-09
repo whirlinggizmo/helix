@@ -180,10 +180,11 @@ class Node2d extends Node {
 		return out == null ? new Vector2(world.tx, world.ty) : out.set(world.tx, world.ty);
 	}
 
-	/** Computes the box in the layer that contains everything drawn by the node and the visible nodes under it: each sprite's quad.
+	/** Computes the box in the layer that contains everything drawn by the node and the visible nodes under it: each sprite's quad,
+		each shape and each text's box.
 
-		It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A turned quad's box contains
-		its four corners.
+		The box is computed from the transforms as they are set, not as they are drawn between two fixed steps. A turned quad's box
+		contains its four corners.
 
 		@param out  Optional. The box written to. Created when omitted.
 		@return  The box, in the layer's units, or null when they don't draw anything. In that case the out is unchanged. */
@@ -258,7 +259,7 @@ class Node2d extends Node {
 	@:allow(helix.gyre)
 	var childOrder:Null<Array<Int>> = null;
 
-	// Whether the node draws quads the walk collects: a sprite or a sprite batch. Set by the kind's constructor.
+	// Whether the node draws quads the walk collects: a sprite, a sprite batch, a shape or a text. Set by the kind's constructor.
 	@:allow(helix.gyre)
 	var drawsQuad = false;
 

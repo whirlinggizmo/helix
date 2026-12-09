@@ -32,8 +32,10 @@ drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's orde
 follows a node through a dead zone and bounds, fits a box and shakes. A `SpriteBatch2d` draws many quads of one image as one node of a
 2D layer, placed by the node's world transform through the camera at its place in the layer's order, and moving the node or the
 camera doesn't write its quads again. An `AnimatedSprite2d` plays the clips of a `SpriteSheet`, of equal cells cut from an image
-(`Resources.createSpriteSheet`) or read from Aseprite's JSON (`Resources.loadSpriteSheet`), each frame for its own time (SCENE2D.md
-steps 2 to 4)._
+(`Resources.createSpriteSheet`) or read from Aseprite's JSON (`Resources.loadSpriteSheet`), each frame for its own time. A `Text2d`
+draws text laid out as a `UiLabel`'s, and `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
+outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image (SCENE2D.md steps 2
+to 5)._
 
 ## What exists
 
@@ -41,7 +43,7 @@ steps 2 to 4)._
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet` |
+| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -197,8 +199,8 @@ model.setFloat("amount", .8); // this model alone
    moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
-5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets and
-   animated sprites are built. Text and shapes, picking, particles and Tiled maps follow, in SCENE2D.md's order.
+5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
+   animated sprites, texts and shapes are built. Picking, particles and Tiled maps follow, in SCENE2D.md's order.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

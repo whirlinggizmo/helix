@@ -1,7 +1,7 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its fourth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, and the sprite
-sheets and animated sprites (§5). It states what a 2D
+A proposal, built as far as its fifth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
+and animated sprites, and the texts and shapes (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -93,8 +93,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 
 ## 3. The nodes
 
-`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d` and `AnimatedSprite2d` are built, but for `Node2d.pickable` (step 6). The other
-nodes below are proposed.
+`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` are
+built, but for `Node2d.pickable` (step 6). The other nodes below are proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -207,11 +207,70 @@ class AnimatedSprite2d extends Sprite2d {
 	public function stop():Void;
 }
 
-class Text2d extends Node2d { /* text, fontHandle, size, color, alignment: UiLabel's members in the layer's units */ }
-class Rectangle2d extends Node2d { /* width, height, color, outlineWidth */ }
-class Circle2d extends Node2d { /* radius, color, outlineWidth */ }
-class Line2d extends Node2d { /* points, width, color */ }
-class Polygon2d extends Node2d { /* points, color, outlineWidth */ }
+/** Text laid out in a box as a `UiLabel`'s is, the box placed at its anchor. Glyphs are drawn from the font's atlas through the node's
+	world and the camera: the built-in font sampled nearest, a distance-field font through its program. Laid out again only when its text,
+	font, size or wrap width changes, into arrays that grow only. **/
+class Text2d extends Node2d {
+	public function new(text:String, ?fontHandle:ResourceHandle<FontData>);
+	public var text:String;
+	/** `ResourceHandle.none` for the built-in font, 20 units high. **/
+	public var fontHandle:ResourceHandle<FontData>;
+	/** The height of a line from the font's ascent to its descent, in units. 0, the default, is the font's own size. **/
+	public var size:Float = 0;
+	public var color:Int = 0xffffffff;
+	public var wrapWidth:Float = 0;
+	/** Each line's place across the box, 0 to 1. **/
+	public var alignment:Float = 0;
+	public var anchorX:Float = .5;
+	public var anchorY:Float = .5;
+	/** The box's size, 0 while the font loads. **/
+	public var width(get, never):Float;
+	public var height(get, never):Float;
+}
+
+/** The shapes are each a node of a color, drawn as quads of the quad batch's white texture, so shapes next to each other in the draw
+	order, and sprites without an image among them, are one draw. An outline is drawn inside the shape's edges, so it doesn't change the
+	shape's bounds. **/
+class Rectangle2d extends Node2d {
+	public function new(width:Float = 0, height:Float = 0, color:Int = 0xffffffff);
+	public var width:Float;
+	public var height:Float;
+	public var color:Int;
+	/** 0, the default, fills the rectangle; above 0 draws the outline alone, inside the edges. **/
+	public var outlineWidth:Float = 0;
+	public var anchorX:Float = .5;
+	public var anchorY:Float = .5;
+}
+
+/** Placed at its middle. Its edge is straight segments, as many as retain the edge within a quarter of a design pixel of the circle as
+	drawn, 16 to 256. A scale that differs across and down draws an ellipse. **/
+class Circle2d extends Node2d {
+	public function new(radius:Float = 0, color:Int = 0xffffffff);
+	public var radius:Float;
+	public var color:Int;
+	public var outlineWidth:Float = 0;
+}
+
+/** Each segment `width` wide about its points, two segments joined by a miter, or a bevel past four times half the width, the ends
+	square. **/
+class Line2d extends Node2d {
+	public function new(?points:Array<Vector2>);
+	/** Read each frame: a point moved, added or removed in place is drawn at the next frame. **/
+	public var points:Array<Vector2>;
+	public var width:Float = 1;
+	public var color:Int = 0xffffffff;
+	public var closed:Bool = false;
+}
+
+/** Convex or concave, its points in either order, filled by triangles divided again only after its points change. **/
+class Polygon2d extends Node2d {
+	public function new(?points:Array<Vector2>);
+	public var points:Array<Vector2>;
+	public var color:Int = 0xffffffff;
+	/** Inside the edges, its corners joined as a closed line's. **/
+	public var outlineWidth:Float = 0;
+}
+
 /** Particles in a 2D layer, with `ParticleEmitter3d`'s members in the layer's units and an optional image. **/
 class ParticleEmitter2d extends Node2d { /* capacity, rate, lifetime, minSpeed, maxSpeed, spread, gravity, size, color, endColor,
 	blend, imageHandle, burst(count, x, y, ?color), play, pause, resume, stop */ }
@@ -250,7 +309,10 @@ class SpriteSheet {
 Each node installs its own part of the renderer when first constructed, so an application of sprites alone doesn't link text, shapes,
 clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance after the steps: the `9-2d-sprites` and
 `10-2d-sprite-batch` rungs don't link it or `SpriteSheet`. `createSpriteSheet` alone doesn't link Aseprite's reader, which the
-`11-2d-animated-sprites` rung measures, and `12-2d-aseprite-sheet` adds `loadSpriteSheet`.
+`11-2d-animated-sprites` rung measures, and `12-2d-aseprite-sheet` adds `loadSpriteSheet`. A shape or a text draws in its own node's
+code: the sprites' rungs (9 to 12) don't link a shape or a text, `13-2d-rectangle` doesn't link the circle's, the line's or the polygon's
+code, `14-2d-circle`, `15-2d-line` (with the strokes a polygon's outline shares) and `16-2d-polygon` add one each, and `17-2d-text` adds the
+text, its layout and the built-in font.
 
 ## 4. Questions
 
@@ -285,7 +347,11 @@ clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance aft
 4. **`SpriteSheet` and `AnimatedSprite2d` (built),** with `Resources.createSpriteSheet` and `Resources.loadSpriteSheet` (Aseprite's
    JSON, read by Gyre with `haxe.Json`, its hash form's frames in the file's order), the `11-2d-animated-sprites` and
    `12-2d-aseprite-sheet` size rungs, and the `sprites2d` example's runner and coins.
-5. **`Text2d` and the shapes.**
+5. **`Text2d` and the shapes (built),** `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d`, the `13-2d-rectangle`, `14-2d-circle`,
+   `15-2d-line`, `16-2d-polygon` and `17-2d-text` size rungs, and the `shapes2d` example, drawn from shapes and texts alone. A text's and
+   a shape's quads are the quad batch's, each turned and scaled through the node's drawn world and the camera, and a node whose box doesn't
+   reach into the view isn't written. `computeBounds` contains each one's drawn quads, and a polygon's triangles are retained for
+   picking.
 6. **`Layer2d.pick`.**
 7. **`ParticleEmitter2d`.**
 8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d`.**

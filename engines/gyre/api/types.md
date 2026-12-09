@@ -516,6 +516,28 @@ function project(x:Float, y:Float, z:Float, ?out:Vector3):Vector3
   - `out`: Optional. The vector written to. Created when omitted. Its z is the depth, which is below 0 or above 1 when the point is outside the view.
   - returns: The point.
 
+## Circle2d
+
+*class* in [`engines/gyre/src/helix/gyre/Circle2d.hx`](../src/helix/gyre/Circle2d.hx), `import helix.gyre.Circle2d;`, extends `Node2d`
+
+Represents a circle of a color in a 2D layer, filled or outlined: a ball, a coin, a range shown around a tower.
+
+Its radius is in the layer's units, and the node's scale multiplies it: a scale that differs across and down draws an ellipse. The circle is placed at its middle. With `outlineWidth` above 0, only its outline is drawn, inside its radius. Its edge is drawn as straight segments, as many as retain the edge within a quarter of a design pixel of the circle as drawn under the camera's zoom, from 16 to 256. Shapes next to each other in the draw order, and the sprites without an image among them, are drawn in one draw, and a circle outside the camera's view isn't drawn.
+
+```haxe
+function new(?radius:Float = 0, ?color:Int = 0xffffffff)
+var radius(default, set):Float
+var color:Int
+var outlineWidth(default, set):Float
+```
+
+- `new`: Creates a circle.
+  - `radius`: Optional. The radius, in the layer's units. 0 by default.
+  - `color`: Optional. The color, `0xAARRGGBB`. White by default.
+- `radius`: Gets or sets the radius, in the layer's units. A negative value is clamped to 0, which isn't drawn.
+- `color`: Gets or sets the color, `0xAARRGGBB`. White by default.
+- `outlineWidth`: Gets or sets the width of the outline, in the layer's units, drawn inside the circle's radius. 0 by default, which fills the circle. A negative value is clamped to 0, and an outline at least as wide as the radius fills the circle.
+
 ## DirectionalLight3d
 
 *class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](../src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Light3d`
@@ -671,6 +693,36 @@ var castsShadows(default, set):Bool
 - `intensity`: Gets or sets the light's intensity, 0 or more, clamped. 1 by default. At 1, a surface facing the light is drawn at its own color: under a point or spot light, 1 world unit away, and within a spot light's inner cone.
 - `castsShadows`: Gets or sets a value indicating whether shadows are cast by the light. False by default. Each kind states where its shadows are cast and what they cost.
   The shadows are cast by the models' opaque surfaces and fall on the lit surfaces, blended ones included. A surface blended by `Alpha` or `Add`, and a `Sprite3d`, doesn't cast.
+
+## Line2d
+
+*class* in [`engines/gyre/src/helix/gyre/Line2d.hx`](../src/helix/gyre/Line2d.hx), `import helix.gyre.Line2d;`, extends `Node2d`
+
+Represents a line of a color through points in a 2D layer: a path, a laser, a rope, a graph.
+
+The points are in local units, placed by the node's world transform, and the width is in the layer's units, which the node's scale multiplies. Each segment is drawn `width` wide about its points, and two segments meet at a sharp corner, the outer edges extended to where they cross, unless the corner would reach more than four times half the width from its point: then the corner is cut flat. The ends are cut square at the first and the last points. A point equal to the one before it is skipped. Shapes next to each other in the draw order, and the sprites without an image among them, are drawn in one draw, and a line outside the camera's view isn't drawn.
+
+```haxe
+var path = world.root.add(new Line2d([new Vector2(0, 0), new Vector2(100, 40), new Vector2(200, 0)]));
+path.width = 4;
+path.points[1].set(100, 60);
+```
+
+```haxe
+function new(?points:Array<Vector2>)
+var points(default, set):Array<Vector2>
+var width(default, set):Float
+var color:Int
+var closed:Bool
+```
+
+- `new`: Creates a line.
+  - `points`: Optional. The points, in local units. The line retains the array, and an empty one is created when omitted.
+- `points`: Gets or sets the points the line passes through, in local units, first to last. Null is replaced by an empty array.
+  The array is read at each frame: a point moved in place (`line.points[0].set(x, y)`), added (`push`) or removed is drawn at its new place from the next frame, without allocating. A line of fewer than two distinct points isn't drawn.
+- `width`: Gets or sets the width, in the layer's units. 1 by default. A negative value is clamped to 0, which isn't drawn.
+- `color`: Gets or sets the color, `0xAARRGGBB`. White by default.
+- `closed`: Gets or sets a value indicating whether the line returns from its last point to its first, its every corner joined. False by default. A closed line of fewer than three distinct points is drawn open.
 
 ## Material3d
 
@@ -964,11 +1016,11 @@ function computeBounds(?out:Aabb2d):Aabb2d
   - returns: The position, in the layer's units.
 
   A node moved in fixed steps, or a node under one, is drawn between its last two steps. Any other node is drawn at its world position. Code in `update` that places something on the drawn node reads it: a UI marker, an effect.
-- `computeBounds`: Computes the box in the layer that contains everything drawn by the node and the visible nodes under it: each sprite's quad.
+- `computeBounds`: Computes the box in the layer that contains everything drawn by the node and the visible nodes under it: each sprite's quad, each shape and each text's box.
   - `out`: Optional. The box written to. Created when omitted.
   - returns: The box, in the layer's units, or null when they don't draw anything. In that case the out is unchanged.
 
-  It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A turned quad's box contains its four corners.
+  The box is computed from the transforms as they are set, not as they are drawn between two fixed steps. A turned quad's box contains its four corners.
 
 ## Node3d
 
@@ -1150,6 +1202,33 @@ var range(default, set):Float
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units.
 - `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
 
+## Polygon2d
+
+*class* in [`engines/gyre/src/helix/gyre/Polygon2d.hx`](../src/helix/gyre/Polygon2d.hx), `import helix.gyre.Polygon2d;`, extends `Node2d`
+
+Represents a polygon of a color in a 2D layer, filled or outlined: a hill, a ship's hull, a room's floor.
+
+The points are in local units, placed by the node's world transform, in either order around the polygon, and the polygon may be concave. It is filled by triangles, divided again only after its points change. Its edges are expected not to cross, and a polygon whose edges cross is filled with gaps or overlaps. With `outlineWidth` above 0, only its outline is drawn, inside its edges, its corners joined as a closed `Line2d`'s are. Shapes next to each other in the draw order, and the sprites without an image among them, are drawn in one draw, and a polygon outside the camera's view isn't drawn.
+
+```haxe
+var hill = world.root.add(new Polygon2d([new Vector2(0, 100), new Vector2(60, 20), new Vector2(140, 60), new Vector2(200, 100)]));
+hill.color = 0xff2a9d8f;
+```
+
+```haxe
+function new(?points:Array<Vector2>)
+var points(default, set):Array<Vector2>
+var color:Int
+var outlineWidth(default, set):Float
+```
+
+- `new`: Creates a polygon.
+  - `points`: Optional. The points, in local units. The polygon retains the array, and an empty one is created when omitted.
+- `points`: Gets or sets the points around the polygon, in local units, in either order. Null is replaced by an empty array.
+  The array is read at each frame: a point moved in place (`polygon.points[0].set(x, y)`), added (`push`) or removed is drawn at its new place from the next frame, without allocating once the polygon's triangles have room for its points. A point equal to the one before it is skipped, and a polygon of fewer than three distinct points isn't drawn.
+- `color`: Gets or sets the color, `0xAARRGGBB`. White by default.
+- `outlineWidth`: Gets or sets the width of the outline, in the layer's units, drawn inside the polygon's edges. 0 by default, which fills the polygon. A negative value is clamped to 0.
+
 ## ProcessMode
 
 *enum* in [`engines/gyre/src/helix/gyre/ProcessMode.hx`](../src/helix/gyre/ProcessMode.hx), `import helix.gyre.ProcessMode;`
@@ -1159,6 +1238,35 @@ Specifies whether a node or an audio player runs while its scene is paused (`Sce
 - `Inherit`: It runs as its parent does. A node at the top of a tree, such as a scene's `root`, and an audio player run as `Pausable`.
 - `Pausable`: It stops while the scene is paused, where it is, and continues from there once the pause ends.
 - `Always`: It runs whether the scene is paused or not, such as a pause menu's 3D preview or its music.
+
+## Rectangle2d
+
+*class* in [`engines/gyre/src/helix/gyre/Rectangle2d.hx`](../src/helix/gyre/Rectangle2d.hx), `import helix.gyre.Rectangle2d;`, extends `Node2d`
+
+Represents a rectangle of a color in a 2D layer, filled or outlined: a wall, a paddle, a health bar's back.
+
+Its size is in the layer's units, and the node's scale multiplies it. The rectangle is placed at its anchor and turns about it. With `outlineWidth` above 0, only its outline is drawn, inside its edges. Shapes next to each other in the draw order, and the sprites without an image among them, are drawn in one draw, and a rectangle outside the camera's view isn't drawn.
+
+```haxe
+function new(?width:Float = 0, ?height:Float = 0, ?color:Int = 0xffffffff)
+var width(default, set):Float
+var height(default, set):Float
+var color:Int
+var outlineWidth(default, set):Float
+var anchorX(default, set):Float
+var anchorY(default, set):Float
+```
+
+- `new`: Creates a rectangle.
+  - `width`: Optional. The width, in the layer's units. 0 by default.
+  - `height`: Optional. The height, in the layer's units. 0 by default.
+  - `color`: Optional. The color, `0xAARRGGBB`. White by default.
+- `width`: Gets or sets the width, in the layer's units. A negative value is clamped to 0, which isn't drawn.
+- `height`: Gets or sets the height, in the layer's units. A negative value is clamped to 0, which isn't drawn.
+- `color`: Gets or sets the color, `0xAARRGGBB`. White by default.
+- `outlineWidth`: Gets or sets the width of the outline, in the layer's units, drawn inside the rectangle's edges. 0 by default, which fills the rectangle. A negative value is clamped to 0, and an outline at least half as wide as the rectangle's shorter side fills it.
+- `anchorX`: Gets or sets the anchor, the point of the rectangle placed at the node's position and turned about, from 0 to 1 across its width, clamped. 0.5 by default, the middle. 0 is the left edge.
+- `anchorY`: Gets or sets the anchor, the point of the rectangle placed at the node's position and turned about, from 0 to 1 down its height, clamped. 0.5 by default, the middle. 0 is the top edge.
 
 ## ResourceHandle<T>
 
@@ -1631,6 +1739,46 @@ function addClip(name:String, cellIndices:Array<Int>, ?framesPerSecond:Float = 1
   var sheet = resources.createSpriteSheet(resources.loadImageData("hero.png"), 32, 32);
   sheet.resource.addClip("run", [8, 9, 10, 11], 12);
   ```
+
+## Text2d
+
+*class* in [`engines/gyre/src/helix/gyre/Text2d.hx`](../src/helix/gyre/Text2d.hx), `import helix.gyre.Text2d;`, extends `Node2d`
+
+Represents one or more lines of text in a 2D layer: a name over a character, a damage number, a sign.
+
+The text is laid out in a box, as a `UiLabel` is: lines are broken at line breaks and, with a wrap width, wrapped between words, a word wider than the wrap width broken between its characters, and each line placed across the box by `alignment`. A character the font lacks is drawn as its `?`. The box is placed at its anchor and turns about it, its sizes in the layer's units, which the node's scale multiplies. The text is laid out again only when its text, its font, its size or its wrap width changes, and not when it moves.
+
+The glyphs are drawn from the font's atlas, scaled by `size`, the node's scale and the camera's zoom. The built-in font's pixels stay sharp squares at any scale, a distance-field font's edges stay sharp at any scale, and a coverage font is sharpest drawn at the size it was created at. Texts of one font next to each other in the draw order are drawn in one draw, and a text outside the camera's view isn't drawn.
+
+The text uses its font's resource while the font is assigned, and the use ends when the text is disposed. While its font loads, the text isn't drawn and its size is 0. After the font's load failed, the text is drawn in the built-in font in magenta.
+
+```haxe
+function new(text:String, ?fontHandle:ResourceHandle<FontData>)
+var text(default, set):String
+var fontHandle(default, set):ResourceHandle<FontData>
+var size(default, set):Float
+var color:Int
+var wrapWidth(default, set):Float
+var alignment(default, set):Float
+var anchorX(default, set):Float
+var anchorY(default, set):Float
+var width(get, never):Float
+var height(get, never):Float
+```
+
+- `new`: Creates a text.
+  - `text`: The text.
+  - `fontHandle`: Optional. The font's handle, from `Resources.loadBmFontData` or `loadFontData`. A built-in font, 20 units high, is used when omitted.
+- `text`: Gets or sets the text. A new line is started at each line break. Null is replaced by an empty string.
+- `fontHandle`: Gets or sets the font, or `ResourceHandle.none` for the built-in font. The text retains it.
+- `size`: Gets or sets the height of a line from the font's ascent to its descent, in the layer's units. 0 by default, which draws the font at the size it was created at, and the built-in font 20 units high. A negative value is clamped to 0.
+- `color`: Gets or sets the text's color, `0xAARRGGBB`. White by default.
+- `wrapWidth`: Gets or sets the width that text is wrapped at, in the layer's units. 0 by default. At 0, text isn't wrapped. A negative value is clamped to 0.
+- `alignment`: Gets or sets where each line is placed across the box's width, from 0 to 1, clamped: 0 at the left, 0.5 centered, 1 at the right. 0 by default.
+- `anchorX`: Gets or sets the anchor, the point of the text's box placed at the node's position and turned about, from 0 to 1 across its width, clamped. 0.5 by default, the middle. 0 is the left edge.
+- `anchorY`: Gets or sets the anchor, the point of the text's box placed at the node's position and turned about, from 0 to 1 down its height, clamped. 0.5 by default, the middle. 0 is the top edge.
+- `width`: Gets the width of the text's box, in the layer's units: the wrap width when it is set, the widest line's otherwise. 0 while the font loads.
+- `height`: Gets the height of the text's box, in the layer's units: from the first line's top to the last line's bottom. 0 while the font loads.
 
 ## TextData
 

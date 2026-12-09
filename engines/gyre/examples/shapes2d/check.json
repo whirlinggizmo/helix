@@ -1,0 +1,17 @@
+{
+  "what": "The ground, the hill, the sun's middle and the outlined circle around it, the kite's string, HELIX at the left (its H's stem and crossbar, and the gap between its letters) and the sky at the top right, at a design of 400 by 300 fitted to 800 by 600: shapes and texts drawn without an image.",
+  "printed": [
+    "the 2D shapes: a ground, a hill, a sun with its ring and moon, a string, a turning square and texts"
+  ],
+  "points": [
+    {"x": 100, "y": 560, "color": [42, 157, 143], "tolerance": 3},
+    {"x": 500, "y": 440, "color": [88, 129, 87], "tolerance": 3},
+    {"x": 660, "y": 140, "color": [233, 196, 106], "tolerance": 3},
+    {"x": 660, "y": 60, "color": [244, 162, 97], "tolerance": 3},
+    {"x": 170, "y": 160, "color": [255, 255, 255], "tolerance": 3},
+    {"x": 41, "y": 411, "color": [255, 255, 255], "tolerance": 3},
+    {"x": 55, "y": 417, "color": [255, 255, 255], "tolerance": 3},
+    {"x": 51, "y": 411, "color": [29, 53, 87], "tolerance": 3},
+    {"x": 780, "y": 40, "color": [29, 53, 87], "tolerance": 3}
+  ]
+}

@@ -43,9 +43,12 @@ speed where docs/benchmarks.md records them.
 - **Gyre's debug drawing:** lines, wire boxes, wire spheres, rays and a frustum's edges in a 3D scene, drawn for one frame by a call
   from a step or a frame, each with a color. It shows a collider, a path, a light's range or a camera's view while a game is built. One
   batch of lines draws them after the scene, and an application that doesn't call it doesn't link it. It comes after the 2D slice.
-- **Gyre's 2D shape nodes, with the 2D slice:** `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d`, each filled or outlined, in the 2D
-  scene's order with its sprites and through the same quad batch where a shape is a quad. The UI's rectangle stays the UI's. A game
-  drawn from shapes alone, as raylib's examples are, then doesn't require an image.
+- **Gyre's 2D shape nodes, with the 2D slice (built, SCENE2D.md step 5):** `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d`, each
+  filled or outlined, in the 2D scene's order with its sprites and through the same quad batch, a shape's quads of the batch's white
+  texture, so shapes and imageless sprites next to each other are one draw. `Text2d` draws text in the same order. The UI's rectangle
+  stays the UI's. A game drawn from shapes alone, as raylib's examples are, doesn't require an image (the `shapes2d` example). Not built yet,
+  as Godot and raylib have them: antialiased edges (Godot's `antialiased`), a line's round joints and caps, a shape's blend other than
+  by alpha, and an outline beside a fill in one node.
 - **A copy of a file's material following a hot reload:** a copy (`Resources.cloneMaterial3d` of a part's material) retains the values
   it was copied with when the file changes. The file's own materials are read again in place, and the copy draws the file's new image
   only where that image retains its index in the file. A copy that follows would record its source and the values set on the copy.

@@ -2,25 +2,32 @@ import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
 import helix.gyre.AnimatedSprite2d;
+import helix.gyre.Circle2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
 import helix.gyre.Layer2d;
 import helix.gyre.Layer3d;
+import helix.gyre.Line2d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node2d;
 import helix.gyre.Node3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.PointLight3d;
+import helix.gyre.Polygon2d;
+import helix.gyre.Rectangle2d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
 import helix.gyre.SpotLight3d;
 import helix.gyre.Sprite2d;
 import helix.gyre.SpriteBatch2d;
 import helix.gyre.Sprite3d;
+import helix.gyre.Text2d;
 import helix.gyre.UiImageBatch;
 import helix.gyre.renderer.Walk2d;
+import helix.geometry.Aabb2d;
+import helix.math.Vector2;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
 
@@ -30,7 +37,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -70,6 +77,14 @@ class AllocationTests {
 			Bytes.ofString('{"frames": {"a": ${frame(0, 0)}, "b": ${frame(2, 0)}, "c": ${frame(4, 2)}}, "meta": {"image": "hero.png", "frameTags": ['
 				+ '{"name": "bounce", "from": 0, "to": 2, "direction": "pingpong"}, {"name": "back", "from": 0, "to": 2, "direction": "reverse"}]}}'));
 		files.files.set("hero.png", Bytes.ofString("6x2 ff00ff00"));
+		// A baked font and a distance-field font, each a space, an "A" and a "?" on a page of one color.
+		var glyphs = 'chars count=3\nchar id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=3 page=0 chnl=15\nchar id=65 x=0 y=0 width=4 height=6 xoffset=0 yoffset=2 xadvance=5 page=0 chnl=15\n'
+			+ 'char id=63 x=4 y=0 width=3 height=6 xoffset=0 yoffset=2 xadvance=4 page=0 chnl=15\n';
+		files.files.set("solid.fnt", Bytes.ofString('common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="solid_0.png"\n$glyphs'));
+		files.files.set("solid_0.png", Bytes.ofString("8x8 ffffffff"));
+		files.files.set("field.fnt",
+			Bytes.ofString('common lineHeight=10 base=8 scaleW=8 scaleH=8 pages=1\npage id=0 file="field_0.png"\n${glyphs}distanceField fieldType=sdf distanceRange=4\n'));
+		files.files.set("field_0.png", Bytes.ofString("8x8 ffc8c8c8"));
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model()));
 		files.files.set("outfit.gltf", Bytes.ofString(SkinnedFiles.model(false, false, false)));
 		var window = new FakeWindow();
@@ -710,6 +725,92 @@ class AllocationTests {
 			playAndDraw();
 		check(clipSprites[1].frame + clipSprites[3].frame != advanced || clipSprites[1].frame != 0, "and their clips advance");
 		measured("300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet", runs(playAndDraw, FRAMES));
+		// Texts and shapes in a 2D layer under a following camera, each moving and turning in fixed steps and changed each frame: texts in
+		// the built-in font, a baked font and a distance-field font, their texts, sizes, wrap widths and colors changed, laid out again
+		// each frame; rectangles and circles filled and outlined, resized; lines with their points moved in place, mitred and bevelled,
+		// open and closed; and polygons, concave, with their points moved in place, divided again each frame, filled and outlined; then
+		// each one's bounds computed into an out.
+		var shapesScene = started(scene -> {});
+		var bakedFont = app.resources.loadBmFontData("solid.fnt"),
+			fieldFont = app.resources.loadBmFontData("field.fnt");
+		for (_ in 0...4)
+			frame();
+		check(bakedFont.ready && fieldFont.ready, "the fonts are ready");
+		var shapesLayer = shapesScene.addLayer(new Layer2d());
+		var shapesCarrier = shapesLayer.root.add(new Node2d());
+		var shapeNodes:Array<Node2d> = [];
+		var texts = [
+			for (i in 0...12)
+				shapesCarrier.add(new Text2d("A?", i % 3 == 0 ? helix.gyre.ResourceHandle.none : i % 3 == 1 ? bakedFont : fieldFont))
+		];
+		var rectangles = [for (i in 0...12) shapesCarrier.add(new Rectangle2d(8, 6, 0xffff8000))];
+		var circles = [for (i in 0...12) shapesCarrier.add(new Circle2d(4 + i, 0xff00ff80))];
+		var lines = [
+			for (i in 0...12)
+				shapesCarrier.add(new Line2d([new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 8), new Vector2(0, 9)]))
+		];
+		var polygons = [
+			for (i in 0...12)
+				shapesCarrier.add(new Polygon2d([
+					new Vector2(0, 0),
+					new Vector2(12, 0),
+					new Vector2(12, 4),
+					new Vector2(4, 4),
+					new Vector2(4, 12),
+					new Vector2(0, 12)
+				]))
+		];
+		for (list in ([texts, rectangles, circles, lines, polygons] : Array<Array<Dynamic>>))
+			for (node in list)
+				shapeNodes.push(node);
+		for (i in 0...shapeNodes.length)
+			shapeNodes[i].transform.position.set(i * 7 % 100, i * 13 % 75);
+		shapesLayer.camera.follow(circles[0], 0, 0);
+		var words = ["A", "A?A", "AA AA AA", "?\nA"];
+		var shapesFrame = advancedFrame(shapesScene);
+		var shapesStep = 0;
+		var bounds = new Aabb2d();
+		var changeAndDraw = () -> {
+			shapesStep++;
+			Application.recordSteps(shapesScene, false);
+			shapesCarrier.transform.rotation = shapesStep * .01;
+			for (i in 0...shapeNodes.length)
+				shapeNodes[i].transform.position.x = (i * 7 + shapesStep) % 100;
+			Application.recordSteps(shapesScene, true);
+			Application.stepsEnded(shapesScene);
+			for (i in 0...12) {
+				var text = texts[i];
+				text.text = words[(shapesStep + i) % 4];
+				text.size = shapesStep % 2 == 0 ? 0 : 10 + i;
+				text.wrapWidth = shapesStep % 3 == 0 ? 12 : 0;
+				text.color = 0xff000000 | shapesStep * 1000;
+				text.alignment = (shapesStep % 5) / 4;
+				var rectangle = rectangles[i];
+				rectangle.width = 8 + shapesStep % 4;
+				rectangle.outlineWidth = shapesStep % 2 == 0 ? 0 : 1;
+				var circle = circles[i];
+				circle.radius = 4 + (shapesStep + i) % 20;
+				circle.outlineWidth = shapesStep % 2 == 0 ? 0 : 1.5;
+				var line = lines[i];
+				line.points[2].set(10, 8 + shapesStep % 5);
+				line.points[3].set(shapesStep % 2 == 0 ? 0 : 20, 1);
+				line.width = 1 + shapesStep % 3;
+				line.closed = shapesStep % 4 == 0;
+				var polygon = polygons[i];
+				polygon.points[3].set(4 + shapesStep % 3, 4);
+				polygon.outlineWidth = shapesStep % 3 == 0 ? 1 : 0;
+			}
+			shapesFrame();
+			for (node in shapeNodes)
+				node.computeBounds(bounds);
+		};
+		changeAndDraw();
+		changeAndDraw();
+		graphics.forget();
+		changeAndDraw();
+		check(graphics.drawCount > 0 && shapesLayer.drawnCount == 60, 'texts and shapes changed each frame: a frame draws them (${shapesLayer.drawnCount})');
+		measured("2D texts and shapes moving in steps and changed each frame, laid out and divided again, under a following camera",
+			runs(changeAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));
