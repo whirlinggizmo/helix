@@ -42,7 +42,8 @@ contains layers (`Scene.layers`, DECISIONS 103), each a tree and its camera, and
 walk, its camera, its lights, its shadows and its draws. The layers are drawn first to last in the screen's pass, the depth cleared
 before each after the first by one triangle at the far plane, its colors masked. A layer's shadow passes precede the screen's, so
 once a light casts shadows, each layer is walked before the screen's pass, last to first, and walked again in the screen's pass
-unless its walk was the last.
+unless its walk was the last. A 2D layer is drawn at its place among them through the quad batch of step 10, its sprites placed
+through its camera in design pixels, without testing or writing the depth (SCENE2D.md, DECISIONS 105).
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -261,7 +262,8 @@ doc states. Every member is built, and none is refused as unbuilt.
 **Sizes.** A ladder for Gyre in `tools/gen_sizes.py`, `'gyre': (ROOT / 'engines/gyre/tests/sizes', ['-lib', 'helix-gyre'])`, a rung
 added by each step: 1-window (a scene cleared), 2-ui (a panel and an image), 3-text (a label in the built-in font), 4-model (a glTF
 under the default sun), 5-skinned (its animation played), 6-lit (four lights over the skinned model), 7-shadows, 8-particles,
-9-audio, 10-game (a Wardens scene with its UI), in helix-raylib's ladder's order. The proposed gate: each rung with a counterpart in
+then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
+each built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites (SCENE2D.md). The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

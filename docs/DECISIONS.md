@@ -1666,3 +1666,24 @@ Why things are the way they are, numbered, in order.
      out, as hxcpp boxes the values passed through a function value.
 
      Rejected: `isStatic` and `invalidate()`, the batch as first built (102), for the reasons above.
+
+105. **A Gyre 2D layer's unit is a design pixel, its camera's position the view's middle, and its nodes are drawn in three orders.**
+     `Layer2d` contains a `Node2d` tree (`root`) and its `Camera2d` (`camera`), and `Sprite2d` draws an image's region in it (SCENE2D.md
+     step 2). A unit is one design pixel at a zoom of 1, `x` grows to the right and `y` downward, as in the UI, Tiled, Godot and raylib,
+     and a turn is in radians, clockwise on the screen, as helix-math's `Transform2d` turns. The camera's position is the middle of the
+     view, as Godot's and helix-geometry's centred cameras are, so a follow, a zoom and a shake are about the middle. A new layer's
+     camera is placed at half the window's visible area, so the layer's origin is the window's top left corner, and a sprite at
+     100, 80 is drawn where a `UiImage` at 100, 80 is. It follows the window's size until the application moves it, follows a node
+     or fits a box. `Camera2d.fit` displays a box whole in the view's middle by setting the position and the zoom, the window's longer
+     side displaying more of the layer, for a level shown whole on any window's shape. The nodes are drawn in the tree's order, a node
+     before its children, as the UI's are. `sortChildrenByY` draws a node's children by their drawn `y`, for a view from above.
+     `zIndex`, added to the parent's, draws a node over every node of the layer with a smaller sum, equal sums in the tree's order,
+     for a node drawn out of the tree's order without moving it in the tree. Godot has all three. Both sorts are stable and linked
+     by their first set (95), and a layer whose sums are all 0 isn't sorted. A 2D layer doesn't test or write the depth: it is drawn
+     at its place among the scene's layers, over the layers before it, and a 3D layer after it clears the depth as after any layer.
+     Rob, 2026-12-08 (SCENE2D.md, questions 2 and 3): units that match the UI's, so a sprite and a UI node agree without a
+     conversion, and the orders a 2D game requires, none of them paid for by a layer that doesn't use it.
+
+     Rejected: the camera's position at the view's top left, which makes a follow, a zoom and a shake offset by half the view; a unit
+     of one world unit drawn at a fixed number of pixels, which every sprite's size would be converted into; and `y` upward, which
+     differs from the UI, the image's rows and Tiled.

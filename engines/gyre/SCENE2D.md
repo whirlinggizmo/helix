@@ -1,13 +1,13 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its first step: a scene's layers (§5). It states what a 2D application writes, the questions to decide
-first, and the order it is built in. Each type is written as its members and doc comments before its code, as the renderer was
-(RENDERER.md).
+A proposal, built as far as its second step: a scene's layers, and the 2D nodes, camera and sprites (§5). It states what a 2D
+application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
+comments before its code, as the renderer was (RENDERER.md).
 
 ## 1. What a scene contains
 
 **A scene contains layers (built).** A layer is one tree and the camera it's drawn through. The layers are drawn in their order, and
-the UI is drawn over them all. `Layer`, `Layer3d` and `Scene`'s members below are built. `Layer2d` is proposed.
+the UI is drawn over them all. `Layer`, `Layer3d`, `Scene`'s members and `Layer2d` below are built, but for `Layer2d.pick` (step 6).
 
 ```haxe
 class Level extends Scene {
@@ -62,12 +62,14 @@ class Layer2d extends Layer {
 }
 ```
 
-Every example and test adds a `Layer3d`. A 3D layer's lights and shadows are its own tree's. Each layer clears the depth before it
-draws. A scene without a layer draws its background and its UI.
+Every 3D example and test adds a `Layer3d`, and the `sprites2d` example adds a `Layer2d` behind one and another in front of it. A 3D
+layer's lights and shadows are its own tree's. A 3D layer drawn after another layer clears the depth before it draws, and a 2D layer
+doesn't test or write the depth. A scene without a layer draws its background and its UI.
 
 **What it gains:**
 - A 2D application doesn't link the 3D tree's walk, its culling or the camera's matrices. An application that doesn't construct a
-  `Layer3d` doesn't link `Node3d` or `Camera3d` either, which the 1-window, 2-ui and 3-text rungs measure.
+  `Layer3d` doesn't link `Node3d` or `Camera3d` either, which the 1-window, 2-ui and 3-text rungs measure, and the 9-2d-sprites rung
+  doesn't link them. An application with a `Layer3d` alone doesn't link the 2D nodes, which the 3D rungs measure.
 - A 2D backdrop behind a 3D scene, a 3D model over a 2D map, parallax by layers with cameras of their own, and a minimap are each
   one more layer.
 - It is the shape the user's earlier C framework arrived at.
@@ -89,6 +91,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 - A node's transform is helix-math's `Transform2d`, as a `Node3d`'s is `Transform3d`.
 
 ## 3. The nodes
+
+`Node2d`, `Camera2d` and `Sprite2d` are built, but for `Node2d.pickable` (step 6). The other nodes below are proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -225,7 +229,8 @@ clips or tile maps.
 ## 5. The order it is built in
 
 1. **Layers (built).** `Layer3d` with a tree and its camera, and every example, test and rung adds one.
-2. **`Node2d`, `Camera2d`, `Sprite2d`,** a `2d-sprites` size rung and an example with a followed camera.
+2. **`Node2d`, `Camera2d`, `Sprite2d` (built),** the `9-2d-sprites` size rung and the `sprites2d` example with a followed camera, its
+   field behind a 3D layer and a 2D layer in front of it (DECISIONS 105).
 3. **`SpriteBatch2d`** and a bunnymark contender on `Sprite2d` and on the batch, timed on a quiet machine.
 4. **`SpriteSheet` and `AnimatedSprite2d`.**
 5. **`Text2d` and the shapes.**
