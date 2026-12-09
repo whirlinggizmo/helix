@@ -57,8 +57,11 @@ class Layer3d extends Layer {
 	override function recordSteps(after:Bool):Void
 		SceneWalk.record(root, after);
 
-	override function followAfterSteps():Void
-		SceneWalk.followAfterSteps(this);
+	override function endSteps(fraction:Float):Void {
+		SceneWalk.fraction = fraction;
+		if (SceneWalk.followSteps != null)
+			SceneWalk.followSteps(this);
+	}
 
 	override function disposeNodes():Void
 		root.dispose();

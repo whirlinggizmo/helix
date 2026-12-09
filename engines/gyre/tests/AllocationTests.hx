@@ -4,17 +4,21 @@ import helix.geometry.Mesh3d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
+import helix.gyre.Layer2d;
 import helix.gyre.Layer3d;
 import helix.gyre.Material3d;
 import helix.gyre.Model3d;
+import helix.gyre.Node2d;
 import helix.gyre.Node3d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.ResourceHandle;
 import helix.gyre.Scene;
 import helix.gyre.SpotLight3d;
+import helix.gyre.Sprite2d;
 import helix.gyre.Sprite3d;
 import helix.gyre.UiImageBatch;
+import helix.gyre.renderer.Walk2d;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
 
@@ -24,7 +28,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -555,6 +559,49 @@ class AllocationTests {
 		editAndDraw();
 		check(graphics.drawCount > 0, "a UI image batch edited each frame: a frame draws");
 		measured("a UI image batch edited each frame", runs(editAndDraw, FRAMES));
+		// A 2D layer of 300 sprites moving in fixed steps, sorted by y, every tenth lifted by its z index, under a camera following one of
+		// them through a dead zone and bounds, shaken every second: each frame a step recorded before and after, the work after the
+		// steps (the follow and the shake), then the frame drawn.
+		var spritesScene = started(scene -> {});
+		var spriteImage = app.resources.loadImageData("sprite.png");
+		for (_ in 0...4)
+			frame();
+		var layer2d = spritesScene.addLayer(new Layer2d());
+		var field = layer2d.root.add(new Node2d());
+		field.sortChildrenByY = true;
+		var sprites = [for (i in 0...300) field.add(new Sprite2d(spriteImage))];
+		for (i in 0...300) {
+			sprites[i].transform.position.set(i % 100, i * 7 % 75);
+			if (i % 10 == 0)
+				sprites[i].zIndex = 1 + i % 3;
+		}
+		var camera2d = layer2d.camera;
+		camera2d.follow(sprites[1], 0, 0);
+		camera2d.setDeadZone(10, 10);
+		camera2d.setBounds(-50, -50, 150, 125);
+		var spritesFrame = advancedFrame(spritesScene);
+		var spriteStep = 0;
+		var moveAndDraw = () -> {
+			spriteStep++;
+			Application.recordSteps(spritesScene, false);
+			for (i in 0...300) {
+				var position = sprites[i].transform.position;
+				position.y = (i * 7 + spriteStep) % 75;
+				sprites[i].transform.rotation = spriteStep * .01;
+			}
+			Application.recordSteps(spritesScene, true);
+			Application.stepsEnded(spritesScene);
+			if (spriteStep % 60 == 0)
+				camera2d.shake(.5);
+			spritesFrame();
+		};
+		moveAndDraw();
+		moveAndDraw();
+		graphics.forget();
+		moveAndDraw();
+		check(graphics.drawCount > 0 && Walk2d.sorted && layer2d.drawnCount == 300,
+			'2D sprites moving, sorted and followed: a frame draws them (${layer2d.drawnCount})');
+		measured("a 2D layer of sprites moving in steps, sorted by y and by z index, under a following camera", runs(moveAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

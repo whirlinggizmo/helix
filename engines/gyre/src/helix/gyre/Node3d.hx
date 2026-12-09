@@ -246,7 +246,7 @@ class Node3d extends Node {
 	var snapped:Bool;
 
 	// The node's transform before and after the last fixed step, 10 values each (position, rotation and scale), recorded by the walk's
-	// steps (SceneWalk.recordSteps) once a node's drawn place is read; null until then.
+	// steps (Layer.recordLayers) once a node's drawn place is read; null until then.
 	@:allow(helix.gyre)
 	var steps:Null<Array<Float>>;
 

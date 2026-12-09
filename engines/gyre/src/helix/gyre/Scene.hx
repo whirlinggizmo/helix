@@ -10,7 +10,7 @@ import helix.tweens.Tweens;
 	`enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is
 	drawn.
 
-	A scene's nodes are in its layers, each a tree and the camera it is drawn through, such as a `Layer3d`, and in its `ui`. A scene
+	A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `Layer3d` or a `Layer2d`, and in its `ui`. A scene
 	without a layer draws its background and its UI.
 
 	```haxe
@@ -97,6 +97,7 @@ class Scene {
 			added.scene.removeLayer(added);
 		added.scene = this;
 		layers.push(added);
+		added.added();
 		return layer;
 	}
 

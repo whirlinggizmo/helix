@@ -6,7 +6,7 @@ not on helix-raylib.
 
 _Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
 `ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
-the scene's layers (`Layer`, `Layer3d`), the trees of `Node`, `Node3d`, `Camera3d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
+the scene's layers (`Layer`, `Layer3d`, `Layer2d`), the trees of `Node`, `Node3d`, `Camera3d`, `Node2d`, `Camera2d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background, the scene's layers are drawn first to last, the depth cleared
 before each, and the UI is drawn over them (`UiPanel` filled with a color or drawn
 with a nine-slice `UiSkin`, `UiImage`, `UiImageBatch` for many quads of one image, `UiBar`, `UiLabel` in the built-in font or a baked,
@@ -26,14 +26,18 @@ in a square `shadowDistance` wide around the camera's target, a spot light withi
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material
 is shaded by the application's own GLSL through a surface shader (`Material3d.compileSurface`, `Resources.createShader`), its uniforms
 set by the material's and the model's values (`setFloat`, `setVector`, `setColor`), on static and skinned models, lit or unlit,
-blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`._
+blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `materialHandle`. A `Layer2d`'s `Sprite2d` nodes are
+drawn through its `Camera2d` in design pixels at a zoom of 1, in the tree's order, by `y` under a node that sorts its children, and by
+`zIndex`, sprites of one image and blend in one draw through the UI's quad batch, between their last two fixed steps, and the camera
+follows a node through a dead zone and bounds, fits a box and shakes (SCENE2D.md step 2)._
 
 ## What exists
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
+| The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
+| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -41,7 +45,8 @@ blended, and in the shadows, and a `Sprite3d` is drawn with a material by its `m
 | UI | `UiNode`, `UiAnchor`, `UiStretch`, `UiPanel`, `UiSkin`, `UiLabel`, `UiImage`, `UiImageBatch`, `UiBar`, `UiButton`, `UiSlider`, `UiStick` |
 
 Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioStream`, `AudioGroup`, `Saves`, `Window`, `Config`, `Time`, `Tweens`,
-`Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types.
+`Random`, `ModelData`, `Skeleton3d`, `Animation3d`, `ImageData`, `FontData`, `Mesh3d`, `Aabb2d`, `Aabb3d`, `Shader`, and the math types
+(`Transform2d` and `Matrix3` for the 2D nodes).
 
 [llms.txt](llms.txt) is a one-page summary for agents: the rules that name things, an application, and each type's members.
 
@@ -83,8 +88,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   is requested or created at any time through `Resources`, and its handle is usable while it loads. The scene whose code requests or
   creates it retains it, and so does each object assigned it, a material included for its texture and its shader. It is
   released with its last use, with its copy on the GPU. `Resources.release` ends a scene's use of one created in code early.
-- **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d` and `UiNode` each add their own.
-  A kind is a class on one of them with its own data alone.
+- **A node is the object.** `Node` contains what every node shares, without a transform. `Node3d`, `Node2d` and `UiNode` each add
+  their own. A kind is a class on one of them with its own data alone.
 - **An asset, its resources, and objects.** A glTF file is an asset. The meshes, materials, textures, skeleton and animations read from
   it are resources, shared and counted (`resources.loadModelData(path)`). A `Model3d` is an object, constructed with that data: its
   parts refer to the shared meshes and materials, and the file is read once. `Resources` returns resources alone, and an object is
@@ -109,8 +114,12 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   drawn this frame, between its last two fixed steps, for a camera, a UI marker or an effect placed in `update` (DECISIONS 101).
 - **A call that returns a value object or an array accepts an optional out, last.** A value read back often is a property set in
   place (`transform`, `followOffset`).
-- **`Camera3d` is Gyre's node,** and helix-geometry's projection is also `Camera3d`. A Gyre application imports Gyre's. If both are
-  imported, the compiler refuses the ambiguous name.
+- **A 2D layer's unit is a design pixel at a zoom of 1,** `x` to the right and `y` downward as in the UI, turns clockwise on the screen,
+  and its camera's position is the view's middle, a new layer's camera displaying the layer's origin at the window's top left. A 2D
+  layer is drawn at its place among the scene's layers, without the depth, and its nodes in the tree's order, by `y` where a node
+  sorts its children, and over every node of a smaller `zIndex` sum (DECISIONS 105).
+- **`Camera3d` and `Camera2d` are Gyre's nodes,** and helix-geometry's projections are also `Camera3d` and `Camera2d`. A Gyre
+  application imports Gyre's. If both are imported, the compiler refuses the ambiguous name.
 - **The UI's types keep the `Ui` prefix without `2d`,** as "Ui" states their kind.
 - **`loop` is a `Bool`** on `AnimationLayer3d.play`, as on the services' `Audio.play`. An enum would replace both together.
 - **It is an application, not a game.** The engine is also suited to a viewer, a tool or an editor. "Game" is used only when the
@@ -184,7 +193,8 @@ model.setFloat("amount", .8); // this model alone
    moves into a shared library once the two copies agree.
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
-5. **2D.** Sprites, sprite clips, Tiled maps and a 2D camera are the second slice.
+5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera and sprites are built. Sprite batches, sprite
+   clips, text and shapes, picking, particles and Tiled maps follow, in SCENE2D.md's order.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

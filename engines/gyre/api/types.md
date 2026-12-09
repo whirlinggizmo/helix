@@ -356,6 +356,70 @@ Specifies how a surface's color is combined with what's drawn behind it.
 - `Alpha`: The surface is mixed with what's behind it by its alpha.
 - `Add`: The surface's color, scaled by its alpha, is added to what's behind it, so that crossing surfaces glow.
 
+## Camera2d
+
+*class* in [`engines/gyre/src/helix/gyre/Camera2d.hx`](../src/helix/gyre/Camera2d.hx), `import helix.gyre.Camera2d;`, extends `Node2d`
+
+Represents the view a 2D layer's nodes are drawn through. A layer has one, `Layer2d.camera`.
+
+The camera's position is the middle of the view, in the layer's units, and its rotation turns the view: the layer is drawn turned the other way. Its scale is ignored, and `zoom` sizes what it displays. The view is the window's visible area, so a larger window displays more of the layer at the same zoom.
+
+A new layer's camera is placed so the layer's origin is the window's top left corner: its position is half the visible area's size, and a node at 100, 80 is drawn where a `UiImage` at 100, 80 is. A camera whose position the application doesn't change follows the window's size, so the origin remains at the top left corner after a resize. Once the application moves the camera, or calls `follow` or `fit`, the camera stays where it is set.
+
+```haxe
+function new()
+var zoom(default, set):Float
+var target(default, null):Node2d
+var followOffset(default, null):Vector2
+var followSmoothing(default, set):Float
+function follow(target:Node2d, offsetX:Float, offsetY:Float):Void
+function setDeadZone(width:Float, height:Float):Void
+function setBounds(left:Float, top:Float, right:Float, bottom:Float):Void
+function clearBounds():Void
+function fit(left:Float, top:Float, width:Float, height:Float):Void
+function shake(amount:Float):Void
+function isInView(x:Float, y:Float, ?margin:Float = 0):Bool
+```
+
+- `new`: Creates a camera at the origin, at a zoom of 1. A layer's camera is created with the layer.
+- `zoom`: Gets or sets how many design pixels one unit is drawn as, from 0.01 to 100, clamped. 1 by default. 2 draws everything twice as large, about the view's middle.
+- `target`: Gets the node followed, or null when the camera isn't following one.
+- `followOffset`: Gets the offset of the view's middle from the node followed, in the layer's units. It is read and set in place (`camera.followOffset.set(0, -40)`).
+- `followSmoothing`: Gets or sets how many seconds the camera requires to cover most of the distance to the followed node. 0.15 by default. At 0 the camera is moved at once. A negative value is clamped to 0.
+- `follow`: Follows a node. Each frame the camera is moved toward the node's drawn position plus `followOffset`, so a node moved in fixed steps is followed without a judder.
+  - `target`: The node to follow, or null to stop following.
+  - `offsetX`: The view's middle's offset from the node on x, in the layer's units.
+  - `offsetY`: The offset on y.
+
+  The camera is moved after the fixed steps and before `update`, so `isInView` and `Layer2d.computeWindowPoint` in `update` read the camera of this frame. When `update` moves the node or the camera, the move is computed again before the frame is drawn, once a frame.
+
+  The first frame after a new target is set places the camera at once. The camera moves by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`. A disposed target ends the follow. The dead zone (`setDeadZone`) and the bounds (`setBounds`) apply to the follow.
+- `setDeadZone`: Sets the dead zone: the camera doesn't move while its target stays within this box around the view's middle, and moves to place the target at its edge once the target leaves it. A box of 0 by 0, the default, places the target at the view's middle.
+  - `width`: The box's width, in the layer's units. A negative value is clamped to 0.
+  - `height`: The box's height, in the layer's units.
+- `setBounds`: Sets the bounds the view stays inside, for a map's edges. The view's middle is moved as little as confines the view to them, whether the camera follows a node or the application places it. A view wider or taller than the bounds is centred on them on that axis. The view's turn is ignored: the view's box at the camera's zoom is confined to them.
+  - `left`: The bounds' left, in the layer's units.
+  - `top`: The bounds' top.
+  - `right`: The bounds' right. A value less than `left` is read as `left`.
+  - `bottom`: The bounds' bottom. A value less than `top` is read as `top`.
+- `clearBounds`: Removes the bounds `setBounds` set. The view then moves anywhere.
+- `fit`: Displays a box of the layer whole and in the view's middle, whatever the window's shape. It sets the camera's position to the box's middle and `zoom` to the largest at which the box fits the window's visible area, so the window's longer side displays more of the layer.
+  - `left`: The box's left, in the layer's units.
+  - `top`: The box's top.
+  - `width`: The box's width. A box of 0 or less across or down leaves the zoom unchanged.
+  - `height`: The box's height.
+
+  The visible area is read now. After the window is resized (`Window.resized`), the box is shown whole again by calling this again. The camera of a layer that isn't in an entered scene's fits the box into a view of 1 by 1 design pixels.
+- `shake`: Shakes the view, as a hit or an explosion does. The shake adds to one in progress, up to 1, and fades by itself over a second at 1. At 1 the view's middle is moved up to 16 design pixels each way each frame, and the moves shrink with the square of what remains. The moves are drawn alone: the camera's position is unchanged.
+  - `amount`: How much to shake, from 0 to 1, clamped.
+
+  The moves are random numbers of the camera's own, from a seed fixed for every camera, so a replay shakes the same way. The shake fades by the game's seconds, so it stays while the scene is paused, unless its `processMode` is `Always`.
+- `isInView`: Returns whether a point in the layer is in the camera's view, as drawn this frame.
+  - `x`: The point's x, in the layer's units.
+  - `y`: The point's y.
+  - `margin`: Optional. A point this far outside the view is still counted as in view, in the layer's units. 0 by default.
+  - returns: True when the point is drawn within the window's visible area, grown by the margin.
+
 ## Camera3d
 
 *class* in [`engines/gyre/src/helix/gyre/Camera3d.hx`](../src/helix/gyre/Camera3d.hx), `import helix.gyre.Camera3d;`, extends `Node3d`
@@ -458,7 +522,7 @@ var intensity(default, set):Float
 
 Represents one tree of a scene and the camera it is drawn through. A scene's layers are drawn first to last, and the UI is drawn over them all.
 
-A layer is created as its kind, such as `Layer3d`, and added to a scene with `Scene.addLayer`. The depth is cleared before each layer is drawn, so a later layer is drawn over an earlier one. A layer in a scene is disposed with the scene's nodes, and a layer removed with `Scene.removeLayer` isn't disposed.
+A layer is created as its kind, `Layer3d` or `Layer2d`, and added to a scene with `Scene.addLayer`. A later layer is drawn over an earlier one: a 3D layer clears the depth before it is drawn, and a 2D layer doesn't test or write the depth. A layer in a scene is disposed with the scene's nodes, and a layer removed with `Scene.removeLayer` isn't disposed.
 
 ```haxe
 var name:String
@@ -468,8 +532,52 @@ var processMode:ProcessMode
 
 - `name`: Gets or sets the layer's name. Empty by default.
 - `visible`: Gets or sets a value indicating whether the layer is drawn. True by default. The nodes of a layer that isn't visible aren't walked or drawn, and their animations and particles continue.
-- `processMode`: Gets or sets the layer's process mode: whether the animations and particles of the layer's nodes stop while the scene is paused, as a node's `processMode` does for the nodes under it. `Inherit` by default, which runs as `Pausable`.
+- `processMode`: Gets or sets the layer's process mode: whether the animations and particles of the layer's nodes, and its 2D camera's follow and shake, stop while the scene is paused, as a node's `processMode` does for the nodes under it. `Inherit` by default, which runs as `Pausable`.
   The layer's `root` and the nodes under it at `Inherit` run as the layer does. `Always` is set on a layer that runs while the scene is paused, such as a pause menu's 3D preview.
+
+## Layer2d
+
+*class* in [`engines/gyre/src/helix/gyre/Layer2d.hx`](../src/helix/gyre/Layer2d.hx), `import helix.gyre.Layer2d;`, extends `Layer`
+
+Represents a layer of 2D nodes: a tree and the camera it is drawn through.
+
+The layer's unit is one design pixel at a zoom of 1, `x` grows to the right and `y` downward, as in the UI, and a turn is in radians, clockwise on the screen. The camera's position is the middle of the view, and a new layer's camera displays the layer's origin at the window's top left corner, so a sprite at 100, 80 is drawn where a `UiImage` at 100, 80 is.
+
+A 2D layer is drawn at its place in the scene's layers: over the layers before it and under those after it, and under the UI. Its nodes are drawn in the tree's order (`Node2d.sortChildrenByY`, `Node2d.zIndex`), without the depth: a 2D layer doesn't test or write the depth, and a 3D layer after it clears the depth as it does after any layer.
+
+```haxe
+class Level extends Scene {
+	final world = new Layer2d();
+
+	override function enter() {
+		addLayer(world);
+		var ship = world.root.add(new Sprite2d(application.resources.loadImageData("ship.png")));
+		world.camera.follow(ship, 0, 0);
+	}
+}
+```
+
+```haxe
+function new()
+var root(default, null):Node2d
+var camera(default, null):Camera2d
+function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2
+function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
+```
+
+- `new`: Creates a layer with an empty tree and its camera.
+- `root`: Gets the root of the layer's 2D nodes. A node is drawn while it is under the root and visible.
+- `camera`: Gets the camera the layer's nodes are drawn through. It is a child of `root`. Its position is half the window's visible area until the application moves it, so the layer's origin is the window's top left corner.
+- `computeWorldPoint`: Converts a place in the window's design pixels into the layer's units, through the layer's camera as drawn this frame: where a click or a tap lands in the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The place, in the layer's units.
+- `computeWindowPoint`: Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame: where a UI node is placed over a node of the layer.
+  - `x`: The place's x, in the layer's units.
+  - `y`: The place's y.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The place, in design pixels, as `Window.toDesignX` returns them. A UI node at the top left of the scene's UI is at `Window.visibleX` and `Window.visibleY` in these pixels.
 
 ## Layer3d
 
@@ -730,9 +838,9 @@ function getColor(name:String):Int
 
 *class* in [`engines/gyre/src/helix/gyre/Node.hx`](../src/helix/gyre/Node.hx), `import helix.gyre.Node;`
 
-Represents what every node shares, in a 3D tree (`Node3d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
+Represents what every node shares, in a 3D tree (`Node3d`), a 2D tree (`Node2d`) or in the UI (`UiNode`): a name, a flag, a parent and children.
 
-A node doesn't have a transform. `Node3d` and `UiNode` each add their own, and each accepts children of its own kind only. A node is the application's own object: it isn't shared, and it is released with `dispose`. The resources it uses, such as a mesh or an image, are shared. Every flag on a node applies to the node and to every node under it.
+A node doesn't have a transform. `Node3d`, `Node2d` and `UiNode` each add their own, and each accepts children of its own kind only. A node is the application's own object: it isn't shared, and it is released with `dispose`. The resources it uses, such as a mesh or an image, are shared. Every flag on a node applies to the node and to every node under it.
 
 ```haxe
 var name:String
@@ -743,6 +851,82 @@ function dispose():Void
 - `name`: Gets or sets the node's name, which is matched by `findChild` and `findChildren`. Empty by default.
 - `visible`: Gets or sets a value indicating whether the node and the nodes under it are drawn. True by default. Their animation and particles continue while they aren't drawn.
 - `dispose`: Removes the node from its parent and releases it and every node under it. The resources they used are released once another object doesn't use them. A disposed node can't be used again: a call on one is refused and logged. A node in a scene is disposed with the scene, so this is called only for a node removed while the scene plays.
+
+## Node2d
+
+*class* in [`engines/gyre/src/helix/gyre/Node2d.hx`](../src/helix/gyre/Node2d.hx), `import helix.gyre.Node2d;`, extends `Node`
+
+Represents a place in a 2D layer's tree: a transform relative to its parent, and the 2D nodes under it.
+
+A node is drawn while it is under a layer's `root` (`Layer2d.root`) and visible. Its world transform is its own transform applied after its parent's world transform. A layer's units are design pixels at a zoom of 1, `x` grows to the right and `y` downward, and a turn is in radians, clockwise on the screen.
+
+A node is drawn before its children, and the children in their order, so a later node is drawn over an earlier one. `sortChildrenByY` draws a node's children from the smallest `y` to the largest, and `zIndex` draws a node over the nodes of the layer with a smaller sum.
+
+A transform changed in `Scene.fixedUpdate` is drawn interpolated between its last two steps, so a node moves smoothly at any frame rate. One changed in `enter` or `update` is drawn as it is. The `computeWorld` computations read the transforms as set, and `computeDrawnPosition` where the node is drawn this frame. A node added to a tree, or moved with `resetInterpolation`, is drawn at its new place without passing through the places between.
+
+```haxe
+function new()
+var transform(default, null):Transform2d
+var processMode:ProcessMode
+var opacity(default, set):Float
+var sortChildrenByY(default, set):Bool
+var zIndex(default, set):Int
+var parent(default, null):Node2d
+var children(default, null):Array<Node2d>
+function add(child:T):T
+function remove(child:Node2d):Void
+function findChild(name:String):Node2d
+function findChildren(name:String, ?out:Array<Node2d>):Array<Node2d>
+function resetInterpolation():Void
+function computeWorld(?out:Matrix3):Matrix3
+function computeWorldPosition(?out:Vector2):Vector2
+function computeDrawnPosition(?out:Vector2):Vector2
+function computeBounds(?out:Aabb2d):Aabb2d
+```
+
+- `new`: Creates an empty node at the origin, with an identity transform.
+- `transform`: Gets the node's transform relative to its parent: its position, rotation and scale. They are read and set in place (`node.transform.position.set(100, 80)`).
+- `processMode`: Gets or sets the node's process mode: whether the node and the nodes under it stop while the scene is paused. `Inherit` by default.
+  A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`). A camera's follow and shake read it. `Always` is set on a node that runs while the scene is paused.
+- `opacity`: Gets or sets the node's opacity, from 0 to 1, clamped. 1 by default. It multiplies the alpha of the node and of every node under it, so a parent at 0.5 draws its children at half their own opacity.
+- `sortChildrenByY`: Gets or sets a value indicating whether the node's children are drawn from the smallest `y` to the largest, instead of in their order, for a view from above. False by default. Children at the same `y` are drawn in their order. The `y` read is each child's position as drawn this frame, in the node's units.
+- `zIndex`: Gets or sets the node's z index, which is added to its parent's. 0 by default.
+  A node is drawn over every node of the layer whose sum is smaller, whatever their places in the tree, and nodes with equal sums are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted.
+- `parent`: Gets the node's parent, or null when the node isn't in a tree.
+- `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
+- `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.
+  - `child`: The node to add.
+  - returns: The child, so that a node is created, added and assigned in one line.
+- `remove`: Removes a node from under this one. A node that isn't a child is ignored.
+  - `child`: The node to remove. It isn't disposed, and may be added again.
+- `findChild`: Returns the first node under this one that has the provided name. The children are searched before their own children.
+  - `name`: The name to locate.
+  - returns: The node, or null when there isn't one.
+- `findChildren`: Returns every node under this one that has the provided name, at any depth.
+  - `name`: The name to locate.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+- `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
+- `computeWorld`: Computes the node's world transform as a matrix, from the layer's units to the node's.
+  - `out`: Optional. The matrix written to. Created when omitted.
+  - returns: The matrix.
+
+  It is computed from the transforms as the simulation sets them, not as they are drawn between two fixed steps.
+- `computeWorldPosition`: Computes the node's position in the layer, as the simulation sets it. See `computeDrawnPosition` for reading where the node is drawn this frame.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The position, in the layer's units.
+
+  The position is the same in `fixedUpdate` and in `update`. Simulation code reads it: movement, collisions, the game's rules.
+- `computeDrawnPosition`: Computes where the node is drawn this frame, in the layer. See `computeWorldPosition` for reading the position the simulation sets.
+  - `out`: Optional. The vector written to. Created when omitted.
+  - returns: The position, in the layer's units.
+
+  A node moved in fixed steps, or a node under one, is drawn between its last two steps. Any other node is drawn at its world position. Code in `update` that places something on the drawn node reads it: a UI marker, an effect.
+- `computeBounds`: Computes the box in the layer that contains everything drawn by the node and the visible nodes under it: each sprite's quad.
+  - `out`: Optional. The box written to. Created when omitted.
+  - returns: The box, in the layer's units, or null when they don't draw anything. In that case the out is unchanged.
+
+  It is computed from the transforms as they are set, not as they are drawn between two fixed steps. A turned quad's box contains its four corners.
 
 ## Node3d
 
@@ -1072,7 +1256,7 @@ Represents one part of an application, such as a game's title, its play or its g
 
 This class is extended, and the methods a scene requires are overridden. Resources are requested in `preload`, and each is ready when `enter` is called. The application's state is retained in the scene's own fields, not in its nodes. The nodes are only what is drawn.
 
-A scene's nodes are in its layers, each a tree and the camera it is drawn through, such as a `Layer3d`, and in its `ui`. A scene without a layer draws its background and its UI.
+A scene's nodes are in its layers, each a tree and the camera it is drawn through, a `Layer3d` or a `Layer2d`, and in its `ui`. A scene without a layer draws its background and its UI.
 
 ```haxe
 import helix.gyre.Layer3d;
@@ -1173,6 +1357,60 @@ var outerAngle(default, set):Float
 - `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
 - `innerAngle`: Gets or sets the angle from the cone's middle within which the light is full, in radians, from 0 to `outerAngle`, clamped. π/6 by default.
 - `outerAngle`: Gets or sets the angle from the cone's middle at which the light fades to zero, in radians, from 0 to just under π/2, clamped. π/4 by default.
+
+## Sprite2d
+
+*class* in [`engines/gyre/src/helix/gyre/Sprite2d.hx`](../src/helix/gyre/Sprite2d.hx), `import helix.gyre.Sprite2d;`, extends `Node2d`
+
+Represents an image, or a region of one, in a 2D layer: a ship, a tree, a coin.
+
+Its size is in the layer's units, the region's size in pixels unless set, and the node's scale multiplies it. The sprite is placed at its anchor and turns about it. Sprites of one image and one blend, next to each other in the draw order, are drawn in one draw, and a sprite outside the camera's view isn't drawn.
+
+The sprite uses its image's resource while the image is assigned, and the use ends when the sprite is disposed. While its image loads, the sprite isn't drawn. After the image's load failed, the sprite is drawn solid magenta, 32 by 32 units when its size is read from the image, as a `UiImage` is.
+
+```haxe
+function new(?imageHandle:ResourceHandle<ImageData>)
+var imageHandle(default, set):ResourceHandle<ImageData>
+var width(default, set):Float
+var height(default, set):Float
+var tint:Int
+var anchorX(default, set):Float
+var anchorY(default, set):Float
+var flipX:Bool
+var flipY:Bool
+var blend:BlendMode
+var regionX(get, set):Int
+var regionY(get, set):Int
+var regionWidth(get, set):Int
+var regionHeight(get, set):Int
+function setRegion(x:Int, y:Int, width:Int, height:Int):Void
+function setCell(cellIndex:Int, cellWidth:Int, cellHeight:Int):Void
+```
+
+- `new`: Creates a sprite.
+  - `imageHandle`: Optional. The image's handle. Without an image, a white rectangle of `width` by `height` is drawn, multiplied by `tint`.
+- `imageHandle`: Gets or sets the image, or `ResourceHandle.none` for a white rectangle. The sprite retains it.
+- `width`: Gets or sets the drawn width, in the layer's units. 0, the default, is the region's width in pixels. A negative value is clamped to 0.
+- `height`: Gets or sets the drawn height, in the layer's units. 0, the default, is the region's height in pixels. A negative value is clamped to 0.
+- `tint`: Gets or sets the tint, the color the image is multiplied by, `0xAARRGGBB`. White by default, which draws the image unchanged.
+- `anchorX`: Gets or sets the anchor, the point of the sprite placed at the node's position and turned about, from 0 to 1 across its width, clamped. 0.5 by default, the middle. 0 is the left edge.
+- `anchorY`: Gets or sets the anchor, the point of the sprite placed at the node's position and turned about, from 0 to 1 down its height, clamped. 0.5 by default, the middle. 0 is the top edge.
+- `flipX`: Gets or sets a value indicating whether the image is drawn mirrored left to right, about the sprite's middle. False by default. The anchor isn't mirrored.
+- `flipY`: Gets or sets a value indicating whether the image is drawn mirrored top to bottom, about the sprite's middle. False by default. The anchor isn't mirrored.
+- `blend`: Gets or sets how the sprite is combined with what's drawn before it. `Alpha` by default.
+- `regionX`: Gets or sets the left of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionY`: Gets or sets the top of the region of the image drawn, in the image's pixels. 0 by default.
+- `regionWidth`: Gets or sets the width of the region of the image drawn, in the image's pixels. The image's width by default, and 0 while the image loads.
+- `regionHeight`: Gets or sets the height of the region of the image drawn, in the image's pixels. The image's height by default, and 0 while the image loads.
+- `setRegion`: Sets all four values of the region at once, for an image that contains several.
+  - `x`: The region's left, in the image's pixels.
+  - `y`: The region's top.
+  - `width`: The region's width.
+  - `height`: The region's height.
+- `setCell`: Sets the region of the image drawn to one cell of a grid of equal cells, for a frame of a sprite sheet.
+  - `cellIndex`: The cell's index, counted from the top left along each row. A negative index is clamped to 0.
+  - `cellWidth`: A cell's width, in the image's pixels.
+  - `cellHeight`: A cell's height, in the image's pixels.
 
 ## Sprite3d
 

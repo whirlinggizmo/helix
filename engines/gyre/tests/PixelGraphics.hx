@@ -5,7 +5,9 @@ import helix.platform.*;
 	reads back (`readPixels(0)`): the screen cleared to its color, then each draw's instances, its records' corners placed through its
 	`quadView` uniform into the viewport, each pixel whose centre a quad covers set to the texel nearest it multiplied by the record's
 	color, blended by its alpha. An image batch's records (`batch.vert`, a program declaring `batchAnchor`) are read as the quads they
-	place (`quadOf`). A quad's corners are read as a rectangle, as the UI's are. A program whose fragment stage reads `fwidth`
+	place (`quadOf`). A quad whose corners are a rectangle is filled as the UI's are, and any other quad, a 2D layer's turned or scaled
+	sprite, as the parallelogram of its first, second and fourth corners: each pixel whose centre it covers is set to the texel its
+	region maps there. A program whose fragment stage reads `fwidth`
 	(the distance-field program) draws a texel whose alpha is at least a half as opaque, and one below it as clear, a distance field's edge
 	at its outline. */
 class PixelGraphics extends RecordingGraphics {
@@ -68,8 +70,12 @@ class PixelGraphics extends RecordingGraphics {
 		for (i in 0...instanceCount) {
 			var q = quadOf(draws.length - 1, i);
 			var f = q.floats, c = q.color;
-			fill(toPixelX(f[0], view), toPixelY(f[1], view), toPixelX(f[4], view), toPixelY(f[5], view), f[8], f[9], f[10], f[11], texture, c[0], c[1], c[2],
-				c[3], distance);
+			if (f[2] == f[0] && f[6] == f[4] && f[3] == f[5] && f[7] == f[1])
+				fill(toPixelX(f[0], view), toPixelY(f[1], view), toPixelX(f[4], view), toPixelY(f[5], view), f[8], f[9], f[10], f[11], texture, c[0], c[1],
+					c[2], c[3], distance);
+			else
+				fillParallelogram(toPixelX(f[0], view), toPixelY(f[1], view), toPixelX(f[2], view), toPixelY(f[3], view), toPixelX(f[6], view),
+					toPixelY(f[7], view), f[8], f[9], f[10], f[11], texture, c[0], c[1], c[2], c[3]);
 		}
 	}
 
@@ -152,6 +158,43 @@ class PixelGraphics extends RecordingGraphics {
 	// A design y placed in the viewport, in framebuffer pixels from the top.
 	function toPixelY(y:Float, view:Array<Float>):Float
 		return frameHeight - (viewportY + (y * view[1] + view[3] + 1) / 2 * viewportHeight);
+
+	// The pixels whose centres a parallelogram covers, from its first corner (the region's u0, v0) along its edge to its fourth corner (u1,
+	// v0) and its edge to its second corner (u0, v1), each the region's texel there multiplied by the color, blended by its alpha.
+	function fillParallelogram(ax:Float, ay:Float, bx:Float, by:Float, dx:Float, dy:Float, u0:Float, v0:Float, u1:Float, v1:Float,
+			texture:{width:Int, height:Int, pixels:Bytes}, red:Int, green:Int, blue:Int, alpha:Int):Void {
+		var acrossX = dx - ax,
+			acrossY = dy - ay,
+			downX = bx - ax,
+			downY = by - ay;
+		var determinant = acrossX * downY - acrossY * downX;
+		if (determinant == 0)
+			return;
+		var cx = dx + downX, cy = dy + downY;
+		var firstRow = Std.int(Math.max(0, Math.floor(Math.min(Math.min(ay, by), Math.min(cy, dy))))),
+			lastRow = Std.int(Math.min(frameHeight, Math.ceil(Math.max(Math.max(ay, by), Math.max(cy, dy)))));
+		var firstColumn = Std.int(Math.max(0, Math.floor(Math.min(Math.min(ax, bx), Math.min(cx, dx))))),
+			lastColumn = Std.int(Math.min(frameWidth, Math.ceil(Math.max(Math.max(ax, bx), Math.max(cx, dx)))));
+		for (py in firstRow...lastRow)
+			for (px in firstColumn...lastColumn) {
+				var rx = px + .5 - ax, ry = py + .5 - ay;
+				var s = (rx * downY - ry * downX) / determinant,
+					t = (acrossX * ry - acrossY * rx) / determinant;
+				if (s < 0 || s >= 1 || t < 0 || t >= 1)
+					continue;
+				var u = u0 + s * (u1 - u0), v = v0 + t * (v1 - v0);
+				var tx = Std.int(Math.min(texture.width - 1, Math.max(0, Math.floor(u * texture.width))));
+				var ty = Std.int(Math.min(texture.height - 1, Math.max(0, Math.floor(v * texture.height))));
+				var texel = (ty * texture.width + tx) * 4;
+				var a = texture.pixels.get(texel + 3) * alpha / (255 * 255);
+				var at = (py * frameWidth + px) * 4;
+				for (c in 0...3) {
+					var source = texture.pixels.get(texel + c) * [red, green, blue][c] / 255;
+					frame.set(at + c, Math.round(source * a + frame.get(at + c) * (1 - a)));
+				}
+				frame.set(at + 3, Math.round(255 * a + frame.get(at + 3) * (1 - a)));
+			}
+	}
 
 	// The pixels whose centres a rectangle covers, the nearest texel multiplied by the color, blended by its alpha.
 	function fill(left:Float, top:Float, right:Float, bottom:Float, u0:Float, v0:Float, u1:Float, v1:Float, texture:{width:Int, height:Int, pixels:Bytes},

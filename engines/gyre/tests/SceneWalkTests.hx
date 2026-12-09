@@ -147,14 +147,14 @@ class SceneWalkTests {
 		check(node.steps == null && node.drawnWorld == null, "a node isn't recorded or placed before");
 		scene.world.camera.project(0, 0, 0);
 		check(Application.recordSteps != null
-			&& Reflect.compareMethods(Application.stepsEnded, SceneWalk.endSteps)
+			&& Reflect.compareMethods(Application.stepsEnded, helix.gyre.Layer.endLayerSteps)
+			&& SceneWalk.followInWalk == null
 			&& Renderer.walk3d == null,
 			"project installs the steps' records alone");
 		frame(app, .25);
 		check(node.steps != null && node.drawnWorld == null, "the steps are recorded from then");
 		scene.world.camera.follow(node, 0, 1, 1);
-		check(Renderer.walk3d != null && Reflect.compareMethods(Application.stepsEnded, SceneWalk.followLayersAfterSteps),
-			"follow installs the walk and the follow after the steps");
+		check(Renderer.walk3d != null && SceneWalk.followInWalk != null, "follow installs the walk and the follow after the steps");
 		frame(app, .001);
 		check(node.drawnWorld != null && node.placed, "the walk places the nodes");
 	}

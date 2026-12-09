@@ -7,9 +7,10 @@ import helix.math.Transform3d;
 /** The 3D layers' walk: each 3D node's place as drawn, between its last two fixed steps, and its world matrix, computed again only
 	where its transform or a parent's changed.
 
-	Installed by use. The steps' records (`recordSteps` and `endSteps`, `Application` hooks) are installed by the first read of a node's
-	drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the camera's `follow`, `project`, `computeRay` and
-	`isInView`. The follow is applied after the fixed steps, before `update` (`followAfterSteps`), and the frame's walk (`walk`, a
+	Installed by use. The steps' records (`Layer.recordLayers` and `Layer.endLayerSteps`, `Application` hooks shared by every kind of
+	layer) are installed by the first read of a node's drawn place: `Node3d.computeDrawnPosition` and `computeDrawnDirection`, the
+	camera's `follow`, `project`, `computeRay` and `isInView`. The follow is applied after the fixed steps, before `update`
+	(`followAfterSteps`, through `Layer3d.endSteps`), and the frame's walk (`walk`, a
 	`Renderer` hook) applies it again only when `update` moved the target or the camera; both are installed by the first `follow`.
 
 	Each visible 3D layer is walked on its own. Before the screen's pass, last layer to first, each layer's follow is applied again, and
@@ -41,7 +42,7 @@ class SceneWalk {
 	static final facing:Quaternion = new Quaternion();
 	static final turned:Quaternion = new Quaternion();
 
-	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (endSteps); 0 until then.
+	// The fraction of a step the nodes are drawn at this frame, read after the fixed steps (Layer3d.endSteps); 0 until then.
 	static var fraction = 0.;
 
 	// What the follow read in the walk, compared with what it read after the steps (Camera3d.followRecord), and the camera's drawn world
@@ -65,12 +66,8 @@ class SceneWalk {
 	static final forgets:Array<Void->Void> = [];
 
 	// Installs the steps' records, by which a node moved in fixed steps is drawn between its last two steps.
-	static function install():Void {
-		if (Application.recordSteps == null) {
-			Application.recordSteps = recordSteps;
-			Application.stepsEnded = endSteps;
-		}
-	}
+	static function install():Void
+		Layer.installSteps();
 
 	// The parts each placed node that draws is collected by, and what draws them after the walk, set by the first model
 	// (ModelPass.install); and the follow applied again in the walk, set by the first follow. Without initial values, as hxcpp resets a
@@ -78,6 +75,8 @@ class SceneWalk {
 	static var collect:Null<(node:Node3d, world:Matrix4) -> Void>;
 	static var drawCollected:Null<(renderer:Renderer, layer:Layer3d) -> Void>;
 	static var followInWalk:Null<Layer3d->Void>;
+	// The follow after the steps, before update (Layer3d.endSteps), set by the first follow. Without an initial value, as collect.
+	static var followSteps:Null<Layer3d->Void>;
 	// The lights each placed light is collected by, and what starts the frame's lights before the walk, set by the first light
 	// (SceneLights.install). Without initial values, as collect.
 	static var collectLight:Null<(node:Node3d, world:Matrix4) -> Void>;
@@ -109,22 +108,8 @@ class SceneWalk {
 		installPlacing();
 		if (followInWalk == null) {
 			followInWalk = followAfterUpdate;
-			Application.stepsEnded = followLayersAfterSteps;
+			followSteps = followAfterSteps;
 		}
-	}
-
-	// After a frame's fixed steps: the fraction of a step drawn now read.
-	static function endSteps(scene:Scene):Void {
-		var application = scene.owner;
-		fraction = application != null ? application.interpolation : 0;
-	}
-
-	// After a frame's fixed steps: the fraction read, then each layer's camera's follow applied, so update reads the cameras as drawn
-	// this frame.
-	static function followLayersAfterSteps(scene:Scene):Void {
-		endSteps(scene);
-		for (layer in scene.layers)
-			layer.followAfterSteps();
 	}
 
 	// After a frame's fixed steps: a 3D layer's camera's follow applied, and recorded for the walk.
@@ -217,11 +202,6 @@ class SceneWalk {
 		transform.rotation.set(from[at + 3], from[at + 4], from[at + 5], from[at + 6]);
 		transform.scale.set(from[at + 7], from[at + 8], from[at + 9]);
 	}
-
-	// The scene's transforms recorded before its last fixed step of a frame (after false) or after it (after true): each layer's.
-	static function recordSteps(scene:Scene, after:Bool):Void
-		for (layer in scene.layers)
-			layer.recordSteps(after);
 
 	// A node's transform recorded, and its children's. A node recorded the first time, or placed at once since the last record, starts
 	// and ends the step where it is: one added or reset before the step is drawn from there, one added or reset in the step at its new
