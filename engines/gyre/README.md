@@ -50,7 +50,8 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **A node for each thing, batched by the engine, and one node for very many.** Nodes with the same model or mesh are instanced,
   skeletons are posed in flat arrays, and particles of one kind are one emitter. Where there are too many things to make each a node
   (bullets, a crowd, a bunnymark's bunnies), a `UiImageBatch` draws many quads of one image as one node, and the application writes
-  their positions, sizes, turns, regions and tints into the batch's own arrays in place (DECISIONS 102). A batch in the 3D scene,
+  their positions, sizes, turns, regions and tints into the batch's own arrays by index (DECISIONS 102). The arrays mark their writes,
+  and the batch writes its quads to the GPU only after a change (DECISIONS 104). A batch in the 3D scene,
   `SpriteBatch2d`, waits for the 2D slice.
 - **Resources are referred to by handles, nodes are Haxe objects.** `Resources` retains every resource, loaded or created in code,
   and returns a typed `ResourceHandle<T>` (`ResourceHandle<ImageData>`), an integer that is valid at once and refers to the current data.

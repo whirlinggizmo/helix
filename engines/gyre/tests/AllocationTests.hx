@@ -24,7 +24,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, and one written each frame and one every other frame), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -523,6 +523,38 @@ class AllocationTests {
 		writeAndDraw();
 		check(graphics.drawCount > 0, "UI image batches written each frame and every other frame: a frame draws");
 		measured("UI image batches written each frame and every other frame", runs(writeAndDraw, FRAMES));
+		// A UI image batch edited each frame through its arrays' and its quads' members: read in for loops, filled, copied into, its
+		// quads swapped, copied and one removed and added again.
+		var edited = batchScene.ui.add(new UiImageBatch(image));
+		edited.quadCount = 300;
+		var editedTints = edited.tints,
+			editedRotations = edited.rotations,
+			editedRegions = edited.regions;
+		edited.sizes.fill(4);
+		var source = [for (i in 0...600) i * .5];
+		var editStep = 0;
+		var editAndDraw = () -> {
+			editStep++;
+			var sum = 0.;
+			for (v in edited.positions)
+				sum += v;
+			for (v in editedTints)
+				sum += v & 0xff;
+			editedRotations.fill(sum * 1e-9 + editStep);
+			editedRegions.fill(editStep % 2);
+			edited.positions.copyFrom(source, editStep % 2, 598);
+			edited.swapQuads(editStep % 300, 299 - editStep % 300);
+			edited.copyQuad(editStep % 300, 0);
+			edited.removeQuad(editStep % 300);
+			edited.quadCount = 300;
+			batchFrame();
+		};
+		editAndDraw();
+		editAndDraw();
+		graphics.forget();
+		editAndDraw();
+		check(graphics.drawCount > 0, "a UI image batch edited each frame: a frame draws");
+		measured("a UI image batch edited each frame", runs(editAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

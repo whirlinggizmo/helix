@@ -17,14 +17,14 @@ import helix.services.images.ImageData;
 	their own order. A quad is placed in design pixels from the node's top left, and isn't clipped to the node's rectangle. `hovered`
 	reads the node's rectangle, not the quads, and the quads don't receive input.
 
-	`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`,
-	`rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each
-	frame if the quads move.
+	An application sets `quadCount`, then reads and writes each quad's values by index in the batch's arrays: `positions`, and `sizes`,
+	`rotations`, `regions` and `tints` when the quads differ in them. The batch notices the writes. `swapQuads`, `copyQuad` and
+	`removeQuad` move a quad's values in every array at once.
 
-	A write to an array is marked on it. The quads are written to the GPU at a draw after an array was written, or after `quadCount`,
-	`imageHandle` or the opacity the batch is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the
-	node or its parents doesn't write them again. Quads written at consecutive draws are uploaded at each, and are copied once more at
-	the first draw after the writes stop.
+	The quads are written to the GPU at a draw after an array was written, or after `quadCount`, `imageHandle` or the opacity the batch
+	is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the node or its parents doesn't write
+	them again. Quads written at consecutive draws are uploaded at each, and are copied once more at the first draw after the writes
+	stop.
 
 	The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads,
 	the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design
@@ -61,7 +61,7 @@ class UiImageBatch extends UiNode {
 
 	/** Gets the quads' positions in design pixels from the node's top left, two values a quad: x, then y. Each quad's anchor is
 		placed at its position. Quad `i`'s x is at index `i * 2`. Written in place. 0, 0 by default. */
-	public var positions(default, null):BatchFloats = new BatchFloats([]);
+	public var positions(default, null):BatchFloats = new BatchFloats([], 2);
 
 	/** Gets the quads' sizes in design pixels, two values a quad: the width, then the height. Written in place. 0 by default.
 
@@ -99,6 +99,64 @@ class UiImageBatch extends UiNode {
 		The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend. */
 	public var blend(default, set):BlendMode = Alpha;
 
+	/** Exchanges two quads' values in every array, and marks the arrays written.
+
+		@param firstIndex  The index of one quad, 0 to `quadCount` less one.
+		@param secondIndex  The index of the other quad, 0 to `quadCount` less one.
+		@return  False when an index is outside the quads, or the batch is disposed. In that case the batch is unchanged. */
+	public function swapQuads(firstIndex:Int, secondIndex:Int):Bool {
+		var a = firstIndex, b = secondIndex;
+		if (refused("swapQuads") || a < 0 || a >= quadCount || b < 0 || b >= quadCount)
+			return false;
+		swapValues(positions, a, b);
+		if (sizesRead)
+			swapValues(sizeValues, a, b);
+		if (rotationsRead)
+			swapValues(rotationValues, a, b);
+		if (regionsRead)
+			swapInts(regionValues, a, b);
+		if (tintsRead)
+			swapInts(tintValues, a, b);
+		return true;
+	}
+
+	/** Copies one quad's values over another quad's in every array, and marks the arrays written.
+
+		@param fromIndex  The index of the quad copied, 0 to `quadCount` less one.
+		@param toIndex  The index of the quad written, 0 to `quadCount` less one.
+		@return  False when an index is outside the quads, or the batch is disposed. In that case the batch is unchanged. */
+	public function copyQuad(fromIndex:Int, toIndex:Int):Bool {
+		var from = fromIndex, to = toIndex;
+		if (refused("copyQuad") || from < 0 || from >= quadCount || to < 0 || to >= quadCount)
+			return false;
+		copyValues(positions, from, to);
+		if (sizesRead)
+			copyValues(sizeValues, from, to);
+		if (rotationsRead)
+			copyValues(rotationValues, from, to);
+		if (regionsRead)
+			copyInts(regionValues, from, to);
+		if (tintsRead)
+			copyInts(tintValues, from, to);
+		return true;
+	}
+
+	/** Removes a quad: the last quad's values replace the quad's values in every array, and `quadCount` is lowered by one.
+
+		_Note that the last quad moves to the removed quad's index, so the order of the quads changes._
+
+		@param quadIndex  The index of the quad removed, 0 to `quadCount` less one.
+		@return  False when the index is outside the quads, or the batch is disposed. In that case the batch is unchanged. */
+	public function removeQuad(quadIndex:Int):Bool {
+		if (refused("removeQuad") || quadIndex < 0 || quadIndex >= quadCount)
+			return false;
+		var last = quadCount - 1;
+		if (quadIndex != last)
+			copyQuad(last, quadIndex);
+		quadCount = last;
+		return true;
+	}
+
 	/** Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used. An array read before remains the batch's
 		array, its values retained. */
 	public function trim():Void {
@@ -126,10 +184,10 @@ class UiImageBatch extends UiNode {
 	// The arrays read by sizes, rotations, regions and tints, each empty until its first read, and whether it was read. An array that
 	// wasn't read isn't read by the draw: its quads are drawn at its default. Each array is retained for the batch's life, and its values
 	// are replaced when the capacity changes.
-	final sizeValues = new BatchFloats([]);
-	final rotationValues = new BatchFloats([]);
-	final regionValues = new BatchInts([]);
-	final tintValues = new BatchInts([]);
+	final sizeValues = new BatchFloats([], 2);
+	final rotationValues = new BatchFloats([], 1);
+	final regionValues = new BatchInts([], 4);
+	final tintValues = new BatchInts([], 1);
 	var sizesRead = false;
 	var rotationsRead = false;
 	var regionsRead = false;
@@ -210,6 +268,9 @@ class UiImageBatch extends UiNode {
 		}
 		if (value != quadCount)
 			countChanged = true;
+		positions.inUse = sizeValues.inUse = value * 2;
+		rotationValues.inUse = tintValues.inUse = value;
+		regionValues.inUse = value * 4;
 		return quadCount = value;
 	}
 
@@ -248,6 +309,42 @@ class UiImageBatch extends UiNode {
 			tintValues.values = resizedInts(tintValues.values, capacity, WHITE);
 		}
 		return tintValues;
+	}
+
+	// Two quads' values exchanged in an array, the array marked written.
+	static function swapValues(array:BatchFloats, a:Int, b:Int):Void {
+		var values = array.values, n = array.perQuad;
+		for (k in 0...n) {
+			var kept = values[a * n + k];
+			values[a * n + k] = values[b * n + k];
+			values[b * n + k] = kept;
+		}
+		array.changed = true;
+	}
+
+	static function swapInts(array:BatchInts, a:Int, b:Int):Void {
+		var values = array.values, n = array.perQuad;
+		for (k in 0...n) {
+			var kept = values[a * n + k];
+			values[a * n + k] = values[b * n + k];
+			values[b * n + k] = kept;
+		}
+		array.changed = true;
+	}
+
+	// One quad's values copied over another's in an array, the array marked written.
+	static function copyValues(array:BatchFloats, from:Int, to:Int):Void {
+		var values = array.values, n = array.perQuad;
+		for (k in 0...n)
+			values[to * n + k] = values[from * n + k];
+		array.changed = true;
+	}
+
+	static function copyInts(array:BatchInts, from:Int, to:Int):Void {
+		var values = array.values, n = array.perQuad;
+		for (k in 0...n)
+			values[to * n + k] = values[from * n + k];
+		array.changed = true;
 	}
 
 	// The arrays grown to contain a number of quads, the capacity doubled until it does.

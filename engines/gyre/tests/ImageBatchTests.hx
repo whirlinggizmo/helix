@@ -534,6 +534,136 @@ class ImageBatchTests {
 		check(batch.quadCount == 1, "a disposed batch's count is refused, its count unchanged");
 	}
 
+	// The values of each quad of a batch in all five arrays, as one list.
+	static function quadValues(batch:UiImageBatch, index:Int):String
+		return [
+			batch.positions[index * 2], batch.positions[index * 2 + 1],       batch.sizes[index * 2],   batch.sizes[index * 2 + 1], batch.rotations[index],
+			  batch.regions[index * 4],   batch.regions[index * 4 + 1], batch.regions[index * 4 + 2], batch.regions[index * 4 + 3],     batch.tints[index]
+		].join(",");
+
+	// A quad's values written in all five arrays, each from a number.
+	static function writeQuad(batch:UiImageBatch, index:Int, n:Int):Void {
+		batch.positions[index * 2] = n;
+		batch.positions[index * 2 + 1] = n + 1;
+		batch.sizes[index * 2] = n + 2;
+		batch.sizes[index * 2 + 1] = n + 3;
+		batch.rotations[index] = n + 4;
+		for (k in 0...4)
+			batch.regions[index * 4 + k] = n + 5 + k;
+		batch.tints[index] = 0xff000000 + n;
+	}
+
+	static function edits():Void {
+		var batch:UiImageBatch = null, plain:UiImageBatch = null;
+		RendererTests.started(s -> {
+			var image = RendererTests.app.resources.createImageData(ImageData.filled(2, 2, 0xff00ff00));
+			batch = s.ui.add(new UiImageBatch(image));
+			plain = s.ui.add(new UiImageBatch(image));
+		});
+		batch.quadCount = 3;
+		plain.quadCount = 3;
+		frame();
+		frame();
+
+		// Reading in a for loop: the values of the quads, past them the capacity's left out.
+		var positions = batch.positions;
+		for (i in 0...6)
+			positions[i] = i + 1;
+		var read = [for (v in positions) v];
+		check(read.join(",") == "1,2,3,4,5,6" && positions.length == 16, 'a for loop reads the values of the quads ($read)');
+		var tints = batch.tints;
+		tints[1] = 0xff102030;
+		var colors = [for (v in tints) v];
+		check(colors.length == 3 && colors[1] == 0xff102030 && colors[0] == 0xffffffff, "and an array of integers");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "the writes are uploaded once");
+		var counted = 0;
+		for (_ in batch.positions)
+			counted++;
+		check(counted == 6 && uploadsAtFrame(batch) == 0, "a read doesn't upload the quads");
+
+		// fill.
+		positions.fill(7);
+		check([for (v in positions) v].join(",") == "7,7,7,7,7,7" && positions.values[6] == 0,
+			"fill sets every value of the quads, and the values past them are unchanged");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "fill writes the quads at the next frame alone");
+		frame();
+		frame();
+		tints.fill(0xff00ff00);
+		check([for (v in tints) v].join(",") == [for (_ in 0...3) 0xff00ff00].join(",") && uploadsAtFrame(batch) == 1, "fill of integers");
+		batch.regions.fill(1);
+		check(batch.regions[11] == 1 && batch.regions.values[12] == 0 && uploadsAtFrame(batch) == 1, "fill covers four values a quad");
+		frame();
+		frame();
+
+		// copyFrom.
+		check(positions.copyFrom([1, 2, 3, 4, 9], 2, 4), "copyFrom copies");
+		check([for (v in positions) v].join(",") == "7,7,1,2,3,4", "count values from the source's start, at the index");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "copyFrom writes the quads at the next frame alone");
+		check(batch.rotations.copyFrom([.5], 2, 1) && batch.rotations[2] == .5, "copyFrom of a value");
+		check(tints.copyFrom([1, 2], 0, 2) && tints[0] == 1 && tints[1] == 2 && tints[2] == 0xff00ff00, "copyFrom of integers");
+		check(positions.copyFrom([], 6, 0), "a count of 0 at the end is copied, without a value");
+		frame();
+		check(!positions.copyFrom([1, 2], -1, 2) && !positions.copyFrom([1, 2], 5, 2) && !positions.copyFrom([1, 2], 0, 3)
+			&& !positions.copyFrom([1, 2], 0, -1) && !tints.copyFrom([1, 2], 2, 2),
+			"copyFrom refuses a start or a count outside the values of the quads, or past the source's end");
+		check(!positions.changed
+			&& [for (v in positions) v].join(",") == "7,7,1,2,3,4"
+			&& tints[2] == 0xff00ff00
+			&& uploadsAtFrame(batch) == 0,
+			"a refused copy leaves the array unchanged, unmarked");
+
+		// swapQuads, copyQuad and removeQuad.
+		for (i in 0...3)
+			writeQuad(batch, i, i * 100);
+		frame();
+		frame();
+		var first = quadValues(batch, 0),
+			second = quadValues(batch, 1),
+			third = quadValues(batch, 2);
+		check(batch.swapQuads(0, 2)
+			&& quadValues(batch, 0) == third
+			&& quadValues(batch, 2) == first
+			&& quadValues(batch, 1) == second,
+			"swapQuads exchanges two quads' values in all five arrays");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "swapQuads writes the quads at the next frame alone");
+		check(batch.swapQuads(1, 1) && quadValues(batch, 1) == second, "a quad swapped with itself");
+		frame();
+		frame();
+		check(batch.copyQuad(1, 0)
+			&& quadValues(batch, 0) == second
+			&& quadValues(batch, 1) == second
+			&& quadValues(batch, 2) == first,
+			"copyQuad copies one quad's values over another's in all five arrays");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "copyQuad writes the quads at the next frame alone");
+		writeQuad(batch, 0, 300);
+		var moved = quadValues(batch, 2);
+		frame();
+		frame();
+		check(batch.removeQuad(0) && batch.quadCount == 2 && quadValues(batch, 0) == moved && quadValues(batch, 1) == second,
+			"removeQuad moves the last quad into the removed one's place and lowers the count");
+		check(uploadsAtFrame(batch) == 1 && uploadsAtFrame(batch) == 0, "removeQuad writes the quads at the next frame alone");
+		check(batch.removeQuad(1) && batch.quadCount == 1 && quadValues(batch, 0) == moved, "the last quad removed lowers the count alone");
+		frame();
+		frame();
+		check(!batch.swapQuads(0, 1) && !batch.swapQuads(-1, 0) && !batch.copyQuad(0, 1) && !batch.copyQuad(1, 0) && !batch.removeQuad(1)
+			&& !batch.removeQuad(-1),
+			"an index outside the quads is refused");
+		check(batch.quadCount == 1 && quadValues(batch, 0) == moved && uploadsAtFrame(batch) == 0, "a refused call leaves the batch unchanged");
+		check(batch.removeQuad(0) && batch.quadCount == 0 && !batch.removeQuad(0), "the only quad removed, then a removal refused at a count of 0");
+
+		// The arrays the batch didn't read aren't read by the quads' calls.
+		for (i in 0...3)
+			plain.positions[i * 2] = i;
+		check(plain.swapQuads(0, 2) && plain.copyQuad(0, 1) && plain.removeQuad(0), "a batch of positions alone");
+		check(!plain.sizesRead && !plain.rotationsRead && !plain.regionsRead && !plain.tintsRead, "its other arrays aren't read");
+		check(plain.quadCount == 2 && plain.positions[0] == 0 && plain.positions[2] == 2, "its positions moved");
+		check(uploadsAtFrame(plain) == 1, "and uploaded");
+
+		// A disposed batch.
+		plain.dispose();
+		check(!plain.swapQuads(0, 1) && !plain.copyQuad(0, 1) && !plain.removeQuad(0) && plain.quadCount == 2, "a disposed batch refuses the quads' calls");
+	}
+
 	static function main():Void {
 		defaultsAndCount();
 		records();
@@ -542,6 +672,7 @@ class ImageBatchTests {
 		order();
 		many();
 		disposed();
+		edits();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

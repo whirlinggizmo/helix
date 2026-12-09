@@ -1645,3 +1645,24 @@ Why things are the way they are, numbered, in order.
      Rejected: `Scene.root2d` and `Scene.camera2d` beside the 3D tree in a fixed order (3D, then 2D, then the UI). It doesn't
      change existing code, and a first 2D scene is one line shorter, but it can't put 2D behind 3D, and every application links both
      trees.
+
+104. **A Gyre image batch's arrays mark their writes, so the batch writes its quads to the GPU only after a change.**
+     `UiImageBatch`'s `positions`, `sizes` and `rotations` are `BatchFloats`, and its `regions` and `tints` are `BatchInts`. Each is read
+     and written by index as an array is, and a write stores the value and a mark. At a draw after a write, or after a change to
+     `quadCount`, `imageHandle`, the opacity or the image's texture, the batch writes its records into a copy on the GPU. The draws
+     between draw the copy, placed at the node through the view. Records that change at consecutive draws are uploaded into stream
+     buffers instead, and the first draw without a change copies them once more. An application doesn't set a mode or request an
+     upload: `isStatic` and `invalidate()` are removed. Rob, 2026-12-08: a mode and a call are what an application could get wrong. A
+     batch marked static and written without `invalidate()` is drawn stale, and a batch left dynamic is written each frame though it
+     doesn't change. With the marks, every batch reuses the GPU's copy on a frame without writes.
+
+     The cost, measured 2026-12-08 on the bunnymark in a page over Vulkan, headless: from 10k to 200k bunnies the ranges of a frame's
+     time before and after overlap (200k: 1.52 to 1.75 ms before over 5 runs, 1.62 to 1.77 ms after over 6). The most bunnies sustained
+     at 59 frames a second were 1,868k and 1,885k before and 1,750k and 1,788k after, in the calm runs, about 5% fewer, from two runs
+     each. An array isn't a plain `Array`: a `for` loop reads the values of the quads without an allocation, and `fill` and `copyFrom`
+     take the place of an array's other members. `swapQuads`, `copyQuad` and `removeQuad` move a quad's values in all five arrays at
+     once, `removeQuad` moving the last quad into the removed quad's place. A quad's values are spread over five arrays whose lengths
+     the batch sets from `quadCount`, so an array doesn't have `push`, `pop`, `resize` or `sort`. A sort accepting a function is left
+     out, as hxcpp boxes the values passed through a function value.
+
+     Rejected: `isStatic` and `invalidate()`, the batch as first built (102), for the reasons above.

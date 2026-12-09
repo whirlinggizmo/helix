@@ -77,7 +77,7 @@ unless its walk was the last.
     and drawn: in a page over ANGLE and Vulkan an upload of more than a few megabytes, or one into a buffer a draw of the frame reads,
     is far slower a byte. A write to the batch's arrays is marked on the array. A batch without a write, or a change to its count,
     its image or its opacity, since its last draw is drawn from a copy on the GPU, a static buffer a part, written at the first draw
-    after a change. Records that change at consecutive draws are uploaded into the stream buffers instead (DECISIONS 102).
+    after a change. Records that change at consecutive draws are uploaded into the stream buffers instead (DECISIONS 102, 104).
 11. **The overlays.** The Fade transition's quad and the failed-load text, over everything. The failed-load text is drawn only when
     the application sets `Application.failedLoadsDisplayed`.
 12. `endFrame`, then `present`.

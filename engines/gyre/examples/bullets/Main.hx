@@ -41,9 +41,9 @@ class BulletScene extends Scene {
 		floor.anchor = BottomLeft;
 		floor.anchorX = floor.anchorY = 0;
 		floor.quadCount = TILE_COUNT;
-		var positions = floor.positions,
-			regions = floor.regions,
-			tints = floor.tints;
+		var positions = floor.positions, regions = floor.regions;
+		// Every tile the same blue.
+		floor.tints.fill(0xff2a6f97);
 		for (i in 0...TILE_COUNT) {
 			var column = i % 10, row = Std.int(i / 10);
 			positions[i * 2] = column * 40;
@@ -51,7 +51,6 @@ class BulletScene extends Scene {
 			// Each tile the light square or the dark one, alternating as a checkerboard.
 			regions[i * 4] = (column + row) % 2 * 40;
 			regions[i * 4 + 2] = regions[i * 4 + 3] = 40;
-			tints[i] = 0xff2a6f97;
 		}
 
 		// The bullets, centred: each a long quad of the light square, added over the floor.

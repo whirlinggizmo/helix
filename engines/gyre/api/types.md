@@ -232,14 +232,19 @@ function dispose():Void
 
 *abstract* in [`engines/gyre/src/helix/gyre/BatchFloats.hx`](../src/helix/gyre/BatchFloats.hx), `import helix.gyre.BatchFloats;`
 
-Represents an array of a batch's values in floats, such as `UiImageBatch.positions`, written in place.
+Represents an array of a batch's values in floats, such as `UiImageBatch.positions`, read and written by index.
 
-A value is read and written by its index, as an `Array<Float>`'s is. A write is marked on the array, and the batch's quads are written to the GPU at the batch's next draw. The length grows with the batch's `quadCount` and shrinks at its `trim`.
+An application sets the batch's `quadCount`, then reads and writes each quad's values by index, as an `Array<Float>`'s are. The batch notices the writes, and writes its quads to the GPU at its next draw. A `for` loop reads the values of the batch's quads.
+
+The length is the number of values the batch has room for. The length grows with the batch's `quadCount` and shrinks at its `trim`.
 
 ```haxe
 var length(get, never):Int
 function get(index:Int):Float
 function set(index:Int, value:Float):Float
+function iterator():BatchFloatsIterator
+function fill(value:Float):Void
+function copyFrom(source:Array<Float>, start:Int, count:Int):Bool
 ```
 
 - `length`: Gets the number of values: the quads the batch has room for, times the values of a quad.
@@ -249,20 +254,56 @@ function set(index:Int, value:Float):Float
 - `set`: Sets the value at an index, and marks the array written.
   - `index`: The value's index, 0 to `length` less one.
   - `value`: The value.
+  - returns: The value.
+- `iterator`: Returns an iterator over the values of the batch's quads, first to last, for a `for` loop.
+  - returns: The iterator.
+
+  The values past the batch's `quadCount` are left out. A `for` loop over the array is compiled to a loop over the indices, without an iterator object.
+- `fill`: Sets every value of the batch's quads to a value, and marks the array written. The values past the batch's `quadCount` are unchanged.
+  - `value`: The value.
+- `copyFrom`: Copies values from the start of an array into the array at an index, and marks the array written.
+  - `source`: The values to copy.
+  - `start`: The index of the first value written, 0 or more.
+  - `count`: The number of values copied, 0 or more.
+  - returns: False when `start` and `count` reach outside the values of the batch's quads, or when `count` is more than the source's length. In that case the array is unchanged.
+
+## BatchFloatsIterator
+
+*class* in [`engines/gyre/src/helix/gyre/BatchFloatsIterator.hx`](../src/helix/gyre/BatchFloatsIterator.hx), `import helix.gyre.BatchFloatsIterator;`
+
+Represents a `for` loop's place in the values of a `BatchFloats`. A loop over a `BatchFloats` calls the iterator's inlined members, and the compiler retains the iterator's fields in locals.
+
+```haxe
+function new(values:Array<Float>, valueCount:Int)
+function hasNext():Bool
+function next():Float
+```
+
+- `new`: Creates an iterator over the first values of an array.
+  - `values`: The values.
+  - `valueCount`: The number of values read.
+- `hasNext`: Returns whether a value remains.
+  - returns: True while a value remains.
+- `next`: Returns the next value, and moves past the value.
   - returns: The value.
 
 ## BatchInts
 
 *abstract* in [`engines/gyre/src/helix/gyre/BatchInts.hx`](../src/helix/gyre/BatchInts.hx), `import helix.gyre.BatchInts;`
 
-Represents an array of a batch's values in integers, such as `UiImageBatch.tints`, written in place.
+Represents an array of a batch's values in integers, such as `UiImageBatch.tints`, read and written by index.
 
-A value is read and written by its index, as an `Array<Int>`'s is. A write is marked on the array, and the batch's quads are written to the GPU at the batch's next draw. The length grows with the batch's `quadCount` and shrinks at its `trim`.
+An application sets the batch's `quadCount`, then reads and writes each quad's values by index, as an `Array<Int>`'s are. The batch notices the writes, and writes its quads to the GPU at its next draw. A `for` loop reads the values of the batch's quads.
+
+The length is the number of values the batch has room for. The length grows with the batch's `quadCount` and shrinks at its `trim`.
 
 ```haxe
 var length(get, never):Int
 function get(index:Int):Int
 function set(index:Int, value:Int):Int
+function iterator():BatchIntsIterator
+function fill(value:Int):Void
+function copyFrom(source:Array<Int>, start:Int, count:Int):Bool
 ```
 
 - `length`: Gets the number of values: the quads the batch has room for, times the values of a quad.
@@ -272,6 +313,37 @@ function set(index:Int, value:Int):Int
 - `set`: Sets the value at an index, and marks the array written.
   - `index`: The value's index, 0 to `length` less one.
   - `value`: The value.
+  - returns: The value.
+- `iterator`: Returns an iterator over the values of the batch's quads, first to last, for a `for` loop.
+  - returns: The iterator.
+
+  The values past the batch's `quadCount` are left out. A `for` loop over the array is compiled to a loop over the indices, without an iterator object.
+- `fill`: Sets every value of the batch's quads to a value, and marks the array written. The values past the batch's `quadCount` are unchanged.
+  - `value`: The value.
+- `copyFrom`: Copies values from the start of an array into the array at an index, and marks the array written.
+  - `source`: The values to copy.
+  - `start`: The index of the first value written, 0 or more.
+  - `count`: The number of values copied, 0 or more.
+  - returns: False when `start` and `count` reach outside the values of the batch's quads, or when `count` is more than the source's length. In that case the array is unchanged.
+
+## BatchIntsIterator
+
+*class* in [`engines/gyre/src/helix/gyre/BatchIntsIterator.hx`](../src/helix/gyre/BatchIntsIterator.hx), `import helix.gyre.BatchIntsIterator;`
+
+Represents a `for` loop's place in the values of a `BatchInts`. A loop over a `BatchInts` calls the iterator's inlined members, and the compiler retains the iterator's fields in locals.
+
+```haxe
+function new(values:Array<Int>, valueCount:Int)
+function hasNext():Bool
+function next():Int
+```
+
+- `new`: Creates an iterator over the first values of an array.
+  - `values`: The values.
+  - `valueCount`: The number of values read.
+- `hasNext`: Returns whether a value remains.
+  - returns: True while a value remains.
+- `next`: Returns the next value, and moves past the value.
   - returns: The value.
 
 ## BlendMode
@@ -1276,9 +1348,9 @@ Represents many quads of one image drawn together, for more quads than a node ea
 
 The batch is placed, anchored, shown and parented as any UI node, and its quads are drawn at the node's place in the UI's order, in their own order. A quad is placed in design pixels from the node's top left, and isn't clipped to the node's rectangle. `hovered` reads the node's rectangle, not the quads, and the quads don't receive input.
 
-`quadCount` is set first, then each quad's values are written at its index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The arrays are the batch's own and are written in place, each frame if the quads move.
+An application sets `quadCount`, then reads and writes each quad's values by index in the batch's arrays: `positions`, and `sizes`, `rotations`, `regions` and `tints` when the quads differ in them. The batch notices the writes. `swapQuads`, `copyQuad` and `removeQuad` move a quad's values in every array at once.
 
-A write to an array is marked on it. The quads are written to the GPU at a draw after an array was written, or after `quadCount`, `imageHandle` or the opacity the batch is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the node or its parents doesn't write them again. Quads written at consecutive draws are uploaded at each, and are copied once more at the first draw after the writes stop.
+The quads are written to the GPU at a draw after an array was written, or after `quadCount`, `imageHandle` or the opacity the batch is drawn at changed. Between those, the quads are drawn from a copy on the GPU, and moving the node or its parents doesn't write them again. Quads written at consecutive draws are uploaded at each, and are copied once more at the first draw after the writes stop.
 
 The batch uses its image's resource while the image is assigned, and the use ends when the batch is disposed. While its image loads, the batch isn't drawn. After the image's load failed, every quad is drawn solid magenta, and the image's size is 32 by 32 design pixels, which a quad without a size or a region is drawn at, as a `UiImage` without a size is.
 
@@ -1304,6 +1376,9 @@ var tints(get, never):BatchInts
 var anchorX:Float
 var anchorY:Float
 var blend(default, set):BlendMode
+function swapQuads(firstIndex:Int, secondIndex:Int):Bool
+function copyQuad(fromIndex:Int, toIndex:Int):Bool
+function removeQuad(quadIndex:Int):Bool
 function trim():Void
 ```
 
@@ -1325,6 +1400,19 @@ function trim():Void
 - `anchorY`: Gets or sets the anchor of every quad, the point placed at the quad's position, as a fraction of the quad's height from its top. 0.5 by default, the middle. The quad turns about the anchor.
 - `blend`: Gets or sets how every quad is combined with what's drawn behind it. `Alpha` by default.
   The batch's quads are drawn in draws of their own, after the UI nodes before the batch, in any blend.
+- `swapQuads`: Exchanges two quads' values in every array, and marks the arrays written.
+  - `firstIndex`: The index of one quad, 0 to `quadCount` less one.
+  - `secondIndex`: The index of the other quad, 0 to `quadCount` less one.
+  - returns: False when an index is outside the quads, or the batch is disposed. In that case the batch is unchanged.
+- `copyQuad`: Copies one quad's values over another quad's in every array, and marks the arrays written.
+  - `fromIndex`: The index of the quad copied, 0 to `quadCount` less one.
+  - `toIndex`: The index of the quad written, 0 to `quadCount` less one.
+  - returns: False when an index is outside the quads, or the batch is disposed. In that case the batch is unchanged.
+- `removeQuad`: Removes a quad: the last quad's values replace the quad's values in every array, and `quadCount` is lowered by one.
+  - `quadIndex`: The index of the quad removed, 0 to `quadCount` less one.
+  - returns: False when the index is outside the quads, or the batch is disposed. In that case the batch is unchanged.
+
+  _Note that the last quad moves to the removed quad's index, so the order of the quads changes._
 - `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used. An array read before remains the batch's array, its values retained.
 
 ## UiLabel
