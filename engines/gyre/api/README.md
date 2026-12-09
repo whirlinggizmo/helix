@@ -32,6 +32,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Node](types.md#node)
   - [Node2d](types.md#node2d)
   - [Node3d](types.md#node3d)
+  - [ParticleEmitter2d](types.md#particleemitter2d)
   - [ParticleEmitter3d](types.md#particleemitter3d)
   - [PlayState](types.md#playstate)
   - [PointLight3d](types.md#pointlight3d)

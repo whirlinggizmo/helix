@@ -3,16 +3,18 @@ import helix.gyre.Circle2d;
 import helix.gyre.Layer2d;
 import helix.gyre.Line2d;
 import helix.gyre.Node2d;
+import helix.gyre.ParticleEmitter2d;
 import helix.gyre.Polygon2d;
 import helix.gyre.Rectangle2d;
 import helix.gyre.Scene;
 import helix.gyre.Text2d;
 import helix.math.Vector2;
 
-/** Demonstrates Gyre's 2D shapes and texts, drawn without an image, in a design of 400 by 300 fitted to the window.
+/** Demonstrates Gyre's 2D shapes, texts and particles, drawn without an image, in a design of 400 by 300 fitted to the window.
 
 	A rectangle is the ground, a concave polygon a hill on it, a circle the sun with an outlined circle around it, and a small circle
-	orbits the sun. A line through three points is a kite's string. A square outlined in orange turns in the middle with a text turning
+	orbits the sun. A line through three points is a kite's string. A particle emitter at the hill's peak is a fountain of sparks falling
+	back under gravity and fading from gold to red, and three still particles of another emitter are stars, each a soft round dot. A square outlined in orange turns in the middle with a text turning
 	with it, a title is centred at the top, and "HELIX" is at the left in the built-in font.
 
 	A small ring, the probe, moves across the square, and the node drawn under it (`Layer2d.pick`) is drawn at half its opacity: the
@@ -25,8 +27,8 @@ class Main {
 	}
 }
 
-/** The scene: the ground, the hill, the sun and its ring, an orbiting circle, a kite's string, a turning square with its text, a title
-	and a word, and a probe picking the node under it. */
+/** The scene: the ground, the hill, a fountain of sparks and three stars, the sun and its ring, an orbiting circle, a kite's string, a
+	turning square with its text, a title and a word, and a probe picking the node under it. */
 class ShapesScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera, which displays the layer's origin at the window's top left.
 	final world = new Layer2d();
@@ -64,6 +66,27 @@ class ShapesScene extends Scene {
 		hill.color = 0xff588157;
 		hill.name = "hill";
 
+		var sparks = root.add(new ParticleEmitter2d(200));
+		sparks.transform.position.set(260, 150);
+		sparks.rate = 60;
+		sparks.minSpeed = 40;
+		sparks.maxSpeed = 80;
+		sparks.spread = Math.PI / 6;
+		sparks.gravity = 120;
+		sparks.lifetime = 1.2;
+		sparks.size = 4;
+		sparks.color = 0xffffd166;
+		sparks.endColor = 0x00e76f51;
+
+		// Still particles: emitted once, without a speed, lasting a million seconds in one color.
+		var stars = root.add(new ParticleEmitter2d(3));
+		stars.rate = 0;
+		stars.minSpeed = stars.maxSpeed = 0;
+		stars.lifetime = 1000000;
+		stars.endColor = stars.color;
+		for (place in [[24., 40.], [140., 36.], [110., 140.]])
+			stars.burst(1, place[0], place[1]);
+
 		var sun = root.add(new Circle2d(30, 0xffe9c46a));
 		sun.transform.position.set(330, 70);
 		sun.name = "sun";
@@ -96,7 +119,7 @@ class ShapesScene extends Scene {
 		probe.outlineWidth = 1.5;
 		probe.pickable = false;
 
-		trace("the 2D shapes: a ground, a hill, a sun with its ring and moon, a string, a turning square and texts");
+		trace("the 2D shapes: a ground, a hill, a fountain of sparks, stars, a sun with its ring and moon, a string, a turning square and texts");
 	}
 
 	override public function update(delta:Float):Void {

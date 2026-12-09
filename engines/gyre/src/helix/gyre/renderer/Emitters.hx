@@ -54,10 +54,15 @@ class Emitters {
 	static final direction = new Vector3();
 	static final world = new Matrix4();
 
-	// Installs the emitters' advance after each scene's update, and their draws.
+	// Installs the emitters' advance after each scene's update, after the 2D emitters' when those are installed (Emitters2d), and their
+	// draws.
 	static function install():Void {
-		if (Application.advanceEmitters == null) {
-			Application.advanceEmitters = advanceAll;
+		if (SceneWalk.collectEmitter == null) {
+			var others = Application.advanceEmitters;
+			Application.advanceEmitters = others == null ? advanceAll : scene -> {
+				others(scene);
+				advanceAll(scene);
+			};
 			EmitterDraws.install();
 		}
 	}

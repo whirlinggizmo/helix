@@ -13,6 +13,7 @@ import helix.gyre.Material3d;
 import helix.gyre.Model3d;
 import helix.gyre.Node2d;
 import helix.gyre.Node3d;
+import helix.gyre.ParticleEmitter2d;
 import helix.gyre.ParticleEmitter3d;
 import helix.gyre.PointLight3d;
 import helix.gyre.Polygon2d;
@@ -37,7 +38,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -851,6 +852,71 @@ class AllocationTests {
 		check(picked > 0, 'picking in a layer of every kind each frame: places are over nodes ($picked of 24)');
 		measured("picking at 24 places each frame in a 2D layer of every kind, moving in steps, sorted by y and z, under a zoomed, turned, shaken camera",
 			runs(pickAndDraw, FRAMES));
+		// 2D emitters in a layer under a camera following one of them, zoomed, turned and shaken: dots added, moving and turning in fixed
+		// steps under a turning parent, leaving a trail at their rate; an image's particles by alpha under gravity, burst each frame in their
+		// own color and in another; and opaque dots burst outside the view now and then; then their bounds computed into an out.
+		var particlesScene = started(scene -> {});
+		var particleImage = app.resources.loadImageData("sprite.png");
+		for (_ in 0...4)
+			frame();
+		var particlesLayer = particlesScene.addLayer(new Layer2d());
+		var particlesCarrier = particlesLayer.root.add(new Node2d());
+		var trails = [
+			for (i in 0...3) {
+				var trail = particlesCarrier.add(new ParticleEmitter2d(300));
+				trail.rate = 200;
+				trail.transform.position.set(20 + i * 30, 40);
+				trail;
+			}
+		];
+		var sparks = particlesLayer.root.add(new ParticleEmitter2d(500, particleImage));
+		sparks.rate = 0;
+		sparks.blend = Alpha;
+		sparks.gravity = 200;
+		sparks.spread = Math.PI;
+		var blocks = particlesLayer.root.add(new ParticleEmitter2d(100));
+		blocks.rate = 0;
+		blocks.blend = Opaque;
+		particlesLayer.camera.follow(trails[1], 0, 0);
+		particlesLayer.camera.transform.rotation = .2;
+		var particlesFrame = advancedFrame(particlesScene);
+		var particlesStep = 0;
+		var particleBounds = new Aabb2d();
+		var emitAndDraw = () -> {
+			particlesStep++;
+			Application.recordSteps(particlesScene, false);
+			particlesCarrier.transform.rotation = particlesStep * .01;
+			for (i in 0...3) {
+				trails[i].transform.position.x = 20 + i * 30 + particlesStep % 40;
+				trails[i].transform.rotation = particlesStep * .05;
+			}
+			Application.recordSteps(particlesScene, true);
+			Application.stepsEnded(particlesScene);
+			if (particlesStep % 60 == 0)
+				particlesLayer.camera.shake(.5);
+			sparks.burst(4, particlesStep % 100, 30);
+			sparks.burst(3, 50, particlesStep % 75, 0xffff8040);
+			if (particlesStep % 10 == 0)
+				blocks.burst(5, particlesStep % 2 == 0 ? 50 : 500, 40);
+			particlesFrame();
+			for (emitter in trails)
+				emitter.computeBounds(particleBounds);
+			particlesLayer.root.computeBounds(particleBounds);
+		};
+		// Past a particle's lifetime, so the particles alive stop growing, first zoomed out to draw every particle alive, so the quad
+		// batch's records grow to contain them all.
+		particlesLayer.camera.zoom = .05;
+		for (_ in 0...200)
+			emitAndDraw();
+		particlesLayer.camera.zoom = 1.5;
+		for (_ in 0...60)
+			emitAndDraw();
+		graphics.forget();
+		emitAndDraw();
+		check(graphics.drawCount > 0 && particlesLayer.drawnCount == 5 && trails[0].particleCount > 0 && sparks.particleCount > 0,
+			'2D emitters moving, bursting and followed: a frame draws them (${particlesLayer.drawnCount})');
+		measured("2D emitters moving in steps at their rates and bursting each frame, dots and an image's, under a following, zoomed, turned camera",
+			runs(emitAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

@@ -36,7 +36,9 @@ camera doesn't write its quads again. An `AnimatedSprite2d` plays the clips of a
 draws text laid out as a `UiLabel`'s, and `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
 outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image. `Layer2d.pick`
 returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn, in the layer's order and through the camera
-as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it (SCENE2D.md steps 2 to 6)._
+as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. A `ParticleEmitter2d` emits particles in the layer at
+its `rate` or in a `burst`, with `ParticleEmitter3d`'s members in the layer's units, each a soft round dot or the emitter's image, moved on
+the CPU and drawn through the same quad batch at the emitter's place in the layer's order (SCENE2D.md steps 2 to 7)._
 
 ## What exists
 
@@ -44,7 +46,7 @@ as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it
 | --- | --- |
 | The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
-| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d` |
+| 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -201,7 +203,7 @@ model.setFloat("amount", .8); // this model alone
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
-   animated sprites, texts, shapes and picking are built. Particles and Tiled maps follow, in SCENE2D.md's order.
+   animated sprites, texts, shapes, picking and particles are built. Tiled maps follow, in SCENE2D.md's order.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

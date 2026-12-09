@@ -1,7 +1,7 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its sixth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
-and animated sprites, the texts and shapes, and picking (§5). It states what a 2D
+A proposal, built as far as its seventh step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
+and animated sprites, the texts and shapes, picking, and particles (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -94,8 +94,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 
 ## 3. The nodes
 
-`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` are
-built. The other nodes below are proposed.
+`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d` and
+`ParticleEmitter2d` are built. `TileMap2d` is proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -294,9 +294,38 @@ class Polygon2d extends Node2d {
 	public var outlineWidth:Float = 0;
 }
 
-/** Particles in a 2D layer, with `ParticleEmitter3d`'s members in the layer's units and an optional image. **/
-class ParticleEmitter2d extends Node2d { /* capacity, rate, lifetime, minSpeed, maxSpeed, spread, gravity, size, color, endColor,
-	blend, imageHandle, burst(count, x, y, ?color), play, pause, resume, stop */ }
+/** Particles in a 2D layer, with `ParticleEmitter3d`'s members in the layer's units and an optional image. A particle stays in the
+	layer once emitted, unturned, and is drawn at the emitter's place in the layer's order. **/
+class ParticleEmitter2d extends Node2d {
+	/** Each 2D emitter's random numbers are seeded by the count of 2D emitters created before it. **/
+	public function new(capacity:Int, ?imageHandle:ResourceHandle<ImageData>);
+	public var capacity(default, null):Int;
+	public var particleCount(default, null):Int;
+	public var state(default, null):PlayState;
+	public var rate:Float = 20;
+	public var lifetime:Float = 1;
+	/** In the layer's units a second; the node's scale doesn't change them. **/
+	public var minSpeed:Float = 50;
+	public var maxSpeed:Float = 100;
+	/** Radians on either side of the emitter's up direction, its local -y axis through its world: upward on the screen unturned. **/
+	public var spread:Float = Math.PI / 4;
+	/** On the layer's y, downward when positive. **/
+	public var gravity:Float = 0;
+	/** A particle's width in the layer's units: a square without an image, the image's proportions with one. **/
+	public var size:Float = 6;
+	public var color:Int = 0xffffffff;
+	public var endColor:Int = 0x00ffffff;
+	public var blend:BlendMode = Add;
+	/** `ResourceHandle.none` for a soft round dot, as `ParticleEmitter3d`'s particles; an image is drawn whole. **/
+	public var imageHandle:ResourceHandle<ImageData>;
+	/** At a point in the layer's units, in every state. **/
+	public function burst(count:Int, x:Float, y:Float, ?color:Int):Void;
+	public function play():Void;
+	public function pause():Void;
+	public function resume():Void;
+	public function stop():Void;
+}
+
 class TileMap2d extends Node2d { /* a Tiled map: a child node for each of its layers, cells read and set, its objects read */ }
 ```
 
@@ -336,7 +365,21 @@ clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance aft
 code: the sprites' rungs (9 to 12) don't link a shape or a text, `13-2d-rectangle` doesn't link the circle's, the line's or the polygon's
 code, `14-2d-circle`, `15-2d-line` (with the strokes a polygon's outline shares) and `16-2d-polygon` add one each, and `17-2d-text` adds the
 text, its layout and the built-in font. `18-2d-pick` adds `Layer2d.pick`: the rungs before it don't link the picking or a kind's hit
-test, and `Node2d.pickable` doesn't add a byte to them.
+test, and `Node2d.pickable` doesn't add a byte to them. `19-2d-particles` adds a `ParticleEmitter2d`: the rungs before it don't link the 2D
+particles, and a 2D application with particles doesn't link the 3D emitters' records, program or blended pass.
+
+**Particles (built).** A 2D emitter's members and behaviour are `ParticleEmitter3d`'s: births on the CPU from the emitter's own random
+numbers through `Trig`, the rate's births spread over the frame and along the way the emitter moved, the oldest replaced past the
+capacity, a burst in every state, the pause, `ProcessMode` and an emitter that isn't visible advancing, after the scene's `update`. Its
+particles are drawn through the quad batch, each particle's quad written each frame from its age, at the emitter's place in the layer's
+order: the tree's order, `sortChildrenByY` by the emitter's own `y`, and `zIndex`. Particles of an image are in a run with sprites of that
+image and blend next to them. The 3D emitters' records in a data texture would be one draw of their own an emitter, which ends the
+sprites' run around it and requires a program and its pipelines of its own, for a saving the 2D layer doesn't need: every particle alive
+is already visited at each advance for the bounds, and a quad is 52 bytes of the frame's stream buffer. A particle is an unturned square
+in the layer, drawn turned with the layer under a turned camera. Its size is in the layer's units, multiplied by the camera's zoom and not
+by the node's scale. A particle outside the view isn't written, and an emitter whose particles' box is outside the view isn't either.
+`computeBounds` contains the particles' squares where they are now. `Layer2d.pick` doesn't return an emitter. An image is drawn whole: a
+region or a sheet's cell isn't provided.
 
 ## 4. Questions
 
@@ -378,5 +421,5 @@ test, and `Node2d.pickable` doesn't add a byte to them.
    picking.
 6. **`Layer2d.pick` and `Node2d.pickable` (built),** the `18-2d-pick` size rung, and the `shapes2d` example's probe, the node under it
    drawn at half its opacity.
-7. **`ParticleEmitter2d`.**
+7. **`ParticleEmitter2d` (built),** the `19-2d-particles` size rung, and the `shapes2d` example's fountain of sparks and its stars.
 8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d`.**

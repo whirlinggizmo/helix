@@ -47,7 +47,8 @@ through its camera in design pixels, without testing or writing the depth (SCENE
 sprites' run before it and draws its quads through `batch.vert` as a `UiImageBatch` does (step 10), the node's drawn world through the
 camera written into the program's uniforms (`batchAxes` and `quadView`), so a moved node or camera doesn't write its records again. A
 shape's and a text's quads are written as a sprite's are, their corners in the node's units through its drawn world and the camera,
-in the sprites' runs.
+in the sprites' runs. A `ParticleEmitter2d`'s particles are quads of the same runs, each written each frame at its place in the layer from
+its age, through the camera.
 
 1. **Replacements.** `Resources.poll` applies the changed assets, and the replace listeners replace their GPU copies.
    `Shaders.prepareFrame` replaces the changed surface shaders.
@@ -136,7 +137,11 @@ still one draw. A model bound to another's skeleton (`bindSkeleton`) reads the o
 
 **Particles.** As helix-raylib's 3D emitters: births are computed on the CPU from the emitter's own random numbers through `Trig`, so a
 seed produces the same particles on every target. Each birth is a record of texels in a data texture, and an emitter is one instanced
-draw of a quad whose vertex stage computes each particle from its age. An `Alpha` emitter is one item of the transparent sort.
+draw of a quad whose vertex stage computes each particle from its age. An `Alpha` emitter is one item of the transparent sort. A 2D
+layer's emitters (`ParticleEmitter2d`) are born the same way and advanced at the same point of the frame, but their particles are quads of
+the quad batch, each placed from its age on the CPU as the layer is drawn, so they are drawn at the emitter's place in the layer's order and
+share a run with the sprites of their image and blend (SCENE2D.md). The two kinds' advances are installed beside each other, each by
+its first emitter, so an application of one kind doesn't link the other's.
 
 **Text.** A `FontData`'s atlas is a GPU copy like a texture. A label is laid out when its text, font or `wrapWidth` changes, not each
 frame: lines broken at line breaks and wrapped between words, aligned by `alignment`, pairs kerned, and a missing character drawn as `?`,
@@ -271,7 +276,7 @@ under the default sun), 5-skinned (its animation played), 6-lit (four lights ove
 then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
 built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites, then 10-2d-sprite-batch
 on it, 11-2d-animated-sprites (a sheet created in code) on that, 12-2d-aseprite-sheet (Aseprite's reader), then a rung for each shape
-and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text, then 18-2d-pick (SCENE2D.md). The proposed gate: each rung with a counterpart in
+and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text, then 18-2d-pick and 19-2d-particles (SCENE2D.md). The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

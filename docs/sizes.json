@@ -1,5 +1,5 @@
 {
- "commit": "d1fcf598 2026-12-09",
+ "commit": "cee9d132 2026-12-09",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1485,11 +1485,11 @@
    },
    "8-particles": {
     "adds": "particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces",
-    "raw": 613532,
-    "gzip": 120343,
-    "brotli": 94339,
+    "raw": 613703,
+    "gzip": 120401,
+    "brotli": 94227,
     "packages": {
-     "gyre/renderer": 219621,
+     "gyre/renderer": 219792,
      "gyre": 82778,
      "platform/graphics": 46838,
      "formats": 45948,
@@ -1845,6 +1845,41 @@
      "log": 1482,
      "formats": 1326,
      "std/core": 1325,
+     "platform/system": 329
+    }
+   },
+   "19-2d-particles": {
+    "adds": "a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots",
+    "raw": 367050,
+    "gzip": 78227,
+    "brotli": 63745,
+    "packages": {
+     "gyre/renderer": 94588,
+     "gyre": 93873,
+     "platform/graphics": 42142,
+     "haxe metadata": 26375,
+     "services/assets": 19075,
+     "services/shaders": 13799,
+     "math": 13509,
+     "std/js": 10339,
+     "platform/shared": 6686,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "application": 3503,
+     "platform/filesystem": 3284,
+     "services/images": 2764,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "std/haxe": 2026,
+     "platform/imagedecoder": 1843,
+     "services/fonts": 1508,
+     "log": 1482,
+     "formats": 1326,
+     "std/core": 1325,
+     "geometry": 499,
      "platform/system": 329
     }
    }
