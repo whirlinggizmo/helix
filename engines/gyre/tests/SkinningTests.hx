@@ -367,11 +367,12 @@ class SkinningTests {
 		var bones = [record(body, 0, 13), record(body, 1, 13)];
 		check(bones.indexOf(0) >= 0 && bones.indexOf(2) >= 0, 'each record contains its model\'s first bone (${bones})');
 		var updates = [for (line in graphics.log) if (StringTools.startsWith(line, "update")) line];
-		check(updates.length == 1 && StringTools.endsWith(updates[0], " 0 0 256 1"), 'the palette is uploaded once a frame ($updates)');
+		check(updates.length == 1 && StringTools.endsWith(updates[0], " 0 0 192 1"), 'the palette is uploaded once a frame ($updates)');
 		var palette = graphics.textureData.get(body.textures[app.renderer.installedModelPass.skinnedPrograms[0].paletteSlot]);
 		var first = bones[0] == 0 ? 0 : 1;
-		// The first model's Arm (the second bone of its skin): Wave's turn of an eighth, about Arm's place.
-		var at = (first == 0 ? 1 : 3) * 64;
+		// The first model's Arm (the second bone of its skin): Wave's turn of an eighth, about Arm's place, the first number of its first
+		// row, at 48 bytes a bone (three texels).
+		var at = (first == 0 ? 1 : 3) * 48;
 		check(palette != null && near(palette.getFloat(at), Math.sqrt(.5), 1e-3), "the palette contains each skin's matrices");
 		check(body.pipeline.buffers[2].stride == 16 && body.pipeline.buffers[1].attributes.length == 5,
 			"a skinned draw reads the bones' buffer and the record's bone");

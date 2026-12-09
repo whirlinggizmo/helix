@@ -584,7 +584,7 @@ class ModelSkeleton {
 		return true;
 	}
 
-	// A skin's matrices from the bones' places: each bone's inverse bind, then its place, into the model's space.
+	// A skin's matrices from the bones' places: each bone's inverse bind, then its place, into the model's space, by an affine compose.
 	function computeSkin(skinIndex:Int):Array<Matrix4> {
 		var skin = data.skins[skinIndex];
 		while (skinnings.length <= skinIndex)
@@ -594,8 +594,32 @@ class ModelSkeleton {
 		while (out.length < count)
 			out.push(new Matrix4());
 		for (j in 0...count)
-			Matrix4.compose(skin.inverseBinds[j], boneWorld(skin.boneIndices[j]), out[j]);
+			composeAffine(skin.inverseBinds[j], boneWorld(skin.boneIndices[j]), out[j]);
 		return out;
+	}
+
+	// One affine matrix followed by another, as Matrix4.compose computes it, the first's and the second's last rows read as 0, 0, 0, 1:
+	// 36 products in place of 64. A glTF file's inverse binds have that last row, and a bone's place is a translation, a rotation and
+	// a scale. The product's numbers are compose's, in the same order, for matrices with that last row. The out is a third matrix.
+	static inline function composeAffine(a:Matrix4, b:Matrix4, out:Matrix4):Void {
+		var a0 = a.m0, a1 = a.m1, a2 = a.m2, a4 = a.m4, a5 = a.m5, a6 = a.m6, a8 = a.m8, a9 = a.m9, a10 = a.m10, a12 = a.m12, a13 = a.m13, a14 = a.m14;
+		var b0 = b.m0, b1 = b.m1, b2 = b.m2, b4 = b.m4, b5 = b.m5, b6 = b.m6, b8 = b.m8, b9 = b.m9, b10 = b.m10, b12 = b.m12, b13 = b.m13, b14 = b.m14;
+		out.m0 = a0 * b0 + a1 * b4 + a2 * b8;
+		out.m1 = a0 * b1 + a1 * b5 + a2 * b9;
+		out.m2 = a0 * b2 + a1 * b6 + a2 * b10;
+		out.m3 = 0;
+		out.m4 = a4 * b0 + a5 * b4 + a6 * b8;
+		out.m5 = a4 * b1 + a5 * b5 + a6 * b9;
+		out.m6 = a4 * b2 + a5 * b6 + a6 * b10;
+		out.m7 = 0;
+		out.m8 = a8 * b0 + a9 * b4 + a10 * b8;
+		out.m9 = a8 * b1 + a9 * b5 + a10 * b9;
+		out.m10 = a8 * b2 + a9 * b6 + a10 * b10;
+		out.m11 = 0;
+		out.m12 = a12 * b0 + a13 * b4 + a14 * b8 + b12;
+		out.m13 = a12 * b1 + a13 * b5 + a14 * b9 + b13;
+		out.m14 = a12 * b2 + a13 * b6 + a14 * b10 + b14;
+		out.m15 = 1;
 	}
 
 	// Each skin's matrices computed once in a renderer's frame (BonePalette.poseModel), and again when the data changed since; the

@@ -15,8 +15,9 @@ import helix.services.assets.FileSystemSource;
 import helix.services.models.ModelData;
 
 /** Checks how Gyre's renderer places a posed model's parts (`BonePalette`), over the platform's fakes and a stand-in GPU that records its
-	draws, with the robot of Gyre's skinning example: its 19 parts read as 15 rigid (each following one joint) and 4 blended; the rigid
-	parts drawn as parts that aren't skinned and the blended ones through the bone palette, its range of joints alone; each model posed
+	draws, with the robot of Gyre's skinning example: its 19 parts read as 15 rigid (each following one joint) and 4 blended; the skin
+	matrices composed as affine matrices; the rigid parts drawn as parts that aren't skinned and the blended ones through the bone
+	palette, its range of joints alone, three texels a bone, uploaded once a frame and grown past its texture; each model posed
 	once for each pass that draws it, its skins computed once a frame; the positions and normals the vertex stages produce, computed here
 	from the draws' buffers, records and palette as the shaders compute them, matching the model's pose skinned on the CPU, for a model
 	placed plainly, mirrored, scaled unevenly and both; and a sweep of the camera and of the robots across the frustum's planes, the
@@ -133,6 +134,14 @@ class PosingTests {
 			+ "UpperLeg.L, UpperLeg.R, LowerLeg.L, LowerLeg.R, Shoulder.L, Shoulder.R, Hips, Hips",
 			'each rigid part\'s joint, and the blended parts\' joints ($read)');
 		check(skeleton.paletteLeast[0] == 10 && skeleton.paletteMost[0] == 35, "the palette is written from joint 10 to 35, 26 of the skin's 43 bones");
+		// The skin matrices, composed as affine matrices, are Matrix4.compose's to the bit: the robot's inverse binds and bones' places
+		// have a last row of 0, 0, 0, 1.
+		for (j in 0...skin.boneIndices.length) {
+			var composed = Matrix4.compose(skin.inverseBinds[j], skeleton.boneWorld(skin.boneIndices[j])).toArray();
+			var computed = skeleton.skinnings[0][j].toArray();
+			for (e in 0...16)
+				check(computed[e] == composed[e], 'joint $j\'s skin matrix number $e is compose\'s (${computed[e]}, ${composed[e]})');
+		}
 		var palette:BonePalette = cast pass().bones;
 		check(palette.used == 10 + 26, 'the frame\'s palette contains one robot\'s 26 bones, after the 10 below its least (${palette.used})');
 		// The classification's tolerance: a weight within half a step of an 8-bit weight of 1 follows its joint, one past it blends.
@@ -206,9 +215,15 @@ class PosingTests {
 			var skin = skinned ? graphics.buffers.get(d.buffers[2]) : null;
 			var lit = d.pipeline.buffers[0].attributes.length == 4;
 			var palette:Null<Bytes> = null;
+			var paletteWidth = 0, paletteHeight = 0;
 			if (skinned) {
 				var program = pass().skinnedPrograms[lit ? 0 : 1];
-				palette = graphics.textureData.get(d.textures[program.paletteSlot]);
+				var texture = d.textures[program.paletteSlot];
+				palette = graphics.textureData.get(texture);
+				paletteWidth = graphics.textures.get(texture).width;
+				paletteHeight = graphics.textures.get(texture).height;
+				check(paletteWidth == 64 * 3, 'the palette is 64 bones of three texels a row ($paletteWidth)');
+				check(palette.length == paletteWidth * paletteHeight * 16, 'the palette is uploaded whole (${palette.length} bytes)');
 			}
 			var records:Bytes = d.instances;
 			for (i in 0...d.instanceCount) {
@@ -221,14 +236,24 @@ class PosingTests {
 					var p = [for (k in 0...3) vertices.getFloat(v * 36 + k * 4) * 1.],
 						n = [for (k in 0...3) vertices.getFloat(v * 36 + 12 + k * 4) * 1.];
 					if (skinned) {
+						// The skin matrix's three rows added by the weights, each row a texel at the shader's address, then the matrix
+						// rebuilt by its columns with a last row of 0, 0, 0, 1.
 						var m = [for (_ in 0...16) 0.];
 						for (k in 0...4) {
 							var joint = skin.getUInt16(v * 16 + k * 2),
 								weight = skin.getUInt16(v * 16 + 8 + k * 2) / 65535;
-							var o = (bone + joint) * 64;
-							for (e in 0...16)
-								m[e] += palette.getFloat(o + e * 4) * weight;
+							var read = bone + joint;
+							var x = read % 64 * 3, y = Std.int(read / 64);
+							check(y < paletteHeight, 'bone $read is inside the palette\'s $paletteHeight rows');
+							if (read > highestBoneRead)
+								highestBoneRead = read;
+							for (r in 0...3) {
+								var o = (y * paletteWidth + x + r) * 16;
+								for (c in 0...4)
+									m[c * 4 + r] += palette.getFloat(o + c * 4) * weight;
+							}
 						}
+						m[15] = 1;
 						p = [for (r in 0...3) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]];
 						n = cofactorNormal([m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]], n);
 					}
@@ -319,13 +344,24 @@ class PosingTests {
 		frame();
 		graphics.forget();
 		frame();
+		var rigidDraws = compareStages([plain, mirrored, uneven, both], [false, true, false, true]);
+		check(rigidDraws == 60, 'the four robots\' 15 rigid parts each are drawn without the skin ($rigidDraws)');
+		checkUpload();
+	}
+
+	// The highest palette bone a frame's skinned draws read (vertexStages).
+	static var highestBoneRead = -1;
+
+	// Each model's parts' vertex stages compared with the pose skinned on the CPU: drawn, through the palette or not as the part is
+	// rigid, wound as its model (mirroring, by model), each vertex's place and normal within 1e-4. Returns the parts drawn without the
+	// skin.
+	static function compareStages(models:Array<Model3d>, mirroring:Array<Bool>):Int {
+		highestBoneRead = -1;
 		var stages = vertexStages();
-		var models = [plain, mirrored, uneven, both];
 		var worst = 0., worstNormal = 0.;
 		var rigidDraws = 0;
 		for (m in 0...models.length) {
 			var model = models[m];
-			var mirroring = m == 1 || m == 3;
 			for (index in 0...model.parts.length) {
 				var copy = copyOf(model, index);
 				var tint = model.tint;
@@ -336,7 +372,7 @@ class PosingTests {
 					'model $m\'s part $index is drawn ${copy.rigidJoint < 0 ? "through the palette" : "as a part that isn\'t skinned"}');
 				if (!drawn.skinned)
 					rigidDraws++;
-				check(drawn.clockwise == mirroring, 'model $m\'s part $index is wound as its model is (${drawn.clockwise})');
+				check(drawn.clockwise == mirroring[m], 'model $m\'s part $index is wound as its model is (${drawn.clockwise})');
 				var expected = skinnedOnCpu(model, index);
 				check(expected.places.length == drawn.places.length, 'model $m\'s part $index: every vertex');
 				for (i in 0...expected.places.length) {
@@ -349,9 +385,68 @@ class PosingTests {
 				}
 			}
 		}
-		check(rigidDraws == 60, 'the four robots\' 15 rigid parts each are drawn without the skin ($rigidDraws)');
 		check(worst < 1e-4, 'each vertex is placed as the skinned path places it, within a float\'s rounding ($worst)');
 		check(worstNormal < 1e-4, 'each normal is turned as the skinned path turns it ($worstNormal)');
+		return rigidDraws;
+	}
+
+	// The palette's uploads in the frame since graphics.forget: one, of the whole texture (the platform rewrites a data texture whole),
+	// at 48 bytes a bone (three texels), whose rows contain every bone the frame's draws read (compareStages) and every bone written,
+	// and the fewest rows a doubling from one reaches past the bones written.
+	static function checkUpload():Void {
+		var palette:BonePalette = cast pass().bones;
+		var texture = pass().paletteTexture;
+		var uploads = 0, bytes = 0;
+		for (line in graphics.log) {
+			var words = line.split(" ");
+			if (words[0] == "update" && Std.parseInt(words[1]) == texture) {
+				uploads++;
+				bytes += Std.parseInt(words[4]) * Std.parseInt(words[5]) * 16;
+				check(words[2] == "0" && words[3] == "0", 'the palette is uploaded from its first texel ($line)');
+			}
+		}
+		var size = graphics.textures.get(texture);
+		var rows = 1;
+		while (rows * 64 < palette.used)
+			rows *= 2;
+		check(uploads == 1, 'the palette is uploaded once a frame ($uploads)');
+		check(size.width == 192 && size.height == rows, 'the palette is ${rows} rows of 64 bones of three texels (${size.width} by ${size.height})');
+		check(bytes == rows * 64 * 48, 'the frame uploads ${rows * 64 * 48} bytes, 48 a bone ($bytes)');
+		check(highestBoneRead >= 0 && highestBoneRead < palette.used, 'each bone read ($highestBoneRead) is one written (${palette.used})');
+	}
+
+	// The palette grown past its texture: one robot's bones in one row, then 24 robots' in 16 rows, then 9 robots' in the 16 rows of the
+	// texture created at the growth. Every robot's vertex stages match its pose skinned on the CPU at each step.
+	static function growing():Void {
+		var scene = started();
+		var models = [dancer(scene, 0, -1, -14, 0, 0xff000100)];
+		frame();
+		graphics.forget();
+		frame();
+		compareStages(models, [false]);
+		checkUpload();
+		var first = pass().paletteTexture;
+		for (i in 1...24) {
+			var model = dancer(scene, (i % 6) * 2.4 - 6, -1, -14 - Std.int(i / 6) * 4, i * .23, 0xff000100 + i);
+			if (i % 5 == 0)
+				model.transform.scale.set(-1.2, .8, 1);
+			models.push(model);
+		}
+		graphics.forget();
+		frame();
+		var grown = pass().paletteTexture;
+		check(grown != first, "the palette's texture is created again as the palette grows");
+		check((cast pass().bones : BonePalette).used == 10 + 24 * 26, 'the frame\'s palette contains 24 robots\' bones');
+		compareStages(models, [for (i in 0...24) i % 5 == 0 && i > 0]);
+		checkUpload();
+		for (model in models.splice(9, 15))
+			model.dispose();
+		graphics.forget();
+		frame();
+		check(pass().paletteTexture == grown, "the grown texture is retained when fewer bones are written");
+		compareStages(models, [for (i in 0...9) i % 5 == 0 && i > 0]);
+		var size = graphics.textures.get(grown);
+		check(size.height == 16, 'the grown texture retains its 16 rows (${size.height})');
 	}
 
 	// A part's box in the world as the skinned path culled it: its bones' boxes moved by their skin matrices, then placed by the world
@@ -432,6 +527,7 @@ class PosingTests {
 		classification();
 		posedOnce();
 		drawing();
+		growing();
 		culling();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js

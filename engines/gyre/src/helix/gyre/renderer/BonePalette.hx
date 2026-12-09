@@ -13,9 +13,9 @@ import helix.services.shaders.Shader;
 	A skinned mesh is read once, at its first pose: it is rigid when every vertex follows one joint at a weight of 1 (within half a step
 	of an 8-bit weight, its other weights within half a step of 0), and blended otherwise. A rigid part is drawn as a part that isn't
 	skinned, its world matrix its joint's skin matrix then its model's, through the plain programs, culled by its mesh's box placed by
-	that matrix. A blended part is drawn through the bone palette, a data texture of four texels a bone (each bone's skin matrix, its
-	columns), 64 bones a row, into which each posed model's skins are written once a frame, from the least to the most joint its blended
-	parts are moved by, and which is uploaded once before the passes. A blended part's instance record contains its model's first bone in
+	that matrix. A blended part is drawn through the bone palette, a data texture of three texels a bone (the three rows of each bone's
+	affine skin matrix, its last row 0, 0, 0, 1), 64 bones a row, into which each posed model's skins are written once a frame, from the
+	least to the most joint its blended parts are moved by, and which is uploaded once before the passes. A blended part's instance record contains its model's first bone in
 	the palette, so the models of one mesh and one material in many poses are still one instanced draw. It is culled by its bones' boxes
 	in their pose: each bone's box around the vertices it moves, computed once for each mesh, moved by the bone. A part whose material
 	has a surface shader is drawn through the palette, as the shader's vertex function reads the skinned vertex in the model's space.
@@ -34,8 +34,9 @@ import helix.services.shaders.Shader;
 @:allow(helix.gyre)
 @:access(helix.gyre.ModelSkeleton)
 class BonePalette {
-	// A bone's bytes in the palette: 16 floats, and a row's bones.
-	static inline final BONE_BYTES = 64;
+	// A bone's texels in the palette (its skin matrix's three rows) and its bytes, 16 a texel; and a row's bones.
+	static inline final BONE_TEXELS = 3;
+	static inline final BONE_BYTES = 48;
 	static inline final ROW_BONES = 64;
 	// How far a weight may be from 1, or the other weights' sum from 0, for its vertex to follow one joint: half a step of an 8-bit
 	// weight.
@@ -381,6 +382,10 @@ class BonePalette {
 	final pass:ModelPass;
 	// The palette's bytes, a whole number of rows, and its rows; the bones written this frame; the frame's number.
 	var bytes = Bytes.alloc(BONE_BYTES * ROW_BONES);
+	#if js
+	// The palette's bytes as floats, written through rather than Bytes.setFloat's DataView; created again as the palette grows.
+	var floats:js.lib.Float32Array;
+	#end
 	var rows = 1;
 	var used = 0;
 	var frame = 0;
@@ -396,6 +401,9 @@ class BonePalette {
 
 	function new(pass:ModelPass) {
 		this.pass = pass;
+		#if js
+		floats = new js.lib.Float32Array(bytes.getData());
+		#end
 		frame = ++frames;
 		pass.renderer.starts.push(startFrame);
 	}
@@ -441,34 +449,47 @@ class BonePalette {
 			var larger = Bytes.alloc(grown * ROW_BONES * BONE_BYTES);
 			larger.blit(0, bytes, 0, used * BONE_BYTES);
 			bytes = larger;
+			#if js
+			floats = new js.lib.Float32Array(bytes.getData());
+			#end
 			rows = grown;
 		}
+		// Each bone's three rows, a texel each: its matrix's x, y and z rows, each its three columns then its translation.
 		var at = start * BONE_BYTES;
 		for (j in 0...count) {
-			var m = matrices[least + j], b = bytes, o = at + j * BONE_BYTES;
-			b.setFloat(o, m.m0);
-			b.setFloat(o + 4, m.m1);
-			b.setFloat(o + 8, m.m2);
-			b.setFloat(o + 12, m.m3);
-			b.setFloat(o + 16, m.m4);
-			b.setFloat(o + 20, m.m5);
-			b.setFloat(o + 24, m.m6);
-			b.setFloat(o + 28, m.m7);
-			b.setFloat(o + 32, m.m8);
-			b.setFloat(o + 36, m.m9);
-			b.setFloat(o + 40, m.m10);
-			b.setFloat(o + 44, m.m11);
-			b.setFloat(o + 48, m.m12);
-			b.setFloat(o + 52, m.m13);
-			b.setFloat(o + 56, m.m14);
-			b.setFloat(o + 60, m.m15);
+			var m = matrices[least + j], o = at + j * BONE_BYTES;
+			put(o, m.m0);
+			put(o + 4, m.m4);
+			put(o + 8, m.m8);
+			put(o + 12, m.m12);
+			put(o + 16, m.m1);
+			put(o + 20, m.m5);
+			put(o + 24, m.m9);
+			put(o + 28, m.m13);
+			put(o + 32, m.m2);
+			put(o + 36, m.m6);
+			put(o + 40, m.m10);
+			put(o + 44, m.m14);
 		}
 		offsets[skin] = start - least;
 		used = needed;
 		return offsets[skin];
 	}
 
+	// Writes a float into the palette's bytes where write has room for it: natively without Bytes.setFloat's bounds check and call, in
+	// a page through the bytes' float view, as QuadBatch writes its records.
+	inline function put(at:Int, value:Float):Void {
+		#if cpp
+		untyped __global__.__hxcpp_memory_set_float(bytes.getData(), at, value);
+		#elseif js
+		floats[at >> 2] = value;
+		#else
+		bytes.setFloat(at, value);
+		#end
+	}
+
 	// The palette uploaded when this frame wrote to it since its last upload, into a texture of its rows, created again when it grew.
+	// The platform rewrites a data texture whole, so every row is uploaded, those past the bones written too.
 	function uploadFrame():Void {
 		if (used == uploaded)
 			return;
@@ -477,10 +498,10 @@ class BonePalette {
 		if (texture == 0 || textureRows != rows) {
 			if (texture != 0)
 				retired.push(texture);
-			texture = graphics.createDataTexture(ROW_BONES * 4, rows);
+			texture = graphics.createDataTexture(ROW_BONES * BONE_TEXELS, rows);
 			textureRows = rows;
 		}
-		graphics.updateTexture(texture, 0, 0, ROW_BONES * 4, rows, bytes);
+		graphics.updateTexture(texture, 0, 0, ROW_BONES * BONE_TEXELS, rows, bytes);
 		pass.paletteTexture = texture;
 	}
 }

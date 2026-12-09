@@ -136,8 +136,8 @@ directional light and under a spot light.
 order. A posed model is placed once for each pass that draws it, its skins computed once a frame. A skinned mesh whose every vertex
 follows one joint at a weight of 1 (15 of the skinning example's robot's 19 parts) is drawn as a part that isn't skinned, its world
 matrix the joint's skin matrix then the model's. The other skinned parts' bone matrices, the inverse bind applied, are written into
-the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of four texels a bone, uploaded
-once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are still one draw for each
+the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of three texels a bone (an
+affine matrix's three rows), uploaded once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are still one draw for each
 mesh. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once.
 
 **Particles.** As helix-raylib's 3D emitters: births are computed on the CPU from the emitter's own random numbers through `Trig`, so a

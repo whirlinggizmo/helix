@@ -371,10 +371,10 @@ class ShadowTests {
 		check(graphics.textures.get(palette).height == 4, 'the palette grew to 4 rows in one frame (${graphics.textures.get(palette).height})');
 		drawn();
 		drawn();
-		// The palette's textures are 256 texels wide (64 bones of 4 texels): the first, and those created since.
+		// The palette's textures are 192 texels wide (64 bones of 3 texels): the first, and those created since.
 		var palettes = [
 			for (handle in graphics.textures.keys())
-				if (graphics.textures.get(handle).width == 256 && (handle == first || before.indexOf(handle) < 0)) handle
+				if (graphics.textures.get(handle).width == 192 && (handle == first || before.indexOf(handle) < 0)) handle
 		];
 		check(palettes.length == 1 && palettes[0] == palette, 'each texture the palette replaced in one frame is disposed ($palettes)');
 	}
