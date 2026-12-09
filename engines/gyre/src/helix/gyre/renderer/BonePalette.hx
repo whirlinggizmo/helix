@@ -2,18 +2,30 @@ package helix.gyre.renderer;
 
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
+import helix.geometry.Frustum;
 import helix.gyre.renderer.GpuMeshes.MeshCopy;
 import helix.math.Matrix4;
 import helix.services.shaders.Shader;
 
-/** The skinning's part of the models' pass: the frame's bone palette, a data texture of four texels a bone (each bone's skin matrix,
-	its columns), 64 bones a row, into which each posed model's skins are written once a frame at their first draw and which is uploaded
-	once before the passes; and the parts of a posed model placed. A skinned part's instance record contains its model's first bone in
-	the palette, so the models of one mesh and one material in many poses are still one instanced draw. It is culled by its bones'
-	boxes in their pose: each bone's box around the vertices it moves, computed once for each mesh, moved by the bone. A part its file
-	places under a bone is drawn at that bone's posed place. Its programs are the lit, unlit and failed programs' skinned twins
-	(`lit_skinned.vert`, `unlit_skinned.vert`, through `skinning.glsl`), each part's bones and weights a third buffer of its mesh's. A
-	skinned surface whose texture failed is drawn magenta in its bind pose, by the failed program.
+/** The skinning's part of the models' pass: each posed model's parts placed once for each pass that draws it, the frame's bone palette,
+	and the model's box around its skinned parts.
+
+	A skinned mesh is read once, at its first pose: it is rigid when every vertex follows one joint at a weight of 1 (within half a step
+	of an 8-bit weight, its other weights within half a step of 0), and blended otherwise. A rigid part is drawn as a part that isn't
+	skinned, its world matrix its joint's skin matrix then its model's, through the plain programs, culled by its mesh's box placed by
+	that matrix. A blended part is drawn through the bone palette, a data texture of four texels a bone (each bone's skin matrix, its
+	columns), 64 bones a row, into which each posed model's skins are written once a frame, from the least to the most joint its blended
+	parts are moved by, and which is uploaded once before the passes. A blended part's instance record contains its model's first bone in
+	the palette, so the models of one mesh and one material in many poses are still one instanced draw. It is culled by its bones' boxes
+	in their pose: each bone's box around the vertices it moves, computed once for each mesh, moved by the bone. A part whose material
+	has a surface shader is drawn through the palette, as the shader's vertex function reads the skinned vertex in the model's space.
+
+	A posed model's skins are computed once a frame, and its skinned parts are covered by one box, its joints' boxes moved by their skin
+	matrices: a model whose box is outside the camera's frustum doesn't draw any of them, and one whose box is inside every plane draws
+	each without a test of its own. A part its file places under a bone is drawn at that bone's posed place. Its programs are the lit,
+	unlit and failed programs' skinned twins (`lit_skinned.vert`, `unlit_skinned.vert`, through `skinning.glsl`), each blended part's
+	bones and weights a third buffer of its mesh's. A skinned surface whose texture failed is drawn magenta in its bind pose, by the
+	failed program.
 
 	Installed by the first read of a model's skeleton (`ModelSkeleton.install`), so an application whose models aren't posed doesn't
 	link it, and draws its skinned models in their bind pose. Cribbed from helix-raylib's `Skinning` (the palette's layout) and
@@ -25,15 +37,21 @@ class BonePalette {
 	// A bone's bytes in the palette: 16 floats, and a row's bones.
 	static inline final BONE_BYTES = 64;
 	static inline final ROW_BONES = 64;
+	// How far a weight may be from 1, or the other weights' sum from 0, for its vertex to follow one joint: half a step of an 8-bit
+	// weight.
+	static inline final RIGID_TOLERANCE = .5 / 255;
+	// A part's joint as fitted (fitParts), when it isn't a rigid part's: a skinned part blending its joints, a skinned part without a
+	// bone's box in its skin (drawn through the palette, culled by its own box alone), and a part that isn't skinned.
+	static inline final BLENDED = -1;
+	static inline final UNCOVERED = -2;
+	static inline final UNSKINNED = -3;
 	// The palette's frames, counted over every palette, so a skin written in one palette's frame isn't read as written in another's.
 	static var frames = 0;
-	// A posed part's box in the model's space, shared.
-	static final posedBounds = new Aabb3d();
 
 	// Installs the skinning's hooks in the models' pass.
 	static function install():Void {
-		if (ModelPass.posePart == null) {
-			ModelPass.posePart = posePart;
+		if (ModelPass.poseModel == null) {
+			ModelPass.poseModel = poseModel;
 			ModelPass.uploadBones = upload;
 			ModelPass.skinnedShader = shader;
 		}
@@ -45,36 +63,274 @@ class BonePalette {
 		return program == ModelPass.LIT ? Shader.compile("shaders/lit_skinned.vert",
 			"shaders/lit.frag") : Shader.compile("shaders/unlit_skinned.vert", "shaders/unlit.frag");
 
-	// A part of a posed model placed: a skinned part's skin written into the palette, its first bone (poseBone) and its box from its
-	// bones'; a part under a bone at the bone's place (poseWorld). Returns its box in the world, or null for a part under a bone while
-	// its file is read again for it.
-	static function posePart(pass:ModelPass, model:Model3d, copy:MeshCopy, world:Matrix4):Null<Aabb3d> {
-		var index = pass.hookPart;
+	// A posed model's parts placed into the pass's pose arrays: each visible part's mesh copy, kind, world matrix, first bone and, for a
+	// blended part, its box in the model's space; and, with a frustum, where the model's box around its covered parts lies in it
+	// (pass.coarse). The skins are computed once a frame, the parts fitted again when one changed, and the blended parts' skins written
+	// into the palette, except when the model's box is outside the frustum. A blended part's box isn't computed when the model's box is
+	// inside the frustum and a part's own box isn't read (without the lights' split or the blended pass).
+	static function poseModel(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>):Void {
 		var skeleton:ModelSkeleton = cast model.posing;
-		pass.poseBone = -1;
-		pass.poseWorld = world;
+		var parts = model.parts;
+		var count = parts.length;
+		pass.fitPose(count);
+		pass.coarse = ModelPass.COARSE_PARTS;
+		var meshes = pass.renderer.useMeshes();
+		var copies = pass.poseCopies,
+			kinds = pass.poseKinds,
+			worlds = pass.poseWorlds,
+			bones = pass.poseBones;
+		for (index in 0...count) {
+			copies[index] = meshes.copyOf(parts[index].meshHandle);
+			kinds[index] = ModelPass.PLACED_MODEL;
+			worlds[index] = world;
+			bones[index] = -1;
+		}
 		skeleton.refresh();
 		if (skeleton.skeleton == null)
-			return pass.placeBox(copy.bounds, world);
-		var skin = skeleton.skinOf(index), mesh = copy.mesh;
-		if (skin >= 0 && mesh.jointIndices != null && mesh.weights != null) {
-			var palette = use(pass);
-			pass.poseBone = palette.write(skeleton, skin);
+			return;
+		var palette = use(pass);
+		skeleton.poseSkins(palette.frame);
+		fitParts(pass, skeleton, model);
+		var local = coarseOf(skeleton, palette.frame);
+		if (frustum != null && !local.isEmpty) {
+			var box = pass.placeBox(local, world, pass.coarseBox);
+			pass.coarse = !frustum.intersectsBounds(box) ? ModelPass.COARSE_OUTSIDE : inside(frustum, box) ? ModelPass.COARSE_INSIDE : ModelPass.COARSE_PARTS;
+		}
+		var outside = pass.coarse == ModelPass.COARSE_OUTSIDE;
+		var boxesRead = pass.coarse != ModelPass.COARSE_INSIDE || ModelPass.splitRun != null || ModelPass.blendPart != null;
+		var joints = skeleton.fittedJoints;
+		for (index in 0...count) {
+			var copy = copies[index];
+			if (copy == null || !parts[index].visible)
+				continue;
+			var joint = joints[index];
+			if (joint == UNSKINNED) {
+				if (!skeleton.bonesKnown())
+					kinds[index] = ModelPass.PLACED_LATER;
+				else {
+					var placed = skeleton.placePart(index, world);
+					if (placed != null) {
+						kinds[index] = ModelPass.PLACED_BONE;
+						worlds[index] = placed;
+					}
+				}
+				continue;
+			}
+			var skin = skeleton.skinOf(index);
+			var matrices = skeleton.skinnings[skin];
+			if (joint >= 0) {
+				kinds[index] = ModelPass.PLACED_RIGID + ModelPass.COVERED;
+				if (!outside)
+					worlds[index] = Matrix4.compose(matrices[joint], world, skeleton.partWorld(index));
+				continue;
+			}
+			var covered = joint == BLENDED;
+			kinds[index] = ModelPass.PLACED_BLENDED + (covered ? ModelPass.COVERED : 0);
+			if (outside && covered)
+				continue;
 			if (copy.skinBuffer == 0)
 				uploadSkin(pass, copy);
-			if (copy.jointBoxes == null)
-				copy.jointBoxes = ModelSkeleton.computeJointBoxes(mesh);
-			var local = posedBounds.makeEmpty();
-			if (!ModelSkeleton.addSkinnedBox(copy.jointBoxes, skeleton.skinnings[skin], local))
-				local.copyFrom(copy.bounds);
-			return pass.placeBox(local, world);
+			bones[index] = palette.write(skeleton, skin);
+			if (boxesRead || !covered) {
+				var box = pass.poseBoxes[index].makeEmpty();
+				if (!ModelSkeleton.addSkinnedBox(copy.jointBoxes, matrices, box))
+					box.copyFrom(copy.bounds);
+			}
 		}
-		if (!skeleton.bonesKnown())
-			return null;
-		var placed = skeleton.placePart(index, world);
-		if (placed != null)
-			pass.poseWorld = placed;
-		return pass.placeBox(copy.bounds, pass.poseWorld);
+	}
+
+	// The model's parts fitted: each one's joint (its rigid joint, BLENDED, UNCOVERED or UNSKINNED) read, and when a part's mesh or joint
+	// differs from what was fitted, the box around the covered parts' joints and each skin's range of blended joints built again. A
+	// skinned mesh is read at its first pose (classify). A rigid mesh whose joint isn't in its skin, or whose material has a surface
+	// shader, is drawn as a blended one.
+	static function fitParts(pass:ModelPass, skeleton:ModelSkeleton, model:Model3d):Void {
+		var parts = model.parts;
+		var copies = pass.poseCopies;
+		var meshes = skeleton.fittedMeshes, joints = skeleton.fittedJoints;
+		var same = meshes.length == parts.length;
+		if (!same) {
+			meshes.resize(parts.length);
+			joints.resize(parts.length);
+		}
+		for (index in 0...parts.length) {
+			var copy = copies[index];
+			var joint = UNSKINNED;
+			var skin = skeleton.skinOf(index);
+			if (copy != null && skin >= 0 && copy.mesh.jointIndices != null && copy.mesh.weights != null) {
+				if (!copy.classified)
+					classify(copy);
+				var length = skeleton.skinnings[skin].length;
+				if (copy.leastJoint < 0 || copy.leastJoint >= length)
+					joint = UNCOVERED;
+				else if (copy.rigidJoint >= 0 && copy.rigidJoint < length && !surfaced(model, parts[index]))
+					joint = copy.rigidJoint;
+				else
+					joint = BLENDED;
+			}
+			var mesh = copy != null ? copy.mesh : null;
+			if (meshes[index] != mesh || joints[index] != joint) {
+				meshes[index] = mesh;
+				joints[index] = joint;
+				same = false;
+			}
+		}
+		if (!same)
+			fitCoarse(pass, skeleton);
+	}
+
+	// Whether a part's material, or the model's in its place, has a surface shader.
+	static function surfaced(model:Model3d, part:MeshPart3d):Bool {
+		var shared = model.materialHandle;
+		var material = (shared != ResourceHandle.none ? shared : part.materialHandle).resource;
+		return ModelPass.surfaceProgram != null && material != null && material.shaderHandle != ResourceHandle.none;
+	}
+
+	// The box around the covered parts' joints built again from the fitted parts, each joint's box the union of its covered parts'
+	// (a rigid part's mesh box, a blended part's bones' boxes), and each skin's least and most joint its blended and uncovered parts are
+	// moved by.
+	static function fitCoarse(pass:ModelPass, skeleton:ModelSkeleton):Void {
+		var boxes = skeleton.coarseBoxes, joints = skeleton.fittedJoints;
+		var least = skeleton.paletteLeast, most = skeleton.paletteMost;
+		boxes.resize(0);
+		var skinCount = skeleton.data.skins.length;
+		least.resize(skinCount);
+		most.resize(skinCount);
+		for (skin in 0...skinCount)
+			least[skin] = most[skin] = -1;
+		// Each joint's entry in boxes, by its skin and its index in the skin.
+		var at = new Map<Int, Int>();
+		function add(skin:Int, joint:Int, minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float):Void {
+			var key = skin * 65536 + joint;
+			var b:Null<Int> = at.get(key);
+			if (b == null) {
+				at.set(key, boxes.length);
+				for (value in [skin, joint, minX, minY, minZ, maxX, maxY, maxZ])
+					boxes.push(value);
+				return;
+			}
+			var o:Int = b;
+			boxes[o + 2] = Math.min(boxes[o + 2], minX);
+			boxes[o + 3] = Math.min(boxes[o + 3], minY);
+			boxes[o + 4] = Math.min(boxes[o + 4], minZ);
+			boxes[o + 5] = Math.max(boxes[o + 5], maxX);
+			boxes[o + 6] = Math.max(boxes[o + 6], maxY);
+			boxes[o + 7] = Math.max(boxes[o + 7], maxZ);
+		}
+		for (index in 0...joints.length) {
+			var joint = joints[index];
+			if (joint == UNSKINNED)
+				continue;
+			var copy = pass.poseCopies[index];
+			var skin = skeleton.skinOf(index);
+			if (joint < 0) {
+				if (least[skin] < 0 || copy.leastJoint < least[skin])
+					least[skin] = copy.leastJoint;
+				if (copy.mostJoint > most[skin])
+					most[skin] = copy.mostJoint;
+			}
+			if (joint >= 0) {
+				var bounds = copy.bounds;
+				add(skin, joint, bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
+			} else if (joint == BLENDED) {
+				var length = skeleton.skinnings[skin].length;
+				var jointBoxes = copy.jointBoxes;
+				var b = 0;
+				while (b < jointBoxes.length) {
+					var j = Std.int(jointBoxes[b]);
+					if (j < length)
+						add(skin, j, jointBoxes[b + 1], jointBoxes[b + 2], jointBoxes[b + 3], jointBoxes[b + 4], jointBoxes[b + 5], jointBoxes[b + 6]);
+					b += 7;
+				}
+			}
+		}
+		skeleton.coarseFrame = -1;
+	}
+
+	// The covered parts' box in the model's space, computed once a frame: each joint's box (fitCoarse) moved by its skin matrix.
+	static function coarseOf(skeleton:ModelSkeleton, frame:Int):Aabb3d {
+		var local = skeleton.coarseLocal;
+		if (skeleton.coarseFrame == frame)
+			return local;
+		skeleton.coarseFrame = frame;
+		local.makeEmpty();
+		var boxes = skeleton.coarseBoxes;
+		var b = 0;
+		while (b < boxes.length) {
+			var m = skeleton.skinnings[Std.int(boxes[b])][Std.int(boxes[b + 1])];
+			for (corner in 0...8) {
+				var x = boxes[b + (corner & 1 == 0 ? 2 : 5)],
+					y = boxes[b + (corner & 2 == 0 ? 3 : 6)],
+					z = boxes[b + (corner & 4 == 0 ? 4 : 7)];
+				local.expand(m.m0 * x + m.m4 * y + m.m8 * z + m.m12, m.m1 * x + m.m5 * y + m.m9 * z + m.m13, m.m2 * x + m.m6 * y + m.m10 * z + m.m14);
+			}
+			b += 8;
+		}
+		return local;
+	}
+
+	// Whether a box is inside each of a frustum's planes: its corner nearest each plane's outside is in front of it. A box inside is
+	// inside every box it contains, so a part inside the model's box passes Frustum.intersectsBounds.
+	static function inside(frustum:Frustum, box:Aabb3d):Bool {
+		var p = frustum.planes;
+		for (plane in 0...6) {
+			var i = plane * 4, a = p[i], b = p[i + 1], c = p[i + 2];
+			if (a * (a >= 0 ? box.minX : box.maxX)
+				+ b * (b >= 0 ? box.minY : box.maxY)
+				+ c * (c >= 0 ? box.minZ : box.maxZ)
+				+ p[i + 3] < 0)
+				return false;
+		}
+		return true;
+	}
+
+	// A skinned mesh's joints read, and its bones' boxes computed: the joint every vertex follows (rigidJoint, -1 when a vertex blends joints or doesn't have a weight),
+	// and the least and the most joint a vertex is moved by at a weight above 0. A vertex follows a joint when the joint's weights, over
+	// their sum, are within RIGID_TOLERANCE of 1.
+	static function classify(copy:MeshCopy):Void {
+		var mesh = copy.mesh;
+		if (copy.jointBoxes == null)
+			copy.jointBoxes = ModelSkeleton.computeJointBoxes(mesh);
+		var joints = mesh.jointIndices, weights = mesh.weights;
+		var rigid = -1, blends = false;
+		var least = -1, most = -1;
+		for (v in 0...mesh.vertexCount) {
+			var sum = 0.;
+			for (k in 0...4)
+				sum += weights[v * 4 + k];
+			var heaviest = -1, heaviestWeight = 0.;
+			for (k in 0...4) {
+				var weight = weights[v * 4 + k];
+				if (weight <= 0)
+					continue;
+				var joint = joints[v * 4 + k];
+				if (least < 0 || joint < least)
+					least = joint;
+				if (joint > most)
+					most = joint;
+				if (weight > heaviestWeight) {
+					heaviestWeight = weight;
+					heaviest = joint;
+				}
+			}
+			if (blends)
+				continue;
+			if (heaviest < 0) {
+				blends = true;
+				continue;
+			}
+			var follows = 0.;
+			for (k in 0...4)
+				if (joints[v * 4 + k] == heaviest && weights[v * 4 + k] > 0)
+					follows += weights[v * 4 + k];
+			if (follows / sum < 1 - RIGID_TOLERANCE || rigid >= 0 && heaviest != rigid)
+				blends = true;
+			else
+				rigid = heaviest;
+		}
+		copy.rigidJoint = blends ? -1 : rigid;
+		copy.leastJoint = least;
+		copy.mostJoint = most;
+		copy.classified = true;
 	}
 
 	// The palette uploaded before the passes, once a frame that wrote to it.
@@ -92,7 +348,8 @@ class BonePalette {
 	}
 
 	// A skinned mesh's bones and weights uploaded as its third buffer: each vertex's four bones and four weights, the weights adding up
-	// to 1, each an unsigned 16-bit integer.
+	// to 1, each an unsigned 16-bit integer. A bone of weight 0 is written as the vertex's heaviest bone (the mesh's least without
+	// one), so every bone read is one the palette contains.
 	static function uploadSkin(pass:ModelPass, copy:MeshCopy):Void {
 		var mesh = copy.mesh;
 		var count = mesh.vertexCount;
@@ -101,10 +358,18 @@ class BonePalette {
 		for (v in 0...count) {
 			var at = v * GpuMeshes.SKIN_BYTES;
 			var sum = 0.;
-			for (k in 0...4)
-				sum += weights[v * 4 + k];
+			var heaviest = copy.leastJoint < 0 ? 0 : copy.leastJoint,
+				heaviestWeight = 0.;
 			for (k in 0...4) {
-				var joint = joints[v * 4 + k];
+				var weight = weights[v * 4 + k];
+				sum += weight;
+				if (weight > heaviestWeight) {
+					heaviestWeight = weight;
+					heaviest = joints[v * 4 + k];
+				}
+			}
+			for (k in 0...4) {
+				var joint = weights[v * 4 + k] > 0 ? joints[v * 4 + k] : heaviest;
 				bytes.setUInt16(at + k * 2, joint < 0 ? 0 : joint > 65535 ? 65535 : joint);
 				var weight = sum > 0 ? weights[v * 4 + k] / sum : 0;
 				bytes.setUInt16(at + 8 + k * 2, Math.round((weight < 0 ? 0 : weight > 1 ? 1 : weight) * 65535));
@@ -146,7 +411,8 @@ class BonePalette {
 		}
 	}
 
-	// A model's skin written into the palette, once a frame; returns its first bone there.
+	// A model's skin written into the palette once a frame, from the least to the most joint its blended parts are moved by (fitCoarse),
+	// at a bone of the palette at or past the least; returns the skin's first bone there, the bone its joint 0 would be at.
 	function write(skeleton:ModelSkeleton, skin:Int):Int {
 		var frames = skeleton.paletteFrames, offsets = skeleton.paletteOffsets;
 		while (frames.length <= skin) {
@@ -155,9 +421,19 @@ class BonePalette {
 		}
 		if (frames[skin] == frame)
 			return offsets[skin];
-		var matrices = skeleton.computeSkin(skin);
-		var count = matrices.length;
-		var needed = used + count;
+		var matrices = skeleton.skinnings[skin];
+		var least = skeleton.paletteLeast[skin],
+			most = skeleton.paletteMost[skin];
+		if (most >= matrices.length)
+			most = matrices.length - 1;
+		frames[skin] = frame;
+		if (least < 0 || most < least) {
+			offsets[skin] = 0;
+			return 0;
+		}
+		var count = most - least + 1;
+		var start = used < least ? least : used;
+		var needed = start + count;
 		if (needed > rows * ROW_BONES) {
 			var grown = rows;
 			while (needed > grown * ROW_BONES)
@@ -167,9 +443,9 @@ class BonePalette {
 			bytes = larger;
 			rows = grown;
 		}
-		var at = used * BONE_BYTES;
+		var at = start * BONE_BYTES;
 		for (j in 0...count) {
-			var m = matrices[j], b = bytes, o = at + j * BONE_BYTES;
+			var m = matrices[least + j], b = bytes, o = at + j * BONE_BYTES;
 			b.setFloat(o, m.m0);
 			b.setFloat(o + 4, m.m1);
 			b.setFloat(o + 8, m.m2);
@@ -187,8 +463,7 @@ class BonePalette {
 			b.setFloat(o + 56, m.m14);
 			b.setFloat(o + 60, m.m15);
 		}
-		frames[skin] = frame;
-		offsets[skin] = used;
+		offsets[skin] = start - least;
 		used = needed;
 		return offsets[skin];
 	}

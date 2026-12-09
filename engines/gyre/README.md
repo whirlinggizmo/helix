@@ -195,7 +195,8 @@ model.setFloat("amount", .8); // this model alone
    instanced runs, the materials), and the lights (the lit program, the 8 lights a draw by score and the split by place, the hemisphere
    lights' sum, the default sun and its ambient, tone mapping), the blended pass (the surfaces blended by alpha and the sprites
    back to front by a radix sort of their depths, then the surfaces added), and the skinning (the layers and their blends, the bone
-   palette, the skinned programs, a skinned part culled by its bones' boxes, a model bound to another's skeleton, the nodes on
+   palette, the skinned programs, a skinned part culled by its bones' boxes, a rigid skinned part drawn by its joint, a posed model's box
+   culling its skinned parts at once, a model bound to another's skeleton, the nodes on
    bones), the shadows (up to 4 casting lights a layer, layers of one shadow map, the casters' depth passes and the lit programs' shadowed
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it

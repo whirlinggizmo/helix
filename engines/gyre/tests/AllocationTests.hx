@@ -35,7 +35,7 @@ import helix.services.images.ImageData;
 
 /** Checks that a frame of Gyre's renderer doesn't allocate natively once its scene has been drawn: opaque models (lit, unlit, textured
 	by an image and by a file's image, sorted by several materials), a lit run split by place under many lamps, blended models (by alpha and
-	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), a camera
+	added), skinned models posed by their layers (one blended over 100 seconds, one played during a blend, one bound to another, one bound to an owner since disposed, a node on a bone), robots of rigid and blended parts dancing inside the view, outside it and across its edge, mirrored and scaled unevenly (under the default sun, and under a lamp and a sun casting shadows), a camera
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
@@ -107,6 +107,7 @@ class AllocationTests {
 		files.files.set("tall.png", Bytes.ofString("8x16 ff00ff00"));
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model()));
 		files.files.set("outfit.gltf", Bytes.ofString(SkinnedFiles.model(false, false, false)));
+		files.files.set("robot.glb", SamplingTests.robotFile());
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
@@ -317,6 +318,8 @@ class AllocationTests {
 			frame();
 			owner.dispose();
 		});
+		built.set(ROBOTS, scene -> robots(scene, false));
+		built.set(ROBOTS_LIT, scene -> robots(scene, true));
 		built.set("301 opaque lit boxes, the last a run of its own past index 255, under a sun", scene -> {
 			var mesh = app.resources.createMesh3d(Mesh3d.fromBox(.1, .1, .1));
 			var stone = material(0xff808080), marble = material(0xffc0c0c0);
@@ -491,6 +494,41 @@ class AllocationTests {
 		return built;
 	}
 
+	// The robots' cases: the robot of Gyre's skinning example, its rigid parts drawn as parts that aren't skinned and its blended ones
+	// through the palette, dancing inside the view, outside it and across its edge, mirrored and scaled unevenly: under the default sun,
+	// the parts of a model inside the view drawn without their own boxes, and under a lamp and a sun casting shadows.
+	static inline final ROBOTS = "robots of rigid and blended parts dancing inside the view, outside it and across its edge, mirrored and scaled unevenly";
+	static inline final ROBOTS_LIT = "robots of rigid and blended parts dancing, under a lamp and a sun casting shadows";
+
+	static function robots(scene:LayeredScene, lit:Bool):Void {
+		var robot = app.resources.loadModelData("robot.glb");
+		for (_ in 0...4)
+			frame();
+		var places:Array<Array<Float>> = [
+			[0, -2, -12],
+			[-4, -2, -10],
+			[5.5, -2, -9],
+			[30, -2, -10],
+			[0, -2, 20],
+			[-3, 3.5, -8]
+		];
+		for (i in 0...places.length) {
+			var model = scene.world.root.add(new Model3d(robot));
+			model.transform.position.set(places[i][0], places[i][1], places[i][2]);
+			if (i == 1)
+				model.transform.scale.set(-1, 1, 1);
+			if (i == 2)
+				model.transform.scale.set(1.3, .8, 1);
+			model.base.play(model.animationNames[0]);
+			model.base.time = i * .3;
+		}
+		if (lit) {
+			scene.world.root.add(new PointLight3d()).transform.position.set(0, 2, -8);
+			var sun = scene.world.root.add(new DirectionalLight3d());
+			sun.castsShadows = true;
+		}
+	}
+
 	// The case whose draws' choices of lights are checked to pass 255.
 	static inline final LAMPS = "300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights";
 
@@ -504,6 +542,8 @@ class AllocationTests {
 		"blended models, by alpha and added",
 		"skinned models, layered, blended from one animation to another, bound, with a node on a bone",
 		"a skinned model bound to an owner since disposed",
+		ROBOTS,
+		ROBOTS_LIT,
 		"301 opaque lit boxes, the last a run of its own past index 255, under a sun",
 		"300 lit boxes blended by alpha, one run, under a sun",
 		"300 lit boxes, each of its own material, under a sun: 300 draws, each with its choice of lights",

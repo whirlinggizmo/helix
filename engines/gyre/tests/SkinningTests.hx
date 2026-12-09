@@ -127,11 +127,11 @@ class SkinningTests {
 		var scene = started();
 		var model = warden(scene);
 		frame();
-		check(Application.advanceSkeletons == null && ModelPass.posePart == null, "a model doesn't install the skinning");
+		check(Application.advanceSkeletons == null && ModelPass.poseModel == null, "a model doesn't install the skinning");
 		var draws = drawn();
 		check(draws.length == 2 && !skinned(draws[0]) && !skinned(draws[1]), "a skinned model whose skeleton isn't read is drawn in its bind pose");
 		check(model.base != null, "a model with a skeleton has a base layer");
-		check(Application.advanceSkeletons != null && ModelPass.posePart != null, "reading a skeleton installs the skinning");
+		check(Application.advanceSkeletons != null && ModelPass.poseModel != null, "reading a skeleton installs the skinning");
 		check(Model3d.fromMesh(app.resources.createMesh3d(helix.geometry.Mesh3d.fromBox(1, 1, 1))).base == null,
 			"a model without a skeleton doesn't have a base layer");
 	}

@@ -104,7 +104,7 @@ class GpuMeshes {
 }
 
 /** A mesh's copy on the GPU: its buffers, 0 until its first draw, the count of indices drawn, its bounds, and for a skinned mesh its
-	bones' and weights' buffer and each bone's box (the skinning's, `BonePalette`). */
+	bones' and weights' buffer, each bone's box and the joints its vertices follow (the skinning's, `BonePalette`). */
 @:noCompletion
 @:allow(helix.gyre)
 class MeshCopy {
@@ -115,6 +115,12 @@ class MeshCopy {
 	var indexCount = 0;
 	var skinBuffer = 0;
 	var jointBoxes:Null<Array<Float>> = null;
+	// A skinned mesh's joints, read at its first pose (BonePalette.classify): the joint every vertex follows at a weight of 1, or -1
+	// when its vertices blend joints, and the least and the most joint a vertex is moved by (-1 without any).
+	var classified = false;
+	var rigidJoint = -1;
+	var leastJoint = -1;
+	var mostJoint = -1;
 
 	function new(mesh:Mesh3d, bounds:Aabb3d) {
 		this.mesh = mesh;

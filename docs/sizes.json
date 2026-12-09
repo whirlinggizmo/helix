@@ -1,5 +1,5 @@
 {
- "commit": "9accb3b8 2026-12-09",
+ "commit": "b726a1b6 2026-12-09",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1341,11 +1341,11 @@
    },
    "4-model": {
     "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader",
-    "raw": 429163,
-    "gzip": 91148,
-    "brotli": 74292,
+    "raw": 430172,
+    "gzip": 91351,
+    "brotli": 74455,
     "packages": {
-     "gyre/renderer": 90648,
+     "gyre/renderer": 91657,
      "gyre": 54072,
      "formats": 45948,
      "platform/graphics": 43007,
@@ -1377,12 +1377,12 @@
    },
    "5-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun",
-    "raw": 495353,
-    "gzip": 102593,
-    "brotli": 82886,
+    "raw": 505926,
+    "gzip": 104923,
+    "brotli": 84693,
     "packages": {
-     "gyre/renderer": 113748,
-     "gyre": 86856,
+     "gyre/renderer": 123720,
+     "gyre": 87457,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 30584,
@@ -1413,12 +1413,12 @@
    },
    "6-lit": {
     "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place",
-    "raw": 514810,
-    "gzip": 106088,
-    "brotli": 85544,
+    "raw": 525383,
+    "gzip": 108421,
+    "brotli": 87372,
     "packages": {
-     "gyre/renderer": 129218,
-     "gyre": 87783,
+     "gyre/renderer": 139190,
+     "gyre": 88384,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 32094,
@@ -1449,12 +1449,12 @@
    },
    "7-shadows": {
     "adds": "shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it",
-    "raw": 585248,
-    "gzip": 114772,
-    "brotli": 90412,
+    "raw": 596050,
+    "gzip": 117201,
+    "brotli": 92223,
     "packages": {
-     "gyre/renderer": 193949,
-     "gyre": 87972,
+     "gyre/renderer": 204150,
+     "gyre": 88573,
      "platform/graphics": 46838,
      "formats": 45948,
      "math": 33614,
@@ -1485,12 +1485,12 @@
    },
    "8-particles": {
     "adds": "particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces",
-    "raw": 620405,
-    "gzip": 121878,
-    "brotli": 95438,
+    "raw": 631207,
+    "gzip": 124371,
+    "brotli": 97272,
     "packages": {
-     "gyre/renderer": 219792,
-     "gyre": 89386,
+     "gyre/renderer": 229993,
+     "gyre": 89987,
      "platform/graphics": 46838,
      "formats": 45948,
      "math": 39364,

@@ -455,11 +455,14 @@ class ShadowPasses {
 			var model = ModelPass.models[m], world = ModelPass.worlds[m];
 			var shared = model.materialHandle;
 			var parts = model.parts;
+			var posed = model.posing != null && ModelPass.poseModel != null;
+			if (posed)
+				ModelPass.poseModel(pass, model, world, null);
 			for (index in 0...parts.length) {
 				var part = parts[index];
 				if (!part.visible)
 					continue;
-				var copy = meshes.copyOf(part.meshHandle);
+				var copy = posed ? pass.poseCopies[index] : meshes.copyOf(part.meshHandle);
 				if (copy == null)
 					continue;
 				var handle = shared != ResourceHandle.none ? shared : part.materialHandle;
@@ -471,19 +474,19 @@ class ShadowPasses {
 				if (texture == 0)
 					continue;
 				var partWorld = world, bone = -1;
-				var placed:Null<Aabb3d>;
-				if (model.posing != null && ModelPass.posePart != null) {
-					pass.hookPart = index;
-					placed = ModelPass.posePart(pass, model, copy, world);
-					if (placed == null)
+				var placed:Aabb3d;
+				if (posed) {
+					var placing = pass.poseKinds[index] & ModelPass.PLACING;
+					if (placing == ModelPass.PLACED_LATER)
 						continue;
-					partWorld = pass.poseWorld;
-					bone = pass.poseBone;
-					if (texture == pass.failedTexture && bone >= 0) {
+					partWorld = pass.poseWorlds[index];
+					bone = pass.poseBones[index];
+					if (texture == pass.failedTexture && placing >= ModelPass.PLACED_RIGID) {
 						bone = -1;
 						partWorld = world;
 						placed = pass.placeBox(copy.bounds, world);
-					}
+					} else
+						placed = pass.placePosed(copy, placing, partWorld, world, index);
 				} else
 					placed = pass.placeBox(copy.bounds, world);
 				copies[count] = copy;

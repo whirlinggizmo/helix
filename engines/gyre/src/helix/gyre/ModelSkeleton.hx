@@ -157,12 +157,28 @@ class ModelSkeleton {
 	// while the file is read again for them, and the read's abort.
 	var meshBones:Null<Array<Int>> = null;
 	var readingBones:Null<Void->Void> = null;
-	// Each skin's matrices, computed as the renderer writes them (computeSkin), and each mesh under a bone's place in the world.
+	// Each skin's matrices, computed once a frame as the renderer draws the model (computeSkin), and the place in the world of each
+	// part under a bone and each rigid part.
 	final skinnings:Array<Array<Matrix4>> = [];
 	final partWorlds:Array<Matrix4> = [];
 	// The renderer's frame each skin's matrices were last written to the bone palette in, and their first bone there, by skin.
 	final paletteFrames:Array<Int> = [];
 	final paletteOffsets:Array<Int> = [];
+	// The renderer's frame the skins' matrices were last computed in (poseSkins), and the data's version then.
+	var skinFrame = -1;
+	var skinVersion = -1;
+	// What the renderer fitted the model's posed parts to (BonePalette.fitParts), by part: each one's mesh and its joint (a rigid part's
+	// joint, or BonePalette's BLENDED, UNCOVERED or UNSKINNED). The box around the covered parts' joints, 8 numbers a joint: its skin,
+	// its index in the skin and its box's least x, y and z and most, in the meshes' space. Each skin's least and most joint the blended
+	// parts are moved by, written to the palette (-1 for a skin without one).
+	final fittedMeshes:Array<Null<helix.geometry.Mesh3d>> = [];
+	final fittedJoints:Array<Int> = [];
+	final coarseBoxes:Array<Float> = [];
+	final paletteLeast:Array<Int> = [];
+	final paletteMost:Array<Int> = [];
+	// The covered parts' box in the model's space, and the renderer's frame it was computed in (-1 after the parts were fitted again).
+	final coarseLocal = new helix.geometry.Aabb3d();
+	var coarseFrame = -1;
 	var disposed = false;
 
 	function new(model:Model3d) {
@@ -582,6 +598,25 @@ class ModelSkeleton {
 		return out;
 	}
 
+	// Each skin's matrices computed once in a renderer's frame (BonePalette.poseModel), and again when the data changed since; the
+	// covered parts' box is computed again after them.
+	function poseSkins(frame:Int):Void {
+		if (skinFrame == frame && skinVersion == version)
+			return;
+		skinFrame = frame;
+		skinVersion = version;
+		coarseFrame = -1;
+		for (skin in 0...data.skins.length)
+			computeSkin(skin);
+	}
+
+	// The matrix a part's place is written into, by its index among the model's parts: a part under a bone's, or a rigid part's.
+	function partWorld(part:Int):Matrix4 {
+		while (partWorlds.length <= part)
+			partWorlds.push(new Matrix4());
+		return partWorlds[part];
+	}
+
 	// The skin of a part by its index among the model's parts, the data's mesh of that index; -1 for one that isn't skinned.
 	function skinOf(part:Int):Int
 		return data != null && part < data.meshSkinIndices.length ? data.meshSkinIndices[part] : -1;
@@ -592,9 +627,7 @@ class ModelSkeleton {
 		if (meshBones == null || part >= meshBones.length || meshBones[part] < 0)
 			return null;
 		var bone = meshBones[part];
-		while (partWorlds.length <= part)
-			partWorlds.push(new Matrix4());
-		var out = Matrix4.compose(restInverses[bone], boneWorld(bone), partWorlds[part]);
+		var out = Matrix4.compose(restInverses[bone], boneWorld(bone), partWorld(part));
 		return Matrix4.compose(out, world, out);
 	}
 

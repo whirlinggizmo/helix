@@ -2,6 +2,7 @@ package helix.gyre.renderer;
 
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
+import helix.geometry.Frustum;
 import helix.math.Matrix4;
 import helix.platform.Blend;
 import helix.platform.BlendFactor;
@@ -14,7 +15,8 @@ import helix.services.shaders.Shader;
 /** The models' opaque pass: each visible part of each model the walk places is culled by its mesh's box in the world against the
 	camera's frustum, sorted by its program (lit, then unlit, then each mirrored), its material and its mesh, and a run of one program,
 	one mesh and one material is one instanced draw, each instance a 56-byte record of its world matrix's top three rows, its model's tint and its first
-	bone. The records of a frame are appended to one stream buffer.
+	bone. The records of a frame are appended to one stream buffer. A posed model's parts are placed once for each pass by the skinning
+	(`BonePalette`), and its skinned parts are culled together by its box before each one's own.
 
 	A surface whose texture failed to load, or whose file's image is missing, is drawn through unlit.vert and failed.frag: its magenta
 	texel alone, opaque, without the lights, the colors or the tint. A lit material's surfaces are drawn through lit.vert and lit.frag (pbr.glsl's metallic-roughness BRDF, tone mapped and encoded to
@@ -61,6 +63,22 @@ class ModelPass {
 	// kind of a surface shader's program that draws into a shadow map (ShadowPasses).
 	static inline final SURFACE_SHADER = 16;
 	static inline final CASTER = 32;
+	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; not drawn yet (a part under a bone
+	// while its file is read again for it); at its bone's posed place; a rigid skinned part at its joint's skin matrix, drawn as a
+	// part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
+	// COVERED.
+	static inline final PLACED_MODEL = 0;
+	static inline final PLACED_LATER = 1;
+	static inline final PLACED_BONE = 2;
+	static inline final PLACED_RIGID = 3;
+	static inline final PLACED_BLENDED = 4;
+	static inline final PLACING = 7;
+	static inline final COVERED = 8;
+	// Where a posed model's box around its covered parts lies (coarse): partly in the frustum, or without a box, each part then culled
+	// by its own; inside every plane, each covered part then drawn without a test; outside one, each covered part then culled.
+	static inline final COARSE_PARTS = 0;
+	static inline final COARSE_INSIDE = 1;
+	static inline final COARSE_OUTSIDE = 2;
 	// The pipelines' states, by their index: opaque, blended by alpha, added.
 	static inline final OPAQUE = 0;
 	static inline final ALPHA = 1;
@@ -87,12 +105,12 @@ class ModelPass {
 	// The blended pass's hook, set by the first material blended (installBlending): a part passed to the blended pass, its index the
 	// pass's hookPart, and whether it is added. Without an initial value, as splitRun.
 	static var blendPart:Null<(pass:ModelPass, additive:Bool) -> Void>;
-	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a part of a posed model placed, its box in
-	// the world returned (null when it isn't drawn yet) with its first bone (poseBone) and its world matrix (poseWorld); the bone
-	// palette uploaded before the passes; and a program's skinned twin's shader, by program (lit or unlit: a skinned surface whose
-	// texture failed is drawn by the failed program in its bind pose). Without initial values, as splitRun. posePart's part is the
-	// pass's hookPart, its index among the model's parts.
-	static var posePart:Null<(pass:ModelPass, model:Model3d, copy:MeshCopy, world:Matrix4) -> Null<Aabb3d>>;
+	// The skinning's hooks, set by the first read of a model's skeleton (BonePalette.install): a posed model's parts placed, once for
+	// each model a pass draws, into the pass's pose arrays (poseCopies and the others), and where the model's box lies in a frustum
+	// (coarse; COARSE_PARTS without a frustum); the bone palette uploaded before the passes; and a program's skinned twin's shader, by
+	// program (lit or unlit: a skinned surface whose texture failed is drawn by the failed program in its bind pose). Without initial
+	// values, as splitRun.
+	static var poseModel:Null<(pass:ModelPass, model:Model3d, world:Matrix4, frustum:Null<Frustum>) -> Void>;
 	static var uploadBones:Null<ModelPass->Void>;
 	static var skinnedShader:Null<Int->Shader>;
 	// The shadows' hooks, set by the first light whose castsShadows is set (ShadowPasses.install): the lit program's shadowed twin,
@@ -186,12 +204,20 @@ class ModelPass {
 	final failedPipelines = [for (_ in 0...12) 0];
 	final skinnedPrograms:Array<Null<Program>> = [null, null];
 
-	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded; each posed part's first
-	// bone and world matrix, as posePart returns them.
+	// The skinning's bone palette, set by its first use (BonePalette), and its data texture as last uploaded.
 	var bones:Any;
 	var paletteTexture = 0;
-	var poseBone = -1;
-	var poseWorld:Null<Matrix4> = null;
+	// The parts of the posed model poseModel placed last, by their index among its parts: each one's mesh copy, kind (PLACED_MODEL and
+	// the others), world matrix, first bone in the palette (-1 for a part that isn't drawn through the palette) and, for a blended part,
+	// its box in the model's space; their count; and the model's box around its covered parts in the world, and where it lies (coarse).
+	final poseCopies:Array<Null<MeshCopy>> = [];
+	final poseKinds:Array<Int> = [];
+	final poseWorlds:Array<Null<Matrix4>> = [];
+	final poseBones:Array<Int> = [];
+	final poseBoxes:Array<Aabb3d> = [];
+	var poseCount = 0;
+	final coarseBox = new Aabb3d();
+	var coarse = COARSE_PARTS;
 	var surfaceTextures:Null<SurfaceTextures> = null;
 	// The 1x1 white texture a surface without a texture is drawn with, and the magenta one a failed texture is; 0 until first used and
 	// after a lost context.
@@ -246,7 +272,7 @@ class ModelPass {
 	final skinOffsets = [0, 0, 0];
 	final skinTextures = [0, 0];
 	final skinSamplings:Array<Sampling> = [SURFACE, SURFACE];
-	// The indices passed to the hooks (splitRun, writeLights, blendPart, posePart): a run's first and last in order, a draw's choice of
+	// The indices passed to the hooks (splitRun, writeLights, blendPart): a run's first and last in order, a draw's choice of
 	// lights, and a part's index. Each is set before its hook is called, so they don't have initial values.
 	var hookFirst:Int;
 	var hookLast:Int;
@@ -293,6 +319,24 @@ class ModelPass {
 			partWorlds[i] = null;
 		}
 		partCount = layerPartCount = 0;
+		for (i in 0...poseCount) {
+			poseCopies[i] = null;
+			poseWorlds[i] = null;
+		}
+		poseCount = 0;
+	}
+
+	// The pose arrays fitted to a posed model's count of parts, the boxes retained.
+	function fitPose(count:Int):Void {
+		while (poseBoxes.length < count) {
+			poseCopies.push(null);
+			poseKinds.push(PLACED_MODEL);
+			poseWorlds.push(null);
+			poseBones.push(-1);
+			poseBoxes.push(new Aabb3d());
+		}
+		if (count > poseCount)
+			poseCount = count;
 	}
 
 	// The visible parts of the models a layer's walk placed culled, sorted and drawn.
@@ -311,35 +355,50 @@ class ModelPass {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
 			var parts = model.parts;
+			var posed = model.posing != null && poseModel != null;
+			if (posed)
+				poseModel(this, model, world, frustum);
 			for (index in 0...parts.length) {
 				var part = parts[index];
 				if (!part.visible)
 					continue;
-				var copy = meshes.copyOf(part.meshHandle);
+				var copy = posed ? poseCopies[index] : meshes.copyOf(part.meshHandle);
 				if (copy == null)
 					continue;
 				var handle = shared != ResourceHandle.none ? shared : part.materialHandle;
 				var material = handle.resource;
 				if (material == null)
 					continue;
-				var partWorld = world, bone = -1;
-				var placed:Null<Aabb3d>;
-				if (model.posing != null && posePart != null) {
-					hookPart = index;
-					placed = posePart(this, model, copy, world);
-					if (placed == null)
+				var partWorld = world, bone = -1, placing = PLACED_MODEL;
+				var placed:Aabb3d;
+				if (posed) {
+					var kind = poseKinds[index];
+					placing = kind & PLACING;
+					if (placing == PLACED_LATER)
 						continue;
-					partWorld = poseWorld;
-					bone = poseBone;
-				} else
+					partWorld = poseWorlds[index];
+					bone = poseBones[index];
+					if (kind & COVERED != 0 && coarse != COARSE_PARTS) {
+						if (coarse == COARSE_OUTSIDE)
+							continue;
+						// Inside the frustum with the model's box: the part's own box is read only by the lights' split and the blended pass.
+						placed = splitRun == null
+							&& material.blendState == OPAQUE ? coarseBox : placePosed(copy, placing, partWorld, world, index);
+					} else {
+						placed = placePosed(copy, placing, partWorld, world, index);
+						if (!frustum.intersectsBounds(placed))
+							continue;
+					}
+				} else {
 					placed = placeBox(copy.bounds, world);
-				if (!frustum.intersectsBounds(placed))
-					continue;
+					if (!frustum.intersectsBounds(placed))
+						continue;
+				}
 				var texture = resolve(material, application);
 				if (texture == 0)
 					continue;
 				// A skinned surface whose texture failed is drawn magenta in its bind pose, through the failed program itself.
-				if (texture == failedTexture && bone >= 0) {
+				if (texture == failedTexture && placing >= PLACED_RIGID) {
 					bone = -1;
 					partWorld = world;
 				}
@@ -652,8 +711,15 @@ class ModelPass {
 	static function mirrors(w:Matrix4):Bool
 		return w.m0 * (w.m5 * w.m10 - w.m6 * w.m9) - w.m4 * (w.m1 * w.m10 - w.m2 * w.m9) + w.m8 * (w.m1 * w.m6 - w.m2 * w.m5) < 0;
 
-	// A mesh's box placed in the world by a matrix: the box around its eight corners.
-	function placeBox(local:Aabb3d, world:Matrix4):Aabb3d {
+	// A posed part's box in the world, by its placing: a blended part's box in the model's space (poseBoxes) placed by the model's world
+	// matrix, or its mesh's box placed by its own.
+	inline function placePosed(copy:MeshCopy, placing:Int, partWorld:Matrix4, world:Matrix4, index:Int):Aabb3d
+		return placing == PLACED_BLENDED ? placeBox(poseBoxes[index], world) : placeBox(copy.bounds, partWorld);
+
+	// A mesh's box placed in the world by a matrix: the box around its eight corners, written into out (the pass's shared box when
+	// omitted).
+	function placeBox(local:Aabb3d, world:Matrix4, ?out:Aabb3d):Aabb3d {
+		var box = out != null ? out : this.box;
 		box.makeEmpty();
 		for (corner in 0...8) {
 			var x = corner & 1 == 0 ? local.minX : local.maxX,

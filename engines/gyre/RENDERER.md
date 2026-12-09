@@ -60,7 +60,9 @@ its age, through the camera.
    rate, as helix-legacy's `CameraFollow3D`, and advanced once a frame), then the view, the
    projection for the design size's fit, and the frustum.
 4. **Culling.** Each part's box in the world is tested against the frustum. A skinned part's box is grown from its bones' boxes in the
-   current pose (helix-render's `GpuMesh3d` records a box for each joint). A sprite is tested by its sphere (one drawn with a material by its square's box), an emitter by the box its
+   current pose (helix-render's `GpuMesh3d` records a box for each joint), and a rigid skinned part's is its mesh's box placed by its
+   joint. A posed model's skinned parts are covered by one box first: outside the frustum, none is drawn, and inside every plane, each
+   is drawn without a test of its own. A sprite is tested by its sphere (one drawn with a material by its square's box), an emitter by the box its
    particles can reach.
 5. **Runs, lights and uploads.** The parts are sorted into runs by the keys of steps 7 to 9. Each draw's 8 lights are chosen
    (below), and an instanced run that more than 8 lights reach is split by place. The bone palette is uploaded before the first pass.
@@ -131,9 +133,12 @@ part doesn't cast, and neither does a sprite. The check is the earlier framework
 directional light and under a spot light.
 
 **Skinning.** An `AnimationLayer3d` samples helix-geometry's `Animation3d` onto the skeleton, the layers and their cross-fades applied in
-order. Each skinned model's bone matrices, the inverse bind applied, are written into the frame's bone palette: a data texture of four
-texels a bone, uploaded once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are
-still one draw. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once.
+order. A posed model is placed once for each pass that draws it, its skins computed once a frame. A skinned mesh whose every vertex
+follows one joint at a weight of 1 (15 of the skinning example's robot's 19 parts) is drawn as a part that isn't skinned, its world
+matrix the joint's skin matrix then the model's. The other skinned parts' bone matrices, the inverse bind applied, are written into
+the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of four texels a bone, uploaded
+once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are still one draw for each
+mesh. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once.
 
 **Particles.** As helix-raylib's 3D emitters: births are computed on the CPU from the emitter's own random numbers through `Trig`, so a
 seed produces the same particles on every target. Each birth is a record of texels in a data texture, and an emitter is one instanced
