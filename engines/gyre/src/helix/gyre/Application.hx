@@ -223,8 +223,8 @@ class Application {
 	static var recordSteps:Null<(scene:Scene, after:Bool) -> Void>;
 
 	// Called each frame after the scene's fixed steps, before its update, whether or not a step was due: the fraction of a step drawn now
-	// is read, and the layers' cameras' follows applied, so update reads where the nodes and the camera are drawn this frame. Installed with the
-	// steps' records, and replaced by one applying the follow at the first follow. Without an initial value, as the hooks above.
+	// is read, and the layers' cameras' follows applied, so update reads where the nodes and the camera are drawn this frame. Installed with
+	// the steps' records, and replaced by one also advancing the 2D clips at the first AnimatedSprite2d. Without an initial value.
 	@:allow(helix.gyre)
 	static var stepsEnded:Null<Scene->Void>;
 

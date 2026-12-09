@@ -1,6 +1,7 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its third step: a scene's layers, the 2D nodes, camera and sprites, and the sprite batch (§5). It states what a 2D
+A proposal, built as far as its fourth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, and the sprite
+sheets and animated sprites (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -92,8 +93,8 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 
 ## 3. The nodes
 
-`Node2d`, `Camera2d`, `Sprite2d` and `SpriteBatch2d` are built, but for `Node2d.pickable` (step 6). The other nodes below are
-proposed.
+`Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d` and `AnimatedSprite2d` are built, but for `Node2d.pickable` (step 6). The other
+nodes below are proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -185,16 +186,24 @@ class SpriteBatch2d extends Node2d {
 	public function trim():Void;
 }
 
-/** A sprite that plays the clips of a sprite sheet. **/
+/** A sprite that plays the clips of a sprite sheet. Its image and region are the sheet's image and the frame's cell, set by the sprite.
+	A clip advances after the fixed steps and before `update`, by the frame's seconds (the real ones under `Always`), each frame for
+	its own time. **/
 class AnimatedSprite2d extends Sprite2d {
 	public function new(?sheetHandle:ResourceHandle<SpriteSheet>);
+	/** Another sheet assigned, or the sheet loaded again, continues the clip playing at its frame. **/
 	public var sheetHandle:ResourceHandle<SpriteSheet>;
+	/** 0 or more, clamped. **/
 	public var speed:Float = 1;
-	/** The clip playing, or an empty string. **/
+	/** The clip playing or finished, or an empty string. **/
 	public var clip(default, null):String;
 	public var frame(default, null):Int;
+	/** A clip played once has shown its last frame for its time. The last frame remains drawn. **/
 	public var finished(default, null):Bool;
+	/** A play of the clip playing continues it, and a finished one starts again. A clip the sheet doesn't contain is refused and logged.
+		While the sheet loads, the clip waits. **/
 	public function play(clip:String, loop:Bool = true):Void;
+	/** The cell drawn remains drawn. **/
 	public function stop():Void;
 }
 
@@ -209,21 +218,39 @@ class ParticleEmitter2d extends Node2d { /* capacity, rate, lifetime, minSpeed, 
 class TileMap2d extends Node2d { /* a Tiled map: a child node for each of its layers, cells read and set, its objects read */ }
 ```
 
-The resources:
+The resources. `createSpriteSheet`, `loadSpriteSheet` and `SpriteSheet` are built.
 
 ```haxe
 class Resources {
-	/** A sheet of equal cells cut from an image, its clips added in code (`SpriteSheet.addClip`). **/
+	/** A sheet of equal cells cut from an image, its clips added in code (`SpriteSheet.addClip`). Ready at once; it retains its image,
+		which may still load. **/
 	public function createSpriteSheet(imageHandle:ResourceHandle<ImageData>, cellWidth:Int, cellHeight:Int):ResourceHandle<SpriteSheet>;
-	/** A sheet and its clips from Aseprite's JSON beside its image. **/
+	/** A sheet and its clips from Aseprite's JSON (the hash or the array form) beside its image, which is decoded with it: each frame a
+		cell for its own duration, each tag a clip in its direction (forward, reverse, ping-pong, ping-pong reversed), a trimmed frame at
+		its place in its source, and one clip, `default`, of every frame without tags. Only the JSON is watched. **/
 	public function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet>;
 	/** A Tiled map (`.tmj`) with its tilesets and their images. **/
 	public function loadTileMapData(path:String):ResourceHandle<TileMapData>;
 }
+
+/** An image, the cells cut from it, counted from the top left along each row or listed by a file, and the clips that show the cells in
+	turn, each a list of frames, a frame a cell and its seconds. **/
+class SpriteSheet {
+	public var imageHandle(default, null):ResourceHandle<ImageData>;
+	/** A sheet of equal cells counts its image's whole cells, 0 while the image loads. **/
+	public var cellCount(get, never):Int;
+	public var clipNames(default, null):Array<String>;
+	public function hasClip(name:String):Bool;
+	public function getFrameCount(name:String):Int;
+	/** Refused on a sheet read from a file, for a name it contains, an empty list, a cell outside the image, or a rate of 0. **/
+	public function addClip(name:String, cellIndices:Array<Int>, framesPerSecond:Float = 10):Void;
+}
 ```
 
 Each node installs its own part of the renderer when first constructed, so an application of sprites alone doesn't link text, shapes,
-clips or tile maps.
+clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance after the steps: the `9-2d-sprites` and
+`10-2d-sprite-batch` rungs don't link it or `SpriteSheet`. `createSpriteSheet` alone doesn't link Aseprite's reader, which the
+`11-2d-animated-sprites` rung measures, and `12-2d-aseprite-sheet` adds `loadSpriteSheet`.
 
 ## 4. Questions
 
@@ -255,7 +282,9 @@ clips or tile maps.
    quiet. The batch and `UiImageBatch` share one implementation of the quads, their write marks and their copies on the GPU. The
    node's world transform and the camera reach the batches' program as uniforms, and a moved node or camera doesn't write the quads
    again.
-4. **`SpriteSheet` and `AnimatedSprite2d`.**
+4. **`SpriteSheet` and `AnimatedSprite2d` (built),** with `Resources.createSpriteSheet` and `Resources.loadSpriteSheet` (Aseprite's
+   JSON, read by Gyre with `haxe.Json`, its hash form's frames in the file's order), the `11-2d-animated-sprites` and
+   `12-2d-aseprite-sheet` size rungs, and the `sprites2d` example's runner and coins.
 5. **`Text2d` and the shapes.**
 6. **`Layer2d.pick`.**
 7. **`ParticleEmitter2d`.**

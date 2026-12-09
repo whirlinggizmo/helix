@@ -1,6 +1,7 @@
 import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
+import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
@@ -29,7 +30,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -62,6 +63,13 @@ class AllocationTests {
 		files.files.set("parts.gltf", Bytes.ofString(ModelTests.gltf(2, "tex.png")));
 		files.files.set("tex.png", Bytes.ofString("2x2 ff00ff00"));
 		files.files.set("sprite.png", Bytes.ofString("4x4 ff0000ff"));
+		// An Aseprite sheet of three frames, the last trimmed, with a ping-pong tag and a reversed one.
+		var frame = (x:Int, sourceX:Int) -> '{"frame": {"x": $x, "y": 0, "w": 2, "h": 2}, "rotated": false, "trimmed": ${sourceX != 0}, '
+			+ '"spriteSourceSize": {"x": $sourceX, "y": 0, "w": 2, "h": 2}, "sourceSize": {"w": 4, "h": 2}, "duration": 50}';
+		files.files.set("hero.json",
+			Bytes.ofString('{"frames": {"a": ${frame(0, 0)}, "b": ${frame(2, 0)}, "c": ${frame(4, 2)}}, "meta": {"image": "hero.png", "frameTags": ['
+				+ '{"name": "bounce", "from": 0, "to": 2, "direction": "pingpong"}, {"name": "back", "from": 0, "to": 2, "direction": "reverse"}]}}'));
+		files.files.set("hero.png", Bytes.ofString("6x2 ff00ff00"));
 		files.files.set("warden.gltf", Bytes.ofString(SkinnedFiles.model()));
 		files.files.set("outfit.gltf", Bytes.ofString(SkinnedFiles.model(false, false, false)));
 		var window = new FakeWindow();
@@ -648,6 +656,60 @@ class AllocationTests {
 		check(stillBatch.quads.staticBuffers.length == 1 && movingBatch.quads.staticBuffers.length == 0,
 			"the still batch is drawn from its copy, the moving one streamed");
 		measured("2D sprite batches, one moving in steps and written each frame and one still, under a following camera", runs(moveBatchAndDraw, FRAMES));
+		// 300 animated sprites in a 2D layer playing clips: of a sheet of equal cells, looping at their own speeds, played once and
+		// started again, flipped, and of an Aseprite sheet with a trimmed frame, ping-pong and reversed, each frame's clip advanced after
+		// the steps, played again each frame (continued), and another clip played or the clip stopped now and then.
+		var clipsScene = started(scene -> {});
+		var cellsImage = app.resources.createImageData(ImageData.filled(8, 2, 0xffffffff));
+		var gridSheet = app.resources.createSpriteSheet(cellsImage, 2, 2);
+		gridSheet.resource.addClip("run", [0, 1, 2, 3], 12);
+		gridSheet.resource.addClip("hit", [3, 2], 20);
+		var heroSheet = app.resources.loadSpriteSheet("hero.json");
+		for (_ in 0...4)
+			frame();
+		check(heroSheet.ready, "the Aseprite sheet is ready");
+		var clipsLayer = clipsScene.addLayer(new Layer2d());
+		var clipSprites = [
+			for (i in 0...300) {
+				var sprite = clipsLayer.root.add(new AnimatedSprite2d(i % 3 == 0 ? heroSheet : gridSheet));
+				sprite.transform.position.set(i % 100, i * 7 % 75);
+				sprite.speed = 1 + i % 4 * .5;
+				sprite.flipX = i % 2 == 0;
+				sprite.play(i % 3 == 0 ? (i % 2 == 0 ? "bounce" : "back") : "run", i % 5 != 0);
+				sprite;
+			}
+		];
+		var clipsFrame = advancedFrame(clipsScene);
+		var clipsStep = 0;
+		var playAndDraw = () -> {
+			clipsStep++;
+			Application.stepsEnded(clipsScene);
+			for (i in 0...300) {
+				var sprite = clipSprites[i];
+				if (i % 3 != 0) {
+					if (clipsStep % 90 == i % 90)
+						sprite.play("hit", false);
+					else if (sprite.finished)
+						sprite.play("run");
+					else if (clipsStep % 200 == i % 200)
+						sprite.stop();
+					else if (sprite.clip == "")
+						sprite.play("run");
+				} else
+					sprite.play(i % 2 == 0 ? "bounce" : "back");
+			}
+			clipsFrame();
+		};
+		playAndDraw();
+		playAndDraw();
+		graphics.forget();
+		playAndDraw();
+		check(graphics.drawCount > 0 && clipsLayer.drawnCount == 300, '300 animated sprites: a frame draws them (${clipsLayer.drawnCount})');
+		var advanced = clipSprites[1].frame + clipSprites[3].frame;
+		for (_ in 0...30)
+			playAndDraw();
+		check(clipSprites[1].frame + clipSprites[3].frame != advanced || clipSprites[1].frame != 0, "and their clips advance");
+		measured("300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet", runs(playAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

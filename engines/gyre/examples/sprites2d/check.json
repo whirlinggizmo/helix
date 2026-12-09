@@ -1,5 +1,5 @@
 {
-  "what": "The field's ground, one sprite batch of checked tiles in either of their two greens, at the view's top right, clear of the trees, the runner and the cloud while the camera is near the field's middle. Over the field's 2D layer, followed by its camera: the teal cube of the 3D layer after it, on the view's left, drawn over the field; the orange rectangle of the front 2D layer, drawn over the cube; and the UI's yellow panel, drawn over the rectangle and the cube, at a design of 400 by 300 fitted to 800 by 600.",
+  "what": "The field's ground, one sprite batch of checked tiles in either of their two greens, at the view's top right, clear of the trees, the runner and the cloud while the camera is near the field's middle. Over the field's 2D layer, followed by its camera: the teal cube of the 3D layer after it, on the view's left, drawn over the field; the orange rectangle of the front 2D layer, drawn over the cube; the gold middle of the front layer's coin, an animated sprite of the Aseprite sheet coin.json, at the view's top left, gold in every frame of its clip; and the UI's yellow panel, drawn over the rectangle and the cube, at a design of 400 by 300 fitted to 800 by 600.",
   "printed": [
     "the 2D sprites: a field followed by its camera, behind a 3D cube and a front layer, under the UI"
   ],
@@ -7,6 +7,7 @@
     {"x": 700, "y": 100, "color": [82, 130, 65], "tolerance": 10},
     {"x": 120, "y": 400, "color": [42, 157, 143], "tolerance": 3},
     {"x": 250, "y": 400, "color": [231, 111, 81], "tolerance": 3},
+    {"x": 120, "y": 120, "color": [232, 184, 48], "tolerance": 10},
     {"x": 300, "y": 400, "color": [233, 196, 106], "tolerance": 3}
   ]
 }

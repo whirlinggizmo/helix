@@ -1,4 +1,5 @@
 import helix.geometry.Mesh3d;
+import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Application;
 import helix.gyre.Layer2d;
 import helix.gyre.Layer3d;
@@ -20,11 +21,13 @@ import helix.services.images.ImageData;
 	the batch's copy on the GPU as the camera moves, and 40 trees and the runner under one node that draws its children by their `y`
 	(`sortChildrenByY`), so the runner passes behind a tree's canopy and in front of its trunk. A cloud under the same node is lifted
 	over them all by its `zIndex`. The runner moves in fixed steps, drawn between its last two steps, and the camera follows it with
-	smoothing and a dead zone, confined to the field by its bounds.
+	smoothing and a dead zone, confined to the field by its bounds. The runner is an `AnimatedSprite2d` playing a clip of a sheet of
+	equal cells drawn in code (`Resources.createSpriteSheet`), mirrored as it turns back, and 12 coins on the field's left each play a tag of a
+	sheet exported by Aseprite (`Resources.loadSpriteSheet`, `coin.json` beside `coin.png`), at speeds of their own.
 
 	The field is the scene's first layer. Over it is a 3D layer with a turning teal cube, unlit, on the view's left, clear of the runner
-	at the view's middle, then a 2D layer in front whose camera isn't moved, so its orange rectangle is placed as the UI places a node,
-	and the UI's yellow panel over them all. The Tab key removes the 3D layer and the front layer, leaving the field alone, and adds
+	at the view's middle, then a 2D layer in front whose camera isn't moved, so its orange rectangle and its coin are placed as the UI
+	places a node, and the UI's yellow panel over them all. The Tab key removes the 3D layer and the front layer, leaving the field alone, and adds
 	them again. The `quit_after_frame` option (`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that
 	frame, for a check that executes it unattended. */
 class Main {
@@ -45,7 +48,7 @@ class FieldScene extends Scene {
 	final cubes = new Layer3d();
 	final front = new Layer2d();
 
-	var runner:Sprite2d;
+	var runner:AnimatedSprite2d;
 	var cloud:Sprite2d;
 	var cube:Model3d;
 	// The runner's way across the field, by its time.
@@ -58,6 +61,9 @@ class FieldScene extends Scene {
 		super();
 		background = 0xff1b3a2a;
 	}
+
+	override public function preload(resources:helix.gyre.Resources):Void
+		resources.loadSpriteSheet("coin.json");
 
 	override public function enter():Void {
 		var resources = application.resources;
@@ -90,7 +96,18 @@ class FieldScene extends Scene {
 			leaves.anchorY = 1;
 			leaves.transform.position.y = -22;
 		}
-		runner = things.add(new Sprite2d(resources.createImageData(ImageData.gradientRadial(24, 24, .75, 0xfff4a261, 0x00f4a261))));
+		// The runner: four cells of 24 by 24 in a row, a body bobbing over feet that swap, its clip at 8 frames a second.
+		var strides = ImageData.filled(96, 24, 0x00000000);
+		for (cell in 0...4) {
+			var lift = cell % 2, reach = cell < 2 ? 3 : -3;
+			strides.drawCircle(cell * 24 + 12 - reach, 20, 3, 0xff6d3b1f);
+			strides.drawCircle(cell * 24 + 12 + reach, 20, 3, 0xff6d3b1f);
+			strides.drawCircle(cell * 24 + 12, 10 - lift, 8, 0xfff4a261);
+		}
+		var stridesSheet = resources.createSpriteSheet(resources.createImageData(strides), 24, 24);
+		stridesSheet.resource.addClip("run", [0, 1, 2, 3], 8);
+		runner = things.add(new AnimatedSprite2d(stridesSheet));
+		runner.play("run");
 		runner.anchorY = .9;
 		runner.transform.position.set(FIELD_WIDTH / 2, FIELD_HEIGHT / 2);
 		cloud = things.add(new Sprite2d(resources.createImageData(ImageData.gradientRadial(64, 64, .5, 0xc0ffffff, 0x00ffffff))));
@@ -98,6 +115,15 @@ class FieldScene extends Scene {
 		cloud.height = 80;
 		cloud.zIndex = 1;
 		cloud.transform.position.set(FIELD_WIDTH / 2, FIELD_HEIGHT / 2 - 60);
+
+		// The coins, on the field's left: each turns through the Aseprite sheet's ping-pong tag, at a speed of its own.
+		var coins = resources.loadSpriteSheet("coin.json");
+		for (i in 0...12) {
+			var coin = things.add(new AnimatedSprite2d(coins));
+			coin.transform.position.set(random.nextRange(100, 600), random.nextRange(100, FIELD_HEIGHT - 100));
+			coin.speed = .6 + i * .1;
+			coin.play("spin");
+		}
 
 		field.camera.follow(runner, 0, 0);
 		field.camera.followSmoothing = .25;
@@ -118,6 +144,10 @@ class FieldScene extends Scene {
 		banner.height = 60;
 		banner.anchorX = banner.anchorY = 0;
 		banner.transform.position.set(110, 180);
+		var frontCoin = front.root.add(new AnimatedSprite2d(coins));
+		frontCoin.width = frontCoin.height = 32;
+		frontCoin.transform.position.set(60, 60);
+		frontCoin.play("spin");
 
 		var panel = ui.add(new UiPanel());
 		panel.setRectangle(140, 195, 80, 30);
@@ -132,8 +162,9 @@ class FieldScene extends Scene {
 
 	override public function fixedUpdate(step:Float):Void {
 		runTime += step;
-		// A slow figure of eight across the field.
+		// A slow figure of eight across the field, the runner mirrored while it runs to the left.
 		runner.transform.position.set(FIELD_WIDTH / 2 + Math.sin(runTime * .3) * 600, FIELD_HEIGHT / 2 + Math.sin(runTime * .6) * 400);
+		runner.flipX = Math.cos(runTime * .3) < 0;
 		cloud.transform.position.x += step * 20;
 		if (cloud.transform.position.x > FIELD_WIDTH + 100)
 			cloud.transform.position.x = -100;

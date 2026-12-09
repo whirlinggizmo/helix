@@ -11,15 +11,16 @@ import helix.services.images.ImageData;
 import helix.services.models.ModelData;
 import helix.services.shaders.Shader;
 
-/** Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts and text),
-	and those created in code (meshes, images, sounds, surface shaders and materials).
+/** Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and
+	sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
 
 	An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and
 	counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an
 	asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
 	Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls
-	that kind's load: `loadModelData` alone includes the glTF and OBJ readers, and `loadFontData` alone the font rasterizer.
+	that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer, and
+	`loadSpriteSheet` alone Aseprite's reader.
 
 	Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is
 	assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while
@@ -28,9 +29,9 @@ import helix.services.shaders.Shader;
 
 	There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded
 	again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`,
-	`createShader`, `createMaterial3d`, `cloneMaterial3d`). Every resource is counted alike. The scene whose code requests or creates it
-	retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, or a material
-	using a texture or a shader. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture
+	`createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code
+	requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player,
+	a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture
 	and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter`
 	or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene
 	change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded
@@ -241,6 +242,47 @@ class Resources {
 			}
 			delivered(new TextData(text));
 		}, failed), _ -> {}, true));
+	}
+
+	/** Requests a sprite sheet exported by Aseprite: its JSON (`.json`, in the hash form or the array form) and the image its `meta.image`
+		names, beside it. Each frame is a cell, in the file's order, shown for its `duration`. Each tag is a clip of its frames, in its
+		direction: `forward`, `reverse`, `pingpong` (forward then back, its ends shown once) or `pingpong_reverse`. A second tag of a name
+		is skipped, and a file without tags has one clip, `default`, of every frame. A trimmed frame is drawn at its place in its
+		untrimmed source. A tag's `repeat`, its layers and its slices are ignored.
+
+		The sheet is ready once its image is: the image is decoded with it, and isn't shared with a `loadImageData` of the same path. A
+		file that isn't Aseprite's sheet, a rotated frame, a direction of another name, a frame outside its image, or an image that
+		fails to load fails the sheet, the reason logged. Only the JSON is watched: a changed image is read again with the JSON once the
+		JSON changes.
+
+		@param path  The JSON asset's path, relative to the application's directory.
+		@return  The sheet's handle, for `AnimatedSprite2d`.
+		@throws String  Another extension. */
+	public function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet> {
+		if (extension(path) != "json")
+			throw 'resources: loadSpriteSheet reads Aseprite\'s .json, not $path';
+		var assets = owner.useAssets(), images = owner.useImages();
+		return new ResourceHandle(request('sprite sheet $path', path,
+			(delivered, failed) -> AsepriteReader.load(this, assets, images, path, delivered, failed), sheet -> endUse((sheet : SpriteSheet).imageHandle),
+			true));
+	}
+
+	/** Creates a sprite sheet of equal cells cut from an image, counted from the top left along each row, and retains it as a resource.
+		Its clips are added in code (`SpriteSheet.addClip`). The sheet is ready at once, and retains its image, which may still load.
+		Each call creates another sheet.
+
+		@param imageHandle  The image's handle.
+		@param cellWidth  A cell's width, in the image's pixels.
+		@param cellHeight  A cell's height, in the image's pixels.
+		@return  The sheet's handle, for `AnimatedSprite2d`.
+		@throws String  `ResourceHandle.none`, a released image's handle, or a cell less than a pixel across. */
+	public function createSpriteSheet(imageHandle:ResourceHandle<ImageData>, cellWidth:Int, cellHeight:Int):ResourceHandle<SpriteSheet> {
+		if (imageHandle.toInt() == 0)
+			throw 'resources: createSpriteSheet requires an image\'s handle, not ResourceHandle.none';
+		if (cellWidth < 1 || cellHeight < 1)
+			throw 'resources: createSpriteSheet requires cells a pixel or more across, not $cellWidth by $cellHeight';
+		beginUse(imageHandle);
+		return new ResourceHandle(create(new SpriteSheet(imageHandle, cellWidth, cellHeight, null), sheet -> endUse((sheet : SpriteSheet).imageHandle)));
 	}
 
 	/** Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are

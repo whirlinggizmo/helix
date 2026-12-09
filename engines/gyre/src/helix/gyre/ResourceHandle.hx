@@ -1,6 +1,6 @@
 package helix.gyre;
 
-/** Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a surface shader or a
+/** Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a sprite sheet, a surface shader or a
 	material, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to
 	(`ResourceHandle<ImageData>`). The scene whose code requests or creates a resource retains it, and so does each object assigned the
 	handle. The resource is released with its last use.

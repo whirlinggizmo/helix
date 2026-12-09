@@ -5,6 +5,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 ## Packages
 
 - [`helix.gyre`](types.md)
+  - [AnimatedSprite2d](types.md#animatedsprite2d)
   - [AnimationData](types.md#animationdata)
   - [AnimationLayer3d](types.md#animationlayer3d)
   - [Application](types.md#application)
@@ -41,6 +42,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [Sprite2d](types.md#sprite2d)
   - [Sprite3d](types.md#sprite3d)
   - [SpriteBatch2d](types.md#spritebatch2d)
+  - [SpriteSheet](types.md#spritesheet)
   - [TextData](types.md#textdata)
   - [UiAnchor](types.md#uianchor)
   - [UiBar](types.md#uibar)

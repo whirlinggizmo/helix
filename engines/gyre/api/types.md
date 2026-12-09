@@ -2,6 +2,48 @@
 
 [Back to the library](README.md)
 
+## AnimatedSprite2d
+
+*class* in [`engines/gyre/src/helix/gyre/AnimatedSprite2d.hx`](../src/helix/gyre/AnimatedSprite2d.hx), `import helix.gyre.AnimatedSprite2d;`, extends `Sprite2d`
+
+Represents a sprite that plays the clips of a sprite sheet (`SpriteSheet`): a character's run, a coin's spin, an explosion.
+
+While the sprite has a sheet, its `imageHandle` is the sheet's image and its region is the cell of the frame shown, both set by the sprite. Before a clip is played, and after `stop`, the cell shown last is drawn, the sheet's first cell at the start. Without a size, the sprite is drawn at the cell's size in pixels. A trimmed frame of Aseprite's is drawn at its place in its untrimmed source, the source sized by `width` and `height` and placed at the anchor.
+
+A clip advances once a frame, after the fixed steps and before `update`, by the frame's seconds times `speed`, so `update` reads the frame drawn. Each frame is shown for its own time. The sprite follows its `Node2d.processMode`: while the scene is paused, a pausable sprite stands still where it is. A sprite advances while it is in one of the current scene's layers, whether or not it is visible.
+
+The sprite uses its sheet's resource while the sheet is assigned, and the use ends when the sprite is disposed. While the sheet or its image loads, the sprite isn't drawn and a clip played waits, starting from its first frame once the sheet is ready. After the sheet's load failed, the sprite is drawn solid magenta, 32 by 32 units without a size, as a `Sprite2d` of a failed image is. A sheet loaded again after its file changed, or another sheet assigned, continues the clip playing at its frame. A clip the sheet doesn't contain stops the sprite, and the clip's name is logged.
+
+```haxe
+var hero = world.root.add(new AnimatedSprite2d(resources.loadSpriteSheet("hero.json")));
+hero.play("run");
+```
+
+```haxe
+function new(?sheetHandle:ResourceHandle<SpriteSheet>)
+var sheetHandle(default, set):ResourceHandle<SpriteSheet>
+var speed(default, set):Float
+var clip(default, null):String
+var frame(default, null):Int
+var finished(default, null):Bool
+function play(clip:String, ?loop:Bool = true):Void
+function stop():Void
+```
+
+- `new`: Creates a sprite that doesn't play a clip.
+  - `sheetHandle`: Optional. The sheet's handle, from `Resources.createSpriteSheet` or `Resources.loadSpriteSheet`. Without a sheet, the sprite is drawn as a `Sprite2d` is.
+- `sheetHandle`: Gets or sets the sheet whose clips are played, or `ResourceHandle.none`. The sprite retains it. Assigning another sheet continues the clip playing in the new sheet, at its frame. Assigning `ResourceHandle.none` stops the clip, and the sprite retains the image and the region it drew.
+- `speed`: Gets or sets how fast the clips play. 1 by default. 2 plays them twice as fast, and at 0 the clip stands still. A negative speed is clamped to 0.
+- `clip`: Gets the name of the clip playing or finished, or an empty string after `stop` and before the first `play`.
+- `frame`: Gets the frame of the clip shown, from 0 to the clip's frame count less one (`SpriteSheet.getFrameCount`). 0 without a clip.
+- `finished`: Gets a value indicating whether the clip, played once, has shown its last frame for that frame's time. The last frame remains drawn. False while a clip plays, and false for a clip that loops.
+- `play`: Plays a clip of the sheet from its first frame. A play of the clip playing continues it where it is, so `play` is called each frame a state lasts. A play of a finished clip starts it again.
+  - `clip`: The clip's name, as `SpriteSheet.clipNames` lists it.
+  - `loop`: Optional. Whether the clip starts again after its last frame. True by default. Played once, the clip stops at its last frame and `finished` is set.
+
+  A clip the sheet doesn't contain is refused and logged, and the sprite is unchanged. While the sheet loads, the clip is played from its first frame once the sheet is ready.
+- `stop`: Stops the clip. The sprite draws the cell it drew, `clip` is an empty string and `frame` is 0.
+
 ## AnimationData
 
 *class* in [`engines/gyre/src/helix/gyre/AnimationData.hx`](../src/helix/gyre/AnimationData.hx), `import helix.gyre.AnimationData;`
@@ -1122,7 +1164,7 @@ Specifies whether a node or an audio player runs while its scene is paused (`Sce
 
 *abstract* in [`engines/gyre/src/helix/gyre/ResourceHandle.hx`](../src/helix/gyre/ResourceHandle.hx), `import helix.gyre.ResourceHandle;`
 
-Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a surface shader or a material, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`). The scene whose code requests or creates a resource retains it, and so does each object assigned the handle. The resource is released with its last use.
+Represents a resource retained by `Resources`: an image, a sound, a font, a model's data, a mesh, a text, a sprite sheet, a surface shader or a material, loaded from an asset or created in code. A handle is an integer, typed by the resource it refers to (`ResourceHandle<ImageData>`). The scene whose code requests or creates a resource retains it, and so does each object assigned the handle. The resource is released with its last use.
 
 A handle is valid as soon as it is returned, and remains the same while its resource changes: it doesn't refer to any data while the asset loads, then to the loaded data, then to the data loaded again when the asset changes in development. An application works with handles. A node, a material or a skin is assigned one (`imageHandle`, `fontHandle`, `modelDataHandle`), draws what it refers to now, and has the properties an application reads. A handle of a resource that was released isn't valid, and reading its properties is refused with an exception. `ResourceHandle.none` doesn't refer to any resource, and is a property's value without one. A handle isn't null: null assigned or passed where a handle is expected is refused as the application builds, on every target.
 
@@ -1149,15 +1191,15 @@ var resource(get, never):Null<T>
 
 *class* in [`engines/gyre/src/helix/gyre/Resources.hx`](../src/helix/gyre/Resources.hx), `import helix.gyre.Resources;`
 
-Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts and text), and those created in code (meshes, images, sounds, surface shaders and materials).
+Provides an application's resources: those loaded from its assets (a model's data, animations, images, sounds, fonts, text and sprite sheets), and those created in code (meshes, images, sounds, sprite sheets, surface shaders and materials).
 
 An asset is a file the application ships. A resource is reusable data, loaded or created in code, shared through a handle and counted by its users. An object, such as a node or an audio player, is the application's own, and uses resources. A glTF file is an asset, the meshes, textures and materials read from it are resources, and each `Model3d` placed in a scene is an object.
 
-Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, and `loadFontData` alone the font rasterizer.
+Each kind of resource is read by its own load call, and the code that reads a kind is included in an application only when it calls that kind's load: `loadModelData` alone includes the glTF and OBJ readers, `loadFontData` alone the font rasterizer, and `loadSpriteSheet` alone Aseprite's reader.
 
 Each resource is retained here and referred to by a `ResourceHandle`, returned at once by a request. A node, a material or a skin is assigned the handle, and doesn't draw the resource until the resource is ready. A model's meshes and an image aren't drawn while they load. An image whose load failed is drawn solid magenta, so the failure stands out. An application works with handles, and the objects have the properties it reads. A resource requested during `Scene.preload` is ready before that scene's `enter` is called.
 
-There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, or a material using a texture or a shader. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
+There is one resource for each path. A second request for the same path returns the same handle, and the file isn't loaded again. A resource created in code is retained in the same way, without a path (`createMesh3d`, `createImageData`, `createAudioData`, `createShader`, `createMaterial3d`, `cloneMaterial3d`, `createSpriteSheet`). Every resource is counted alike. The scene whose code requests or creates it retains it, and so does each object it is assigned to: a model, a part, a sprite, a UI node, an audio player, a material using a texture or a shader, or a sprite sheet using its image. It is released with its last use, and its copy on the GPU with it. A material's own uses of its texture and its shader end when it is released. A request or a creation is the current scene's, wherever it is issued: in `preload`, `enter` or `update`. A resource requested or created before the first scene's `preload` is retained while the application runs. On a scene change, the next scene's requests are issued before the current scene's uses end, so a resource both scenes request isn't loaded again. A scene's use of a resource created in code ends early with `release`. A resource is replaced on an object by assigning another handle (`model.parts[0].meshHandle = other`).
 
 A failed load is logged with the asset's path and the reason, and the handle doesn't refer to any data.
 
@@ -1173,6 +1215,8 @@ function loadImageData(path:String):ResourceHandle<ImageData>
 function loadFontData(path:String, size:Int):ResourceHandle<FontData>
 function loadBmFontData(path:String):ResourceHandle<FontData>
 function loadTextData(path:String):ResourceHandle<TextData>
+function loadSpriteSheet(path:String):ResourceHandle<SpriteSheet>
+function createSpriteSheet(imageHandle:ResourceHandle<ImageData>, cellWidth:Int, cellHeight:Int):ResourceHandle<SpriteSheet>
 function createMesh3d(mesh:Mesh3d):ResourceHandle<Mesh3d>
 function createImageData(image:ImageData):ResourceHandle<ImageData>
 function createAudioData(samples:haxe.io.Bytes, channelCount:Int):ResourceHandle<AudioData>
@@ -1216,6 +1260,18 @@ function release(handle:ResourceHandle<T>):Void
   - returns: The text resource.
 
   A byte-order mark at the start is skipped. An asset that isn't UTF-8 text fails to load, the first byte that isn't logged.
+- `loadSpriteSheet`: Requests a sprite sheet exported by Aseprite: its JSON (`.json`, in the hash form or the array form) and the image its `meta.image` names, beside it. Each frame is a cell, in the file's order, shown for its `duration`. Each tag is a clip of its frames, in its direction: `forward`, `reverse`, `pingpong` (forward then back, its ends shown once) or `pingpong_reverse`. A second tag of a name is skipped, and a file without tags has one clip, `default`, of every frame. A trimmed frame is drawn at its place in its untrimmed source. A tag's `repeat`, its layers and its slices are ignored.
+  - `path`: The JSON asset's path, relative to the application's directory.
+  - returns: The sheet's handle, for `AnimatedSprite2d`.
+  - throws `String`: Another extension.
+
+  The sheet is ready once its image is: the image is decoded with it, and isn't shared with a `loadImageData` of the same path. A file that isn't Aseprite's sheet, a rotated frame, a direction of another name, a frame outside its image, or an image that fails to load fails the sheet, the reason logged. Only the JSON is watched: a changed image is read again with the JSON once the JSON changes.
+- `createSpriteSheet`: Creates a sprite sheet of equal cells cut from an image, counted from the top left along each row, and retains it as a resource. Its clips are added in code (`SpriteSheet.addClip`). The sheet is ready at once, and retains its image, which may still load. Each call creates another sheet.
+  - `imageHandle`: The image's handle.
+  - `cellWidth`: A cell's width, in the image's pixels.
+  - `cellHeight`: A cell's height, in the image's pixels.
+  - returns: The sheet's handle, for `AnimatedSprite2d`.
+  - throws `String`: `ResourceHandle.none`, a released image's handle, or a cell less than a pixel across.
 - `createMesh3d`: Retains a mesh created in code, such as `Mesh3d.fromSphere(0.1, 8, 6)`, as a resource, so it and its copy on the GPU are counted and released as a loaded one is. One mesh used by many nodes is retained once: a second call with the same mesh returns the same handle.
   - `mesh`: The mesh.
   - returns: The mesh's handle.
@@ -1534,6 +1590,47 @@ function trim():Void
 
   _Note that the last quad moves to the removed quad's index, so the order of the quads changes._
 - `trim`: Shrinks the arrays to `quadCount` quads, releasing the memory a larger count used. An array read before remains the batch's array, its values retained.
+
+## SpriteSheet
+
+*class* in [`engines/gyre/src/helix/gyre/SpriteSheet.hx`](../src/helix/gyre/SpriteSheet.hx), `import helix.gyre.SpriteSheet;`
+
+Represents a sprite sheet: an image, the cells cut from it, and the clips that show its cells in turn, played by `AnimatedSprite2d`.
+
+A sheet is a resource. `Resources.createSpriteSheet` cuts equal cells from an image, counted from the top left along each row, and its clips are added with `addClip`. `Resources.loadSpriteSheet` reads a sheet exported by Aseprite: its frames are the cells, in the file's order, and its tags are the clips.
+
+A clip is a list of frames, each a cell shown for a number of seconds. The sheet retains its image, and the image's use ends when the sheet is released.
+
+```haxe
+var imageHandle(default, null):ResourceHandle<ImageData>
+var cellCount(get, never):Int
+var clipNames(default, null):Array<String>
+function hasClip(name:String):Bool
+function getFrameCount(name:String):Int
+function addClip(name:String, cellIndices:Array<Int>, ?framesPerSecond:Float = 10):Void
+```
+
+- `imageHandle`: Gets the image the cells are cut from.
+- `cellCount`: Gets the count of cells. A sheet of equal cells counts the whole cells across and down its image, 0 while the image loads or after the image's load failed.
+- `clipNames`: Gets the clips' names, in the order they were added. The array is the sheet's own.
+- `hasClip`: Returns whether the sheet contains a clip.
+  - `name`: The clip's name.
+  - returns: True when the sheet contains the clip.
+- `getFrameCount`: Returns the count of a clip's frames.
+  - `name`: The clip's name.
+  - returns: The count, or 0 when the sheet doesn't contain the clip.
+- `addClip`: Adds a clip of the sheet's cells, each frame shown for the same time.
+  - `name`: The clip's name, which `AnimatedSprite2d.play` accepts.
+  - `cellIndices`: The cells shown, in order. The array is copied.
+  - `framesPerSecond`: Optional. How many frames are shown a second. 10 by default.
+  - throws `String`: A sheet read from a file, an empty name, a name the sheet already contains, an empty list of cells, a negative cell, a cell past the image's last, or a rate that isn't more than 0.
+
+  A cell is counted from the top left along each row. A cell past the image's last is refused once the image is ready, and a cell added while the image loads that turns out to be past it isn't drawn.
+
+  ```haxe
+  var sheet = resources.createSpriteSheet(resources.loadImageData("hero.png"), 32, 32);
+  sheet.resource.addClip("run", [8, 9, 10, 11], 12);
+  ```
 
 ## TextData
 
