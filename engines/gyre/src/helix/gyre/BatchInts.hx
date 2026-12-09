@@ -7,7 +7,7 @@ package helix.gyre;
 
 	The length is the number of values the batch has room for. The length grows with the batch's `quadCount` and shrinks at its
 	`trim`. */
-@:allow(helix.gyre.UiImageBatch)
+@:allow(helix.gyre.renderer.BatchQuads)
 abstract BatchInts(BatchIntValues) {
 	inline function new(values:Array<Int>, perQuad:Int)
 		this = new BatchIntValues(values, perQuad);

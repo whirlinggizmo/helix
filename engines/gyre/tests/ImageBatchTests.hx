@@ -46,10 +46,10 @@ class ImageBatchTests {
 	// A record of a batch's first draw this frame, its corners in design pixels: a copy's records are from the node's top left, placed
 	// at the node through the view, so the node's place is added to them.
 	static function drawn(batch:UiImageBatch, quadIndex:Int):{floats:Array<Float>, color:Array<Int>} {
-		var draws = drawsOf(batch.resolvedTexture);
+		var draws = drawsOf(batch.quads.resolvedTexture);
 		check(draws.length > 0, "the batch is drawn");
 		var r = record(draws[0], quadIndex);
-		if (batch.staticBuffers.indexOf(RendererTests.graphics.draws[draws[0]].buffers[1]) >= 0)
+		if (batch.quads.staticBuffers.indexOf(RendererTests.graphics.draws[draws[0]].buffers[1]) >= 0)
 			for (k in 0...4) {
 				r.floats[k * 2] += batch.laidLeft;
 				r.floats[k * 2 + 1] += batch.laidTop;
@@ -68,7 +68,7 @@ class ImageBatchTests {
 	static function uploads(batch:UiImageBatch):Int {
 		var count = 0;
 		for (handle in RendererTests.graphics.uploaded)
-			if (batch.staticBuffers.indexOf(handle) >= 0 || batch.partBuffers.indexOf(handle) >= 0)
+			if (batch.quads.staticBuffers.indexOf(handle) >= 0 || batch.quads.partBuffers.indexOf(handle) >= 0)
 				count++;
 		return count;
 	}
@@ -145,7 +145,7 @@ class ImageBatchTests {
 		batch.positions[3] = 30;
 		RendererTests.graphics.forget();
 		frame();
-		check(!batch.sizesRead && !batch.rotationsRead && !batch.regionsRead && !batch.tintsRead,
+		check(!batch.quads.sizesRead && !batch.quads.rotationsRead && !batch.quads.regionsRead && !batch.quads.tintsRead,
 			"values not read aren't used: each quad the whole image, unturned and white");
 		var r = drawn(batch, 0);
 		check(cornersAre(r, 5 + 10 - 4, 5 + 20 - 2, 5 + 10 + 4, 5 + 20 + 2),
@@ -231,7 +231,7 @@ class ImageBatchTests {
 		RendererTests.graphics.forget();
 		frame();
 		// Its own draw, after the other batch's of the same image.
-		var draws = drawsOf(untouched.resolvedTexture);
+		var draws = drawsOf(untouched.quads.resolvedTexture);
 		check(draws.length == 2
 			&& RendererTests.graphics.draws[draws[1]].instanceCount == 1
 			&& record(draws[1], 0).color.join(",") == "255,255,255,128",
@@ -295,15 +295,15 @@ class ImageBatchTests {
 		batch.positions[2] = 30;
 		batch.positions[3] = 10;
 		check(uploadsAtFrame(batch) == 1, "the first frame writes the quads once");
-		var buffer = batch.staticBuffers[0];
-		var d = RendererTests.graphics.draws[drawsOf(batch.resolvedTexture)[0]];
-		check(batch.staticBuffers.length == 1
+		var buffer = batch.quads.staticBuffers[0];
+		var d = RendererTests.graphics.draws[drawsOf(batch.quads.resolvedTexture)[0]];
+		check(batch.quads.staticBuffers.length == 1
 			&& d.buffers[1] == buffer
 			&& d.instanceCount == 2
 			&& RendererTests.at(11, 11) == 0xff00ff00,
 			"the quads are drawn from a copy of their own");
-		check(cornersAre(record(drawsOf(batch.resolvedTexture)[0], 0), 10, 10, 12, 12), "its records from the node's top left");
-		check(uploadsAtFrame(batch) == 0 && batch.staticBuffers[0] == buffer && RendererTests.at(11, 11) == 0xff00ff00,
+		check(cornersAre(record(drawsOf(batch.quads.resolvedTexture)[0], 0), 10, 10, 12, 12), "its records from the node's top left");
+		check(uploadsAtFrame(batch) == 0 && batch.quads.staticBuffers[0] == buffer && RendererTests.at(11, 11) == 0xff00ff00,
 			"a frame without a write draws the copy again");
 		for (_ in 0...3)
 			frame();
@@ -311,7 +311,7 @@ class ImageBatchTests {
 		// A write to one value of a batch drawn from its copy for several frames.
 		batch.positions[0] = 50;
 		check(uploadsAtFrame(batch) == 1
-			&& batch.staticBuffers[0] != buffer
+			&& batch.quads.staticBuffers[0] != buffer
 			&& RendererTests.at(51, 11) == 0xff00ff00
 			&& RendererTests.at(11, 11) == 0xff202020
 			&& RendererTests.at(31, 11) == 0xff00ff00,
@@ -348,10 +348,10 @@ class ImageBatchTests {
 		check(uploadsAtFrame(batch) == 0 && RendererTests.at(49, 11) == 0xff00ff00 && RendererTests.at(51, 11) == 0xff202020,
 			"a new anchor moves the quads without writing them again");
 		batch.anchorX = 0;
-		buffer = batch.staticBuffers[0];
+		buffer = batch.quads.staticBuffers[0];
 		batch.x = 20;
 		check(uploadsAtFrame(batch) == 0
-			&& batch.staticBuffers[0] == buffer
+			&& batch.quads.staticBuffers[0] == buffer
 			&& RendererTests.at(71, 11) == 0xff00ff00
 			&& RendererTests.at(31, 11) == 0xff202020,
 			"moving the node moves the quads without writing them again");
@@ -365,28 +365,31 @@ class ImageBatchTests {
 		frame();
 
 		// A lost context.
-		buffer = batch.staticBuffers[0];
+		buffer = batch.quads.staticBuffers[0];
 		RendererTests.events.next.push(GraphicsRestored);
 		frame();
-		check(batch.staticBuffers[0] != buffer && RendererTests.at(71, 11) == 0xff00ff00, "after a lost context the copy is created again");
+		check(batch.quads.staticBuffers[0] != buffer
+			&& RendererTests.at(71, 11) == 0xff00ff00, "after a lost context the copy is created again");
 		check(retains(buffer), "the copy from before the lost context isn't disposed, as the GPU discarded it");
 		frame();
 
 		// Writes at consecutive frames.
-		buffer = batch.staticBuffers[0];
+		buffer = batch.quads.staticBuffers[0];
 		batch.positions[0] = 60;
-		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers[0] != buffer, "a write after frames without one writes a copy");
-		buffer = batch.staticBuffers[0];
+		check(uploadsAtFrame(batch) == 1 && batch.quads.staticBuffers[0] != buffer, "a write after frames without one writes a copy");
+		buffer = batch.quads.staticBuffers[0];
 		batch.positions[0] = 50;
 		check(uploadsAtFrame(batch) == 1
-			&& batch.staticBuffers.length == 0
+			&& batch.quads.staticBuffers.length == 0
 			&& !retains(buffer)
-			&& RendererTests.graphics.draws[drawsOf(batch.resolvedTexture)[0]].buffers[1] == batch.partBuffers[0]
+			&& RendererTests.graphics.draws[drawsOf(batch.quads.resolvedTexture)[0]].buffers[1] == batch.quads.partBuffers[0]
 			&& RendererTests.at(71, 11) == 0xff00ff00,
 			"a write at the next frame too uploads the quads into a stream buffer, the copy disposed");
 		batch.positions[0] = 52;
-		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers.length == 0 && RendererTests.at(73, 11) == 0xff00ff00, "and at each frame after");
-		check(uploadsAtFrame(batch) == 1 && batch.staticBuffers.length == 1 && RendererTests.at(73, 11) == 0xff00ff00,
+		check(uploadsAtFrame(batch) == 1
+			&& batch.quads.staticBuffers.length == 0
+			&& RendererTests.at(73, 11) == 0xff00ff00, "and at each frame after");
+		check(uploadsAtFrame(batch) == 1 && batch.quads.staticBuffers.length == 1 && RendererTests.at(73, 11) == 0xff00ff00,
 			"the first frame without a write copies the quads");
 		check(uploadsAtFrame(batch) == 0 && RendererTests.at(73, 11) == 0xff00ff00, "and the frames after draw the copy");
 
@@ -402,7 +405,7 @@ class ImageBatchTests {
 			"a write after trim writes the quads");
 		check(uploadsAtFrame(batch) == 0, "once");
 
-		buffer = batch.staticBuffers[0];
+		buffer = batch.quads.staticBuffers[0];
 		batch.dispose();
 		check(!retains(buffer), "a disposed batch's copy is disposed");
 	}
@@ -456,7 +459,7 @@ class ImageBatchTests {
 		frame();
 		draws = RendererTests.graphics.draws;
 		check(draws.length == 4 && draws[2].pipeline.blend == Blend.OPAQUE, "and an opaque one");
-		check(draws[2].buffers[1] == batch.staticBuffers[0] && RendererTests.at(31, 11) == 0xff00ff00,
+		check(draws[2].buffers[1] == batch.quads.staticBuffers[0] && RendererTests.at(31, 11) == 0xff00ff00,
 			"a batch without writes is drawn from its copy, in its place, in its blend");
 
 		// The node's rectangle is hovered, not its quads.
@@ -484,16 +487,16 @@ class ImageBatchTests {
 		var draws = RendererTests.graphics.draws;
 		check(draws.length == 1 && draws[0].instanceCount == 1000 && draws[0].instances.length >= 1000 * 32,
 			"a thousand quads, past the records' first capacity, are one draw");
-		var count = UiImageBatch.PART_QUADS + 100;
+		var count = helix.gyre.renderer.BatchQuads.PART_QUADS + 100;
 		batch.quadCount = count;
 		batch.positions[(count - 1) * 2] = 7;
 		check(uploadsAtFrame(batch) == 2, "more quads than a part are copied a part at a time");
 		draws = RendererTests.graphics.draws;
 		check(draws.length == 2
-			&& batch.staticBuffers.length == 2
-			&& draws[0].buffers[1] == batch.staticBuffers[0]
-			&& draws[1].buffers[1] == batch.staticBuffers[1]
-			&& draws[0].instanceCount == UiImageBatch.PART_QUADS
+			&& batch.quads.staticBuffers.length == 2
+			&& draws[0].buffers[1] == batch.quads.staticBuffers[0]
+			&& draws[1].buffers[1] == batch.quads.staticBuffers[1]
+			&& draws[0].instanceCount == helix.gyre.renderer.BatchQuads.PART_QUADS
 			&& draws[1].instanceCount == 100
 			&& close(record(1, 99).floats[0], 7 - .5),
 			"each part's copy is a buffer of its own, a draw each");
@@ -501,11 +504,11 @@ class ImageBatchTests {
 		check(uploadsAtFrame(batch) == 2, "written again at the next frame, the parts are uploaded");
 		draws = RendererTests.graphics.draws;
 		check(draws.length == 2
-			&& batch.staticBuffers.length == 0
-			&& draws[0].instanceCount == UiImageBatch.PART_QUADS
+			&& batch.quads.staticBuffers.length == 0
+			&& draws[0].instanceCount == helix.gyre.renderer.BatchQuads.PART_QUADS
 			&& draws[1].instanceCount == 100
-			&& draws[0].buffers[1] == batch.partBuffers[0]
-			&& draws[1].buffers[1] == batch.partBuffers[1]
+			&& draws[0].buffers[1] == batch.quads.partBuffers[0]
+			&& draws[1].buffers[1] == batch.quads.partBuffers[1]
 			&& draws[1].buffers[1] != draws[0].buffers[1]
 			&& draws[1].bufferOffsets[1] == 0
 			&& close(record(1, 99).floats[0], 8 - .5),
@@ -524,7 +527,8 @@ class ImageBatchTests {
 		batch.positions[0] = 1;
 		frame();
 		frame();
-		var streamed = batch.partBuffers[0], copy = batch.staticBuffers[0];
+		var streamed = batch.quads.partBuffers[0],
+			copy = batch.quads.staticBuffers[0];
 		check(retains(streamed) && retains(copy), "a batch's quads are uploaded into a stream buffer of its own, and copied into another");
 		var uses = helix.gyre.ResourceTable.entryOf(image.toInt()).uses;
 		batch.dispose();
@@ -655,7 +659,7 @@ class ImageBatchTests {
 		for (i in 0...3)
 			plain.positions[i * 2] = i;
 		check(plain.swapQuads(0, 2) && plain.copyQuad(0, 1) && plain.removeQuad(0), "a batch of positions alone");
-		check(!plain.sizesRead && !plain.rotationsRead && !plain.regionsRead && !plain.tintsRead, "its other arrays aren't read");
+		check(!plain.quads.sizesRead && !plain.quads.rotationsRead && !plain.quads.regionsRead && !plain.quads.tintsRead, "its other arrays aren't read");
 		check(plain.quadCount == 2 && plain.positions[0] == 0 && plain.positions[2] == 2, "its positions moved");
 		check(uploadsAtFrame(plain) == 1, "and uploaded");
 

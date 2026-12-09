@@ -11,8 +11,9 @@ import helix.services.shaders.Shader;
 	and its color (`addSprite`), drawn through a program of the sprites' own (`SpriteDraws`). Consecutive quads of one texture, one sampling and one program are one run, and
 	a run is one draw. The records of a frame are appended to one stream buffer. A distance-field font's glyphs are drawn through a program
 	of their own (`quad.vert` and `quad_distance.frag`), installed by `Resources.loadBmFontData`, so an application that doesn't load a
-	baked font doesn't link it. A `UiImageBatch` writes records of its own into the records, 32 bytes each, appends them to stream
-	buffers of its own and draws them through the batches' program (`batch.vert` and `quad.frag`), linked by the first batch. Cribbed
+	baked font doesn't link it. An image batch (`UiImageBatch`, `SpriteBatch2d`, through `BatchQuads`) writes records of its own into the
+	records, 32 bytes each, appends them to stream buffers of its own and draws them through the batches' program (`batch.vert` and
+	`quad.frag`), linked by the first batch. Cribbed
 	from helix-raylib's `Frame` (its sprite runs) and `shaders/sprite.vs`. */
 @:noCompletion
 @:allow(helix.gyre)
@@ -64,7 +65,7 @@ class QuadBatch {
 	var program:Null<Program> = null;
 	// The distance-field program, created at its first run.
 	var distanceProgram:Null<Program> = null;
-	// The image batches' program (UiImageBatch), created at its first draw, and its pipelines by blend (0 by alpha, 1 added, 2 opaque).
+	// The image batches' program (BatchQuads), created at its first draw, and its pipelines by blend (0 by alpha, 1 added, 2 opaque).
 	var batchProgram:Null<Program> = null;
 	final batchPipelines = [0, 0, 0];
 	// The pipelines, by program (0 the quads', 1 the distance field's, blended by alpha, then the quads' added and opaque, which
@@ -346,7 +347,7 @@ class QuadBatch {
 		return handle;
 	}
 
-	// The image batches' shader: batch.vert over quad.frag, linked by the first UiImageBatch.
+	// The image batches' shader: batch.vert over quad.frag, linked by the first image batch.
 	static function batchShader():Shader
 		return Shader.compile("shaders/batch.vert", "shaders/quad.frag");
 

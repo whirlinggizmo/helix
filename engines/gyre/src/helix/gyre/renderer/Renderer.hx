@@ -53,7 +53,7 @@ class Renderer {
 	// The squares the sprites with a material are drawn as, installed by the first one drawn. It doesn't have an initial value, as
 	// installedSprites.
 	var installedSpriteMaterials:Null<SpriteMaterials>;
-	// The lost contexts counted, by the first UiImageBatch drawn from its copy, so a batch's copy created before one is created again
+	// The lost contexts counted, by the first image batch drawn from its copy, so a batch's copy created before one is created again
 	// and not disposed. It doesn't have an initial value, as installedSprites.
 	var staticBatchRestores:Null<Array<Int>>;
 	// The overlays, each set by its part's installation: the Fade transition's color, then the failed loads' list.

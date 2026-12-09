@@ -5,7 +5,8 @@ import helix.platform.*;
 	reads back (`readPixels(0)`): the screen cleared to its color, then each draw's instances, its records' corners placed through its
 	`quadView` uniform into the viewport, each pixel whose centre a quad covers set to the texel nearest it multiplied by the record's
 	color, blended by its alpha. An image batch's records (`batch.vert`, a program declaring `batchAnchor`) are read as the quads they
-	place (`quadOf`). A quad whose corners are a rectangle is filled as the UI's are, and any other quad, a 2D layer's turned or scaled
+	place (`quadOf`), through the batch's axes (`batchAxes`): a 2D layer's batch turned or scaled by its node is drawn as the
+	parallelograms its quads are. A quad whose corners are a rectangle is filled as the UI's are, and any other quad, a 2D layer's turned or scaled
 	sprite, as the parallelogram of its first, second and fourth corners: each pixel whose centre it covers is set to the texel its
 	region maps there. A program whose fragment stage reads `fwidth`
 	(the distance-field program) draws a texel whose alpha is at least a half as opaque, and one below it as clear, a distance field's edge
@@ -82,7 +83,8 @@ class PixelGraphics extends RecordingGraphics {
 	/** Returns a quad a draw drew: its 12 floats, the corners in raylib's order (the top left, the bottom left, the bottom right and the
 		top right) and its region's u0, v0, u1 and v1, then its color as the bytes red, green, blue and alpha. A quad batch's record contains
 		them as they are; an image batch's (`batch.vert`) is read as the shader places it: its position, size and turn about the anchor,
-		its region in texels scaled by `batchAnchor`.
+		through `batchAxes`, its region in texels scaled by `batchAnchor`. The batch's move is in `quadView`, which the corners are drawn
+		through.
 
 		@param drawIndex  The draw's index in `draws`.
 		@param quadIndex  The quad's index in the draw, from its first instance.
@@ -103,12 +105,14 @@ class PixelGraphics extends RecordingGraphics {
 			h = r.getFloat(at + 12),
 			turn = r.getFloat(at + 16);
 		var c = Math.cos(turn), s = Math.sin(turn);
+		var axes = uniform4(d.pipeline.shader, d.uniforms, "batchAxes");
 		var floats = [];
 		for (across in [[0, 0], [0, 1], [1, 1], [1, 0]]) {
 			var ox = (across[0] - anchor[0]) * w,
 				oy = (across[1] - anchor[1]) * h;
-			floats.push(x + ox * c - oy * s);
-			floats.push(y + ox * s + oy * c);
+			var cornerX = x + ox * c - oy * s, cornerY = y + ox * s + oy * c;
+			floats.push(axes == null ? cornerX : cornerX * axes[0] + cornerY * axes[2]);
+			floats.push(axes == null ? cornerY : cornerX * axes[1] + cornerY * axes[3]);
 		}
 		var left = r.getUInt16(at + 20),
 			top = r.getUInt16(at + 22),
