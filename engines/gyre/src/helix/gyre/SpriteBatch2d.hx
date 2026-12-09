@@ -198,6 +198,10 @@ class SpriteBatch2d extends Node2d {
 		quads.draw(renderer, imageHandle, drawnOpacity, anchorX, anchorY);
 	}
 
+	// Whether a place in local units is within any of the batch's quads.
+	override function hits(x:Float, y:Float):Bool
+		return imageHandle.toInt() != 0 && quads.contains(imageHandle, anchorX, anchorY, x, y);
+
 	// Every quad's four corners through the node's world matrix, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

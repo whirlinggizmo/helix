@@ -98,6 +98,17 @@ class Circle2d extends Node2d {
 		}
 	}
 
+	// Whether a place in local units is within the radius, and outside the radius less the outline's width when the outline doesn't fill
+	// the circle. The circle is tested, not the segments it is drawn as.
+	override function hits(x:Float, y:Float):Bool {
+		var r = radius;
+		var squared = x * x + y * y;
+		if (r <= 0 || squared > r * r)
+			return false;
+		var inner = r - outlineWidth;
+		return outlineWidth <= 0 || inner <= 0 || squared >= inner * inner;
+	}
+
 	// The circle's box through the node's world matrix: the ellipse a scale or a turn draws, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

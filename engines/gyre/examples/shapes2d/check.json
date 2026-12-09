@@ -1,7 +1,8 @@
 {
-  "what": "The ground, the hill, the sun's middle and the outlined circle around it, the kite's string, HELIX at the left (its H's stem and crossbar, and the gap between its letters) and the sky at the top right, at a design of 400 by 300 fitted to 800 by 600: shapes and texts drawn without an image.",
+  "what": "The ground, the hill, the sun's middle and the outlined circle around it, the kite's string, HELIX at the left (its H's stem and crossbar, and the gap between its letters) and the sky at the top right, at a design of 400 by 300 fitted to 800 by 600: shapes and texts drawn without an image. The nodes at six places of the layer are printed: the ground, the hill, the sun's middle, its ring, the string, and the sky between the sun and its ring.",
   "printed": [
-    "the 2D shapes: a ground, a hill, a sun with its ring and moon, a string, a turning square and texts"
+    "the 2D shapes: a ground, a hill, a sun with its ring and moon, a string, a turning square and texts",
+    "the nodes at six places: ground, hill, sun, ring, string, the sky"
   ],
   "points": [
     {"x": 100, "y": 560, "color": [42, 157, 143], "tolerance": 3},

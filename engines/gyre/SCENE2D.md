@@ -1,14 +1,14 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built as far as its fifth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
-and animated sprites, and the texts and shapes (§5). It states what a 2D
+A proposal, built as far as its sixth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
+and animated sprites, the texts and shapes, and picking (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
 ## 1. What a scene contains
 
 **A scene contains layers (built).** A layer is one tree and the camera it's drawn through. The layers are drawn in their order, and
-the UI is drawn over them all. `Layer`, `Layer3d`, `Scene`'s members and `Layer2d` below are built, but for `Layer2d.pick` (step 6).
+the UI is drawn over them all. `Layer`, `Layer3d`, `Scene`'s members and `Layer2d` below are built.
 
 ```haxe
 class Level extends Scene {
@@ -57,8 +57,9 @@ class Layer2d extends Layer {
 	/** Converts a place in the layer's units into the window's design pixels, as the camera draws it this frame. **/
 	public function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2;
 
-	/** The topmost visible node drawn at a place in the window's design pixels, or null. A sprite is hit within its drawn quad, a
-		shape within its outline, and a text within its box. A node with `pickable` false isn't hit, nor is any node under it. **/
+	/** The topmost node drawn at a place in the window's design pixels, or null. Each node is tested where it is drawn this frame, in
+		the layer's order, through the camera as drawn. A node isn't hit while the node or a node above it is hidden, drawn at an opacity
+		of 0, or has `pickable` false. The UI and the other layers aren't tested. **/
 	public function pick(x:Float, y:Float):Node2d;
 }
 ```
@@ -94,7 +95,7 @@ no existing code, and a first 2D scene is one line shorter. It can't put 2D behi
 ## 3. The nodes
 
 `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` are
-built, but for `Node2d.pickable` (step 6). The other nodes below are proposed.
+built. The other nodes below are proposed.
 
 ```haxe
 class Node2d extends Node {
@@ -107,7 +108,7 @@ class Node2d extends Node {
 	/** Draws the node over every node of the layer with a smaller sum, whatever their places in the tree. It is added to the
 		parent's. Nodes with equal sums are drawn in the tree's order. **/
 	public var zIndex:Int = 0;
-	/** Whether `Layer2d.pick` can return the node and the nodes under it. **/
+	/** Whether `Layer2d.pick` can return the node and the nodes under it. They are drawn either way. **/
 	public var pickable:Bool = true;
 	public var parent(default, null):Node2d;
 	public var children(default, null):Array<Node2d>;
@@ -125,6 +126,28 @@ class Node2d extends Node {
 
 A node is drawn before its children, and children in their order: a later node is drawn over an earlier one. A node moved in
 `fixedUpdate` is drawn between its last two steps, as a `Node3d` is, with the same world and drawn pair (DECISIONS 101).
+
+**Picking (built).** `Layer2d.pick` walks the layer as the screen's pass does, each node's world as drawn this frame and the camera as
+drawn (its follow, zoom, turn and shake), and returns the last node hit of the largest `zIndex` sum, which is the node drawn on top, as
+the draw's sort by the sums is stable. It doesn't depend on a frame drawn: it is valid in `enter`, in `fixedUpdate` (a node the step
+moved is hit at its new place) and in `update` (where the node is drawn this frame), and doesn't allocate. Each kind is hit where it is
+drawn, in its local units:
+
+| Kind | Hit within |
+|---|---|
+| `Sprite2d` | its quad: its size, or its region's, at its anchor; flips don't change it; a failed image's 32-unit magenta square |
+| `AnimatedSprite2d` | the frame's quad as drawn: a trimmed frame's own, at its place in its source, not the source's box |
+| `SpriteBatch2d` | any of its quads, each sized, turned and mirrored as drawn; the place is tested against every quad until one contains it |
+| `Rectangle2d` | the rectangle; outlined, the outline's strips alone, its middle not |
+| `Circle2d` | the circle (not its segments, within a quarter of a design pixel of them); outlined, the ring alone |
+| `Line2d` | its segments' quads and its bevels' triangles, as drawn: `width` about its points, the miters, the square ends, and the segment back to the first point when `closed` |
+| `Polygon2d` | its triangles, so a concave polygon's notch isn't hit; outlined, the outline's quads alone |
+| `Text2d` | its box, `width` by `height` at its anchor, the gaps between the glyphs included |
+
+A node isn't hit while it or a node above it isn't visible, is drawn at an opacity of 0, or has `pickable` false, or while its image,
+sheet or font loads. A place outside the window's visible area, and a layer outside an entered scene or hidden, return null. The image's
+pixels and a color's alpha aren't read: a transparent pixel of a sprite is hit. The UI and the scene's other layers aren't tested: an
+application tests the UI first (a node's `hovered`), then the layers from the last drawn to the first.
 
 ```haxe
 class Camera2d extends Node2d {
@@ -312,7 +335,8 @@ clips or tile maps. The first `AnimatedSprite2d` installs the clips' advance aft
 `11-2d-animated-sprites` rung measures, and `12-2d-aseprite-sheet` adds `loadSpriteSheet`. A shape or a text draws in its own node's
 code: the sprites' rungs (9 to 12) don't link a shape or a text, `13-2d-rectangle` doesn't link the circle's, the line's or the polygon's
 code, `14-2d-circle`, `15-2d-line` (with the strokes a polygon's outline shares) and `16-2d-polygon` add one each, and `17-2d-text` adds the
-text, its layout and the built-in font.
+text, its layout and the built-in font. `18-2d-pick` adds `Layer2d.pick`: the rungs before it don't link the picking or a kind's hit
+test, and `Node2d.pickable` doesn't add a byte to them.
 
 ## 4. Questions
 
@@ -352,6 +376,7 @@ text, its layout and the built-in font.
    a shape's quads are the quad batch's, each turned and scaled through the node's drawn world and the camera, and a node whose box doesn't
    reach into the view isn't written. `computeBounds` contains each one's drawn quads, and a polygon's triangles are retained for
    picking.
-6. **`Layer2d.pick`.**
+6. **`Layer2d.pick` and `Node2d.pickable` (built),** the `18-2d-pick` size rung, and the `shapes2d` example's probe, the node under it
+   drawn at half its opacity.
 7. **`ParticleEmitter2d`.**
 8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d`.**

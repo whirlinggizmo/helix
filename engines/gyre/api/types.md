@@ -627,6 +627,7 @@ var root(default, null):Node2d
 var camera(default, null):Camera2d
 function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2
 function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
+function pick(x:Float, y:Float):Node2d
 ```
 
 - `new`: Creates a layer with an empty tree and its camera.
@@ -642,6 +643,16 @@ function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
   - `y`: The place's y.
   - `out`: Optional. The vector written to. Created when omitted.
   - returns: The place, in design pixels, as `Window.toDesignX` returns them. A UI node at the top left of the scene's UI is at `Window.visibleX` and `Window.visibleY` in these pixels.
+- `pick`: Returns the topmost node drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  The nodes are tested in the order the layer draws them (the tree's order, `Node2d.sortChildrenByY` and `Node2d.zIndex`), each where it is drawn this frame, as `Node2d.computeDrawnPosition` places it, through the camera as drawn: its follow, zoom, turn and shake. A sprite is hit within its quad, an animated sprite within its frame's quad, a sprite batch within any of its quads, a rectangle, a circle and a polygon within their edges, a line within its segments and joints, and a text within its box. An outlined shape is hit on its outline alone. In `Scene.fixedUpdate`, a node moved by the step is hit at its new place.
+
+  A node isn't hit while the node or a node above it isn't visible, is drawn at an opacity of 0, or has `Node2d.pickable` false. A sprite or a batch whose image loads, or a text whose font loads, isn't hit, and one whose load failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read.
+
+  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
 
 ## Layer3d
 
@@ -965,6 +976,7 @@ var processMode:ProcessMode
 var opacity(default, set):Float
 var sortChildrenByY(default, set):Bool
 var zIndex(default, set):Int
+var pickable:Bool
 var parent(default, null):Node2d
 var children(default, null):Array<Node2d>
 function add(child:T):T
@@ -986,6 +998,7 @@ function computeBounds(?out:Aabb2d):Aabb2d
 - `sortChildrenByY`: Gets or sets a value indicating whether the node's children are drawn from the smallest `y` to the largest, instead of in their order, for a view from above. False by default. Children at the same `y` are drawn in their order. The `y` read is each child's position as drawn this frame, in the node's units.
 - `zIndex`: Gets or sets the node's z index, which is added to its parent's. 0 by default.
   A node is drawn over every node of the layer whose sum is smaller, whatever their places in the tree, and nodes with equal sums are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted.
+- `pickable`: Gets or sets a value indicating whether `Layer2d.pick` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the node drawn under them at a place is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.

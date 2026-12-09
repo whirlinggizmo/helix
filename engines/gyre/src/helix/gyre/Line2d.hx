@@ -81,6 +81,12 @@ class Line2d extends Node2d {
 		Strokes2d.draw(renderer.useQuads(), points, closed, -half, half, color, drawnOpacity);
 	}
 
+	// Whether a place in local units is within the line's quads, its segments and its bevels.
+	override function hits(x:Float, y:Float):Bool {
+		var half = width / 2;
+		return half > 0 && points.length >= 2 && Strokes2d.contains(points, closed, -half, half, x, y);
+	}
+
 	// The line's quads' corners through the node's world matrix, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

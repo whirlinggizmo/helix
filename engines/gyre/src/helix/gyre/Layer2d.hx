@@ -71,6 +71,28 @@ class Layer2d extends Layer {
 		return out == null ? new Vector2(windowX, windowY) : out.set(windowX, windowY);
 	}
 
+	/** Returns the topmost node drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
+
+		The nodes are tested in the order the layer draws them (the tree's order, `Node2d.sortChildrenByY` and `Node2d.zIndex`), each where
+		it is drawn this frame, as `Node2d.computeDrawnPosition` places it, through the camera as drawn: its follow, zoom, turn and shake. A
+		sprite is hit within its quad, an animated sprite within its frame's quad, a sprite batch within any of its quads, a rectangle, a
+		circle and a polygon within their edges, a line within its segments and joints, and a text within its box. An outlined shape is hit
+		on its outline alone. In `Scene.fixedUpdate`, a node moved by the step is hit at its new place.
+
+		A node isn't hit while the node or a node above it isn't visible, is drawn at an opacity of 0, or has `Node2d.pickable` false. A
+		sprite or a batch whose image loads, or a text whose font loads, isn't hit, and one whose load failed is hit where its magenta is
+		drawn. The pixels of an image and the alpha of a color aren't read.
+
+		_Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to
+		the first._
+
+		@param x  The place's x, in design pixels, as `Window.toDesignX` returns it.
+		@param y  The place's y, in design pixels.
+		@return  The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the
+			layer isn't drawn: outside an entered scene, or not visible. */
+	public function pick(x:Float, y:Float):Node2d
+		return helix.gyre.renderer.Pick2d.pick(this, x, y);
+
 	// The layer's sprites of the frame, in the order the walk collects them, and the order they are drawn in: their indices, sorted by
 	// their z indices' sums when a sum isn't 0. Retained for the layer, so a frame doesn't allocate once they have grown.
 	final drawnNodes:Array<Node2d> = [];

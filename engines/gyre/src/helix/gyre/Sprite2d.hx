@@ -298,6 +298,15 @@ class Sprite2d extends Node2d {
 		return true;
 	}
 
+	// Whether a place in local units is within the sprite's quad. A sprite whose image loads isn't drawn.
+	override function hits(x:Float, y:Float):Bool {
+		if (imageHandle.toInt() != 0 && imageHandle.resource == null && !imageHandle.failed)
+			return false;
+		var w = quadWidth(), h = quadHeight();
+		var left = -anchorX * w, top = -anchorY * h;
+		return w > 0 && h > 0 && helix.gyre.renderer.Pick2d.within(x, y, left, top, left + w, top + h);
+	}
+
 	// The quad's four corners through the node's world matrix, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

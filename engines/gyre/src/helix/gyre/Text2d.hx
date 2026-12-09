@@ -288,6 +288,15 @@ class Text2d extends Node2d {
 		}
 	}
 
+	// Whether a place in local units is within the text's box. A text without characters, or whose font loads, isn't drawn.
+	override function hits(x:Float, y:Float):Bool {
+		if (!prepare() || codeCount == 0)
+			return false;
+		var w = boxWidth(), h = Text.heightOf(laidFont, lineCount, laidScale);
+		var left = -anchorX * w, top = -anchorY * h;
+		return helix.gyre.renderer.Pick2d.within(x, y, left, top, left + w, top + h);
+	}
+
 	// The box's four corners through the node's world matrix, added to the subtree's box. A text without characters, or whose font
 	// loads, doesn't add any.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {

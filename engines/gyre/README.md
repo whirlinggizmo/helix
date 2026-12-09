@@ -34,8 +34,9 @@ follows a node through a dead zone and bounds, fits a box and shakes. A `SpriteB
 camera doesn't write its quads again. An `AnimatedSprite2d` plays the clips of a `SpriteSheet`, of equal cells cut from an image
 (`Resources.createSpriteSheet`) or read from Aseprite's JSON (`Resources.loadSpriteSheet`), each frame for its own time. A `Text2d`
 draws text laid out as a `UiLabel`'s, and `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
-outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image (SCENE2D.md steps 2
-to 5)._
+outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image. `Layer2d.pick`
+returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn, in the layer's order and through the camera
+as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it (SCENE2D.md steps 2 to 6)._
 
 ## What exists
 
@@ -200,7 +201,7 @@ model.setFloat("amount", .8); // this model alone
 4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
    physics interface over arcade bodies, Box2d and Jolt is a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
-   animated sprites, texts and shapes are built. Picking, particles and Tiled maps follow, in SCENE2D.md's order.
+   animated sprites, texts, shapes and picking are built. Particles and Tiled maps follow, in SCENE2D.md's order.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.

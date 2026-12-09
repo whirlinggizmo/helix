@@ -1,5 +1,5 @@
 {
- "commit": "a81a2dcd 2026-12-08",
+ "commit": "d1fcf598 2026-12-09",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1801,6 +1801,40 @@
      "platform/events": 3789,
      "platform/filesystem": 3284,
      "application": 3200,
+     "services/images": 2764,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "std/haxe": 2026,
+     "platform/imagedecoder": 1843,
+     "services/fonts": 1508,
+     "log": 1482,
+     "formats": 1326,
+     "std/core": 1325,
+     "platform/system": 329
+    }
+   },
+   "18-2d-pick": {
+    "adds": "picking each frame at the window's middle in the 2D layer: each kind's hit test",
+    "raw": 350867,
+    "gzip": 74268,
+    "brotli": 60930,
+    "packages": {
+     "gyre": 92094,
+     "gyre/renderer": 84961,
+     "platform/graphics": 42142,
+     "haxe metadata": 25299,
+     "services/assets": 19075,
+     "services/shaders": 13799,
+     "math": 10464,
+     "std/js": 10339,
+     "platform/shared": 6681,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "application": 3351,
+     "platform/filesystem": 3284,
      "services/images": 2764,
      "services/time": 2698,
      "platform": 2555,

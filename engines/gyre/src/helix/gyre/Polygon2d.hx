@@ -213,6 +213,24 @@ class Polygon2d extends Node2d {
 		}
 	}
 
+	// Whether a place in local units is within the polygon's triangles, or within its outline's quads when it is outlined.
+	override function hits(x:Float, y:Float):Bool {
+		if (divide() < 3 || area == 0)
+			return false;
+		if (outlineWidth > 0)
+			return Strokes2d.contains(points, true, near(), far(), x, y);
+		if (x < minX || x > maxX || y < minY || y > maxY)
+			return false;
+		for (t in 0...triangleCount) {
+			var a = triangles[t * 3] * 2,
+				b = triangles[t * 3 + 1] * 2,
+				c = triangles[t * 3 + 2] * 2;
+			if (helix.gyre.renderer.Pick2d.inTriangle(x, y, shape[a], shape[a + 1], shape[b], shape[b + 1], shape[c], shape[c + 1]))
+				return true;
+		}
+		return false;
+	}
+
 	// The polygon's points through the node's world matrix, and its outline's quads' corners, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

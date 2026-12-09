@@ -85,6 +85,21 @@ class Rectangle2d extends Node2d {
 		Corners2d.fill(quads, right - t, top + t, right - t, bottom - t, right, bottom - t, right, top + t, color, drawnOpacity);
 	}
 
+	// Whether a place in local units is within the rectangle, or within its outline when the outline doesn't fill it.
+	override function hits(x:Float, y:Float):Bool {
+		var w = width, h = height;
+		if (w <= 0 || h <= 0)
+			return false;
+		var left = -anchorX * w,
+			top = -anchorY * h,
+			right = left + w,
+			bottom = top + h;
+		if (!helix.gyre.renderer.Pick2d.within(x, y, left, top, right, bottom))
+			return false;
+		var t = outlineWidth;
+		return t <= 0 || t * 2 >= Math.min(w, h) || !helix.gyre.renderer.Pick2d.within(x, y, left + t, top + t, right - t, bottom - t);
+	}
+
 	// The rectangle's four corners through the node's world matrix, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

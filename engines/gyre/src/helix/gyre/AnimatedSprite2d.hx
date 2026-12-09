@@ -355,6 +355,14 @@ class AnimatedSprite2d extends Sprite2d {
 	override function quadHeight():Float
 		return sheetHandle.toInt() != 0 ? 0 : super.quadHeight();
 
+	// Whether a place in local units is within the frame's quad, a trimmed frame's own at its place in its source. Without a sheet, the
+	// sprite's.
+	override function hits(x:Float, y:Float):Bool {
+		if (sheetHandle.toInt() == 0)
+			return super.hits(x, y);
+		return placeFrame() && helix.gyre.renderer.Pick2d.within(x, y, quadLeft, quadTop, quadRight, quadBottom);
+	}
+
 	// The frame's quad's four corners through the node's world matrix, added to the subtree's box.
 	override function addBounds(world:Matrix3, box:Aabb2d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);

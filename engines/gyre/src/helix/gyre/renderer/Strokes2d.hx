@@ -131,6 +131,41 @@ class Strokes2d {
 		return true;
 	}
 
+	// Whether a place is within the stroke's quads, each a segment's from its first point's outgoing offsets to its last point's incoming
+	// ones, or a bevel's triangle, as emit writes them. Linked by `Layer2d.pick` alone, so the corners are computed here again rather than
+	// through emit.
+	static function contains(points:Array<Vector2>, closed:Bool, near:Float, far:Float, x:Float, y:Float):Bool {
+		var segments = prepare(points, closed);
+		if (segments == 0 || near == far)
+			return false;
+		var count = passedCount;
+		for (k in 0...segments) {
+			var from = points[passed[k]], to = points[passed[(k + 1) % count]];
+			var sx = outX[k], sy = outY[k], ex = inX[(k + 1) % count], ey = inY[(k + 1) % count];
+			var nearStartX = from.x + sx * near,
+				nearStartY = from.y + sy * near;
+			var farStartX = from.x + sx * far, farStartY = from.y + sy * far;
+			var farEndX = to.x + ex * far, farEndY = to.y + ey * far;
+			var nearEndX = to.x + ex * near, nearEndY = to.y + ey * near;
+			if (Pick2d.inQuad(x, y, nearStartX, nearStartY, farStartX, farStartY, farEndX, farEndY, nearEndX, nearEndY))
+				return true;
+		}
+		var low = near < far ? near : far, high = near < far ? far : near;
+		for (j in 0...count) {
+			if (!bevelled[j])
+				continue;
+			var before = (j + segments - 1) % segments, after = j % segments;
+			var turn = directionsX[before] * directionsY[after] - directionsY[before] * directionsX[after];
+			var outer = turn > 0 ? low : high;
+			if (outer == 0)
+				continue;
+			var p = points[passed[j]];
+			if (Pick2d.inTriangle(x, y, p.x, p.y, p.x + inX[j] * outer, p.y + inY[j] * outer, p.x + outX[j] * outer, p.y + outY[j] * outer))
+				return true;
+		}
+		return false;
+	}
+
 	// Each segment's quad from its first point's outgoing offsets to its last point's incoming ones, then each bevel's triangle on the
 	// joint's outer side: the side the segments turn away from.
 	static function emit(quads:Null<QuadBatch>, points:Array<Vector2>, segments:Int, near:Float, far:Float, color:Int, opacity:Float):Void {

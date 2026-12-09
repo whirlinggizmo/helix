@@ -695,6 +695,53 @@ class BatchQuads {
 		return added;
 	}
 
+	// Whether a place in local units is within any quad, each sized and turned as addBounds reads it: the place converted into the quad's
+	// own axes, then compared with the quad's extent from its anchor. A quad of a negative size extends the other way. While the image
+	// loads, the quads aren't drawn. Linked by Layer2d.pick alone.
+	function contains(imageHandle:ResourceHandle<ImageData>, anchorX:Float, anchorY:Float, x:Float, y:Float):Bool {
+		var image = imageHandle.resource;
+		var failed = image == null && imageHandle.failed;
+		if (image == null && !failed)
+			return false;
+		var fullWidth:Float = image != null ? image.width : FAILED_SIZE;
+		var fullHeight:Float = image != null ? image.height : FAILED_SIZE;
+		var p = positions.values,
+			sizes = sizeValues.values,
+			rotations = rotationValues.values,
+			regions = regionValues.values;
+		for (i in 0...count) {
+			var width = fullWidth, height = fullHeight;
+			if (regionsRead) {
+				var regionWidth = clampRegion(regions[i * 4 + 2]),
+					regionHeight = clampRegion(regions[i * 4 + 3]);
+				if (regionWidth != 0 && regionHeight != 0) {
+					width = regionWidth;
+					height = regionHeight;
+				}
+			}
+			if (sizesRead) {
+				if (sizes[i * 2] != 0)
+					width = sizes[i * 2];
+				if (sizes[i * 2 + 1] != 0)
+					height = sizes[i * 2 + 1];
+			}
+			if (width == 0 || height == 0)
+				continue;
+			var dx = x - p[i * 2], dy = y - p[i * 2 + 1];
+			var across = dx, down = dy;
+			if (rotationsRead) {
+				var turn = rotations[i];
+				var cos = Trig.cos(turn), sin = Trig.sin(turn);
+				across = dx * cos + dy * sin;
+				down = dy * cos - dx * sin;
+			}
+			var u = across / width + anchorX, v = down / height + anchorY;
+			if (u >= 0 && u < 1 && v >= 0 && v < 1)
+				return true;
+		}
+		return false;
+	}
+
 	// The batch's static buffers and its parts' buffers disposed, with its node.
 	function dispose():Void {
 		disposeStatic();

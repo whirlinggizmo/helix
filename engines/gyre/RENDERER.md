@@ -271,7 +271,7 @@ under the default sun), 5-skinned (its animation played), 6-lit (four lights ove
 then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
 built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites, then 10-2d-sprite-batch
 on it, 11-2d-animated-sprites (a sheet created in code) on that, 12-2d-aseprite-sheet (Aseprite's reader), then a rung for each shape
-and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text (SCENE2D.md). The proposed gate: each rung with a counterpart in
+and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text, then 18-2d-pick (SCENE2D.md). The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

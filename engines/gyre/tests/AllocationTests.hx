@@ -37,7 +37,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, and `Node3d.computeBounds` with an out. Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -811,6 +811,46 @@ class AllocationTests {
 		check(graphics.drawCount > 0 && shapesLayer.drawnCount == 60, 'texts and shapes changed each frame: a frame draws them (${shapesLayer.drawnCount})');
 		measured("2D texts and shapes moving in steps and changed each frame, laid out and divided again, under a following camera",
 			runs(changeAndDraw, FRAMES));
+		// The same layer tested by `Layer2d.pick` each frame at 24 places, with a sprite, a sprite of an image, an animated sprite and a sprite batch of 50
+		// turned quads added, the carrier sorting its children by y, a z index set, and the camera zoomed, turned and shaken.
+		var pickSheet = app.resources.loadSpriteSheet("hero.json"),
+			pickImage = app.resources.loadImageData("sprite.png");
+		for (_ in 0...4)
+			frame();
+		check(pickSheet.ready && pickImage.ready, "the sheet and the image of the picking case are ready");
+		var pickedSprite = shapesCarrier.add(new Sprite2d());
+		pickedSprite.width = pickedSprite.height = 12;
+		var pickedImage = shapesCarrier.add(new Sprite2d(pickImage));
+		var pickedClip = shapesCarrier.add(new AnimatedSprite2d(pickSheet));
+		pickedClip.play("bounce");
+		var pickedBatch = shapesCarrier.add(new SpriteBatch2d(pickImage));
+		pickedBatch.quadCount = 50;
+		for (i in 0...50) {
+			pickedBatch.positions[i * 2] = i * 2;
+			pickedBatch.positions[i * 2 + 1] = i * 3 % 75;
+			pickedBatch.rotations[i] = i * .1;
+		}
+		pickedImage.transform.position.set(40, 30);
+		pickedClip.transform.position.set(60, 40);
+		pickedSprite.zIndex = 1;
+		shapesCarrier.sortChildrenByY = true;
+		shapesLayer.camera.zoom = 1.5;
+		shapesLayer.camera.transform.rotation = .2;
+		shapesLayer.camera.shake(.5);
+		var picked = 0;
+		var pickAndDraw = () -> {
+			changeAndDraw();
+			for (k in 0...24)
+				if (shapesLayer.pick(k * 4.1 % 100, k * 7.3 % 75) != null)
+					picked++;
+		};
+		pickAndDraw();
+		pickAndDraw();
+		picked = 0;
+		pickAndDraw();
+		check(picked > 0, 'picking in a layer of every kind each frame: places are over nodes ($picked of 24)');
+		measured("picking at 24 places each frame in a 2D layer of every kind, moving in steps, sorted by y and z, under a zoomed, turned, shaken camera",
+			runs(pickAndDraw, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

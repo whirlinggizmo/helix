@@ -2,6 +2,7 @@ import helix.gyre.Application;
 import helix.gyre.Circle2d;
 import helix.gyre.Layer2d;
 import helix.gyre.Line2d;
+import helix.gyre.Node2d;
 import helix.gyre.Polygon2d;
 import helix.gyre.Rectangle2d;
 import helix.gyre.Scene;
@@ -12,7 +13,11 @@ import helix.math.Vector2;
 
 	A rectangle is the ground, a concave polygon a hill on it, a circle the sun with an outlined circle around it, and a small circle
 	orbits the sun. A line through three points is a kite's string. A square outlined in orange turns in the middle with a text turning
-	with it, a title is centred at the top, and "HELIX" is at the left in the built-in font. The `quit_after_frame` option
+	with it, a title is centred at the top, and "HELIX" is at the left in the built-in font.
+
+	A small ring, the probe, moves across the square, and the node drawn under it (`Layer2d.pick`) is drawn at half its opacity: the
+	square's outline, its text, but not the square's hollow middle. The probe isn't pickable, so it isn't returned itself. At the first
+	update, the names of the nodes at six places are printed. The `quit_after_frame` option
 	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
 class Main {
 	static function main():Void {
@@ -21,7 +26,7 @@ class Main {
 }
 
 /** The scene: the ground, the hill, the sun and its ring, an orbiting circle, a kite's string, a turning square with its text, a title
-	and a word. */
+	and a word, and a probe picking the node under it. */
 class ShapesScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera, which displays the layer's origin at the window's top left.
 	final world = new Layer2d();
@@ -29,6 +34,10 @@ class ShapesScene extends Scene {
 	var spinner:Rectangle2d;
 	var moon:Circle2d;
 	var seconds = 0.;
+	var probe:Circle2d;
+	// The node under the probe, drawn at half its opacity, or null; and the probe's place in the window's design pixels.
+	var highlighted:Node2d = null;
+	final place = new Vector2();
 
 	/** Creates the scene, its background blue. */
 	public function new() {
@@ -41,6 +50,7 @@ class ShapesScene extends Scene {
 		var root = world.root;
 
 		var ground = root.add(new Rectangle2d(400, 60, 0xff2a9d8f));
+		ground.name = "ground";
 		ground.anchorX = ground.anchorY = 0;
 		ground.transform.position.set(0, 240);
 
@@ -52,15 +62,21 @@ class ShapesScene extends Scene {
 			new Vector2(320, 240)
 		]));
 		hill.color = 0xff588157;
+		hill.name = "hill";
 
 		var sun = root.add(new Circle2d(30, 0xffe9c46a));
 		sun.transform.position.set(330, 70);
+		sun.name = "sun";
 		var ring = sun.add(new Circle2d(42, 0xfff4a261));
 		ring.outlineWidth = 4;
+		ring.name = "ring";
 		moon = sun.add(new Circle2d(6, 0xfff1faee));
+		moon.transform.position.set(55, 0);
+		moon.name = "moon";
 
 		var string = root.add(new Line2d([new Vector2(60, 100), new Vector2(110, 60), new Vector2(160, 110)]));
 		string.width = 3;
+		string.name = "string";
 
 		spinner = root.add(new Rectangle2d(40, 40, 0xffe76f51));
 		spinner.outlineWidth = 3;
@@ -76,15 +92,42 @@ class ShapesScene extends Scene {
 		word.anchorX = word.anchorY = 0;
 		word.transform.position.set(20, 200);
 
+		probe = root.add(new Circle2d(4, 0xffffffff));
+		probe.outlineWidth = 1.5;
+		probe.pickable = false;
+
 		trace("the 2D shapes: a ground, a hill, a sun with its ring and moon, a string, a turning square and texts");
 	}
 
 	override public function update(delta:Float):Void {
+		if (frames == 0)
+			printPicks();
 		seconds += delta;
 		spinner.transform.rotation = seconds;
 		moon.transform.position.set(Math.cos(seconds) * 55, Math.sin(seconds) * 55);
+		// The probe crosses the square and its text, and the node under it is drawn at half its opacity.
+		probe.transform.position.set(200 + Math.cos(seconds * 1.3) * 30, 120 + Math.sin(seconds * 2.6) * 12);
+		if (highlighted != null)
+			highlighted.opacity = 1;
+		world.computeWindowPoint(probe.transform.position.x, probe.transform.position.y, place);
+		highlighted = world.pick(place.x, place.y);
+		if (highlighted != null)
+			highlighted.opacity = .5;
 		var last = application.config.getInt("quit_after_frame", -1);
-		if (last > 0 && ++frames >= last)
+		frames++;
+		if (last > 0 && frames >= last)
 			application.quit();
+	}
+
+	// The nodes at six places of the layer printed: the ground, the hill, the sun's middle, its ring, the string, and between the sun and
+	// its ring, where the sky is drawn in the ring's hollow.
+	function printPicks():Void {
+		var names = [];
+		for (p in [[100., 270.], [200., 220.], [330., 70.], [370., 70.], [85., 80.], [364., 70.]]) {
+			world.computeWindowPoint(p[0], p[1], place);
+			var node = world.pick(place.x, place.y);
+			names.push(node != null ? node.name : "the sky");
+		}
+		trace('the nodes at six places: ${names.join(", ")}');
 	}
 }

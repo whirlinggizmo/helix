@@ -52,6 +52,10 @@ class Node2d extends Node {
 		are drawn in the tree's order. A layer whose nodes all leave it at 0 is drawn in the tree's order without being sorted. */
 	public var zIndex(default, set):Int = 0;
 
+	/** Gets or sets a value indicating whether `Layer2d.pick` can return the node and the nodes under it. True by default. A node set
+		false and the nodes under it are drawn, and the node drawn under them at a place is returned instead. */
+	public var pickable:Bool = true;
+
 	/** Gets the node's parent, or null when the node isn't in a tree. */
 	public var parent(default, null):Node2d = null;
 
@@ -271,6 +275,13 @@ class Node2d extends Node {
 
 	@:allow(helix.gyre)
 	function drawQuads(renderer:Renderer):Void {}
+
+	// Whether a place in the node's local units is within what the node draws: each kind that draws tests its own. Called by
+	// `Layer2d.pick` alone, so an application without picking doesn't link the kinds' tests.
+
+	@:allow(helix.gyre)
+	function hits(x:Float, y:Float):Bool
+		return false;
 
 	// Grows a box in the layer by what the node and the visible nodes under it draw, the node's world matrix provided, the node depth
 	// levels below the one computeBounds starts at. Returns whether they draw anything. A kind that draws adds its own bounds.
