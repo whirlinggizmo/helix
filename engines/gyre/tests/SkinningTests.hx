@@ -21,7 +21,7 @@ import helix.services.models.ModelData;
 	base, its weight, its stop and its bone changed; bindSkeleton, a binding ended by its owner's disposal, a node following a bone, computeBoneWorld; the skinned parts drawn
 	through the skinned programs, their records' first bones, the bone palette written once a frame, models of one mesh in two poses one
 	instanced draw; a mesh placed under a bone drawn at its posed place; a skinned part's bounds in its pose; data of the same skeleton
-	retaining the layers, and of another discarding them; and a model's animations, its data's and those added, sampled as `SamplingTests`' reference samples them. The files are `SkinnedFiles`'. */
+	retaining the layers, and of another discarding them; and a model's animations, its data's and those added, sampled as `SamplingTests`' reference samples them; one layer alone at full weight posed by its sample, the bones it doesn't move placed once, the same to the bit as the layers applied over the rest pose, across times, animations and the robot's, and each state that blends (a cross-fade, a frozen pose, a weight or presence below 1, a mask, a second layer, a binding) posed by the layers; and the models of one data sharing its animations' samplers. The files are `SkinnedFiles`'. */
 @:access(helix.gyre)
 @:access(helix.gyre.renderer)
 @:access(SamplingTests)
@@ -51,6 +51,7 @@ class SkinningTests {
 		files.files.set("moves.gltf", Bytes.ofString(SkinnedFiles.model(false, true, true, false)));
 		files.files.set("other.gltf", Bytes.ofString(SkinnedFiles.model(false, true, false)));
 		files.files.set("plain.gltf", Bytes.ofString(SkinnedFiles.model(false)));
+		files.files.set("robot.glb", SamplingTests.robotFile());
 		var window = new FakeWindow();
 		window.logicalWidth = 100;
 		window.logicalHeight = 75;
@@ -482,6 +483,246 @@ class SkinningTests {
 		check(model.layers.length == 0 && model.base.state == Stopped, "data of another skeleton discards the layers");
 	}
 
+	// Whether two numbers are the same to the bit: equal, and 0 and -0 apart.
+	static function same(a:Float, b:Float):Bool
+		return a == b && (a != 0 || 1 / a == 1 / b);
+
+	// The first bone of a model's skeleton whose pose or place differs from those the general path computes beside them (each layer
+	// applied in order over the rest pose, then every bone placed), as a message; null when every bone is the same to the bit.
+	static function differenceFromLayers(model:Model3d):Null<String> {
+		var skeleton:ModelSkeleton = cast model.posing;
+		var count = skeleton.boneCount();
+		var pose = [for (_ in 0...count) new helix.math.Transform3d()],
+			worlds = [for (_ in 0...count) new Matrix4()];
+		skeleton.poseLayers(pose);
+		skeleton.placeBones(pose, worlds);
+		for (i in 0...count) {
+			var a = skeleton.pose[i], b = pose[i];
+			var mine = [
+				a.position.x,
+				a.position.y,
+				a.position.z,
+				a.rotation.x,
+				a.rotation.y,
+				a.rotation.z,
+				a.rotation.w,
+				a.scale.x,
+				a.scale.y,
+				a.scale.z
+			].concat(skeleton.worlds[i].toArray());
+			var theirs = [
+				b.position.x,
+				b.position.y,
+				b.position.z,
+				b.rotation.x,
+				b.rotation.y,
+				b.rotation.z,
+				b.rotation.w,
+				b.scale.x,
+				b.scale.y,
+				b.scale.z
+			].concat(worlds[i].toArray());
+			for (k in 0...mine.length)
+				if (!same(mine[k], theirs[k]))
+					return 'bone $i (${skeleton.skeleton.bones[i].name}), number $k: ${mine[k]}, the layers ${theirs[k]}';
+		}
+		return null;
+	}
+
+	// Whether a model's last pose followed the fast path: one layer's sample as the pose, the bones its animation doesn't move placed
+	// before.
+	static function fast(model:Model3d):Bool {
+		var skeleton:ModelSkeleton = cast model.posing;
+		return skeleton.placedBy != null;
+	}
+
+	// A model posed as the general path poses it, to the bit, the fast path followed or not as expected.
+	static function posedAsLayers(model:Model3d, fastPath:Bool, label:String):Void {
+		var difference = differenceFromLayers(model);
+		check(difference == null, '$label: posed as the layers pose it ($difference)');
+		check(fast(model) == fastPath, '$label: the fast path ${fastPath ? "is" : "isn't"} followed');
+	}
+
+	// Frames of a second's sixtieth, each pose checked.
+	static function framesAsLayers(model:Model3d, frames:Int, fastPath:Bool, label:String):Void
+		for (i in 0...frames) {
+			frame();
+			posedAsLayers(model, fastPath, '$label, frame $i');
+		}
+
+	// One animation alone at full weight is sampled into the pose, the bones it doesn't move placed once: the same pose and places to
+	// the bit as each layer applied over the rest pose, across times and animations; every state that blends falls back to the
+	// layers and matches too.
+	static function fastPose():Void {
+		var scene = started();
+		var model = warden(scene);
+		var base = model.base;
+		base.play("Wave", 0);
+		framesAsLayers(model, 5, true, "Wave alone");
+		for (i in 0...40) {
+			base.time = i / 32;
+			frame(0);
+			posedAsLayers(model, true, 'Wave at ${base.time}');
+		}
+		var skeleton:ModelSkeleton = cast model.posing;
+		var wave = skeleton.placedBy;
+		check(wave.movedBones.join(",") == "2", 'Wave moves Arm alone (${wave.movedBones})');
+		// A cross-fade from Wave to Lift, then Lift alone: Root's place changes with the animation.
+		base.play("Lift", .25);
+		framesAsLayers(model, 10, false, "a cross-fade from Wave to Lift");
+		frame(.2);
+		framesAsLayers(model, 10, true, "Lift alone after the fade");
+		check(skeleton.placedBy.movedBones.join(",") == "1,2", 'Lift moves Root and Arm under it (${skeleton.placedBy.movedBones})');
+		// Wave played again at once: Root's place is its rest's again, not Lift's last.
+		base.play("Wave", 0);
+		frame();
+		posedAsLayers(model, true, "Wave played at once after Lift");
+		check(near(model.computeBoneWorld("Root").m13, 0), "Root at rest under Wave, its place computed again");
+		// A play during a fade, frozen: blended, then alone.
+		base.play("Lift", .25);
+		frame(.1);
+		base.play("Wave", .25);
+		framesAsLayers(model, 5, false, "a play during a fade, from the pose frozen");
+		frame(.2);
+		framesAsLayers(model, 20, true, "Wave alone after the frozen fade");
+		check(near(model.computeBoneWorld("Root").m13, 0), "Root at rest after a fade through Lift");
+		// The general path between two fast poses of the same animation: Lift moves Root through a fade, then Wave alone at once.
+		base.play("Lift", .5);
+		framesAsLayers(model, 10, false, "a fade toward Lift");
+		base.play("Wave", 0);
+		frame();
+		posedAsLayers(model, true, "Wave at once after the fade toward Lift");
+		check(near(model.computeBoneWorld("Root").m13, 0), "Root's place computed again after the general path");
+		// The weight below 1.
+		base.weight = .5;
+		framesAsLayers(model, 3, false, "Wave at half weight");
+		base.weight = 1;
+		framesAsLayers(model, 3, true, "Wave at full weight again");
+		// Paused: still the animation alone.
+		base.pause();
+		framesAsLayers(model, 3, true, "Wave paused");
+		base.resume();
+		// Stopped over a blend: the presence below 1, then every layer stopped.
+		base.stop(.25);
+		framesAsLayers(model, 5, false, "Wave blended out");
+		frame(.5);
+		posedAsLayers(model, false, "every layer stopped: the rest pose");
+		// Played from stopped over a blend: the presence rising.
+		base.play("Lift", .25);
+		framesAsLayers(model, 5, false, "Lift blended in");
+		frame(.2);
+		framesAsLayers(model, 20, true, "Lift blended in, then alone");
+		// A second layer.
+		var upper = model.createLayer("Arm");
+		upper.play("Wave", 0);
+		framesAsLayers(model, 5, false, "a second layer over the base");
+		upper.stop(0);
+		framesAsLayers(model, 3, true, "a second layer stopped: the base alone");
+		// A layer created on a bone has a mask, even alone.
+		base.stop(0);
+		upper.play("Wave", 0);
+		framesAsLayers(model, 3, false, "a layer on a bone alone, its mask");
+		// A mask on the base layer.
+		upper.stop(0);
+		base.play("Wave", 0);
+		framesAsLayers(model, 3, true, "the base alone again");
+		base.setBone("Arm", 0);
+		framesAsLayers(model, 3, false, "the base on a bone, its mask");
+		// A model bound to another follows its pose, its layers not applied.
+		var owner = warden(scene);
+		var outfit = scene.world.root.add(new Model3d(data("plain.gltf")));
+		outfit.base.play("Lift", 0);
+		framesAsLayers(outfit, 3, true, "a model of the same skeleton alone");
+		check(outfit.bindSkeleton(owner), "a model of the same skeleton is bound");
+		owner.base.play("Wave", 0);
+		framesAsLayers(outfit, 3, false, "a bound model");
+		framesAsLayers(owner, 3, true, "its owner");
+		outfit.bindSkeleton(null);
+		framesAsLayers(outfit, 3, true, "a model unbound");
+		check(near(outfit.computeBoneWorld("Root").m13, 2 * (outfit.base.time), 1e-3), "a model unbound is posed by its own Lift");
+		// Animations added from another file, retargeted past its extra bone.
+		var added = warden(scene);
+		added.addAnimations(app.resources.loadAnimationData("moves.gltf"));
+		for (_ in 0...3)
+			frame();
+		added.base.play("Wave", 0);
+		framesAsLayers(added, 10, true, "an animation added, retargeted");
+		added.base.play("Lift", 0);
+		framesAsLayers(added, 10, true, "another animation added, retargeted");
+		// Data of the same skeleton.
+		added.modelDataHandle = data("plain.gltf");
+		framesAsLayers(added, 5, true, "data of the same skeleton");
+		// The file read again with Root raised half a unit at rest: under Wave, Root's place is still, and computed again for the new
+		// data.
+		var single = warden(scene);
+		single.base.play("Wave", 0);
+		framesAsLayers(single, 3, true, "the warden before its file changes");
+		var document:Dynamic = haxe.Json.parse(SkinnedFiles.model());
+		var nodes:Array<Dynamic> = document.nodes;
+		for (node in nodes)
+			if (node.name == "Root")
+				node.translation = [0, .5, 0];
+		files.files.set("warden.gltf", Bytes.ofString(haxe.Json.stringify(document)));
+		app.assets.notifyChanged("warden.gltf");
+		for (_ in 0...4)
+			frame();
+		posedAsLayers(single, true, "the warden read again");
+		check(near(single.computeBoneWorld("Root").m13, .5, 1e-3), 'Root\'s still place is the new data\'s (${single.computeBoneWorld("Root").m13})');
+		framesAsLayers(single, 5, true, "the warden read again, playing");
+		// Two models of the same data share their samplers; a model of an animation added has its own.
+		var first = warden(scene), second = warden(scene);
+		first.base.play("Wave", 0);
+		second.base.play("Wave", 0);
+		frame();
+		var firstSkeleton:ModelSkeleton = cast first.posing,
+			secondSkeleton:ModelSkeleton = cast second.posing;
+		check(firstSkeleton.placedBy != null
+			&& firstSkeleton.placedBy == secondSkeleton.placedBy, "models of the same data share a sampler");
+		check(firstSkeleton.placedBy != wave, "the data read again has samplers of its own");
+		var addedSkeleton:ModelSkeleton = cast added.posing;
+		var third = warden(scene);
+		third.addAnimations(app.resources.loadAnimationData("moves.gltf"));
+		for (_ in 0...3)
+			frame();
+		third.base.play("Lift", 0);
+		added.modelDataHandle = data("warden.gltf");
+		added.base.play("Lift", 0);
+		frame();
+		var thirdSkeleton:ModelSkeleton = cast third.posing;
+		check(thirdSkeleton.placedBy != null
+			&& thirdSkeleton.placedBy != addedSkeleton.placedBy, "an animation added is sampled by each model's own");
+		posedAsLayers(third, true, "an animation added, beside another model's");
+		posedAsLayers(added, true, "the other model's");
+		// The robot of Gyre's skinning example dancing: Robot_Dance alone on each.
+		var robot = data("robot.glb");
+		for (_ in 0...4)
+			frame();
+		var robots = [
+			for (i in 0...3) {
+				var model = scene.world.root.add(new Model3d(robot));
+				model.base.play(model.animationNames[0], 0);
+				model.base.time = i * .37;
+				model;
+			}
+		];
+		for (i in 0...90) {
+			frame(i % 7 == 0 ? .1 : 1 / 60);
+			for (model in robots)
+				posedAsLayers(model, true, 'a robot dancing, frame $i');
+		}
+		var dancing:ModelSkeleton = cast robots[0].posing;
+		check(dancing.placedBy != null
+			&& dancing.placedBy == (cast robots[2].posing : ModelSkeleton).placedBy, "the robots share one sampler");
+		check(dancing.placedBy.movedBones.length < dancing.boneCount(),
+			'Robot_Dance leaves bones still (${dancing.placedBy.movedBones.length} of ${dancing.boneCount()} moved)');
+		for (name in robots[0].animationNames) {
+			robots[0].base.play(name, 0);
+			framesAsLayers(robots[0], 20, true, 'a robot playing $name');
+			robots[0].base.play(robots[0].animationNames[0], .2);
+			framesAsLayers(robots[0], 6, false, 'a robot fading from $name');
+		}
+	}
+
 	static function main():Void {
 		installation();
 		playing();
@@ -494,6 +735,7 @@ class SkinningTests {
 		binding();
 		hemisphere();
 		replacing();
+		fastPose();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

@@ -268,9 +268,18 @@ class AnimationLayer3d {
 			onComplete(animationName);
 	}
 
+	// Whether the layer blends anything into a pose.
+	function applies():Bool
+		return current != null && presence > 0 && weight > 0;
+
+	// Whether the layer's pose replaces every bone's whole, so its animation's sample is the pose apply leaves: its weight and presence
+	// both 1, without a mask, a blend from the animation before or a frozen pose.
+	function replacesPose():Bool
+		return current != null && weight * presence >= 1 && mask == null && previous == null && !frozen;
+
 	// The layer's pose blended into a pose, each bone by the layer's weight, its presence and the bone's share of the mask.
 	function apply(pose:Array<Transform3d>):Void {
-		if (current == null || presence <= 0 || weight <= 0)
+		if (!applies())
 			return;
 		var own = skeleton.sample(current, time, ModelSkeleton.layerPose);
 		if (previous != null)

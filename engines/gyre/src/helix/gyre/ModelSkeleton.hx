@@ -145,6 +145,9 @@ class ModelSkeleton {
 	final restInverses:Array<Matrix4> = [];
 	// Whether the pose has been computed since the skeleton changed.
 	var posedOnce = false;
+	// The sampler whose pose the last pose was, alone (the fast path), so the places of the bones its animation doesn't move are its
+	// own: null after the layers were blended, the rest pose or another skeleton's places.
+	var placedBy:Null<AnimationSampler3d> = null;
 	// The skeleton followed (bindSkeleton), its version when this model's bones were matched to it, and each of this model's bones'
 	// bone there by name (-1 for one it doesn't have).
 	var owner:Null<ModelSkeleton> = null;
@@ -247,6 +250,7 @@ class ModelSkeleton {
 		worlds.resize(count);
 		restPose(pose);
 		placeBones(pose, worlds);
+		placedBy = null;
 		while (restInverses.length < worlds.length)
 			restInverses.push(new Matrix4());
 		restInverses.resize(worlds.length);
@@ -382,14 +386,16 @@ class ModelSkeleton {
 
 	// Each bone's place in the model for a pose, its transform after its parents', as Skeleton3d.computeWorld computes it, without
 	// allocating.
-	function placeBones(pose:Array<Transform3d>, out:Array<Matrix4>):Void {
-		var bones = skeleton.bones;
-		for (i in 0...bones.length) {
-			pose[i].toMatrix(out[i]);
-			var parent = bones[i].parentIndex;
-			if (parent >= 0)
-				Matrix4.compose(out[i], out[parent], out[i]);
-		}
+	function placeBones(pose:Array<Transform3d>, out:Array<Matrix4>):Void
+		for (i in 0...skeleton.bones.length)
+			placeBone(i, pose, out);
+
+	// A bone's place in the model for a pose: its transform after its parent's place.
+	inline function placeBone(bone:Int, pose:Array<Transform3d>, out:Array<Matrix4>):Void {
+		pose[bone].toMatrix(out[bone]);
+		var parent = skeleton.bones[bone].parentIndex;
+		if (parent >= 0)
+			Matrix4.compose(out[bone], out[parent], out[bone]);
 	}
 
 	// An animation's pose at a time sampled into out, without allocating: the rest pose, with each track's part of its bone's transform
@@ -405,12 +411,30 @@ class ModelSkeleton {
 			if (animations[i] == animation) {
 				var sampler = samplers[i];
 				if (sampler == null)
-					sampler = samplers[i] = new AnimationSampler3d(skeleton, animation);
+					sampler = samplers[i] = prepare(animation);
 				return sampler;
 			}
 		if (unlistedSampler == null || unlistedSampler.animation != animation || unlistedSampler.skeleton != skeleton)
 			unlistedSampler = new AnimationSampler3d(skeleton, animation);
 		return unlistedSampler;
+	}
+
+	// A listed animation's sampler: one of the data's own animations shares the sampler its data's resource retains, so the models
+	// of one data share one, prepared once; an animation added (retargeted to this skeleton) has its own.
+	function prepare(animation:Animation3d):AnimationSampler3d {
+		var at = data != null && data.skeleton == skeleton ? data.animations.indexOf(animation) : -1;
+		var entry = at >= 0 ? ResourceTable.entryOf(model.modelDataHandle.toInt()) : null;
+		var held:Null<ModelData> = entry != null ? entry.resource : null;
+		if (held == null || held != data)
+			return new AnimationSampler3d(skeleton, animation);
+		if (entry.samplersOf != data) {
+			entry.samplers = [for (_ in data.animations) null];
+			entry.samplersOf = data;
+		}
+		var shared:Null<AnimationSampler3d> = entry.samplers[at];
+		if (shared == null)
+			entry.samplers[at] = shared = new AnimationSampler3d(skeleton, animation);
+		return shared;
 	}
 
 	// The layer posing every bone, created with the skeleton; null without one.
@@ -462,19 +486,54 @@ class ModelSkeleton {
 		computePose();
 	}
 
-	// The pose computed from the rest pose and the layers, in their order, and each bone's place in the model.
+	// The pose computed and each bone's place in the model. When one layer replaces the whole pose (AnimationLayer3d.replacesPose) and
+	// it is the only layer applied, its animation is sampled into the pose, and only the bones its animation moves are placed again
+	// after a pose by the same sampler: the pose and the places the layers would compute, to the bit. Otherwise the layers are applied
+	// over the rest pose and every bone is placed.
 	function computePose():Void {
 		if (skeleton == null)
 			return;
-		restPose(pose);
+		var sole = owner == null ? soleLayer() : null;
+		if (sole != null && sole.replacesPose()) {
+			var sampler = samplerOf(sole.current);
+			sampler.sample(sole.time, pose);
+			if (placedBy == sampler) {
+				var moved = sampler.movedBones;
+				for (i in 0...moved.length)
+					placeBone(moved[i], pose, worlds);
+			} else {
+				placeBones(pose, worlds);
+				placedBy = sampler;
+			}
+		} else {
+			poseLayers(pose);
+			placeBones(pose, worlds);
+			placedBy = null;
+		}
+		posedOnce = true;
+	}
+
+	// The pose from the rest pose and the layers, in their order, written into out. A model bound to another is at rest.
+	function poseLayers(out:Array<Transform3d>):Void {
+		restPose(out);
 		if (owner == null) {
 			if (baseLayer != null)
-				baseLayer.apply(pose);
+				baseLayer.apply(out);
 			for (layer in layers)
-				layer.apply(pose);
+				layer.apply(out);
 		}
-		placeBones(pose, worlds);
-		posedOnce = true;
+	}
+
+	// The only layer that applies anything to the pose, or null unless exactly one layer does.
+	function soleLayer():Null<AnimationLayer3d> {
+		var sole = baseLayer != null && baseLayer.applies() ? baseLayer : null;
+		for (layer in layers)
+			if (layer.applies()) {
+				if (sole != null)
+					return null;
+				sole = layer;
+			}
+		return sole;
 	}
 
 	// The pose computed once, for a model read before its first frame was drawn.

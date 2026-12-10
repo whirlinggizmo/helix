@@ -1,5 +1,5 @@
 {
- "commit": "61a49d92 2026-12-09",
+ "commit": "2eb80bb1 2026-12-09",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1377,12 +1377,12 @@
    },
    "5-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun",
-    "raw": 508880,
-    "gzip": 105260,
-    "brotli": 85040,
+    "raw": 511571,
+    "gzip": 105786,
+    "brotli": 85364,
     "packages": {
      "gyre/renderer": 125331,
-     "gyre": 88800,
+     "gyre": 91491,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 30584,
@@ -1413,12 +1413,12 @@
    },
    "6-lit": {
     "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place",
-    "raw": 528337,
-    "gzip": 108754,
-    "brotli": 87566,
+    "raw": 531028,
+    "gzip": 109283,
+    "brotli": 88083,
     "packages": {
      "gyre/renderer": 140801,
-     "gyre": 89727,
+     "gyre": 92418,
      "formats": 45948,
      "platform/graphics": 44925,
      "math": 32094,
@@ -1449,12 +1449,12 @@
    },
    "7-shadows": {
     "adds": "shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it",
-    "raw": 600564,
-    "gzip": 116363,
-    "brotli": 92488,
+    "raw": 603255,
+    "gzip": 116893,
+    "brotli": 92921,
     "packages": {
      "gyre/renderer": 207321,
-     "gyre": 89916,
+     "gyre": 92607,
      "platform/graphics": 46838,
      "formats": 45948,
      "math": 33614,
@@ -1485,12 +1485,12 @@
    },
    "8-particles": {
     "adds": "particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces",
-    "raw": 635721,
-    "gzip": 123544,
-    "brotli": 97508,
+    "raw": 638412,
+    "gzip": 124051,
+    "brotli": 97993,
     "packages": {
      "gyre/renderer": 233164,
-     "gyre": 91330,
+     "gyre": 94021,
      "platform/graphics": 46838,
      "formats": 45948,
      "math": 39364,

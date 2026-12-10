@@ -21,7 +21,9 @@ material's `blend` of `Alpha` draws its surfaces after the opaque ones, back to 
 them last. A skinned model is posed by its `AnimationLayer3d`s (`base`, `createLayer`), plays its file's animations and those added
 from another (`addAnimations`), follows another model's skeleton (`bindSkeleton`), and has nodes on its bones (`createBoneNode`,
 `computeBoneWorld`). An animation's track is still when each value of its keys is within a ten-thousandth of the track's largest value from its first
-key's: the model retains its first key's value, and evaluates only the tracks that move. Up to 4 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
+key's: the model retains its first key's value, and evaluates only the tracks that move. The models of one file share that preparation of its
+animations. While one layer plays alone at full weight, without a mask or a blend, its animation's pose is the model's, and only the
+bones that animation moves are placed again each frame. Up to 4 lights of a layer with `castsShadows` set cast shadows of the layer's opaque surfaces onto its lit ones: a directional light
 in a square `shadowDistance` wide around the camera's target, a spot light within its cone and a point light every way, out to their
 `range`. A `ParticleEmitter3d` emits soft round dots facing the camera, at its `rate` or in a `burst`, moved by their velocity and
 `gravity` on the GPU from their records, and fading to `endColor`, one draw an emitter, blended by alpha, added or opaque. A material

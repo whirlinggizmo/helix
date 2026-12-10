@@ -38,6 +38,10 @@ class ResourceEntry {
 	// A skinned mesh's bones' boxes, and the mesh they were computed for (ModelSkeleton.computeJointBoxes).
 	var jointBoxes:Null<Array<Float>> = null;
 	var jointBoxesOf:Null<Any> = null;
+	// A model data's animations' samplers, by the data's animation's index, null until one is first sampled, and the data they were
+	// prepared for (ModelSkeleton.prepare).
+	var samplers:Null<Array<Any>> = null;
+	var samplersOf:Null<Any> = null;
 	// Whether it was requested or created before any scene's requests were open, so it is retained while the application runs, or until
 	// `Resources.release` for one created in code.
 	var kept = false;

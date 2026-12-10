@@ -47,6 +47,9 @@ class AnimationSampler3d {
 	final values:Array<Array<Float>> = [];
 	final starts:Array<Float> = [];
 	final rates:Array<Float> = [];
+	// The bones a moving track moves, directly or through a bone above, in the skeleton's order. The others' places in the model are the
+	// same at every time.
+	final movedBones:Array<Int> = [];
 
 	// A track's value at a time written into a bone's transform, shared.
 	static final scratch = [0., 0, 0, 0];
@@ -140,6 +143,17 @@ class AnimationSampler3d {
 			values.push(track.values);
 			starts.push(keys[0]);
 			rates.push(rate);
+		}
+		// A bone whose parent follows it is placed from its parent's earlier place, so it is counted as moved.
+		var moved = [for (_ in 0...boneCount) false];
+		for (bone in bones)
+			moved[bone] = true;
+		for (i in 0...boneCount) {
+			var parent = skeleton.bones[i].parentIndex;
+			if (moved[i] || parent >= 0 && (parent >= i || moved[parent])) {
+				moved[i] = true;
+				movedBones.push(i);
+			}
 		}
 	}
 

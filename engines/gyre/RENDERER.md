@@ -133,7 +133,8 @@ part doesn't cast, and neither does a sprite. The check is the earlier framework
 directional light and under a spot light.
 
 **Skinning.** An `AnimationLayer3d` samples helix-geometry's `Animation3d` onto the skeleton, the layers and their cross-fades applied in
-order. A posed model is placed once for each pass that draws it, its skins computed once a frame. A skinned mesh whose every vertex
+order. One layer playing alone at full weight, without a mask or a blend, is sampled straight into the pose, and the bones its
+animation doesn't move keep their places from the frame before. A posed model is placed once for each pass that draws it, its skins computed once a frame. A skinned mesh whose every vertex
 follows one joint at a weight of 1 (15 of the skinning example's robot's 19 parts) is drawn as a part that isn't skinned, its world
 matrix the joint's skin matrix then the model's. The other skinned parts' bone matrices, the inverse bind applied, are written into
 the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of three texels a bone (an
