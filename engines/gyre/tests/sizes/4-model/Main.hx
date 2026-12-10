@@ -1,4 +1,4 @@
-// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader.
+// Gyre's size ladder (tools/gen_sizes.py): each rung adds one thing to the one before; this one a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader.
 import helix.gyre.Application;
 import helix.gyre.Layer3d;
 import helix.gyre.Model3d;
@@ -13,9 +13,10 @@ import helix.gyre.UiPanel;
 	"helix.geometry.AnimationProperty3d", "helix.geometry.AnimationTrack3d", "helix.geometry.Bone3d", "helix.geometry.Camera3d", "helix.geometry.Frustum",
 	"helix.geometry.KeyInterpolation", "helix.geometry.Mesh3d", "helix.geometry.Skeleton3d", "helix.geometry.Skin3d", "helix.gyre.Camera3d",
 	"helix.gyre.Layer3d", "helix.gyre.Material3d", "helix.gyre.MeshPart3d", "helix.gyre.Model3d", "helix.gyre.ModelParts", "helix.gyre.Node3d",
-	"helix.gyre.renderer.CameraView", "helix.gyre.renderer.DepthClear", "helix.gyre.renderer.GpuMeshes", "helix.gyre.renderer.MeshCopy",
-	"helix.gyre.renderer.ModelPass", "helix.gyre.renderer.SceneWalk", "helix.gyre.renderer.SurfaceTextures", "helix.math.Matrix4",
-	"helix.math.Matrix4Storage", "helix.math.Quaternion", "helix.math.Transform3d", "helix.math.Trig", "helix.math.Vector3", "helix.services.models")
+	"helix.gyre.renderer.CameraView", "helix.gyre.renderer.DepthClear", "helix.gyre.renderer.GpuMeshes", "helix.gyre.renderer.HandleRanks",
+	"helix.gyre.renderer.KeySort", "helix.gyre.renderer.MeshCopy", "helix.gyre.renderer.ModelPass", "helix.gyre.renderer.SceneWalk",
+	"helix.gyre.renderer.SurfaceTextures", "helix.math.Matrix4", "helix.math.Matrix4Storage", "helix.math.Quaternion", "helix.math.Transform3d",
+	"helix.math.Trig", "helix.math.Vector3", "helix.services.models")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new ModelScene());

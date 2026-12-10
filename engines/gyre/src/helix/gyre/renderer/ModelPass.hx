@@ -63,6 +63,8 @@ class ModelPass {
 	// kind of a surface shader's program that draws into a shadow map (ShadowPasses).
 	static inline final SURFACE_SHADER = 16;
 	static inline final CASTER = 32;
+	// The bits of a part's sort key its program's key occupies, above its material's, its values' and its mesh's ranks.
+	static inline final PROGRAM_BITS = 5;
 	// How a posed model's part is placed (poseModel), its kind & PLACING: at the model's world matrix; not drawn yet (a part under a bone
 	// while its file is read again for it); at its bone's posed place; a rigid skinned part at its joint's skin matrix, drawn as a
 	// part that isn't skinned; a skinned part blending its joints, drawn through the bone palette. A part the model's box covers adds
@@ -231,8 +233,8 @@ class ModelPass {
 	var appended = 0;
 	final retired:Array<Int> = [];
 	// The frame's drawn parts: each one's mesh copy, material, texture, model (null for a sprite), world matrix, first bone and tint,
-	// and its sort keys (its program's, the material's handle, its model's values' key or 0, and the mesh's handle), by its index; order
-	// is the indices sorted.
+	// and its sort keys (its program's, the material's handle, its model's values' key or 0, and the mesh's handle, or a sprite's run
+	// below 0), by its index; order is the indices sorted.
 	final copies:Array<MeshCopy> = [];
 	final materials:Array<Material3d> = [];
 	final partTextures:Array<Int> = [];
@@ -248,6 +250,8 @@ class ModelPass {
 	// The layer's count of drawn parts, and of opaque ones, which order contains first; a blended run's parts follow them in order.
 	var partCount = 0;
 	var opaqueCount = 0;
+	// The least mesh key of the layer's parts, 0 or a sprite's run's below it.
+	var leastMeshKey = 0;
 	// The most parts an earlier layer of the frame drew, which the next frame's start forgets with the last layer's.
 	var layerPartCount = 0;
 	// The camera's view and projection and its drawn world matrix, for the frame's draws.
@@ -282,7 +286,13 @@ class ModelPass {
 	// How a surface's texture is sampled: filtered linearly between its mipmaps, repeated past its edges.
 	static inline final SURFACE:Sampling = new Sampling(Linear, Repeat, Repeat);
 
-	// The opaque parts' sort by their program, their material's handle, then their mesh's.
+	// The opaque parts' sort by one key each (keySort): their program's key, then their material's, their values' and their mesh's
+	// ranks, retained between frames and in their handles' order, so the order is that of comparing the keys themselves (sorting), which
+	// sorts them when the ranks outgrow a key. The shadows' casters' sort reads the materials' and the meshes' ranks too.
+	final keySort = new KeySort();
+	final materialRanks = new HandleRanks();
+	final ownRanks = new HandleRanks();
+	final meshRanks = new HandleRanks();
 	final sorting:PartOrder;
 
 	function new(renderer:Renderer) {
@@ -351,6 +361,7 @@ class ModelPass {
 			layerPartCount = partCount;
 		partCount = 0;
 		opaqueCount = 0;
+		leastMeshKey = 0;
 		for (m in 0...modelCount) {
 			var model = models[m], world = worlds[m];
 			var shared = model.materialHandle;
@@ -436,6 +447,8 @@ class ModelPass {
 		materialKeys[count] = materialKey;
 		ownKeys[count] = surface && model != null ? model.valuesKey : 0;
 		meshKeys[count] = meshKey;
+		if (meshKey < leastMeshKey)
+			leastMeshKey = meshKey;
 		var b = count * 6;
 		if (partBoxes.length < b + 6)
 			partBoxes.resize(b + 6);
@@ -458,7 +471,7 @@ class ModelPass {
 	// their records appended, and each draw drawn as instances.
 	function drawParts(count:Int, window:helix.services.window.Window):Void {
 		order.resize(count);
-		sorting.sort(order, 0, count);
+		sortParts(count);
 		drawCount = 0;
 		var first = 0;
 		while (first < count) {
@@ -475,6 +488,49 @@ class ModelPass {
 		var viewportHeight = window.viewportHeight;
 		graphics.applyViewport(window.viewportX, renderer.frameHeight - window.viewportY - viewportHeight, window.viewportWidth, viewportHeight);
 		drawRuns(0, offset, OPAQUE);
+	}
+
+	// The opaque parts order contains from 0, count of them, sorted by their program's key, their material's, their values' and their
+	// mesh's ranks, packed into one key each, or by comparing their keys (sorting) when the ranks outgrow a key once those the sort
+	// doesn't read are dropped. A part's sprite's run is ranked below the meshes, in its key's order.
+	function sortParts(count:Int):Void {
+		var materials = materialRanks, own = ownRanks, meshes = meshRanks;
+		materials.begin();
+		own.begin();
+		meshes.begin();
+		keySort.fit(count);
+		var keys = keySort.keys;
+		var sprites = -leastMeshKey;
+		var dropped = false;
+		// A rank added while the keys are packed changes the ranks packed before it, so the keys are packed again.
+		for (_ in 0...4) {
+			var materialBits = KeySort.bitsFor(materials.count),
+				ownBits = KeySort.bitsFor(own.count + 1),
+				meshBits = KeySort.bitsFor(sprites + meshes.count);
+			var bits = PROGRAM_BITS + materialBits + ownBits + meshBits;
+			materials.changed = own.changed = meshes.changed = false;
+			for (k in 0...count) {
+				var part = order[k];
+				var ownKey = ownKeys[part], meshKey = meshKeys[part];
+				var material = materials.rankOf(materialKeys[part]);
+				var values = ownKey == 0 ? 0 : 1 + own.rankOf(ownKey);
+				var mesh = meshKey < 0 ? sprites + meshKey : sprites + meshes.rankOf(meshKey);
+				keys[k] = (((programKeys[part] << materialBits | material) << ownBits | values) << meshBits) | mesh;
+			}
+			if (materials.changed || own.changed || meshes.changed)
+				continue;
+			if (bits <= KeySort.keyBits) {
+				keySort.sort(order, count, bits);
+				return;
+			}
+			if (dropped)
+				break;
+			materials.drop();
+			own.drop();
+			meshes.drop();
+			dropped = true;
+		}
+		sorting.sort(order, 0, count);
 	}
 
 	// A run of the blended pass drawn: its parts, by their indices, placed in order after the opaque ones in its order, a lit run split
@@ -911,7 +967,8 @@ class ModelPass {
 	}
 }
 
-/** The order of the models' pass's parts by their indices: by their program, their material's handle, then their mesh's. */
+/** The order of the models' pass's parts by their indices: by their program, their material's handle, their values' key, then their
+	mesh's. It sorts them when their ranks outgrow a key (`ModelPass.sortParts`). */
 @:noCompletion
 @:allow(helix.gyre)
 class PartOrder extends IndexSort {

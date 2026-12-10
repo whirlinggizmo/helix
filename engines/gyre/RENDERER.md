@@ -70,7 +70,8 @@ its age, through the camera.
    uploaded at its draw when a particle was born since.
 6. **The shadow passes.** A depth pass for each directional or spot light that casts shadows, and six for each point light (below).
 7. **Opaque.** Parts are sorted by their program (lit, unlit, then a failed texture's; skinned, mirrored and a surface shader's
-   apart), material, values of their own, and mesh. A run of one mesh and one material is one
+   apart), material, values of their own, and mesh: one integer key each, the materials', values' and meshes' ranks retained between
+   frames in their handles' order, sorted by a radix sort of the keys' bytes. A run of one mesh and one material is one
    instanced draw, a lone model a run of one. An instance record is 56 bytes: the world matrix's top three rows, the tint, and the first
    bone. A model with values of its own (`Model3d.setFloat`) draws its own run.
 8. **Transparent.** `Alpha` parts and the sprites, back to front by their view depth, sorted by a radix sort of the depths' bits. Depth is

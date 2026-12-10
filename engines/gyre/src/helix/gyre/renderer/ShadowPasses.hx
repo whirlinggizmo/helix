@@ -439,10 +439,55 @@ class ShadowPasses {
 		order.resize(count);
 		for (i in 0...count)
 			order[i] = i;
-		sorting.sort(order, 0, count);
+		sortCasters(pass);
 		for (k in firstLayer...layerCount)
 			drawLayer(pass, k);
 		return true;
+	}
+
+	// The casters order contains sorted as CasterOrder compares them: by one key each (the models' pass's keySort), whether it's
+	// skinned, then its surface material's, its values' and its mesh's ranks (the models' pass's), or by comparing their keys (sorting)
+	// when the ranks outgrow a key once those the sort doesn't read are dropped.
+	function sortCasters(pass:ModelPass):Void {
+		var materials = pass.materialRanks,
+			own = pass.ownRanks,
+			meshes = pass.meshRanks;
+		materials.begin();
+		own.begin();
+		meshes.begin();
+		var keySort = pass.keySort;
+		keySort.fit(count);
+		var keys = keySort.keys;
+		var dropped = false;
+		// A rank added while the keys are packed changes the ranks packed before it, so the keys are packed again.
+		for (_ in 0...4) {
+			var materialBits = KeySort.bitsFor(materials.count + 1),
+				ownBits = KeySort.bitsFor(own.count + 1),
+				meshBits = KeySort.bitsFor(meshes.count);
+			var bits = 1 + materialBits + ownBits + meshBits;
+			materials.changed = own.changed = meshes.changed = false;
+			for (k in 0...count) {
+				var caster = order[k];
+				var surfaceKey = surfaceKeys[caster], ownKey = ownKeys[caster];
+				var surface = surfaceKey == 0 ? 0 : 1 + materials.rankOf(surfaceKey);
+				var values = ownKey == 0 ? 0 : 1 + own.rankOf(ownKey);
+				var skinned = bones[caster] >= 0 ? 1 : 0;
+				keys[k] = (((skinned << materialBits | surface) << ownBits | values) << meshBits) | meshes.rankOf(meshKeys[caster]);
+			}
+			if (materials.changed || own.changed || meshes.changed)
+				continue;
+			if (bits <= KeySort.keyBits) {
+				keySort.sort(order, count, bits);
+				return;
+			}
+			if (dropped)
+				break;
+			materials.drop();
+			own.drop();
+			meshes.drop();
+			dropped = true;
+		}
+		sorting.sort(order, 0, count);
 	}
 
 	// The opaque parts of the models placed this frame, each with its mesh copy, its world matrix (a posed part's), its first bone and
@@ -682,7 +727,8 @@ class ShadowPasses {
 }
 
 /** The order of a frame's casters by their indices: those that aren't skinned first, then by surface shader's material and model's
-	values, then by mesh, so a run of one mesh is one instanced draw. */
+	values, then by mesh, so a run of one mesh is one instanced draw. It sorts them when their ranks outgrow a key
+	(`ShadowPasses.sortCasters`). */
 @:noCompletion
 @:allow(helix.gyre)
 class CasterOrder extends IndexSort {
