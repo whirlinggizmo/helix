@@ -141,6 +141,9 @@ class Sprite3d extends Node3d {
 		@:bypassAccessor materialHandle = ResourceHandle.none;
 	}
 
+	override function testRay(world:Matrix4):Void
+		helix.gyre.renderer.Pick3d.testSprite(this, world);
+
 	// The box around the sphere the sprite reaches in any facing, added to the subtree's.
 	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
 		super.addBounds(world, box, depth);

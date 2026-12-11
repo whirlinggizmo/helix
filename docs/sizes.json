@@ -1,5 +1,5 @@
 {
- "commit": "38492135 2026-12-09",
+ "commit": "ed4cef8c 2026-12-11",
  "haxe": "4.3.7",
  "ladders": {
   "platform": {
@@ -1256,8 +1256,8 @@
    "1-window": {
     "adds": "a scene cleared: the application, its loop and the renderer's frame",
     "raw": 69070,
-    "gzip": 15026,
-    "brotli": 13284,
+    "gzip": 15027,
+    "brotli": 13270,
     "packages": {
      "gyre": 18817,
      "platform/graphics": 14647,
@@ -1279,8 +1279,8 @@
    "2-ui": {
     "adds": "a panel and an image loaded from a file: the UI's pass, the quad batch, the panels' nine slices, the images' GPU copies, the assets and the image decoder",
     "raw": 204316,
-    "gzip": 44133,
-    "brotli": 37572,
+    "gzip": 44134,
+    "brotli": 37532,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 34306,
@@ -1310,8 +1310,8 @@
    "3-text": {
     "adds": "a label in the built-in font: the label, its layout, the built-in font and the fonts' GPU copies",
     "raw": 220437,
-    "gzip": 48794,
-    "brotli": 41246,
+    "gzip": 48795,
+    "brotli": 41223,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 37070,
@@ -1340,10 +1340,10 @@
     }
    },
    "4-model": {
-    "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun), the meshes' GPU copies and the glTF reader",
+    "adds": "a glTF model placed in the scene: the model, its parts and materials, the walk, the models' pass (its lit and unlit programs, lit by the default sun, and its sort by key), the meshes' GPU copies and the glTF reader",
     "raw": 437233,
-    "gzip": 92890,
-    "brotli": 75804,
+    "gzip": 92891,
+    "brotli": 75742,
     "packages": {
      "gyre/renderer": 98530,
      "gyre": 54072,
@@ -1378,8 +1378,8 @@
    "5-skinned": {
     "adds": "skinning: the model's own animation played on its base layer, the model posed by its skeleton and drawn by its bones through the bone palette and the skinned programs, under the default sun",
     "raw": 518632,
-    "gzip": 107562,
-    "brotli": 86738,
+    "gzip": 107564,
+    "brotli": 86715,
     "packages": {
      "gyre/renderer": 132204,
      "gyre": 91491,
@@ -1414,8 +1414,8 @@
    "6-lit": {
     "adds": "light: a directional, a point, a spot and a hemisphere light over the model, the lights' collection, their choice for each draw and the split of a run by place",
     "raw": 538089,
-    "gzip": 111060,
-    "brotli": 89389,
+    "gzip": 111061,
+    "brotli": 89265,
     "packages": {
      "gyre/renderer": 147674,
      "gyre": 92418,
@@ -1450,8 +1450,8 @@
    "7-shadows": {
     "adds": "shadows: the directional, the spot and the point light cast shadows, the shadows' passes before the screen's drawing the model's parts into the layers of one shadow map through the casters' programs, and the lit programs' shadowed twins reading it",
     "raw": 612879,
-    "gzip": 119249,
-    "brotli": 94454,
+    "gzip": 119251,
+    "brotli": 94452,
     "packages": {
      "gyre/renderer": 216757,
      "gyre": 92607,
@@ -1486,8 +1486,8 @@
    "8-particles": {
     "adds": "particles: an emitter of sparks over the model, its births on the CPU and its particles drawn from their records by one instanced draw with the blended surfaces",
     "raw": 648036,
-    "gzip": 126308,
-    "brotli": 99446,
+    "gzip": 126309,
+    "brotli": 99569,
     "packages": {
      "gyre/renderer": 242600,
      "gyre": 94021,
@@ -1522,8 +1522,8 @@
    "9-2d-sprites": {
     "adds": "adds to 2-ui: a 2D layer of three sprites under 2-ui's panel and image, the 2D nodes, their camera at the window's top left, the 2D walk and the sprites' quads, without the 3D tree",
     "raw": 240800,
-    "gzip": 51471,
-    "brotli": 43439,
+    "gzip": 51472,
+    "brotli": 43470,
     "packages": {
      "platform/graphics": 42142,
      "gyre": 41831,
@@ -1554,8 +1554,8 @@
    "10-2d-sprite-batch": {
     "adds": "a sprite batch of a hundred quads in the 2D layer: the batch's node, its arrays, its records and copies on the GPU, and the batches' program",
     "raw": 263940,
-    "gzip": 55380,
-    "brotli": 46697,
+    "gzip": 55381,
+    "brotli": 46774,
     "packages": {
      "gyre/renderer": 54384,
      "gyre": 43833,
@@ -1586,8 +1586,8 @@
    "11-2d-animated-sprites": {
     "adds": "an animated sprite playing a clip of a sheet of equal cells created in code: the sheet, the sprite, the clips' advance after the steps, without a JSON reader",
     "raw": 280400,
-    "gzip": 59343,
-    "brotli": 49363,
+    "gzip": 59344,
+    "brotli": 49356,
     "packages": {
      "gyre": 59237,
      "gyre/renderer": 54384,
@@ -1619,7 +1619,7 @@
     "adds": "an animated sprite of a sheet read from Aseprite's JSON: the reader and the JSON's parser",
     "raw": 294959,
     "gzip": 62825,
-    "brotli": 52283,
+    "brotli": 52330,
     "packages": {
      "gyre": 71165,
      "gyre/renderer": 54384,
@@ -1651,8 +1651,8 @@
    "13-2d-rectangle": {
     "adds": "a rectangle filled and one outlined in the 2D layer: the shapes' corners through the node's world and the camera, the quad batch's white texture",
     "raw": 301072,
-    "gzip": 63604,
-    "brotli": 52891,
+    "gzip": 63605,
+    "brotli": 52986,
     "packages": {
      "gyre": 72986,
      "gyre/renderer": 58139,
@@ -1685,7 +1685,7 @@
     "adds": "a circle filled and one outlined in the 2D layer: its segments read from its radius as drawn",
     "raw": 303889,
     "gzip": 64225,
-    "brotli": 53489,
+    "brotli": 53391,
     "packages": {
      "gyre": 75059,
      "gyre/renderer": 58507,
@@ -1717,8 +1717,8 @@
    "15-2d-line": {
     "adds": "a line through points in the 2D layer: its segments, their mitred and bevelled joints",
     "raw": 313688,
-    "gzip": 66041,
-    "brotli": 54794,
+    "gzip": 66042,
+    "brotli": 54793,
     "packages": {
      "gyre": 76289,
      "gyre/renderer": 66630,
@@ -1751,7 +1751,7 @@
     "adds": "a concave polygon filled and one outlined in the 2D layer: its points divided into triangles",
     "raw": 319830,
     "gzip": 67350,
-    "brotli": 55797,
+    "brotli": 55830,
     "packages": {
      "gyre": 81852,
      "gyre/renderer": 66630,
@@ -1783,8 +1783,8 @@
    "17-2d-text": {
     "adds": "a text in the built-in font in the 2D layer, turned: its layout and its glyphs through the node's world and the camera",
     "raw": 338542,
-    "gzip": 72180,
-    "brotli": 59581,
+    "gzip": 72181,
+    "brotli": 59589,
     "packages": {
      "gyre": 87871,
      "gyre/renderer": 77103,
@@ -1818,7 +1818,7 @@
     "adds": "picking each frame at the window's middle in the 2D layer: each kind's hit test",
     "raw": 350867,
     "gzip": 74268,
-    "brotli": 60930,
+    "brotli": 60899,
     "packages": {
      "gyre": 92094,
      "gyre/renderer": 84961,
@@ -1852,7 +1852,7 @@
     "adds": "a 2D emitter of sparks: its births on the CPU and its particles written into the quad batch each frame as soft round dots",
     "raw": 367050,
     "gzip": 78227,
-    "brotli": 63745,
+    "brotli": 63737,
     "packages": {
      "gyre/renderer": 94588,
      "gyre": 93873,
@@ -1887,7 +1887,7 @@
     "adds": "a map created in Tiled: its reader, its loader and its layers' nodes, the cells in view written into the quad batch each frame",
     "raw": 475265,
     "gzip": 99850,
-    "brotli": 80526,
+    "brotli": 80584,
     "packages": {
      "gyre": 126994,
      "gyre/renderer": 103140,
@@ -1916,6 +1916,42 @@
      "log": 1482,
      "std/core": 1325,
      "geometry": 499,
+     "platform/system": 329
+    }
+   },
+   "21-3d-pick": {
+    "adds": "picking each frame at the window's middle in 5-skinned's 3D layer: the model's triangles in its pose",
+    "raw": 538842,
+    "gzip": 112129,
+    "brotli": 90021,
+    "packages": {
+     "gyre/renderer": 146190,
+     "gyre": 92047,
+     "formats": 45948,
+     "platform/graphics": 44925,
+     "math": 32368,
+     "haxe metadata": 30215,
+     "geometry": 28700,
+     "services/assets": 18708,
+     "services/models": 17589,
+     "services/shaders": 14756,
+     "std/js": 11576,
+     "services/images": 7518,
+     "platform/shared": 6817,
+     "services/window": 5842,
+     "platform/http": 5582,
+     "tweens": 4204,
+     "platform/events": 3789,
+     "std/haxe": 3741,
+     "platform/filesystem": 3284,
+     "services/time": 2698,
+     "platform": 2555,
+     "platform/window": 2106,
+     "platform/imagedecoder": 1897,
+     "services/fonts": 1508,
+     "log": 1482,
+     "std/core": 1400,
+     "application": 1069,
      "platform/system": 329
     }
    }

@@ -39,6 +39,10 @@ class Node3d extends Node {
 		`Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview. */
 	public var processMode:ProcessMode = Inherit;
 
+	/** Gets or sets a value indicating whether `Layer3d.pick` and `Layer3d.pickRay` can return the node and the nodes under it. True by
+		default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead. */
+	public var pickable:Bool = true;
+
 	/** Gets the node's parent, or null when the node isn't in a tree. */
 	public var parent(default, null):Node3d = null;
 
@@ -276,6 +280,12 @@ class Node3d extends Node {
 	// not a light otherwise. Set by the kind's constructor. Read as more than 0, as it doesn't have an initial value.
 	@:allow(helix.gyre)
 	var lightKind:Int;
+
+	// Tests the node at its drawn world matrix against the ray Pick3d tests. A model and a sprite override it. Called by
+	// Pick3d alone, so an application without picking doesn't link it.
+
+	@:allow(helix.gyre)
+	function testRay(world:Matrix4):Void {}
 
 	// Grows a box in the world by what the node and the visible nodes under it draw, the node's world matrix provided, the node depth
 	// levels below the one computeBounds starts at. Returns whether they draw anything. A kind that draws adds its own bounds.

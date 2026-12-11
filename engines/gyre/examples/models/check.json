@@ -1,7 +1,8 @@
 {
   "what": "The checkered box's front face over the teal floor, a yellow box of the ring in front, and the blue background above, unlit, at a design of 400 by 300 fitted to 800 by 600.",
   "printed": [
-    "the models: a checkered box on a floor, a ring of boxes drawn as one instanced draw, and a ball bobbing in fixed steps"
+    "the models: a checkered box on a floor, a ring of boxes drawn as one instanced draw, and a ball bobbing in fixed steps",
+    "the model at the middle: the checkered box"
   ],
   "points": [
     {"x": 20, "y": 20, "color": [29, 53, 87], "tolerance": 3},

@@ -164,6 +164,15 @@ the background before the first scene: a dark panel at the top left, a line for 
 They are retained until the next `changeScene`. An application that doesn't set it doesn't include the list or the built-in font it
 draws in.
 
+**Picking.** `Layer3d.pick` and `pickRay` test what the models' pass would draw, on the CPU (`renderer/Pick3d.hx`), in the view or
+not. The tree is walked as the frame's walk places it, without writing what that walk retains. A posed model is placed by the
+skinning's own hook (`ModelPass.poseModel`), through a frustum around the ray alone, so its skins are the last frame's where that
+frame computed them, computed where it didn't, and a model whose box the ray misses isn't placed further. Then each part's box is
+tested, and its triangles, in the space of its matrix: from a triangle's front, as the pipelines cull, also for a mirrored part,
+and to a tolerance past its edges, so a ray at two triangles' shared edge doesn't pass between them. The vertices of a part
+blending its joints are skinned on the CPU once its box is hit. `helix-geometry`'s `Ray3d.intersectMesh` isn't used, as it tests
+both sides and places each triangle in the world.
+
 ## 3. GPU copies of resources
 
 - **A table for each kind, by the handle:** textures (an `ImageData` with its mipmaps), meshes (a `Mesh3d` as one interleaved
@@ -283,7 +292,7 @@ under the default sun), 5-skinned (its animation played), 6-lit (four lights ove
 then the audio and game rungs (a Wardens scene with its UI), in helix-raylib's ladder's order. The 2D slice's rungs follow 8-particles,
 built on 2-ui rather than on the rung before it, as the tool orders a ladder by number alone: 9-2d-sprites, then 10-2d-sprite-batch
 on it, 11-2d-animated-sprites (a sheet created in code) on that, 12-2d-aseprite-sheet (Aseprite's reader), then a rung for each shape
-and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text, then 18-2d-pick and 19-2d-particles (SCENE2D.md). The proposed gate: each rung with a counterpart in
+and the text, each on the one before: 13-2d-rectangle, 14-2d-circle, 15-2d-line, 16-2d-polygon and 17-2d-text, then 18-2d-pick, 19-2d-particles and 20-2d-tile-map (SCENE2D.md). 21-3d-pick is 5-skinned with `Layer3d.pick`. The proposed gate: each rung with a counterpart in
 helix-raylib's ladder is at most that rung plus 2 KB gzip (1-window, 3-text, 2-ui against 4-texture, 4-model against 6-model,
 5-skinned against 7-skinned, 6-lit against 8-lit, 9-audio, 10-game), DECISIONS 39's bar (decided). The model and skinned rungs are allowed
 the lit path besides, 3.1 KB gzip measured in the skinned rung: Gyre draws a model lit under a default sun and ambient light without

@@ -702,11 +702,32 @@ class PlayScene extends Scene {
 function new()
 var root(default, null):Node3d
 var camera(default, null):Camera3d
+function pick(x:Float, y:Float, ?out:RayHit3d):Null<Node3d>
+function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
 ```
 
 - `new`: Creates a layer with an empty tree and its camera.
 - `root`: Gets the root of the layer's 3D nodes. A node is drawn while it is under the root and visible.
 - `camera`: Gets the camera the layer's nodes are drawn from. It is a child of `root`. By default it is placed 10 world units above the origin, facing down the -z axis.
+- `pick`: Returns the nearest model or sprite drawn at a place in the window's design pixels, where a click or a tap lands on the layer.
+  - `x`: The place's x, in design pixels, as `Window.toDesignX` returns it.
+  - `y`: The place's y, in design pixels.
+  - `out`: Optional. The hit written to, unchanged when there isn't one: its point and its distance from the camera, in world units, and the normal of the triangle or the sprite, toward the camera.
+  - returns: The node, or null when there isn't one at the place, when the place is outside the window's visible area, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  Each node is tested where it is drawn this frame, through the camera as drawn, between its `near` and `far` distances. A model is hit on its triangles, but not on the sides that face away from the camera, as they aren't drawn. An animated model is hit in the pose last drawn, as the animations are advanced after `Scene.update`. A sprite is hit within its rectangle. Particles and lights aren't hit. Of two nodes at the same distance, the later in the tree's order is returned.
+
+  A node isn't hit while the node or a node above it isn't visible, or has `Node3d.pickable` false. A model or a sprite whose resources load isn't hit, and one whose image failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read, so a transparent surface is hit. A vertex a surface shader moves is hit where it is before its `vertex` function.
+
+  _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
+- `pickRay`: Returns the nearest model or sprite a ray hits, for a line of sight or a shot. See `pick` for the node at a place in the window.
+  - `ray`: The ray, in world units. Its direction may be of any length but 0.
+  - `out`: Optional. The hit written to, unchanged when there isn't one: its point in world units, its distance in the direction's lengths (world units for a direction of length 1), and the normal of the triangle or the sprite, toward the ray's origin.
+  - returns: The node, or null when the ray doesn't hit one, or when the layer isn't drawn: outside an entered scene, or not visible.
+
+  The nodes are tested as `pick` tests them, from the ray's origin on, in the camera's view or outside it. A sprite is placed facing the layer's camera, and is hit from both sides.
+
+  With a direction from one place to another, not normalized, a hit at a distance below 1 is between the two.
 
 ## Light3d
 
@@ -1074,6 +1095,7 @@ function new()
 var transform(default, null):Transform3d
 function resetInterpolation():Void
 var processMode:ProcessMode
+var pickable:Bool
 var parent(default, null):Node3d
 var children(default, null):Array<Node3d>
 function add(child:T):T
@@ -1093,6 +1115,7 @@ function computeBounds(?out:Aabb3d):Aabb3d
 - `resetInterpolation`: Draws the node at its transform from the next frame, without interpolating from where it was drawn, for a node placed elsewhere at once, such as a pooled enemy spawned again. The nodes under it are drawn at their new places too.
 - `processMode`: Gets or sets the node's process mode: whether the animations and particles of the node and the nodes under it stop while the scene is paused. `Inherit` by default.
   A node at `Inherit` runs as its parent does, and a layer's `root` runs as its layer does (`Layer.processMode`), so a tree left at `Inherit` stops as a whole. `Always` is set on a node that runs while the scene is paused, such as a pause menu's 3D preview.
+- `pickable`: Gets or sets a value indicating whether `Layer3d.pick` and `Layer3d.pickRay` can return the node and the nodes under it. True by default. A node set false and the nodes under it are drawn, and the nearest node behind them is returned instead.
 - `parent`: Gets the node's parent, or null when the node isn't in a tree.
 - `children`: Gets the nodes under this one, in the order they were added. The array is the node's own. It is changed only through `add` and `remove`.
 - `add`: Adds a node under this one. A node that already has a parent is removed from that parent first.

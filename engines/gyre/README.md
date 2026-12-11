@@ -39,8 +39,9 @@ camera doesn't write its quads again. An `AnimatedSprite2d` plays the clips of a
 draws text laid out as a `UiLabel`'s, and `Rectangle2d`, `Circle2d`, `Line2d` and `Polygon2d` draw shapes of a color, filled or
 outlined, through the same quad batch, turned and scaled by their nodes, so a 2D game can be drawn without an image. `Layer2d.pick`
 returns the topmost node drawn at a place in design pixels, each kind hit where it is drawn, in the layer's order and through the camera
-as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. A `ParticleEmitter2d` emits particles in the layer at
-its `rate` or in a `burst`, with `ParticleEmitter3d`'s members in the layer's units, each a soft round dot or the emitter's image, moved on
+as drawn, and `Node2d.pickable` set false excludes a node and the nodes under it. `Layer3d.pick` returns the nearest model or sprite
+drawn at a place, each model hit on its triangles where they are drawn, in its pose, and `Layer3d.pickRay` the nearest a ray hits. A `ParticleEmitter2d` emits
+particles in the layer at its `rate` or in a `burst`, with `ParticleEmitter3d`'s members in the layer's units, each a soft round dot or the emitter's image, moved on
 the CPU and drawn through the same quad batch at the emitter's place in the layer's order. A `TileMap2d` draws a map created in Tiled
 (`Resources.loadTileMapData`, read by helix-formats and loaded by helix-services as `TileMapData`): a node for each of its layers, the
 cells in the camera's view written each frame through the same quad batch, flipped and animated, cells read and set, and objects read
@@ -93,7 +94,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   change.
 - **Input is read through actions, and a place through the pointer.** The same actions are set by keys, gamepads and the on-screen
   stick (`UiStick`). `Application.pointer` is the mouse or the first finger down that a stick doesn't claim, one press at a time, in
-  design pixels, as passed to `Layer2d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
+  design pixels, as passed to `Layer2d.pick` and `Layer3d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
@@ -205,7 +206,8 @@ model.setFloat("amount", .8); // this model alone
    twins), and the particles (each emitter's births on the CPU, written once into a data texture of records, and one instanced draw an
    emitter computing each particle from its age), and the surface shaders (an application's file compiled into eight programs while it
    builds, the material's and the model's values written into each draw, a sprite with a material drawn as a square of the models'
-   pass, and the programs replaced in place in a development build). For the fonts, the built-in font is
+   pass, and the programs replaced in place in a development build), and the picking (`Layer3d.pick` and `pickRay`, the parts the pass draws
+   tested on the CPU). For the fonts, the built-in font is
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.

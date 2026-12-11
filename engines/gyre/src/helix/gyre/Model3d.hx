@@ -345,6 +345,9 @@ class Model3d extends Node3d {
 		super.disposeTree();
 	}
 
+	override function testRay(world:Matrix4):Void
+		helix.gyre.renderer.Pick3d.testModel(this, world);
+
 	override function addBounds(world:Matrix4, box:Aabb3d, depth:Int):Bool {
 		var drawn = super.addBounds(world, box, depth);
 		var parts = this.parts;

@@ -924,6 +924,51 @@ class AllocationTests {
 		check(picked > 0, 'picking in a layer of every kind each frame: places are over nodes ($picked of 24)');
 		measured("picking at 24 places each frame in a 2D layer of every kind, moving in steps, sorted by y and z, under a zoomed, turned, shaken camera",
 			runs(pickAndDraw, FRAMES));
+		// A 3D layer tested by `Layer3d.pick` and `pickRay` each frame at places of the window and by rays: robots posed, in the view and outside it, mirrored and scaled,
+		// boxes moving in steps under a turned, mirrored parent, one flattened, a sprite and a hidden node.
+		var boxes:Array<Model3d> = [];
+		var carrier:Node3d = null;
+		var pickScene = started(scene -> {
+			robots(scene, false);
+			carrier = scene.world.root.add(new Node3d());
+			carrier.transform.scale.set(-1, 1, 1);
+			var mesh = app.resources.createMesh3d(Mesh3d.fromSphere(.5, 8, 6)), color = material(0xff808080);
+			for (i in 0...20) {
+				var ball = carrier.add(Model3d.fromMesh(mesh, color));
+				ball.transform.position.set(i % 5 * 1.5 - 3, Std.int(i / 5) - 2, -8);
+				boxes.push(ball);
+			}
+			boxes[0].transform.scale.set(1, 1, 0);
+			boxes[1].visible = false;
+			scene.world.root.add(new Sprite3d()).transform.position.set(1, 1, -4);
+		});
+		var pickFrame = advancedFrame(pickScene);
+		var pickStep = 0, picked3d = 0, rayed = 0;
+		var sight = new helix.geometry.Ray3d(),
+			hit3d = new helix.geometry.RayHit3d();
+		var pick3dAndDraw = () -> {
+			pickStep++;
+			Application.recordSteps(pickScene, false);
+			carrier.transform.position.x = pickStep % 40 * .05 - 1;
+			Application.recordSteps(pickScene, true);
+			Application.stepsEnded(pickScene);
+			for (k in 0...5)
+				if (pickScene.world.pick((pickStep * 7 + k * 23) % 100, (pickStep * 3 + k * 17) % 75, hit3d) != null)
+					picked3d++;
+			sight.set(0, 0, 4, (pickStep % 20 - 10) * .05, -.1, -2);
+			if (pickScene.world.pickRay(sight, hit3d) != null)
+				rayed++;
+			// Toward the robot behind the camera.
+			sight.set(0, 0, 0, 0, -.02, 1);
+			if (pickScene.world.pickRay(sight, hit3d) != null)
+				rayed++;
+			pickFrame();
+		};
+		for (_ in 0...60)
+			pick3dAndDraw();
+		check(picked3d > 30 && rayed > 30, 'picking in a 3D layer each frame: places and rays are over nodes ($picked3d, $rayed)');
+		measured("picking at 5 places and by 2 rays each frame in a 3D layer of posed robots, models moving in steps and a sprite",
+			runs(pick3dAndDraw, FRAMES));
 		// 2D emitters in a layer under a camera following one of them, zoomed, turned and shaken: dots added, moving and turning in fixed
 		// steps under a turning parent, leaving a trail at their rate; an image's particles by alpha under gravity, burst each frame in their
 		// own color and in another; and opaque dots burst outside the view now and then; then their bounds computed into an out.
