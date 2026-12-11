@@ -2,6 +2,7 @@ package helix.gyre;
 
 import helix.gyre.collision.CollisionSteps;
 import helix.gyre.collision.Colliders2d;
+import helix.gyre.collision.SolidMove2d;
 import helix.gyre.collision.WorldShape2d;
 
 /** Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.
@@ -47,8 +48,9 @@ class Collider2d extends Node2d {
 
 	/** Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
 
-		Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees. It passes
-		through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets it alike. */
+		Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the
+		body's `Body2d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets
+		it alike. */
 	public var oneWay:Bool = false;
 
 	/** Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move. */
@@ -96,29 +98,15 @@ class Collider2d extends Node2d {
 	final kept:Array<Float> = [];
 	var keptCount = 0;
 	var keptShape:Null<ColliderShape2d> = null;
-	// The node's world matrix, and at the last fixed step, when there was one since the collider was among the layer's; and before the
-	// step executing, whether it differed.
+	// The node's world matrix.
 	var a = 1.;
 	var b = 0.;
 	var c = 0.;
 	var d = 1.;
 	var tx = 0.;
 	var ty = 0.;
-	var stepKnown = false;
-	var stepA = 1.;
-	var stepB = 0.;
-	var stepC = 0.;
-	var stepD = 1.;
-	var stepTx = 0.;
-	var stepTy = 0.;
-	var moved = false;
-	// How a place of the layer moved with it in the step executing: from its matrix before to its matrix now.
-	var moveA = 1.;
-	var moveB = 0.;
-	var moveC = 0.;
-	var moveD = 1.;
-	var moveTx = 0.;
-	var moveTy = 0.;
+	// How the collider moved in the step executing, since the last step while it was among the layer's.
+	final move = new SolidMove2d();
 
 	// Its place in the grid (ColliderGrid2d): its index there or -1, the cells it is listed in, or that it is listed apart, and the last
 	// query that found it.

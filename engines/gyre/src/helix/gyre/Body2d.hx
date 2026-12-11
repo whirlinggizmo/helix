@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.math.Trig;
 import helix.math.Vector2;
 
 /** Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
@@ -18,10 +19,11 @@ import helix.math.Vector2;
 			gravity = 900;
 		}
 
-		// Called from the scene's update, where a key pressed is read once.
+		// Called from the scene's update, where a key pressed is read once. A jump is allowed a tenth of a second after
+		// walking off a ledge.
 		public function control(actions:Actions) {
 			velocity.x = actions.getAxis("left", "right") * 120;
-			if (grounded && actions.isPressed("jump"))
+			if (airTime < .1 && actions.isPressed("jump"))
 				velocity.y = -320;
 		}
 	}
@@ -31,9 +33,9 @@ import helix.math.Vector2;
 	solid is moved out of it the shortest way, at most to the next solid. The application may place it elsewhere at any time.
 	A body isn't added under another body.
 
-	With `gravity`, a body walks: it stands still on a slope of up to 45 degrees, retains its speed along one, and follows the ground down one
-	instead of leaving it. A steeper slope is a wall that it slides down. Without gravity it slides along every surface alike, as for a
-	view from above. */
+	With `gravity`, a body walks: it stands still on a slope up to `maxSlope`, retains its speed along one, and follows the ground down
+	one instead of leaving it. A steeper slope is a wall that it slides down. Without gravity it slides along every surface alike, as for
+	a view from above. */
 @:allow(helix.gyre)
 class Body2d extends Collider2d {
 	/** Creates a body at rest.
@@ -60,7 +62,15 @@ class Body2d extends Collider2d {
 		across only. */
 	public var pushable:Bool = false;
 
-	/** Gets a value indicating whether the body stands on ground, as its last step ended: a surface that faces up within 45 degrees.
+	/** Gets or sets the steepest ground the body walks on, in radians: π/4, 45 degrees, by default. A surface is ground when it faces up
+		within this angle, a slope exactly this steep included.
+
+		Clamped to 0 to π/2: at 0 only flat ground is ground, and at π/2 a wall is ground too. A value that isn't a number is set to 0.
+
+		Whether a `Collider2d.oneWay` stops the body is the collider's own rule, 45 degrees, whatever this angle. */
+	public var maxSlope(default, set):Float = Math.PI / 4;
+
+	/** Gets a value indicating whether the body stands on ground, as its last step ended: a surface that faces up within `maxSlope`.
 		It is false while the body moves upward by its own velocity. */
 	public var grounded(default, null):Bool = false;
 
@@ -70,9 +80,33 @@ class Body2d extends Collider2d {
 	/** Gets whether the last step met a ceiling, -1, or ground, 1. 0 without either. */
 	public var blockedY(default, null):Int = 0;
 
-	/** Gets the seconds since the body was grounded, 0 while it is, for a jump allowed a little after leaving a ledge. It counts
-		from a jump too, so such a jump also requires `velocity.y` not below 0. Infinite until it is first grounded. */
-	public var airTime(default, null):Float = Math.POSITIVE_INFINITY;
+	/** Gets the seconds since the body walked off the ground, 0 while it is grounded: `airTime < 0.1` allows a jump a tenth of a second
+		after walking off a ledge.
+
+		A jump, `velocity.y` set up (below 0), sets it to infinity from that moment until the body is grounded again, whether the body
+		jumped from the ground or after walking off it. So a second jump in the air isn't allowed, past the top of the jump too. Rising on
+		a moving platform, and walking up or down a slope, isn't a jump.
+
+		It is counted in the fixed steps. Infinite until the body is first grounded. */
+	public var airTime(get, never):Float;
+
+	function set_maxSlope(value:Float):Float {
+		maxSlope = value > Math.PI / 2 ? Math.PI / 2 : value > 0 ? value : 0;
+		groundY = GROUND_ROUNDING - Trig.cos(maxSlope);
+		return maxSlope;
+	}
+
+	function get_airTime():Float
+		return velocity.y < 0 ? Math.POSITIVE_INFINITY : airSeconds;
+
+	// How far up a surface's normal points at least, as a y below 0, for the surface to be ground: from maxSlope, and a little more
+	// so a slope exactly that steep counts despite the rounding of its normal.
+	var groundY = GROUND_ROUNDING - Trig.cos(Math.PI / 4);
+
+	static inline final GROUND_ROUNDING = 1e-9;
+
+	// The seconds since the body walked off the ground, or infinite since a jump (airTime).
+	var airSeconds = Math.POSITIVE_INFINITY;
 
 	// The body's middle in the layer during the step, and before it moved.
 	var px = 0.;
@@ -81,8 +115,11 @@ class Body2d extends Collider2d {
 	var startY = 0.;
 	// The step it last moved in.
 	var ran = -1;
-	// The collider it stands on, or null, and the ground's normal.
+	// The collider it stands on, or null; the solid tile layer and the cell it stands on, or null; and the ground's normal.
 	var floor:Null<Collider2d> = null;
+	var floorTiles:Null<TileLayer2d> = null;
+	var floorColumn = 0;
+	var floorRow = 0;
 	var floorX = 0.;
 	var floorY = -1.;
 	// Whether it rests between two steep slopes.

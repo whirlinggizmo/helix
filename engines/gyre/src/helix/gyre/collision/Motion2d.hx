@@ -10,7 +10,8 @@ package helix.gyre.collision;
 @:access(helix.gyre)
 @:allow(helix.gyre)
 class Motion2d {
-	// How far up a normal points, at least, for the surface to be ground: a little less than at 45 degrees.
+	// How far up a normal points, at least, for a one-way collider to stop a body, and how far down for a surface to be a ceiling: a
+	// little less than at 45 degrees.
 	static inline final GROUND = .7;
 	// The most surfaces a move meets in a step, and the most pieces a long move is tested in.
 	static inline final MOST_HITS = 8;
@@ -31,6 +32,8 @@ class Motion2d {
 	static var slack = 0.;
 	// Whether the body's shape is tested.
 	static var shaped = false;
+	// How far up a normal points at least, as a y below 0, for the surface to be the body's ground (Body2d.maxSlope).
+	static var groundLimit = 0.;
 
 	// The shapes gathered, and the box they were gathered in.
 	static final shapes:Array<WorldShape2d> = [];
@@ -41,8 +44,9 @@ class Motion2d {
 	static var gatheredRight = 0.;
 	static var gatheredBottom = 0.;
 	static final found:Array<Collider2d> = [];
-	// The collider not tested now, or null.
+	// The collider and the tile layer not tested now, or null.
 	static var ignored:Null<Collider2d> = null;
+	static var ignoredTiles:Null<TileLayer2d> = null;
 
 	// The last sweep's hit: the shape and the normal; and the first ground it met, and when.
 	static var hit:Null<WorldShape2d> = null;
@@ -61,6 +65,8 @@ class Motion2d {
 		py = moving.py;
 		gathered = false;
 		ignored = null;
+		ignoredTiles = null;
+		groundLimit = moving.groundY;
 		var shape = moving.worldShape;
 		shaped = shape.valid;
 		var least = Math.min(shape.ax, shape.ay) / 64;
@@ -145,7 +151,7 @@ class Motion2d {
 		WorldShape2d.tolerance = skin;
 		for (i in 0...shapeCount) {
 			var shape = shapes[i];
-			if (ignored != null && shape.owner == ignored)
+			if ((ignored != null && shape.owner == ignored) || (ignoredTiles != null && shape.tileLayer == ignoredTiles))
 				continue;
 			if (!shape.sweep(px, py, hx, hy, r, dx, dy))
 				continue;
@@ -162,7 +168,7 @@ class Motion2d {
 				continue;
 			if (stop < 0)
 				stop = 0;
-			if (ny <= -GROUND && at < groundAt) {
+			if (ny <= groundLimit && at < groundAt) {
 				ground = shape;
 				groundX = nx;
 				groundY = ny;
@@ -227,6 +233,8 @@ class Motion2d {
 		if (!shaped)
 			return;
 		cover(0, 0);
+		// Whether the body's middle is inside a tile that another solid blocked the way out of.
+		var trapped = false;
 		for (_ in 0...8) {
 			var deepest = slack, worst:Null<WorldShape2d> = null, outX = 0., outY = 0., buried = false;
 			for (i in 0...shapeCount) {
@@ -244,7 +252,7 @@ class Motion2d {
 				}
 			}
 			if (worst == null) {
-				if (buried)
+				if (buried || trapped)
 					escape();
 				return;
 			}
@@ -252,12 +260,15 @@ class Motion2d {
 			var part = sweep(outX * deepest, outY * deepest);
 			px += outX * deepest * part;
 			py += outY * deepest * part;
-			if (deepest * part < slack)
+			if (deepest * part < slack) {
 				worst.stuck = true;
+				if (worst.tileLayer != null && deepest > Math.min(hx, hy) + r)
+					trapped = true;
+			}
 		}
 	}
 
-	// Moves the body out of tiles it is deep inside: to the nearest free place up, down, left or right.
+	// Moves the body out of tiles it is deep inside, or whose way out another solid blocked: to the nearest free place up, down, left or right.
 	static function escape():Void {
 		var fromX = px, fromY = py;
 		var size = Math.max(hx, hy) + r;
@@ -295,15 +306,25 @@ class Motion2d {
 		return true;
 	}
 
-	// Moves the body with the collider it stands on, when that moved in this step.
+	// Moves the body with the collider or the tile layer it stands on, when that moved in this step: the place under the body's middle
+	// moved with it.
 	static function carry():Void {
-		var floor = body.floor;
-		if (floor == null || !floor.moved || !floor.solid || floor.colliders != world || !Colliders2d.meet(body, floor))
+		var floor = body.floor,
+			tiles = body.floorTiles,
+			move:Null<SolidMove2d> = null;
+		if (floor != null) {
+			if (floor.move.moved && floor.solid && floor.colliders == world && Colliders2d.meet(body, floor))
+				move = floor.move;
+		} else if (tiles != null && Colliders2d.source != null && body.mask & 1 != 0)
+			move = Colliders2d.source.moveUnder(world.layer, tiles, body.floorColumn, body.floorRow);
+		if (move == null)
 			return;
 		var y = py + hy + r;
 		ignored = floor;
-		shove(floor.moveA * px + floor.moveC * y + floor.moveTx - px, floor.moveB * px + floor.moveD * y + floor.moveTy - y);
+		ignoredTiles = tiles;
+		shove(move.moveX(px, y) - px, move.moveY(px, y) - y);
 		ignored = null;
+		ignoredTiles = null;
 	}
 
 	// Pushes the body by a solid collider that moved in this step, when it moved into it: the body's way against the collider where it is
@@ -311,29 +332,80 @@ class Motion2d {
 	static function pushBy(collider:Collider2d):Void {
 		if (!shaped || collider == body.floor)
 			return;
-		var shape = collider.worldShape;
-		var fromX = collider.moveA * px + collider.moveC * py + collider.moveTx,
-			fromY = collider.moveB * px + collider.moveD * py + collider.moveTy;
+		var move = collider.move;
+		var fromX = move.moveX(px, py), fromY = move.moveY(px, py);
 		var dx = px - fromX, dy = py - fromY;
 		WorldShape2d.tolerance = skin;
-		if (!shape.sweep(fromX, fromY, hx, hy, r, dx, dy))
+		if (!collider.worldShape.sweep(fromX, fromY, hx, hy, r, dx, dy))
 			return;
 		var nx = WorldShape2d.normalX, ny = WorldShape2d.normalY;
 		if (collider.oneWay && ny > -GROUND)
 			return;
+		pushOut(dx, dy, WorldShape2d.hitAt, nx, ny, collider, null);
+	}
+
+	// Pushes the body by a solid tile layer that moved in this step, when it moved into it: the body's way against the layer's tiles
+	// where they are now, from where the body would be had it moved along, the first met. One that the body stands on has moved it along.
+	static function pushByTiles(tiles:TileLayer2d, move:SolidMove2d):Void {
+		if (!shaped || tiles == body.floorTiles)
+			return;
+		var fromX = move.moveX(px, py), fromY = move.moveY(px, py);
+		var dx = px - fromX, dy = py - fromY;
+		var length = Math.sqrt(dx * dx + dy * dy);
+		if (!(length > slack * 1e-3) || !WorldShape2d.finite(length))
+			return;
+		// The way in pieces, so few tiles are gathered for each.
+		var x = px, y = py;
+		var piece = pieceLength() / length;
+		if (piece > 1)
+			piece = 1;
+		var done = 0., firstAt = Math.POSITIVE_INFINITY, nx = 0., ny = 0., pieces = 0;
+		px = fromX;
+		py = fromY;
+		while (done < 1 && pieces++ < MOST_PIECES) {
+			var part = piece < 1 - done ? piece : 1 - done;
+			cover(dx * part, dy * part);
+			WorldShape2d.tolerance = skin;
+			for (i in 0...shapeCount) {
+				var shape = shapes[i];
+				if (shape.tileLayer != tiles || !shape.sweep(px, py, hx, hy, r, dx * part, dy * part))
+					continue;
+				var at = done + WorldShape2d.hitAt * part;
+				if (at < firstAt && dx * WorldShape2d.normalX + dy * WorldShape2d.normalY < 0) {
+					firstAt = at;
+					nx = WorldShape2d.normalX;
+					ny = WorldShape2d.normalY;
+				}
+			}
+			if (firstAt <= done + part)
+				break;
+			px += dx * part;
+			py += dy * part;
+			done += part;
+		}
+		px = x;
+		py = y;
+		if (firstAt < Math.POSITIVE_INFINITY)
+			pushOut(dx, dy, firstAt, nx, ny, null, tiles);
+	}
+
+	// Moves the body out of a solid that moved into it, met at a part of the way it moved by dx, dy toward the body, along the surface's
+	// normal: the rest of the way is along the surface.
+	static function pushOut(dx:Float, dy:Float, at:Float, nx:Float, ny:Float, collider:Null<Collider2d>, tiles:Null<TileLayer2d>):Void {
 		var against = -(dx * nx + dy * ny);
 		if (!(against > 0))
 			return;
-		var stop = WorldShape2d.hitAt - skin / against;
+		var stop = at - skin / against;
 		if (!(stop < 1))
 			return;
 		if (stop < 0)
 			stop = 0;
-		// The rest of the way is along the surface, so the body is moved out along its normal.
 		var out = against * (1 - stop);
 		ignored = collider;
+		ignoredTiles = tiles;
 		shove(nx * out, ny * out);
 		ignored = null;
+		ignoredTiles = null;
 	}
 
 	// Moves the body by its velocity for a step.
@@ -342,6 +414,8 @@ class Motion2d {
 		var gravity = body.gravity;
 		var falls = gravity > 0;
 		var walking = falls && body.grounded && !body.wedged && velocity.y >= 0;
+		// A jump, the velocity set up, as the step begins.
+		var jumped = velocity.y < 0;
 		body.wedged = false;
 		velocity.y += gravity * seconds;
 		if (velocity.y > body.maxFallSpeed)
@@ -351,6 +425,7 @@ class Motion2d {
 		body.grounded = false;
 		body.blockedX = body.blockedY = 0;
 		body.floor = null;
+		body.floorTiles = null;
 		body.pathCount = 0;
 		corner();
 		if (!shaped) {
@@ -361,9 +436,11 @@ class Motion2d {
 		corner();
 		if (body.grounded) {
 			body.blockedY = 1;
-			body.airTime = 0;
-		} else
-			body.airTime += seconds;
+			body.airSeconds = 0;
+		} else if (jumped || velocity.y < 0)
+			body.airSeconds = Math.POSITIVE_INFINITY;
+		else
+			body.airSeconds += seconds;
 	}
 
 	// The length of the way walked in the step.
@@ -406,7 +483,7 @@ class Motion2d {
 			if (hit.owner != null)
 				Colliders2d.touch(body, hit.owner);
 			var nx = hitX, ny = hitY;
-			var isGround = ny <= -GROUND;
+			var isGround = ny <= groundLimit;
 			if (isGround && falls && (walking || velocity.y >= 0)) {
 				// Landed, or walked onto another slope: the rest of the way is along it.
 				var across = walking ? (dx < 0 ? -1 : 1) * Math.sqrt(dx * dx + dy * dy) : dx;
@@ -427,7 +504,7 @@ class Motion2d {
 			if (isGround) {
 				if (!falls) {
 					body.grounded = true;
-					body.floor = hit.owner;
+					setFloor(hit);
 				}
 				body.blockedY = 1;
 			} else if (ny >= GROUND)
@@ -488,14 +565,25 @@ class Motion2d {
 		var groundStop = groundAt + skin / groundY / most;
 		if ((groundStop - part) * most > 2 * skin)
 			return false;
+		// Ground nearly as steep as a wall is met far past the distance, though the body rests against it already: down to its stop.
+		if (groundStop < part)
+			part = groundStop > 0 ? groundStop : 0;
 		if (part * most > slack)
 			py += part * most;
-		body.floor = ground.owner;
+		setFloor(ground);
 		body.floorX = groundX;
 		body.floorY = groundY;
 		if (ground.owner != null)
 			Colliders2d.touch(body, ground.owner);
 		return true;
+	}
+
+	// The body stands on a shape: a collider's, or a tile's.
+	static function setFloor(shape:WorldShape2d):Void {
+		body.floor = shape.owner;
+		body.floorTiles = shape.tileLayer;
+		body.floorColumn = shape.column;
+		body.floorRow = shape.row;
 	}
 
 	// The body's place added to the way it moved in the step.

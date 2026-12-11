@@ -58,6 +58,8 @@ class SolidTiles2d extends SolidSource2d {
 					return false;
 				place.tiles = tiles;
 				@:bypassAccessor tiles.solid = true;
+				// Another node, at the map's place: it hasn't moved.
+				place.move.forget();
 				return true;
 			}
 		return false;
@@ -85,6 +87,47 @@ class SolidTiles2d extends SolidSource2d {
 		var across = tiles.tileWidth * Math.sqrt(world.a * world.a + world.b * world.b) / 2,
 			down = tiles.tileHeight * Math.sqrt(world.c * world.c + world.d * world.d) / 2;
 		smallest = Math.min(smallest, Math.min(across, down));
+	}
+
+	override function follow(scene:Scene):Void {
+		for (place in places) {
+			var layer = place.layer;
+			if (layer != place.steppedLayer) {
+				place.move.forget();
+				place.steppedLayer = layer;
+			}
+			if (layer == null || layer.scene != scene)
+				continue;
+			var world = place.world;
+			place.move.follow(world.a, world.b, world.c, world.d, world.tx, world.ty, true);
+		}
+	}
+
+	override function findMoved(layer:Layer2d):Int {
+		var count = 0;
+		for (place in places)
+			if (place.layer == layer && place.move.moved && !place.tiles.disposed) {
+				if (count < movedTiles.length) {
+					movedTiles[count] = place.tiles;
+					moves[count] = place.move;
+				} else {
+					movedTiles.push(place.tiles);
+					moves.push(place.move);
+				}
+				count++;
+			}
+		return count;
+	}
+
+	override function moveUnder(layer:Layer2d, tiles:TileLayer2d, column:Int, row:Int):Null<SolidMove2d> {
+		for (place in places)
+			if (place.tiles == tiles) {
+				var globalId = tiles.getCell(column, row);
+				if (place.layer != layer || !place.move.moved || tiles.disposed || globalId == 0 || !place.parts.hasTile(globalId))
+					return null;
+				return place.move;
+			}
+		return null;
 	}
 
 	override function gather(layer:Layer2d, left:Float, top:Float, right:Float, bottom:Float):Void {
@@ -286,6 +329,9 @@ private class TileLayerPlace2d {
 	// Its world matrix and that one's inverse.
 	final world = new Matrix3();
 	final inverse = new Matrix3();
+	// How it moved in the step executing, and the layer it was stepped in last, or null.
+	final move = new SolidMove2d();
+	var steppedLayer:Null<Layer2d> = null;
 
 	function new(tiles:TileLayer2d)
 		this.tiles = tiles;

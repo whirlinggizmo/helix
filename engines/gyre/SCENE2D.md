@@ -464,7 +464,7 @@ class Collider2d extends Node2d {
 	public function new(shape:ColliderShape2d);
 	public var shape:ColliderShape2d;
 	public var solid:Bool = true;
-	/** Stops only a body that lands on it from above, on a surface facing up within 45 degrees. **/
+	/** Stops only a body that lands on it from above, on a surface facing up within 45 degrees, whatever the body's maxSlope. **/
 	public var oneWay:Bool = false;
 	public var enabled:Bool = true;
 	/** Two colliders meet when each one's mask includes the other's group. **/
@@ -487,14 +487,18 @@ class Body2d extends Collider2d {
 	public var maxFallSpeed:Float = Math.POSITIVE_INFINITY;
 	/** Pushed aside by the bodies it overlaps. **/
 	public var pushable:Bool = false;
+	/** The steepest ground it walks on, in radians: π/4 by default, clamped to 0 to π/2. **/
+	public var maxSlope(default, set):Float;
 	public var grounded(default, null):Bool;
 	public var blockedX(default, null):Int;
 	public var blockedY(default, null):Int;
-	public var airTime(default, null):Float;
+	/** The seconds since it walked off the ground; infinite from a jump (velocity.y set up) until it lands, so `airTime < 0.1` allows
+		a late jump alone. **/
+	public var airTime(get, never):Float;
 }
 
 class TileLayer2d {
-	/** A tile's rectangles drawn in Tiled, or else its whole cell. **/
+	/** A tile's rectangles drawn in Tiled, or else its whole cell. Moved, the layer moves the bodies on it and pushes others, as a collider does. **/
 	public var solid(default, set):Bool = false;
 }
 
@@ -506,16 +510,17 @@ class Layer2d {
 }
 ```
 
-In each fixed step, after `fixedUpdate`: the solids that the application moved move the bodies standing on them and push those in their
-way. Each body is moved out of what it was placed inside, then moves by its velocity, tested along its whole way, so it doesn't pass
+In each fixed step, after `fixedUpdate`: the solids and the solid tile layers that the application moved move the bodies standing on
+them and push those in their way. Each body is moved out of what it was placed inside, then moves by its velocity, tested along its whole way, so it doesn't pass
 through a thin wall at any speed. The velocity against a surface is removed. The pushable bodies that overlap are parted, four times, so
 a crowd settles. Then the touches that began and ended are reported. The result is the same to the bit on every target.
 
 A body is tested a 32nd of a unit smaller than it is (less for a small one), and stops that much before a surface. So it rests exactly
 against it, runs along a floor of many tiles or rectangles without catching on their seams, and passes through a gap exactly its size.
 
-With gravity, a body walks. It stands still on a slope of up to 45 degrees, its speed along one is its speed across, and it follows the
-ground down one. A steeper slope is a wall it slides down, and isn't climbed. Without gravity every surface is slid along alike.
+With gravity, a body walks. It stands still on a slope up to its `maxSlope`, 45 degrees by default, its speed along one is its speed
+across, and it follows the ground down one. A steeper slope is a wall it slides down, and isn't climbed. A jump, `velocity.y` set up,
+makes `airTime` infinite until the body lands, and walking off a ledge counts it from 0, so `airTime < 0.1` alone allows a late jump. Without gravity every surface is slid along alike.
 
 The colliders of a layer are in a uniform grid that only those that moved are listed in again, and a tile is read from its cell, so a
 step costs the bodies and what is around them. Colliders live in their layer: each layer's meet their own.

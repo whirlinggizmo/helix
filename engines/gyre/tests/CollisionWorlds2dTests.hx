@@ -8,8 +8,8 @@ import helix.math.Vector2;
 import Layer2dTests.Scene2d;
 
 /** Checks Gyre's 2D arcade collision over worlds at random, each a closed arena of thin walls with rectangles and circles turned,
-	scaled, mirrored and overlapping, some of them moving or one-way, and solid tiles, in which boxes and circles of many sizes move at
-	many speeds, with and without gravity, some a crowd. After each step a body isn't inside a still solid, by a test of its own, hasn't
+	scaled, mirrored and overlapping, some of them moving or one-way, and solid tiles, some of them moving, in which boxes and circles of
+	many sizes move at many speeds, with and without gravity and with a steepest ground at random, some a crowd. After each step a body isn't inside a still solid, by a test of its own, hasn't
 	passed out of the arena, and hasn't gained speed. The places and velocities of every body are the same to the bit on every target:
 	their hash is recorded. */
 @:access(helix.gyre)
@@ -31,7 +31,7 @@ class CollisionWorlds2dTests {
 	static inline final ARENA = 200;
 
 	// The hash of every world. Recorded; another is printed as it is found.
-	static inline final RECORDED = 1418035414;
+	static inline final RECORDED = -1958601033;
 
 	static var hash = 0x811c9dc5;
 
@@ -177,8 +177,9 @@ class CollisionWorlds2dTests {
 	static function world(seed:Int, steps:Int):Void {
 		random = new Random(seed);
 		tileCorners = [];
+		var tiles:Null<TileLayer2d> = null;
 		if (seed % 3 == 0) {
-			var tiles = Collision2dTests.tileWorld([
+			tiles = Collision2dTests.tileWorld([
 				for (_ in 0...12) [for (_ in 0...12) random.nextFloat() < .35 ? "#" : "."].join("")
 			]);
 			tiles.transform.position.set(-60, -60);
@@ -235,9 +236,15 @@ class CollisionWorlds2dTests {
 			}
 			body.gravity = random.nextFloat() < .5 ? 0 : 900;
 			body.pushable = random.nextFloat() < .4;
+			if (random.nextFloat() < .3)
+				body.maxSlope = between(0, 1.7);
 			bodies.push(body);
 		}
 		look(scene);
+		// In half the worlds of tiles that aren't turned, the tiles move, and as the moving colliders, a body may be pressed into them.
+		var tilesMove = tiles != null && seed % 2 == 1;
+		if (tilesMove)
+			tileCorners = [];
 		var speeds = [for (_ in bodies) Math.pow(10, between(1, 4.5))];
 		for (k in 0...steps) {
 			for (i in 0...moving.length) {
@@ -246,6 +253,10 @@ class CollisionWorlds2dTests {
 				position.y += k % 20 < 10 ? -2 : 2;
 				if (i == 2)
 					moving[i].transform.rotation += .02;
+			}
+			if (tilesMove) {
+				tiles.transform.position.x += k % 40 < 20 ? 1 : -1;
+				tiles.transform.position.y += k % 20 < 10 ? -1.5 : 1.5;
 			}
 			var most = [];
 			for (i in 0...bodies.length) {

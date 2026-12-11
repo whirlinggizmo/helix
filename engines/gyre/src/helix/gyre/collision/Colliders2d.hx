@@ -123,8 +123,7 @@ class Colliders2d {
 			return;
 		collider.colliders.grid.remove(collider);
 		collider.colliders = null;
-		collider.stepKnown = false;
-		collider.moved = false;
+		collider.move.forget();
 	}
 
 	// A collider's shape placed in the layer's units.
@@ -165,6 +164,8 @@ class Colliders2d {
 	// alone.
 	static function step(scene:Scene, seconds:Float, paused:Bool):Void {
 		sync();
+		if (source != null)
+			source.follow(scene);
 		stepIndex++;
 		eventCount = 0;
 		var count = 0;
@@ -226,9 +227,20 @@ class Colliders2d {
 			}
 		for (i in 0...total) {
 			var collider = live[i];
-			if (collider.colliders == this && collider.moved && collider.solid)
+			if (collider.colliders == this && collider.move.moved && collider.solid)
 				pushBodies(collider);
 		}
+		if (source != null)
+			for (k in 0...source.findMoved(layer)) {
+				var tiles = source.movedTiles[k], move = source.moves[k];
+				for (i in 0...total)
+					if (runs(live[i])) {
+						Motion2d.begin(cast live[i]);
+						Motion2d.pushByTiles(tiles, move);
+						Motion2d.end();
+						moveTo(cast live[i]);
+					}
+			}
 		for (i in 0...total)
 			if (runs(live[i])) {
 				Motion2d.begin(cast live[i]);
@@ -269,63 +281,22 @@ class Colliders2d {
 		return collider.isBody && collider.colliders == this && (cast collider : Body2d).ran == stepIndex;
 
 	// How a collider that isn't a body moved since the last step.
-	static function follow(collider:Collider2d):Void {
-		collider.moved = false;
-		var a = collider.a,
-			b = collider.b,
-			c = collider.c,
-			d = collider.d,
-			tx = collider.tx,
-			ty = collider.ty;
-		var oldA = collider.stepA,
-			oldB = collider.stepB,
-			oldC = collider.stepC,
-			oldD = collider.stepD;
-		var oldTx = collider.stepTx, oldTy = collider.stepTy;
-		var determinant = oldA * oldD - oldB * oldC;
-		if (collider.stepKnown
-			&& collider.worldShape.valid
-			&& determinant != 0
-			&& (a != oldA || b != oldB || c != oldC || d != oldD || tx != oldTx || ty != oldTy)) {
-			collider.moved = true;
-			collider.moveA = (a * oldD - c * oldB) / determinant;
-			collider.moveB = (b * oldD - d * oldB) / determinant;
-			collider.moveC = (c * oldA - a * oldC) / determinant;
-			collider.moveD = (d * oldA - b * oldC) / determinant;
-			if (a == oldA && b == oldB && c == oldC && d == oldD) {
-				// Moved without a turn: exactly.
-				collider.moveA = collider.moveD = 1;
-				collider.moveB = collider.moveC = 0;
-				collider.moveTx = tx - oldTx;
-				collider.moveTy = ty - oldTy;
-			} else {
-				collider.moveTx = tx - collider.moveA * oldTx - collider.moveC * oldTy;
-				collider.moveTy = ty - collider.moveB * oldTx - collider.moveD * oldTy;
-			}
-		}
-		collider.stepA = a;
-		collider.stepB = b;
-		collider.stepC = c;
-		collider.stepD = d;
-		collider.stepTx = tx;
-		collider.stepTy = ty;
-		collider.stepKnown = true;
-	}
+	static inline function follow(collider:Collider2d):Void
+		collider.move.follow(collider.a, collider.b, collider.c, collider.d, collider.tx, collider.ty, collider.worldShape.valid);
 
 	// The bodies that a moved solid reaches on its way are pushed out of its way.
 	function pushBodies(collider:Collider2d):Void {
-		var shape = collider.worldShape;
+		var shape = collider.worldShape, move = collider.move;
 		// The box around the shape before its move, from its middle and half axes moved back by it.
 		var wide = shape.ax, tall = shape.ay;
-		var determinant = collider.moveA * collider.moveD - collider.moveB * collider.moveC;
-		var x = shape.x - collider.moveTx, y = shape.y - collider.moveTy;
-		var oldX = (collider.moveD * x - collider.moveC * y) / determinant,
-			oldY = (collider.moveA * y - collider.moveB * x) / determinant;
-		var before = (Math.abs(collider.moveD) + Math.abs(collider.moveC) + Math.abs(collider.moveA) + Math.abs(collider.moveB)) / Math.abs(determinant) * (wide
-			+ tall);
+		var determinant = move.a * move.d - move.b * move.c;
+		var x = shape.x - move.tx, y = shape.y - move.ty;
+		var oldX = (move.d * x - move.c * y) / determinant,
+			oldY = (move.a * y - move.b * x) / determinant;
+		var before = (Math.abs(move.d) + Math.abs(move.c) + Math.abs(move.a) + Math.abs(move.b)) / Math.abs(determinant) * (wide + tall);
 		if (!WorldShape2d.finite(oldX) || !WorldShape2d.finite(oldY) || !WorldShape2d.finite(before))
 			return;
-		var plain = collider.moveA == 1 && collider.moveD == 1 && collider.moveB == 0 && collider.moveC == 0;
+		var plain = move.a == 1 && move.d == 1 && move.b == 0 && move.c == 0;
 		var count = grid.find(Math.min(shape.x - wide, oldX - (plain ? wide : before)), Math.min(shape.y - tall, oldY - (plain ? tall : before)),
 			Math.max(shape.x + wide, oldX + (plain ? wide : before)), Math.max(shape.y + tall, oldY + (plain ? tall : before)), others);
 		for (i in 0...count) {

@@ -82,7 +82,8 @@ class PlatformScene extends Scene {
 		// The velocity is set here, where a key pressed is read once, and the body moves in the next step.
 		var actions = application.actions;
 		player.velocity.x = actions.getAxis("left", "right") * 120;
-		if (player.airTime < .1 && player.velocity.y >= 0 && actions.isPressed("jump"))
+		// A jump is allowed a tenth of a second after walking off a ledge, and not again in the air.
+		if (player.airTime < .1 && actions.isPressed("jump"))
 			player.velocity.y = -360;
 		if (player.grounded && !landed) {
 			landed = true;

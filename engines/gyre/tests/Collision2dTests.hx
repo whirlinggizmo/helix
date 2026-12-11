@@ -110,7 +110,7 @@ class Collision2dTests {
 			}
 			b.velocity.y = -300;
 			step();
-			check(!b.grounded && y(b) < rest - 4 && near(b.airTime, STEP), "a body jumps");
+			check(!b.grounded && y(b) < rest - 4 && b.airTime == Math.POSITIVE_INFINITY, "a body jumps");
 			step(60);
 			check(b.grounded && near(y(b), rest, .01), "and lands");
 			// A jump into a ceiling ends there.
@@ -202,7 +202,7 @@ class Collision2dTests {
 							step();
 							var dx = x(b) - fromX, dy = y(b) - fromY;
 							checkNear(Math.sqrt(dx * dx + dy * dy), 1, 'it walks at its speed on $turn', .01);
-							check(dx * way > 0 && b.grounded && b.velocity.x == way && b.blockedX == 0, 'it walks on $turn, grounded');
+							check(dx * way > 0 && b.grounded && b.velocity.x == way && b.blockedX == 0 && b.airTime == 0, 'it walks on $turn, grounded');
 						}
 				} else {
 					check(!b.grounded && y(b) > 40 && x(b) * turn > 0, 'a body slides down a steep slope of $turn: ${x(b)}, ${y(b)}');
@@ -273,7 +273,7 @@ class Collision2dTests {
 					while (x(b) * way < 200 && steps++ < 5000) {
 						b.velocity.x = speed * way;
 						step();
-						check(b.grounded && b.blockedX == 0 && b.velocity.x == speed * way && b.velocity.y == 0,
+						check(b.grounded && b.blockedX == 0 && b.velocity.x == speed * way && b.velocity.y == 0 && b.airTime == 0,
 							'a body over a hill at $speed is grounded at ${x(b)}, ${y(b)}: ${b.grounded}, ${b.blockedX}');
 						highest = Math.min(highest, y(b));
 					}
@@ -292,6 +292,200 @@ class Collision2dTests {
 			step();
 		}
 		check(x(b) > 54 && x(b) < 60 && y(b) < 96 && b.velocity.y < 16, 'a body leaves a ledge without falling fast: ${b.velocity.y}');
+	}
+
+	// airTime: the seconds since a body walked off the ground, infinite from a jump until the body is grounded again.
+	static function airTimes():Void {
+		final INFINITE = Math.POSITIVE_INFINITY;
+		for (shape in [Rectangle(10, 10), Circle(5)]) {
+			// Walked off a ledge, it counts, and a late jump ends it.
+			start();
+			solid(Rectangle(100, 20), 0, 110);
+			solid(Rectangle(1000, 20), 0, 210);
+			var b = body(shape, 30, 95, 900);
+			step(5);
+			check(b.grounded && b.airTime == 0, "a grounded body's airTime is 0");
+			var steps = 0;
+			while (b.grounded && steps++ < 100) {
+				b.velocity.x = 60;
+				step();
+			}
+			b.velocity.x = 0;
+			check(b.velocity.y >= 0, "a body that walked off a ledge doesn't move up");
+			checkNear(b.airTime, STEP, "airTime counts from the step that walked off the ground", 1e-12);
+			step(2);
+			checkNear(b.airTime, 3 * STEP, "and each step after", 1e-12);
+			check(b.airTime < .1, "so a late jump is allowed");
+			b.velocity.y = -300;
+			check(b.airTime == INFINITE, "a jump in the air ends it at once");
+			var fell = false;
+			while (!b.grounded && steps++ < 400) {
+				step();
+				if (b.velocity.y > 0)
+					fell = true;
+				check(b.grounded || b.airTime == INFINITE, "until the body is grounded again, past the top of the jump");
+			}
+			check(fell && b.grounded && b.airTime == 0 && near(y(b), 195, .01), 'and it is 0 once the body lands: ${y(b)}');
+			// From the ground.
+			b.velocity.y = -300;
+			check(b.airTime == INFINITE, "a jump from the ground ends it at once");
+			step();
+			check(!b.grounded && b.airTime == INFINITE, "and the step leaves the body in the air");
+			while (!b.grounded && steps++ < 800) {
+				step();
+				check(b.grounded || b.airTime == INFINITE, "a jump from the ground is in the air until it lands");
+			}
+			check(b.grounded && b.airTime == 0, "and lands");
+			// A ceiling stops the jump at once: still a jump.
+			solid(Rectangle(40, 10), x(b), y(b) - 10);
+			b.velocity.y = -300;
+			step();
+			check(b.blockedY == -1 && b.velocity.y == 0 && !b.grounded && b.airTime == INFINITE, 'a jump stopped at once by a ceiling ends it: ${b.airTime}');
+			step(5);
+			check(b.grounded && b.airTime == 0, "and the body is grounded again");
+			// Rising on a moving platform isn't a jump.
+			start();
+			var lift = solid(Rectangle(60, 10), 0, 100);
+			b = body(shape, 0, 80, 900);
+			step(40);
+			for (_ in 0...20) {
+				lift.transform.position.y -= 3;
+				step();
+				check(b.grounded && b.airTime == 0, "a body rising on a platform is grounded");
+			}
+			lift.enabled = false;
+			step();
+			checkNear(b.airTime, STEP, "off it, the seconds count", 1e-12);
+			// Walking up a slope and off its top isn't either.
+			start();
+			solid(Rectangle(1000, 20), 0, 110);
+			solid(Rectangle(100, 10), 0, 60, -.4);
+			b = body(shape, 0, 20, 900);
+			step(60);
+			check(b.grounded, "a body landed on a slope");
+			steps = 0;
+			while (b.grounded && steps++ < 200) {
+				b.velocity.x = 60;
+				step();
+				check(b.grounded == (b.airTime == 0), "walking up it, it is grounded");
+			}
+			checkNear(b.airTime, STEP, "walking up a slope and off its top isn't a jump", 1e-12);
+		}
+		// Read in update at several frames a step and at several steps a frame, a jump pressed each frame passes once the body is in the air
+		// only as a late jump.
+		for (seconds in [STEP / 4, STEP * 3]) {
+			start();
+			solid(Rectangle(100, 20), 0, 110);
+			solid(Rectangle(1000, 20), 0, 210);
+			var b = body(Rectangle(10, 10), 0, 95, 900);
+			for (_ in 0...30)
+				Layer2dTests.frame(STEP);
+			var jumps = 0, airJumps = 0, highest = 95.;
+			scene.onUpdate = _ -> {
+				highest = Math.min(highest, y(b));
+				if (b.airTime < .1) {
+					jumps++;
+					if (!b.grounded)
+						airJumps++;
+					b.velocity.y = -300;
+				}
+			};
+			for (_ in 0...Math.round(3 / seconds))
+				Layer2dTests.frame(seconds);
+			check(jumps > 3 && airJumps == 0 && highest < 50, 'a jump pressed each frame is one jump at a time, $seconds: $jumps, $airJumps, $highest');
+			// Off a ledge, the late jump alone.
+			var landed = false;
+			scene.onUpdate = _ -> {
+				b.velocity.x = landed ? 0 : 60;
+				if (b.airTime < .1 && !b.grounded) {
+					airJumps++;
+					b.velocity.y = -300;
+				}
+				if (airJumps > 0 && b.grounded)
+					landed = true;
+			};
+			for (_ in 0...Math.round(4 / seconds))
+				Layer2dTests.frame(seconds);
+			check(landed && airJumps == 1 && near(y(b), 195, .01), 'a late jump pressed each frame passes once, $seconds: $airJumps, ${y(b)}');
+			scene.onUpdate = null;
+		}
+	}
+
+	// maxSlope: the steepest ground a body walks on.
+	static function maxSlopes():Void {
+		start();
+		var b = body(Rectangle(10, 10), 0, 0);
+		check(b.maxSlope == Math.PI / 4, "45 degrees by default");
+		for (pair in [
+			[-1., 0.],
+			[2, Math.PI / 2],
+			[Math.POSITIVE_INFINITY, Math.PI / 2],
+			[Math.NaN, 0],
+			[Math.NEGATIVE_INFINITY, 0],
+			[.3, .3]
+		]) {
+			b.maxSlope = pair[0];
+			check(b.maxSlope == pair[1], 'maxSlope ${pair[0]} is ${b.maxSlope}, clamped to ${pair[1]}');
+		}
+		for (shape in [Rectangle(10, 10), Circle(5)])
+			for (row in [
+				[0., 0., 1.],
+				[0, .05, 0],
+				[0, -.05, 0],
+				[.5, .5, 1],
+				[.5, -.5, 1],
+				[.5, .52, 0],
+				[Math.PI / 4, Math.PI / 4 + .001, 0],
+				[Math.PI / 4, -Math.PI / 4 - .001, 0],
+				[1.2, 1.1, 1],
+				[1.2, -1.1, 1],
+				[1.2, 1.25, 0],
+				[Math.PI / 2, 1.5, 1],
+				[3, -1.5, 1]
+			]) {
+				var slope = row[0], turn = row[1], stands = row[2] == 1;
+				start();
+				solid(Rectangle(400, 40), 0, 60, turn);
+				b = body(shape, 0, 0, 900);
+				b.maxSlope = slope;
+				step(90);
+				if (stands) {
+					check(b.grounded, 'a body of maxSlope $slope stands on a slope of $turn');
+					var restX = x(b), restY = y(b);
+					step(10);
+					check(b.grounded && x(b) == restX && y(b) == restY, 'and stays there, $slope, $turn: ${x(b) - restX}, ${y(b) - restY}, ${b.grounded}');
+					for (way in [30., -30.])
+						for (_ in 0...10) {
+							var fromX = x(b), fromY = y(b);
+							b.velocity.x = way;
+							step();
+							var dx = x(b) - fromX, dy = y(b) - fromY;
+							checkNear(Math.sqrt(dx * dx + dy * dy), .5, 'it walks at its speed on $turn, of maxSlope $slope', .01);
+							check(b.grounded, 'grounded, $slope, $turn');
+						}
+				} else
+					check(!b.grounded && x(b) * turn > 0, 'a body of maxSlope $slope slides down a slope of $turn: ${x(b)}, ${y(b)}');
+			}
+		// A one-way collider's 45 degrees are its own.
+		start();
+		var ledge = solid(Rectangle(400, 10), 0, 60, 1);
+		ledge.oneWay = true;
+		b = body(Rectangle(10, 10), 0, 0, 900);
+		b.maxSlope = 1.2;
+		step(60);
+		check(y(b) > 100, "a one-way collider steeper than 45 degrees doesn't stop a body that walks on it");
+		start();
+		ledge = solid(Rectangle(400, 10), 0, 60, .3);
+		ledge.oneWay = true;
+		b = body(Rectangle(10, 10), 0, 0, 900);
+		b.maxSlope = 0;
+		for (k in 0...40) {
+			step();
+			var above = x(b) * Math.sin(.3) - (y(b) - 60) * Math.cos(.3);
+			check(above > 5 + 5 * (Math.cos(.3) + Math.sin(.3)) - .05,
+				'and one within 45 degrees stops a body of maxSlope 0, which slides down it: $k, $above');
+		}
+		check(!b.grounded && x(b) > 0, "it slides down");
 	}
 
 	// Floors of many pieces, at every speed, never catch a body.
@@ -552,6 +746,10 @@ class Collision2dTests {
 				step();
 				check(b.grounded, "a turning platform has a body stay on it");
 			}
+			// Stopped, it doesn't move the body.
+			var restX = x(b), restY = y(b);
+			step(5);
+			check(x(b) == restX && y(b) == restY && b.grounded, 'a platform that stopped doesn\'t move a body on it: ${x(b) - restX}, ${y(b) - restY}');
 			// Under a node that moves.
 			var mover = scene.world.root.add(new Node2d());
 			start();
@@ -1100,6 +1298,10 @@ class Collision2dTests {
 			{"id": 2, "x": 0, "y": 0, "width": 0, "height": 5}]}}
 		]}]';
 
+	// Tiles solid in their whole cells.
+	static final PLAIN_TILES = '[{"firstgid": 1, "name": "plain", "image": "shapes.png", "imagewidth": 50, "imageheight": 10, "tilewidth": 10,
+		"tileheight": 10, "tilecount": 5, "columns": 5}]';
+
 	// The fifth tile.
 	static final POLYGON = '{"id": 4, "objectgroup": {"type": "objectgroup", "objects": [{"id": 1, "x": 0, "y": 0, "polygon": [{"x": 0, "y": 0}, {"x": 5, "y": 5}, {"x": 0, "y": 5}]},
 			{"id": 2, "x": 0, "y": 0, "width": 4, "height": 4, "ellipse": true}]}}';
@@ -1291,6 +1493,226 @@ class Collision2dTests {
 		map.dispose();
 		step();
 		check(drop(5) == Math.POSITIVE_INFINITY, "a map disposed doesn't");
+	}
+
+	// A solid tile layer that the application moves moves the bodies standing on it and pushes those it moves into.
+	static function movingTiles():Void {
+		for (kind in ["layer", "map", "parent"]) {
+			var layer = tileWorld(["##########"]);
+			var mover:Node2d = kind == "layer" ? layer : layer.map;
+			if (kind == "parent") {
+				mover = scene.world.root.add(new Node2d());
+				mover.add(layer.map);
+			}
+			var b = body(Rectangle(4, 4), 25, -20, 900);
+			step(60);
+			check(b.grounded && b.floor == null && b.floorTiles == layer, 'a body landed on tiles, moved by the $kind');
+			for (by in [
+				[2., 0.],
+				[-3., 0.],
+				[0., -4.],
+				[0., 4.],
+				[5., -7.],
+				[-30., 20.],
+				[0., 25.],
+				[0., -25.]
+			])
+				for (_ in 0...10) {
+					mover.transform.position.x += by[0];
+					mover.transform.position.y += by[1];
+					step();
+					check(b.grounded && b.floorTiles == layer, 'a moved tile layer moves a body on it by $by, the $kind');
+					checkNear(x(b), 25 + mover.transform.position.x, 'across with it, by $by, the $kind', .01);
+					checkNear(y(b), -2 + mover.transform.position.y, 'on it, by $by, the $kind', .02);
+				}
+			// Turned and scaled, the body stays on it.
+			for (_ in 0...30) {
+				mover.transform.rotation += .01;
+				step();
+				check(b.grounded, 'a turning tile layer has a body stay on it, the $kind');
+			}
+			var cos = Math.cos(.3), sin = Math.sin(.3);
+			for (k in 1...11) {
+				mover.transform.scale.set(1 + k * .05, 1 + k * .05);
+				step();
+				var scale = 1 + k * .05;
+				var dx = x(b) - mover.transform.position.x,
+					dy = y(b) - mover.transform.position.y;
+				check(b.grounded, 'a growing tile layer has a body stay on it, the $kind');
+				// The place under the body's middle, 2 below it, moves with the layer.
+				checkNear((dx * cos + (dy + 2) * sin) / scale, 25, 'along it as it grows, the $kind', .1);
+			}
+		}
+		// Stopped, it doesn't move the body.
+		var layer = tileWorld(["##########"]);
+		var b = body(Rectangle(4, 4), 25, -20, 900);
+		step(60);
+		for (_ in 0...5) {
+			layer.transform.position.x += 3;
+			layer.transform.position.y -= 2;
+			step();
+		}
+		var restX = x(b), restY = y(b);
+		step(5);
+		check(x(b) == restX && y(b) == restY && b.grounded, "a tile layer that stopped doesn't move a body on it");
+		// Turning, it pushes a body beside it that it turns into.
+		layer = tileWorld(["##########"]);
+		b = body(Rectangle(4, 4), 90, 14);
+		for (_ in 0...10) {
+			layer.transform.rotation += .02;
+			step();
+		}
+		var along = x(b) * Math.cos(.2) + y(b) * Math.sin(.2),
+			across = -x(b) * Math.sin(.2) + y(b) * Math.cos(.2);
+		check(across > 10 + 1.9 && along > 80, 'a turning tile layer pushes a body it turns into: $along, $across');
+		// Moved far in one step, it pushes a body on its way, and not one beyond it: its tiles of a tileset without collision shapes, which
+		// don't reach out of their cells.
+		layer = tileMap(TileMap2dTests.map(1, 3, PLAIN_TILES, '[${TileMap2dTests.tiles("ground", 1, 3, [1, 1, 1])}]'));
+		b = body(Rectangle(10, 10), 200, 15);
+		var beyond = body(Rectangle(10, 10), 600, 15);
+		step();
+		layer.transform.position.x = 400;
+		step();
+		checkNear(x(b), 415, "a tile layer moved far pushes a body on its way", .02);
+		check(x(beyond) == 600, "and not one beyond it");
+		layer = tileMap(TileMap2dTests.map(3, 1, PLAIN_TILES, '[${TileMap2dTests.tiles("ground", 3, 1, [1, 1, 1])}]'));
+		b = body(Rectangle(10, 10), 15, -200);
+		step();
+		layer.transform.position.y = -400;
+		step();
+		checkNear(y(b), -405, "and up", .02);
+		checkNear(x(b), 15, "straight up", .02);
+		// Loaded again elsewhere than the layer was, or moved to another layer, it doesn't push the bodies between.
+		layer = tileWorld(["##########"]);
+		layer.transform.position.x = -200;
+		b = body(Rectangle(10, 10), -50, 5);
+		step();
+		layer.map.build();
+		step();
+		check(x(b) == -50, 'a layer loaded again at another place doesn\'t push: ${x(b)}');
+		layer = tileWorld(["##########"]);
+		layer.map.transform.position.x = -200;
+		var other = scene.addLayer(new helix.gyre.Layer2d());
+		b = other.root.add(new Body2d(Rectangle(10, 10)));
+		b.transform.position.set(-50, 5);
+		step();
+		other.root.add(layer.map);
+		layer.map.transform.position.x = 0;
+		step();
+		check(x(b) == -50, 'a map moved to another layer doesn\'t push its bodies: ${x(b)}');
+		scene.removeLayer(other);
+		// At most to a wall.
+		layer = tileWorld(["##########"]);
+		b = body(Rectangle(4, 4), 25, -20, 900);
+		step(60);
+		solid(Rectangle(10, 200), 60, 0);
+		for (_ in 0...12) {
+			layer.transform.position.x += 3;
+			step();
+		}
+		checkNear(x(b), 53, "a body on a moving tile layer is stopped by a wall", .01);
+		check(b.grounded, "and stays on the layer");
+		// Pushed across by a wall of tiles, at any speed, and not pulled back.
+		for (speed in [1., 5, 30, 300]) {
+			layer = tileWorld(["#", "#", "#"]);
+			b = body(Rectangle(10, 10), 15, 15);
+			step();
+			for (k in 1...5) {
+				layer.transform.position.x += speed;
+				step();
+				checkNear(x(b), 15 + speed * k, 'a tile layer pushes a body by $speed', .02);
+				checkNear(y(b), 15, "straight");
+			}
+			layer.transform.position.x -= speed;
+			step();
+			checkNear(x(b), 15 + speed * 4, "and doesn't pull it", .02);
+		}
+		// Placed elsewhere while it isn't solid, it doesn't push.
+		layer = tileWorld(["#", "#", "#"]);
+		b = body(Rectangle(10, 10), 15, 15);
+		step();
+		layer.solid = false;
+		step();
+		layer.transform.position.x = 100;
+		layer.solid = true;
+		step();
+		check(x(b) == 15 && y(b) == 15, "a tile layer placed elsewhere while it isn't solid doesn't push");
+		layer.transform.position.x = -100;
+		step();
+		checkNear(x(b), -105, "moved back past the body, it pushes the body", .02);
+		checkNear(y(b), 15, "across");
+		// Rising, it lifts a body that wasn't on it; and the map's move pushes alike.
+		for (kind in ["layer", "map"]) {
+			layer = tileWorld(["#####"]);
+			var mover:Node2d = kind == "layer" ? layer : layer.map;
+			b = body(Rectangle(10, 10), 25, -60);
+			for (_ in 0...10) {
+				mover.transform.position.y -= 20;
+				step();
+			}
+			checkNear(y(b), mover.transform.position.y - 5, 'a rising tile layer lifts a body, the $kind', .02);
+			checkNear(x(b), 25, 'straight up, the $kind', .02);
+		}
+		// A tile emptied under a body ends its ride.
+		layer = tileWorld(["##########"]);
+		b = body(Rectangle(4, 4), 25, -20, 900);
+		step(60);
+		layer.transform.position.x += 2;
+		step();
+		checkNear(x(b), 27, "a body rides the layer", .01);
+		layer.setCell(2, 0, 0);
+		layer.transform.position.x += 2;
+		step();
+		checkNear(x(b), 27, "a tile emptied under a body ends its ride", 1e-9);
+		step(30);
+		check(y(b) > 10 && !b.grounded, 'and the body falls through: ${y(b)}');
+		// Loaded again, a map's layer is another node at the map's place: the bodies on the old one aren't moved by it.
+		layer = tileWorld(["##########"]);
+		b = body(Rectangle(4, 4), 25, -20, 900);
+		step(60);
+		for (_ in 0...10) {
+			layer.transform.position.x += 3;
+			step();
+		}
+		checkNear(x(b), 55, "a body rides a layer", .01);
+		var restX = x(b), restY = y(b);
+		var map = layer.map;
+		map.build();
+		var again = map.findTileLayer("ground");
+		check(again != layer && again.transform.position.x == 0, "loaded again, the layer is another, at the map's place");
+		step();
+		check(x(b) == restX && y(b) == restY && b.grounded && b.floorTiles == again, 'a map loaded again doesn\'t move a body that rode it: ${x(b)}, ${y(b)}');
+		for (_ in 0...5) {
+			again.transform.position.x += 3;
+			step();
+		}
+		checkNear(x(b), 70, "and the new layer moves it", .01);
+		// While a map loads again, its tiles aren't solid; once loaded, they are.
+		layer = tileWorld(["##########"]);
+		RendererTests.files.files.set("level2.tmj", RendererTests.files.files.get("level.tmj"));
+		b = body(Rectangle(4, 4), 25, -20, 900);
+		step(60);
+		map = layer.map;
+		map.transform.position.x = 10;
+		step();
+		restX = x(b);
+		map.dataHandle = Layer2dTests.app.resources.loadTileMapData("level2.tmj");
+		check(map.sync() == null, "the map's data loads");
+		step();
+		check(x(b) == restX && !b.grounded, 'a step while the map loads: the body falls, and isn\'t moved across: ${x(b)}');
+		for (_ in 0...8)
+			Layer2dTests.frame(0);
+		again = map.findTileLayer("ground");
+		check(again != null && again != layer, "the map has loaded");
+		step();
+		check(again.solid, "and its layer is solid");
+		step(10);
+		check(b.grounded && near(y(b), -2, .01) && x(b) == restX, 'and stops the body: ${x(b)}, ${y(b)}');
+		// Out of a whole tile through its face beside a tile of rectangles, and out of those.
+		layer = tileWorld(["#L.."]);
+		b = body(Rectangle(2, 2), 8.5, 5);
+		step();
+		check(x(b) > 13.9 || y(b) < -.9, 'a body is moved out of a whole tile beside a tile of rectangles, and out of them: ${x(b)}, ${y(b)}');
 	}
 
 	static function queries():Void {
@@ -1558,6 +1980,8 @@ class Collision2dTests {
 		walls();
 		slopes();
 		hill();
+		airTimes();
+		maxSlopes();
 		seams();
 		gaps();
 		speeds();
@@ -1568,6 +1992,7 @@ class Collision2dTests {
 		groups();
 		shapes();
 		tiles();
+		movingTiles();
 		queries();
 		frames();
 		crowd();

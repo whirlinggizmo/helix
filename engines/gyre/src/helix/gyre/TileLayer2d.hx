@@ -57,8 +57,14 @@ class TileLayer2d extends Node2d {
 
 		The tiles are those of an orthogonal map. They are solid where the layer's node is: its place, turn and scale apply, and its
 		parallax doesn't, so a solid layer's is 1. They stay solid while the layer isn't visible. A tile meets the bodies whose
-		`Collider2d.mask` includes group 1. A layer isn't a moving platform: bodies on one that is moved are pushed out of it, but don't
-		move with it. A map loaded again has the same layers solid. */
+		`Collider2d.mask` includes group 1.
+
+		A layer that the application moves, itself or with its map or a node above, moves the bodies standing on its tiles and pushes the
+		bodies it moves into, as a moved `Collider2d` does. A body stops moving with it once `setCell` empties the cell it stands on. To
+		place the layer elsewhere at once, set `solid` to false for a step.
+
+		A map loaded again has the same layers solid. Its layers are other nodes, created at the map's place: the bodies on the old layers
+		aren't moved by the change. */
 	public var solid(default, set):Bool = false;
 
 	/** Returns a cell's global tile id, its flip bits included (`TiledMap.ID_MASK`).

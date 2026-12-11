@@ -12,10 +12,25 @@ class SolidSource2d {
 	var clipStart = 0.;
 	var clipEnd = 0.;
 
+	// The tile layers that moved in the step, and their moves, written by findMoved.
+	final movedTiles:Array<TileLayer2d> = [];
+	final moves:Array<SolidMove2d> = [];
+
 	function new() {}
 
 	// Reads where the solids are.
 	function place():Void {}
+
+	// How the solids in a scene's layers moved since the last step, once a step after place.
+	function follow(scene:Scene):Void {}
+
+	// Writes the tile layers of a layer that moved in the step, and their moves, and returns their count.
+	function findMoved(layer:Layer2d):Int
+		return 0;
+
+	// The move in the step of the tile layer a body stands on at a cell, or null when the layer didn't move or the cell is empty.
+	function moveUnder(layer:Layer2d, tiles:TileLayer2d, column:Int, row:Int):Null<SolidMove2d>
+		return null;
 
 	// Adds the shapes that a box reaches to the motion's (Motion2d.add).
 	function gather(layer:Layer2d, left:Float, top:Float, right:Float, bottom:Float):Void {}

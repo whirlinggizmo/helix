@@ -46,8 +46,8 @@ the CPU and drawn through the same quad batch at the emitter's place in the laye
 (`Resources.loadTileMapData`, read by helix-formats and loaded by helix-services as `TileMapData`): a node for each of its layers, the
 cells in the camera's view written each frame through the same quad batch, flipped and animated, cells read and set, and objects read
 (SCENE2D.md steps 2 to 8). A `Body2d` moves by its velocity in the fixed steps, with gravity when it is set, and slides along solid
-`Collider2d` nodes and a tile layer's solid tiles (`TileLayer2d.solid`): it walks on slopes, rides on the solids the
-application moves or is pushed by them, lands on a one-way one, and calls back as it touches a trigger, a solid or another body.
+`Collider2d` nodes and a tile layer's solid tiles (`TileLayer2d.solid`): it walks on slopes up to its `maxSlope`, rides on the solids
+and the tile layers the application moves or is pushed by them, lands on a one-way one, and calls back as it touches a trigger, a solid or another body.
 `Layer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9)._
 
 ## What exists
