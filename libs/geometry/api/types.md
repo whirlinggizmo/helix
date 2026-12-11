@@ -851,6 +851,8 @@ Represents a ray: a point it starts from and a direction it extends in, for pick
 
 A ray meets a plane, a sphere, bounds, a triangle or a mesh at most once: the first point at or after its origin. Starting inside a sphere, bounds or a closed mesh, that is where it exits. Each test returns where, as a `RayHit3d`, or null when the ray misses, its out unchanged. A hit's distance is how far along the direction it is, in the direction's lengths: with a direction of length 1, in world units. With an out, the tests don't allocate.
 
+Natively the generated C++ is compiled with `-ffp-contract=off` on GCC and clang, so that fused multiply-adds don't change the rounding.
+
 ```haxe
 function new()
 final origin:Vector3
@@ -917,6 +919,8 @@ function intersectMesh(mesh:Mesh3d, ?transform:Matrix4, ?out:RayHit3d):Null<RayH
   - `transform`: Optional. Where the mesh is: its positions are moved by it. Omitted, they are as they are.
   - `out`: Optional. Set to the hit; its `triangleIndex` indicates which, counted in the order the indices (or the vertices) list them.
   - returns: The nearest hit; null when it doesn't meet any.
+
+  A ray at an edge or a corner that triangles share meets one of them, so it doesn't pass through a closed mesh.
 
 ## RayHit3d
 

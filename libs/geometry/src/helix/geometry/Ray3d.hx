@@ -8,7 +8,11 @@ import helix.math.Vector3;
 	A ray meets a plane, a sphere, bounds, a triangle or a mesh at most once: the first point at or after its origin. Starting inside a
 	sphere, bounds or a closed mesh, that is where it exits. Each test returns where, as a `RayHit3d`, or null when the ray misses,
 	its out unchanged. A hit's distance is how far along the direction it is, in the direction's lengths: with a direction of length 1,
-	in world units. With an out, the tests don't allocate. */
+	in world units. With an out, the tests don't allocate.
+
+	Natively the generated C++ is compiled with `-ffp-contract=off` on GCC and clang, so that fused multiply-adds don't change the
+	rounding. */
+@:buildXml("<files id='haxe'><compilerflag value='-ffp-contract=off' unless='windows'/></files>")
 class Ray3d {
 	/** Gets the point it starts from. */
 	public final origin = new Vector3(0, 0, 0);
@@ -177,14 +181,25 @@ class Ray3d {
 		@param out  Optional. Set to the hit.
 		@return  The hit; null when it misses, extends along it, or the triangle doesn't have an area. */
 	public function intersectTriangle(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, ?out:RayHit3d):Null<RayHit3d> {
-		var t = triangleDistance(ax, ay, az, bx, by, bz, cx, cy, cz);
-		if (t < 0)
-			return null;
-		return triangleHit(t, ax, ay, az, bx, by, bz, cx, cy, cz, -1, out);
+		var corners = scratch;
+		corners[0] = ax;
+		corners[1] = ay;
+		corners[2] = az;
+		corners[3] = bx;
+		corners[4] = by;
+		corners[5] = bz;
+		corners[6] = cx;
+		corners[7] = cy;
+		corners[8] = cz;
+		lookAlong();
+		var t = triangleDistance(corners);
+		return t < 0 ? null : triangleHit(t, corners, -1, out);
 	}
 
 	/** Returns where the ray first meets a mesh's triangles, from either side, as `intersectTriangle` meets each. With a transform,
 		the hit's point, normal and distance are in the ray's space, the world's, as the other tests' are.
+
+		A ray at an edge or a corner that triangles share meets one of them, so it doesn't pass through a closed mesh.
 
 		@param mesh  The mesh.
 		@param transform  Optional. Where the mesh is: its positions are moved by it. Omitted, they are as they are.
@@ -195,6 +210,7 @@ class Ray3d {
 		var p = mesh.positions, indices = mesh.indices, m = transform;
 		var best = Math.POSITIVE_INFINITY, bestTriangle = -1;
 		var corners = scratch;
+		lookAlong();
 		for (k in 0...mesh.triangleCount) {
 			for (c in 0...3) {
 				var i = (indices == null ? k * 3 + c : indices[k * 3 + c]) * 3;
@@ -209,7 +225,7 @@ class Ray3d {
 					corners[c * 3 + 2] = z;
 				}
 			}
-			var t = triangleDistance(corners[0], corners[1], corners[2], corners[3], corners[4], corners[5], corners[6], corners[7], corners[8]);
+			var t = triangleDistance(corners);
 			if (t >= 0 && t < best) {
 				best = t;
 				bestTriangle = k;
@@ -219,19 +235,70 @@ class Ray3d {
 		}
 		if (bestTriangle < 0)
 			return null;
-		var f = found;
-		return triangleHit(best, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], bestTriangle, out);
+		return triangleHit(best, found, bestTriangle, out);
 	}
 
-	// A triangle's corners as intersectMesh moves them, and the nearest one's.
+	// A triangle's corners as a test reads them, moved by its transform, and the nearest one's.
 	static final scratch = [for (_ in 0...9) 0.];
 
 	static final found = [for (_ in 0...9) 0.];
 
-	// How far along the ray it meets a triangle, Möller and Trumbore's test from either side; -1 for not at all.
-	function triangleDistance(ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float):Float {
-		var e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-		var e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+	// The ray as triangleDistance reads it, set by lookAlong: the axis its direction extends furthest along and the two others (0 for x,
+	// 1 for y, 2 for z), and how far it moves along each of those two for each unit along the first.
+	static var depthAxis = 2;
+	static var acrossAxis = 0;
+	static var upAxis = 1;
+	static var acrossSlope = 0.;
+	static var upSlope = 0.;
+
+	// Sets how triangleDistance reads the ray, called before the first triangle.
+	function lookAlong():Void {
+		var dx = Math.abs(direction.x),
+			dy = Math.abs(direction.y),
+			dz = Math.abs(direction.z);
+		depthAxis = dz >= dx && dz >= dy ? 2 : dy >= dx ? 1 : 0;
+		acrossAxis = (depthAxis + 1) % 3;
+		upAxis = (depthAxis + 2) % 3;
+		var depth = coordinate(direction, depthAxis);
+		acrossSlope = coordinate(direction, acrossAxis) / depth;
+		upSlope = coordinate(direction, upAxis) / depth;
+	}
+
+	static inline function coordinate(v:Vector3, axis:Int):Float
+		return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+
+	// How far along the ray it meets a triangle, from either side; -1 for not at all. The side of each edge the ray passes on is Woop,
+	// Benthin and Wald's watertight test: the corners are projected along the ray, each to the same bits in every triangle it's in, and
+	// the product computed for an edge is the exact negative in the triangle across it, so a ray doesn't pass between the two. The
+	// distance is Möller and Trumbore's.
+	function triangleDistance(corners:Array<Float>):Float {
+		// The corners from the ray's origin, along the axis its direction extends furthest along, then across the ray.
+		var d = depthAxis, i = acrossAxis, j = upAxis;
+		var od = coordinate(origin, d),
+			oi = coordinate(origin, i),
+			oj = coordinate(origin, j);
+		var ad = corners[d] - od,
+			bd = corners[3 + d] - od,
+			cd = corners[6 + d] - od;
+		var ai = corners[i] - oi - acrossSlope * ad,
+			aj = corners[j] - oj - upSlope * ad;
+		var bi = corners[3 + i] - oi - acrossSlope * bd,
+			bj = corners[3 + j] - oj - upSlope * bd;
+		var ci = corners[6 + i] - oi - acrossSlope * cd,
+			cj = corners[6 + j] - oj - upSlope * cd;
+		var u = ci * bj - cj * bi,
+			v = ai * cj - aj * ci,
+			w = bi * aj - bj * ai;
+		// On one side of an edge and on the other of another; exactly on an edge is on both of its sides.
+		if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0))
+			return -1;
+		var ax = corners[0], ay = corners[1], az = corners[2];
+		var e1x = corners[3] - ax,
+			e1y = corners[4] - ay,
+			e1z = corners[5] - az;
+		var e2x = corners[6] - ax,
+			e2y = corners[7] - ay,
+			e2z = corners[8] - az;
 		var dx = direction.x, dy = direction.y, dz = direction.z;
 		var px = dy * e2z - dz * e2y,
 			py = dz * e2x - dx * e2z,
@@ -241,26 +308,23 @@ class Ray3d {
 		var scale = Math.sqrt((e1x * e1x + e1y * e1y + e1z * e1z) * (e2x * e2x + e2y * e2y + e2z * e2z) * (dx * dx + dy * dy + dz * dz));
 		if (scale == 0 || Math.abs(det) <= scale * 1e-12)
 			return -1;
-		var inverse = 1 / det;
 		var tx = origin.x - ax, ty = origin.y - ay, tz = origin.z - az;
-		var u = (tx * px + ty * py + tz * pz) * inverse;
-		if (u < 0 || u > 1)
-			return -1;
 		var qx = ty * e1z - tz * e1y,
 			qy = tz * e1x - tx * e1z,
 			qz = tx * e1y - ty * e1x;
-		var v = (dx * qx + dy * qy + dz * qz) * inverse;
-		if (v < 0 || u + v > 1)
-			return -1;
-		var t = (e2x * qx + e2y * qy + e2z * qz) * inverse;
+		var t = (e2x * qx + e2y * qy + e2z * qz) * (1 / det);
 		return t >= 0 ? t : -1;
 	}
 
 	// The hit on a triangle at a distance, its normal the front's.
-	function triangleHit(t:Float, ax:Float, ay:Float, az:Float, bx:Float, by:Float, bz:Float, cx:Float, cy:Float, cz:Float, triangle:Int,
-			out:Null<RayHit3d>):RayHit3d {
-		var e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-		var e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+	function triangleHit(t:Float, corners:Array<Float>, triangle:Int, out:Null<RayHit3d>):RayHit3d {
+		var ax = corners[0], ay = corners[1], az = corners[2];
+		var e1x = corners[3] - ax,
+			e1y = corners[4] - ay,
+			e1z = corners[5] - az;
+		var e2x = corners[6] - ax,
+			e2y = corners[7] - ay,
+			e2z = corners[8] - az;
 		var nx = e1y * e2z - e1z * e2y,
 			ny = e1z * e2x - e1x * e2z,
 			nz = e1x * e2y - e1y * e2x;

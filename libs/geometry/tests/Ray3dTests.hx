@@ -3,6 +3,7 @@ import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
 import helix.geometry.Aabb3d;
 import helix.math.Matrix4;
+import helix.math.Random;
 import helix.geometry.Plane;
 import helix.geometry.Sphere;
 import helix.math.Vector3;
@@ -10,7 +11,8 @@ import helix.math.Vector3;
 /** Checks Ray3d with the library alone, against hits worked by hand: a plane from either side, along it and behind; a sphere from
 	outside, from inside, behind and missed; bounds through each face, from inside, along a face and empty; a triangle from both sides,
 	on its edge, off it and without area; a mesh's nearest triangle, moved, and which; distances in the direction's lengths; a ray moved
-	by a transform; and every hit into the one provided, the one provided unchanged by a miss. */
+	by a transform; every hit into the one provided, the one provided unchanged by a miss; and rays at the edges and the corners a closed
+	mesh's triangles share, from inside and outside, each meeting one of them, and beside an edge. */
 class Ray3dTests {
 	static var checks = 0;
 
@@ -33,6 +35,107 @@ class Ray3dTests {
 			&& at(hit.point, point[0], point[1], point[2])
 			&& at(hit.normal, normal[0], normal[1], normal[2])
 			&& hit.triangleIndex == triangle;
+
+	// Rays at the points the triangles of closed convex meshes share, their edges and their corners, under many transforms: from inside, where
+	// every point is met, and from outside, at those whose triangles all face the ray's origin. Each ray meets the mesh there, not on
+	// its far side.
+	static function sharedEdges():Void {
+		var random = new Random(11);
+		var rays = 0, misses = 0;
+		var meshes = [Mesh3d.fromBox(2, 2, 2), Mesh3d.fromBox(.3, 4, 1.7), Mesh3d.fromSphere(1, 6, 4)];
+		var ray = new Ray3d(), hit = new RayHit3d();
+		for (trial in 0...30) {
+			var mesh = meshes[trial % meshes.length];
+			var axis = random.nextOnSphere();
+			var size = random.pick([.01, .1, 1, 10, 100]);
+			// Every fourth one isn't turned, so its faces are square to the axes.
+			var transform = Matrix4.fromRotation(axis.x, axis.y, axis.z, trial % 4 == 0 ? 0 : random.nextRange(0, 6))
+				.append(Matrix4.fromScale(size * random.nextRange(.2, 2), size * random.nextRange(.2, 2), size * random.nextRange(.2, 2)))
+				.append(Matrix4.fromTranslation(size * random.nextRange(-9, 9), size * random.nextRange(-9, 9), size * random.nextRange(-9, 9)));
+			var placed = new Mesh3d().copyFrom(mesh);
+			var p = placed.positions,
+				indices = placed.indices,
+				count = placed.triangleCount;
+			var corner = new Vector3();
+			for (v in 0...placed.vertexCount) {
+				transform.transformPoint(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], corner);
+				p[v * 3] = corner.x;
+				p[v * 3 + 1] = corner.y;
+				p[v * 3 + 2] = corner.z;
+			}
+			// Each triangle's plane, its normal out of the mesh.
+			var center = transform.transformPoint(0, 0, 0);
+			var planes = [];
+			for (k in 0...count) {
+				var a = indices[k * 3] * 3,
+					b = indices[k * 3 + 1] * 3,
+					c = indices[k * 3 + 2] * 3;
+				var edge1 = new Vector3(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]),
+					edge2 = new Vector3(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]);
+				var normal = edge1.cross(edge2);
+				var plane = Plane.fromPointNormal(p[a], p[a + 1], p[a + 2], normal.x, normal.y, normal.z);
+				if (plane.getDistanceTo(center.x, center.y, center.z) > 0)
+					plane = Plane.fromPointNormal(p[a], p[a + 1], p[a + 2], -normal.x, -normal.y, -normal.z);
+				planes.push(plane);
+			}
+			for (k in 0...count)
+				for (side in 0...3)
+					for (at in [0, .5, 1 / 3, random.nextFloat(), random.nextFloat()]) {
+						var a = indices[k * 3 + side] * 3,
+							b = indices[k * 3 + (side + 1) % 3] * 3;
+						var x = p[a] + (p[b] - p[a]) * at,
+							y = p[a + 1] + (p[b + 1] - p[a + 1]) * at,
+							z = p[a + 2] + (p[b + 2] - p[a + 2]) * at;
+						for (inside in [true, false]) {
+							var from = inside ? transform.transformPoint(random.nextRange(-.1, .1), random.nextRange(-.1, .1),
+								random.nextRange(-.1, .1)) : random.nextOnSphere().scale(size * 12).add(center);
+							// From outside, not at the mesh's outline, where a ray may pass beside it.
+							var faced = true;
+							if (!inside)
+								for (plane in planes)
+									if (Math.abs(plane.getDistanceTo(x, y, z)) < size * 1e-6
+										&& plane.getDistanceTo(from.x, from.y, from.z) < size * 1e-3)
+										faced = false;
+							if (!faced)
+								continue;
+							ray.set(from.x, from.y, from.z, x - from.x, y - from.y, z - from.z);
+							rays++;
+							var met = trial % 2 == 0 ? ray.intersectMesh(mesh, transform, hit) : ray.intersectMesh(placed, null, hit);
+							if (met == null || !near(hit.distance, 1, 1e-9))
+								misses++;
+						}
+					}
+		}
+		check(misses == 0, 'a ray at an edge or a corner that triangles share meets one of them ($misses of $rays rays passed between)');
+	}
+
+	// A triangle's edges aimed at from many places, a billionth of its size to each side: met inside the edge, and missed outside it.
+	static function besideEdges():Void {
+		var random = new Random(5);
+		var ray = new Ray3d(), hit = new RayHit3d();
+		for (_ in 0...200) {
+			var a = random.nextInSphere(3),
+				b = random.nextInSphere(3),
+				c = random.nextInSphere(3);
+			var from = random.nextOnSphere(8);
+			var middle = a.add(b).add(c).scale(1 / 3);
+			var normal = b.subtract(a).cross(c.subtract(a));
+			// Not a sliver, or one seen along its plane.
+			if (normal.length < .5 || Math.abs(normal.dot(from.subtract(a))) < normal.length * .2)
+				continue;
+			for (edge in [[a, b], [b, c], [c, a]]) {
+				var point = Vector3.lerp(edge[0], edge[1], random.nextRange(.01, .99));
+				for (beside in [1e-9, -1e-9]) {
+					var x = point.x + (middle.x - point.x) * beside,
+						y = point.y + (middle.y - point.y) * beside,
+						z = point.z + (middle.z - point.z) * beside;
+					ray.set(from.x, from.y, from.z, x - from.x, y - from.y, z - from.z);
+					var met = ray.intersectTriangle(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, hit) != null;
+					check(met == (beside > 0), "a ray a billionth of a triangle inside an edge meets it, and outside it misses");
+				}
+			}
+		}
+	}
 
 	static function main():Void {
 		var ray = new Ray3d();
@@ -135,6 +238,9 @@ class Ray3dTests {
 			&& at(turned.direction, 0, 0, -1, 1e-15), "turned in place");
 		var localHit = local.intersectMesh(cube);
 		check(localHit != null && near(localHit.distance, hit.distance), "in the mesh's space, the same distance");
+
+		sharedEdges();
+		besideEdges();
 
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
