@@ -343,7 +343,7 @@ class SamplingTests {
 
 	// The robot of Gyre's skinning example, read from its file, from the checkout's root as the tests run.
 	static function robotFile():Bytes {
-		var path = "engines/gyre/examples/skinning/native/robot.glb";
+		var path = "engines/gyre/examples/skinning/web/robot.glb";
 		#if sys
 		return sys.io.File.getBytes(path);
 		#elseif js
