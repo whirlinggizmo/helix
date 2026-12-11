@@ -68,6 +68,13 @@ class Pointer {
 	var dragging = false;
 	// Whether the pointer was over the UI as it was pressed or released this frame, before the UI's input acted on it.
 	var actedOverUi = false;
+	// The source of the last press: a mouse released and pressed again inside a frame continues its control's drag, as UiInput reads it.
+	var lastSource = NONE;
+	// The fingers that landed this frame, and those that lifted before the window's lost focus or hiding; and whether the window lost
+	// focus or was hidden.
+	final landedFingers:Array<Int> = [];
+	final liftedFingers:Array<Int> = [];
+	var canceled = false;
 	// The fingers a stick claims as they land this frame, and their sticks.
 	final stickFingers:Array<Int> = [];
 	final claimedSticks:Array<UiNode> = [];
@@ -105,8 +112,10 @@ class Pointer {
 	// Reads the frame's events, in their order.
 	function poll():Void {
 		pressed = released = actedOverUi = false;
-		stickFingers.resize(0);
-		claimedSticks.resize(0);
+		canceled = false;
+		landedFingers.resize(0);
+		liftedFingers.resize(0);
+		unclaimSticks();
 		if (!down)
 			dragging = false;
 		for (event in events.events)
@@ -124,6 +133,7 @@ class Pointer {
 				case MouseLeave:
 					mouseOver = false;
 				case TouchDown(id, eventX, eventY):
+					landedFingers.push(id);
 					if (!claimedByStick(id) && source == NONE) {
 						place(eventX, eventY, true);
 						press(id);
@@ -132,12 +142,17 @@ class Pointer {
 					if (source == id)
 						place(eventX, eventY, true);
 				case TouchUp(id, eventX, eventY):
+					if (!canceled)
+						liftedFingers.push(id);
 					if (source == id) {
 						place(eventX, eventY, true);
 						release(id);
 					}
 				case FocusLost | Hidden:
 					release(source);
+					lastSource = NONE;
+					canceled = true;
+					unclaimSticks();
 				case _:
 			}
 		present = mouseOver || (byFinger && (down || released));
@@ -149,7 +164,7 @@ class Pointer {
 		if (pressed || released) {
 			actedOverUi = isOverUi();
 			if (pressed && !dragging)
-				dragging = foundControl != null && foundControl.grabbedBy == NONE && foundControl.canPress();
+				dragging = foundControl != null && isFree(foundControl) && foundControl.canPress();
 		}
 	}
 
@@ -169,7 +184,10 @@ class Pointer {
 	function press(by:Int):Void {
 		if (source != NONE)
 			return;
-		source = by;
+		// Another press isn't the drag that ended this frame.
+		if (by != MOUSE || lastSource != MOUSE)
+			dragging = false;
+		source = lastSource = by;
 		down = pressed = true;
 	}
 
@@ -184,19 +202,32 @@ class Pointer {
 	function get_overUi():Bool
 		return dragging || actedOverUi || isOverUi();
 
-	// Whether a finger landing this frame is claimed by a stick, as UiInput decides later in the frame: by where the finger is at the
-	// frame's end, the fingers in the order they land, a button or a slider before a stick, and a stick without a finger as the frame began.
+	// Whether a finger landing this frame is claimed by a stick, as UiInput decides later in the frame: by the touch's place at its lift
+	// or the frame's end, the fingers in the order they land, a button or a slider before a stick, and a stick without a finger as the
+	// frame began or whose finger landed again before this one.
 	function claimedByStick(id:Int):Bool {
-		if (stickFingers.indexOf(id) >= 0)
-			return true;
+		// The finger's touch before this one, lifted this frame, isn't on its stick.
+		var before = stickFingers.indexOf(id);
+		if (before >= 0) {
+			stickFingers[before] = NONE;
+			claimedSticks[before] = null;
+		}
+		var touch = 0;
+		for (finger in landedFingers)
+			if (finger == id)
+				touch++;
 		var lastX = 0., lastY = 0.;
 		for (event in events.events)
 			switch event {
-				case TouchDown(finger, eventX, eventY) | TouchMove(finger, eventX, eventY) | TouchUp(finger, eventX, eventY):
-					if (finger == id) {
+				case TouchDown(finger, eventX, eventY) if (finger == id):
+					touch--;
+					if (touch == 0) {
 						lastX = eventX;
 						lastY = eventY;
 					}
+				case TouchMove(finger, eventX, eventY) | TouchUp(finger, eventX, eventY) if (finger == id && touch == 0):
+					lastX = eventX;
+					lastY = eventY;
 				case _:
 			}
 		findUnder(window.toDesignX(lastX), window.toDesignY(lastY));
@@ -205,6 +236,19 @@ class Pointer {
 		stickFingers.push(id);
 		claimedSticks.push(foundStick);
 		return true;
+	}
+
+	// The fingers sticks claimed this frame aren't on them any more.
+	function unclaimSticks():Void {
+		stickFingers.resize(0);
+		claimedSticks.resize(0);
+	}
+
+	// Whether a pointer isn't down on a control, as UiInput decides later in the frame. A finger that was down on the control lifted if it
+	// landed again this frame, and the window's lost focus or hiding released each pointer still down.
+	function isFree(control:UiNode):Bool {
+		var by = control.grabbedBy;
+		return by == NONE || landedFingers.indexOf(by) >= 0 || (canceled && liftedFingers.indexOf(by) < 0);
 	}
 
 	// Whether the pointer is over a panel, a button or a slider, each where it's placed now.
@@ -242,7 +286,7 @@ class Pointer {
 				&& atY >= child.laidTop
 				&& atY < child.laidTop + child.laidHeight) {
 				if (child.controlKind == UiNode.STICK_CONTROL) {
-					if (child.grabbedBy == NONE && claimedSticks.indexOf(child) < 0)
+					if (isFree(child) && claimedSticks.indexOf(child) < 0)
 						foundStick = child;
 				} else if (child.controlKind == UiNode.FOCUSABLE_CONTROL) {
 					foundAny = true;

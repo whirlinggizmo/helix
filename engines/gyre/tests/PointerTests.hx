@@ -21,8 +21,9 @@ import Layer2dTests.Scene2d;
 	down, and a second finger; a finger lifted and landing again in one frame; the window's lost focus and hiding; a lifted finger's
 	last place; the pointer tracked from the application's start, before its first read; a press as the fixed steps and `update` read
 	it, paused included; and `overUi` over each kind of node, hidden, removed and nested, hovered and pressed, through a control's drag
-	and its release, after a button's handler hides the UI, and in an application without any UI node; and a finger a `UiStick` claims, which
-	isn't the pointer, before, after and with another's landing, matching the UI's input. */
+	and its release, after a button's handler hides the UI, and in an application without any UI node; a finger a `UiStick` claims, which
+	isn't the pointer, before, after and with another's landing, matching the UI's input; and the controls' presses by the UI's input as a
+	finger lifts and lands again inside one frame, and as the window's lost focus and hiding release them. */
 @:access(helix.gyre)
 @:access(RendererTests)
 @:access(Layer2dTests)
@@ -568,8 +569,9 @@ class PointerTests {
 		agreement(stick);
 	}
 
-	// Random landings, slides and lifts of three fingers over two overlapping sticks, a button and a panel: a finger that lands is the
-	// pointer's press only when UiInput's decision for it isn't a stick.
+	// Random landings, slides, lifts, lifts with a landing after them in the frame, and the window's lost focus and hiding, of three fingers
+	// over two overlapping sticks, a button and a panel: a finger that lands is the pointer's press only when UiInput's decision for it
+	// isn't a stick, and a stick has a finger only while that finger is down since it last landed.
 	static function agreement(stick:UiStick):Void {
 		var second = scene.ui.add(new UiStick("l2", "r2", "u2", "d2"));
 		second.setRectangle(30, 40, 60, 30);
@@ -577,15 +579,41 @@ class PointerTests {
 		Layer2dTests.app.hidden = true;
 		var random = new helix.math.Random(7);
 		var down = [false, false, false], xs = [0., 0., 0.], ys = [0., 0., 0.];
-		var pointerFinger = -1, claimed = 0, pressed = 0;
-		for (_ in 0...2000) {
-			var events = [], landed = [], lifted = -1;
+		// Whether each finger down was released by the window's lost focus or hiding.
+		var ended = [false, false, false];
+		var pointerFinger = -1;
+		var claimed = 0, pressed = 0, again = 0, claimedAgain = 0, endings = 0;
+		for (_ in 0...6000) {
+			var events = [], landed = [];
+			// The lost focus or hiding, after the lifts and slides of some fingers and before any of the frame's landings.
+			var endAt = random.nextFloat() < .05 ? Std.int(random.nextFloat() * 3) : -1;
 			for (id in 0...3) {
+				if (id == endAt && landed.length == 0) {
+					events.push(random.nextFloat() < .5 ? FocusLost : Hidden);
+					for (other in 0...3)
+						ended[other] = down[other];
+					endings++;
+				}
 				if (random.nextFloat() < .6)
 					continue;
 				xs[id] = Std.int(random.nextFloat() * 100);
 				ys[id] = Std.int(random.nextFloat() * 75);
-				if (!down[id]) {
+				var lands = !down[id];
+				if (down[id]) {
+					if (random.nextFloat() < .4)
+						events.push(slide(id, xs[id], ys[id]));
+					else {
+						events.push(lift(id, xs[id], ys[id]));
+						down[id] = ended[id] = false;
+						lands = random.nextFloat() < .4;
+						if (lands) {
+							again++;
+							xs[id] = Std.int(random.nextFloat() * 100);
+							ys[id] = Std.int(random.nextFloat() * 75);
+						}
+					}
+				}
+				if (lands) {
 					events.push(land(id, xs[id], ys[id]));
 					landed.push(id);
 					down[id] = true;
@@ -593,36 +621,39 @@ class PointerTests {
 						xs[id] = Std.int(random.nextFloat() * 100);
 						events.push(slide(id, xs[id], ys[id]));
 					}
-				} else if (random.nextFloat() < .5)
-					events.push(slide(id, xs[id], ys[id]));
-				else {
-					events.push(lift(id, xs[id], ys[id]));
-					down[id] = false;
-					if (id == pointerFinger)
-						lifted = events.length;
 				}
 			}
 			frame(events);
-			var released = lifted >= 0;
-			if (released)
-				pointerFinger = -1;
 			// The first finger landing that a stick didn't claim, when the pointer is up as it lands.
-			for (id in landed) {
-				if (stick.grabbedBy == id || second.grabbedBy == id) {
-					claimed++;
-					continue;
+			var released = false, began = false;
+			for (event in events)
+				switch event {
+					case TouchUp(id, _, _) if (id == pointerFinger):
+						released = true;
+						pointerFinger = -1;
+					case FocusLost | Hidden:
+						released = released || pointerFinger >= 0;
+						pointerFinger = -1;
+					case TouchDown(id, _, _):
+						if (stick.grabbedBy == id || second.grabbedBy == id) {
+							claimed++;
+							for (other in events)
+								switch other {
+									case TouchUp(lifted, _, _) if (lifted == id):
+										claimedAgain++;
+									case _:
+								}
+						} else if (pointerFinger < 0) {
+							pointerFinger = id;
+							began = true;
+						}
+					case _:
 				}
-				var at = -1;
-				for (i in 0...events.length)
-					switch events[i] {
-						case TouchDown(finger, _, _) if (finger == id):
-							at = i;
-						case _:
-					}
-				if (pointerFinger < 0 && (!released || at >= lifted))
-					pointerFinger = id;
-			}
-			check(pointer.down == (pointerFinger >= 0) && pointer.released == released, "a press lasts while its finger is down");
+			for (s in [stick, second])
+				check(s.grabbedBy < 0 || (down[s.grabbedBy] && !ended[s.grabbedBy]), "a stick has a finger that's down");
+			check(pointer.down == (pointerFinger >= 0)
+				&& pointer.released == released
+				&& pointer.pressed == began, "a press lasts while its finger is down");
 			if (pointerFinger >= 0) {
 				check(near(pointer.x, xs[pointerFinger]) && near(pointer.y, ys[pointerFinger]),
 					'the pointer is the first finger a stick doesn\'t claim (${pointer.x}, ${pointer.y})');
@@ -630,7 +661,124 @@ class PointerTests {
 					pressed++;
 			}
 		}
-		check(claimed > 100 && pressed > 100, 'fingers were claimed and pressed ($claimed, $pressed)');
+		check(claimed > 100 && pressed > 100 && again > 100 && claimedAgain > 100 && endings > 100,
+			'fingers were claimed and pressed, landed again and were released by the window ($claimed, $pressed, $again, $claimedAgain, $endings)');
+	}
+
+	// A finger that lifts and lands again under the same id inside one frame, and the window's lost focus and hiding, as the UI's input
+	// reads them.
+	static function controls():Void {
+		var first:UiButton = null,
+			second:UiButton = null,
+			slider:UiSlider = null,
+			stick:UiStick = null;
+		var firsts = 0, seconds = 0;
+		started(s -> {
+			first = s.ui.add(new UiButton(""));
+			first.setRectangle(0, 0, 20, 20);
+			first.onPress = () -> firsts++;
+			first.action = "jump";
+			second = s.ui.add(new UiButton(""));
+			second.setRectangle(30, 0, 20, 20);
+			second.onPress = () -> seconds++;
+			slider = s.ui.add(new UiSlider(0, 1));
+			slider.setRectangle(60, 0, 40, 10);
+			stick = s.ui.add(new UiStick("left", "right", "up", "down"));
+			stick.setRectangle(0, 40, 50, 35);
+		});
+		var actions = Layer2dTests.app.actions;
+
+		// Lifted and landed again inside a frame.
+		frame([land(0, 10, 10)]);
+		frame([lift(0, 10, 10), land(0, 40, 10)]);
+		check(firsts == 1 && first.grabbedBy == -2, "a finger lifting over a button as it lands again presses the button");
+		check(second.grabbedBy == 0, "and is down on the button it lands on");
+		frame();
+		check(second.grabbedBy == 0 && second.hovered && !first.hovered, "still down on the next frame");
+		frame([lift(0, 40, 10)]);
+		check(firsts == 1 && seconds == 1 && second.grabbedBy == -2, "and pressed as the finger lifts");
+		frame([land(0, 10, 10)]);
+		frame([lift(0, 10, 10), land(0, 12, 10)]);
+		check(firsts == 2 && first.grabbedBy == 0 && actions.isDown("jump"), "landing again on the same button, the button is pressed and held");
+		frame();
+		check(first.grabbedBy == 0 && actions.isDown("jump"), "still");
+		frame([slide(0, 25, 10)]);
+		frame([lift(0, 25, 10), land(0, 12, 10)]);
+		check(firsts == 2 && first.grabbedBy == 0, "a finger lifting off a button as it lands again doesn't press the button it leaves");
+		frame([lift(0, 12, 10), land(0, 80, 60)]);
+		check(firsts == 3 && first.grabbedBy == -2 && !actions.isDown("jump"), "a finger landing off the button presses it and isn't down on it");
+		frame([slide(0, 81, 60)]);
+		check(pointer.down && !pointer.overUi, "and the pointer's new press isn't the button's drag");
+		frame([lift(0, 81, 60)]);
+		frame([land(0, 10, 10), lift(0, 10, 10), land(0, 40, 10)]);
+		check(firsts == 4 && second.grabbedBy == 0, "a tap and a landing inside a frame");
+		frame([lift(0, 40, 10), land(0, 80, 5)]);
+		check(seconds == 2 && slider.grabbedBy == 0 && near(slider.value, .5), "from a button onto a slider");
+		frame([lift(0, 100, 5), land(0, 40, 10)]);
+		check(near(slider.value, 1) && slider.grabbedBy == -2 && second.grabbedBy == 0, "which is set to where the finger lifts");
+		frame([lift(0, 60, 60), land(0, 20, 60)]);
+		check(seconds == 2 && stick.grabbedBy == 0 && !pointer.down, "onto a stick");
+		frame([slide(0, 80, 60)]);
+		check(actions.isDown("right") && !pointer.down, "which the finger moves");
+		frame([lift(0, 80, 60), land(0, 20, 60)]);
+		check(stick.grabbedBy == 0 && !actions.isDown("right") && !pointer.down && !pointer.pressed, "again onto the stick, from its center");
+		frame([lift(0, 20, 60), land(0, 40, 10)]);
+		check(stick.grabbedBy == -2 && second.grabbedBy == 0 && pointer.down, "and from it onto a button");
+		frame([lift(0, 60, 60)]);
+		frame([land(0, 20, 60), lift(0, 20, 60), land(0, 90, 60)]);
+		check(stick.grabbedBy == -2 && pointer.down && pointer.pressed, "a tap on a stick, then a landing off it inside a frame, is the pointer");
+		frame([lift(0, 90, 60)]);
+
+		// The window's lost focus and hiding.
+		firsts = seconds = 0;
+		for (ending in [FocusLost, Hidden]) {
+			frame([press(10, 10)]);
+			check(first.grabbedBy == -1 && actions.isDown("jump"), "a button held by the mouse");
+			frame([ending]);
+			check(first.grabbedBy == -2 && !actions.isDown("jump") && actions.isReleased("jump"), 'is released by $ending');
+			frame([release(10, 10)]);
+			check(firsts == 0, "without a press, also as the mouse's button is released later");
+			frame([press(10, 10)]);
+			frame([release(10, 10)]);
+			check(firsts == 1, "and pressed again after");
+			frame([press(10, 10), ending]);
+			check(first.grabbedBy == -2, "pressed and released by it inside a frame");
+			frame([release(10, 10)]);
+			check(firsts == 1, "it isn't pressed");
+			frame([press(10, 10)]);
+			frame([release(10, 10), ending]);
+			check(firsts == 2 && first.grabbedBy == -2, "a click that ended before it inside the frame is a press");
+			frame([press(10, 10)]);
+			frame([ending, press(40, 10)]);
+			check(first.grabbedBy == -2 && second.grabbedBy == -1, "a press after it inside the frame begins");
+			frame([release(60, 60)]);
+			firsts = 0;
+
+			frame([land(0, 20, 60), land(1, 40, 10)]);
+			frame([slide(0, 80, 60)]);
+			check(actions.isDown("right") && second.grabbedBy == 1, "fingers on a stick and a button");
+			frame([ending]);
+			check(stick.grabbedBy == -2 && second.grabbedBy == -2 && actions.getValue("right") == 0, "are both released");
+			frame([slide(0, 81, 60), slide(1, 10, 10)]);
+			check(stick.grabbedBy == -2 && first.grabbedBy == -2 && actions.getValue("right") == 0, "and ignored while they slide");
+			check(!first.hovered, "without hovering");
+			frame([lift(0, 81, 60), lift(1, 40, 10)]);
+			check(seconds == 0 && firsts == 0, "to their lifts");
+			frame([land(0, 20, 60), land(1, 40, 10)]);
+			check(stick.grabbedBy == 0 && second.grabbedBy == 1, "until they land again");
+			frame([lift(0, 20, 60), lift(1, 40, 10)]);
+			check(seconds == 1, "and press");
+			seconds = 0;
+			frame([land(0, 20, 60)]);
+			frame([ending, land(1, 22, 60)]);
+			check(stick.grabbedBy == 1 && !pointer.down, "a finger landing after it, inside the frame, on the stick it released");
+			frame([lift(0, 20, 60), lift(1, 22, 60)]);
+			frame([land(0, 60, 5)]);
+			var value = slider.value;
+			frame([ending, slide(0, 100, 5)]);
+			check(slider.value == value && slider.grabbedBy == -2, "a slider's value remains");
+			frame([lift(0, 100, 5)]);
+		}
 	}
 
 	static function main():Void {
@@ -643,6 +791,7 @@ class PointerTests {
 		overUi();
 		handlers();
 		sticks();
+		controls();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);

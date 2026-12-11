@@ -9,7 +9,7 @@ package helix.gyre;
 @:access(helix.gyre.Application)
 class UiInput {
 	// The mouse, as a pointer's id; a finger's is its own.
-	static inline final MOUSE = -1;
+	static inline final MOUSE = UiPointer.MOUSE;
 	// The id of a pointer that isn't down on a control.
 	static inline final NONE = -2;
 
@@ -36,11 +36,12 @@ class UiInput {
 			window = application.window,
 			actions = application.actions;
 		application.uiActions.startFrame();
-		// A control that left the tree, or that can't be pressed now, releases its pointer without a press.
+		// A control that left the tree, that can't be pressed now, or whose press the window's lost focus or hiding ended, releases its
+		// pointer without a press.
 		var i = grabbed.length;
 		while (i-- > 0) {
 			var c = grabbed[i];
-			if (controls.indexOf(c) < 0 || !c.canPress()) {
+			if (controls.indexOf(c) < 0 || !c.canPress() || pointer.isCanceled(c.grabbedBy)) {
 				c.grabbedBy = NONE;
 				grabbed.splice(i, 1);
 				c.pointerRelease(false);
@@ -50,9 +51,26 @@ class UiInput {
 			c.pointerOver = pointer.isOver(c.laidLeft, c.laidTop, c.laidLeft + c.laidWidth, c.laidTop + c.laidHeight);
 		if (pointer.mousePressed)
 			press(MOUSE, window.toDesignX(pointer.mouseX), window.toDesignY(pointer.mouseY), false);
-		for (k in 0...pointer.fingerIds.length)
+		for (k in 0...pointer.fingerIds.length) {
+			var id = pointer.fingerIds[k];
+			// A finger that lifted and landed again this frame: the control it was on is released before the finger presses, so it may press
+			// that control again. The release is reported after the press, as what it calls may change the UI.
+			var earlier = pointer.findEarlier(k);
+			var left = earlier >= 0 ? findGrabbed(id) : null;
+			var over = false;
+			if (left != null) {
+				var x = window.toDesignX(pointer.fingerXs[earlier]),
+					y = window.toDesignY(pointer.fingerYs[earlier]);
+				left.pointerDrag(x, y);
+				left.grabbedBy = NONE;
+				grabbed.remove(left);
+				over = within(left, x, y);
+			}
 			if (pointer.fingerPressed[k])
-				press(pointer.fingerIds[k], window.toDesignX(pointer.fingerXs[k]), window.toDesignY(pointer.fingerYs[k]), true);
+				press(id, window.toDesignX(pointer.fingerXs[k]), window.toDesignY(pointer.fingerYs[k]), true);
+			if (left != null)
+				left.pointerRelease(over);
+		}
 		// Each pointer down on a control drags it, and lifting it releases the control.
 		i = grabbed.length;
 		while (i-- > 0) {
@@ -63,11 +81,11 @@ class UiInput {
 				y = pointer.mouseY;
 				lifted = !pointer.mouseDown;
 			} else {
-				var k = pointer.fingerIds.indexOf(id);
+				var k = pointer.fingerIds.lastIndexOf(id);
 				if (k >= 0) {
 					x = pointer.fingerXs[k];
 					y = pointer.fingerYs[k];
-					lifted = pointer.isFingerLifted(k);
+					lifted = pointer.fingerLifted[k];
 				}
 			}
 			var designX = window.toDesignX(x), designY = window.toDesignY(y);
@@ -132,6 +150,14 @@ class UiInput {
 				return;
 			}
 		}
+	}
+
+	// The control a pointer is down on, or null.
+	static function findGrabbed(id:Int):Null<UiNode> {
+		for (c in grabbed)
+			if (c.grabbedBy == id)
+				return c;
+		return null;
 	}
 
 	static function grab(c:UiNode, id:Int, x:Float, y:Float):Void {
