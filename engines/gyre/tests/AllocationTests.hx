@@ -30,6 +30,7 @@ import helix.gyre.UiImageBatch;
 import helix.gyre.renderer.Walk2d;
 import helix.geometry.Aabb2d;
 import helix.math.Vector2;
+import helix.platform.Event;
 import helix.services.assets.FileSystemSource;
 import helix.services.images.ImageData;
 
@@ -39,7 +40,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -1039,6 +1040,40 @@ class AllocationTests {
 		fadeAndDraw();
 		check(app.advanceFade != null, "a Fade is advanced");
 		measured("a Fade advanced and drawn", runs(fadeAndDraw, FRAMES));
+		// The pointer reading a frame of the mouse's and two fingers' events, over a UI of panels and controls, and what an application
+		// reads of it.
+		var pointerScene = started(scene -> {
+			for (i in 0...20) {
+				var panel = scene.ui.add(new helix.gyre.UiPanel());
+				panel.setRectangle(i, i, 20, 20);
+				panel.add(new helix.gyre.UiButton("b")).setRectangle(2, 2, 10, 10);
+			}
+			scene.ui.add(new helix.gyre.UiStick("left", "right", "up", "down")).setRectangle(0, 40, 50, 35);
+		});
+		var pointer = app.pointer;
+		var polled = app.platform.events.events;
+		for (event in [
+			MouseMove(5, 5),
+			MouseDown(Left, 25, 25),
+			MouseUp(Left, 26, 26),
+			TouchDown(0, 20, 60),
+			TouchDown(1, 30, 30),
+			TouchMove(0, 21, 61),
+			TouchUp(0, 22, 62),
+			FocusLost
+		])
+			polled.push(event);
+		var read = 0., overs = 0;
+		var readPointer = () -> {
+			pointer.poll();
+			if (pointer.pressed && pointer.released && !pointer.down)
+				read += pointer.x + pointer.y;
+			if (pointer.overUi)
+				overs++;
+		};
+		readPointer();
+		check(read > 0 && overs == 1, "the pointer reads a frame's events over the UI");
+		measured("the pointer read over a UI of panels and controls", runs(readPointer, FRAMES));
 		// A model's bounds three nodes down, computed into an out.
 		started(scene -> {});
 		var top = new Node3d(), middle = top.add(new Node3d());

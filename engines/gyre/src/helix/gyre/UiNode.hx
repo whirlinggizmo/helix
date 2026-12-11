@@ -202,6 +202,10 @@ class UiNode extends Node {
 	// The control the focus is on, on the top node of a tree; null when the focus isn't on any.
 	var focusedNode:Null<UiNode> = null;
 
+	// Whether a pointer over the node isn't over the play behind it, for a node that isn't a control: a panel.
+	function coversPlay():Bool
+		return false;
+
 	// Whether the focus reaches the control now: a button or slider that is enabled, and a button that is focusable.
 	function canFocus():Bool
 		return false;

@@ -92,6 +92,9 @@ class Application {
 	/** Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true. */
 	public var touched(get, never):Bool;
 
+	/** Gets the pointer: the mouse, or the first finger down. It is read in `Scene.update`. */
+	public var pointer(get, never):Pointer;
+
 	/** Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its
 		name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound
 		to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button. */
@@ -277,6 +280,8 @@ class Application {
 	var installedConfig:Null<Config> = null;
 	var installedRandom:Null<Random> = null;
 	var installedPointer:Null<UiPointer> = null;
+	// The pointer the application reads, installed by Pointer.
+	var installedScenePointer:Null<Pointer> = null;
 	var hidden = false;
 	var focused = true;
 	var wasTouched = false;
@@ -339,6 +344,9 @@ class Application {
 		ApplicationTouch.install(this);
 		return wasTouched;
 	}
+
+	function get_pointer():Pointer
+		return Pointer.install(this);
 
 	function get_fps():Float
 		return frameTime.fps;

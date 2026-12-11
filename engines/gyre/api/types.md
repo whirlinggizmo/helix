@@ -133,6 +133,7 @@ var assets(get, never):Assets
 var resources(default, null):Resources
 var masterAudio(get, never):AudioGroup
 var touched(get, never):Bool
+var pointer(get, never):Pointer
 var actions(get, never):Actions
 var window(get, never):Window
 var saves(get, never):Saves
@@ -154,6 +155,7 @@ function quit():Void
 - `resources`: Gets the application's resources: the models, images, sounds, fonts and text loaded from its assets.
 - `masterAudio`: Gets the group that every sound is played in, directly or through another group. Its volume and `muted` apply to every `AudioPlayer`.
 - `touched`: Gets a value indicating whether the screen has been touched in this session. Touch controls are displayed once it is true.
+- `pointer`: Gets the pointer: the mouse, or the first finger down. It is read in `Scene.update`.
 - `actions`: Gets the input actions. Each action is bound to keys, gamepad buttons and axes, and on-screen controls, and is read by its name (`actions.isPressed("pause")`). The UI's actions are bound already. "ui-up", "ui-down", "ui-left" and "ui-right" are bound to the arrow keys and a gamepad's directional pad. "ui-press" is bound to Enter, Space and a gamepad's bottom button.
 - `window`: Gets the window as the application draws in it: the design size, its fit to the window, and fullscreen (`window.requestFullscreen`). It is the services' `Window`, over the platform's.
 - `saves`: Gets the saves, which are retained between sessions: in the browser's storage in a page, and in the user's data directory natively. In an application that reads them, they are loaded before the first scene's `preload` is called, so they are read at once, and written when the application ends. `saves.flush` writes them sooner.
@@ -1332,6 +1334,43 @@ var range(default, set):Float
 - `new`: Creates a white light at an intensity of 1, reaching 10 world units.
 - `range`: Gets or sets how far the light reaches, in world units, more than 0, clamped. 10 by default. A draw whose bounds lie past the range isn't lit by the light.
 
+## Pointer
+
+*class* in [`engines/gyre/src/helix/gyre/Pointer.hx`](../src/helix/gyre/Pointer.hx), `import helix.gyre.Pointer;`
+
+Provides the pointer (`Application.pointer`): the mouse, or the first finger down, as one place and one press.
+
+A press is the mouse's left button's or a finger's, and ends with one release. While it lasts, the other fingers and the mouse are ignored, and one of them still down after it is ignored until it is pressed again. A finger that a `UiStick` claims as it lands isn't the pointer until it lifts, so another finger can be while the first steers. A press also ends when the window loses focus or is hidden, and when the system cancels a touch.
+
+The pointer is read in `Scene.update`. `pressed` and `released` are true for one frame, as `Actions.isPressed` is, so `Scene.fixedUpdate` misses one in a frame without a step and reads it again at each step of a frame with several.
+
+```haxe
+override function update(delta:Float) {
+	var pointer = application.pointer;
+	if (pointer.pressed && !pointer.overUi)
+		selected = world.pick(pointer.x, pointer.y);
+}
+```
+
+```haxe
+var x(default, null):Float
+var y(default, null):Float
+var present(default, null):Bool
+var down(default, null):Bool
+var pressed(default, null):Bool
+var released(default, null):Bool
+var overUi(get, never):Bool
+```
+
+- `x`: Gets the pointer's x, in design pixels, the place passed to `Layer2d.pick`. A lifted finger's last place remains.
+- `y`: Gets the pointer's y, in design pixels.
+- `present`: Gets a value indicating whether the mouse is over the window, or a finger is down or lifted this frame.
+- `down`: Gets a value indicating whether the mouse's left button or the finger is down.
+- `pressed`: Gets a value indicating whether the pointer was pressed this frame. A press and a release inside one frame set both.
+- `released`: Gets a value indicating whether the pointer was released this frame.
+- `overUi`: Gets a value indicating whether the pointer is over a visible panel, button or slider, or drags a control. A game ignores its presses then.
+  A stick, a label, an image or a bar doesn't count. A press or a release on a control counts for its whole frame, also after the control's `onPress` hides it.
+
 ## Polygon2d
 
 *class* in [`engines/gyre/src/helix/gyre/Polygon2d.hx`](../src/helix/gyre/Polygon2d.hx), `import helix.gyre.Polygon2d;`, extends `Node2d`
@@ -2379,7 +2418,7 @@ var onChange:Float -> Void
 
 Represents an on-screen stick for touch. The stick is displayed where a finger lands on the node's rectangle, away from any button. Four actions are set by how far the finger is moved from there, as a gamepad's stick sets them.
 
-When the finger is lifted, the stick is hidden and the actions are released. The actions are the ones bound to the keys and the gamepad's stick (`actions.computeVector("left", "right", "up", "down")`), so the application reads touch, keys and a gamepad the same way.
+When the finger is lifted, the stick is hidden and the actions are released. The actions are the ones bound to the keys and the gamepad's stick (`actions.computeVector("left", "right", "up", "down")`), so the application reads touch, keys and a gamepad the same way. A finger the stick claims isn't `Application.pointer`, so another finger taps the world meanwhile.
 
 ```haxe
 function new(left:String, right:String, up:String, down:String)

@@ -35,6 +35,9 @@ class UiPanel extends UiNode {
 		skin = null;
 	}
 
+	override function coversPlay():Bool
+		return true;
+
 	override function draw(renderer:Renderer, opacity:Float):Void {
 		if (skin != null)
 			NineSlices.draw(renderer, skin, 0, laidLeft, laidTop, laidLeft + laidWidth, laidTop + laidHeight, color, opacity);

@@ -50,7 +50,7 @@ cells in the camera's view written each frame through the same quad batch, flipp
 
 | Part | Types |
 | --- | --- |
-| The application | `Application`, `ApplicationOptions`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
+| The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
@@ -91,7 +91,9 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
   while the scene is paused, and the time paused is discarded, not executed later. The scene is also paused while its window is
   hidden, when every player's voices are stopped. A thing's own `pause()` sets its `PlayState.Paused`, which the scene's pause doesn't
   change.
-- **Input is read through actions.** The same actions are set by keys, gamepads and the on-screen stick (`UiStick`).
+- **Input is read through actions, and a place through the pointer.** The same actions are set by keys, gamepads and the on-screen
+  stick (`UiStick`). `Application.pointer` is the mouse or the first finger down that a stick doesn't claim, one press at a time, in
+  design pixels, as passed to `Layer2d.pick`. Its `overUi` states that a press is the UI's, so the game ignores it.
 - **The UI is a tree of retained nodes,** anchored to the window's edges, with nine-slice skins. A button's press is delivered to its `onPress`.
 - **A surface shader, as Godot's.** An application's shader is one GLSL function, `surface(inout Surface s)`, that changes the
   surface's albedo, alpha, normal, metallic, roughness and emissive before the engine lights it. An optional `vertex` function changes
@@ -117,7 +119,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 - **An application includes only the parts it uses.** A service on `Application` is installed when it is first read, and each
   `Resources` load installs what reads its kind (`loadModelData` alone includes the model readers, and `loadFontData` alone the font
   rasterizer, which a font baked into a BMFont, read by `loadBmFontData`, doesn't require), so the loop names a part only
-  through a hook its installation adds. The saves and touch, read from the application's start, are installed as it starts when the
+  through a hook its installation adds. The saves, touch and the pointer, read from the application's start, are installed as it starts when the
   application reads them anywhere. A scene requests its resources with the typed loads in its `preload`.
 - **A property that refers to a resource states that it is a handle:** `imageHandle`, `fontHandle`, `meshHandle`, `textureHandle`,
   `modelDataHandle`, `materialHandle`, `shaderHandle`. The name is the resource's, with `Handle` after it.

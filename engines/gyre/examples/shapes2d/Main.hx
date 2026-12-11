@@ -17,7 +17,8 @@ import helix.math.Vector2;
 	back under gravity and fading from gold to red, and three still particles of another emitter are stars, each a soft round dot. A square outlined in orange turns in the middle with a text turning
 	with it, a title is centred at the top, and "HELIX" is at the left in the built-in font.
 
-	A small ring, the probe, moves across the square, and the node drawn under it (`Layer2d.pick`) is drawn at half its opacity: the
+	A small ring, the probe, moves across the square until the mouse or a finger is in the window (`Application.pointer`), and then
+	follows it, thicker while pressed. The node drawn under the probe (`Layer2d.pick`) is drawn at half its opacity: the
 	square's outline, its text, but not the square's hollow middle. The probe isn't pickable, so it isn't returned itself. At the first
 	update, the names of the nodes at six places are printed. The `quit_after_frame` option
 	(`--quit_after_frame=60` natively, `?quit_after_frame=60` in a page) quits after that frame, for a check that executes it unattended. */
@@ -28,7 +29,7 @@ class Main {
 }
 
 /** The scene: the ground, the hill, a fountain of sparks and three stars, the sun and its ring, an orbiting circle, a kite's string, a
-	turning square with its text, a title and a word, and a probe picking the node under it. */
+	turning square with its text, a title and a word, and a probe at the pointer picking the node under it. */
 class ShapesScene extends Scene {
 	// The scene's 2D layer: its nodes and its camera, which displays the layer's origin at the window's top left.
 	final world = new Layer2d();
@@ -128,8 +129,15 @@ class ShapesScene extends Scene {
 		seconds += delta;
 		spinner.transform.rotation = seconds;
 		moon.transform.position.set(Math.cos(seconds) * 55, Math.sin(seconds) * 55);
-		// The probe crosses the square and its text, and the node under it is drawn at half its opacity.
-		probe.transform.position.set(200 + Math.cos(seconds * 1.3) * 30, 120 + Math.sin(seconds * 2.6) * 12);
+		// The probe is at the pointer while it is present, and otherwise crosses the square and its text. The node under it is drawn at
+		// half its opacity.
+		var pointer = application.pointer;
+		if (pointer.present) {
+			world.computeWorldPoint(pointer.x, pointer.y, place);
+			probe.transform.position.set(place.x, place.y);
+		} else
+			probe.transform.position.set(200 + Math.cos(seconds * 1.3) * 30, 120 + Math.sin(seconds * 2.6) * 12);
+		probe.outlineWidth = pointer.down ? 3 : 1.5;
 		if (highlighted != null)
 			highlighted.opacity = 1;
 		world.computeWindowPoint(probe.transform.position.x, probe.transform.position.y, place);

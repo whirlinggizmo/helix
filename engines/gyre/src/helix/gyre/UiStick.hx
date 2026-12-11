@@ -11,7 +11,7 @@ import helix.services.input.Actions;
 
 	When the finger is lifted, the stick is hidden and the actions are released. The actions are the ones bound to the keys and the
 	gamepad's stick (`actions.computeVector("left", "right", "up", "down")`), so the application reads touch, keys and a gamepad
-	the same way. */
+	the same way. A finger the stick claims isn't `Application.pointer`, so another finger taps the world meanwhile. */
 class UiStick extends UiNode {
 	/** Creates a stick that sets four actions.
 

@@ -38,6 +38,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
   - [ParticleEmitter3d](types.md#particleemitter3d)
   - [PlayState](types.md#playstate)
   - [PointLight3d](types.md#pointlight3d)
+  - [Pointer](types.md#pointer)
   - [Polygon2d](types.md#polygon2d)
   - [ProcessMode](types.md#processmode)
   - [Rectangle2d](types.md#rectangle2d)

@@ -1,0 +1,653 @@
+import helix.gyre.Application;
+import helix.gyre.ApplicationOptions;
+import helix.gyre.Layer2d;
+import helix.gyre.Pointer;
+import helix.gyre.Rectangle2d;
+import helix.gyre.UiBar;
+import helix.gyre.UiButton;
+import helix.gyre.UiImage;
+import helix.gyre.UiLabel;
+import helix.gyre.UiNode;
+import helix.gyre.UiPanel;
+import helix.gyre.UiSlider;
+import helix.gyre.UiStick;
+import helix.platform.Event;
+import helix.platform.MouseButton;
+import Layer2dTests.Scene2d;
+
+/** Checks `Application.pointer` over the renderer tests' fakes: the mouse and a finger as the pointer, their place in design pixels in a
+	window fitted, letterboxed, cut, stretched and resized, and passed to `Layer2d.pick`; `present`; a press and its release over
+	frames and inside one, each press ended by one release; the mouse's other buttons; the mouse and a finger pressed while the other is
+	down, and a second finger; a finger lifted and landing again in one frame; the window's lost focus and hiding; a lifted finger's
+	last place; the pointer tracked from the application's start, before its first read; a press as the fixed steps and `update` read
+	it, paused included; and `overUi` over each kind of node, hidden, removed and nested, hovered and pressed, through a control's drag
+	and its release, after a button's handler hides the UI, and in an application without any UI node; and a finger a `UiStick` claims, which
+	isn't the pointer, before, after and with another's landing, matching the UI's input. */
+@:access(helix.gyre)
+@:access(RendererTests)
+@:access(Layer2dTests)
+class PointerTests {
+	static var checks = 0;
+
+	static function check(value:Bool, message:String):Void {
+		if (!value)
+			throw message;
+		checks++;
+	}
+
+	static function near(a:Float, b:Float):Bool
+		return Math.abs(a - b) < 1e-6;
+
+	static var scene:Scene2d;
+	static var pointer(get, never):Pointer;
+
+	static function get_pointer():Pointer
+		return Layer2dTests.app.pointer;
+
+	// A scene started in a design of 100 by 75 drawn at 200 by 150, the nodes its enter adds provided.
+	static function started(?build:Scene2d->Void, ?options:ApplicationOptions):Scene2d {
+		scene = new Scene2d();
+		scene.onEnter = build;
+		Layer2dTests.start(scene, options);
+		return scene;
+	}
+
+	// One frame delivering events.
+	static function frame(?events:Array<Event>, seconds = 1 / 60):Void {
+		if (events != null)
+			for (e in events)
+				RendererTests.events.next.push(e);
+		Layer2dTests.frame(seconds);
+	}
+
+	// The events at a design pixel, in framebuffer pixels.
+	static function move(x:Float, y:Float):Event
+		return MouseMove(x * 2, y * 2);
+
+	static function press(x:Float, y:Float):Event
+		return MouseDown(Left, x * 2, y * 2);
+
+	static function release(x:Float, y:Float):Event
+		return MouseUp(Left, x * 2, y * 2);
+
+	static function land(id:Int, x:Float, y:Float):Event
+		return TouchDown(id, x * 2, y * 2);
+
+	static function slide(id:Int, x:Float, y:Float):Event
+		return TouchMove(id, x * 2, y * 2);
+
+	static function lift(id:Int, x:Float, y:Float):Event
+		return TouchUp(id, x * 2, y * 2);
+
+	// The pointer's state as text: its place, then each of present, down, pressed and released that is true.
+	static function state():String {
+		var p = pointer;
+		return '${Math.round(p.x)},${Math.round(p.y)}' + (p.present ? " present" : "") + (p.down ? " down" : "") + (p.pressed ? " pressed" : "")
+			+ (p.released ? " released" : "");
+	}
+
+	// Executes a frame and checks the pointer's state after it.
+	static function expect(events:Array<Event>, wanted:String, message:String):Void {
+		frame(events);
+		check(state() == wanted, '$message: ${state()}, expected $wanted');
+	}
+
+	static function mouse():Void {
+		started();
+		check(state() == "0,0", "the pointer is at 0, 0 and isn't present before the first event");
+		expect([move(10, 20)], "10,20 present", "the mouse moved over the window");
+		expect([], "10,20 present", "and still there");
+		expect([press(10, 20)], "10,20 present down pressed", "the left button pressed");
+		expect([], "10,20 present down", "held");
+		expect([move(30, 40)], "30,40 present down", "dragged");
+		expect([MouseDown(Right, 60, 80), MouseUp(Right, 60, 80), MouseDown(Middle, 60, 80)], "30,40 present down", "the other buttons aren't the pointer's");
+		expect([release(35, 45)], "35,45 present released", "released");
+		expect([], "35,45 present", "and up");
+		expect([MouseDown(Right, 40, 60)], "20,30 present", "another button places the pointer without pressing it");
+		expect([MouseLeave], "20,30", "the mouse left, its last place remains");
+		expect([move(1, 2)], "1,2 present", "and entered");
+		// A press and a release inside one frame.
+		expect([press(5, 6), release(5, 6)], "5,6 present pressed released", "a click inside a frame is reported whole");
+		expect([], "5,6 present", "once");
+		expect([press(5, 6)], "5,6 present down pressed", "pressed again");
+		expect([release(5, 6), press(7, 8)], "7,8 present down pressed released", "released and pressed inside a frame");
+		expect([], "7,8 present down", "down after it");
+		expect([press(7, 8)], "7,8 present down", "a press while down isn't a second one");
+		expect([release(7, 8)], "7,8 present released", "one release");
+		expect([release(7, 8)], "7,8 present", "a release while up isn't another");
+		// The mouse leaving the window while it's down: a drag continues.
+		expect([press(5, 6)], "5,6 present down pressed", "pressed");
+		expect([MouseLeave], "5,6 down", "down outside the window");
+		expect([release(-5, 6)], "-5,6 present released", "and released there");
+	}
+
+	static function touch():Void {
+		started();
+		expect([land(0, 10, 20)], "10,20 present down pressed", "a finger landed");
+		expect([slide(0, 15, 25)], "15,25 present down", "slid");
+		expect([lift(0, 16, 26)], "16,26 present released", "lifted, present for that frame");
+		expect([], "16,26", "and its last place remains, not present");
+		expect([land(0, 30, 30), lift(0, 31, 31)], "31,31 present pressed released", "a tap inside a frame is reported whole");
+		expect([], "31,31", "once");
+		// A second finger: ignored until the first lifts, and until it lands again.
+		expect([land(0, 10, 10)], "10,10 present down pressed", "the first finger");
+		expect([land(1, 50, 50)], "10,10 present down", "a second finger isn't a press");
+		expect([slide(1, 60, 60)], "10,10 present down", "or a move");
+		expect([lift(1, 60, 60)], "10,10 present down", "or a release");
+		expect([land(1, 50, 50)], "10,10 present down", "landed again");
+		expect([lift(0, 10, 10)], "10,10 present released", "the first lifted");
+		expect([slide(1, 55, 55)], "10,10", "the second is still ignored");
+		expect([lift(1, 55, 55)], "10,10", "as it lifts too");
+		expect([land(1, 50, 50)], "50,50 present down pressed", "landing again it is the pointer");
+		expect([land(0, 20, 20), lift(1, 50, 50)], "50,50 present released", "a finger landing before the first lifts, inside a frame, is ignored");
+		expect([lift(0, 20, 20)], "50,50", "until it lifts");
+		expect([land(0, 20, 20)], "20,20 present down pressed", "a finger down");
+		expect([lift(0, 20, 20), land(1, 40, 40)], "40,40 present down pressed released", "one landing after it lifts, inside a frame, is the pointer");
+		expect([lift(1, 40, 40)], "40,40 present released", "and is released");
+		// The same id, the smallest that isn't used, inside a frame.
+		expect([land(0, 20, 20)], "20,20 present down pressed", "a finger down again");
+		expect([lift(0, 20, 20), land(0, 22, 22)], "22,22 present down pressed released", "lifted and landed inside a frame");
+		expect([], "22,22 present down", "is down");
+		expect([lift(0, 22, 22)], "22,22 present released", "and released once");
+		// A move or a lift of a finger whose landing wasn't reported.
+		expect([slide(4, 70, 70)], "22,22", "a finger that didn't land isn't the pointer");
+		expect([lift(4, 70, 70)], "22,22", "or a release");
+	}
+
+	static function both():Void {
+		started();
+		// A finger down, and the mouse moved and pressed.
+		expect([land(0, 10, 10)], "10,10 present down pressed", "a finger down");
+		expect([move(60, 60)], "10,10 present down", "the mouse's move is ignored");
+		expect([press(60, 60)], "10,10 present down", "and its press");
+		expect([lift(0, 10, 10)], "10,10 present released", "the finger's release is the press's");
+		expect([], "10,10 present", "the mouse still down isn't a press");
+		expect([move(61, 61)], "61,61 present", "it moves the pointer");
+		expect([release(61, 61)], "61,61 present", "and its release isn't reported");
+		// The mouse down, and a finger landing.
+		expect([press(30, 30)], "30,30 present down pressed", "the mouse down");
+		expect([land(0, 50, 50)], "30,30 present down", "a finger is ignored");
+		expect([release(30, 30)], "30,30 present released", "the mouse's release is the press's");
+		expect([slide(0, 55, 55)], "30,30 present", "the finger is ignored until it lifts");
+		expect([lift(0, 55, 55)], "30,30 present", "to its lift");
+		// Mouse events following a touch, as a browser synthesizes: the adapters don't report them, and a press isn't doubled if one is.
+		expect([land(0, 50, 50), move(50, 50), press(50, 50)], "50,50 present down pressed", "a press synthesized during a touch is ignored");
+		expect([release(50, 50), lift(0, 50, 50)], "50,50 present released", "and its release, so the press ends once");
+		expect([], "50,50 present", "with the finger's lift");
+	}
+
+	static function focus():Void {
+		started();
+		expect([press(30, 30)], "30,30 present down pressed", "the mouse down");
+		expect([FocusLost], "30,30 present released", "the window's lost focus releases it");
+		expect([move(31, 31)], "31,31 present", "up until pressed again");
+		expect([release(31, 31)], "31,31 present", "its late release isn't reported");
+		expect([FocusGained, press(31, 31)], "31,31 present down pressed", "pressed again");
+		expect([Hidden], "31,31 present released", "the window's hiding releases it");
+		expect([release(31, 31), FocusLost], "31,31 present", "once");
+		expect([Shown, MouseLeave, land(0, 10, 10)], "10,10 present down pressed", "a finger down");
+		expect([FocusLost], "10,10 present released", "the lost focus releases it");
+		expect([slide(0, 12, 12)], "10,10", "the finger is ignored");
+		expect([lift(0, 12, 12)], "10,10", "to its lift");
+		expect([press(5, 5), FocusLost], "5,5 present pressed released", "a press and the lost focus inside a frame");
+		expect([FocusLost], "5,5 present", "the lost focus while up isn't a release");
+		// A touch canceled is a TouchUp (ITouch's adapters).
+		expect([FocusGained, land(0, 8, 8)], "8,8 present down pressed", "a finger down");
+		expect([lift(0, 8, 8)], "8,8 present released", "a canceled touch releases it");
+	}
+
+	static function fitted(fit:helix.services.window.WindowFit):ApplicationOptions
+		return {
+			title: "pointer",
+			designWidth: 100,
+			designHeight: 75,
+			fixedStep: .1,
+			fit: fit
+		};
+
+	static function mapping():Void {
+		// The window twice as wide as the design: bars of 50 design pixels at each side, at 2 framebuffer pixels each.
+		var box:Rectangle2d = null;
+		var scene = started(s -> {
+			box = s.world.root.add(new Rectangle2d(10, 10));
+			box.transform.position.set(20, 30);
+		}, fitted(Keep));
+		expect([move(20, 30)], "20,30 present", "in a window the design fits");
+		Layer2dTests.window().logicalWidth = 200;
+		expect([], "-30,30 present", "the window widened, the still mouse is on the bar at its left");
+		expect([MouseMove(140, 60)], "20,30 present", "and a place on the design is the design's");
+		check(near(pointer.x, Layer2dTests.app.window.toDesignX(140))
+			&& near(pointer.y, Layer2dTests.app.window.toDesignY(60)), "as toDesignX returns");
+		check(scene.world.pick(pointer.x, pointer.y) == box, "Layer2d.pick returns the node at the pointer's place");
+		expect([MouseMove(160, 60)], "30,30 present", "beside the box");
+		check(scene.world.pick(pointer.x, pointer.y) == null, "the box isn't returned");
+		expect([TouchDown(0, 140, 60)], "20,30 present down pressed", "a finger is mapped too");
+		check(scene.world.pick(pointer.x, pointer.y) == box, "and its node returned");
+		Layer2dTests.window().logicalHeight = 150;
+		Layer2dTests.window().ratio = 1;
+		expect([TouchMove(0, 40, 60)], "20,30 present down", "in a window twice the size at a pixel ratio of 1");
+		// The camera moved: the same place is passed to Layer2d.pick.
+		scene.world.camera.transform.position.set(60, 47.5);
+		expect([TouchMove(0, 20, 40)], "10,20 present down", "the pointer isn't moved by a camera");
+		check(scene.world.pick(pointer.x, pointer.y) == box, "and the node drawn there through the camera is returned");
+
+		started(null, fitted(Stretch));
+		Layer2dTests.window().logicalWidth = 200;
+		expect([MouseMove(200, 75)], "50,38 present", "stretched, each direction by its own scale");
+		started(null, fitted(Cover));
+		Layer2dTests.window().logicalWidth = 200;
+		expect([MouseMove(0, 0)], "0,19 present", "covering, from where its edges are cut");
+	}
+
+	static function reads():Void {
+		// Tracked from the application's start: a press before the first read is down at it.
+		var scene = started();
+		var first = "";
+		frame([press(40, 40)]);
+		frame();
+		scene.onUpdate = s -> {
+			if (first == "")
+				first = state();
+		};
+		frame([move(41, 41)]);
+		check(first == "41,41 present down", 'first read in the middle of a frame, a press that lasts is down ($first)');
+		check(Layer2dTests.app.pointer == Layer2dTests.app.pointer, "the pointer is one object");
+
+		// Read before run.
+		Application.createPlatform = RendererTests.fakes;
+		var app = new Application({title: "early", designWidth: 100, designHeight: 75});
+		var early = app.pointer;
+		Layer2dTests.app = RendererTests.app = app;
+		app.start(new Scene2d());
+		for (_ in 0...4)
+			frame();
+		expect([press(3, 4)], "3,4 present down pressed", "a pointer read before run");
+		check(app.pointer == early, "is the application's");
+		expect([], "3,4 present down", "and reads each frame's events once");
+
+		// What the steps and update read: a press is a frame's.
+		var steps = 0, updates = 0;
+		scene = started();
+		scene.onStep = s -> if (s.application.pointer.pressed) steps++;
+		scene.onUpdate = s -> if (s.application.pointer.pressed) updates++;
+		frame([press(1, 1)], .01);
+		check(steps == 0 && updates == 1, "in a frame without a step due, a press is read in update alone");
+		frame(null, .01);
+		check(updates == 1, "once");
+		frame([release(1, 1)], .01);
+		frame([press(1, 1)], .22);
+		check(steps == 2 && updates == 2, 'in a frame of two steps, it is read in each, and once in update ($steps, $updates)');
+		frame([release(1, 1)]);
+		scene.paused = true;
+		frame([press(2, 2)], .3);
+		check(steps == 2 && updates == 3, "in a paused frame, in update alone");
+	}
+
+	static function over(events:Array<Event>, wanted:Bool, message:String):Void {
+		frame(events);
+		check(pointer.overUi == wanted, message);
+	}
+
+	static function overUi():Void {
+		started();
+		over([move(10, 10)], false, "without any UI node, the pointer isn't over the UI");
+
+		var group:UiNode = null,
+			panel:UiPanel = null,
+			button:UiButton = null,
+			slider:UiSlider = null;
+		started(s -> {
+			panel = s.ui.add(new UiPanel());
+			panel.setRectangle(10, 10, 20, 20);
+			var label = s.ui.add(new UiLabel("label"));
+			label.x = 40;
+			label.y = 10;
+			s.ui.add(new UiImage(helix.gyre.ResourceHandle.none)).setRectangle(40, 30, 10, 10);
+			s.ui.add(new UiBar()).setRectangle(60, 30, 10, 10);
+			group = s.ui.add(new UiNode());
+			group.setRectangle(0, 40, 100, 35);
+			button = group.add(new UiButton("b"));
+			button.setRectangle(10, 5, 10, 10);
+			slider = group.add(new UiSlider(0, 1));
+			slider.setRectangle(40, 5, 20, 10);
+		});
+		check(!pointer.overUi, "a pointer that hasn't been placed isn't over the UI");
+		over([move(15, 15)], true, "hovering over a panel");
+		over([], true, "on each frame");
+		panel.visible = false;
+		check(!pointer.overUi, "a panel hidden isn't under it, at once");
+		panel.visible = true;
+		panel.x = 50;
+		check(!pointer.overUi, "or one moved away");
+		panel.x = 10;
+		check(pointer.overUi, "or moved back");
+		over([move(30, 15)], false, "a panel's right edge is outside it");
+		over([move(42, 12)], false, "a label doesn't count");
+		over([move(45, 35)], false, "or an image");
+		over([move(65, 35)], false, "or a bar");
+		over([move(5, 70)], false, "or a node that groups others");
+		over([move(15, 50)], true, "a button counts");
+		over([move(50, 50)], true, "and a slider");
+		button.enabled = false;
+		over([move(15, 50)], true, "a disabled button receives the press without acting, so it counts");
+		button.enabled = true;
+		group.visible = false;
+		check(!pointer.overUi, "a control under a hidden node doesn't");
+		group.visible = true;
+		button.visible = false;
+		check(!pointer.overUi, "or a hidden control");
+		button.visible = true;
+		over([MouseLeave], false, "a mouse outside the window isn't over the UI");
+
+		// Pressed and released over a panel, and off it.
+		over([press(15, 15)], true, "pressed over a panel");
+		over([move(5, 35)], false, "a press on a panel isn't a drag: off the panel it isn't over the UI");
+		over([move(15, 15)], true, "and on it again it is");
+		over([release(15, 15)], true, "as it is released");
+		over([press(5, 35)], false, "a press off the UI");
+		over([move(50, 50)], true, "dragged over a slider is over it");
+		over([move(5, 35)], false, "and off it, as the slider isn't dragged");
+		over([release(5, 35)], false, "released");
+
+		// A drag of each control, off it.
+		over([press(50, 50)], true, "a slider pressed");
+		over([move(50, 20)], true, "its drag is over the UI wherever the pointer is");
+		over([MouseLeave], true, "outside the window too");
+		over([move(90, 20)], true, "each frame");
+		over([release(90, 20)], true, "through the frame it ends");
+		check(pointer.released, "which reads its release");
+		over([], false, "and not after it");
+		over([press(50, 50)], true, "a slider pressed");
+		over([move(90, 20)], true, "dragged off");
+		over([release(90, 20), press(90, 20)], true, "released and pressed inside a frame");
+		over([], true, "which the slider reads as one drag");
+		check(slider.grabbedBy != -2, "still dragged");
+		over([release(90, 20)], true, "to its release");
+		over([press(15, 50)], true, "a button pressed");
+		over([move(90, 20)], true, "and dragged off");
+		slider.enabled = false;
+		over([release(90, 20)], true, "to its release");
+		over([], false, "and after");
+		over([press(50, 50)], true, "a disabled slider pressed");
+		over([move(90, 20)], false, "isn't dragged");
+		over([release(90, 20)], false, "or released");
+		slider.enabled = true;
+		over([press(15, 50)], true, "a button pressed, then disabled or removed");
+		button.enabled = false;
+		over([move(90, 20)], true, "remains the press's until it's released");
+		group.remove(button);
+		over([], true, "removed too");
+		over([release(90, 20)], true, "to the release");
+		over([], false, "and not after it");
+		group.add(button);
+		button.enabled = true;
+		over([press(15, 50)], true, "a button pressed");
+		over([FocusLost], true, "the lost focus's release is the drag's");
+		over([move(90, 20)], false, "and ends it");
+
+		// A finger.
+		over([land(0, 15, 15)], true, "a finger on a panel");
+		over([lift(0, 15, 15)], true, "through the frame it lifts");
+		over([], false, "a lifted finger isn't over anything");
+		over([land(0, 50, 50), lift(0, 50, 50)], true, "a tap on a slider inside a frame");
+		over([], false, "for that frame");
+		over([land(0, 90, 20)], false, "a finger off the UI");
+		over([land(1, 15, 15)], false, "a second finger on a panel isn't the pointer");
+		over([lift(0, 90, 20), lift(1, 15, 15)], false, "lifted");
+
+		// The controls the pointer covers with one over another: the topmost is the one dragged.
+		var cover = scene.ui.add(new UiButton(""));
+		cover.setRectangle(35, 40, 60, 30);
+		cover.enabled = false;
+		over([press(50, 50)], true, "a disabled button over a slider");
+		over([move(50, 20)], false, "receives the press in its place, so the slider isn't dragged");
+		over([release(50, 20)], false, "released");
+	}
+
+	static function handlers():Void {
+		var menu:UiPanel = null, button:UiButton = null;
+		var read = "";
+		started(s -> {
+			menu = s.ui.add(new UiPanel());
+			menu.setRectangle(10, 10, 60, 40);
+			button = menu.add(new UiButton("play"));
+			button.setRectangle(5, 5, 20, 10);
+			button.onPress = () -> menu.visible = false;
+		});
+		scene.onUpdate = s -> {
+			var p = s.application.pointer;
+			read = (p.pressed ? "pressed " : "") + (p.released ? "released " : "") + p.overUi;
+		};
+		frame([press(20, 20)]);
+		check(read == "pressed true", "a menu's button pressed");
+		frame([release(20, 20)]);
+		check(!menu.visible && read == "released true", 'its handler hid the menu before update, which still reads the release over the UI ($read)');
+		frame();
+		check(read == "false", "and the next frame doesn't");
+		// A panel pressed that the scene's code hides before another part of it reads the pointer.
+		menu.visible = true;
+		button.visible = false;
+		scene.onStep = s -> menu.visible = false;
+		frame([press(60, 40)], .11);
+		check(!menu.visible && read == "pressed true", 'a press on a panel reads over the UI after a step hides it ($read)');
+		scene.onStep = null;
+		frame([release(60, 40)]);
+		check(read == "released false", "and its release, with the panel hidden, doesn't");
+		button.visible = true;
+		menu.visible = true;
+		frame([press(20, 20), release(20, 20)]);
+		check(!menu.visible && read == "pressed released true", 'a click inside a frame reads over the UI too ($read)');
+		frame();
+		check(read == "false", "for that frame");
+		// A panel pressed that the scene's code hides before another part of it reads the pointer.
+		menu.visible = true;
+		button.visible = false;
+		scene.onStep = s -> menu.visible = false;
+		frame([press(60, 40)], .11);
+		check(!menu.visible && read == "pressed true", 'a press on a panel reads over the UI after a step hides it ($read)');
+		scene.onStep = null;
+		frame([release(60, 40)]);
+		check(read == "released false", "and its release, with the panel hidden, doesn't");
+		button.visible = true;
+		menu.visible = true;
+		frame([land(0, 20, 20), lift(0, 20, 20)]);
+		check(!menu.visible && read == "pressed released true", 'and a tap ($read)');
+		frame();
+		// A menu whose button changes the scene: the press's drag ends with its release in the next scene.
+		menu.visible = true;
+		frame([press(20, 20)]);
+		var next = new Scene2d();
+		var nextRead = "";
+		next.onUpdate = s -> nextRead = '${s.application.pointer.released} ${s.application.pointer.overUi}';
+		Layer2dTests.app.changeScene(next);
+		frame();
+		frame();
+		check(nextRead == "false true", 'a drag begun in the scene before ($nextRead)');
+		frame([release(20, 20)]);
+		check(nextRead == "true true", "is its control's through its release");
+		frame();
+		check(nextRead == "false false", "and ends");
+	}
+
+	static function sticks():Void {
+		var stick:UiStick = null, pad:UiButton = null, slider:UiSlider = null;
+		started(s -> {
+			stick = s.ui.add(new UiStick("left", "right", "up", "down"));
+			stick.setRectangle(0, 25, 50, 50);
+			pad = s.ui.add(new UiButton(""));
+			pad.setRectangle(10, 30, 10, 10);
+			slider = s.ui.add(new UiSlider(0, 1));
+			slider.setRectangle(30, 30, 10, 10);
+		});
+		// The mouse.
+		over([move(30, 50)], false, "a stick isn't the UI for the mouse");
+		expect([press(30, 50)], "30,50 present down pressed", "which presses through it");
+		check(!pointer.overUi && stick.grabbedBy == -2, "and isn't claimed by it");
+		expect([release(30, 50)], "30,50 present released", "released");
+		expect([MouseLeave], "30,50", "and outside the window");
+		// The stick's finger alone.
+		expect([land(0, 20, 60)], "30,50", "a finger a stick claims isn't the pointer");
+		check(stick.grabbedBy == 0 && !pointer.overUi, "the stick has it");
+		expect([slide(0, 90, 10)], "30,50", "or as it drags off the stick");
+		expect([], "30,50", "or stays there");
+		expect([lift(0, 90, 10)], "30,50", "or lifts");
+		expect([land(0, 20, 60), lift(0, 20, 60)], "30,50", "or taps inside a frame");
+		expect([land(0, 70, 10), slide(0, 20, 60)], "30,50", "or lands beside the stick and slides onto it inside a frame, which the stick claims");
+		check(stick.grabbedBy == 0, "as it did");
+		expect([lift(0, 20, 60)], "30,50", "to its lift");
+		expect([land(0, 20, 60), slide(0, 70, 10)], "70,10 present down pressed", "one that slides off inside the frame isn't claimed, and is the pointer");
+		check(stick.grabbedBy == -2, "as the stick reads it");
+		expect([slide(0, 20, 60)], "20,60 present down", "and stays it over the stick");
+		check(!pointer.overUi, "which isn't the UI for it");
+		expect([lift(0, 20, 60)], "20,60 present released", "to its lift");
+		expect([], "20,60", "up");
+		// The stick's finger first, then a tap.
+		frame([land(0, 20, 60)]);
+		expect([land(1, 80, 20)], "80,20 present down pressed", "a second finger is the pointer while the first steers");
+		expect([slide(0, 5, 5)], "80,20 present down", "the stick's finger doesn't move it");
+		expect([lift(1, 80, 20)], "80,20 present released", "it is released as it lifts");
+		expect([slide(0, 6, 6)], "80,20", "and isn't present after");
+		expect([land(1, 70, 30)], "70,30 present down pressed", "it taps again");
+		expect([lift(0, 6, 6)], "70,30 present down", "the stick's finger lifting doesn't release it");
+		expect([lift(1, 70, 30)], "70,30 present released", "its own lift does");
+		// A tap first, then the stick's finger.
+		expect([land(0, 80, 20)], "80,20 present down pressed", "a finger off the stick is the pointer");
+		expect([land(1, 20, 60)], "80,20 present down", "and stays it as the stick claims another");
+		check(stick.grabbedBy == 1, "the stick has the other");
+		expect([lift(0, 80, 20)], "80,20 present released", "released");
+		expect([slide(1, 60, 10)], "80,20", "the stick's isn't the pointer after it");
+		expect([land(0, 50, 10)], "50,10 present down pressed", "a new tap is");
+		expect([lift(0, 50, 10), lift(1, 60, 10)], "50,10 present released", "both lifted");
+		// Both in one frame, in either order.
+		expect([land(0, 20, 60), land(1, 80, 20)], "80,20 present down pressed", "both landing inside a frame, the stick's first");
+		expect([lift(0, 20, 60), lift(1, 80, 20)], "80,20 present released", "and lifting");
+		expect([land(0, 70, 20), land(1, 20, 60)], "70,20 present down pressed", "or the tap first");
+		expect([lift(0, 70, 20)], "70,20 present released", "released");
+		expect([land(0, 60, 20), lift(0, 60, 20)], "60,20 present pressed released", "a tap inside a frame as the stick is used");
+		frame([lift(1, 20, 60)]);
+		// A stick already held.
+		frame([land(0, 20, 60)]);
+		expect([land(1, 25, 65)], "25,65 present down pressed", "a finger landing on a stick another finger is on isn't claimed, so it is the pointer");
+		check(!pointer.overUi && stick.grabbedBy == 0, "over the world");
+		expect([lift(0, 20, 60), lift(1, 25, 65)], "25,65 present released", "lifted");
+		expect([land(0, 20, 60), land(1, 25, 65)], "25,65 present down pressed", "two landing on a stick inside a frame: the first is the stick's");
+		check(stick.grabbedBy == 0, "which has it");
+		frame([lift(1, 25, 65)]);
+		expect([lift(0, 20, 60), land(1, 22, 62)], "22,62 present down pressed", "one landing in the frame the stick's lifts isn't claimed");
+		check(stick.grabbedBy == -2, "as the stick reads it");
+		frame([lift(1, 22, 62)]);
+		// A control over the stick.
+		over([land(0, 15, 35)], true, "a button over a stick claims the press");
+		check(state() == "15,35 present down pressed" && stick.grabbedBy == -2, "and its finger is the pointer");
+		over([slide(0, 90, 10)], true, "to the end of its drag");
+		over([lift(0, 90, 10)], true, "released");
+		over([land(0, 35, 35)], true, "and a slider's");
+		over([lift(0, 35, 35)], true, "released");
+		pad.enabled = false;
+		over([land(0, 15, 35)], true, "a disabled button receives the press too");
+		check(pointer.down && stick.grabbedBy == -2, "in the stick's place");
+		over([slide(0, 90, 10)], false, "without a drag");
+		frame([lift(0, 90, 10)]);
+		// A panel over a stick doesn't claim the press from it.
+		var panel = scene.ui.add(new UiPanel());
+		panel.setRectangle(0, 25, 50, 50);
+		frame([land(0, 20, 60)]);
+		check(stick.grabbedBy == 0 && !pointer.down && !pointer.pressed, "a stick under a panel claims the finger, as UiInput decides");
+		frame([lift(0, 20, 60)]);
+		panel.dispose();
+		// A hidden stick.
+		stick.visible = false;
+		expect([land(0, 20, 60)], "20,60 present down pressed", "a hidden stick doesn't claim a finger");
+		stick.visible = true;
+		expect([lift(0, 20, 60)], "20,60 present released", "lifted");
+		// The mouse, while a finger steers.
+		frame([land(0, 20, 60)]);
+		expect([press(70, 10)], "70,10 present down pressed", "the mouse is the pointer while a finger steers");
+		expect([release(70, 10)], "70,10 present released", "released");
+		frame([lift(0, 20, 60), MouseLeave]);
+		agreement(stick);
+	}
+
+	// Random landings, slides and lifts of three fingers over two overlapping sticks, a button and a panel: a finger that lands is the
+	// pointer's press only when UiInput's decision for it isn't a stick.
+	static function agreement(stick:UiStick):Void {
+		var second = scene.ui.add(new UiStick("l2", "r2", "u2", "d2"));
+		second.setRectangle(30, 40, 60, 30);
+		// Not drawn, as the stand-in GPU draws pixel by pixel.
+		Layer2dTests.app.hidden = true;
+		var random = new helix.math.Random(7);
+		var down = [false, false, false], xs = [0., 0., 0.], ys = [0., 0., 0.];
+		var pointerFinger = -1, claimed = 0, pressed = 0;
+		for (_ in 0...2000) {
+			var events = [], landed = [], lifted = -1;
+			for (id in 0...3) {
+				if (random.nextFloat() < .6)
+					continue;
+				xs[id] = Std.int(random.nextFloat() * 100);
+				ys[id] = Std.int(random.nextFloat() * 75);
+				if (!down[id]) {
+					events.push(land(id, xs[id], ys[id]));
+					landed.push(id);
+					down[id] = true;
+					if (random.nextFloat() < .3) {
+						xs[id] = Std.int(random.nextFloat() * 100);
+						events.push(slide(id, xs[id], ys[id]));
+					}
+				} else if (random.nextFloat() < .5)
+					events.push(slide(id, xs[id], ys[id]));
+				else {
+					events.push(lift(id, xs[id], ys[id]));
+					down[id] = false;
+					if (id == pointerFinger)
+						lifted = events.length;
+				}
+			}
+			frame(events);
+			var released = lifted >= 0;
+			if (released)
+				pointerFinger = -1;
+			// The first finger landing that a stick didn't claim, when the pointer is up as it lands.
+			for (id in landed) {
+				if (stick.grabbedBy == id || second.grabbedBy == id) {
+					claimed++;
+					continue;
+				}
+				var at = -1;
+				for (i in 0...events.length)
+					switch events[i] {
+						case TouchDown(finger, _, _) if (finger == id):
+							at = i;
+						case _:
+					}
+				if (pointerFinger < 0 && (!released || at >= lifted))
+					pointerFinger = id;
+			}
+			check(pointer.down == (pointerFinger >= 0) && pointer.released == released, "a press lasts while its finger is down");
+			if (pointerFinger >= 0) {
+				check(near(pointer.x, xs[pointerFinger]) && near(pointer.y, ys[pointerFinger]),
+					'the pointer is the first finger a stick doesn\'t claim (${pointer.x}, ${pointer.y})');
+				if (pointer.pressed)
+					pressed++;
+			}
+		}
+		check(claimed > 100 && pressed > 100, 'fingers were claimed and pressed ($claimed, $pressed)');
+	}
+
+	static function main():Void {
+		mouse();
+		touch();
+		both();
+		focus();
+		mapping();
+		reads();
+		overUi();
+		handlers();
+		sticks();
+		var report = haxe.Json.stringify({passed: true, checks: checks});
+		#if js
+		js.Syntax.code("console.log({0})", report);
+		#else
+		Sys.println(report);
+		#end
+	}
+}
