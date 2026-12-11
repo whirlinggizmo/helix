@@ -47,16 +47,18 @@ Frame time in ms:
 <!-- gen_speed: bunnymark -->
 | application | where | 10k | 50k | 100k | 150k | 200k | most held | size |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **helix-raylib** | page, WebGL2 | 0.28 | 1.01 | 2.01 | 3.80 | 4.52 | 574k | 54.7 KB |
-| raylib C 5.5 | page, wasm, WebGL1 | 0.64 | 2.94 | 6.00 | 8.78 | 11.58 | 272k | 119.1 KB |
+| **helix-raylib** | page, WebGL2 (2026-12-08) | 0.28 | 1.01 | 2.01 | 3.80 | 4.52 | 574k | 54.7 KB |
+| raylib C 5.5 | page, wasm, WebGL1 | 0.64 | 3.02 | 5.93 | 9.62 | 12.42 | 271k | 119.1 KB |
 | Godot 4.7.2, MultiMesh | page, wasm, WebGL2 (2026-11-13) | 9.71 | 45.43 | 89.35 | 133.76 |  | 17k | 10,125.4 KB |
 | Godot 4.7.2, a Sprite2D each | page, wasm, WebGL2 (2026-11-13) | 19.05 | 93.97 | 186.54 | 282.36 | 376.07 | 8k | 10,125.4 KB |
 | three.js 0.187.0, InstancedMesh | page, WebGL2 (2026-11-13) | 0.13 | 0.52 | 1.00 | 3.15 | 2.90 | 512k | 136.2 KB bundled (422.4 as served) |
 | three.js 0.187.0, a Sprite each | page, WebGL2 (2026-11-13) | 10.57 | 55.26 | 110.93 | 167.38 | 227.62 | 16k | 136.2 KB bundled (422.4 as served) |
 | Lime 8.3.1 | page, WebGL (2026-11-13) | 0.35 | 3.84 | 5.45 | 7.83 | 11.45 | 287k | 151.2 KB |
 | helix-legacy, a Sprite2D each | page, WebGL2 (2026-11-13) | 2.55 | 12.83 | 27.97 | 41.42 | 56.92 | 67k | 83.1 KB |
-| Gyre, a UiImage each | page, WebGL2 | 0.28 | 1.30 | 3.17 | 4.98 | 6.66 | 360k | 44.9 KB |
-| Gyre, one UiImageBatch | page, WebGL2 | 0.14 | 0.53 | 0.90 | 1.18 | 1.68 | 1807k | 47.1 KB |
+| Gyre, a UiImage each | page, WebGL2 (2026-12-08) | 0.28 | 1.30 | 3.17 | 4.98 | 6.66 | 360k | 44.9 KB |
+| Gyre, one UiImageBatch | page, WebGL2 (2026-12-08) | 0.14 | 0.53 | 0.90 | 1.18 | 1.68 | 1807k | 47.1 KB |
+| Gyre, a Sprite2d each | page, WebGL2 | 0.87 | 4.81 | 11.16 | 17.52 | 23.64 | 106k | 50.9 KB |
+| Gyre, one SpriteBatch2d | page, WebGL2 | 0.14 | 0.43 | 0.89 | 1.20 | 1.55 | 1795k | 53.0 KB |
 | **helix-raylib** | native, GL (2026-11-13) | 0.24 | 0.95 | 1.84 | 2.82 | 3.89 | 681k | 8.0 MB |
 | raylib C 5.5 | native, GL (2026-11-13) | 0.76 | 2.96 | 5.83 | 9.03 | 11.81 | 305k | 0.9 MB |
 | Godot 4.7.2, MultiMesh | native, GL, Compatibility (2026-11-13) | 1.38 | 6.62 | 13.36 | 20.24 | 27.23 | 118k | 73.5 MB |
@@ -87,17 +89,19 @@ Frame time in ms:
 <!-- gen_speed: robots -->
 | application | where | 50 | 200 | 400 | size |
 |---|---|---:|---:|---:|---:|
-| **helix-raylib** | page, WebGL2 | 1.95 | 7.72 | 15.27 | 86.8 KB |
-| raylib C 5.5, CPU skinning | page, wasm, WebGL1 | 18.81 | 70.88 | 144.40 | 193.0 KB |
-| raylib C 5.5, GPU skinning | page, wasm, WebGL1 | 1.94 | 7.95 | 15.76 | 192.8 KB |
-| Godot 4.7.2 | page, wasm, WebGL2 | 11.63 | 49.94 | 108.89 | 10,125.4 KB |
-| three.js 0.187.0 | page, WebGL2 | 3.67 | 18.10 | 37.97 | 160.1 KB bundled (459.8 as served) |
-| **helix-raylib** | native, GL | 1.75 | 6.70 | 13.74 | 8.8 MB |
-| raylib C 5.5, CPU skinning | native, GL | 5.35 | 21.81 | 42.55 | 1.2 MB |
-| raylib C 5.5, GPU skinning | native, GL | 3.42 | 13.56 | 26.84 | 1.2 MB |
-| Godot 4.7.2 | native, GL, Compatibility | 14.95 | 59.02 | 122.95 | 73.5 MB |
-| **helix-raylib** | native, SDL_GPU (Vulkan) | 1.65 | 6.74 | 13.79 | 8.0 MB |
-| three.js 0.187.0 | native, Electron 45.1.0 | 7.51 | 26.27 | 48.07 | 287.4 MB |
+| **helix-raylib** | page, WebGL2 (2026-11-13) | 1.95 | 7.72 | 15.27 | 86.8 KB |
+| raylib C 5.5, CPU skinning | page, wasm, WebGL1 | 19.05 | 71.72 | 143.79 | 194.6 KB |
+| raylib C 5.5, GPU skinning | page, wasm, WebGL1 | 1.97 | 8.04 | 15.90 | 194.3 KB |
+| Godot 4.7.2 | page, wasm, WebGL2 (2026-11-13) | 11.63 | 49.94 | 108.89 | 10,125.4 KB |
+| three.js 0.187.0 | page, WebGL2 (2026-11-13) | 3.67 | 18.10 | 37.97 | 160.1 KB bundled (459.8 as served) |
+| Gyre, a Model3d each | page, WebGL2 | 0.42 | 1.48 | 2.89 | 99.4 KB |
+| **helix-raylib** | native, GL (2026-11-13) | 1.75 | 6.70 | 13.74 | 8.8 MB |
+| raylib C 5.5, CPU skinning | native, GL | 5.59 | 21.67 | 43.83 | 1.2 MB |
+| raylib C 5.5, GPU skinning | native, GL | 3.44 | 14.15 | 27.59 | 1.2 MB |
+| Godot 4.7.2 | native, GL, Compatibility (2026-11-13) | 14.95 | 59.02 | 122.95 | 73.5 MB |
+| Gyre, a Model3d each | native, GL | 0.41 | 1.15 | 2.36 | 9.3 MB |
+| **helix-raylib** | native, SDL_GPU (Vulkan) (2026-11-13) | 1.65 | 6.74 | 13.79 | 8.0 MB |
+| three.js 0.187.0 | native, Electron 45.1.0 (2026-11-13) | 7.51 | 26.27 | 48.07 | 287.4 MB |
 <!-- /gen_speed: robots -->
 
 ### Where they differ
