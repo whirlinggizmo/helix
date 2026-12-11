@@ -25,8 +25,8 @@ A trial gives part of helix to fresh agents who know nothing of it, and reads wh
 ## Running one
 
 - **Its inputs.** What its entrants are given (a task, briefs, build files, a draft's sources) is made in
-  `/home/rknopf/projects/local/helix/trials/<trial>/inputs/`, from a template, and handed to `run_entrant.py --trial`.
-- **Where.** Each entrant runs in a directory of its own under `/home/rknopf/projects/local/helix/trials/<trial>/`, outside any git
+  `/home/rknopf/projects/local/trials/helix-gyre/<trial>/inputs/`, from a template, and handed to `run_entrant.py --trial`.
+- **Where.** Each entrant runs in a directory of its own under `/home/rknopf/projects/local/trials/helix-gyre/<trial>/`, outside any git
   repository, as it would read the repository's commit messages. It is a fresh `claude -p`, never a subagent of a session working on
   helix. Its saves and cache are in `.home/<entrant>` beside it.
 - **Its walls.** A sandbox (bubblewrap) lets it write only to its directory, its saves and its session, and hides the rest of the home,
