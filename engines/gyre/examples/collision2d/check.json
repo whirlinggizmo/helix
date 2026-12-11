@@ -1,0 +1,15 @@
+{
+  "what": "The platformer: the stone of the map's ground near the bottom, the slope's green right of the middle, the one-way ledge's gold above it, the player's red where it landed after falling through the coin, and the dark blue of the sky where the coin was, at a design of 400 by 300 fitted to 800 by 600.",
+  "printed": [
+    "the coin is collected",
+    "landed at 40, 262"
+  ],
+  "nativeFrames": 6000,
+  "points": [
+    {"x": 408, "y": 552, "color": [130, 120, 108], "tolerance": 3},
+    {"x": 680, "y": 524, "color": [88, 129, 87], "tolerance": 3},
+    {"x": 460, "y": 280, "color": [233, 196, 106], "tolerance": 3},
+    {"x": 80, "y": 524, "color": [230, 57, 70], "tolerance": 3},
+    {"x": 80, "y": 320, "color": [29, 53, 87], "tolerance": 3}
+  ]
+}

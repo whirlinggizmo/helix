@@ -1,0 +1,257 @@
+package helix.gyre.collision;
+
+/** The colliders of a layer by where they are: a uniform grid of square cells, each collider listed in the cells that the box around it
+	reaches. A collider that doesn't move isn't visited again. One that reaches over very many cells is listed apart.
+
+	The cells' size is twice the colliders' usual size, chosen again as their count grows. */
+@:noCompletion
+@:allow(helix.gyre)
+class ColliderGrid2d {
+	// The most cells a collider is listed in.
+	static inline final MOST_CELLS = 128;
+	// The farthest cell from the origin, so a far place doesn't overflow an Int.
+	static inline final FARTHEST = 1e8;
+
+	// A cell's side, 0 until the first collider.
+	var cellSize = 0.;
+	// Every collider listed, in any order, and their count.
+	final items:Array<Collider2d> = [];
+	var itemCount = 0;
+	// The count of colliders at which the cells' size is chosen again.
+	var retuneCount = 8;
+	// The colliders that reach over too many cells.
+	final wide:Array<Collider2d> = [];
+	var wideCount = 0;
+	// The entries, each a collider in a cell and the next entry of its chain; the first of each chain, by the cells' hashes; and the first
+	// free entry.
+	var heads:Array<Int> = [for (_ in 0...64) -1];
+	final nexts:Array<Int> = [];
+	final entries:Array<Null<Collider2d>> = [];
+	final columns:Array<Int> = [];
+	final rows:Array<Int> = [];
+	var free = -1;
+	var usedCount = 0;
+
+	// The query running, which marks each collider it has found.
+	static var query = 0;
+
+	function new() {}
+
+	// Lists a collider where its shape is now, or moves it there.
+	function place(collider:Collider2d):Void {
+		var shape = collider.worldShape;
+		if (collider.gridIndex < 0) {
+			if (cellSize == 0)
+				cellSize = 2 * Math.min(shape.ax, shape.ay) * 2;
+			collider.gridIndex = itemCount;
+			if (itemCount < items.length)
+				items[itemCount] = collider;
+			else
+				items.push(collider);
+			itemCount++;
+			if (itemCount >= retuneCount) {
+				retuneCount *= 4;
+				if (retune())
+					return;
+			}
+			list(collider);
+			return;
+		}
+		if (collider.cellLeft == cellOf(shape.x - shape.ax)
+			&& collider.cellTop == cellOf(shape.y - shape.ay)
+			&& collider.cellRight == cellOf(shape.x + shape.ax)
+			&& collider.cellBottom == cellOf(shape.y + shape.ay))
+			return;
+		unlist(collider);
+		list(collider);
+	}
+
+	// Forgets a collider.
+	function remove(collider:Collider2d):Void {
+		var index = collider.gridIndex;
+		if (index < 0)
+			return;
+		unlist(collider);
+		collider.gridIndex = -1;
+		itemCount--;
+		var last = items[itemCount];
+		items[index] = last;
+		items[itemCount] = null;
+		if (last != collider)
+			last.gridIndex = index;
+	}
+
+	// The colliders whose boxes a box reaches, written into an array from its start: returns their count.
+	function find(left:Float, top:Float, right:Float, bottom:Float, out:Array<Collider2d>):Int {
+		query++;
+		var count = 0;
+		if (itemCount == 0)
+			return 0;
+		var c0 = cellOf(left),
+			c1 = cellOf(right),
+			r0 = cellOf(top),
+			r1 = cellOf(bottom);
+		// A box over more cells than there are entries visits the colliders instead.
+		if ((c1 - c0 + 1.) * (r1 - r0 + 1.) > usedCount + 16) {
+			for (i in 0...itemCount)
+				count = reached(items[i], left, top, right, bottom, out, count);
+			return count;
+		}
+		for (i in 0...wideCount)
+			count = reached(wide[i], left, top, right, bottom, out, count);
+		for (row in r0...r1 + 1)
+			for (column in c0...c1 + 1) {
+				var entry = heads[chainOf(column, row)];
+				while (entry >= 0) {
+					if (columns[entry] == column && rows[entry] == row) {
+						var collider = entries[entry];
+						if (collider.gridQuery != query) {
+							collider.gridQuery = query;
+							count = reached(collider, left, top, right, bottom, out, count);
+						}
+					}
+					entry = nexts[entry];
+				}
+			}
+		return count;
+	}
+
+	static inline function reached(collider:Collider2d, left:Float, top:Float, right:Float, bottom:Float, out:Array<Collider2d>, count:Int):Int {
+		var shape = collider.worldShape;
+		if (shape.x + shape.ax >= left && shape.x - shape.ax <= right && shape.y + shape.ay >= top && shape.y - shape.ay <= bottom) {
+			if (count < out.length)
+				out[count] = collider;
+			else
+				out.push(collider);
+			return count + 1;
+		}
+		return count;
+	}
+
+	function cellOf(place:Float):Int {
+		var cell = place / cellSize;
+		return Math.floor(cell < -FARTHEST ? -FARTHEST : cell > FARTHEST ? FARTHEST : cell);
+	}
+
+	// The products fit an Int on every target, so the chains are the same.
+	inline function chainOf(column:Int, row:Int):Int
+		return (((column & 0x7fff) * 31337) ^ ((row & 0x7fff) * 6101)) & (heads.length - 1);
+
+	// Lists a collider in the cells its box reaches.
+	function list(collider:Collider2d):Void {
+		var shape = collider.worldShape;
+		var c0 = collider.cellLeft = cellOf(shape.x - shape.ax),
+			r0 = collider.cellTop = cellOf(shape.y - shape.ay),
+			c1 = collider.cellRight = cellOf(shape.x + shape.ax),
+			r1 = collider.cellBottom = cellOf(shape.y + shape.ay);
+		if ((c1 - c0 + 1.) * (r1 - r0 + 1.) > MOST_CELLS) {
+			collider.gridWide = true;
+			if (wideCount < wide.length)
+				wide[wideCount] = collider;
+			else
+				wide.push(collider);
+			wideCount++;
+			return;
+		}
+		collider.gridWide = false;
+		for (row in r0...r1 + 1)
+			for (column in c0...c1 + 1)
+				enter(collider, column, row);
+	}
+
+	function unlist(collider:Collider2d):Void {
+		if (collider.gridWide) {
+			for (i in 0...wideCount)
+				if (wide[i] == collider) {
+					wideCount--;
+					wide[i] = wide[wideCount];
+					wide[wideCount] = null;
+					break;
+				}
+			return;
+		}
+		for (row in collider.cellTop...collider.cellBottom + 1)
+			for (column in collider.cellLeft...collider.cellRight + 1) {
+				var chain = chainOf(column, row);
+				var entry = heads[chain], before = -1;
+				while (entry >= 0) {
+					if (entries[entry] == collider && columns[entry] == column && rows[entry] == row) {
+						if (before < 0)
+							heads[chain] = nexts[entry];
+						else
+							nexts[before] = nexts[entry];
+						entries[entry] = null;
+						nexts[entry] = free;
+						free = entry;
+						usedCount--;
+						break;
+					}
+					before = entry;
+					entry = nexts[entry];
+				}
+			}
+	}
+
+	// An entry of a collider in a cell.
+	function enter(collider:Collider2d, column:Int, row:Int):Void {
+		var entry = free;
+		if (entry >= 0)
+			free = nexts[entry];
+		else {
+			entry = entries.length;
+			entries.push(null);
+			nexts.push(-1);
+			columns.push(0);
+			rows.push(0);
+		}
+		entries[entry] = collider;
+		columns[entry] = column;
+		rows[entry] = row;
+		usedCount++;
+		if (usedCount > heads.length)
+			rehash();
+		else
+			chain(entry);
+	}
+
+	inline function chain(entry:Int):Void {
+		var chain = chainOf(columns[entry], rows[entry]);
+		nexts[entry] = heads[chain];
+		heads[chain] = entry;
+	}
+
+	// The chains doubled.
+	function rehash():Void {
+		heads = [for (_ in 0...heads.length * 2) -1];
+		for (entry in 0...entries.length)
+			if (entries[entry] != null)
+				chain(entry);
+	}
+
+	// The cells' size chosen again from the colliders' mean smaller side: true when it changed enough that every collider was listed again.
+	function retune():Bool {
+		var sum = 0.;
+		for (i in 0...itemCount) {
+			var shape = items[i].worldShape;
+			sum += 2 * Math.min(shape.ax, shape.ay);
+		}
+		var ideal = 2 * sum / itemCount;
+		if (ideal < cellSize * 2 && ideal > cellSize / 2)
+			return false;
+		cellSize = ideal;
+		for (chain in 0...heads.length)
+			heads[chain] = -1;
+		for (entry in 0...entries.length) {
+			entries[entry] = null;
+			nexts[entry] = entry - 1;
+		}
+		free = entries.length - 1;
+		usedCount = 0;
+		for (i in 0...wideCount)
+			wide[i] = null;
+		wideCount = 0;
+		for (i in 0...itemCount)
+			list(items[i]);
+		return true;
+	}
+}

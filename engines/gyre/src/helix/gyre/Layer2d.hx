@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.gyre.collision.Colliders2d;
 import helix.gyre.renderer.Renderer;
 import helix.gyre.renderer.Walk2d;
 import helix.math.Vector2;
@@ -92,6 +93,39 @@ class Layer2d extends Layer {
 			layer isn't drawn: outside an entered scene, or not visible. */
 	public function pick(x:Float, y:Float):Node2d
 		return helix.gyre.renderer.Pick2d.pick(this, x, y);
+
+	/** Returns the colliders that a circle reaches: solids, triggers and bodies, in any order. A layer's tiles aren't colliders.
+
+		The colliders' places are read before the first call in each `Scene.fixedUpdate` and each `Scene.update`, and after a collider is
+		created. One moved between two calls in the same step is found at its new place in the next. `castRay` reads them alike.
+
+		@param x  The circle's middle's x, in the layer's units.
+		@param y  The circle's middle's y.
+		@param radius  The circle's radius. 0 is a point.
+		@param mask  Optional. The bits of the groups to return (`Collider2d.group`). Every group by default.
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
+		@return  The array, empty when there aren't any. */
+	public function findColliders(x:Float, y:Float, radius:Float, mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>
+		return Colliders2d.of(this).findAll(x, y, radius, mask, out);
+
+	/** Returns the first solid that a ray meets between two places: a solid collider, a body, or a tile of a solid layer
+		(`TileLayer2d.solid`), which is of group 1. It passes through a trigger.
+
+		What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider2d.oneWay` is
+		met from above alone. Where two are met at once, the one returned is either.
+
+		@param fromX  The x the ray starts at, in the layer's units.
+		@param fromY  The y the ray starts at.
+		@param toX  The x it ends at.
+		@param toY  The y it ends at.
+		@param mask  Optional. The bits of the groups to meet (`Collider2d.group`). Every group by default.
+		@param out  Optional. The hit written to. Created when omitted.
+		@return  The hit, or null when the ray doesn't meet anything. In that case the out is unchanged. */
+	public function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, mask:Int = -1, ?out:ColliderHit2d):Null<ColliderHit2d>
+		return Colliders2d.of(this).meetRay(fromX, fromY, toX, toY, mask, out);
+
+	// The layer's colliders, created by the first.
+	var colliders:Null<Colliders2d>;
 
 	// The layer's sprites of the frame, in the order the walk collects them, and the order they are drawn in: their indices, sorted by
 	// their z indices' sums when a sum isn't 0. Retained for the layer, so a frame doesn't allocate once they have grown.

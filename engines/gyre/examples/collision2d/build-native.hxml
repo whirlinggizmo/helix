@@ -1,0 +1,15 @@
+# The collision2d example natively, SDL3 drawing with GL: haxe build-native.hxml -> native/Main; hxcpp compiles the adapters' C with it and
+# links the SDL3 library HELIX_SDL3_LIBRARY names (BUILDING.md). The map, its tileset and its image are read from the application's
+# directory, so they are copied from web/ into native/ as it builds. --quit_after_frame=60 quits it after frame 60.
+-lib helix-gyre
+-D helix-company=helix
+-D helix-product=gyre-collision2d
+-cp .
+-main Main
+-dce full
+-D HXCPP_COMPILE_THREADS=4
+--macro sys.FileSystem.createDirectory("native")
+--macro sys.io.File.copy("web/level.tmj", "native/level.tmj")
+--macro sys.io.File.copy("web/tiles.tsj", "native/tiles.tsj")
+--macro sys.io.File.copy("web/tiles.png", "native/tiles.png")
+-cpp native

@@ -2,7 +2,12 @@ import haxe.io.Bytes;
 import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
 import helix.gyre.AnimatedSprite2d;
+import helix.gyre.Body2d;
 import helix.gyre.Circle2d;
+import helix.gyre.Collider2d;
+import helix.gyre.ColliderHit2d;
+import helix.gyre.ColliderShape2d;
+import helix.gyre.collision.Colliders2d;
 import helix.gyre.Application;
 import helix.gyre.ApplicationPlatform;
 import helix.gyre.DirectionalLight3d;
@@ -40,7 +45,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, tiles and triggers, with callbacks and queries), `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -1074,6 +1079,85 @@ class AllocationTests {
 		check(graphics.drawCount > 0 && tiled > 0, 'a tile map followed: a frame draws it, and Layer2d.pick returns its layers ($tiled of 8)');
 		measured("a Tiled map in view of a following, zoomed, turned camera: cells flipped, animated and set each frame, a parallax layer, a tile object, a repeated image, returned by Layer2d.pick and bounded",
 			runs(moveAndDraw, FRAMES));
+		// 2D collision stepped: bodies with gravity and a pushable crowd without, sliding on solids turned and still, on platforms moving
+		// and turning and a one-way one, on the map's solid tiles; passing in and out of triggers with callbacks; and queries with an out.
+		var arena = started(scene -> {});
+		var arenaMap = app.resources.loadTileMapData("level.tmj");
+		for (_ in 0...6)
+			frame();
+		var arenaLayer = arena.addLayer(new Layer2d());
+		arenaLayer.root.add(new TileMap2d(arenaMap)).findTileLayer("ground").solid = true;
+		var arenaRoot = arenaLayer.root.add(new Node2d());
+		arenaRoot.transform.position.set(1000, 0);
+		var colliders:Array<Collider2d> = [];
+		for (i in 0...40) {
+			var collider = arenaRoot.add(new Collider2d(i % 3 == 0 ? Circle(6) : Rectangle(40, 8)));
+			collider.transform.position.set(i % 8 * 40, Std.int(i / 8) * 40);
+			collider.transform.rotation = i % 4 * .3;
+			collider.solid = i % 5 != 0;
+			collider.oneWay = i % 7 == 0;
+			colliders.push(collider);
+		}
+		var entered = 0, met = 0, resting = 0;
+		var bodies:Array<Body2d> = [];
+		for (i in 0...30) {
+			var body = arenaRoot.add(new Body2d(i % 2 == 0 ? Circle(4) : Rectangle(8, 6)));
+			body.transform.position.set(i % 10 * 30, -10 - i);
+			body.gravity = i < 15 ? 600 : 0;
+			body.pushable = i >= 15 || i % 5 == 0;
+			body.onEnter = _ -> entered++;
+			body.onExit = _ -> entered--;
+			bodies.push(body);
+		}
+		// Others fall on the tiles.
+		for (i in 0...5) {
+			var body = arenaLayer.root.add(new Body2d(Rectangle(6, 6)));
+			body.gravity = 600;
+			bodies.push(body);
+		}
+		var arenaStep = 0;
+		var rayHit = new ColliderHit2d(), reached2d:Array<Collider2d> = [];
+		var stepArena = () -> {
+			arenaStep++;
+			for (i in 0...8) {
+				var place = colliders[i * 5 + 1].transform;
+				place.position.x += arenaStep % 100 < 50 ? 1 : -1;
+				place.position.y += arenaStep % 60 < 30 ? -.5 : .5;
+				if (i % 4 == 0)
+					place.rotation += .01;
+			}
+			for (i in 0...bodies.length) {
+				var body = bodies[i];
+				if (arenaStep % 200 == i) {
+					if (body.parent == arenaRoot)
+						body.transform.position.set(i * 37 % 300, -20);
+					else
+						body.transform.position.set(40 + i * 8, 60);
+				}
+				if (body.gravity > 0) {
+					body.velocity.x = arenaStep % 120 < 60 ? 90 : -90;
+					if (body.grounded) {
+						resting++;
+						if (arenaStep % 50 == i)
+							body.velocity.y = -250;
+					}
+				} else
+					body.velocity.set(100 - body.transform.position.x, 60 - body.transform.position.y);
+			}
+			colliders[5].enabled = arenaStep % 10 < 5;
+			Colliders2d.synced = false;
+			if (arenaLayer.castRay(1000, -20, 1300, arenaStep % 200, rayHit) != null)
+				met++;
+			if (arenaLayer.castRay(-500, -500, 600, 700, 1, rayHit) != null)
+				met++;
+			met += arenaLayer.findColliders(1100, 60, 50, reached2d).length;
+			Colliders2d.step(arena, 1 / 60, false);
+		};
+		for (_ in 0...1000)
+			stepArena();
+		check(entered > 0 && met > 0 && resting > 0, '2D collision: bodies touch, rest and are found ($entered, $met, $resting)');
+		measured("35 bodies, a crowd among them, stepped through 40 colliders, moving platforms and solid tiles, with callbacks and queries",
+			runs(stepArena, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

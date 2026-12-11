@@ -47,6 +47,8 @@ class TileMapParts {
 	// Whether the map's tiles are drawn: an orthogonal map's. And whether a map that isn't was logged.
 	var drawn = true;
 	var warned = false;
+	// The tiles' collision shapes, read by the first solid layer.
+	var solidShapes:Null<helix.gyre.collision.TileShapes2d>;
 
 	function new() {}
 

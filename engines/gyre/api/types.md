@@ -400,6 +400,60 @@ Specifies how a surface's color is combined with what's drawn behind it.
 - `Alpha`: The surface is mixed with what's behind it by its alpha.
 - `Add`: The surface's color, scaled by its alpha, is added to what's behind it, so that crossing surfaces glow.
 
+## Body2d
+
+*class* in [`engines/gyre/src/helix/gyre/Body2d.hx`](../src/helix/gyre/Body2d.hx), `import helix.gyre.Body2d;`, extends `Collider2d`
+
+Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a bullet.
+
+It moves in the fixed step, after `Scene.fixedUpdate`, while its scene is entered and not paused (a body that runs `Always` continues), and is drawn between its last two steps. It is stopped by solid colliders and by the tiles of a solid layer (`TileLayer2d.solid`) at any speed. Bodies pass through each other, and touch (`Collider2d.onEnter`).
+
+An application extends it, and adds what is drawn under it:
+
+```haxe
+class Player extends Body2d {
+	public function new(image:ResourceHandle<ImageData>) {
+		super(Rectangle(12, 20));
+		add(new Sprite2d(image));
+		gravity = 900;
+	}
+
+	// Called from the scene's update, where a key pressed is read once.
+	public function control(actions:Actions) {
+		velocity.x = actions.getAxis("left", "right") * 120;
+		if (grounded && actions.isPressed("jump"))
+			velocity.y = -320;
+	}
+}
+```
+
+The shape stays upright, whatever the turn of the node and of those above it. Its size is scaled as they are. A body placed inside a solid is moved out of it the shortest way, at most to the next solid. The application may place it elsewhere at any time. A body isn't added under another body.
+
+With `gravity`, a body walks: it stands still on a slope of up to 45 degrees, retains its speed along one, and follows the ground down one instead of leaving it. A steeper slope is a wall that it slides down. Without gravity it slides along every surface alike, as for a view from above.
+
+```haxe
+function new(shape:ColliderShape2d)
+var velocity(default, null):Vector2
+var gravity:Float
+var maxFallSpeed:Float
+var pushable:Bool
+var grounded(default, null):Bool
+var blockedX(default, null):Int
+var blockedY(default, null):Int
+var airTime(default, null):Float
+```
+
+- `new`: Creates a body at rest.
+  - `shape`: The shape, upright.
+- `velocity`: Gets the velocity, in the layer's units a second, set in place (`body.velocity.x = 120`). The part of it against a surface that the body meets is removed from it. One that isn't a number is set to 0.
+- `gravity`: Gets or sets how much the velocity grows downward, in units a second each second. 0 by default, for a view from above. Below 0 it grows upward.
+- `maxFallSpeed`: Gets or sets the most the velocity is downward, in units a second. Unlimited by default.
+- `pushable`: Gets or sets a value indicating whether the bodies it overlaps push it aside, as a crowd spreads. False by default: they pass through it. Two such bodies push each other by half, and one that isn't pushable isn't moved. A body with gravity is pushed across only.
+- `grounded`: Gets a value indicating whether the body stands on ground, as its last step ended: a surface that faces up within 45 degrees. It is false while the body moves upward by its own velocity.
+- `blockedX`: Gets the side on which the last step met a wall: -1 on the left, 1 on the right, and 0 without one.
+- `blockedY`: Gets whether the last step met a ceiling, -1, or ground, 1. 0 without either.
+- `airTime`: Gets the seconds since the body was grounded, 0 while it is, for a jump allowed a little after leaving a ledge. It counts from a jump too, so such a jump also requires `velocity.y` not below 0. Infinite until it is first grounded.
+
 ## Camera2d
 
 *class* in [`engines/gyre/src/helix/gyre/Camera2d.hx`](../src/helix/gyre/Camera2d.hx), `import helix.gyre.Camera2d;`, extends `Node2d`
@@ -540,6 +594,97 @@ var outlineWidth(default, set):Float
 - `color`: Gets or sets the color, `0xAARRGGBB`. White by default.
 - `outlineWidth`: Gets or sets the width of the outline, in the layer's units, drawn inside the circle's radius. 0 by default, which fills the circle. A negative value is clamped to 0, and an outline at least as wide as the radius fills the circle.
 
+## Collider2d
+
+*class* in [`engines/gyre/src/helix/gyre/Collider2d.hx`](../src/helix/gyre/Collider2d.hx), `import helix.gyre.Collider2d;`, extends `Node2d`
+
+Represents a shape in a 2D layer that stops bodies (`Body2d`), or a trigger that they pass through.
+
+It isn't drawn: a sprite or a shape is added under it or beside it. Its shape's middle is at its node, and it moves, turns and is scaled with the node. It may be a child of any node, such as a moving one. A body doesn't meet a collider above it or under it in the tree.
+
+A solid collider that the application moves also moves the bodies standing on it, and pushes the bodies it moves into. One moved far in one step pushes every body on its way. To place it elsewhere at once, set `enabled` to false for a step.
+
+```haxe
+var floor = world.root.add(new Collider2d(Rectangle(400, 20)));
+floor.transform.position.set(200, 290);
+
+var coin = world.root.add(new Collider2d(Circle(8)));
+coin.solid = false;
+coin.onEnter = other -> if (other == player) coin.dispose();
+```
+
+A collider whose shape doesn't have a size, or whose place isn't a number, isn't tested. Whether it is drawn doesn't matter (`Node.visible`).
+
+```haxe
+function new(shape:ColliderShape2d)
+var shape:ColliderShape2d
+var solid:Bool
+var oneWay:Bool
+var enabled:Bool
+var group:Int
+var mask:Int
+var onEnter:Null<Collider2d -> Void>
+var onExit:Null<Collider2d -> Void>
+```
+
+- `new`: Creates a collider.
+  - `shape`: The shape.
+- `shape`: Gets or sets the shape.
+- `solid`: Gets or sets a value indicating whether bodies are stopped by the collider. True by default. When it is false the collider is a trigger, which bodies pass through. Bodies don't stop each other: on a `Body2d` it only states whether `Layer2d.castRay` meets it.
+- `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
+  Above is the layer's, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees. It passes through from any other side, and is stopped once it is wholly above. A `Layer2d.castRay` meets it alike.
+- `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.
+- `group`: Gets or sets the bits of the groups that the collider belongs to. 1 by default.
+- `mask`: Gets or sets the bits of the groups that the collider meets. -1, every group, by default. Two colliders meet when each one's mask includes the other's group. A solid tile is of group 1, and meets every group.
+- `onEnter`: Gets or sets the function called in the fixed step in which another collider begins touching this one, or null.
+  Touches are between a body and another collider: a solid, a trigger or a body. Two colliders that aren't bodies don't touch, and a tile doesn't either. A body touches a solid that it rests against, and a trigger or a body that it overlaps. A body that passes through a thin one in a step has touched it.
+
+  It is called after every body has moved, and may dispose of, move or disable any collider, add others, or change the scene. Each of the two colliders' is called, unless that one is disposed.
+- `onExit`: Gets or sets the function called in the fixed step in which another collider stops touching this one, or null.
+  A collider that is disposed, removed from the layer or disabled stops its touches: it is called in the next step, unless this collider is the one disposed. It isn't called as a scene ends.
+
+## ColliderHit2d
+
+*class* in [`engines/gyre/src/helix/gyre/ColliderHit2d.hx`](../src/helix/gyre/ColliderHit2d.hx), `import helix.gyre.ColliderHit2d;`
+
+Represents where a ray meets something solid (`Layer2d.castRay`): a collider or a tile, the place, the surface's normal there and how far along the ray.
+
+```haxe
+function new()
+var collider:Null<Collider2d>
+var tileLayer:Null<TileLayer2d>
+var column:Int
+var row:Int
+var x:Float
+var y:Float
+var normalX:Float
+var normalY:Float
+var distance:Float
+```
+
+- `new`: Creates a hit at the origin.
+- `collider`: Gets or sets the collider, or null for a tile.
+- `tileLayer`: Gets or sets the tile's layer, or null for a collider.
+- `column`: Gets or sets the tile's column in its layer, as `TileLayer2d.getCell` accepts it. 0 for a collider.
+- `row`: Gets or sets the tile's row in its layer. 0 for a collider.
+- `x`: Gets or sets the place's x, in the layer's units.
+- `y`: Gets or sets the place's y, in the layer's units.
+- `normalX`: Gets or sets the x of the surface's normal, which points out of the surface and has a length of 1.
+- `normalY`: Gets or sets the y of the surface's normal. -1 is a floor's.
+- `distance`: Gets or sets the distance from the ray's start, in the layer's units.
+
+## ColliderShape2d
+
+*enum* in [`engines/gyre/src/helix/gyre/ColliderShape2d.hx`](../src/helix/gyre/ColliderShape2d.hx), `import helix.gyre.ColliderShape2d;`
+
+Specifies the shape of a `Collider2d`, its middle at the collider's node. It is in the node's units, so the node's scale applies.
+
+- `Circle(radius:Float)`: A circle.
+  - `radius`: The radius. Under a scale that differs across and down, the larger one applies, and the circle stays a circle.
+- `Rectangle(width:Float, height:Float)`: A rectangle.
+  - `width`: The width.
+  - `height`: The height.
+
 ## DirectionalLight3d
 
 *class* in [`engines/gyre/src/helix/gyre/DirectionalLight3d.hx`](../src/helix/gyre/DirectionalLight3d.hx), `import helix.gyre.DirectionalLight3d;`, extends `Light3d`
@@ -652,6 +797,8 @@ var camera(default, null):Camera2d
 function computeWorldPoint(x:Float, y:Float, ?out:Vector2):Vector2
 function computeWindowPoint(x:Float, y:Float, ?out:Vector2):Vector2
 function pick(x:Float, y:Float):Node2d
+function findColliders(x:Float, y:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>
+function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, ?mask:Int = -1, ?out:ColliderHit2d):Null<ColliderHit2d>
 ```
 
 - `new`: Creates a layer with an empty tree and its camera.
@@ -677,6 +824,25 @@ function pick(x:Float, y:Float):Node2d
   A node isn't hit while the node or a node above it isn't visible, is drawn at an opacity of 0, or has `Node2d.pickable` false. A sprite or a batch whose image loads, or a text whose font loads, isn't hit, and one whose load failed is hit where its magenta is drawn. The pixels of an image and the alpha of a color aren't read.
 
   _Note that the UI and the scene's other layers aren't tested: an application tests the UI first, then the layers from the last to the first._
+- `findColliders`: Returns the colliders that a circle reaches: solids, triggers and bodies, in any order. A layer's tiles aren't colliders.
+  - `x`: The circle's middle's x, in the layer's units.
+  - `y`: The circle's middle's y.
+  - `radius`: The circle's radius. 0 is a point.
+  - `mask`: Optional. The bits of the groups to return (`Collider2d.group`). Every group by default.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+
+  The colliders' places are read before the first call in each `Scene.fixedUpdate` and each `Scene.update`, and after a collider is created. One moved between two calls in the same step is found at its new place in the next. `castRay` reads them alike.
+- `castRay`: Returns the first solid that a ray meets between two places: a solid collider, a body, or a tile of a solid layer (`TileLayer2d.solid`), which is of group 1. It passes through a trigger.
+  - `fromX`: The x the ray starts at, in the layer's units.
+  - `fromY`: The y the ray starts at.
+  - `toX`: The x it ends at.
+  - `toY`: The y it ends at.
+  - `mask`: Optional. The bits of the groups to meet (`Collider2d.group`). Every group by default.
+  - `out`: Optional. The hit written to. Created when omitted.
+  - returns: The hit, or null when the ray doesn't meet anything. In that case the out is unchanged.
+
+  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider2d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
 
 ## Layer3d
 
@@ -2010,6 +2176,7 @@ final firstColumn:Int
 final firstRow:Int
 final columnCount:Int
 final rowCount:Int
+var solid(default, set):Bool
 function getCell(column:Int, row:Int):Int
 function setCell(column:Int, row:Int, globalId:Int):Bool
 function getTile(column:Int, row:Int):Null<TiledTile>
@@ -2026,6 +2193,10 @@ function computeCellCenter(column:Int, row:Int, ?out:Vector2):Vector2
 - `firstRow`: Gets the layer's first row.
 - `columnCount`: Gets the count of the layer's columns.
 - `rowCount`: Gets the count of the layer's rows.
+- `solid`: Gets or sets a value indicating whether the layer's tiles stop bodies (`Body2d`). False by default.
+  A tile is solid where the rectangles of its collision shapes are, drawn in Tiled's collision editor, and follow its flips. A tile without one is solid in its whole cell. The collision shapes that aren't rectangles are ignored, logged once for a map. A cell set by `setCell` changes at the next step.
+
+  The tiles are those of an orthogonal map. They are solid where the layer's node is: its place, turn and scale apply, and its parallax doesn't, so a solid layer's is 1. They stay solid while the layer isn't visible. A tile meets the bodies whose `Collider2d.mask` includes group 1. A layer isn't a moving platform: bodies on one that is moved are pushed out of it, but don't move with it. A map loaded again has the same layers solid.
 - `getCell`: Returns a cell's global tile id, its flip bits included (`TiledMap.ID_MASK`).
   - `column`: The cell's column, from `firstColumn`.
   - `row`: The cell's row, from `firstRow`.

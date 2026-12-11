@@ -49,6 +49,18 @@ class TileLayer2d extends Node2d {
 	/** Gets the count of the layer's rows. */
 	public final rowCount:Int;
 
+	/** Gets or sets a value indicating whether the layer's tiles stop bodies (`Body2d`). False by default.
+
+		A tile is solid where the rectangles of its collision shapes are, drawn in Tiled's collision editor, and follow its flips. A tile
+		without one is solid in its whole cell. The collision shapes that aren't rectangles are ignored, logged once for a map. A cell
+		set by `setCell` changes at the next step.
+
+		The tiles are those of an orthogonal map. They are solid where the layer's node is: its place, turn and scale apply, and its
+		parallax doesn't, so a solid layer's is 1. They stay solid while the layer isn't visible. A tile meets the bodies whose
+		`Collider2d.mask` includes group 1. A layer isn't a moving platform: bodies on one that is moved are pushed out of it, but don't
+		move with it. A map loaded again has the same layers solid. */
+	public var solid(default, set):Bool = false;
+
 	/** Returns a cell's global tile id, its flip bits included (`TiledMap.ID_MASK`).
 
 		@param column  The cell's column, from `firstColumn`.
@@ -115,6 +127,13 @@ class TileLayer2d extends Node2d {
 	public function computeCellCenter(column:Int, row:Int, ?out:Vector2):Vector2 {
 		var x = (column + .5) * tileWidth, y = (row + .5) * tileHeight;
 		return out == null ? new Vector2(x, y) : out.set(x, y);
+	}
+
+	function set_solid(value:Bool):Bool {
+		solid = value;
+		if (value)
+			helix.gyre.collision.SolidTiles2d.add(this);
+		return value;
 	}
 
 	// The map the layer is in.

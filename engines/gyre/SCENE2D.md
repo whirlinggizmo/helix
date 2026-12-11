@@ -1,7 +1,7 @@
 # Gyre's 2D slice: the proposed API
 
-A proposal, built through its eighth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
-and animated sprites, the texts and shapes, picking, particles, and Tiled's maps (§5). It states what a 2D
+A proposal, built through its ninth step: a scene's layers, the 2D nodes, camera and sprites, the sprite batch, the sprite sheets
+and animated sprites, the texts and shapes, picking, particles, Tiled's maps, and collision (§5). It states what a 2D
 application writes, the questions to decide first, and the order it is built in. Each type is written as its members and doc
 comments before its code, as the renderer was (RENDERER.md).
 
@@ -453,7 +453,73 @@ offset. A tile whose image failed is drawn magenta. A tile object is drawn at it
 the other objects aren't drawn. `Layer2d.pick` returns a tile layer where one of its tiles is drawn, an object layer where a tile object
 is, and an image layer within its image; `computeBounds` contains each tile, tile object and image once. A layer's parallax moves it by
 the view's middle's distance from the map's parallax origin times 1 less its factor, in drawing and in picking, and not in
-`computeBounds`. Collision isn't acted on: a tile's collision shapes are read (`TiledTile.objects`).
+`computeBounds`. A layer's tiles stop bodies once its `solid` is set (below).
+
+**Collision (built).** Arcade collision: bodies that the application moves by their velocity, and shapes that stop them or report a
+touch. It isn't a rigid-body simulation: bodies don't turn, bounce or stop each other.
+
+```haxe
+/** A shape in the layer, its middle at the node, moved, turned and scaled with it: solid to bodies, or a trigger. It isn't drawn. **/
+class Collider2d extends Node2d {
+	public function new(shape:ColliderShape2d);
+	public var shape:ColliderShape2d;
+	public var solid:Bool = true;
+	/** Stops only a body that lands on it from above, on a surface facing up within 45 degrees. **/
+	public var oneWay:Bool = false;
+	public var enabled:Bool = true;
+	/** Two colliders meet when each one's mask includes the other's group. **/
+	public var group:Int = 1;
+	public var mask:Int = -1;
+	/** Between a body and another collider, in the fixed step, after every body has moved. **/
+	public var onEnter:Null<Collider2d->Void>;
+	public var onExit:Null<Collider2d->Void>;
+}
+
+enum ColliderShape2d {
+	Circle(radius:Float);
+	Rectangle(width:Float, height:Float);
+}
+
+/** A collider that moves by its velocity after each `fixedUpdate`, sliding along what is solid. Its shape stays upright. **/
+class Body2d extends Collider2d {
+	public var velocity(default, null):Vector2;
+	public var gravity:Float = 0;
+	public var maxFallSpeed:Float = Math.POSITIVE_INFINITY;
+	/** Pushed aside by the bodies it overlaps. **/
+	public var pushable:Bool = false;
+	public var grounded(default, null):Bool;
+	public var blockedX(default, null):Int;
+	public var blockedY(default, null):Int;
+	public var airTime(default, null):Float;
+}
+
+class TileLayer2d {
+	/** A tile's rectangles drawn in Tiled, or else its whole cell. **/
+	public var solid(default, set):Bool = false;
+}
+
+class Layer2d {
+	public function findColliders(x:Float, y:Float, radius:Float, mask:Int = -1, ?out:Array<Collider2d>):Array<Collider2d>;
+	/** The first solid or tile between two places, or null: its collider or its tile layer, column and row, the place, the normal and
+		the distance. **/
+	public function castRay(fromX:Float, fromY:Float, toX:Float, toY:Float, mask:Int = -1, ?out:ColliderHit2d):ColliderHit2d;
+}
+```
+
+In each fixed step, after `fixedUpdate`: the solids that the application moved move the bodies standing on them and push those in their
+way. Each body is moved out of what it was placed inside, then moves by its velocity, tested along its whole way, so it doesn't pass
+through a thin wall at any speed. The velocity against a surface is removed. The pushable bodies that overlap are parted, four times, so
+a crowd settles. Then the touches that began and ended are reported. The result is the same to the bit on every target.
+
+A body is tested a 32nd of a unit smaller than it is (less for a small one), and stops that much before a surface. So it rests exactly
+against it, runs along a floor of many tiles or rectangles without catching on their seams, and passes through a gap exactly its size.
+
+With gravity, a body walks. It stands still on a slope of up to 45 degrees, its speed along one is its speed across, and it follows the
+ground down one. A steeper slope is a wall it slides down, and isn't climbed. Without gravity every surface is slid along alike.
+
+The colliders of a layer are in a uniform grid that only those that moved are listed in again, and a tile is read from its cell, so a
+step costs the bodies and what is around them. Colliders live in their layer: each layer's meet their own.
+
 
 ## 4. Questions
 
@@ -473,7 +539,7 @@ the view's middle's distance from the map's parallax origin times 1 less its fac
    bits, tilesets, objects, properties), beside glTF's reader. helix-services loads `TileMapData` with its tilesets' images, as
    `ModelData`. Gyre has `Resources.loadTileMapData` and `TileMap2d`. Another engine can then load a map, and the reader is tested
    without a window. The loader is linked by use, checked by a size rung when it's built.
-7. **Decided: 2D particles and picking are in this slice.** 2D lights and collision are slices of their own, as each is large.
+7. **Decided: 2D particles and picking are in this slice.** 2D lights and collision are slices of their own, as each is large. Collision is built since (step 9).
 
 ## 5. The order it is built in
 
@@ -499,3 +565,6 @@ the view's middle's distance from the map's parallax origin times 1 less its fac
 8. **Tiled's reader in helix-formats, `TileMapData` in helix-services, then `TileMap2d` (built),** with `TileLayer2d`,
    `ObjectLayer2d` and `ImageLayer2d`, `Resources.loadTileMapData`, the `20-2d-tile-map` size rung and the `tilemap2d` example: a map
    of a `.tsj` tileset and a generated image, a runner placed at an object read from the map, and a camera following it.
+9. **Collision (built):** `Collider2d`, `Body2d`, `TileLayer2d.solid`, `Layer2d.findColliders` and `castRay`, the `22-2d-collision` size
+   rung (which adds to `20-2d-tile-map`) and `23-2d-solid-tiles`, and the `collision2d` example, a small platformer. An application
+   without a collider doesn't link any of it, and one without a solid tile layer doesn't link the solid tiles.

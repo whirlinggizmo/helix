@@ -45,7 +45,10 @@ particles in the layer at its `rate` or in a `burst`, with `ParticleEmitter3d`'s
 the CPU and drawn through the same quad batch at the emitter's place in the layer's order. A `TileMap2d` draws a map created in Tiled
 (`Resources.loadTileMapData`, read by helix-formats and loaded by helix-services as `TileMapData`): a node for each of its layers, the
 cells in the camera's view written each frame through the same quad batch, flipped and animated, cells read and set, and objects read
-(SCENE2D.md steps 2 to 8)._
+(SCENE2D.md steps 2 to 8). A `Body2d` moves by its velocity in the fixed steps, with gravity when it is set, and slides along solid
+`Collider2d` nodes and a tile layer's solid tiles (`TileLayer2d.solid`): it walks on slopes, rides on the solids the
+application moves or is pushed by them, lands on a one-way one, and calls back as it touches a trigger, a solid or another body.
+`Layer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9)._
 
 ## What exists
 
@@ -54,6 +57,7 @@ cells in the camera's view written each frame through the same quad batch, flipp
 | The application | `Application`, `ApplicationOptions`, `Pointer`, `Scene`, `Layer`, `Layer3d`, `Layer2d`, `SceneTransition`, `Resources`, `ResourceHandle`, `TextData`, `AnimationData`, `SpriteSheet` |
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
+| 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d`, `ColliderHit2d`, `TileLayer2d.solid`, `Layer2d.findColliders`, `Layer2d.castRay` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -211,10 +215,11 @@ model.setFloat("amount", .8); // this model alone
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.
-4. **Collision.** Wardens is played without physics: walls clamp, and enemies are pushed apart by the application's own code. The
-   physics interface over arcade bodies, Box2d and Jolt is a later slice.
+4. **Collision.** Arcade collision in 2D is built (`Collider2d`, `Body2d`), and engines/gyre/examples/collision2d is a small platformer.
+   Its 3D counterpart, shapes on an animated model's bones and level meshes are later steps, under parallel names. Wardens is played
+   without it: walls clamp, and enemies are pushed apart by the application's own code. Rigid bodies (Box2d and Jolt) are a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
-   animated sprites, texts, shapes, picking, particles and Tiled maps are built.
+   animated sprites, texts, shapes, picking, particles, Tiled maps and collision are built.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
    declared. That is deferred until the phone slice.
 7. **Code hot reload.** It is provided by hotreload-hx for now. A changed asset's resource is replaced in place by `Resources`.
