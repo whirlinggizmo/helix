@@ -65,10 +65,9 @@ HERE = Path(__file__).resolve().parent
 # Wardens, the game an entrant builds unless --game names another, with each engine's brief and build files.
 WARDENS = HERE.parent / 'templates/wardens'
 PLAYWRIGHT_BROWSERS = Path(os.environ.get('PLAYWRIGHT_BROWSERS_PATH', Path.home() / '.cache/ms-playwright'))
-# Claude Code's own session variables, so the entrant starts as a session of its own, not a child of the one starting it.
-CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
-               'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_BRIDGE_SESSION_ID',
-               'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_EFFORT')
+# Claude Code's own variables (CLAUDECODE, every CLAUDE_*: the session, its messaging, its notes' directory), dropped by their prefix so
+# a variable a later Claude Code adds is dropped too, and the entrant starts as a session of its own, not a child of the one starting it.
+CLAUDE_PREFIXES = ('CLAUDECODE', 'CLAUDE_')
 
 def log(entrant, line):
     with open(entrant / 'run.log', 'a', encoding='utf-8') as f:
@@ -193,8 +192,10 @@ def environment(entrant, helix, display):
     env = native_build.env(sdl3.find())
     for k in ('DISPLAY', 'SDL_VIDEO_DRIVER'):
         env[k] = display[k]
-    for k in ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'NODE_EXTRA_CA_CERTS') + CLAUDE_VARS:
+    for k in ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'NODE_EXTRA_CA_CERTS'):
         env.pop(k, None)
+    for k in [k for k in env if k.startswith(CLAUDE_PREFIXES)]:
+        del env[k]
     home = entrant.parent / '.home' / entrant.name
     # A run.cjs (a three.js entrant's, or --page's): Playwright and its browsers, read-only in the sandbox.
     env.update(HELIX_PLAYWRIGHT=str(playwright(helix)), PLAYWRIGHT_BROWSERS_PATH=str(PLAYWRIGHT_BROWSERS))
