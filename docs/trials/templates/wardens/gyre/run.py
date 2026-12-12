@@ -6,14 +6,14 @@
 Each --at acts SECONDS after the program starts. ACTION is one of:
     shot:NAME      saves the whole display (1280 x 720) as shots/NAME.png
     key:KEY        presses and releases a key (a, d, Escape, Return, space, Left, Up, q, p)
-    down:KEY       holds a key down until an up:KEY
+    down:KEY       holds a key down until an up:KEY, or the run's end
     up:KEY         releases a key held down
     click:X,Y      moves the mouse to X,Y in display pixels and clicks the left button
     move:X,Y       moves the mouse to X,Y
 
 The program is run from this directory with the arguments after --, what it prints is printed, and it is stopped after --seconds
 (by default a second after the last action) unless it ends first. The last line says how it ended: its exit code, or the signal it
-was stopped by.
+was stopped by. A key still held down at the end is released, so the next run doesn't start with it held.
 
     python3 run.py --at 3 shot:title --at 3.5 click:640,400 --at 6 down:d --at 7.5 up:d --at 7.5 shot:moving -- --enemies=20 --seed=1
 """
@@ -77,6 +77,9 @@ def main():
         while process.poll() is None and time.monotonic() - start < end:
             time.sleep(0.05)
     finally:
+        for _, action in steps:
+            if action.startswith('down:'):
+                subprocess.run(['xdotool', 'keyup', action[5:]])
         stopped = process.poll() is None
         if stopped:
             process.terminate()
