@@ -4,8 +4,8 @@ Gyre is helix's retained engine. An application is a set of scenes, each with it
 drawn through, and a tree of UI nodes drawn over them, played by a loop that the engine owns. Gyre is a sibling of helix-raylib. It is built on helix's libraries (math, geometry, services, tweens),
 not on helix-raylib.
 
-_Note that this is a draft API: types and doc comments, agreed before any of it is built. The resource registry (`Resources`,
-`ResourceHandle`, `AnimationData`, `TextData`) is implemented, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
+_Gyre is built, and its doc comments are its spec. The resource registry (`Resources`,
+`ResourceHandle`, `AnimationData`, `TextData`) is built, and so is the loop (`Application`, `ApplicationOptions`, `Scene`) with
 the scene's layers (`Layer`, `Layer3d`, `Layer2d`), the trees of `Node`, `Node3d`, `Camera3d`, `Node2d`, `Camera2d` and `UiNode`, and `AudioPlayer`. The renderer's ten steps ([RENDERER.md](RENDERER.md))
 are built: each frame the view is cleared to the scene's background, the scene's layers are drawn first to last, the depth cleared
 before each, and the UI is drawn over them (`UiPanel` filled with a color or drawn
@@ -75,7 +75,7 @@ Used unchanged, from helix's libraries: `Actions` (input), `AudioData`, `AudioSt
 
 [llms.txt](llms.txt) is a one-page summary for agents: the rules that name things, an application, and each type's members.
 
-## The choices this draft makes
+## The choices Gyre makes
 
 - **A node for each thing, batched by the engine, and one node for very many.** Nodes with the same model or mesh are instanced,
   skeletons are posed in flat arrays, and particles of one kind are one emitter. Where there are too many things to make each a node

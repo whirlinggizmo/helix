@@ -197,10 +197,16 @@ const char *helix_device_info(int field){
    for). */
 static int power_of(int samples){return samples>=8?3:samples>=4?2:samples>=2?1:0;}
 static int screen_samples(void){const int n=sg_query_desc().environment.defaults.sample_count;return n>1?n:1;}
+/* sokol's log, without its two warnings that a GL driver removed a sampler or a vertex attribute a shader declares and doesn't read (a
+   surface shader that sets the color without its texture). The shader draws correctly. */
+static void log_message(const char*tag,uint32_t level,uint32_t item,const char*message,uint32_t line,const char*file,void*data){
+ if(item==SG_LOGITEM_GL_IMAGE_SAMPLER_NAME_NOT_FOUND_IN_SHADER||item==SG_LOGITEM_GL_VERTEX_ATTRIBUTE_NOT_FOUND_IN_SHADER)return;
+ slog_func(tag,level,item,message,line,file,data);
+}
 void helix_setup(void){
  /* Pools as large as the adapter's tables, which are indexed by slot (below 256): sokol's defaults (64 pipelines) run out on a stage with
     a few surface shaders, each several pipelines and their flipped twins. */
- sg_setup(&(sg_desc){.environment=environment(),.logger.func=slog_func,.buffer_pool_size=SLOTS-1,.image_pool_size=SLOTS-1,.sampler_pool_size=SLOTS-1,
+ sg_setup(&(sg_desc){.environment=environment(),.logger.func=log_message,.buffer_pool_size=SLOTS-1,.image_pool_size=SLOTS-1,.sampler_pool_size=SLOTS-1,
   .shader_pool_size=SLOTS-1,.pipeline_pool_size=SLOTS-1,.view_pool_size=SLOTS-1});
  sg_disable_stats();
  /* A render target's depth texture is read through a program's sampler2D, a filtering slot to sokol, whose validation takes only a
