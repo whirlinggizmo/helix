@@ -463,6 +463,75 @@ var airTime(get, never):Float
 
   It is counted in the fixed steps. Infinite until the body is first grounded.
 
+## Body3d
+
+*class* in [`engines/gyre/src/helix/gyre/Body3d.hx`](../src/helix/gyre/Body3d.hx), `import helix.gyre.Body3d;`, extends `Collider3d`
+
+Represents a collider that moves by its velocity, sliding along what is solid: a player, an enemy, a ball.
+
+It moves in the fixed step, after `Scene.fixedUpdate`, while its scene is entered and not paused (a body that runs `Always` continues), and is drawn between its last two steps. It is stopped by solid colliders at any speed. Bodies pass through each other, and touch (`Collider3d.onEnter`).
+
+An application extends it, and adds what is drawn under it:
+
+```haxe
+class Player extends Body3d {
+	public function new(robot:ResourceHandle<ModelData>) {
+		super(Capsule(0.4, 1.8));
+		add(new Model3d(robot)).transform.position.y = -0.9;
+		gravity = 20;
+		stepHeight = 0.3;
+	}
+
+	// Called from the scene's update, where a key pressed is read once. A jump is allowed a tenth of a second after
+	// walking off a ledge.
+	public function control(actions:Actions) {
+		velocity.x = actions.getAxis("left", "right") * 5;
+		velocity.z = actions.getAxis("forward", "back") * 5;
+		if (airTime < .1 && actions.isPressed("jump"))
+			velocity.y = 8;
+	}
+}
+```
+
+The shape stays upright, whatever the turn of the node and of those above it: a box's sides along the layer's axes, and a capsule along its y. Its size is scaled as they are. A body placed inside a solid is moved out of it the shortest way, at most to the next solid. The application may place it elsewhere at any time. A body isn't added under another body. A body standing on a moving solid is moved with it, and isn't turned with it.
+
+With `gravity`, a body walks: it stands still on a slope up to `maxSlope`, retains its speed along one, and follows the ground down one instead of leaving it. A steeper slope is a wall that it slides down. A step up to `stepHeight` is climbed. Without gravity it slides along every surface alike, as in space or under water.
+
+```haxe
+function new(shape:ColliderShape3d)
+var velocity(default, null):Vector3
+var gravity:Float
+var maxFallSpeed:Float
+var pushable:Bool
+var maxSlope(default, set):Float
+var stepHeight(default, set):Float
+var grounded(default, null):Bool
+var blockedX(default, null):Int
+var blockedY(default, null):Int
+var blockedZ(default, null):Int
+var airTime(get, never):Float
+```
+
+- `new`: Creates a body at rest.
+  - `shape`: The shape, upright.
+- `velocity`: Gets the velocity, in the layer's units a second, set in place (`body.velocity.x = 5`). The part of it against a surface that the body meets is removed from it. One that isn't a number is set to 0.
+- `gravity`: Gets or sets how much the velocity grows downward, along -y, in units a second each second. 0 by default, as in space. Below 0 it grows upward.
+- `maxFallSpeed`: Gets or sets the most the velocity is downward, in units a second. Unlimited by default.
+- `pushable`: Gets or sets a value indicating whether the bodies it overlaps push it aside, as a crowd spreads. False by default: they pass through it. Two such bodies push each other by half, and one that isn't pushable isn't moved. A body with gravity is pushed across only, along x and z.
+- `maxSlope`: Gets or sets the steepest ground the body walks on, in radians: π/4, 45 degrees, by default. A surface is ground when it faces up within this angle, a slope exactly this steep included.
+  Clamped to 0 to π/2: at 0 only flat ground is ground, and at π/2 a wall is ground too. A value that isn't a number is set to 0.
+
+  Whether a `Collider3d.oneWay` stops the body is the collider's own rule, 45 degrees, whatever this angle.
+- `stepHeight`: Gets or sets the highest step the body climbs as it walks, in the layer's units: 0 by default, so it doesn't climb any. A body with gravity that walks into a wall whose top is at most this far above its bottom, with ground on top, is placed on that ground and continues. Walking off ground onto ground at most this far below, it is placed on that ground, grounded, as it follows a slope down. A slope too steep to walk up isn't climbed by steps. Any shape climbs, a sphere and a capsule as a box: their round bottoms climb only a little by themselves. A value below 0 or not a number is set to 0.
+- `grounded`: Gets a value indicating whether the body stands on ground, as its last step ended: a surface that faces up within `maxSlope`. It is false while the body moves upward by its own velocity.
+- `blockedX`: Gets the side across x on which the last step met a wall: -1 toward -x, 1 toward +x, and 0 without one. A wall turned between x and z counts on both.
+- `blockedY`: Gets whether the last step met a ceiling, 1, or ground, -1. 0 without either.
+- `blockedZ`: Gets the side across z on which the last step met a wall: -1 toward -z, 1 toward +z, and 0 without one.
+- `airTime`: Gets the seconds since the body walked off the ground, 0 while it is grounded: `airTime < 0.1` allows a jump a tenth of a second after walking off a ledge.
+  A jump, `velocity.y` set up (above 0), sets it to infinity from that moment until the body is grounded again, whether the body jumped from the ground or after walking off it. So a second jump in the air isn't allowed, past the top of the jump too. Rising on a moving platform, and walking up or down a slope or a step, isn't a jump.
+
+  It is counted in the fixed steps. Infinite until the body is first grounded.
+
 ## Camera2d
 
 *class* in [`engines/gyre/src/helix/gyre/Camera2d.hx`](../src/helix/gyre/Camera2d.hx), `import helix.gyre.Camera2d;`, extends `Node2d`
@@ -652,6 +721,55 @@ var onExit:Null<Collider2d -> Void>
 - `onExit`: Gets or sets the function called in the fixed step in which another collider stops touching this one, or null.
   A collider that is disposed, removed from the layer or disabled stops its touches: it is called in the next step, unless this collider is the one disposed. It isn't called as a scene ends.
 
+## Collider3d
+
+*class* in [`engines/gyre/src/helix/gyre/Collider3d.hx`](../src/helix/gyre/Collider3d.hx), `import helix.gyre.Collider3d;`, extends `Node3d`
+
+Represents a shape in a 3D layer that stops bodies (`Body3d`), or a trigger that they pass through.
+
+It isn't drawn: a model is added under it or beside it. Its shape's middle is at its node, and it moves, turns and is scaled with the node: a box is turned, and a capsule tilted, as the node is. It may be a child of any node, such as a moving one or one following a bone (`Model3d.createBoneColliders`). A body doesn't meet a collider above it or under it in the tree.
+
+A solid collider that the application moves also moves the bodies standing on it, and pushes the bodies it moves into. One moved far in one step pushes every body on its way. To place it elsewhere at once, set `enabled` to false for a step.
+
+```haxe
+var floor = world.root.add(new Collider3d(Box(40, 1, 40)));
+floor.transform.position.set(0, -0.5, 0);
+
+var coin = world.root.add(new Collider3d(Sphere(0.5)));
+coin.solid = false;
+coin.onEnter = other -> if (other == player) coin.dispose();
+```
+
+A collider whose shape doesn't have a size, or whose place isn't a number, isn't tested. Whether it is drawn doesn't matter (`Node.visible`).
+
+```haxe
+function new(shape:ColliderShape3d)
+var shape:ColliderShape3d
+var solid:Bool
+var oneWay:Bool
+var enabled:Bool
+var group:Int
+var mask:Int
+var onEnter:Null<Collider3d -> Void>
+var onExit:Null<Collider3d -> Void>
+```
+
+- `new`: Creates a collider.
+  - `shape`: The shape.
+- `shape`: Gets or sets the shape.
+- `solid`: Gets or sets a value indicating whether bodies are stopped by the collider. True by default. When it is false the collider is a trigger, which bodies pass through. Bodies don't stop each other: on a `Body3d` it only states whether `Layer3d.castRay` meets it.
+- `oneWay`: Gets or sets a value indicating whether bodies are stopped only when landing on it from above. False by default.
+  Above is the layer's +y, whatever the collider's turn: a body is stopped by a surface that faces up within 45 degrees, whatever the body's `Body3d.maxSlope`. It passes through from any other side, and is stopped once it is wholly above. A `Layer3d.castRay` meets it alike.
+- `enabled`: Gets or sets a value indicating whether the collider is tested. True by default. A body set false doesn't move.
+- `group`: Gets or sets the bits of the groups that the collider belongs to. 1 by default.
+- `mask`: Gets or sets the bits of the groups that the collider meets. -1, every group, by default. Two colliders meet when each one's mask includes the other's group.
+- `onEnter`: Gets or sets the function called in the fixed step in which another collider begins touching this one, or null.
+  Touches are between a body and another collider: a solid, a trigger or a body. Two colliders that aren't bodies don't touch. A body touches a solid that it rests against or that moves into it, and a trigger or a body that it overlaps. A body that passes through a thin one in a step has touched it.
+
+  It is called after every body has moved, and may dispose of, move or disable any collider, add others, or change the scene. Each of the two colliders' is called, unless that one is disposed.
+- `onExit`: Gets or sets the function called in the fixed step in which another collider stops touching this one, or null.
+  A collider that is disposed, removed from the layer or disabled stops its touches: it is called in the next step, unless this collider is the one disposed. It isn't called as a scene ends.
+
 ## ColliderHit2d
 
 *class* in [`engines/gyre/src/helix/gyre/ColliderHit2d.hx`](../src/helix/gyre/ColliderHit2d.hx), `import helix.gyre.ColliderHit2d;`
@@ -682,6 +800,26 @@ var distance:Float
 - `normalY`: Gets or sets the y of the surface's normal. -1 is a floor's.
 - `distance`: Gets or sets the distance from the ray's start, in the layer's units.
 
+## ColliderHit3d
+
+*class* in [`engines/gyre/src/helix/gyre/ColliderHit3d.hx`](../src/helix/gyre/ColliderHit3d.hx), `import helix.gyre.ColliderHit3d;`
+
+Represents where a ray meets a solid collider (`Layer3d.castRay`): the collider, the place, the surface's normal there and how far along the ray.
+
+```haxe
+function new()
+var collider:Null<Collider3d>
+final point:Vector3
+final normal:Vector3
+var distance:Float
+```
+
+- `new`: Creates a hit at the origin.
+- `collider`: Gets or sets the collider met.
+- `point`: Gets the place, in world units, set in place.
+- `normal`: Gets the surface's normal at the place, which points out of the surface and has a length of 1, set in place. A floor's is 0, 1, 0.
+- `distance`: Gets or sets the distance from the ray's origin, in world units.
+
 ## ColliderShape2d
 
 *enum* in [`engines/gyre/src/helix/gyre/ColliderShape2d.hx`](../src/helix/gyre/ColliderShape2d.hx), `import helix.gyre.ColliderShape2d;`
@@ -693,6 +831,22 @@ Specifies the shape of a `Collider2d`, its middle at the collider's node. It is 
 - `Rectangle(width:Float, height:Float)`: A rectangle.
   - `width`: The width.
   - `height`: The height.
+
+## ColliderShape3d
+
+*enum* in [`engines/gyre/src/helix/gyre/ColliderShape3d.hx`](../src/helix/gyre/ColliderShape3d.hx), `import helix.gyre.ColliderShape3d;`
+
+Specifies the shape of a `Collider3d`, its middle at the collider's node. It is in the node's units, so the node's scale applies.
+
+- `Sphere(radius:Float)`: A sphere.
+  - `radius`: The radius. Under a scale that differs between the node's axes, the largest one applies, and the sphere stays a sphere.
+- `Box(width:Float, height:Float, depth:Float)`: A box.
+  - `width`: The width, along the node's x.
+  - `height`: The height, along the node's y.
+  - `depth`: The depth, along the node's z.
+- `Capsule(radius:Float, height:Float)`: A capsule: a cylinder with a half sphere at each end, upright along the node's y.
+  - `radius`: The radius. Under a scale that differs between the node's x and z, the larger one applies.
+  - `height`: The height from end to end, the half spheres included, scaled by the node's y. A height below twice the radius is a sphere.
 
 ## DirectionalLight3d
 
@@ -879,6 +1033,8 @@ var root(default, null):Node3d
 var camera(default, null):Camera3d
 function pick(x:Float, y:Float, ?out:RayHit3d):Null<Node3d>
 function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
+function findColliders(x:Float, y:Float, z:Float, radius:Float, ?mask:Int = -1, ?out:Array<Collider3d>):Array<Collider3d>
+function castRay(ray:Ray3d, maxDistance:Float, ?mask:Int = -1, ?out:ColliderHit3d):Null<ColliderHit3d>
 ```
 
 - `new`: Creates a layer with an empty tree and its camera.
@@ -903,6 +1059,26 @@ function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
   The nodes are tested as `pick` tests them, from the ray's origin on, in the camera's view or outside it. A sprite is placed facing the layer's camera, and is hit from both sides.
 
   With a direction from one place to another, not normalized, a hit at a distance below 1 is between the two.
+- `findColliders`: Returns the colliders that a sphere reaches: solid ones, triggers and bodies. A model isn't met, only the colliders following its bones (`Model3d.createBoneColliders`).
+  - `x`: The sphere's middle's x, in world units.
+  - `y`: The sphere's middle's y.
+  - `z`: The sphere's middle's z.
+  - `radius`: The sphere's radius. 0 is a point.
+  - `mask`: Optional. The bits of the groups to return (`Collider3d.group`). Every group by default.
+  - `out`: Optional. The array written to. It is emptied first. Created when omitted.
+  - returns: The array, empty when there aren't any.
+
+  The colliders are read where they are now, as the scene's code placed them since the last step, and those it created. `castRay` reads them alike.
+- `castRay`: Returns the first solid collider that a ray meets: a solid collider or a body. It passes through a trigger.
+  - `ray`: The ray, in world units. Its direction may be of any length but 0.
+  - `maxDistance`: How far along the ray it is tested, in world units.
+  - `mask`: Optional. The bits of the groups to meet (`Collider3d.group`). Every group by default.
+  - `out`: Optional. The hit written to. Created when omitted.
+  - returns: The hit, or null when the ray doesn't meet anything within the distance. In that case the out is unchanged.
+
+  It meets the colliders' shapes, as bodies do, not what is drawn: `pickRay` meets the models' triangles and the sprites instead, whether or not they have colliders. A model is met by `castRay` only through its colliders, such as those following its bones.
+
+  What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider3d.oneWay` is met from above alone. Where two are met at once, the one returned is either.
 
 ## Light3d
 
@@ -1100,6 +1276,8 @@ function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void
 function createLayer(bone:String):AnimationLayer3d
 function bindSkeleton(owner:Model3d):Bool
 function createBoneNode(bone:String):Node3d
+function createBoneColliders(?minSize:Float = 0):Array<Collider3d>
+var posedInSteps(default, set):Bool
 function computeBoneWorld(bone:String, ?out:Matrix4):Matrix4
 function setFloat(name:String, value:Float):Void
 function getFloat(name:String):Float
@@ -1133,6 +1311,13 @@ function getColor(name:String):Int
 - `createBoneNode`: Creates a node that follows a bone, for a node of the application's own in a hand, such as a light. Nodes added under it follow the bone through every animation. A weapon file of the same skeleton is bound with `bindSkeleton` instead.
   - `bone`: The bone's name.
   - returns: The node, a child of the model named for the bone, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
+- `createBoneColliders`: Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch pushes the bodies in its way. Set `posedInSteps` so the pose they follow is the fixed step's.
+  - `minSize`: Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in one plane is a hundredth of the box's largest side at least.
+  - returns: The colliders, each named for its bone and a child of the bone's node, in the bones' order; empty when the model's data isn't ready or doesn't have a skin.
+
+  Each is a `Collider3d` as any other, of group 1 and solid: it stops and pushes bodies, and moves those standing on it. For hit boxes that bodies pass through, set `solid` to false on each, and its group (`Collider3d.group`) to distinguish them. A body that the model is under doesn't meet them, so a character's own colliders don't stop it. Its triangles aren't met, only the boxes.
+- `posedInSteps`: Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move that step, rather than once a frame after `Scene.update`. False by default.
+  Set it for a model whose bones are followed by colliders (`createBoneColliders`, `createBoneNode`), so the bodies meet them where the pose is in that step, and the result doesn't depend on the frame rate. At several steps a frame it is posed at each; at a frame without a step it isn't posed. It is drawn between its last two steps' poses, each bone's place blended, as a node moved in the fixed steps is. The nodes following its bones are placed at each step, and drawn between their last two steps too. `computeBoneWorld` returns the last step's place in `fixedUpdate` and `update`. While the scene is paused it advances only when its mode is `Always`, on the real clock's steps, as a body does. A model bound to another's skeleton (`bindSkeleton`) follows that one's pose.
 - `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.
   - `bone`: The bone's name.
   - `out`: Optional. The matrix written to. Created when omitted.

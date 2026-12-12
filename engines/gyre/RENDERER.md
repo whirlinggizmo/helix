@@ -140,7 +140,10 @@ follows one joint at a weight of 1 (15 of the skinning example's robot's 19 part
 matrix the joint's skin matrix then the model's. The other skinned parts' bone matrices, the inverse bind applied, are written into
 the frame's bone palette, from the least to the most joint those parts are moved by: a data texture of three texels a bone (an
 affine matrix's three rows), uploaded once before the passes. Each instance record contains its model's first bone, so 200 robots in 200 poses are still one draw for each
-mesh. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once.
+mesh. A model bound to another's skeleton (`bindSkeleton`) reads the owner's bones through a map of bone names computed once. A model
+posed in the fixed steps (`Model3d.posedInSteps`) keeps its pose before its last step, and is drawn between that pose and the step's:
+each bone's position and scale blended and its rotation normalized after a straight blend, then its bones placed again, once a frame
+after `update`. Its bones' places in the simulation remain the step's.
 
 **Particles.** As helix-raylib's 3D emitters: births are computed on the CPU from the emitter's own random numbers through `Trig`, so a
 seed produces the same particles on every target. Each birth is a record of texels in a data texture, and an emitter is one instanced

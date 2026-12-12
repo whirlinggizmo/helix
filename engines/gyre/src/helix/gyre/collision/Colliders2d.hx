@@ -681,3 +681,17 @@ class Colliders2d {
 		rayY = WorldShape2d.normalY;
 	}
 }
+
+/** The 2D layers' part of each fixed step (`CollisionSteps`): their bodies moved and their touches reported. */
+@:noCompletion
+@:allow(helix.gyre)
+class Steps2d extends StepPart {
+	function new()
+		super(1);
+
+	override function begin():Void
+		Colliders2d.synced = false;
+
+	override function step(scene:Scene, seconds:Float, paused:Bool):Void
+		Colliders2d.step(scene, seconds, paused);
+}

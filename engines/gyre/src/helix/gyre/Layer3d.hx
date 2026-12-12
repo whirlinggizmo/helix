@@ -2,6 +2,7 @@ package helix.gyre;
 
 import helix.geometry.Ray3d;
 import helix.geometry.RayHit3d;
+import helix.gyre.collision.Colliders3d;
 import helix.gyre.renderer.Renderer;
 import helix.gyre.renderer.SceneWalk;
 
@@ -79,6 +80,41 @@ class Layer3d extends Layer {
 			visible. */
 	public function pickRay(ray:Ray3d, ?out:RayHit3d):Null<Node3d>
 		return helix.gyre.renderer.Pick3d.pickRay(this, ray, out);
+
+	/** Returns the colliders that a sphere reaches: solid ones, triggers and bodies. A model isn't met, only the colliders following
+		its bones (`Model3d.createBoneColliders`).
+
+		The colliders are read where they are now, as the scene's code placed them since the last step, and those it created. `castRay`
+		reads them alike.
+
+		@param x  The sphere's middle's x, in world units.
+		@param y  The sphere's middle's y.
+		@param z  The sphere's middle's z.
+		@param radius  The sphere's radius. 0 is a point.
+		@param mask  Optional. The bits of the groups to return (`Collider3d.group`). Every group by default.
+		@param out  Optional. The array written to. It is emptied first. Created when omitted.
+		@return  The array, empty when there aren't any. */
+	public function findColliders(x:Float, y:Float, z:Float, radius:Float, mask:Int = -1, ?out:Array<Collider3d>):Array<Collider3d>
+		return Colliders3d.of(this).findAll(x, y, z, radius, mask, out);
+
+	/** Returns the first solid collider that a ray meets: a solid collider or a body. It passes through a trigger.
+
+		It meets the colliders' shapes, as bodies do, not what is drawn: `pickRay` meets the models' triangles and the sprites instead,
+		whether or not they have colliders. A model is met by `castRay` only through its colliders, such as those following its bones.
+
+		What the ray starts inside isn't met, so a body doesn't meet itself from its middle. A collider that is `Collider3d.oneWay` is
+		met from above alone. Where two are met at once, the one returned is either.
+
+		@param ray  The ray, in world units. Its direction may be of any length but 0.
+		@param maxDistance  How far along the ray it is tested, in world units.
+		@param mask  Optional. The bits of the groups to meet (`Collider3d.group`). Every group by default.
+		@param out  Optional. The hit written to. Created when omitted.
+		@return  The hit, or null when the ray doesn't meet anything within the distance. In that case the out is unchanged. */
+	public function castRay(ray:Ray3d, maxDistance:Float, mask:Int = -1, ?out:ColliderHit3d):Null<ColliderHit3d>
+		return Colliders3d.of(this).meetRay(ray, maxDistance, mask, out);
+
+	// The layer's colliders, created by the first.
+	var colliders:Null<Colliders3d>;
 
 	// The layer's shadows of the frame, retained by the shadows' passes (ShadowPasses) for the layer's draws: each casting light's first
 	// layer of the shadow map and kind, how many lights cast, the frame's number the passes wrote, and the shadow map. They don't have

@@ -144,6 +144,43 @@ class Model3d extends Node3d {
 		return refused("createBoneNode") ? null : useSkeleton().createBoneNode(bone);
 	}
 
+	/** Creates a collider for each bone that moves vertices, a box fitted to the vertices it moves the most, in the bone's own axes, on
+		a node that follows the bone (`createBoneNode`): a robot's arm, a character's shin. They follow the model's pose, so a punch
+		pushes the bodies in its way. Set `posedInSteps` so the pose they follow is the fixed step's.
+
+		Each is a `Collider3d` as any other, of group 1 and solid: it stops and pushes bodies, and moves those standing on it. For hit
+		boxes that bodies pass through, set `solid` to false on each, and its group (`Collider3d.group`) to distinguish them. A body that
+		the model is under doesn't meet them, so a character's own colliders don't stop it. Its triangles aren't met, only the boxes.
+
+		@param minSize  Optional. The least size of each box's sides, in the model's units: 0 by default. A side whose vertices lie in
+			one plane is a hundredth of the box's largest side at least.
+		@return  The colliders, each named for its bone and a child of the bone's node, in the bones' order; empty when the model's
+			data isn't ready or doesn't have a skin. */
+	public function createBoneColliders(minSize:Float = 0):Array<Collider3d> {
+		return refused("createBoneColliders") ? [] : BoneColliders.create(useSkeleton(), minSize);
+	}
+
+	/** Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move
+		that step, rather than once a frame after `Scene.update`. False by default.
+
+		Set it for a model whose bones are followed by colliders (`createBoneColliders`, `createBoneNode`), so the bodies meet them where the pose
+		is in that step, and the result doesn't depend on the frame rate. At several steps a frame it is posed at each; at a frame
+		without a step it isn't posed. It is drawn between its last two steps' poses, each bone's place blended, as a node moved in the
+		fixed steps is. The nodes following its bones are placed at each step, and drawn between their last two steps too.
+		`computeBoneWorld` returns the last step's place in `fixedUpdate` and `update`. While the scene is paused it advances only when its mode is `Always`, on the
+		real clock's steps, as a body does. A model bound to another's skeleton (`bindSkeleton`) follows that one's pose. */
+	public var posedInSteps(default, set):Bool = false;
+
+	function set_posedInSteps(value:Bool):Bool {
+		if (refused("posedInSteps"))
+			return posedInSteps;
+		if (value)
+			helix.gyre.collision.PosedSteps.take(this);
+		else
+			helix.gyre.collision.PosedSteps.release(this);
+		return posedInSteps = value;
+	}
+
 	/** Computes a bone's world transform in the current pose, as a matrix.
 
 		@param bone  The bone's name.

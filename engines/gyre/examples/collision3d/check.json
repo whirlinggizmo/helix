@@ -1,0 +1,15 @@
+{
+  "what": "The room from the camera following the player: the floor's grey-blue, the wall's dark blue in its shade, the stairs' gold, the player's red capsule where it landed, and the robot's grey pedestal, at a design of 400 by 300 fitted to 800 by 600. The ball and the moving platform, whose places depend on the frames' times, aren't read.",
+  "printed": [
+    "landed at -3, 0.9, 3",
+    "the ball is knocked by Palm2.R"
+  ],
+  "nativeFrames": 8000,
+  "points": [
+    {"x": 200, "y": 450, "color": [132, 149, 177], "tolerance": 4},
+    {"x": 40, "y": 150, "color": [0, 6, 21], "tolerance": 4},
+    {"x": 390, "y": 150, "color": [163, 138, 63], "tolerance": 6},
+    {"x": 400, "y": 300, "color": [163, 18, 38], "tolerance": 6},
+    {"x": 527, "y": 200, "color": [58, 70, 81], "tolerance": 6}
+  ]
+}

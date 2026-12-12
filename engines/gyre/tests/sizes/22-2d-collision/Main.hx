@@ -23,7 +23,7 @@ import helix.math.Vector2;
 	rungs before it don't link the collision. */
 @:adds("helix.gyre.Body2d", "helix.gyre.Collider2d", "helix.gyre.ColliderShape2d", "helix.gyre.collision.ColliderGrid2d", "helix.gyre.collision.Colliders2d",
 	"helix.gyre.collision.CollisionSteps", "helix.gyre.collision.Motion2d", "helix.gyre.collision.SolidMove2d", "helix.gyre.collision.SolidSource2d",
-	"helix.gyre.collision.WorldShape2d")
+	"helix.gyre.collision.StepPart", "helix.gyre.collision.WorldShape2d")
 class Main {
 	static function main():Void {
 		new Application({title: "sizes", designWidth: 800, designHeight: 450}).run(new CollisionScene());

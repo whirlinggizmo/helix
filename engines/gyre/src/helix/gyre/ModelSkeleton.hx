@@ -139,9 +139,10 @@ class ModelSkeleton {
 	// The layers: the one posing every bone, created with the skeleton, and those created after.
 	var baseLayer:Null<AnimationLayer3d> = null;
 	final layers:Array<AnimationLayer3d> = [];
-	// The pose (each bone relative to its parent), each bone's place in the model, and each bone's place at rest inverted.
+	// The pose (each bone relative to its parent), each bone's place in the model, and each bone's place at rest inverted. The places are
+	// replaced by those drawn while a model posed in the fixed steps is drawn (PosedSteps).
 	final pose:Array<Transform3d> = [];
-	final worlds:Array<Matrix4> = [];
+	var worlds:Array<Matrix4> = [];
 	final restInverses:Array<Matrix4> = [];
 	// Whether the pose has been computed since the skeleton changed.
 	var posedOnce = false;
@@ -566,10 +567,22 @@ class ModelSkeleton {
 			nodes[kept] = node;
 			bones[kept++] = bones[i];
 			if (skeleton.skeleton != null && bones[i] < skeleton.worlds.length)
-				Transform3d.fromMatrix(skeleton.boneWorld(bones[i]), node.transform);
+				placeNode(skeleton.boneWorld(bones[i]), node.transform);
 		}
 		nodes.resize(kept);
 		bones.resize(kept);
+	}
+
+	// A node's transform set to a bone's place: its translation, the rotation of its axes and their lengths, without allocating. A
+	// place that shears, as a bone scaled unevenly under a turned one, loses its shear, as a transform does. helix-math's decompose
+	// allocates for one whose axes aren't square within its rounding, as a bone's often aren't.
+	static function placeNode(place:Matrix4, transform:Transform3d):Void {
+		var xx = place.m0, xy = place.m1, xz = place.m2, yx = place.m4, yy = place.m5, yz = place.m6, zx = place.m8, zy = place.m9, zz = place.m10;
+		transform.position.set(place.m12, place.m13, place.m14);
+		place.getRotation(transform.rotation);
+		var x = Math.sqrt(xx * xx + xy * xy + xz * xz);
+		var mirrored = xx * (yy * zz - yz * zy) - yx * (xy * zz - xz * zy) + zx * (xy * yz - xz * yy) < 0;
+		transform.scale.set(mirrored ? -x : x, Math.sqrt(yx * yx + yy * yy + yz * yz), Math.sqrt(zx * zx + zy * zy + zz * zz));
 	}
 
 	// A node following a bone, added under the model; null without a skeleton or the bone.
@@ -583,7 +596,7 @@ class ModelSkeleton {
 		node.name = bone;
 		boneNodes.push(node);
 		boneNodeBones.push(index);
-		Transform3d.fromMatrix(boneWorld(index), node.transform);
+		placeNode(boneWorld(index), node.transform);
 		return node;
 	}
 

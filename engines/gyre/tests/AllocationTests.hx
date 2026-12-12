@@ -3,8 +3,10 @@ import helix.geometry.Aabb3d;
 import helix.geometry.Mesh3d;
 import helix.gyre.AnimatedSprite2d;
 import helix.gyre.Body2d;
+import helix.gyre.Body3d;
 import helix.gyre.Circle2d;
 import helix.gyre.Collider2d;
+import helix.gyre.Collider3d;
 import helix.gyre.ColliderHit2d;
 import helix.gyre.ColliderShape2d;
 import helix.gyre.collision.Colliders2d;
@@ -45,7 +47,7 @@ import helix.services.images.ImageData;
 	following a model, the shadows of the three kinds of light cast by boxes and a skinned model, two 3D layers each with its models,
 	sprite, emitter and shadows (the second walked again in the screen's pass, its camera following a box), sprites, surface shaders on models and
 	sprites (static, skinned, shadowed, blended, mirrored, with values of their own), more than 255 parts, draws, sprites and emitters (so an index past 255 passed through a hook would be boxed), particle emitters (added, by alpha, opaque and
-	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
+	under gravity, and one moved and burst each frame, in its color and in another), UI image batches (plain, tinted and turned, and added, drawn from their copies, one written each frame and one every other frame, and one edited each frame through its arrays' and its quads' members), a Fade transition advanced and drawn, the pointer read over a UI of panels and controls, a 2D layer of sprites moving in fixed steps, sorted by y and by z index under a camera following one of them through a dead zone and bounds and shaken, two 2D sprite batches under a camera following one of them (one moving and turning in fixed steps, its quads written each frame, and one still, drawn from its copy), 300 animated sprites playing clips of a sheet of equal cells and of an Aseprite sheet (looping, played once and again, stopped, flipped, a trimmed frame, ping-pong and reversed), 2D texts in three kinds of font and rectangles, circles, lines and polygons moving in fixed steps and changed each frame (texts laid out again, polygons divided again, outlines on and off, a line's points moved in place, closed and open) with their bounds computed into an out, picking at 24 places each frame (`Layer2d.pick`) in the same layer with a sprite of each kind and a sprite batch under a zoomed, turned and shaken camera, 2D particle emitters (dots added and moving in fixed steps at their rates, an image's particles by alpha under gravity burst each frame in their color and in another, opaque dots burst inside and outside the view) under a following, zoomed, turned and shaken camera with their bounds computed into an out, 2D collision stepped (bodies and a crowd over solids, platforms, moving tiles and triggers, with callbacks and queries), 3D collision stepped through the fixed steps (boxes, spheres and capsules and a crowd over solids, platforms and triggers, climbing steps, and two robots posed in the steps whose bones' colliders push them, drawn between their steps, with callbacks and queries), `Node3d.computeBounds` with an out, and an animation of every kind of track sampled alone (`AnimationSampler3d`). Natively (hxcpp), each case's frames run with the collector off, and the case
 	fails when the heap's reserved memory grows: hxcpp reserves it a megabyte at a time, so enough frames are run for an allocation of 16
 	bytes a frame to grow it. On the interpreter and in Node, each case draws its frames alone. The frames are drawn through `QuietGraphics`,
 	which doesn't allocate, over the services' fakes. The application's poll isn't measured: helix-services' `Time.poll` and the fakes'
@@ -1164,6 +1166,92 @@ class AllocationTests {
 		check(entered > 0 && met > 0 && resting > 0, '2D collision: bodies touch, rest and are found ($entered, $met, $resting)');
 		measured("35 bodies, a crowd among them, stepped through 40 colliders, moving platforms and moving solid tiles, with callbacks and queries",
 			runs(stepArena, FRAMES));
+		// 3D collision stepped through the application's fixed steps: boxes, spheres and capsules with gravity and a pushable crowd
+		// without, on solids turned and still, on platforms moving and turning and a one-way one, climbing steps; two robots posed in the
+		// steps punching and dancing, their bones' colliders pushing the bodies, drawn between their steps; triggers with callbacks; and
+		// queries with an out.
+		var arena3d = started(scene -> {});
+		var robotData = app.resources.loadModelData("robot.glb");
+		for (_ in 0...6)
+			frame();
+		var world3d = arena3d.world;
+		var ground3d = world3d.root.add(new Collider3d(Box(80, 1, 80)));
+		ground3d.transform.position.y = -.5;
+		var solids3d:Array<Collider3d> = [];
+		for (i in 0...40) {
+			var collider = world3d.root.add(new Collider3d(i % 3 == 0 ? Sphere(.8) : i % 3 == 1 ? Capsule(.4, 3) : Box(3, .6, 2)));
+			collider.transform.position.set(i % 8 * 4 - 16, i % 5 == 0 ? .3 : 1 + i % 3, Std.int(i / 8) * 4 - 10);
+			helix.math.Quaternion.fromAxisAngle(1, i % 4, 0, i % 4 * .3, collider.transform.rotation);
+			collider.solid = i % 5 != 0;
+			collider.oneWay = i % 7 == 0;
+			solids3d.push(collider);
+		}
+		var robots3d:Array<Model3d> = [];
+		for (i in 0...2) {
+			var robot = world3d.root.add(new Model3d(robotData));
+			robot.transform.position.set(i * 6 - 3, 0, 8);
+			robot.posedInSteps = true;
+			robot.createBoneColliders();
+			robot.base.play(i == 0 ? "Robot_Punch" : "Robot_Dance", 0);
+			robots3d.push(robot);
+		}
+		var touched3d = 0, met3d = 0, resting3d = 0;
+		var bodies3d:Array<Body3d> = [];
+		for (i in 0...30) {
+			var body = world3d.root.add(new Body3d(i % 3 == 0 ? Sphere(.4) : i % 3 == 1 ? Capsule(.4, 1.6) : Box(.8, .8, .8)));
+			body.transform.position.set(i % 10 * 3 - 15, 4 + i % 4, i % 6 - 3 + (i < 6 ? 11 : 0));
+			body.gravity = i < 15 ? 20 : 0;
+			body.pushable = i >= 15 || i % 5 == 0;
+			body.stepHeight = i % 4 == 0 ? .3 : 0;
+			if (i % 3 == 0)
+				body.maxSlope = 1;
+			body.onEnter = _ -> touched3d++;
+			body.onExit = _ -> touched3d--;
+			bodies3d.push(body);
+		}
+		var arena3dStep = 0;
+		var hit3d = new helix.gyre.ColliderHit3d(),
+			reached3d:Array<Collider3d> = [],
+			ray3d = new helix.geometry.Ray3d();
+		var stepArena3d = () -> {
+			arena3dStep++;
+			for (i in 0...8) {
+				var place = solids3d[i * 5 + 1].transform;
+				place.position.x += arena3dStep % 100 < 50 ? .02 : -.02;
+				place.position.y += arena3dStep % 60 < 30 ? -.01 : .01;
+				if (i % 4 == 0)
+					helix.math.Quaternion.fromAxisAngle(0, 1, 0, arena3dStep * .01, place.rotation);
+			}
+			for (i in 0...bodies3d.length) {
+				var body = bodies3d[i];
+				if (arena3dStep % 300 == i * 9)
+					body.transform.position.set(i % 10 * 3 - 15, 6, i % 6 - 3);
+				if (body.gravity > 0) {
+					body.velocity.x = arena3dStep % 120 < 60 ? 3 : -3;
+					body.velocity.z = arena3dStep % 90 < 45 ? 1 : -1;
+					if (body.grounded)
+						resting3d++;
+					if (body.airTime < .1 && arena3dStep % 50 == i)
+						body.velocity.y = 8;
+				} else {
+					var p = body.transform.position;
+					body.velocity.set(-p.x, 2 - p.y, -p.z);
+				}
+			}
+			solids3d[5].enabled = arena3dStep % 10 < 5;
+			if (world3d.castRay(ray3d.set(-20, 1 + arena3dStep % 3, -12, 1, 0, .6), 50, -1, hit3d) != null)
+				met3d++;
+			met3d += world3d.findColliders(0, 1, 0, 6, -1, reached3d).length;
+			app.steps.advance(1 / 60);
+			app.gameDelta = 1 / 60;
+			if (Application.advanceSkeletons != null)
+				Application.advanceSkeletons(arena3d);
+		};
+		for (_ in 0...1000)
+			stepArena3d();
+		check(touched3d > 0 && met3d > 0 && resting3d > 0, '3D collision: bodies touch, rest and are found ($touched3d, $met3d, $resting3d)');
+		measured("30 bodies, a crowd among them, stepped through 40 colliders, moving platforms and two robots posed in the steps with their bones' colliders, with callbacks and queries",
+			runs(stepArena3d, FRAMES));
 		// A Fade transition advanced each frame, and drawn.
 		var fadeScene = started(scene -> {});
 		app.changeScene(new Scene(), Fade(1000000, 0xff000000));

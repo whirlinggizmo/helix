@@ -1,0 +1,705 @@
+package helix.gyre.collision;
+
+/** A body's motion in a step: against the solids around it, gathered once for a step's move, the body tested as a point against the
+	solids widened by it (`WorldShape3d`).
+
+	The body's shape is tested `skin` smaller on every side than it is, and a move stops `skin` before a surface. So the body rests
+	exactly against the surface, the rounding of its place never places it inside, and it slides along a floor of many pieces without
+	meeting the side of the next one. */
+@:noCompletion
+@:access(helix.gyre)
+@:allow(helix.gyre)
+class Motion3d {
+	// How far up a normal points, at least, for a one-way collider to stop a body, and how far down for a surface to be a ceiling: a
+	// little less than at 45 degrees.
+	static inline final GROUND = .7;
+	// How far across a wall's normal points along x or z, at least, for it to block the body on that side.
+	static inline final ACROSS = .1;
+	// The most surfaces a move meets in a step, and the most pieces a long move is tested in.
+	static inline final MOST_HITS = 8;
+	static inline final MOST_PIECES = 4096;
+	// The most corners of a way recorded.
+	static inline final MOST_CORNERS = 10;
+
+	// The body, its layer's colliders, its middle, and its shape skin smaller: a box's half sizes, a capsule's half segment and radius, or
+	// a sphere's radius.
+	static var body:Null<Body3d>;
+	static var world:Null<Colliders3d>;
+	static var px = 0.;
+	static var py = 0.;
+	static var pz = 0.;
+	static var hx = 0.;
+	static var hy = 0.;
+	static var hz = 0.;
+	static var hs = 0.;
+	static var r = 0.;
+	static var skin = 0.;
+	// The least a body is moved by a correction.
+	static var slack = 0.;
+	// Whether the body's shape is tested.
+	static var shaped = false;
+	// How far up a normal points at least, its y, for the surface to be the body's ground (Body3d.maxSlope).
+	static var groundLimit = 0.;
+
+	// The shapes gathered, and the box they were gathered in.
+	static final shapes:Array<WorldShape3d> = [];
+	static var shapeCount = 0;
+	static var gathered = false;
+	static var gatheredLeft = 0.;
+	static var gatheredBottom = 0.;
+	static var gatheredBack = 0.;
+	static var gatheredRight = 0.;
+	static var gatheredTop = 0.;
+	static var gatheredFront = 0.;
+	static final found:Array<Collider3d> = [];
+	// The collider not tested now, or null.
+	static var ignored:Null<Collider3d> = null;
+
+	// The last sweep's hit: the shape and the normal; and the first ground it met, and when.
+	static var hit:Null<WorldShape3d> = null;
+	static var hitX = 0.;
+	static var hitY = 0.;
+	static var hitZ = 0.;
+	static var ground:Null<WorldShape3d> = null;
+	static var groundX = 0.;
+	static var groundY = 0.;
+	static var groundZ = 0.;
+	static var groundAt = 0.;
+
+	// A body's shape's half sizes, half segment, as the motion reads them.
+	static inline function halfX(shape:WorldShape3d):Float
+		return shape.kind == WorldShape3d.BOX ? Math.abs(shape.ux) : 0;
+
+	static inline function halfY(shape:WorldShape3d):Float
+		return shape.kind == WorldShape3d.BOX ? Math.abs(shape.vy) : 0;
+
+	static inline function halfZ(shape:WorldShape3d):Float
+		return shape.kind == WorldShape3d.BOX ? Math.abs(shape.wz) : 0;
+
+	static inline function halfSegment(shape:WorldShape3d):Float
+		return shape.kind == WorldShape3d.CAPSULE ? Math.abs(shape.sy) : 0;
+
+	// A body read, to be moved.
+	static function begin(moving:Body3d):Void {
+		body = moving;
+		world = moving.colliders;
+		px = moving.px;
+		py = moving.py;
+		pz = moving.pz;
+		gathered = false;
+		ignored = null;
+		groundLimit = moving.groundY;
+		var shape = moving.worldShape;
+		shaped = shape.valid;
+		var least = Math.min(shape.ax, Math.min(shape.ay, shape.az)) / 64;
+		skin = least < 1 / 32 ? least : 1 / 32;
+		slack = skin / 8;
+		if (shape.kind == WorldShape3d.BOX) {
+			hx = halfX(shape) - skin;
+			hy = halfY(shape) - skin;
+			hz = halfZ(shape) - skin;
+			hs = r = 0;
+		} else {
+			hx = hy = hz = 0;
+			hs = halfSegment(shape);
+			r = shape.radius - skin;
+		}
+	}
+
+	// The body's place written.
+	static function end():Void {
+		body.px = px;
+		body.py = py;
+		body.pz = pz;
+		body = null;
+	}
+
+	// How far the body reaches below its middle, as tested.
+	static inline function below():Float
+		return hy + hs + r;
+
+	// The shapes around the body gathered, for a move by dx, dy, dz: not again while the last gathered are enough.
+	static function cover(dx:Float, dy:Float, dz:Float):Void {
+		var wide = hx + r + 4 * skin,
+			tall = hy + hs + r + 4 * skin,
+			deep = hz + r + 4 * skin;
+		var left = px - wide,
+			right = px + wide,
+			bottom = py - tall,
+			top = py + tall,
+			back = pz - deep,
+			front = pz + deep;
+		if (dx < 0)
+			left += dx;
+		else
+			right += dx;
+		if (dy < 0)
+			bottom += dy;
+		else
+			top += dy;
+		if (dz < 0)
+			back += dz;
+		else
+			front += dz;
+		if (gathered && left >= gatheredLeft && right <= gatheredRight && bottom >= gatheredBottom && top <= gatheredTop && back >= gatheredBack
+			&& front <= gatheredFront)
+			return;
+		gathered = true;
+		var margin = Math.max(wide, Math.max(tall, deep)) * .25;
+		gatheredLeft = left - margin;
+		gatheredBottom = bottom - margin;
+		gatheredBack = back - margin;
+		gatheredRight = right + margin;
+		gatheredTop = top + margin;
+		gatheredFront = front + margin;
+		gather(gatheredLeft, gatheredBottom, gatheredBack, gatheredRight, gatheredTop, gatheredFront);
+	}
+
+	static function gather(left:Float, bottom:Float, back:Float, right:Float, top:Float, front:Float):Void {
+		shapeCount = 0;
+		var count = world.grid.find(left, bottom, back, right, top, front, found);
+		for (i in 0...count) {
+			var collider = found[i];
+			if (collider.solid && !collider.isBody && Colliders3d.meet(body, collider)) {
+				var shape = collider.worldShape;
+				shape.oneWay = collider.oneWay;
+				shape.owner = collider;
+				add(shape);
+			}
+		}
+		if (Colliders3d.source != null && body.mask & 1 != 0)
+			Colliders3d.source.gather(world.layer, left, bottom, back, right, top, front);
+	}
+
+	// A shape added to those gathered.
+	static function add(shape:WorldShape3d):Void {
+		shape.stuck = false;
+		if (shapeCount < shapes.length)
+			shapes[shapeCount] = shape;
+		else
+			shapes.push(shape);
+		shapeCount++;
+	}
+
+	// The part of a move by dx, dy, dz that the body completes before it is stopped, 0 to 1, against the shapes gathered: writes the hit,
+	// and the ground.
+	static function sweep(dx:Float, dy:Float, dz:Float):Float {
+		hit = ground = null;
+		groundAt = Math.POSITIVE_INFINITY;
+		var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		var first = 1 + 8 * skin / length, part = 1.;
+		WorldShape3d.tolerance = skin;
+		for (i in 0...shapeCount) {
+			var shape = shapes[i];
+			if (ignored != null && shape.owner == ignored)
+				continue;
+			if (!shape.sweep(px, py, pz, hx, hy, hz, hs, r, dx, dy, dz))
+				continue;
+			var at = WorldShape3d.hitAt,
+				nx = WorldShape3d.normalX,
+				ny = WorldShape3d.normalY,
+				nz = WorldShape3d.normalZ;
+			if (shape.oneWay && ny < GROUND)
+				continue;
+			var against = -(dx * nx + dy * ny + dz * nz);
+			if (!(against > 0))
+				continue;
+			var stop = at - skin / against;
+			if (!(stop < 1))
+				continue;
+			if (stop < 0)
+				stop = 0;
+			if (ny >= groundLimit && at < groundAt) {
+				ground = shape;
+				groundX = nx;
+				groundY = ny;
+				groundZ = nz;
+				groundAt = at;
+			}
+			if (at >= first)
+				continue;
+			first = at;
+			part = stop;
+			hit = shape;
+			hitX = nx;
+			hitY = ny;
+			hitZ = nz;
+		}
+		return part;
+	}
+
+	// How long a move is tested at once, so few shapes are gathered for each part.
+	static function pieceLength():Float {
+		var length = 4 * world.grid.cellSize;
+		var source = Colliders3d.source;
+		if (source != null && 16 * source.smallest < length || length == 0)
+			length = source == null ? Math.POSITIVE_INFINITY : 16 * source.smallest;
+		var size = 2 * Math.max(hx, Math.max(hy + hs, hz)) + 2 * r;
+		return length > size ? length : size;
+	}
+
+	// Moves the body by dx, dy, dz, sliding along what it meets, its velocity unchanged.
+	static function shove(dx:Float, dy:Float, dz:Float):Void {
+		if (!shaped) {
+			px += dx;
+			py += dy;
+			pz += dz;
+			return;
+		}
+		var most = pieceLength();
+		var hits = 0, pieces = 0;
+		while (hits < 4 && pieces < MOST_PIECES) {
+			var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			if (!(length > slack * 1e-3))
+				return;
+			var piece = length > most ? most / length : 1;
+			cover(dx * piece, dy * piece, dz * piece);
+			var part = sweep(dx * piece, dy * piece, dz * piece) * piece;
+			px += dx * part;
+			py += dy * part;
+			pz += dz * part;
+			if (hit == null && piece == 1)
+				return;
+			dx *= 1 - part;
+			dy *= 1 - part;
+			dz *= 1 - part;
+			if (hit == null) {
+				pieces++;
+				continue;
+			}
+			hits++;
+			var against = dx * hitX + dy * hitY + dz * hitZ;
+			dx -= hitX * against;
+			dy -= hitY * against;
+			dz -= hitZ * against;
+		}
+	}
+
+	// Moves the body out of the solids it is inside, the deepest first, each time the shortest way and at most to another solid.
+	static function bringOut():Void {
+		if (!shaped)
+			return;
+		cover(0, 0, 0);
+		for (_ in 0...8) {
+			var deepest = slack, worst:Null<WorldShape3d> = null, outX = 0., outY = 0., outZ = 0.;
+			for (i in 0...shapeCount) {
+				var shape = shapes[i];
+				if (shape.oneWay || shape.stuck)
+					continue;
+				var apart = shape.separation(px, py, pz, hx, hy, hz, hs, r);
+				if (skin - apart > deepest) {
+					deepest = skin - apart;
+					worst = shape;
+					outX = WorldShape3d.normalX;
+					outY = WorldShape3d.normalY;
+					outZ = WorldShape3d.normalZ;
+				}
+			}
+			if (worst == null)
+				return;
+			cover(outX * deepest, outY * deepest, outZ * deepest);
+			var part = sweep(outX * deepest, outY * deepest, outZ * deepest);
+			px += outX * deepest * part;
+			py += outY * deepest * part;
+			pz += outZ * deepest * part;
+			if (deepest * part < slack)
+				worst.stuck = true;
+		}
+	}
+
+	// Moves the body with the collider it stands on, when that moved in this step: the place under the body's middle moved with it.
+	static function carry():Void {
+		var floor = body.floor;
+		if (floor == null || !floor.move.moved || !floor.solid || floor.colliders != world || !Colliders3d.meet(body, floor))
+			return;
+		var move = floor.move;
+		var y = py - below();
+		ignored = floor;
+		shove(move.moveX(px, y, pz) - px, move.moveY(px, y, pz) - y, move.moveZ(px, y, pz) - pz);
+		ignored = null;
+	}
+
+	// Pushes the body by a solid collider that moved in this step, when it moved into it: the body's way against the collider where it is
+	// now, from where the body would be had it moved along. One that the body stands on has moved it along.
+	static function pushBy(collider:Collider3d):Void {
+		if (!shaped || collider == body.floor)
+			return;
+		var move = collider.move;
+		var fromX = move.moveX(px, py, pz),
+			fromY = move.moveY(px, py, pz),
+			fromZ = move.moveZ(px, py, pz);
+		var dx = px - fromX, dy = py - fromY, dz = pz - fromZ;
+		WorldShape3d.tolerance = skin;
+		if (!collider.worldShape.sweep(fromX, fromY, fromZ, hx, hy, hz, hs, r, dx, dy, dz))
+			return;
+		var nx = WorldShape3d.normalX,
+			ny = WorldShape3d.normalY,
+			nz = WorldShape3d.normalZ;
+		if (collider.oneWay && ny < GROUND)
+			return;
+		pushOut(dx, dy, dz, WorldShape3d.hitAt, nx, ny, nz, collider);
+	}
+
+	// Moves the body out of a solid that moved into it, met at a part of the way it moved by dx, dy, dz toward the body, along the
+	// surface's normal: the rest of the way is along the surface. The two touch.
+	static function pushOut(dx:Float, dy:Float, dz:Float, at:Float, nx:Float, ny:Float, nz:Float, collider:Collider3d):Void {
+		var against = -(dx * nx + dy * ny + dz * nz);
+		if (!(against > 0))
+			return;
+		var stop = at - skin / against;
+		if (!(stop < 1))
+			return;
+		if (stop < 0)
+			stop = 0;
+		var out = against * (1 - stop);
+		ignored = collider;
+		shove(nx * out, ny * out, nz * out);
+		ignored = null;
+		// A solid that moved into the body touches it, though the push may leave them apart by its turn.
+		Colliders3d.touch(body, collider);
+	}
+
+	// Moves the body by its velocity for a step.
+	static function advance(seconds:Float):Void {
+		var velocity = body.velocity;
+		var gravity = body.gravity;
+		var falls = gravity > 0;
+		var walking = falls && body.grounded && !body.wedged && velocity.y <= 0;
+		// A jump, the velocity set up, as the step begins.
+		var jumped = velocity.y > 0;
+		body.wedged = false;
+		velocity.y -= gravity * seconds;
+		if (velocity.y < -body.maxFallSpeed)
+			velocity.y = -body.maxFallSpeed;
+		if (!WorldShape3d.finite(velocity.x) || !WorldShape3d.finite(velocity.y) || !WorldShape3d.finite(velocity.z))
+			velocity.set(0, 0, 0);
+		body.grounded = false;
+		body.blockedX = body.blockedY = body.blockedZ = 0;
+		body.floor = null;
+		body.pathCount = 0;
+		corner();
+		if (!shaped) {
+			px += velocity.x * seconds;
+			py += velocity.y * seconds;
+			pz += velocity.z * seconds;
+		} else if (slide(seconds, falls, walking))
+			land();
+		corner();
+		if (body.grounded) {
+			body.blockedY = -1;
+			body.airSeconds = 0;
+		} else if (jumped || velocity.y > 0)
+			body.airSeconds = Math.POSITIVE_INFINITY;
+		else
+			body.airSeconds += seconds;
+	}
+
+	// The length of the way walked in the step.
+	static var walked = 0.;
+
+	// The move along the ground, written by alongGround.
+	static var moveX = 0.;
+	static var moveY = 0.;
+	static var moveZ = 0.;
+
+	// A move across, dx and dz, laid along the ground of a normal, of the length provided: its direction across retained.
+	static function alongGround(dx:Float, dz:Float, length:Float, nx:Float, ny:Float, nz:Float):Void {
+		var dy = ny > 0 ? -(nx * dx + nz * dz) / ny : 0;
+		var laid = Math.sqrt(dx * dx + dy * dy + dz * dz);
+		if (!(laid > 0)) {
+			moveX = moveY = moveZ = 0;
+			return;
+		}
+		var scale = length / laid;
+		moveX = dx * scale;
+		moveY = dy * scale;
+		moveZ = dz * scale;
+	}
+
+	// The sides of the walls met, written from a normal.
+	static function blockAcross(nx:Float, nz:Float):Void {
+		var across = Math.sqrt(nx * nx + nz * nz);
+		if (!(across > 0))
+			return;
+		if (nx / across < -ACROSS)
+			body.blockedX = 1;
+		else if (nx / across > ACROSS)
+			body.blockedX = -1;
+		if (nz / across < -ACROSS)
+			body.blockedZ = 1;
+		else if (nz / across > ACROSS)
+			body.blockedZ = -1;
+	}
+
+	// The body's move in a step, its velocity cut by what it meets. Returns whether it walks at the end: it did before, or landed.
+	static function slide(seconds:Float, falls:Bool, walking:Bool):Bool {
+		var velocity = body.velocity;
+		var dx = velocity.x * seconds,
+			dy = velocity.y * seconds,
+			dz = velocity.z * seconds;
+		walked = 0;
+		if (walking) {
+			// Along the ground, at the speed across.
+			alongGround(dx, dz, Math.sqrt(dx * dx + dz * dz), body.floorX, body.floorY, body.floorZ);
+			dx = moveX;
+			dy = moveY;
+			dz = moveZ;
+		}
+		var most = pieceLength();
+		var hits = 0, pieces = 0;
+		// The way across that the first steep slope met faces, to detect a second facing the other way.
+		var steepX = 0., steepZ = 0., wedgedBoth = false;
+		while (hits < MOST_HITS && pieces < MOST_PIECES) {
+			var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			if (!(length > slack * 1e-3))
+				break;
+			var piece = length > most ? most / length : 1;
+			cover(dx * piece, dy * piece, dz * piece);
+			var part = sweep(dx * piece, dy * piece, dz * piece) * piece;
+			px += dx * part;
+			py += dy * part;
+			pz += dz * part;
+			if (walking)
+				walked += length * part;
+			if (hit == null && piece == 1)
+				break;
+			dx *= 1 - part;
+			dy *= 1 - part;
+			dz *= 1 - part;
+			if (hit == null) {
+				pieces++;
+				continue;
+			}
+			hits++;
+			corner();
+			if (hit.owner != null)
+				Colliders3d.touch(body, hit.owner);
+			var nx = hitX, ny = hitY, nz = hitZ;
+			var isGround = ny >= groundLimit;
+			if (isGround && falls && (walking || velocity.y <= 0)) {
+				// Landed, or walked onto another slope: the rest of the way is along it, at the length across when it landed.
+				var acrossX = dx, acrossZ = dz;
+				var rest = walking ? Math.sqrt(dx * dx + dy * dy + dz * dz) : Math.sqrt(dx * dx + dz * dz);
+				walking = true;
+				velocity.y = 0;
+				alongGround(acrossX, acrossZ, rest, nx, ny, nz);
+				dx = moveX;
+				dy = moveY;
+				dz = moveZ;
+				body.floorX = nx;
+				body.floorY = ny;
+				body.floorZ = nz;
+				continue;
+			}
+			if (walking) {
+				if (ny < 0) {
+					// A ceiling over a slope ends the walk.
+					blockAcross(nx, nz);
+					velocity.x = velocity.z = 0;
+					break;
+				}
+				if (body.stepHeight > 0 && climb(dx, dz)) {
+					dx = moveX;
+					dy = moveY;
+					dz = moveZ;
+					continue;
+				}
+				// A wall: the walk continues along it.
+				blockAcross(nx, nz);
+				var across = Math.sqrt(nx * nx + nz * nz);
+				if (!(across > 0))
+					break;
+				var wx = nx / across, wz = nz / across;
+				var into = velocity.x * wx + velocity.z * wz;
+				if (into < 0) {
+					velocity.x -= wx * into;
+					velocity.z -= wz * into;
+				}
+				into = dx * wx + dz * wz;
+				var restX = dx, restZ = dz;
+				if (into < 0) {
+					restX -= wx * into;
+					restZ -= wz * into;
+				}
+				alongGround(restX, restZ, Math.sqrt(restX * restX + restZ * restZ), body.floorX, body.floorY, body.floorZ);
+				dx = moveX;
+				dy = moveY;
+				dz = moveZ;
+				continue;
+			}
+			if (isGround) {
+				if (!falls) {
+					body.grounded = true;
+					body.floor = hit.owner;
+					body.floorX = nx;
+					body.floorY = ny;
+					body.floorZ = nz;
+				}
+				body.blockedY = -1;
+			} else if (ny <= -GROUND)
+				body.blockedY = 1;
+			else
+				blockAcross(nx, nz);
+			var steep = falls && ny > 0 && !isGround;
+			var across = Math.sqrt(nx * nx + nz * nz);
+			var against = velocity.x * nx + velocity.y * ny + velocity.z * nz;
+			if (against < 0) {
+				var upBefore = velocity.y > 0 ? velocity.y : 0;
+				var vy = velocity.y - ny * against;
+				if (steep && vy > upBefore && across > 0) {
+					// A steep slope doesn't raise a body that moves into it: only the way across into it is removed.
+					var wx = nx / across, wz = nz / across;
+					var into = velocity.x * wx + velocity.z * wz;
+					if (into < 0) {
+						velocity.x -= wx * into;
+						velocity.z -= wz * into;
+					}
+				} else {
+					velocity.x -= nx * against;
+					velocity.y = vy;
+					velocity.z -= nz * against;
+				}
+			}
+			against = dx * nx + dy * ny + dz * nz;
+			if (against < 0) {
+				var upBefore = dy > 0 ? dy : 0;
+				var my = dy - ny * against;
+				if (steep && my > upBefore && across > 0) {
+					var wx = nx / across, wz = nz / across;
+					var into = dx * wx + dz * wz;
+					if (into < 0) {
+						dx -= wx * into;
+						dz -= wz * into;
+					}
+				} else {
+					dx -= nx * against;
+					dy = my;
+					dz -= nz * against;
+				}
+			}
+			if (steep && across > 0) {
+				var wx = nx / across, wz = nz / across;
+				if (steepX == 0 && steepZ == 0) {
+					steepX = wx;
+					steepZ = wz;
+				} else if (steepX * wx + steepZ * wz < 0)
+					wedgedBoth = true;
+			}
+		}
+		if (wedgedBoth && !walking) {
+			// Between two steep slopes, the body rests on both.
+			body.grounded = body.wedged = true;
+			if (velocity.y < 0)
+				velocity.y = 0;
+		}
+		return walking;
+	}
+
+	// Climbs a step of at most the body's stepHeight in a walk's way across, dx and dz: up, across, then down onto ground. False, the
+	// body where it was, when there isn't such a step. A round bottom is moved across at least its radius, so it lands on the step's
+	// top rather than its edge. On success, the rest of the way along the step's top is written to moveX, moveY, moveZ, and the floor.
+	static function climb(dx:Float, dz:Float):Bool {
+		var across = Math.sqrt(dx * dx + dz * dz);
+		if (!(across > slack))
+			return false;
+		if (across < r) {
+			dx *= r / across;
+			dz *= r / across;
+			across = r;
+		}
+		var fromX = px, fromY = py, fromZ = pz;
+		var height = body.stepHeight;
+		cover(0, height, 0);
+		var up = sweep(0, height, 0) * height;
+		py += up;
+		cover(dx, 0, dz);
+		var part = sweep(dx, 0, dz);
+		if (part * across > slack) {
+			px += dx * part;
+			pz += dz * part;
+			var down = up + 2 * skin;
+			cover(0, -down, 0);
+			var fall = sweep(0, -down, 0);
+			if (ground != null && hit == ground && py - fall * down > fromY - 2 * skin) {
+				py -= fall * down;
+				walked += across * part;
+				body.floor = ground.owner;
+				body.floorX = groundX;
+				body.floorY = groundY;
+				body.floorZ = groundZ;
+				if (ground.owner != null)
+					Colliders3d.touch(body, ground.owner);
+				var restX = dx * (1 - part), restZ = dz * (1 - part);
+				alongGround(restX, restZ, Math.sqrt(restX * restX + restZ * restZ), groundX, groundY, groundZ);
+				return true;
+			}
+		}
+		px = fromX;
+		py = fromY;
+		pz = fromZ;
+		return false;
+	}
+
+	// Places a walking body on the ground under it, at most as far down as a slope falls along the way it walked, or a step down of its
+	// stepHeight.
+	static function land():Void
+		if (drop(Math.max(1.5 * walked, body.stepHeight) + 2 * skin)) {
+			body.grounded = true;
+			body.velocity.y = 0;
+		}
+
+	// Moves the body down onto the ground within a distance: false when there isn't any.
+	static function drop(most:Float):Bool {
+		cover(0, -most, 0);
+		var part = sweep(0, -most, 0);
+		if (ground == null)
+			return false;
+		// The ground counts beside a steep surface met as soon.
+		var groundStop = groundAt - skin / groundY / most;
+		if ((groundStop - part) * most > 2 * skin)
+			return false;
+		// Ground nearly as steep as a wall is met far past the distance, though the body rests against it already: down to its stop.
+		if (groundStop < part)
+			part = groundStop > 0 ? groundStop : 0;
+		if (part * most > slack)
+			py -= part * most;
+		body.floor = ground.owner;
+		body.floorX = groundX;
+		body.floorY = groundY;
+		body.floorZ = groundZ;
+		if (ground.owner != null)
+			Colliders3d.touch(body, ground.owner);
+		return true;
+	}
+
+	// The body's place added to the way it moved in the step.
+	static function corner():Void {
+		var path = body.path, at = body.pathCount * 3;
+		if (body.pathCount >= MOST_CORNERS)
+			at -= 3;
+		else
+			body.pathCount++;
+		if (at < path.length) {
+			path[at] = px;
+			path[at + 1] = py;
+			path[at + 2] = pz;
+		} else {
+			path.push(px);
+			path.push(py);
+			path.push(pz);
+		}
+	}
+
+	// The body's push by those it overlaps, against the solids, and the ground followed.
+	static function spread():Void {
+		var dx = px - body.crowdX,
+			dy = py - body.crowdY,
+			dz = pz - body.crowdZ;
+		px = body.crowdX;
+		py = body.crowdY;
+		pz = body.crowdZ;
+		shove(dx, dy, dz);
+		if (body.grounded && body.gravity > 0 && shaped)
+			drop(1.5 * (Math.abs(dx) + Math.abs(dy) + Math.abs(dz)) + 2 * skin);
+	}
+}

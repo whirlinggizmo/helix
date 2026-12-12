@@ -2,6 +2,7 @@ package helix.gyre;
 
 import helix.gyre.collision.CollisionSteps;
 import helix.gyre.collision.Colliders2d;
+import helix.gyre.collision.Colliders2d.Steps2d;
 import helix.gyre.collision.SolidMove2d;
 import helix.gyre.collision.WorldShape2d;
 
@@ -79,9 +80,10 @@ class Collider2d extends Node2d {
 		collider is the one disposed. It isn't called as a scene ends. */
 	public var onExit:Null<Collider2d->Void> = null;
 
-	// The collision's steps replace the application's as it starts, in an application that names a collider.
+	// The 2D bodies' part of each fixed step, in an application that names a collider: the collision's steps replace the application's
+	// as it starts.
 	static function __init__():Void
-		Application.installOnStart(CollisionSteps.install);
+		CollisionSteps.addPart(new Steps2d());
 
 	// The count of colliders created, and the collider's place among them.
 	static var created = 0;

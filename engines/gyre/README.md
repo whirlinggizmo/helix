@@ -48,7 +48,11 @@ cells in the camera's view written each frame through the same quad batch, flipp
 (SCENE2D.md steps 2 to 8). A `Body2d` moves by its velocity in the fixed steps, with gravity when it is set, and slides along solid
 `Collider2d` nodes and a tile layer's solid tiles (`TileLayer2d.solid`): it walks on slopes up to its `maxSlope`, rides on the solids
 and the tile layers the application moves or is pushed by them, lands on a one-way one, and calls back as it touches a trigger, a solid or another body.
-`Layer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9)._
+`Layer2d.findColliders` and `castRay` find what is at a place and along a line (SCENE2D.md step 9). A `Body3d` does the same in a
+3D layer among `Collider3d` nodes (spheres, boxes and capsules, a box turned and a capsule tilted with its node), and climbs steps up to
+its `stepHeight`. A skinned model's bones carry colliders (`Model3d.createBoneColliders`), and a model posed in the fixed steps
+(`Model3d.posedInSteps`) has them where its pose is as the bodies move, whatever the frame rate. `Layer3d.findColliders` and `castRay`
+find the colliders at a place and along a ray._
 
 ## What exists
 
@@ -58,6 +62,7 @@ and the tile layers the application moves or is pushed by them, lands on a one-w
 | Nodes | `Node`, `Node3d`, `Model3d`, `MeshPart3d`, `Sprite3d`, `ParticleEmitter3d`, `Camera3d` |
 | 2D | `Layer2d`, `Node2d`, `Camera2d`, `Sprite2d`, `SpriteBatch2d`, `AnimatedSprite2d`, `SpriteSheet`, `Text2d`, `Rectangle2d`, `Circle2d`, `Line2d`, `Polygon2d`, `ParticleEmitter2d`, `TileMap2d`, `TileLayer2d`, `ObjectLayer2d`, `ImageLayer2d` |
 | 2D collision | `Collider2d`, `Body2d`, `ColliderShape2d`, `ColliderHit2d`, `TileLayer2d.solid`, `Layer2d.findColliders`, `Layer2d.castRay` |
+| 3D collision | `Collider3d`, `Body3d`, `ColliderShape3d`, `ColliderHit3d`, `Layer3d.findColliders`, `Layer3d.castRay`, `Model3d.createBoneColliders`, `Model3d.posedInSteps` |
 | Lights | `Light3d` (`DirectionalLight3d`, `PointLight3d`, `SpotLight3d`), `HemisphereLight` |
 | Surfaces | `Material3d`, `BlendMode` |
 | Animation | `AnimationLayer3d`, `PlayState`, `ProcessMode` |
@@ -215,9 +220,11 @@ model.setFloat("amount", .8); // this model alone
    helix-raylib's bitmap sheet at 20 design pixels, a font baked ahead by helix-services' `FontBaker.bake` is read without a rasterizer
    (`Resources.loadBmFontData`), and a TrueType font stays available behind its own load (`loadFontData`). A part both engines contain
    moves into a shared library once the two copies agree.
-4. **Collision.** Arcade collision in 2D is built (`Collider2d`, `Body2d`), and engines/gyre/examples/collision2d is a small platformer.
-   Its 3D counterpart, shapes on an animated model's bones and level meshes are later steps, under parallel names. Wardens is played
-   without it: walls clamp, and enemies are pushed apart by the application's own code. Rigid bodies (Box2d and Jolt) are a later slice.
+4. **Collision.** Arcade collision is built in 2D (`Collider2d`, `Body2d`) and in 3D (`Collider3d`, `Body3d`), with colliders on an
+   animated model's bones. engines/gyre/examples/collision2d is a small platformer, and engines/gyre/examples/collision3d a walled
+   room with a ramp, stairs, a moving platform and a punching robot. A level's meshes (its triangles) are the next step, added through
+   the solids a layer has besides its colliders, as 2D's tiles are. Wardens is played without it: walls clamp, and enemies are pushed
+   apart by the application's own code. Rigid bodies (Box2d and Jolt) are a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
    animated sprites, texts, shapes, picking, particles, Tiled maps and collision are built.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be
