@@ -112,12 +112,12 @@ class Model3d extends Node3d {
 			useSkeleton().addAnimations(animationDataHandle);
 	}
 
-	/** Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack
-		is played on the upper body while the legs are posed by `base`.
+	/** Creates a layer posing one bone and the bones under it, or every bone, over the layers before it. With a layer created for
+		"Abdomen", an attack is played on the upper body while the legs are posed by `base`.
 
-		@param bone  The name of the bone the layer starts at.
+		@param bone  Optional. The name of the bone the layer starts at, or null for every bone. Null by default.
 		@return  The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready. */
-	public function createLayer(bone:String):AnimationLayer3d {
+	public function createLayer(?bone:String):AnimationLayer3d {
 		return refused("createLayer") ? null : useSkeleton().createLayer(bone);
 	}
 

@@ -1273,7 +1273,7 @@ var base(get, never):AnimationLayer3d
 var layers(get, never):Array<AnimationLayer3d>
 var animationNames(get, never):Array<String>
 function addAnimations(animationDataHandle:ResourceHandle<AnimationData>):Void
-function createLayer(bone:String):AnimationLayer3d
+function createLayer(?bone:String):AnimationLayer3d
 function bindSkeleton(owner:Model3d):Bool
 function createBoneNode(bone:String):Node3d
 function createBoneColliders(?minSize:Float = 0):Array<Collider3d>
@@ -1302,8 +1302,8 @@ function getColor(name:String):Int
 - `animationNames`: Gets the names of the animations that may be played: those of the model's data, then those added. The array is the model's own. It is changed only by `modelDataHandle` and `addAnimations`.
 - `addAnimations`: Adds an asset's animations to those this model may play. An animation added earlier under the same name is replaced. They are added once the resource is ready, and added again when it is replaced.
   - `animationDataHandle`: The animations' handle, from `Resources.loadAnimationData`. Their bones' names are matched to this model's.
-- `createLayer`: Creates a layer posing one bone and the bones under it, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
-  - `bone`: The name of the bone the layer starts at.
+- `createLayer`: Creates a layer posing one bone and the bones under it, or every bone, over the layers before it. With a layer created for "Abdomen", an attack is played on the upper body while the legs are posed by `base`.
+  - `bone`: Optional. The name of the bone the layer starts at, or null for every bone. Null by default.
   - returns: The layer, in the `Stopped` state, or null when the skeleton doesn't contain the bone or the model's data isn't ready.
 - `bindSkeleton`: Binds this model to another model's skeleton, so this model is drawn in the other's pose, matched by bone name: a skinned mesh by its skin, and a mesh its file places under a bone, such as a sword in a hand, by that bone. The model's own layers are then ignored. A model bound to itself, or with `null`, is posed by its own layers again, as is a model whose owner is disposed.
   - `owner`: The model whose pose is followed, or null.

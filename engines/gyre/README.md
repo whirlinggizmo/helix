@@ -223,8 +223,7 @@ model.setFloat("amount", .8); // this model alone
 4. **Collision.** Arcade collision is built in 2D (`Collider2d`, `Body2d`) and in 3D (`Collider3d`, `Body3d`), with colliders on an
    animated model's bones. engines/gyre/examples/collision2d is a small platformer, and engines/gyre/examples/collision3d a walled
    room with a ramp, stairs, a moving platform and a punching robot. A level's meshes (its triangles) are the next step, added through
-   the solids a layer has besides its colliders, as 2D's tiles are. Wardens is played without it: walls clamp, and enemies are pushed
-   apart by the application's own code. Rigid bodies (Box2d and Jolt) are a later slice.
+   the solids a layer has besides its colliders, as 2D's tiles are. Rigid bodies (Box2d and Jolt) are a later slice.
 5. **2D.** The second slice ([SCENE2D.md](SCENE2D.md)). Its 2D layers, nodes, camera, sprites, sprite batches, sprite sheets,
    animated sprites, texts, shapes, picking, particles, Tiled maps and collision are built.
 6. **Orientation.** For the scene to be paused while a phone is held against its orientation, the orientation has to be

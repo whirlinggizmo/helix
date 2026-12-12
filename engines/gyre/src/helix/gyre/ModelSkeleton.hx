@@ -449,9 +449,9 @@ class ModelSkeleton {
 	}
 
 	// A layer posing a bone and those under it, after the others; null without a skeleton or the bone.
-	function createLayer(bone:String):Null<AnimationLayer3d> {
+	function createLayer(bone:Null<String>):Null<AnimationLayer3d> {
 		refresh();
-		if (findBone(bone) < 0)
+		if (skeleton == null || bone != null && findBone(bone) < 0)
 			return null;
 		AnimationLayer3d.installMasks();
 		var layer = new AnimationLayer3d(this, bone);

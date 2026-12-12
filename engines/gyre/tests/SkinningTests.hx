@@ -227,6 +227,12 @@ class SkinningTests {
 		frame(0);
 		arm = model.computeBoneWorld("Arm");
 		check(near(arm.m0, 1, 1e-3) && near(model.computeBoneWorld("Root").m13, 1, 1e-3), "a stopped layer leaves the base's pose");
+		var whole = model.createLayer();
+		check(whole != null && whole.bone == null && model.layers.length == 2, "a layer without a bone is created");
+		whole.play("Wave", 0);
+		frame(0);
+		check(near(model.computeBoneWorld("Root").m13, 0, 1e-3), "a layer without a bone poses every bone, Root included");
+		check(new Model3d().createLayer() == null, "a model without a skeleton doesn't create a layer without a bone either");
 	}
 
 	// A third play during a cross-fade: Lift half played (Root at 1), then Wave over 0.4 seconds, then 0.1 seconds later Lift again over
