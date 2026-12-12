@@ -143,3 +143,57 @@ Against round 6 (the draft's sources and README alone): about 40% less was read 
 entrant still opened 4 to 10 of the draft's sources. The cost was the same ($1.32 against $1.37 a run), as the output rose by
 about 60% (58k tokens against 36k), the programs by about 23% (1,555 lines against 1,264), and the time from about 4 to about 7
 minutes. Three runs a round don't show whether the longer programs are a result of the page.
+
+## Round 8, at ba558e76: the built engine
+
+Gyre is built now, with arcade collision, picking and the pointer, so the entrants built against the engine and ran it. Each built
+natively against the checkout's helix-gyre (`run_entrant.py --engine gyre`) and ran its program on the private display, 1280 x 720,
+with `run.py` pressing keys, clicking and taking screenshots. It was given Gyre's README, llms.txt and API reference, and the
+libraries' API references as before. The brief asked it to build and run as it went, with 3 hours, as helix-raylib's native brief
+does. One trial ran at a time. Each program was shot by `take_screenshots.py` and graded blind by a fresh Sonnet from its code and
+shots, without its notes, against `grading.md`'s 37 items.
+
+| Entrant | Cost | Time | Turns | Lines | Characters read | Output tokens | Builds | Runs | Compile errors | Runtime errors | Items met |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| round8-1 | $2.49 | 14.9 min | 65 | 1,486 | 228k | 66k | 7 | 15 | 0 | 2 | 36 |
+| round8-2 | $3.16 | 22.7 min | 80 | 1,522 | 144k | 84k | 19 | 23 | 1 | 0 | 36 |
+| round8-3 | $2.63 | 22.3 min | 80 | 1,503 | 143k | 77k | 21 | 29 | 3 | 0 | 36 |
+
+Each met 36 of the 37 items, and none crashed. The one item each missed is the 0.2 second blend: each played its attacks, hits and
+deaths at 0.05 to 0.15 seconds. Each stopped well inside its budget and said the spec was met. The cost is about twice a draft
+round's ($2.76 against $1.32 a run), and the time three to four times. Every program drew 11 or 12 frames a second at 200 enemies on
+the display's software renderer, so speed wasn't judged.
+
+The runtime errors were round8-1's. It read `saves` in `main` before `run`, and the saves refused it. It kept handles in statics
+across scenes, and the registry refused a released handle after Restart. Both messages named the cause, and it fixed both.
+
+What each used:
+
+- **Collision.** None used `Body3d` or `Collider3d`. Each clamped the warden and the enemies to the arena and pushed the enemies apart
+  with its own pass. round8-2 cited the README's "Wardens is played without it". round8-3 found that `pushable` requires colliders and
+  judged it unfit for 200.
+- **Picking.** None used `pick` or `pickRay`, as the spec has no use for them. round8-1 set `pickable = false` on its ground and ring.
+- **Pause.** Each paused with `Scene.paused` and kept its music with `processMode = Always`. None wrote a guess about it.
+- **Posing.** Each bound the four parts and the weapon files with `bindSkeleton`, ran its attack on `createLayer("Abdomen")`, and moved
+  it to the whole body with `setBone(null)` while standing. Each swapped gear through `modelDataHandle`, and round8-2 saw the part
+  change without a jump, on the skeleton's owner too.
+
+Found by all three:
+
+- **A health bar in the world.** Each drew two `Sprite3d` squares, the fill anchored at its left and its `width` set.
+- **A per-model value breaks the instancing.** `setFloat` on a model draws it apart, so each flashed its enemies by swapping the
+  parts' `materialHandle` to a `cloneMaterial3d` with the flash shader for 0.1 seconds.
+- **A modal UI node.** Each covered the view with a shade and hid what was under it by hand.
+- **Pooling nodes.** Each pooled its enemies, gems and bullets by hand, with `resetInterpolation` on reuse.
+- **A whole-body layer.** `createLayer` requires a bone, so each created one at `Abdomen` and called `setBone(null)`. Two asked for
+  `createLayer(null)`, and one for `setBone`'s doc to state that null is allowed.
+
+Found by two: a focused state for a button's text color (`UiButton` with a light focused cell). By one: `Model3d.boneNames`, a way
+to read the engine's draw counts, a first touch that steers the stick it shows, a `findChild` typed for UI, a message for saves read
+before `run`, and asking whether an edge is in view.
+
+In Gyre itself: every run prints a sokol warning that a texture sampler isn't found in a program (`surfaceTexture`, and in round8-3's
+runs `instanceTint`). Two entrants noted it and left it. Nothing else misbehaved.
+
+The harness: round8-3 held a key down without releasing it, and its next runs walked by themselves, as the private display lasts the
+session. `run.py` now releases each held key at a run's end.
