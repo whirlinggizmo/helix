@@ -16,14 +16,16 @@ The entrant directory is made, and must not be there yet unless --command is giv
   bundles the game with esbuild and runs it in headless Chromium, Playwright's own, on SwiftShader), an empty src/, and three/package.json
   and package-lock.json, three.js and esbuild installed from them (npm ci) into the entrant's own node_modules, to which it may add from
   npm. No raylib files.
-- gyre (Gyre's draft, in Haxe, compiled for JavaScript and not run): gyre/brief.md as brief.md, gyre/build.hxml, the checkout's
-  engines/gyre/README.md, its llms.txt and its sources in docs/gyre/ (the draft's types and doc comments, on the build's class path), and the API
-  references of helix-services, helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services'
-  llms.txt. No raylib files.
+- gyre (Gyre, helix's retained engine, in Haxe, built natively against the checkout and run on the private display): gyre/brief.md as
+  brief.md, gyre/build.hxml, its product define made the directory's name, gyre/run.py (it runs native/Main, presses keys, clicks and
+  saves screenshots at given times, then stops it), native/assets a link to assets/ (the native program reads its files from its own
+  directory), the checkout's engines/gyre/README.md, llms.txt and api/ in docs/gyre/, and the API references of helix-services,
+  helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services' llms.txt. The display is 1280 x
+  720, as take_screenshots.py's. No raylib files.
 raylib's files are copied from the release tools/test_raylib_parity.py fetches and builds. A directory inside a git repository is refused,
 as the entrant would see its commit messages.
 
---helix names the checkout of helix the tools come from and, for helix-raylib, the entrant builds against: a worktree at the commit
+--helix names the checkout of helix the tools come from and, for helix-raylib and Gyre, the entrant builds against: a worktree at the commit
 being tried, its build/haxelib made. The entrant's environment carries hxcpp's and the platform's settings from it and its haxelib,
 no sound (SDL_AUDIO_DRIVER=dummy for SDL; for raylib C's miniaudio, no PulseAudio server and an ALSA whose one device is null), no
 session D-Bus (SDL_OpenURL would reach the desktop's browser), and data and cache directories of its own beside the entrant
@@ -103,7 +105,7 @@ def filled(brief, entrant):
     return brief.replace('{DIR}', str(entrant)).replace('{DATA}', str(data))
 
 
-# The libraries whose API references a Gyre entrant is given: those Gyre's draft names, and the platform under them.
+# The libraries whose API references a Gyre entrant is given: those Gyre's API names, and the platform under them.
 GYRE_LIBRARIES = ('services', 'tweens', 'math', 'geometry', 'platform')
 
 def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, helix=None):
@@ -112,13 +114,14 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         entrant.mkdir(parents=True)
         (entrant / 'brief.md').write_text(filled(brief_of(game, 'gyre', 'brief.md'), entrant), encoding='utf-8')
         shutil.copy(WARDENS / 'gyre' / 'build.hxml', entrant / 'build.hxml')
+        shutil.copy(WARDENS / 'gyre' / 'run.py', entrant / 'run.py')
         named(entrant)
         game_files(entrant, game)
-        (entrant / 'docs/gyre').mkdir(parents=True)
-        shutil.copy(helix / 'engines/gyre/README.md', entrant / 'docs/gyre/README.md')
-        if (helix / 'engines/gyre/llms.txt').exists():
-            shutil.copy(helix / 'engines/gyre/llms.txt', entrant / 'docs/gyre/llms.txt')
-        shutil.copytree(helix / 'engines/gyre/src', entrant / 'docs/gyre/src')
+        (entrant / 'native').mkdir()
+        (entrant / 'native/assets').symlink_to('../assets')
+        shutil.copytree(helix / 'engines/gyre/api', entrant / 'docs/gyre/api')
+        for name in ('README.md', 'llms.txt'):
+            shutil.copy(helix / 'engines/gyre' / name, entrant / 'docs/gyre' / name)
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)
             if (helix / 'libs' / library / 'llms.txt').exists():
@@ -261,7 +264,8 @@ def main():
     elif not args.command:
         sys.exit(f'run_entrant: {entrant} is there already; an entrant starts from a directory of its own')
 
-    with private_display() as display:
+    # A Gyre entrant's display is the size its screenshots are graded at (take_screenshots.py), as its run.py shoots the whole display.
+    with private_display(*((1280, 720) if args.engine == 'gyre' else ())) as display:
         env = environment(entrant, helix, display)
         with open(Path.home() / '.claude.json', 'rb') as claude_json:
             wrap = sandbox(entrant, helix, claude_json)
