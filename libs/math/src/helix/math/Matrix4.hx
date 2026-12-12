@@ -719,8 +719,18 @@ class Matrix4 extends Matrix4Storage {
 			scale.set(mirrored ? -x : x, y, z);
 			return;
 		}
-		var m = [xx, xy, xz, yx, yy, yz, zx, zy, zz];
-		var u = nearestRotation(m);
+		var m = axes;
+		m[0] = xx;
+		m[1] = xy;
+		m[2] = xz;
+		m[3] = yx;
+		m[4] = yy;
+		m[5] = yz;
+		m[6] = zx;
+		m[7] = zy;
+		m[8] = zz;
+		var u = nearest;
+		nearestRotation(m, u);
 		var rotationMatrix = shared().set(u[0], u[1], u[2], 0, u[3], u[4], u[5], 0, u[6], u[7], u[8], 0, 0, 0, 0, 1);
 		translation.set(v.n12, v.n13, v.n14);
 		rotationMatrix.getRotation(rotation);
@@ -874,11 +884,13 @@ class Matrix4 extends Matrix4Storage {
 		return rotation;
 	}
 
-	// The rotation nearest a 3 x 3 matrix, by columns, as 9 numbers by columns: its polar decomposition, by Newton's iteration (scaled,
-	// so a matrix scaled very unevenly requires few steps), a mirror removed from its x axis. A matrix that flattens doesn't have one of
-	// its own, so its columns are orthogonalized, longest first, and an axis it lacks is the cross product of the others.
-	static function nearestRotation(m:Array<Float>):Array<Float> {
-		var u = m.copy();
+	// The rotation nearest a 3 x 3 matrix, by columns, into u as 9 numbers by columns: its polar decomposition, by Newton's iteration
+	// (scaled, so a matrix scaled very unevenly requires few steps), a mirror removed from its x axis. A matrix that flattens doesn't
+	// have one of its own, so its columns are orthogonalized, longest first, and an axis it lacks is the cross product of the others.
+	// It doesn't allocate, as a posed bone's place reaches it each frame.
+	static function nearestRotation(m:Array<Float>, u:Array<Float>):Void {
+		for (i in 0...9)
+			u[i] = m[i];
 		var determinant = cofactors(u, cofactor);
 		var flat = determinant == 0 || !Math.isFinite(determinant);
 		if (!flat) {
@@ -909,20 +921,35 @@ class Matrix4 extends Matrix4Storage {
 					u[i] = -u[i];
 		}
 		if (flat) {
-			u = m.copy();
-			var lengths = [
-				for (c in 0...3)
-					Math.sqrt(u[c * 3] * u[c * 3] + u[c * 3 + 1] * u[c * 3 + 1] + u[c * 3 + 2] * u[c * 3 + 2])
-			];
-			var order = [0, 1, 2];
-			order.sort((p, q) -> lengths[p] > lengths[q] ? -1 : lengths[p] < lengths[q] ? 1 : p - q);
-			var first = order[0] * 3, second = order[1] * 3, third = order[2];
-			if (lengths[order[0]] == 0) {
-				u = [1., 0., 0., 0., 1., 0., 0., 0., 1.];
-				return u;
+			for (i in 0...9)
+				u[i] = m[i];
+			var l0 = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]),
+				l1 = Math.sqrt(u[3] * u[3] + u[4] * u[4] + u[5] * u[5]),
+				l2 = Math.sqrt(u[6] * u[6] + u[7] * u[7] + u[8] * u[8]);
+			// The columns by length, longest first, the earlier first among equals.
+			var o0 = 0, o1 = 1, o2 = 2;
+			if (longer(l1, 1, l0, 0)) {
+				o0 = 1;
+				o1 = 0;
+			}
+			var lo0 = o0 == 0 ? l0 : l1, lo1 = o1 == 0 ? l0 : l1;
+			if (longer(l2, 2, lo1, o1)) {
+				o2 = o1;
+				if (longer(l2, 2, lo0, o0)) {
+					o1 = o0;
+					o0 = 2;
+				} else
+					o1 = 2;
+			}
+			var firstLength = o0 == 0 ? l0 : o0 == 1 ? l1 : l2;
+			var first = o0 * 3, second = o1 * 3, third = o2;
+			if (firstLength == 0) {
+				for (i in 0...9)
+					u[i] = i % 4 == 0 ? 1. : 0.;
+				return;
 			}
 			for (i in 0...3)
-				u[first + i] /= lengths[order[0]];
+				u[first + i] /= firstLength;
 			var dot = u[first] * u[second] + u[first + 1] * u[second + 1] + u[first + 2] * u[second + 2];
 			for (i in 0...3)
 				u[second + i] -= dot * u[first + i];
@@ -945,7 +972,11 @@ class Matrix4 extends Matrix4Storage {
 			u[r + 1] = u[p + 2] * u[q] - u[p] * u[q + 2];
 			u[r + 2] = u[p] * u[q + 1] - u[p + 1] * u[q];
 		}
-		return u;
+	}
+
+	// Whether column a of length la sorts before column b of length lb: the longer first, the earlier first among equals.
+	static inline function longer(la:Float, a:Int, lb:Float, b:Int):Bool {
+		return la > lb || (la == lb && a < b);
 	}
 
 	// The matrix's inverse transposed times its determinant, into out: each column the cross product of the other two. Returns the
@@ -961,6 +992,9 @@ class Matrix4 extends Matrix4Storage {
 	}
 
 	static final cofactor:Array<Float> = [for (_ in 0...9) 0.];
+	// decompose's matrix of axes and their nearest rotation, by columns.
+	static final axes:Array<Float> = [for (_ in 0...9) 0.];
+	static final nearest:Array<Float> = [for (_ in 0...9) 0.];
 
 	// The interpreter retains an Int passed for a Float as an Int and multiplies two such as Ints, overflowing; dividing converts it to
 	// a Float.
