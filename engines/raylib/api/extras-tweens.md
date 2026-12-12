@@ -56,7 +56,7 @@ function appendDelay(seconds:Float):ColorTween
 
 Represents an easing curve, the shape a tween moves by: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, `Ease.linear`, or a function of the application's own through `Ease.of`. It is helix-math's `Ease`.
 
-An alias of [`Ease`](../../../libs/math/api/types.md#ease).
+An alias of [`Ease`](../../../libs/math/api/Ease.md).
 
 ## EasedTween
 
@@ -66,7 +66,7 @@ Represents a play along an easing curve, from 0 to 1, for a value the applicatio
 
 The easing curves are `Ease`'s: `Ease.outCubic`, `Ease.inOutSine`, `Ease.outBounce` and the rest of its thirty, or a function of the application's own through `Ease.of`.
 
-An alias of [`EasedTween`](../../../libs/tweens/api/types.md#easedtween).
+An alias of [`EasedTween`](../../../libs/tweens/api/EasedTween.md).
 
 ## FloatTween
 
@@ -81,7 +81,7 @@ zoom.update(GetFrameTime());
 camera.zoom = zoom.value;
 ```
 
-An alias of [`FloatTween`](../../../libs/tweens/api/types.md#floattween).
+An alias of [`FloatTween`](../../../libs/tweens/api/FloatTween.md).
 
 ## QuaternionTween
 
@@ -89,7 +89,7 @@ An alias of [`FloatTween`](../../../libs/tweens/api/types.md#floattween).
 
 Represents a `Quaternion` turning from one rotation to another, the short way round, as `QuaternionSlerp` turns one, written in place. It is helix-tweens' `QuaternionTween`.
 
-An alias of [`QuaternionTween`](../../../libs/tweens/api/types.md#quaterniontween).
+An alias of [`QuaternionTween`](../../../libs/tweens/api/QuaternionTween.md).
 
 ## Tween
 
@@ -97,7 +97,7 @@ An alias of [`QuaternionTween`](../../../libs/tweens/api/types.md#quaterniontwee
 
 Represents something that plays over time: a value moving along an easing curve, or a `TweenSequence`. It is helix-tweens' `Tween`, which has the delay, the repeats, the speed, the callbacks, `update`, `reverse` and `seek` every tween here has.
 
-An alias of [`Tween`](../../../libs/tweens/api/types.md#tween).
+An alias of [`Tween`](../../../libs/tweens/api/Tween.md).
 
 ## TweenSequence
 
@@ -105,7 +105,7 @@ An alias of [`Tween`](../../../libs/tweens/api/types.md#tween).
 
 Represents tweens placed in time: one after another, together, or each at a time of its own, with waits and calls between them. It is helix-tweens' `TweenSequence`.
 
-An alias of [`TweenSequence`](../../../libs/tweens/api/types.md#tweensequence).
+An alias of [`TweenSequence`](../../../libs/tweens/api/TweenSequence.md).
 
 ## Tweens
 
@@ -121,7 +121,7 @@ tweens.update(GetFrameTime());
 DrawTexture(logo, 0, 0, fade.value);
 ```
 
-An alias of [`Tweens`](../../../libs/tweens/api/types.md#tweens).
+An alias of [`Tweens`](../../../libs/tweens/api/Tweens.md).
 
 ## Vector2CurveTween
 
@@ -129,7 +129,7 @@ An alias of [`Tweens`](../../../libs/tweens/api/types.md#tweens).
 
 Represents a `Vector2` moving along a curve by distance, with its heading. It is helix-tweens' `Vector2CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` creates one through points.
 
-An alias of [`Vector2CurveTween`](../../../libs/tweens/api/types.md#vector2curvetween).
+An alias of [`Vector2CurveTween`](../../../libs/tweens/api/Vector2CurveTween.md).
 
 ## Vector2Tween
 
@@ -137,7 +137,7 @@ An alias of [`Vector2CurveTween`](../../../libs/tweens/api/types.md#vector2curve
 
 Represents a `Vector2` moving from one point to another, written in place. It is helix-tweens' `Vector2Tween`.
 
-An alias of [`Vector2Tween`](../../../libs/tweens/api/types.md#vector2tween).
+An alias of [`Vector2Tween`](../../../libs/tweens/api/Vector2Tween.md).
 
 ## Vector3CurveTween
 
@@ -145,7 +145,7 @@ An alias of [`Vector2Tween`](../../../libs/tweens/api/types.md#vector2tween).
 
 Represents a `Vector3` moving along a curve by distance, with its heading. It is helix-tweens' `Vector3CurveTween`. The curve is helix-math's (`import helix.math.Curve;`): `Curve.through` creates one through points.
 
-An alias of [`Vector3CurveTween`](../../../libs/tweens/api/types.md#vector3curvetween).
+An alias of [`Vector3CurveTween`](../../../libs/tweens/api/Vector3CurveTween.md).
 
 ## Vector3Tween
 
@@ -160,7 +160,7 @@ rise.update(GetFrameTime()); // moves door
 DrawCubeV(door, size, BROWN);
 ```
 
-An alias of [`Vector3Tween`](../../../libs/tweens/api/types.md#vector3tween).
+An alias of [`Vector3Tween`](../../../libs/tweens/api/Vector3Tween.md).
 
 ## Vector4Tween
 
@@ -168,4 +168,4 @@ An alias of [`Vector3Tween`](../../../libs/tweens/api/types.md#vector3tween).
 
 Represents a `Vector4` moving from one value to another, each of its four numbers on its own, written in place. It is helix-tweens' `Vector4Tween`.
 
-An alias of [`Vector4Tween`](../../../libs/tweens/api/types.md#vector4tween).
+An alias of [`Vector4Tween`](../../../libs/tweens/api/Vector4Tween.md).

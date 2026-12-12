@@ -310,9 +310,11 @@ Code is written to be read, by people and agents, not packed.
   `tools/gen_apidoc.py` renders the tags as a list under the summary, the remarks after. CONTRIBUTING.md states when the formatter,
   `check_docs`, `check_types` and `gen_apidoc` run.
 - **Generated API documentation.** The doc comments are the API reference: dox (`dox` on lib.haxe.org) generates it from them, so what
-  a developer or an agent reads is what the code states; each library's `api/` contains the same as Markdown, committed and
-  checked by `gen_apidoc --check`, so it moves with the library. A library's `llms.txt`, its one-page summary for agents, writes each
-  signature as the reference does, and is compared with the reference by `gen_apidoc --check`.
+  a developer or an agent reads is what the code states; each library's `api/` contains the same as Markdown, a page for each type
+  (`api/Model3d.md`; helix-raylib's a page for each of raylib's modules) and `api/README.md` its index, committed and checked by
+  `gen_apidoc --check`, so it moves with the library. A library's `llms.txt`, its short summary for agents (llmstxt.org), writes each
+  signature as the reference does and links pages that exist, and is compared with the reference by `gen_apidoc --check`. Gyre's
+  `llms.txt` is an index: a line for each type linking its page, and `llms-full.txt` beside it, generated, contains it and every page.
 - **A departure from raylib is addressed where it's encountered.** A refused call names its replacement. The replacement's doc explains
   how to use it, build step included. An extra without a raylib counterpart is named in the doc of the raylib call it extends. A pointer
   added to an existing doc rewrites the sentence it qualifies ("A free finger (`EnableVirtualGamepad`) down counts as the left button").

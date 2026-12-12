@@ -19,7 +19,8 @@ The entrant directory is made, and must not be there yet unless --command is giv
 - gyre (Gyre, helix's retained engine, in Haxe, built natively against the checkout and run on the private display): gyre/brief.md as
   brief.md, gyre/build.hxml, its product define made the directory's name, gyre/run.py (it runs native/Main, presses keys, clicks and
   saves screenshots at given times, then stops it), native/assets a link to assets/ (the native program reads its files from its own
-  directory), the checkout's engines/gyre/README.md, llms.txt and api/ in docs/gyre/, and the API references of helix-services,
+  directory), the checkout's engines/gyre/README.md, llms.txt, llms-full.txt, RENDERER.md, SCENE2D.md and api/ in docs/gyre/ (llms.txt
+  links each type's page, api/<Type>.md, and the rest), and the API references of helix-services,
   helix-tweens, helix-math, helix-geometry and helix-platform in docs/<library>/, with helix-services' llms.txt. The display is 1280 x
   720, as take_screenshots.py's. No raylib files.
 raylib's files are copied from the release tools/test_raylib_parity.py fetches and builds. A directory inside a git repository is refused,
@@ -120,7 +121,7 @@ def make(entrant, engine, trial=None, extras=None, game=WARDENS, page=False, hel
         (entrant / 'native').mkdir()
         (entrant / 'native/assets').symlink_to('../assets')
         shutil.copytree(helix / 'engines/gyre/api', entrant / 'docs/gyre/api')
-        for name in ('README.md', 'llms.txt'):
+        for name in ('README.md', 'llms.txt', 'llms-full.txt', 'RENDERER.md', 'SCENE2D.md'):
             shutil.copy(helix / 'engines/gyre' / name, entrant / 'docs/gyre' / name)
         for library in GYRE_LIBRARIES:
             shutil.copytree(helix / 'libs' / library / 'api', entrant / 'docs' / library)

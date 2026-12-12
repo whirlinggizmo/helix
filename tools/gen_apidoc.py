@@ -1,8 +1,8 @@
 """Generate the libraries' API reference from their doc comments: as HTML with dox (pinned in dependencies.json) into build/api, and as
 Markdown in each library's api/ directory, committed, so the repository contains a readable reference: api/README.md is the library's
-index, listing its pages: a file each package with its types' public members (the library's own package in types.md, helix.services.audio
-in libs/services/api/audio.md), the platform's adapters together in libs/platform/api/adapters.md, and a library's defines in
-defines.md.
+index, listing each package's types with their summaries, and each type has a page with its public members, named for it
+(engines/gyre/api/Model3d.md), so an agent opens the one type it reads; a library's defines are in defines.md. helix-raylib's pages are a
+page for each package instead (PACKAGE_PAGES), laid out as raylib's modules.
 
 The reference is what an application writes against: a type or member marked @:noCompletion is a library's own (an adapter's internals,
 checked by tools/check_adapters.py), hidden from the language server and omitted here as dox omits it. Haxe describes the code once per
@@ -18,9 +18,10 @@ Raylib's one for each of raylib's modules (core.md, shapes.md and the rest) and 
 never as text (docs/CONVENTIONS.md, Tools). A @:structInit class is presented as the object an application writes, each field with its
 default. --check regenerates the Markdown in memory and fails when a library's api/ differs, so a change to a doc comment is committed
 with its reference (helix.py test runs it). A library's llms.txt, its one-page summary for agents, is compared with the reference in both
-runs: a signature it gives is a line of the reference, and a type it names is a library's. --check --library helix-services, given once
-for each library, describes only those libraries' packages and checks only their api/ and llms.txt (helix.py test gives the libraries
-it selected). A name of another library is then read from that library's committed api/."""
+runs: a signature it gives is a line of the reference, a type it names is a library's, and a page it links exists. An engine whose
+llms.txt is an index (FULL, Gyre) has llms-full.txt beside it, its llms.txt and every type's page, generated and checked with the pages.
+--check --library helix-services, given once for each library, describes only those libraries' packages and checks only their api/ and
+llms.txt (helix.py test gives the libraries it selected). A name of another library is then read from that library's committed api/."""
 import json
 import re
 import os
@@ -196,8 +197,23 @@ def short(path):
     return path.rsplit('.',1)[-1]
 
 def page_package(path):
-    """The package whose page a type is on: its own, the adapters' all on one."""
+    """The package a type is listed under in its library's index, and whose page it's on in PACKAGE_PAGES: its own, the adapters' all
+    under one."""
     return ADAPTERS if adapter(path) else path.rsplit('.',1)[0]
+
+# The libraries whose pages are a page for each package: helix-raylib's, laid out as raylib's modules (gen_raylib), where a raylib user
+# looks a call up. Every other library's type has a page of its own, api/<Type>.md, so an agent opens the one type it reads.
+PACKAGE_PAGES={'helix.raylib'}
+
+def per_type(path):
+    """Whether a type (or a package's types) has a page of its own: its library isn't one of PACKAGE_PAGES."""
+    return '.'.join(path.split('.')[:2]) not in PACKAGE_PAGES
+
+def type_file(path):
+    """The Markdown file a type is on, from the checkout's root: its own page in its library's api/ directory (helix.gyre.Model3d is
+    engines/gyre/api/Model3d.md), or its package's page."""
+    if per_type(path):return (pins.LIBRARIES['helix-'+path.split('.')[1]].relative_to(ROOT)/'api'/f'{short(path)}.md').as_posix()
+    return package_file(page_package(path))
 
 def package_file(package):
     """The Markdown file a package's page is, from the checkout's root: in its library's api/ directory, types.md for the library's own
@@ -582,7 +598,7 @@ def markdown(xml,native=frozenset()):
         if Path(source).is_absolute() and Path(source).resolve().is_relative_to(ROOT.resolve()):source=Path(source).resolve().relative_to(ROOT.resolve()).as_posix()
         # The import that names it: its own path, as each visible type is its own file (checked above).
         target=(', native (cpp)' if path in native else ', for the browser (js)') if adapter(path) else ''
-        lines=[f'## {header}','',f'*{kind}*{target} in [`{source}`]({os.path.relpath(ROOT/source,ROOT/Path(package_file(page_package(path))).parent).replace(os.sep,"/")})'+f', `import {path};`'+parents,'']
+        lines=[f'## {header}','',f'*{kind}*{target} in [`{source}`]({os.path.relpath(ROOT/source,ROOT/Path(type_file(path)).parent).replace(os.sep,"/")})'+f', `import {path};`'+parents,'']
         doc=doc_text(node)
         if doc:
             lines+=[doc,'']
@@ -633,16 +649,17 @@ def markdown(xml,native=frozenset()):
                     for f in inner[0]:
                         if len(f):lines.append(f'- `{f.tag}:{type_text(list(f)[0],known)}`'+(f': {doc_text(f)}' if doc_text(f) else ''))
                 else:
-                    # A type of helix's own is linked to its section, where its members are, on its package's page.
+                    # A type of helix's own is linked to its page, or to its section on its package's page, where its members are.
                     of=inner[0].get('path');text=f'`{type_text(inner[0],known)}`'
                     if of in known and page_package(of) not in SPLIT:
-                        there=os.path.relpath(ROOT/package_file(page_package(of)),ROOT/Path(package_file(page_package(path))).parent).replace(os.sep,'/')
-                        text=f'[{text}]({there}#{anchor(heading(of,types[of]))})'
+                        there=os.path.relpath(ROOT/type_file(of),ROOT/Path(type_file(path)).parent).replace(os.sep,'/')
+                        text=f'[{text}]({there}'+('' if per_type(of) else f'#{anchor(heading(of,types[of]))}')+')'
                     lines.append(f'An alias of {text}.')
                 lines.append('')
         index.setdefault(file,[]).append((path,header));files.setdefault(file,[]).append('\n'.join(lines))
-    # A page a package, and a library's README.md its index: its packages, the library's own first, its shader includes and its defines.
-    out={}
+    # A page a type (a page a package in PACKAGE_PAGES), and a library's README.md its index: its packages, the library's own first, each
+    # type with its summary, then its shader includes and its defines.
+    out={};full={}
     libraries={}
     for package in files:libraries.setdefault('.'.join(package.split('.')[:2]),[]).append(package)
     for library,packages in sorted(libraries.items()):
@@ -657,6 +674,13 @@ def markdown(xml,native=frozenset()):
                         [f'# {extra}','','[Back to the library](README.md)','']+[text for _,_,text in members]).rstrip('\n')+'\n'
                     lines+=[f'  - [{extra}]({page}): {summary(members[0][2])}']+[f'    - [{short(t)}]({page}#{anchor(h)})' for t,h,_ in members[1:]]
                 continue
+            if per_type(package):
+                lines.append(f'- `{package}`')
+                for (t,h),text in zip(index[package],files[package]):
+                    out[type_file(t)]='\n'.join([f'# {h}','','[Back to the library](README.md)','',text.split('\n',2)[2]]).rstrip('\n')+'\n'
+                    lines.append(f'  - [{short(t)}]({Path(type_file(t)).name})'+(f': {summary(text)}' if summary(text) else ''))
+                    full.setdefault(library,[]).append(text)
+                continue
             out[package_file(package)]='\n'.join([f'# {package}','','[Back to the library](README.md)','']+files[package]).rstrip('\n')+'\n'
             page=Path(package_file(package)).name
             lines+=[f'- [`{package}`]({page})']+[f'  - [{short(t)}]({page}#{anchor(h)})' for t,h in index[package]]
@@ -664,9 +688,28 @@ def markdown(xml,native=frozenset()):
         if library=='helix.raylib':lines+=['## Shader includes','','[shaders.md](shaders.md): '+', '.join(f'`<helix/raylib/shaders/{n}>`' for n in INCLUDES),'']
         if library in DEFINES:lines+=['## Defines','','[defines.md](defines.md): the defines a build\'s hxml sets.','']
         out[Path(package_file(library)).with_name('README.md').as_posix()]='\n'.join(lines).rstrip('\n')+'\n'
+        if library in FULL:out[full_file(library)]=full_text(library,full[library])
     out.update(PAGES)
     out['engines/raylib/api/shaders.md']=includes_page()
     return out
+
+# The libraries whose llms.txt is an index of their type pages, each line a link to api/<Type>.md: each also has llms-full.txt beside it,
+# its llms.txt followed by every type's page, for an agent that reads everything at once (llmstxt.org).
+FULL={'helix.gyre'}
+
+def full_file(library):
+    """A library's llms-full.txt, from the checkout's root (helix.gyre's is engines/gyre/llms-full.txt)."""
+    return (pins.LIBRARIES['helix-'+library.split('.')[1]].relative_to(ROOT)/'llms-full.txt').as_posix()
+
+def full_text(library,sections):
+    """A library's llms-full.txt: its llms.txt as written, then each type's section as its page has it, the links relative to the library's
+    directory in place of its api/ directory."""
+    def moved(text):
+        text=text.replace('](../','](')
+        return re.sub(r'\]\((?![a-z]+:|\.\./|/|#)([^)]+\.md(?:#[^)]*)?)\)',r'](api/\1)',text)
+    index=(ROOT/full_file(library)).with_name('llms.txt').read_text(encoding='utf-8').rstrip('\n')
+    return '\n\n'.join([index,'# The API reference',f'Each type of `{library}` with its members and their doc comments, as its page in `api/` has them. '
+                         'Generated by `tools/gen_apidoc.py` from the doc comments and `llms.txt`.']+[moved(t).rstrip('\n') for t in sections])+'\n'
 
 # helix-raylib's GLSL includes an application's own shader may use, each documented by the comment that opens it.
 INCLUDES=['skinning.glsl','lights.glsl','pbr.glsl']
@@ -749,7 +792,8 @@ def stale_summaries(xml,pages,libraries):
     """The problems of each library's llms.txt, the one-page summary beside its api/, as (file, line, message). A line of a fenced block
     beginning `function ` or `var ` is a line of the reference's block for its type: the type a `// Type` line in the block names, or
     else the type the nearest heading above names. A backticked name starting with a capital outside the blocks is a public type of a
-    library (its name or its full path), with members or values after it that a library has, or one of Haxe's own (HAXE_TYPES)."""
+    library (its name or its full path), with members or values after it that a library has, or one of Haxe's own (HAXE_TYPES). A link
+    to a relative path is to a page of the reference or a file in the checkout."""
     known=set(HAXE_TYPES)|known_names(xml,libraries)
     found=[]
     for name,directory in pins.LIBRARIES.items():
@@ -763,7 +807,8 @@ def stale_summaries(xml,pages,libraries):
             if not name.startswith(api):continue
             owner=None;fenced=False
             for line in text.splitlines():
-                if line.startswith('## '):owner=line[3:].strip()
+                # A type's section on a package's page, or a type's own page by its title.
+                if line.startswith('## ') or line.startswith('# ') and line[2:].split('<')[0].strip()==Path(name).stem:owner=line.split(' ',1)[1].strip()
                 elif line.startswith('```'):fenced=not fenced
                 elif fenced and owner:members.setdefault(owner,set()).add(line)
         heading=None;owner=None;fenced=False
@@ -781,6 +826,12 @@ def stale_summaries(xml,pages,libraries):
                 continue
             if line.startswith('#'):
                 named=re.fullmatch(r'#+\s+`?(\w+)`?\s*',line);heading=named.group(1) if named else None
+            # A link within the checkout is to a page the reference has or a file there (api/Model3d.md, README.md).
+            for m in re.finditer(r'\]\(([^)\s]+)\)',line):
+                target=m.group(1).split('#')[0]
+                if not target or re.match(r'[a-z]+:',target):continue
+                there=os.path.normpath(os.path.join(directory.relative_to(ROOT).as_posix(),target)).replace(os.sep,'/')
+                if there not in pages and (owned(there,libraries) or not (ROOT/there).exists()):found.append((file,number,f'{m.group(1)} isn\'t a page of the reference or a file: link one'))
             for m in re.finditer(r'`([^`]+)`',line):
                 n=m.group(1)
                 if not re.fullmatch(r'([a-z]\w*\.)*[A-Z]\w*(\.\w+)*',n):continue
@@ -819,12 +870,14 @@ def defines_section(env,library,macro,example):
     return '\n'.join(lines)+'\n'
 
 def written(libraries=None):
-    """The API pages in the checkout, each library's api/*.md (or each of libraries'), from the checkout's root."""
-    return [p.relative_to(ROOT).as_posix() for name,d in pins.LIBRARIES.items() if libraries is None or name in libraries for p in sorted((d/'api').glob('*.md'))]
+    """The API pages in the checkout, each library's api/*.md and llms-full.txt (or each of libraries'), from the checkout's root."""
+    return [p.relative_to(ROOT).as_posix() for name,d in pins.LIBRARIES.items() if libraries is None or name in libraries
+            for p in sorted((d/'api').glob('*.md'))+[f for f in [d/'llms-full.txt'] if f.is_file()]]
 
 def owned(page,libraries):
-    """Whether a page, from the checkout's root, is in the api/ directory of one of libraries."""
-    return any(page.startswith((pins.LIBRARIES[name]/'api').relative_to(ROOT).as_posix()+'/') for name in libraries)
+    """Whether a page, from the checkout's root, is in the api/ directory of one of libraries, or is its llms-full.txt."""
+    return any(page.startswith((pins.LIBRARIES[name]/'api').relative_to(ROOT).as_posix()+'/') or page==(pins.LIBRARIES[name]/'llms-full.txt').relative_to(ROOT).as_posix()
+               for name in libraries)
 
 def generate(check=False,libraries=None):
     """Each library's api/ and the HTML in build/api from the doc comments; with check, doesn't write anything and fails when an api/ isn't what they give.
@@ -858,6 +911,11 @@ def generate(check=False,libraries=None):
     leaked=leaks(OUT/'xml/api.xml')
     if leaked:sys.exit('gen_apidoc: visible members name hidden (@:noCompletion) types; hide or privatize the member, or unhide the type:\n  '+'\n  '.join(leaked))
     pages=markdown(OUT/'xml/api.xml',native)
+    # A page a type is named for it, so two names that differ only in case would be one file on Windows and macOS.
+    folded={}
+    for name in pages:folded.setdefault(name.lower(),[]).append(name)
+    clashes=[' and '.join(names) for names in folded.values() if len(names)>1]
+    if clashes:sys.exit('gen_apidoc: pages whose names differ only in case, one file on Windows and macOS; rename a type:\n  '+'\n  '.join(clashes))
     for library,(name,macro,example) in DEFINES.items():
         if name in libraries:pages[Path(package_file(library)).with_name('defines.md').as_posix()]=defines_section(env,name,macro,example)
     # The pages of another library's types described with libraries' are partial, so they're left out.

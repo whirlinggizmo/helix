@@ -4,127 +4,127 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 
 ## Packages
 
-- [`helix.platform`](types.md)
-  - [AudioEffect](types.md#audioeffect)
-  - [Blend](types.md#blend)
-  - [BlendFactor](types.md#blendfactor)
-  - [BlendOperation](types.md#blendoperation)
-  - [ClipFlip](types.md#clipflip)
-  - [ColorChannels](types.md#colorchannels)
-  - [CullFace](types.md#cullface)
-  - [CursorShape](types.md#cursorshape)
-  - [DepthTest](types.md#depthtest)
-  - [Device](types.md#device)
-  - [Event](types.md#event)
-  - [FilePath](types.md#filepath)
-  - [Filter](types.md#filter)
-  - [GamepadAxis](types.md#gamepadaxis)
-  - [GamepadButton](types.md#gamepadbutton)
-  - [GraphicsDevice](types.md#graphicsdevice)
-  - [GraphicsUnavailableException](types.md#graphicsunavailableexception)
-  - [GrowingSource](types.md#growingsource)
-  - [IAudio](types.md#iaudio)
-  - [IAudioDecoder](types.md#iaudiodecoder)
-  - [IAudioEffects](types.md#iaudioeffects)
-  - [IClipboard](types.md#iclipboard)
-  - [IDecodedImage](types.md#idecodedimage)
-  - [IEvents](types.md#ievents)
-  - [IExport](types.md#iexport)
-  - [IFileSystem](types.md#ifilesystem)
-  - [IFontRasterizer](types.md#ifontrasterizer)
-  - [IGamepads](types.md#igamepads)
-  - [IGraphics](types.md#igraphics)
-  - [IHttp](types.md#ihttp)
-  - [IImageDecoder](types.md#iimagedecoder)
-  - [IKeyboard](types.md#ikeyboard)
-  - [IMouse](types.md#imouse)
-  - [IPollable](types.md#ipollable)
-  - [ISystem](types.md#isystem)
-  - [ITilt](types.md#itilt)
-  - [ITouch](types.md#itouch)
-  - [IWebSocket](types.md#iwebsocket)
-  - [IWindow](types.md#iwindow)
-  - [Key](types.md#key)
-  - [MipmapFilter](types.md#mipmapfilter)
-  - [MouseButton](types.md#mousebutton)
-  - [Orientation](types.md#orientation)
-  - [PipelineDesc](types.md#pipelinedesc)
-  - [Primitive](types.md#primitive)
-  - [RasterFont](types.md#rasterfont)
-  - [RasterGlyph](types.md#rasterglyph)
-  - [RenderTargetDepth](types.md#rendertargetdepth)
-  - [Sampling](types.md#sampling)
-  - [SdlGpuStages](types.md#sdlgpustages)
-  - [ShaderBlock](types.md#shaderblock)
-  - [ShaderMember](types.md#shadermember)
-  - [ShaderSource](types.md#shadersource)
-  - [ShaderStages](types.md#shaderstages)
-  - [ShaderTexture](types.md#shadertexture)
-  - [ShaderVarying](types.md#shadervarying)
-  - [StreamSource](types.md#streamsource)
-  - [TextureFormat](types.md#textureformat)
-  - [TiltStatus](types.md#tiltstatus)
-  - [VertexAttribute](types.md#vertexattribute)
-  - [VertexBuffer](types.md#vertexbuffer)
-  - [VertexFormat](types.md#vertexformat)
-  - [Wrap](types.md#wrap)
-- [`helix.platform.adapters`](adapters.md)
-  - [Sdl3MixerAudioAdapter](adapters.md#sdl3mixeraudioadapter)
-  - [WebAudioAdapter](adapters.md#webaudioadapter)
-  - [Sdl3MixerAudioDecoderAdapter](adapters.md#sdl3mixeraudiodecoderadapter)
-  - [WebAudioDecoderAdapter](adapters.md#webaudiodecoderadapter)
-  - [DomClipboardAdapter](adapters.md#domclipboardadapter)
-  - [Sdl3ClipboardAdapter](adapters.md#sdl3clipboardadapter)
-  - [DomEventsAdapter](adapters.md#domeventsadapter)
-  - [DomEventsAdapterOptions](adapters.md#domeventsadapteroptions)
-  - [Sdl3EventsAdapter](adapters.md#sdl3eventsadapter)
-  - [DownloadExportAdapter](adapters.md#downloadexportadapter)
-  - [FileSystemExportAdapter](adapters.md#filesystemexportadapter)
-  - [FileSystemExportAdapterOptions](adapters.md#filesystemexportadapteroptions)
-  - [BrowserFileSystemAdapter](adapters.md#browserfilesystemadapter)
-  - [BrowserFileSystemAdapterOptions](adapters.md#browserfilesystemadapteroptions)
-  - [NativeFileSystemAdapter](adapters.md#nativefilesystemadapter)
-  - [NativeFileSystemAdapterOptions](adapters.md#nativefilesystemadapteroptions)
-  - [CanvasFontRasterizerAdapter](adapters.md#canvasfontrasterizeradapter)
-  - [StbFontRasterizerAdapter](adapters.md#stbfontrasterizeradapter)
-  - [DomGamepadsAdapter](adapters.md#domgamepadsadapter)
-  - [DomGamepadsAdapterOptions](adapters.md#domgamepadsadapteroptions)
-  - [Sdl3GamepadsAdapter](adapters.md#sdl3gamepadsadapter)
-  - [Sdl3GamepadsAdapterOptions](adapters.md#sdl3gamepadsadapteroptions)
-  - [Sdl3GpuGraphicsAdapter](adapters.md#sdl3gpugraphicsadapter)
-  - [SokolGraphicsAdapter](adapters.md#sokolgraphicsadapter)
-  - [WebGl2GraphicsAdapter](adapters.md#webgl2graphicsadapter)
-  - [WebGl2GraphicsAdapterOptions](adapters.md#webgl2graphicsadapteroptions)
-  - [FetchApiHttpAdapter](adapters.md#fetchapihttpadapter)
-  - [HaxeHttpAdapter](adapters.md#haxehttpadapter)
-  - [CanvasImageDecoderAdapter](adapters.md#canvasimagedecoderadapter)
-  - [StbImageDecoderAdapter](adapters.md#stbimagedecoderadapter)
-  - [DomKeyboardAdapter](adapters.md#domkeyboardadapter)
-  - [DomKeyboardAdapterOptions](adapters.md#domkeyboardadapteroptions)
-  - [Sdl3KeyboardAdapter](adapters.md#sdl3keyboardadapter)
-  - [Sdl3KeyboardAdapterOptions](adapters.md#sdl3keyboardadapteroptions)
-  - [DomMouseAdapter](adapters.md#dommouseadapter)
-  - [DomMouseAdapterOptions](adapters.md#dommouseadapteroptions)
-  - [Sdl3MouseAdapter](adapters.md#sdl3mouseadapter)
-  - [Sdl3MouseAdapterOptions](adapters.md#sdl3mouseadapteroptions)
-  - [DomSystemAdapter](adapters.md#domsystemadapter)
-  - [Sdl3SystemAdapter](adapters.md#sdl3systemadapter)
-  - [DomTiltAdapter](adapters.md#domtiltadapter)
-  - [DomTiltAdapterOptions](adapters.md#domtiltadapteroptions)
-  - [Sdl3TiltAdapter](adapters.md#sdl3tiltadapter)
-  - [Sdl3TiltAdapterOptions](adapters.md#sdl3tiltadapteroptions)
-  - [DomTouchAdapter](adapters.md#domtouchadapter)
-  - [DomTouchAdapterOptions](adapters.md#domtouchadapteroptions)
-  - [Sdl3TouchAdapter](adapters.md#sdl3touchadapter)
-  - [Sdl3TouchAdapterOptions](adapters.md#sdl3touchadapteroptions)
-  - [DomWindowAdapter](adapters.md#domwindowadapter)
-  - [DomWindowAdapterOptions](adapters.md#domwindowadapteroptions)
-  - [Sdl3WindowAdapter](adapters.md#sdl3windowadapter)
-  - [Sdl3WindowAdapterOptions](adapters.md#sdl3windowadapteroptions)
-  - [Sdl3WindowGraphics](adapters.md#sdl3windowgraphics)
-- [`helix.platform.tools`](tools.md)
-  - [ShaderCompileOptions](tools.md#shadercompileoptions)
-  - [ShaderCompiler](tools.md#shadercompiler)
+- `helix.platform`
+  - [AudioEffect](AudioEffect.md): Specifies an effect on a chain of what voices play (`IAudioEffects.addEffect`), with its settings.
+  - [Blend](Blend.md): Represents how a pipeline's colors are combined with the colors already in the target: a factor for each side and an operation, for red, green and blue, and for alpha.
+  - [BlendFactor](BlendFactor.md): Specifies what one side of a blend is multiplied by.
+  - [BlendOperation](BlendOperation.md): Specifies how a blend combines its two sides, each already multiplied by its factor.
+  - [ClipFlip](ClipFlip.md): Specifies what a pipeline's flip uniform contains, so that an adapter can draw a render target the right way up.
+  - [ColorChannels](ColorChannels.md): Specifies a set of a color's channels, combined with `|`, such as the ones a pipeline's draws write (`PipelineDesc.colorWrite`).
+  - [CullFace](CullFace.md): Specifies which faces of a pipeline's triangles are not drawn.
+  - [CursorShape](CursorShape.md): Specifies the cursor's shape over the canvas or window (`IMouse.cursorShape`): the system's own cursor of each kind.
+  - [DepthTest](DepthTest.md): Specifies which fragments a pipeline's depth test passes, compared with the depth already in the target.
+  - [Device](Device.md): Represents what the application runs on, as far as the platform reports it.
+  - [Event](Event.md): Represents one window or device event, as `IEvents.poll` delivers it.
+  - [FilePath](FilePath.md): Provides the rule for the paths `IFileSystem` accepts, which every file system adapter checks, so a name is refused the same way on every target.
+  - [Filter](Filter.md): Specifies how a texture is filtered when drawn at a size other than its own.
+  - [GamepadAxis](GamepadAxis.md): Specifies a gamepad's axis.
+  - [GamepadButton](GamepadButton.md): Specifies a gamepad's button by its place on an Xbox-style gamepad, numbered as the W3C standard gamepad numbers them.
+  - [GraphicsDevice](GraphicsDevice.md): Represents the GPU and driver a graphics adapter draws with, as the graphics API reports them.
+  - [GraphicsUnavailableException](GraphicsUnavailableException.md): Represents the error a graphics adapter throws when the GPU API it draws through is missing, such as WebGL2 in a browser without it.
+  - [GrowingSource](GrowingSource.md): Represents a file arriving from a download, readable while it arrives.
+  - [IAudio](IAudio.md): Defines the sound output, which plays clips stored whole, streams played as they are read, and queues of samples fed as they play.
+  - [IAudioDecoder](IAudioDecoder.md): Defines audio decoding from a whole file into 32-bit float PCM at the rate requested.
+  - [IAudioEffects](IAudioEffects.md): Defines effects on what voices play, and reading what they play, over an `IAudio` output.
+  - [IClipboard](IClipboard.md): Defines the system's clipboard: text, and an image as PNG.
+  - [IDecodedImage](IDecodedImage.md): Represents an image decoded for the GPU: what `IImageDecoder.decodeForGpu` returns and `IGraphics.createTextureFromImage` uploads, so a application draws a file without ever storing its pixels.
+  - [IEvents](IEvents.md): Defines the events, polled once a frame: what happens to the window, the first key press, click or tap, and what the devices built over it add.
+  - [IExport](IExport.md): Defines delivering a finished file to the user.
+  - [IFileSystem](IFileSystem.md): Defines files on this machine under one root, read and written whole by path.
+  - [IFontRasterizer](IFontRasterizer.md): Defines rasterizing a TrueType or OpenType font's glyphs at a size, as 8-bit coverage or signed distances.
+  - [IGamepads](IGamepads.md): Defines the gamepads, in slots 0 to 3: `GamepadConnected`, `GamepadDisconnected`, `GamepadButtonDown` and `GamepadButtonUp` in `IEvents.events` while it exists, and each gamepad's state as of the last `IEvents.poll`.
+  - [IGraphics](IGraphics.md): Defines the GPU as a platform's graphics adapter provides it, with its resources, its passes and one draw call.
+  - [IHttp](IHttp.md): Defines HTTP GET requests, whose response body arrives in parts and which can be aborted.
+  - [IImageDecoder](IImageDecoder.md): Defines image decoding from a file into 8-bit RGBA pixels.
+  - [IKeyboard](IKeyboard.md): Defines the keyboard: `KeyDown`, `KeyUp` and `Text` in `IEvents.events` while it exists.
+  - [IMouse](IMouse.md): Defines the mouse: `MouseMove`, `MouseDown`, `MouseUp`, `MouseLeave` and `Wheel` in `IEvents.events` while it exists, and the cursor over the canvas or window.
+  - [IPollable](IPollable.md): Defines an interface that responds later, delivering what was requested of it in its `poll` on the main thread, and never at another time.
+  - [ISystem](ISystem.md): Defines the facts about where the application runs.
+  - [ITilt](ITilt.md): Defines the device's tilt: `Tilt` and `TiltState` in `IEvents.events` once access is requested.
+  - [ITouch](ITouch.md): Defines touch: `TouchDown`, `TouchMove` and `TouchUp` in `IEvents.events` while it exists.
+  - [IWebSocket](IWebSocket.md): Defines connections to servers over WebSocket: messages of text or bytes, each delivered whole and in the order sent, with the time it arrived.
+  - [IWindow](IWindow.md): Defines the window an application draws in, with its title, size, position, fullscreen, visibility and displays.
+  - [Key](Key.md): Specifies a physical key by its place on a US layout, numbered as GLFW numbers them.
+  - [MipmapFilter](MipmapFilter.md): Specifies how a texture's mipmaps are sampled when it is drawn smaller than its size.
+  - [MouseButton](MouseButton.md): Specifies a mouse button.
+  - [Orientation](Orientation.md): Specifies which way up a game requests the screen to be (`IWindow.requestOrientation`).
+  - [PipelineDesc](PipelineDesc.md): Represents everything a pipeline fixes for the draws through it.
+  - [Primitive](Primitive.md): Specifies what a pipeline's draws produce.
+  - [RasterFont](RasterFont.md): Represents the glyphs `IFontRasterizer.rasterizeOpened` returns, with the font's metrics at their size.
+  - [RasterGlyph](RasterGlyph.md): Represents one glyph from `IFontRasterizer.rasterize`: its bitmap, where it is positioned, and how far it moves the pen.
+  - [RenderTargetDepth](RenderTargetDepth.md): Specifies the depth a render target has (`IGraphics.createRenderTarget`).
+  - [Sampling](Sampling.md): Represents how a draw samples a texture: its filter, how it wraps along u and v, how its mipmaps are read, and its anisotropy.
+  - [SdlGpuStages](SdlGpuStages.md): Represents a program in SDL_GPU's dialects, laid out as SDL_GPU binds them.
+  - [ShaderBlock](ShaderBlock.md): Represents a uniform block that a program declares, and its members.
+  - [ShaderMember](ShaderMember.md): Represents a member of a uniform block that a program declares, as a leaf: its path, its GLSL type, where it starts in the block's bytes, and how many elements it has.
+  - [ShaderSource](ShaderSource.md): Represents a compiled program, with its stages in each dialect the adapters compile, its vertex attributes, and what it binds.
+  - [ShaderStages](ShaderStages.md): Represents one program's source in one dialect: its vertex and fragment stages.
+  - [ShaderTexture](ShaderTexture.md): Represents a texture that a program samples, and its kind.
+  - [ShaderVarying](ShaderVarying.md): Represents a value one stage of a program passes to the next: an output of the vertex stage, or an input of the fragment stage.
+  - [StreamSource](StreamSource.md): Specifies what an audio stream plays (`IAudio.openStream`).
+  - [TextureFormat](TextureFormat.md): Specifies the format of a texture's texels.
+  - [TiltStatus](TiltStatus.md): Specifies the device's tilt status (`Event.TiltState`, after `ITilt.requestAccess`).
+  - [VertexAttribute](VertexAttribute.md): Represents a vertex attribute that a pipeline reads from one of its buffers.
+  - [VertexBuffer](VertexBuffer.md): Represents a vertex buffer that a pipeline reads, by its index in a draw's buffers.
+  - [VertexFormat](VertexFormat.md): Specifies how a vertex attribute's values are stored in a buffer's records.
+  - [Wrap](Wrap.md): Specifies how a texture is sampled outside the 0 to 1 range of its coordinates.
+- `helix.platform.adapters`
+  - [Sdl3MixerAudioAdapter](Sdl3MixerAudioAdapter.md): Provides `IAudio` natively over SDL3_mixer on SDL3's default playback device.
+  - [WebAudioAdapter](WebAudioAdapter.md): Provides `IAudio` in a browser page, over Web Audio.
+  - [Sdl3MixerAudioDecoderAdapter](Sdl3MixerAudioDecoderAdapter.md): Provides `IAudioDecoder` natively over SDL3_mixer's decoder: WAV, Ogg Vorbis, MP3 and FLAC, at the rate requested, resampled by it, in the file's channels (more than 2 mixed down to stereo by SDL), each decode on a worker thread.
+  - [WebAudioDecoderAdapter](WebAudioDecoderAdapter.md): Provides `IAudioDecoder` in a browser page: decodeAudioData on an OfflineAudioContext created at the rate requested, which doesn't require a user gesture and resamples to its rate, in the file's channels; a file of more than 2 is rendered through a stereo OfflineAudioContext, which mixes it down by Web Audio's speaker rules.
+  - [DomClipboardAdapter](DomClipboardAdapter.md): Provides `IClipboard` in a browser page, over the Clipboard API (`navigator.clipboard`): text, and an image as `image/png`.
+  - [Sdl3ClipboardAdapter](Sdl3ClipboardAdapter.md): Provides `IClipboard` on SDL3, natively: the system's clipboard, its text and an image as `image/png`.
+  - [DomEventsAdapter](DomEventsAdapter.md): Provides `IEvents` in a browser page.
+  - [DomEventsAdapterOptions](DomEventsAdapterOptions.md): Represents what `DomEventsAdapter` listens to.
+  - [Sdl3EventsAdapter](Sdl3EventsAdapter.md): Provides `IEvents` on SDL3, natively: its one queue drained at each poll, after which the window's requests, the mouse's lock and the clipboard's requests complete.
+  - [DownloadExportAdapter](DownloadExportAdapter.md): Provides `IExport` in a page: the file is downloaded, as a link with the download attribute does it; the browser may request where, or store it in its downloads.
+  - [FileSystemExportAdapter](FileSystemExportAdapter.md): Provides `IExport` natively: the file is written into a directory, created when first required, whole or not at all (`AtomicFile`).
+  - [FileSystemExportAdapterOptions](FileSystemExportAdapterOptions.md): Represents where `FileSystemExportAdapter` writes.
+  - [BrowserFileSystemAdapter](BrowserFileSystemAdapter.md): Provides `IFileSystem` in a page: Files in an IndexedDB database, each a Blob keyed by its path that stores when it was written, and a located file a Blob's URL, released by revoking it.
+  - [BrowserFileSystemAdapterOptions](BrowserFileSystemAdapterOptions.md): Represents the database `BrowserFileSystemAdapter` opens.
+  - [NativeFileSystemAdapter](NativeFileSystemAdapter.md): Provides `IFileSystem` natively: files under a directory on disk, each operation on a worker thread.
+  - [NativeFileSystemAdapterOptions](NativeFileSystemAdapterOptions.md): Represents the directory `NativeFileSystemAdapter` stores files in, and how.
+  - [CanvasFontRasterizerAdapter](CanvasFontRasterizerAdapter.md): Provides `IFontRasterizer` in a page: the font loaded as a `FontFace` and its glyphs drawn with `fillText` on an `OffscreenCanvas`.
+  - [StbFontRasterizerAdapter](StbFontRasterizerAdapter.md): Provides `IFontRasterizer` natively over stb_truetype, each rasterize on a worker thread.
+  - [DomGamepadsAdapter](DomGamepadsAdapter.md): Provides `IGamepads` in a browser page, read at each `IEvents.poll` in the W3C standard layout.
+  - [DomGamepadsAdapterOptions](DomGamepadsAdapterOptions.md): Represents what `DomGamepadsAdapter` is built over.
+  - [Sdl3GamepadsAdapter](Sdl3GamepadsAdapter.md): Provides `IGamepads` on SDL3, natively, through SDL's controller database, in the W3C standard layout.
+  - [Sdl3GamepadsAdapterOptions](Sdl3GamepadsAdapterOptions.md): Represents what `Sdl3GamepadsAdapter` is built over.
+  - [Sdl3GpuGraphicsAdapter](Sdl3GpuGraphicsAdapter.md): Provides `IGraphics` on SDL_GPU, natively: Vulkan, Direct3D 12 or Metal.
+  - [SokolGraphicsAdapter](SokolGraphicsAdapter.md): Provides `IGraphics` on sokol_gfx, natively, drawing with GL 4.1 in the window's context.
+  - [WebGl2GraphicsAdapter](WebGl2GraphicsAdapter.md): Provides `IGraphics` on a canvas's WebGL2 context.
+  - [WebGl2GraphicsAdapterOptions](WebGl2GraphicsAdapterOptions.md): Represents how `WebGl2GraphicsAdapter` creates its context.
+  - [FetchApiHttpAdapter](FetchApiHttpAdapter.md): Provides `IHttp` in a page over `fetch`: the body read as it arrives, aborted through an `AbortController`.
+  - [HaxeHttpAdapter](HaxeHttpAdapter.md): Provides `IHttp` natively over `sys.Http`, on a worker thread for each transfer.
+  - [CanvasImageDecoderAdapter](CanvasImageDecoderAdapter.md): Provides `IImageDecoder` in a page over its own decoder (`createImageBitmap`, without color conversion or premultiplying).
+  - [StbImageDecoderAdapter](StbImageDecoderAdapter.md): Provides `IImageDecoder` natively over stb_image, each decode on a worker thread.
+  - [DomKeyboardAdapter](DomKeyboardAdapter.md): Provides `IKeyboard` in a browser page: keys and typed text from the window.
+  - [DomKeyboardAdapterOptions](DomKeyboardAdapterOptions.md): Represents what `DomKeyboardAdapter` is built over.
+  - [Sdl3KeyboardAdapter](Sdl3KeyboardAdapter.md): Provides `IKeyboard` on SDL3, natively: keys by their physical position, and typed text through SDL's text input.
+  - [Sdl3KeyboardAdapterOptions](Sdl3KeyboardAdapterOptions.md): Represents what `Sdl3KeyboardAdapter` is built over.
+  - [DomMouseAdapter](DomMouseAdapter.md): Provides `IMouse` in a browser page: the mouse's and a pen's buttons, moves and wheel over the canvas, in its framebuffer pixels.
+  - [DomMouseAdapterOptions](DomMouseAdapterOptions.md): Represents what `DomMouseAdapter` is built over.
+  - [Sdl3MouseAdapter](Sdl3MouseAdapter.md): Provides `IMouse` on SDL3, natively: the mouse's and a pen's buttons, moves and wheel over the window, in framebuffer pixels.
+  - [Sdl3MouseAdapterOptions](Sdl3MouseAdapterOptions.md): Represents what `Sdl3MouseAdapter` is built over.
+  - [DomSystemAdapter](DomSystemAdapter.md): Provides `ISystem` in a browser page: the device as the browser describes it, and options from the URL's query.
+  - [Sdl3SystemAdapter](Sdl3SystemAdapter.md): Provides `ISystem` on SDL3, natively: the platform SDL names, options from HELIX_ environment variables, SDL's monotonic clock, the application's directory as SDL locates it, and the OS's directories by each OS's rules.
+  - [DomTiltAdapter](DomTiltAdapter.md): Provides `ITilt` in a browser page: the device's orientation (deviceorientation), requested at the next tap where the browser requires permission (iOS, and Chrome on Android).
+  - [DomTiltAdapterOptions](DomTiltAdapterOptions.md): Represents what `DomTiltAdapter` is built over.
+  - [Sdl3TiltAdapter](Sdl3TiltAdapter.md): Provides `ITilt` on SDL3, natively.
+  - [Sdl3TiltAdapterOptions](Sdl3TiltAdapterOptions.md): Represents what `Sdl3TiltAdapter` is built over.
+  - [DomTouchAdapter](DomTouchAdapter.md): Provides `ITouch` in a browser page: fingers on the canvas, in its framebuffer pixels.
+  - [DomTouchAdapterOptions](DomTouchAdapterOptions.md): Represents what `DomTouchAdapter` is built over.
+  - [Sdl3TouchAdapter](Sdl3TouchAdapter.md): Provides `ITouch` on SDL3, natively: fingers on the window, in framebuffer pixels, each numbered by its place among the fingers down.
+  - [Sdl3TouchAdapterOptions](Sdl3TouchAdapterOptions.md): Represents what `Sdl3TouchAdapter` is built over.
+  - [DomWindowAdapter](DomWindowAdapter.md): Provides `IWindow` in a browser page: the page is the window.
+  - [DomWindowAdapterOptions](DomWindowAdapterOptions.md): Represents what `DomWindowAdapter` is constructed over.
+  - [Sdl3WindowAdapter](Sdl3WindowAdapter.md): Provides `IWindow` on an SDL3 window, natively.
+  - [Sdl3WindowAdapterOptions](Sdl3WindowAdapterOptions.md): Represents how `Sdl3WindowAdapter` opens its window.
+  - [Sdl3WindowGraphics](Sdl3WindowGraphics.md): Specifies the graphics adapter an SDL3 window is opened for.
+- `helix.platform.tools`
+  - [ShaderCompileOptions](ShaderCompileOptions.md): Represents how `ShaderCompiler.compileText` compiles: the dialects it produces besides GLSL ES 300 (WebGL2), which every `ShaderSource` contains, where includes are looked for, the names defined, whether loose uniforms are accepted, and how the vertex stage is wrapped.
+  - [ShaderCompiler](ShaderCompiler.md): Provides compiling a program's GLSL into a `ShaderSource` for every graphics adapter: a vertex stage and a fragment stage, compiled once to SPIR-V by glslang and translated by SPIRV-Cross (`ShaderTools`), and reflected.
 
 ## Defines
 

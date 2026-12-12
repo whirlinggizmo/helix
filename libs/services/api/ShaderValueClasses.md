@@ -1,0 +1,98 @@
+# ShaderValueClasses
+
+[Back to the library](README.md)
+
+*class* in [`libs/services/src/helix/services/tools/ShaderValueClasses.hx`](../src/helix/services/tools/ShaderValueClasses.hx), `import helix.services.tools.ShaderValueClasses;`
+
+Provides the build macros that generate typed values classes, as sokol-shdc's generated structs are: a member for each uniform and texture, checked by the compiler, each storing its handle, so a uniform or texture isn't looked up by name.
+
+**Members.** For each uniform a class gains members named for its path, the parts joined in camel case (`material.roughness` as `MaterialRoughness`, `lights.color` as `LightsColor`). A member of a block without an instance name is named alone (`uniform Glow { vec4 tint; };` produces `Tint`); with one, the instance name leads (`... } glow;` produces `GlowTint`). Loose uniforms are named alone.
+
+- A scalar (`float`, `int`, `uint`, `bool`): `setX(value)`.
+- A vector: `setX(x, y, ...)` with its components. A `vec3` or `vec4` whose name contains `color`, `colour` or `tint` (any case) also receives `setXArgb(color)` from 0xAARRGGBB as stored and `setXLinearArgb(color)` decoded to linear light (`writeLinearColor`), and other vectors don't: a position doesn't have a color form.
+- A matrix: `setX(matrix)` for a `mat4`, `setX(values)` with its floats by columns for a `mat2` or `mat3`.
+- An array, or a field of an array of structs: the same, the element's index first (`setLightsRange(i, 10)`).
+- A texture: `setX(texture, ?sampling)` and `shareX(shared)` for a `ShaderSharedTexture`.
+
+Every generated member starts with `set` or `share`, and the values classes' own members don't, except `shareBlock`, `shareTexture` and their `unshare` forms (their handle methods are `write`), so any uniform's name works (`color`, `matrix`, `texture`); a texture named `block` or `texture` (`shareBlock`, `shareTexture`) fails the build, as do two uniforms whose members would share a name. A uniform of a shared block (`ShaderOptions.shared`) doesn't receive a member on a shader's or a material's class: it is written once on the block's own class (`buildBlock`).
+
+**Statics.** A class gains its compiled `SHADER` or `VARIANTS` and a `ShaderFeatures` constant for each feature, named for it (`SKINNED`); a feature named `SHADER` or `VARIANTS` fails the build. These are the compiled application, a constant as a literal is; the values an application writes aren't static. Defaults are values the application creates and passes (`base`), so two renderers have their own.
+
+**Binding.** A class is bound to any shader of its program, the compiled-in one by default, or one replaced in place or loaded from the same files (checked at construction: the shader declares what the class was generated for, with the same types), and follows a replacement as `ShaderValues` does. The same files and options compile once a build, so every class over them shares one `SHADER` or `VARIANTS`.
+
+**The exact shape**, for a class `X` (members as above, each with a doc comment naming its GLSL declaration and, for variants, the variants that have it):
+
+| Macro, base class | Statics | Constructor | Overrides | |---|---|---|---| | `build`, `ShaderValues` | `SHADER:Shader` | `new(?base:ShaderValues, ?scene:ShaderScene, ?shader:Shader)` | none | | `buildVariants`, `ShaderValues` | `VARIANTS:ShaderVariants`, a `ShaderFeatures` per feature | `new(features:ShaderFeatures, ?base:ShaderValues, ?scene:ShaderScene)` | none | | `buildVariants`, `ShaderVariantValues` | as above | `new(?base:X, ?scene:ShaderScene)` | `getValues(features):V` and `makeValues(shader, base):ShaderValues`, `V` the `values` class | | `buildBlock`, `ShaderBlockValues` | none | `new()` | none |
+
+A material class (`ShaderVariantValues`) has the texture members (`setX`, `shareX`) as well as the uniforms', each writing every variant that samples it.
+
+```haxe
+static macro function build(vertex:String, fragment:String, ?options:ShaderOptions):Array<Field>
+static macro function buildVariants(vertex:String, fragment:String, features:Array<String>, ?options:ShaderVariantOptions, ?values:String):Array<Field>
+static macro function buildBlock(source:String, blockName:String):Array<Field>
+```
+
+- `build`: Generates the class it builds, extending `ShaderValues`, a class of typed values for one shader, compiled as `Shader.compile` compiles.
+  - `vertex`: The vertex stage's file, relative to the file containing the class.
+  - `fragment`: The fragment stage's file, relative to the file containing the class.
+  - `options`: Optional. Defines, includes, shared blocks, a check, and a file, as `Shader.compile` accepts them, at the call or a class's static constant.
+  - returns: The class's fields with the generated ones.
+
+  The class gains `SHADER` and a constructor `new(?base, ?scene, ?shader)`: the values it reads what it doesn't write from, the scene, and the shader, `SHADER` when omitted.
+
+  ```haxe
+  @:build(helix.services.tools.ShaderValueClasses.build("glow.vert", "glow.frag", {file: "shaders/glow.shader"}))
+  class GlowValues extends ShaderValues {}
+
+  shaders.watch(GlowValues.SHADER);
+  var defaults = new GlowValues();
+  defaults.setStrength(1);
+  var glow = new GlowValues(defaults, scene);
+  glow.setTintArgb(0xffffc040);
+  glow.setImage(texture);
+  ```
+- `buildVariants`: Generates the class it builds as a class of typed values for a set of variants, compiled as `ShaderVariants.compile` compiles: a member for every uniform and texture any variant has, each member's doc naming the variants that have it.
+  - `vertex`: The vertex stage's file, relative to the file containing the class.
+  - `fragment`: The fragment stage's file, relative to the file containing the class.
+  - `features`: The features, each a name, at the call or a class's static constant.
+  - `options`: Optional. The combinations, defines, includes, shared blocks, a check, and a file, at the call or a class's static constant.
+  - `values`: Optional. For a `ShaderVariantValues` class, the typed class of one variant's values (built over the same files and features) that `getValues` returns; `ShaderValues` when omitted.
+  - returns: The class's fields with the generated ones.
+
+  What it gains besides `VARIANTS` and the feature constants depends on what it extends:
+
+  - `ShaderValues`: values for one variant, and a constructor `new(features, ?base, ?scene)`.
+  - `ShaderVariantValues`: one material's values across every variant, and a constructor `new(?base, ?scene)`. Its `getValues(features)` returns the class named by `values`, typed values for one variant, so a draw's own uniforms retain their types.
+
+  On values for a variant without a member, the member retains the value and doesn't write anything, as a handle does.
+
+  ```haxe
+  @:build(helix.services.tools.ShaderValueClasses.buildVariants("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], Lit.OPTIONS))
+  class LitValues extends ShaderValues {}
+
+  @:build(helix.services.tools.ShaderValueClasses.buildVariants("lit.vert", "lit.frag", ["SKINNED", "INSTANCED"], Lit.OPTIONS,
+  	"LitValues"))
+  class LitMaterial extends ShaderVariantValues {}
+
+  var red = new LitMaterial(sceneDefaults);
+  red.setBaseColorArgb(0xffd04040);
+  var drawn = new LitValues(LitMaterial.SKINNED);   // the renderer's draw values for the variant
+  drawn.base = red.getValues(LitMaterial.SKINNED);  // a LitValues, typed
+  drawn.setModel(transform);
+  ```
+- `buildBlock`: Generates the class it builds, extending `ShaderBlockValues`, a class of typed values for one shared block, as a shader or a set of variants names it shared.
+  - `source`: A static field containing a `Shader` or `ShaderVariants` compiled by one of the macros, by its dotted path from the file containing the class (`LitMaterial.VARIANTS`, `Lighting.SHADER`).
+  - `blockName`: The shared block's name.
+  - returns: The class's fields with the generated ones.
+
+  The class gains a member for each of the block's uniforms, named as above, and a constructor without arguments, over the block as the shader or set provided lays it out. It follows the block's layout as `ShaderBlockValues` does.
+
+  ```haxe
+  @:build(helix.services.tools.ShaderValueClasses.buildBlock("LitMaterial.VARIANTS", "Camera"))
+  class CameraValues extends ShaderBlockValues {}
+
+  var camera = new CameraValues();          // each renderer its own
+  scene.shareBlock(camera);
+  // each frame, once:
+  camera.setViewProjection(viewProjection);
+  ```

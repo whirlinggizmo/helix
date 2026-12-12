@@ -4,99 +4,99 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 
 ## Packages
 
-- [`helix.box2d`](types.md)
-  - [B2AABB](types.md#b2aabb)
-  - [B2BodyDef](types.md#b2bodydef)
-  - [B2BodyEvents](types.md#b2bodyevents)
-  - [B2BodyId](types.md#b2bodyid)
-  - [B2BodyMoveEvent](types.md#b2bodymoveevent)
-  - [B2BodyType](types.md#b2bodytype)
-  - [B2Capacity](types.md#b2capacity)
-  - [B2Capsule](types.md#b2capsule)
-  - [B2CastOutput](types.md#b2castoutput)
-  - [B2CastResultCallbackFcn](types.md#b2castresultcallbackfcn)
-  - [B2ChainDef](types.md#b2chaindef)
-  - [B2ChainId](types.md#b2chainid)
-  - [B2ChainSegment](types.md#b2chainsegment)
-  - [B2Circle](types.md#b2circle)
-  - [B2CollisionPlane](types.md#b2collisionplane)
-  - [B2ContactBeginTouchEvent](types.md#b2contactbegintouchevent)
-  - [B2ContactData](types.md#b2contactdata)
-  - [B2ContactEndTouchEvent](types.md#b2contactendtouchevent)
-  - [B2ContactEvents](types.md#b2contactevents)
-  - [B2ContactHitEvent](types.md#b2contacthitevent)
-  - [B2ContactId](types.md#b2contactid)
-  - [B2CosSin](types.md#b2cossin)
-  - [B2Counters](types.md#b2counters)
-  - [B2CustomFilterCallbackFcn](types.md#b2customfiltercallbackfcn)
-  - [B2DebugDraw](types.md#b2debugdraw)
-  - [B2DistanceInput](types.md#b2distanceinput)
-  - [B2DistanceJointDef](types.md#b2distancejointdef)
-  - [B2DistanceOutput](types.md#b2distanceoutput)
-  - [B2ExplosionDef](types.md#b2explosiondef)
-  - [B2Filter](types.md#b2filter)
-  - [B2FilterJointDef](types.md#b2filterjointdef)
-  - [B2FrictionCallbackFcn](types.md#b2frictioncallbackfcn)
-  - [B2HexColor](types.md#b2hexcolor)
-  - [B2Hull](types.md#b2hull)
-  - [B2JointDef](types.md#b2jointdef)
-  - [B2JointEvent](types.md#b2jointevent)
-  - [B2JointEvents](types.md#b2jointevents)
-  - [B2JointId](types.md#b2jointid)
-  - [B2JointType](types.md#b2jointtype)
-  - [B2LocalManifold](types.md#b2localmanifold)
-  - [B2LocalManifoldPoint](types.md#b2localmanifoldpoint)
-  - [B2LogCallbackFcn](types.md#b2logcallbackfcn)
-  - [B2Manifold](types.md#b2manifold)
-  - [B2ManifoldPoint](types.md#b2manifoldpoint)
-  - [B2MassData](types.md#b2massdata)
-  - [B2Mat22](types.md#b2mat22)
-  - [B2MotionLocks](types.md#b2motionlocks)
-  - [B2MotorJointDef](types.md#b2motorjointdef)
-  - [B2OverlapResultCallbackFcn](types.md#b2overlapresultcallbackfcn)
-  - [B2Plane](types.md#b2plane)
-  - [B2PlaneResult](types.md#b2planeresult)
-  - [B2PlaneResultCallbackFcn](types.md#b2planeresultcallbackfcn)
-  - [B2PlaneSolverResult](types.md#b2planesolverresult)
-  - [B2Polygon](types.md#b2polygon)
-  - [B2Pos](types.md#b2pos)
-  - [B2PreContinuousCallbackFcn](types.md#b2precontinuouscallbackfcn)
-  - [B2PreSolveCallbackFcn](types.md#b2presolvecallbackfcn)
-  - [B2PrismaticJointDef](types.md#b2prismaticjointdef)
-  - [B2Profile](types.md#b2profile)
-  - [B2QueryFilter](types.md#b2queryfilter)
-  - [B2RayCastInput](types.md#b2raycastinput)
-  - [B2RayResult](types.md#b2rayresult)
-  - [B2RestitutionCallbackFcn](types.md#b2restitutioncallbackfcn)
-  - [B2RevoluteJointDef](types.md#b2revolutejointdef)
-  - [B2Rot](types.md#b2rot)
-  - [B2Segment](types.md#b2segment)
-  - [B2SegmentDistanceResult](types.md#b2segmentdistanceresult)
-  - [B2SensorBeginTouchEvent](types.md#b2sensorbegintouchevent)
-  - [B2SensorEndTouchEvent](types.md#b2sensorendtouchevent)
-  - [B2SensorEvents](types.md#b2sensorevents)
-  - [B2ShapeCastInput](types.md#b2shapecastinput)
-  - [B2ShapeCastPairInput](types.md#b2shapecastpairinput)
-  - [B2ShapeDef](types.md#b2shapedef)
-  - [B2ShapeId](types.md#b2shapeid)
-  - [B2ShapeProxy](types.md#b2shapeproxy)
-  - [B2ShapeType](types.md#b2shapetype)
-  - [B2Simplex](types.md#b2simplex)
-  - [B2SimplexCache](types.md#b2simplexcache)
-  - [B2SimplexVertex](types.md#b2simplexvertex)
-  - [B2SurfaceMaterial](types.md#b2surfacematerial)
-  - [B2Sweep](types.md#b2sweep)
-  - [B2TOIInput](types.md#b2toiinput)
-  - [B2TOIOutput](types.md#b2toioutput)
-  - [B2TOIState](types.md#b2toistate)
-  - [B2Transform](types.md#b2transform)
-  - [B2TreeStats](types.md#b2treestats)
-  - [B2Vec2](types.md#b2vec2)
-  - [B2Version](types.md#b2version)
-  - [B2WeldJointDef](types.md#b2weldjointdef)
-  - [B2WheelJointDef](types.md#b2wheeljointdef)
-  - [B2WorldCastOutput](types.md#b2worldcastoutput)
-  - [B2WorldDef](types.md#b2worlddef)
-  - [B2WorldId](types.md#b2worldid)
-  - [B2WorldTransform](types.md#b2worldtransform)
-  - [Box2d](types.md#box2d)
+- `helix.box2d`
+  - [B2AABB](B2AABB.md): An axis-aligned bounding box, in world units (meters by default).
+  - [B2BodyDef](B2BodyDef.md): Everything required to create a body with `b2CreateBody`.
+  - [B2BodyEvents](B2BodyEvents.md): Represents the body events of the last step, buffered in the world and populated by Box2D.
+  - [B2BodyId](B2BodyId.md): References a body.
+  - [B2BodyMoveEvent](B2BodyMoveEvent.md): Reports a body that moved in the simulation, with its new transform.
+  - [B2BodyType](B2BodyType.md): The body simulation type.
+  - [B2Capacity](B2Capacity.md): Expected counts that allow a world to reserve memory when it is created and avoid allocating while it executes.
+  - [B2Capsule](B2Capsule.md): A solid capsule can be viewed as two semicircles connected by a rectangle.
+  - [B2CastOutput](B2CastOutput.md): The output of a low level ray cast or shape cast.
+  - [B2CastResultCallbackFcn](B2CastResultCallbackFcn.md): A callback for ray and shape casts.
+  - [B2ChainDef](B2ChainDef.md): Everything required to create a chain of line segments with `b2CreateChain`.
+  - [B2ChainId](B2ChainId.md): References a chain shape.
+  - [B2ChainSegment](B2ChainSegment.md): A line segment of a chain, with one-sided collision.
+  - [B2Circle](B2Circle.md): A solid circle.
+  - [B2CollisionPlane](B2CollisionPlane.md): A collision plane for `b2SolvePlanes` and `b2ClipVector`.
+  - [B2ContactBeginTouchEvent](B2ContactBeginTouchEvent.md): Reports that two shapes began touching.
+  - [B2ContactData](B2ContactData.md): The data of a contact between two shapes.
+  - [B2ContactEndTouchEvent](B2ContactEndTouchEvent.md): Reports that two shapes stopped touching.
+  - [B2ContactEvents](B2ContactEvents.md): Represents the contact events of the last step, buffered in the world and populated by Box2D.
+  - [B2ContactHitEvent](B2ContactHitEvent.md): Reports two shapes that collided faster than the world's hit event threshold.
+  - [B2ContactId](B2ContactId.md): References a contact.
+  - [B2CosSin](B2CosSin.md): A cosine and sine pair.
+  - [B2Counters](B2Counters.md): Counts that describe the size of a simulation.
+  - [B2CustomFilterCallbackFcn](B2CustomFilterCallbackFcn.md): A callback that decides whether two shapes collide.
+  - [B2DebugDraw](B2DebugDraw.md): The functions and options `b2World_Draw` uses to draw a world.
+  - [B2DistanceInput](B2DistanceInput.md): The input of `b2ComputeShapeDistance`.
+  - [B2DistanceJointDef](B2DistanceJointDef.md): Maintains a point on body A and a point on body B at a distance, like a segment.
+  - [B2DistanceOutput](B2DistanceOutput.md): The output of `b2ComputeShapeDistance`.
+  - [B2ExplosionDef](B2ExplosionDef.md): Configures an explosion for `b2World_Explode`.
+  - [B2Filter](B2Filter.md): Decides which shapes collide.
+  - [B2FilterJointDef](B2FilterJointDef.md): Stops two specific bodies from colliding with each other.
+  - [B2FrictionCallbackFcn](B2FrictionCallbackFcn.md): A callback that mixes the friction of two touching shapes into one coefficient.
+  - [B2HexColor](B2HexColor.md): These colors are used for debug draw and mostly match the named SVG colors.
+  - [B2Hull](B2Hull.md): A convex hull of points, created by `b2ComputeHull`.
+  - [B2JointDef](B2JointDef.md): The settings every joint type shares, stored in the `base` field of each joint definition.
+  - [B2JointEvent](B2JointEvent.md): Reports an awake joint whose force or torque exceeds its threshold.
+  - [B2JointEvents](B2JointEvents.md): Represents the joint events of the last step, buffered in the world and populated by Box2D.
+  - [B2JointId](B2JointId.md): References a joint.
+  - [B2JointType](B2JointType.md): Joint type enumeration.
+  - [B2LocalManifold](B2LocalManifold.md): Describes the contact points between two shapes in local coordinates, the frame of shape A.
+  - [B2LocalManifoldPoint](B2LocalManifoldPoint.md): One contact point of a local manifold, in the frame of shape A.
+  - [B2LogCallbackFcn](B2LogCallbackFcn.md): A callback that receives Box2D's log messages.
+  - [B2Manifold](B2Manifold.md): Describes the contact points between two colliding shapes.
+  - [B2ManifoldPoint](B2ManifoldPoint.md): One contact point of a manifold.
+  - [B2MassData](B2MassData.md): This contains the mass data computed for a shape.
+  - [B2Mat22](B2Mat22.md): A 2-by-2 matrix stored as two column vectors.
+  - [B2MotionLocks](B2MotionLocks.md): Motion locks to restrict the body movement.
+  - [B2MotorJointDef](B2MotorJointDef.md): Controls the relative velocity, and optionally the relative transform, of two bodies.
+  - [B2OverlapResultCallbackFcn](B2OverlapResultCallbackFcn.md): A callback for overlap queries.
+  - [B2Plane](B2Plane.md): A plane in 2D, the set of points where `dot(normal, point) - offset` is zero.
+  - [B2PlaneResult](B2PlaneResult.md): A collision plane `b2World_CollideMover` detects between the mover and a shape.
+  - [B2PlaneResultCallbackFcn](B2PlaneResultCallbackFcn.md): A callback for `b2World_CollideMover`.
+  - [B2PlaneSolverResult](B2PlaneSolverResult.md): What `b2SolvePlanes` returns.
+  - [B2Polygon](B2Polygon.md): A solid convex polygon with at most `B2_MAX_POLYGON_VERTICES` vertices, optionally rounded by a radius.
+  - [B2Pos](B2Pos.md): Box2D's `b2Pos`: a `B2Vec2` in Box2D's single precision build.
+  - [B2PreContinuousCallbackFcn](B2PreContinuousCallbackFcn.md): A callback that can skip a continuous collision event.
+  - [B2PreSolveCallbackFcn](B2PreSolveCallbackFcn.md): A callback that inspects a contact manifold before it proceeds to the solver.
+  - [B2PrismaticJointDef](B2PrismaticJointDef.md): Allows body B to slide along the x-axis of the local frame in body A, without rotation relative to it.
+  - [B2Profile](B2Profile.md): The time each part of the last world step used, in milliseconds.
+  - [B2QueryFilter](B2QueryFilter.md): Decides which shapes a query detects, such as a ray cast.
+  - [B2RayCastInput](B2RayCastInput.md): Low level ray cast input data.
+  - [B2RayResult](B2RayResult.md): The result of `b2World_CastRayClosest`.
+  - [B2RestitutionCallbackFcn](B2RestitutionCallbackFcn.md): A callback that mixes the restitution of two touching shapes into one coefficient.
+  - [B2RevoluteJointDef](B2RevoluteJointDef.md): Fixes a point on body B to a point on body A, so the bodies rotate about it like a hinge.
+  - [B2Rot](B2Rot.md): A 2D rotation stored as its cosine and sine, like a unit complex number.
+  - [B2Segment](B2Segment.md): A line segment with two-sided collision.
+  - [B2SegmentDistanceResult](B2SegmentDistanceResult.md): The result of computing the distance between two line segments.
+  - [B2SensorBeginTouchEvent](B2SensorBeginTouchEvent.md): Reports that a shape began overlapping a sensor shape.
+  - [B2SensorEndTouchEvent](B2SensorEndTouchEvent.md): Reports that a shape stopped overlapping a sensor shape.
+  - [B2SensorEvents](B2SensorEvents.md): Represents the sensor events of the last step, buffered in the world and populated by Box2D.
+  - [B2ShapeCastInput](B2ShapeCastInput.md): The input of a shape cast against one shape, in a general form.
+  - [B2ShapeCastPairInput](B2ShapeCastPairInput.md): The input of `b2CastShape`, which casts one shape against another.
+  - [B2ShapeDef](B2ShapeDef.md): Everything required to create a shape on a body, such as with `b2CreateCircleShape`.
+  - [B2ShapeId](B2ShapeId.md): References a shape.
+  - [B2ShapeProxy](B2ShapeProxy.md): A convex cloud of points, with a radius, that stands for a shape in the distance, cast and time of impact functions.
+  - [B2ShapeType](B2ShapeType.md): Shape type.
+  - [B2Simplex](B2Simplex.md): A simplex from the GJK distance algorithm, for debugging.
+  - [B2SimplexCache](B2SimplexCache.md): Warm starts `b2ComputeShapeDistance` with the simplex of an earlier call on the same shapes.
+  - [B2SimplexVertex](B2SimplexVertex.md): A vertex of the simplex of the GJK distance algorithm, for debugging.
+  - [B2SurfaceMaterial](B2SurfaceMaterial.md): The surface properties of a shape, which is the 2D boundary.
+  - [B2Sweep](B2Sweep.md): Describes the motion of a body or shape for a time of impact computation.
+  - [B2TOIInput](B2TOIInput.md): The input of `b2ComputeTimeOfImpact`.
+  - [B2TOIOutput](B2TOIOutput.md): The output of a time of impact computation.
+  - [B2TOIState](B2TOIState.md): The result of a time of impact computation, `B2TOIOutput.state`.
+  - [B2Transform](B2Transform.md): A 2D rigid transform, a rotation and a translation.
+  - [B2TreeStats](B2TreeStats.md): Performance results of a dynamic tree query.
+  - [B2Vec2](B2Vec2.md): Represents Box2D's `b2Vec2`: a point, a direction, a velocity or a size.
+  - [B2Version](B2Version.md): Version numbering scheme.
+  - [B2WeldJointDef](B2WeldJointDef.md): Connects two bodies together rigidly, or with some flex when the stiffness is set.
+  - [B2WheelJointDef](B2WheelJointDef.md): Constrains body B to be a wheel that rotates freely and slides along the x-axis of the local frame in body A, usually with a spring for the suspension.
+  - [B2WorldCastOutput](B2WorldCastOutput.md): Box2D's `b2WorldCastOutput`: a `B2CastOutput` in Box2D's single precision build.
+  - [B2WorldDef](B2WorldDef.md): Everything required to create a world with `b2CreateWorld`.
+  - [B2WorldId](B2WorldId.md): References a world.
+  - [B2WorldTransform](B2WorldTransform.md): Box2D's `b2WorldTransform`: a `B2Transform` in Box2D's single precision build.
+  - [Box2d](Box2d.md): Provides Box2D 3.2: loading the module, Box2D's functions under their C names, and its constants.

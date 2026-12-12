@@ -4,114 +4,114 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 
 ## Packages
 
-- [`helix.services.assets`](assets.md)
-  - [AssetCache](assets.md#assetcache)
-  - [AssetSource](assets.md#assetsource)
-  - [Assets](assets.md#assets)
-  - [FileSystemSource](assets.md#filesystemsource)
-  - [ManifestCache](assets.md#manifestcache)
-  - [ManifestCacheOptions](assets.md#manifestcacheoptions)
-  - [MemoryCache](assets.md#memorycache)
-  - [RevalidateCache](assets.md#revalidatecache)
-  - [ServerSource](assets.md#serversource)
-  - [StoredCopies](assets.md#storedcopies)
-  - [TrustCache](assets.md#trustcache)
-- [`helix.services.audio`](audio.md)
-  - [Analyser](audio.md#analyser)
-  - [Audio](audio.md#audio)
-  - [AudioData](audio.md#audiodata)
-  - [AudioEffects](audio.md#audioeffects)
-  - [AudioGroup](audio.md#audiogroup)
-  - [AudioStream](audio.md#audiostream)
-  - [Effect](audio.md#effect)
-  - [SampleQueue](audio.md#samplequeue)
-  - [Voice](audio.md#voice)
-- [`helix.services.config`](config.md)
-  - [Config](config.md#config)
-- [`helix.services.fonts`](fonts.md)
-  - [FontData](fonts.md#fontdata)
-  - [FontKind](fonts.md#fontkind)
-  - [FontPacking](fonts.md#fontpacking)
-  - [Fonts](fonts.md#fonts)
-  - [FontsOptions](fonts.md#fontsoptions)
-  - [Glyph](fonts.md#glyph)
-  - [Kerning](fonts.md#kerning)
-- [`helix.services.images`](images.md)
-  - [ImageData](images.md#imagedata)
-  - [ImageFilter](images.md#imagefilter)
-  - [Images](images.md#images)
-- [`helix.services.input`](input.md)
-  - [Actions](input.md#actions)
-  - [AxisDirection](input.md#axisdirection)
-  - [Binding](input.md#binding)
-  - [Gamepads](input.md#gamepads)
-  - [Gesture](input.md#gesture)
-  - [Gestures](input.md#gestures)
-  - [IActionDevice](input.md#iactiondevice)
-  - [Keyboard](input.md#keyboard)
-  - [Mouse](input.md#mouse)
-  - [Tilt](input.md#tilt)
-  - [TiltAxis](input.md#tiltaxis)
-  - [Touch](input.md#touch)
-  - [VirtualButton](input.md#virtualbutton)
-  - [VirtualButtonOptions](input.md#virtualbuttonoptions)
-  - [VirtualGamepad](input.md#virtualgamepad)
-  - [VirtualGamepadOptions](input.md#virtualgamepadoptions)
-  - [VirtualStick](input.md#virtualstick)
-  - [VirtualStickBase](input.md#virtualstickbase)
-  - [VirtualStickOptions](input.md#virtualstickoptions)
-- [`helix.services.models`](models.md)
-  - [ModelData](models.md#modeldata)
-  - [ModelImage](models.md#modelimage)
-  - [Models](models.md#models)
-- [`helix.services.saves`](saves.md)
-  - [Saves](saves.md#saves)
-- [`helix.services.screenshots`](screenshots.md)
-  - [Screenshots](screenshots.md#screenshots)
-- [`helix.services.shaders`](shaders.md)
-  - [IShaderHandles](shaders.md#ishaderhandles)
-  - [IShaderValues](shaders.md#ishadervalues)
-  - [Shader](shaders.md#shader)
-  - [ShaderAttribute](shaders.md#shaderattribute)
-  - [ShaderBlockValues](shaders.md#shaderblockvalues)
-  - [ShaderBuildOptions](shaders.md#shaderbuildoptions)
-  - [ShaderFeatures](shaders.md#shaderfeatures)
-  - [ShaderOptions](shaders.md#shaderoptions)
-  - [ShaderPipeline](shaders.md#shaderpipeline)
-  - [ShaderPipelineState](shaders.md#shaderpipelinestate)
-  - [ShaderPrograms](shaders.md#shaderprograms)
-  - [ShaderSampler](shaders.md#shadersampler)
-  - [ShaderSamplerKind](shaders.md#shadersamplerkind)
-  - [ShaderScene](shaders.md#shaderscene)
-  - [ShaderSharedBlock](shaders.md#shadersharedblock)
-  - [ShaderSharedTexture](shaders.md#shadersharedtexture)
-  - [ShaderSnapshot](shaders.md#shadersnapshot)
-  - [ShaderUniform](shaders.md#shaderuniform)
-  - [ShaderUniformPath](shaders.md#shaderuniformpath)
-  - [ShaderUniformValues](shaders.md#shaderuniformvalues)
-  - [ShaderValue](shaders.md#shadervalue)
-  - [ShaderValueType](shaders.md#shadervaluetype)
-  - [ShaderValues](shaders.md#shadervalues)
-  - [ShaderVariantOptions](shaders.md#shadervariantoptions)
-  - [ShaderVariantValues](shaders.md#shadervariantvalues)
-  - [ShaderVariants](shaders.md#shadervariants)
-  - [ShaderVertexConstant](shaders.md#shadervertexconstant)
-  - [ShaderVertexLayout](shaders.md#shadervertexlayout)
-  - [ShaderVertexPlacement](shaders.md#shadervertexplacement)
-  - [Shaders](shaders.md#shaders)
-- [`helix.services.tilemaps`](tilemaps.md)
-  - [TileMapData](tilemaps.md#tilemapdata)
-  - [TileMaps](tilemaps.md#tilemaps)
-- [`helix.services.time`](time.md)
-  - [Time](time.md#time)
-  - [Timer](time.md#timer)
-- [`helix.services.tools`](tools.md)
-  - [AssetManifests](tools.md#assetmanifests)
-  - [FontBakeOptions](tools.md#fontbakeoptions)
-  - [FontBaker](tools.md#fontbaker)
-  - [ShaderBlockCompiler](tools.md#shaderblockcompiler)
-  - [ShaderValueClasses](tools.md#shadervalueclasses)
-- [`helix.services.window`](window.md)
-  - [Window](window.md#window)
-  - [WindowFit](window.md#windowfit)
-  - [WindowOptions](window.md#windowoptions)
+- `helix.services.assets`
+  - [AssetCache](AssetCache.md): Decides whether a server's stored copy of a file is current, and stores the copies.
+  - [AssetSource](AssetSource.md): Specifies a place where `Assets` locates files.
+  - [Assets](Assets.md): Provides files by path, from file systems on this machine and from HTTP servers whose files it stores copies of, and writes files to the file systems that accept them.
+  - [FileSystemSource](FileSystemSource.md): Reads files as they are from a file system, and writes them there when it is writable.
+  - [ManifestCache](ManifestCache.md): Uses the server's manifests to determine whether a copy is current, so a run requests the root manifest alone.
+  - [ManifestCacheOptions](ManifestCacheOptions.md): Specifies how a `ManifestCache` locates manifests.
+  - [MemoryCache](MemoryCache.md): Doesn't retain anything between runs.
+  - [RevalidateCache](RevalidateCache.md): Uses a copy without querying the server while the server's Cache-Control states it is fresh, and queries the server about any other copy.
+  - [ServerSource](ServerSource.md): Downloads files from an HTTP server, under a URL, and stores copies in its cache, as the cache decides.
+  - [StoredCopies](StoredCopies.md): Represents the copies a server's files are stored as in a file system, each with its record, which `RevalidateCache`, `TrustCache` and `ManifestCache` store their copies in.
+  - [TrustCache](TrustCache.md): Uses a copy without querying the server, however old it is.
+- `helix.services.audio`
+  - [Analyser](Analyser.md): Represents a reading of what a group plays (`AudioEffects.addAnalyser`), for a level meter or a visualizer, until it is removed.
+  - [Audio](Audio.md): Provides sounds by path, played as voices in groups whose volumes and fades apply to every voice in them.
+  - [AudioData](AudioData.md): Represents a sound decoded whole and stored as samples (`Audio.load`), or created from samples (`Audio.createAudioData`).
+  - [AudioEffects](AudioEffects.md): Provides effects on what groups play, such as a low pass on the music while the game is paused, and reads what a group plays, for a level meter or a visualizer.
+  - [AudioGroup](AudioGroup.md): Represents voices whose volume is set together, such as the music or the effects (`Audio.createGroup`).
+  - [AudioStream](AudioStream.md): Represents a sound read from its file as it plays (`Audio.stream`), never stored whole.
+  - [Effect](Effect.md): Represents an effect on what a group plays (`AudioEffects.add`), until it is removed.
+  - [SampleQueue](SampleQueue.md): Represents samples played as they are added (`Audio.createSampleQueue`), for sound an application generates as it proceeds.
+  - [Voice](Voice.md): Represents one playing of a sound's data, a stream or a queue (`Audio.play`, `Audio.playStream`, `SampleQueue.play`), until it ends or is stopped.
+- `helix.services.config`
+  - [Config](Config.md): Provides the options the application was started with, read as text, numbers or true and false, each with a fallback.
+- `helix.services.fonts`
+  - [FontData](FontData.md): Represents a font: its kind, its metrics, its glyphs, the atlas they are drawn from, and its kerning pairs.
+  - [FontKind](FontKind.md): Specifies what a font's glyphs contain (`FontData.kind`).
+  - [FontPacking](FontPacking.md): Specifies how `Fonts.load` places glyphs on the atlas.
+  - [Fonts](Fonts.md): Provides fonts by path: a TrueType or OpenType font rasterized at a size as coverage (`load`), hard-edged (`loadBitmap`) or signed distances (`loadDistanceField`), or a BMFont's .fnt and its images (`loadBmFont`), each as a `FontData` with its glyphs on one atlas.
+  - [FontsOptions](FontsOptions.md): Represents how `Fonts` creates a font's atlas.
+  - [Glyph](Glyph.md): Represents one of a font's glyphs: where it is on the atlas, where it is located from the pen, and how far it moves the pen.
+  - [Kerning](Kerning.md): Represents a kerning pair of a font: how far the pen moves when one character follows another, beyond the first's advance.
+- `helix.services.images`
+  - [ImageData](ImageData.md): Represents an image in memory: its size and its pixels, 8-bit RGBA.
+  - [ImageFilter](ImageFilter.md): Specifies how `ImageData.resize` produces the pixels between the source's pixels.
+  - [Images](Images.md): Provides images by path: each file located through the assets, decoded off the main thread where the platform can, into pixels.
+- `helix.services.input`
+  - [Actions](Actions.md): Provides actions, which are names the game reads, such as "jump" or "left", each bound to keys, mouse buttons, gamepads and tilt.
+  - [AxisDirection](AxisDirection.md): Specifies which side of a stick's axis a binding reads (`Binding.Axis`).
+  - [Binding](Binding.md): Specifies what an action is bound to (`Actions.bind`).
+  - [Gamepads](Gamepads.md): Provides the gamepads as state, in slots 0 to 3: which buttons are down, or were pressed or released this frame, and where each stick and trigger is, past a dead zone.
+  - [Gesture](Gesture.md): Specifies a gesture `Gestures` detects, as a flag: flags are or'd together to specify which gestures are detected (`Gestures.enabled`).
+  - [Gestures](Gestures.md): Provides gestures from the mouse and the fingers on the screen: a tap, a double tap, a hold, a drag, a swipe each way and a pinch in or out, as raylib's gestures (rgestures.h) detect them, from the frame's events in the order they arrived.
+  - [IActionDevice](IActionDevice.md): Defines a device `Actions` reads its bindings from: `Keyboard`, `Mouse`, `Gamepads` and `Tilt` each read their own kind of binding.
+  - [Keyboard](Keyboard.md): Provides the keyboard as state: what is down, what was pressed or released this frame, which keys the OS repeated, and the text typed.
+  - [Mouse](Mouse.md): Provides the mouse as state: where it is, its wheel, and which buttons are down, or were pressed or released this frame.
+  - [Tilt](Tilt.md): Provides the device's tilt, from level and turned with the screen, for a game steered by tilting a phone or a tablet.
+  - [TiltAxis](TiltAxis.md): Specifies an axis of the device's tilt, turned with the screen (`Tilt.getAxis`).
+  - [Touch](Touch.md): Provides the fingers on the screen as state: which are down, where each is, and which landed or lifted this frame.
+  - [VirtualButton](VirtualButton.md): Represents one on-screen button of a `VirtualGamepad`, read as a gamepad button.
+  - [VirtualButtonOptions](VirtualButtonOptions.md): Represents how one button of a `VirtualGamepad` starts.
+  - [VirtualGamepad](VirtualGamepad.md): Provides an on-screen gamepad worked by the fingers, read as a gamepad in a slot.
+  - [VirtualGamepadOptions](VirtualGamepadOptions.md): Represents how a `VirtualGamepad` starts.
+  - [VirtualStick](VirtualStick.md): Represents one stick of a `VirtualGamepad`: its settings, and the finger it captured.
+  - [VirtualStickBase](VirtualStickBase.md): Specifies where a virtual stick's base is placed.
+  - [VirtualStickOptions](VirtualStickOptions.md): Represents how one stick of a `VirtualGamepad` starts.
+- `helix.services.models`
+  - [ModelData](ModelData.md): Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage`).
+  - [ModelImage](ModelImage.md): Represents one of a model's images: its file's bytes, and the image decoded for the GPU from them.
+  - [Models](Models.md): Provides 3D models by path: a glTF 2.0 file (.gltf or .glb) or a Wavefront OBJ file (.obj) read through the assets, with the files it names (a glTF file's buffers and images, an OBJ file's material libraries and their textures) included and its images decoded for the GPU, as one `ModelData`.
+- `helix.services.saves`
+  - [Saves](Saves.md): Provides small values a game stores between runs, by key, in one file.
+- `helix.services.screenshots`
+  - [Screenshots](Screenshots.md): Captures frames as images: the next frame that ends is read back from the GPU, for a screenshot or a check.
+- `helix.services.shaders`
+  - [IShaderHandles](IShaderHandles.md): Defines locating what a shader, or any variant of a set, declares: `Shader` and `ShaderVariants` implement it, so a by-name layer works over either.
+  - [IShaderValues](IShaderValues.md): Defines what values for a whole program contain besides uniforms: textures, and the blocks and textures they share.
+  - [Shader](Shader.md): Represents a compiled shader: the program `IGraphics.createShader` builds, and what it declares, located by name.
+  - [ShaderAttribute](ShaderAttribute.md): Represents one of a shader's vertex attributes: the vertex stage's input at a slot, which a pipeline's `VertexAttribute` feeds.
+  - [ShaderBlockValues](ShaderBlockValues.md): Represents the values of one shared block (`ShaderOptions.shared`), read by every values that shares it (`IShaderValues.shareBlock`, `ShaderScene.shareBlock`).
+  - [ShaderBuildOptions](ShaderBuildOptions.md): Represents how `Shader.makeExpr` and `ShaderVariants.makeExpr` compile, for a library's macro: `ShaderOptions`' choices as values the macro has produced rather than constants at a call.
+  - [ShaderFeatures](ShaderFeatures.md): Represents a set of a `ShaderVariants`' features, the defines its variants differ by, as bits: `ShaderVariants.getShader` accepts it.
+  - [ShaderOptions](ShaderOptions.md): Represents how a build-time compile at a call compiles: every macro that compiles a shader accepts it, as a constant object written at the call or a class's static constant containing one (`static final OPTIONS:ShaderOptions = {...}`), so options several calls share live in one place.
+  - [ShaderPipeline](ShaderPipeline.md): Represents a pipeline `ShaderPrograms` retains for a shader, a state and a vertex layout: an object a renderer stores, whose `handle` stays current across the shader's replacements.
+  - [ShaderPipelineState](ShaderPipelineState.md): Represents what a pipeline fixes besides its program and its vertex layout: a `PipelineDesc` without `shader` and `buffers`, and the uniform flipped for a render target by name, for `ShaderPrograms`, which retains one pipeline for each state by its values.
+  - [ShaderPrograms](ShaderPrograms.md): Provides shaders built on the GPU: a program for each shader, a pipeline for each state and vertex layout it is drawn with, each built again when the shader is replaced in place.
+  - [ShaderSampler](ShaderSampler.md): Represents a texture a shader samples, retrieved once by name, which `writeTexture` and `shareTexture` accept.
+  - [ShaderSamplerKind](ShaderSamplerKind.md): Specifies what kind of texture a sampler reads, from its GLSL type, as `IGraphics` creates them.
+  - [ShaderScene](ShaderScene.md): Represents what a scene, or one pass of it, shares with every material drawn in it, whatever their shaders: its shared blocks (a camera, the lights) and shared textures (a shadow map), by name.
+  - [ShaderSharedBlock](ShaderSharedBlock.md): Represents a block whose values many shaders share (`ShaderBlockValues`), named in `ShaderOptions.shared`.
+  - [ShaderSharedTexture](ShaderSharedTexture.md): Represents a texture many values read, as a scene's shadow map or a white fallback, changeable at any time and observed at once by every values sharing it (`IShaderValues.shareTexture`), whatever their shader.
+  - [ShaderSnapshot](ShaderSnapshot.md): Represents a copy of values as a draw would read them now, for a batcher that records draws and submits them later.
+  - [ShaderUniform](ShaderUniform.md): Represents a uniform, retrieved once by name, which the values' `write` methods accept: a block member, a struct's field, or a field of an array of structs.
+  - [ShaderUniformPath](ShaderUniformPath.md): Represents a uniform path as GLSL and three.js write it (`pointLights[1].color`, `bones[3]`), turned once into the uniform and the element it names.
+  - [ShaderUniformValues](ShaderUniformValues.md): Provides writing uniform values by handle, which `ShaderValues`, `ShaderBlockValues` and `ShaderVariantValues` share.
+  - [ShaderValue](ShaderValue.md): Specifies a uniform's value for `ShaderUniformValues.write`, for code that stores values as data (a material's table of them).
+  - [ShaderValueType](ShaderValueType.md): Specifies the GLSL type of a uniform or a vertex attribute, as its GLSL name.
+  - [ShaderValues](ShaderValues.md): Represents values for one shader's uniforms and textures, stored as `IGraphics.draw` accepts them.
+  - [ShaderVariantOptions](ShaderVariantOptions.md): Represents how a set of variants compiles: `ShaderOptions`, and which combinations of features.
+  - [ShaderVariantValues](ShaderVariantValues.md): Represents values for every variant of a set at once, as a material's: written once, and packed for each variant a draw uses.
+  - [ShaderVariants](ShaderVariants.md): Represents one shader compiled once for each combination of features while the application builds, and located by its features.
+  - [ShaderVertexConstant](ShaderVertexConstant.md): Represents the value an attribute reads when it isn't fed by any buffer, as raylib's `rlSetVertexAttributeDefault` sets one (a vertex color white): the same for every vertex.
+  - [ShaderVertexLayout](ShaderVertexLayout.md): Represents how a mesh's vertex buffers store its attributes, by name, for any shader drawing it: each buffer's stride, whether it steps per instance, and where each attribute is; and what an attribute not fed by any buffer reads.
+  - [ShaderVertexPlacement](ShaderVertexPlacement.md): Represents where an attribute is in a vertex buffer's records, at a byte offset: by name, or by slot for a layer that numbers attributes as GL does (raylib's `rlSetVertexAttribute`).
+  - [Shaders](Shaders.md): Provides shaders replaced in place when their files change, and shaders that are only files, through the assets.
+- `helix.services.tilemaps`
+  - [TileMapData](TileMapData.md): Represents a tile map as `TileMaps` reads it: the map's data with every tileset read, and the images its tilesets, its tiles and its image layers name, decoded.
+  - [TileMaps](TileMaps.md): Provides tile maps by path: a map created in Tiled, saved as JSON (`.tmj`), read through the assets with the tilesets in `.tsj` files of their own it names, and the images its tilesets, tiles and image layers name, decoded, as one `TileMapData`.
+- `helix.services.time`
+  - [Time](Time.md): Provides a frame's time, in the game's seconds and in real seconds, the frames a second, and how much of a frame aimed for is left.
+  - [Timer](Timer.md): Represents a function called after some of the game's time, once (`Time.after`) or repeatedly (`Time.every`).
+- `helix.services.tools`
+  - [AssetManifests](AssetManifests.md): Provides a build-time macro that writes the manifests `Assets` reads.
+  - [FontBakeOptions](FontBakeOptions.md): Represents how `FontBaker.bake` bakes a font: the files' name, the characters, and whether the glyphs are signed distances.
+  - [FontBaker](FontBaker.md): Provides a build-time macro that bakes a TrueType or OpenType font into BMFont files, so the application reads the font without a font rasterizer (`Fonts.loadBmFont`, Gyre's `Resources.loadBmFontData`).
+  - [ShaderBlockCompiler](ShaderBlockCompiler.md): Provides build-time macros creating a shared block's values from its declaration alone, so a shader that shares the block isn't required to create them (a renderer's camera before any material is loaded).
+  - [ShaderValueClasses](ShaderValueClasses.md): Provides the build macros that generate typed values classes, as sokol-shdc's generated structs are: a member for each uniform and texture, checked by the compiler, each storing its handle, so a uniform or texture isn't looked up by name.
+- `helix.services.window`
+  - [Window](Window.md): Provides the window as an application draws in it: a design size fitted to the window, fullscreen requested with the windowed size and place to return to, whether the window was resized, vsync, and the window preserved as it was between runs.
+  - [WindowFit](WindowFit.md): Specifies how `Window` fits its design size to the window.
+  - [WindowOptions](WindowOptions.md): Represents how `Window` starts: its design size and how it fits the window.

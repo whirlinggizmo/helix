@@ -1,0 +1,153 @@
+# B2HexColor
+
+[Back to the library](README.md)
+
+*abstract* in [`libs/box2d/src/helix/box2d/B2HexColor.hx`](../src/helix/box2d/B2HexColor.hx), `import helix.box2d.B2HexColor;`
+
+These colors are used for debug draw and mostly match the named SVG colors.
+
+- `B2HexColor.b2_colorAliceBlue`: The SVG color alice blue, 0xF0F8FF.
+- `B2HexColor.b2_colorAntiqueWhite`: The SVG color antique white, 0xFAEBD7.
+- `B2HexColor.b2_colorAqua`: The SVG color aqua, 0x00FFFF.
+- `B2HexColor.b2_colorAquamarine`: The SVG color aquamarine, 0x7FFFD4.
+- `B2HexColor.b2_colorAzure`: The SVG color azure, 0xF0FFFF.
+- `B2HexColor.b2_colorBeige`: The SVG color beige, 0xF5F5DC.
+- `B2HexColor.b2_colorBisque`: The SVG color bisque, 0xFFE4C4.
+- `B2HexColor.b2_colorBlack`: The SVG color black, 0x000000.
+- `B2HexColor.b2_colorBlanchedAlmond`: The SVG color blanched almond, 0xFFEBCD.
+- `B2HexColor.b2_colorBlue`: The SVG color blue, 0x0000FF.
+- `B2HexColor.b2_colorBlueViolet`: The SVG color blue violet, 0x8A2BE2.
+- `B2HexColor.b2_colorBrown`: The SVG color brown, 0xA52A2A.
+- `B2HexColor.b2_colorBurlywood`: The SVG color burlywood, 0xDEB887.
+- `B2HexColor.b2_colorCadetBlue`: The SVG color cadet blue, 0x5F9EA0.
+- `B2HexColor.b2_colorChartreuse`: The SVG color chartreuse, 0x7FFF00.
+- `B2HexColor.b2_colorChocolate`: The SVG color chocolate, 0xD2691E.
+- `B2HexColor.b2_colorCoral`: The SVG color coral, 0xFF7F50.
+- `B2HexColor.b2_colorCornflowerBlue`: The SVG color cornflower blue, 0x6495ED.
+- `B2HexColor.b2_colorCornsilk`: The SVG color cornsilk, 0xFFF8DC.
+- `B2HexColor.b2_colorCrimson`: The SVG color crimson, 0xDC143C.
+- `B2HexColor.b2_colorCyan`: The SVG color cyan, 0x00FFFF.
+- `B2HexColor.b2_colorDarkBlue`: The SVG color dark blue, 0x00008B.
+- `B2HexColor.b2_colorDarkCyan`: The SVG color dark cyan, 0x008B8B.
+- `B2HexColor.b2_colorDarkGoldenRod`: The SVG color dark golden rod, 0xB8860B.
+- `B2HexColor.b2_colorDarkGray`: The SVG color dark gray, 0xA9A9A9.
+- `B2HexColor.b2_colorDarkGreen`: The SVG color dark green, 0x006400.
+- `B2HexColor.b2_colorDarkKhaki`: The SVG color dark khaki, 0xBDB76B.
+- `B2HexColor.b2_colorDarkMagenta`: The SVG color dark magenta, 0x8B008B.
+- `B2HexColor.b2_colorDarkOliveGreen`: The SVG color dark olive green, 0x556B2F.
+- `B2HexColor.b2_colorDarkOrange`: The SVG color dark orange, 0xFF8C00.
+- `B2HexColor.b2_colorDarkOrchid`: The SVG color dark orchid, 0x9932CC.
+- `B2HexColor.b2_colorDarkRed`: The SVG color dark red, 0x8B0000.
+- `B2HexColor.b2_colorDarkSalmon`: The SVG color dark salmon, 0xE9967A.
+- `B2HexColor.b2_colorDarkSeaGreen`: The SVG color dark sea green, 0x8FBC8F.
+- `B2HexColor.b2_colorDarkSlateBlue`: The SVG color dark slate blue, 0x483D8B.
+- `B2HexColor.b2_colorDarkSlateGray`: The SVG color dark slate gray, 0x2F4F4F.
+- `B2HexColor.b2_colorDarkTurquoise`: The SVG color dark turquoise, 0x00CED1.
+- `B2HexColor.b2_colorDarkViolet`: The SVG color dark violet, 0x9400D3.
+- `B2HexColor.b2_colorDeepPink`: The SVG color deep pink, 0xFF1493.
+- `B2HexColor.b2_colorDeepSkyBlue`: The SVG color deep sky blue, 0x00BFFF.
+- `B2HexColor.b2_colorDimGray`: The SVG color dim gray, 0x696969.
+- `B2HexColor.b2_colorDodgerBlue`: The SVG color dodger blue, 0x1E90FF.
+- `B2HexColor.b2_colorFireBrick`: The SVG color fire brick, 0xB22222.
+- `B2HexColor.b2_colorFloralWhite`: The SVG color floral white, 0xFFFAF0.
+- `B2HexColor.b2_colorForestGreen`: The SVG color forest green, 0x228B22.
+- `B2HexColor.b2_colorFuchsia`: The SVG color fuchsia, 0xFF00FF.
+- `B2HexColor.b2_colorGainsboro`: The SVG color gainsboro, 0xDCDCDC.
+- `B2HexColor.b2_colorGhostWhite`: The SVG color ghost white, 0xF8F8FF.
+- `B2HexColor.b2_colorGold`: The SVG color gold, 0xFFD700.
+- `B2HexColor.b2_colorGoldenRod`: The SVG color golden rod, 0xDAA520.
+- `B2HexColor.b2_colorGray`: The SVG color gray, 0x808080.
+- `B2HexColor.b2_colorGreen`: The SVG color green, 0x008000.
+- `B2HexColor.b2_colorGreenYellow`: The SVG color green yellow, 0xADFF2F.
+- `B2HexColor.b2_colorHoneyDew`: The SVG color honey dew, 0xF0FFF0.
+- `B2HexColor.b2_colorHotPink`: The SVG color hot pink, 0xFF69B4.
+- `B2HexColor.b2_colorIndianRed`: The SVG color indian red, 0xCD5C5C.
+- `B2HexColor.b2_colorIndigo`: The SVG color indigo, 0x4B0082.
+- `B2HexColor.b2_colorIvory`: The SVG color ivory, 0xFFFFF0.
+- `B2HexColor.b2_colorKhaki`: The SVG color khaki, 0xF0E68C.
+- `B2HexColor.b2_colorLavender`: The SVG color lavender, 0xE6E6FA.
+- `B2HexColor.b2_colorLavenderBlush`: The SVG color lavender blush, 0xFFF0F5.
+- `B2HexColor.b2_colorLawnGreen`: The SVG color lawn green, 0x7CFC00.
+- `B2HexColor.b2_colorLemonChiffon`: The SVG color lemon chiffon, 0xFFFACD.
+- `B2HexColor.b2_colorLightBlue`: The SVG color light blue, 0xADD8E6.
+- `B2HexColor.b2_colorLightCoral`: The SVG color light coral, 0xF08080.
+- `B2HexColor.b2_colorLightCyan`: The SVG color light cyan, 0xE0FFFF.
+- `B2HexColor.b2_colorLightGoldenRodYellow`: The SVG color light golden rod yellow, 0xFAFAD2.
+- `B2HexColor.b2_colorLightGray`: The SVG color light gray, 0xD3D3D3.
+- `B2HexColor.b2_colorLightGreen`: The SVG color light green, 0x90EE90.
+- `B2HexColor.b2_colorLightPink`: The SVG color light pink, 0xFFB6C1.
+- `B2HexColor.b2_colorLightSalmon`: The SVG color light salmon, 0xFFA07A.
+- `B2HexColor.b2_colorLightSeaGreen`: The SVG color light sea green, 0x20B2AA.
+- `B2HexColor.b2_colorLightSkyBlue`: The SVG color light sky blue, 0x87CEFA.
+- `B2HexColor.b2_colorLightSlateGray`: The SVG color light slate gray, 0x778899.
+- `B2HexColor.b2_colorLightSteelBlue`: The SVG color light steel blue, 0xB0C4DE.
+- `B2HexColor.b2_colorLightYellow`: The SVG color light yellow, 0xFFFFE0.
+- `B2HexColor.b2_colorLime`: The SVG color lime, 0x00FF00.
+- `B2HexColor.b2_colorLimeGreen`: The SVG color lime green, 0x32CD32.
+- `B2HexColor.b2_colorLinen`: The SVG color linen, 0xFAF0E6.
+- `B2HexColor.b2_colorMagenta`: The SVG color magenta, 0xFF00FF.
+- `B2HexColor.b2_colorMaroon`: The SVG color maroon, 0x800000.
+- `B2HexColor.b2_colorMediumAquaMarine`: The SVG color medium aqua marine, 0x66CDAA.
+- `B2HexColor.b2_colorMediumBlue`: The SVG color medium blue, 0x0000CD.
+- `B2HexColor.b2_colorMediumOrchid`: The SVG color medium orchid, 0xBA55D3.
+- `B2HexColor.b2_colorMediumPurple`: The SVG color medium purple, 0x9370DB.
+- `B2HexColor.b2_colorMediumSeaGreen`: The SVG color medium sea green, 0x3CB371.
+- `B2HexColor.b2_colorMediumSlateBlue`: The SVG color medium slate blue, 0x7B68EE.
+- `B2HexColor.b2_colorMediumSpringGreen`: The SVG color medium spring green, 0x00FA9A.
+- `B2HexColor.b2_colorMediumTurquoise`: The SVG color medium turquoise, 0x48D1CC.
+- `B2HexColor.b2_colorMediumVioletRed`: The SVG color medium violet red, 0xC71585.
+- `B2HexColor.b2_colorMidnightBlue`: The SVG color midnight blue, 0x191970.
+- `B2HexColor.b2_colorMintCream`: The SVG color mint cream, 0xF5FFFA.
+- `B2HexColor.b2_colorMistyRose`: The SVG color misty rose, 0xFFE4E1.
+- `B2HexColor.b2_colorMoccasin`: The SVG color moccasin, 0xFFE4B5.
+- `B2HexColor.b2_colorNavajoWhite`: The SVG color navajo white, 0xFFDEAD.
+- `B2HexColor.b2_colorNavy`: The SVG color navy, 0x000080.
+- `B2HexColor.b2_colorOldLace`: The SVG color old lace, 0xFDF5E6.
+- `B2HexColor.b2_colorOlive`: The SVG color olive, 0x808000.
+- `B2HexColor.b2_colorOliveDrab`: The SVG color olive drab, 0x6B8E23.
+- `B2HexColor.b2_colorOrange`: The SVG color orange, 0xFFA500.
+- `B2HexColor.b2_colorOrangeRed`: The SVG color orange red, 0xFF4500.
+- `B2HexColor.b2_colorOrchid`: The SVG color orchid, 0xDA70D6.
+- `B2HexColor.b2_colorPaleGoldenRod`: The SVG color pale golden rod, 0xEEE8AA.
+- `B2HexColor.b2_colorPaleGreen`: The SVG color pale green, 0x98FB98.
+- `B2HexColor.b2_colorPaleTurquoise`: The SVG color pale turquoise, 0xAFEEEE.
+- `B2HexColor.b2_colorPaleVioletRed`: The SVG color pale violet red, 0xDB7093.
+- `B2HexColor.b2_colorPapayaWhip`: The SVG color papaya whip, 0xFFEFD5.
+- `B2HexColor.b2_colorPeachPuff`: The SVG color peach puff, 0xFFDAB9.
+- `B2HexColor.b2_colorPeru`: The SVG color peru, 0xCD853F.
+- `B2HexColor.b2_colorPink`: The SVG color pink, 0xFFC0CB.
+- `B2HexColor.b2_colorPlum`: The SVG color plum, 0xDDA0DD.
+- `B2HexColor.b2_colorPowderBlue`: The SVG color powder blue, 0xB0E0E6.
+- `B2HexColor.b2_colorPurple`: The SVG color purple, 0x800080.
+- `B2HexColor.b2_colorRebeccaPurple`: The SVG color rebecca purple, 0x663399.
+- `B2HexColor.b2_colorRed`: The SVG color red, 0xFF0000.
+- `B2HexColor.b2_colorRosyBrown`: The SVG color rosy brown, 0xBC8F8F.
+- `B2HexColor.b2_colorRoyalBlue`: The SVG color royal blue, 0x4169E1.
+- `B2HexColor.b2_colorSaddleBrown`: The SVG color saddle brown, 0x8B4513.
+- `B2HexColor.b2_colorSalmon`: The SVG color salmon, 0xFA8072.
+- `B2HexColor.b2_colorSandyBrown`: The SVG color sandy brown, 0xF4A460.
+- `B2HexColor.b2_colorSeaGreen`: The SVG color sea green, 0x2E8B57.
+- `B2HexColor.b2_colorSeaShell`: The SVG color sea shell, 0xFFF5EE.
+- `B2HexColor.b2_colorSienna`: The SVG color sienna, 0xA0522D.
+- `B2HexColor.b2_colorSilver`: The SVG color silver, 0xC0C0C0.
+- `B2HexColor.b2_colorSkyBlue`: The SVG color sky blue, 0x87CEEB.
+- `B2HexColor.b2_colorSlateBlue`: The SVG color slate blue, 0x6A5ACD.
+- `B2HexColor.b2_colorSlateGray`: The SVG color slate gray, 0x708090.
+- `B2HexColor.b2_colorSnow`: The SVG color snow, 0xFFFAFA.
+- `B2HexColor.b2_colorSpringGreen`: The SVG color spring green, 0x00FF7F.
+- `B2HexColor.b2_colorSteelBlue`: The SVG color steel blue, 0x4682B4.
+- `B2HexColor.b2_colorTan`: The SVG color tan, 0xD2B48C.
+- `B2HexColor.b2_colorTeal`: The SVG color teal, 0x008080.
+- `B2HexColor.b2_colorThistle`: The SVG color thistle, 0xD8BFD8.
+- `B2HexColor.b2_colorTomato`: The SVG color tomato, 0xFF6347.
+- `B2HexColor.b2_colorTurquoise`: The SVG color turquoise, 0x40E0D0.
+- `B2HexColor.b2_colorViolet`: The SVG color violet, 0xEE82EE.
+- `B2HexColor.b2_colorWheat`: The SVG color wheat, 0xF5DEB3.
+- `B2HexColor.b2_colorWhite`: The SVG color white, 0xFFFFFF.
+- `B2HexColor.b2_colorWhiteSmoke`: The SVG color white smoke, 0xF5F5F5.
+- `B2HexColor.b2_colorYellow`: The SVG color yellow, 0xFFFF00.
+- `B2HexColor.b2_colorYellowGreen`: The SVG color yellow green, 0x9ACD32.
+- `B2HexColor.b2_colorBox2DRed`: The Box2D logo color red, 0xDC3132.
+- `B2HexColor.b2_colorBox2DBlue`: The Box2D logo color blue, 0x30AEBF.
+- `B2HexColor.b2_colorBox2DGreen`: The Box2D logo color green, 0x8CC924.
+- `B2HexColor.b2_colorBox2DYellow`: The Box2D logo color yellow, 0xFFEE8C.

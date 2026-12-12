@@ -127,6 +127,6 @@ function present():Void
 
 ## More
 
-- [The API reference](api/README.md): every interface and type. The adapters are in [api/adapters.md](api/adapters.md), the defines in [api/defines.md](api/defines.md).
+- [The API reference](api/README.md): every interface and type, each on its page, the adapters listed under `helix.platform.adapters`. The defines are in [api/defines.md](api/defines.md).
 - [The examples](examples/): `triangle` (the loop on both targets) and `shader` (a compiled shader's texture and uniforms).
 - [docs/PLATFORM.md](../../docs/PLATFORM.md): each interface, and what each adapter does.

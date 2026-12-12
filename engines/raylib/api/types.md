@@ -663,7 +663,7 @@ Unlike the C implementation of raylib, `Quaternion` and `Vector4` are separate t
 
 _Note that a `Quaternion` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Quaternion`._
 
-An alias of [`Quaternion`](../../../libs/math/api/types.md#quaternion).
+An alias of [`Quaternion`](../../../libs/math/api/Quaternion.md).
 
 ## Ray
 
@@ -993,7 +993,7 @@ Represents raylib's `Vector2`: a point or a direction in two dimensions. An alia
 
 _Note that a `Vector2` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Vector2`._
 
-An alias of [`Vector2`](../../../libs/math/api/types.md#vector2).
+An alias of [`Vector2`](../../../libs/math/api/Vector2.md).
 
 ## Vector3
 
@@ -1003,7 +1003,7 @@ Represents raylib's `Vector3`: a point or a direction in three dimensions. An al
 
 _Note that a `Vector3` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Vector3`._
 
-An alias of [`Vector3`](../../../libs/math/api/types.md#vector3).
+An alias of [`Vector3`](../../../libs/math/api/Vector3.md).
 
 ## Vector4
 
@@ -1013,7 +1013,7 @@ Represents raylib's `Vector4`: four components. An alias of helix-math's `Vector
 
 _Note that a `Vector4` is assigned by reference. `copy()` copies into `out` when provided, otherwise into a new `Vector4`._
 
-An alias of [`Vector4`](../../../libs/math/api/types.md#vector4).
+An alias of [`Vector4`](../../../libs/math/api/Vector4.md).
 
 ## VrDeviceInfo
 

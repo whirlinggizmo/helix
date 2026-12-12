@@ -4,129 +4,129 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 
 ## Packages
 
-- [`helix.jolt`](types.md)
-  - [AABox](types.md#aabox)
-  - [Body](types.md#body)
-  - [BodyCreationSettings](types.md#bodycreationsettings)
-  - [BodyFilter](types.md#bodyfilter)
-  - [BodyID](types.md#bodyid)
-  - [BodyIDVector](types.md#bodyidvector)
-  - [BodyInterface](types.md#bodyinterface)
-  - [BodyLockInterfaceNoLock](types.md#bodylockinterfacenolock)
-  - [BoxShape](types.md#boxshape)
-  - [BroadPhaseLayer](types.md#broadphaselayer)
-  - [BroadPhaseLayerFilter](types.md#broadphaselayerfilter)
-  - [BroadPhaseLayerInterface](types.md#broadphaselayerinterface)
-  - [BroadPhaseLayerInterfaceTable](types.md#broadphaselayerinterfacetable)
-  - [CapsuleShape](types.md#capsuleshape)
-  - [CastRayAllHitCollisionCollector](types.md#castrayallhitcollisioncollector)
-  - [CastRayAnyHitCollisionCollector](types.md#castrayanyhitcollisioncollector)
-  - [CastRayClosestHitCollisionCollector](types.md#castrayclosesthitcollisioncollector)
-  - [CastRayCollector](types.md#castraycollector)
-  - [CastShapeAllHitCollisionCollector](types.md#castshapeallhitcollisioncollector)
-  - [CastShapeAnyHitCollisionCollector](types.md#castshapeanyhitcollisioncollector)
-  - [CastShapeClosestHitCollisionCollector](types.md#castshapeclosesthitcollisioncollector)
-  - [CastShapeCollector](types.md#castshapecollector)
-  - [CollidePointAllHitCollisionCollector](types.md#collidepointallhitcollisioncollector)
-  - [CollidePointAnyHitCollisionCollector](types.md#collidepointanyhitcollisioncollector)
-  - [CollidePointCollector](types.md#collidepointcollector)
-  - [CollidePointResult](types.md#collidepointresult)
-  - [CollideShapeAllHitCollisionCollector](types.md#collideshapeallhitcollisioncollector)
-  - [CollideShapeAnyHitCollisionCollector](types.md#collideshapeanyhitcollisioncollector)
-  - [CollideShapeClosestHitCollisionCollector](types.md#collideshapeclosesthitcollisioncollector)
-  - [CollideShapeCollector](types.md#collideshapecollector)
-  - [CollideShapeResult](types.md#collideshaperesult)
-  - [CollideShapeSettings](types.md#collideshapesettings)
-  - [CompoundShapeSettings](types.md#compoundshapesettings)
-  - [ConeConstraint](types.md#coneconstraint)
-  - [ConeConstraintSettings](types.md#coneconstraintsettings)
-  - [Constraint](types.md#constraint)
-  - [ConstraintSettings](types.md#constraintsettings)
-  - [ContactEvent](types.md#contactevent)
-  - [ContactEventQueue](types.md#contacteventqueue)
-  - [ContactListener](types.md#contactlistener)
-  - [ConvexHullShapeSettings](types.md#convexhullshapesettings)
-  - [ConvexShape](types.md#convexshape)
-  - [ConvexShapeSettings](types.md#convexshapesettings)
-  - [CylinderShape](types.md#cylindershape)
-  - [DefaultBroadPhaseLayerFilter](types.md#defaultbroadphaselayerfilter)
-  - [DefaultObjectLayerFilter](types.md#defaultobjectlayerfilter)
-  - [DistanceConstraint](types.md#distanceconstraint)
-  - [DistanceConstraintSettings](types.md#distanceconstraintsettings)
-  - [EActivation](types.md#eactivation)
-  - [EAllowedDOFs](types.md#ealloweddofs)
-  - [EBackFaceMode](types.md#ebackfacemode)
-  - [EBodyType](types.md#ebodytype)
-  - [EConstraintSpace](types.md#econstraintspace)
-  - [EConstraintSubType](types.md#econstraintsubtype)
-  - [EConstraintType](types.md#econstrainttype)
-  - [EContactEventType](types.md#econtacteventtype)
-  - [EMotionQuality](types.md#emotionquality)
-  - [EMotionType](types.md#emotiontype)
-  - [EMotorState](types.md#emotorstate)
-  - [EOverrideMassProperties](types.md#eoverridemassproperties)
-  - [EShapeSubType](types.md#eshapesubtype)
-  - [EShapeType](types.md#eshapetype)
-  - [ESpringMode](types.md#espringmode)
-  - [EmptyShape](types.md#emptyshape)
-  - [FixedConstraintSettings](types.md#fixedconstraintsettings)
-  - [Float3](types.md#float3)
-  - [HeightFieldShapeConstantValues](types.md#heightfieldshapeconstantvalues)
-  - [HeightFieldShapeSettings](types.md#heightfieldshapesettings)
-  - [HingeConstraint](types.md#hingeconstraint)
-  - [HingeConstraintSettings](types.md#hingeconstraintsettings)
-  - [IgnoreMultipleBodiesFilter](types.md#ignoremultiplebodiesfilter)
-  - [IgnoreSingleBodyFilter](types.md#ignoresinglebodyfilter)
-  - [IndexedTriangle](types.md#indexedtriangle)
-  - [IndexedTriangleList](types.md#indexedtrianglelist)
-  - [Jolt](types.md#jolt)
-  - [JoltInterface](types.md#joltinterface)
-  - [JoltSettings](types.md#joltsettings)
-  - [MassProperties](types.md#massproperties)
-  - [Mat44](types.md#mat44)
-  - [MeshShapeSettings](types.md#meshshapesettings)
-  - [MotorSettings](types.md#motorsettings)
-  - [NarrowPhaseQuery](types.md#narrowphasequery)
-  - [ObjectLayerFilter](types.md#objectlayerfilter)
-  - [ObjectLayerPairFilter](types.md#objectlayerpairfilter)
-  - [ObjectLayerPairFilterTable](types.md#objectlayerpairfiltertable)
-  - [ObjectVsBroadPhaseLayerFilter](types.md#objectvsbroadphaselayerfilter)
-  - [ObjectVsBroadPhaseLayerFilterTable](types.md#objectvsbroadphaselayerfiltertable)
-  - [OffsetCenterOfMassShape](types.md#offsetcenterofmassshape)
-  - [PhysicsSettings](types.md#physicssettings)
-  - [PhysicsSystem](types.md#physicssystem)
-  - [Plane](types.md#plane)
-  - [PlaneShape](types.md#planeshape)
-  - [PointConstraintSettings](types.md#pointconstraintsettings)
-  - [Quat](types.md#quat)
-  - [RMat44](types.md#rmat44)
-  - [RRayCast](types.md#rraycast)
-  - [RShapeCast](types.md#rshapecast)
-  - [RVec3](types.md#rvec3)
-  - [RayCastResult](types.md#raycastresult)
-  - [RayCastSettings](types.md#raycastsettings)
-  - [RotatedTranslatedShapeSettings](types.md#rotatedtranslatedshapesettings)
-  - [ScaledShape](types.md#scaledshape)
-  - [Shape](types.md#shape)
-  - [ShapeCastResult](types.md#shapecastresult)
-  - [ShapeCastSettings](types.md#shapecastsettings)
-  - [ShapeFilter](types.md#shapefilter)
-  - [ShapeResult](types.md#shaperesult)
-  - [ShapeSettings](types.md#shapesettings)
-  - [SixDOFConstraint](types.md#sixdofconstraint)
-  - [SixDOFConstraintSettings](types.md#sixdofconstraintsettings)
-  - [SixDOFConstraintSettings_EAxis](types.md#sixdofconstraintsettings_eaxis)
-  - [SliderConstraint](types.md#sliderconstraint)
-  - [SliderConstraintSettings](types.md#sliderconstraintsettings)
-  - [SpecifiedBroadPhaseLayerFilter](types.md#specifiedbroadphaselayerfilter)
-  - [SpecifiedObjectLayerFilter](types.md#specifiedobjectlayerfilter)
-  - [SphereShape](types.md#sphereshape)
-  - [SpringSettings](types.md#springsettings)
-  - [StaticCompoundShapeSettings](types.md#staticcompoundshapesettings)
-  - [SubShapeID](types.md#subshapeid)
-  - [TaperedCapsuleShapeSettings](types.md#taperedcapsuleshapesettings)
-  - [TransformedShape](types.md#transformedshape)
-  - [TwoBodyConstraint](types.md#twobodyconstraint)
-  - [TwoBodyConstraintSettings](types.md#twobodyconstraintsettingst)
-  - [Vec3](types.md#vec3)
-  - [VertexList](types.md#vertexlist)
+- `helix.jolt`
+  - [AABox](AABox.md): Represents an axis-aligned box, by its lowest and highest corners.
+  - [Body](Body.md): Represents a body, returned by `BodyInterface.CreateBody` and, by its id, by `BodyLockInterfaceNoLock.TryGetBody`.
+  - [BodyCreationSettings](BodyCreationSettings.md): Represents what a body is created from: its shape, where it starts and how it moves.
+  - [BodyFilter](BodyFilter.md): Represents which bodies a query tests.
+  - [BodyID](BodyID.md): Represents a body's id: its index in the system and a sequence number, so a destroyed body's id is never another body's.
+  - [BodyIDVector](BodyIDVector.md): Represents a list of body ids, populated by `PhysicsSystem.GetActiveBodies` and read by the bulk reads of `BodyInterface`.
+  - [BodyInterface](BodyInterface.md): Provides the calls that create, change and read bodies, by their ids.
+  - [BodyLockInterfaceNoLock](BodyLockInterfaceNoLock.md): Provides the bodies by their ids, returned by `PhysicsSystem.GetBodyLockInterfaceNoLock`.
+  - [BoxShape](BoxShape.md): Represents a box, centered on its body.
+  - [BroadPhaseLayer](BroadPhaseLayer.md): Represents a broad phase layer: a group of object layers stored in a tree of their own, such as the bodies that never move.
+  - [BroadPhaseLayerFilter](BroadPhaseLayerFilter.md): Represents which broad phase layers a query tests.
+  - [BroadPhaseLayerInterface](BroadPhaseLayerInterface.md): Represents a map from object layers to broad phase layers, set as `JoltSettings.mBroadPhaseLayerInterface`.
+  - [BroadPhaseLayerInterfaceTable](BroadPhaseLayerInterfaceTable.md): Represents a map from object layers to broad phase layers, set in a table.
+  - [CapsuleShape](CapsuleShape.md): Represents a capsule along y, centered on its body: a cylinder with a half sphere on each end, as a standing character.
+  - [CastRayAllHitCollisionCollector](CastRayAllHitCollisionCollector.md): Represents a collector of every one of a ray cast's hits, unordered until `Sort` is called.
+  - [CastRayAnyHitCollisionCollector](CastRayAnyHitCollisionCollector.md): Represents a collector of the first of a ray cast's hits found, which ends the query: the fastest answer to whether there is one.
+  - [CastRayClosestHitCollisionCollector](CastRayClosestHitCollisionCollector.md): Represents a collector of the hit nearest the ray's origin.
+  - [CastRayCollector](CastRayCollector.md): Represents what collects a ray cast's hits, passed to `NarrowPhaseQuery.CastRay`.
+  - [CastShapeAllHitCollisionCollector](CastShapeAllHitCollisionCollector.md): Represents a collector of every one of a shape cast's hits, unordered until `Sort` is called.
+  - [CastShapeAnyHitCollisionCollector](CastShapeAnyHitCollisionCollector.md): Represents a collector of the first of a shape cast's hits found, which ends the query: the fastest answer to whether there is one.
+  - [CastShapeClosestHitCollisionCollector](CastShapeClosestHitCollisionCollector.md): Represents a collector of the hit nearest the cast's start.
+  - [CastShapeCollector](CastShapeCollector.md): Represents what collects a shape cast's hits, passed to `NarrowPhaseQuery.CastShape`.
+  - [CollidePointAllHitCollisionCollector](CollidePointAllHitCollisionCollector.md): Represents a collector of every one of the bodies a point is inside, unordered until `Sort` is called.
+  - [CollidePointAnyHitCollisionCollector](CollidePointAnyHitCollisionCollector.md): Represents a collector of the first of the bodies a point is inside found, which ends the query: the fastest answer to whether there is one.
+  - [CollidePointCollector](CollidePointCollector.md): Represents what collects the bodies a point is inside, passed to `NarrowPhaseQuery.CollidePoint`.
+  - [CollidePointResult](CollidePointResult.md): Represents a body a point is inside.
+  - [CollideShapeAllHitCollisionCollector](CollideShapeAllHitCollisionCollector.md): Represents a collector of every one of the bodies a shape overlaps, unordered until `Sort` is called.
+  - [CollideShapeAnyHitCollisionCollector](CollideShapeAnyHitCollisionCollector.md): Represents a collector of the first of the bodies a shape overlaps found, which ends the query: the fastest answer to whether there is one.
+  - [CollideShapeClosestHitCollisionCollector](CollideShapeClosestHitCollisionCollector.md): Represents a collector of the hit of deepest penetration.
+  - [CollideShapeCollector](CollideShapeCollector.md): Represents what collects the bodies a shape overlaps, passed to `NarrowPhaseQuery.CollideShape`.
+  - [CollideShapeResult](CollideShapeResult.md): Represents a body a shape overlaps, and where.
+  - [CollideShapeSettings](CollideShapeSettings.md): Represents how a shape overlap is tested.
+  - [CompoundShapeSettings](CompoundShapeSettings.md): Represents what a compound shape is built from: shapes combined, each moved and turned.
+  - [ConeConstraint](ConeConstraint.md): Represents a cone constraint, created by `ConeConstraintSettings`.
+  - [ConeConstraintSettings](ConeConstraintSettings.md): Represents a constraint attaching a point of one body to another, the second body's axis constrained within a cone about the first's: a shoulder.
+  - [Constraint](Constraint.md): Represents a constraint, created by `BodyInterface.CreateConstraint` and acting once `PhysicsSystem.AddConstraint` has added it.
+  - [ConstraintSettings](ConstraintSettings.md): Represents what a constraint is created from.
+  - [ContactEvent](ContactEvent.md): Represents a contact between two bodies in a step, read from a `ContactEventQueue`: an extra of helix-jolt's.
+  - [ContactEventQueue](ContactEventQueue.md): Represents a listener recording the contacts of a step, read after the step: an extra of helix-jolt's, in place of Jolt's `ContactListener` calls performed during it.
+  - [ContactListener](ContactListener.md): Represents what receives contacts between bodies during a step, set with `PhysicsSystem.SetContactListener`.
+  - [ConvexHullShapeSettings](ConvexHullShapeSettings.md): Represents what a convex hull is built from: the smallest convex shape around a set of points.
+  - [ConvexShape](ConvexShape.md): Represents a convex shape: a box, sphere, capsule, cylinder or hull.
+  - [ConvexShapeSettings](ConvexShapeSettings.md): Represents what a convex shape is built from.
+  - [CylinderShape](CylinderShape.md): Represents a cylinder along y, centered on its body.
+  - [DefaultBroadPhaseLayerFilter](DefaultBroadPhaseLayerFilter.md): Represents the broad phase layers an object layer meets: a query testing what a body of that layer would collide with.
+  - [DefaultObjectLayerFilter](DefaultObjectLayerFilter.md): Represents the object layers an object layer collides with: a query testing what a body of that layer would collide with.
+  - [DistanceConstraint](DistanceConstraint.md): Represents a distance constraint, created by `DistanceConstraintSettings`.
+  - [DistanceConstraintSettings](DistanceConstraintSettings.md): Represents a constraint maintaining two points of two bodies within a range of distances: a rope, a rod, a spring.
+  - [EActivation](EActivation.md): Specifies whether a call wakes a body.
+  - [EAllowedDOFs](EAllowedDOFs.md): Specifies the directions a body may move and turn in, as bits combined with `|`.
+  - [EBackFaceMode](EBackFaceMode.md): Specifies whether a query hits a face from behind.
+  - [EBodyType](EBodyType.md): Specifies a kind of body.
+  - [EConstraintSpace](EConstraintSpace.md): Specifies the space a constraint's points and axes are in.
+  - [EConstraintSubType](EConstraintSubType.md): Specifies a constraint's kind.
+  - [EConstraintType](EConstraintType.md): Specifies a constraint's family.
+  - [EContactEventType](EContactEventType.md): Specifies what happened between two bodies in a step: an extra of helix-jolt's, read from a `ContactEvent`.
+  - [EMotionQuality](EMotionQuality.md): Specifies how a moving body's motion is tested for collisions.
+  - [EMotionType](EMotionType.md): Specifies how a body moves.
+  - [EMotorState](EMotorState.md): Specifies what a constraint's motor drives toward.
+  - [EOverrideMassProperties](EOverrideMassProperties.md): Specifies how a body's mass and inertia are found.
+  - [EShapeSubType](EShapeSubType.md): Specifies a shape's kind.
+  - [EShapeType](EShapeType.md): Specifies a shape's family.
+  - [ESpringMode](ESpringMode.md): Specifies how a spring's strength is set.
+  - [EmptyShape](EmptyShape.md): Represents an empty shape: a body that doesn't collide with anything, such as one a constraint attaches others to.
+  - [FixedConstraintSettings](FixedConstraintSettings.md): Represents a constraint attaching two bodies together, as if welded.
+  - [Float3](Float3.md): Represents Jolt's `Float3`: three 32-bit floats, a mesh's vertex in a `VertexList`.
+  - [HeightFieldShapeConstantValues](HeightFieldShapeConstantValues.md): Provides the height field's constants.
+  - [HeightFieldShapeSettings](HeightFieldShapeSettings.md): Represents what a height field is built from: a square grid of heights, for terrain.
+  - [HingeConstraint](HingeConstraint.md): Represents a hinge, created by `HingeConstraintSettings`.
+  - [HingeConstraintSettings](HingeConstraintSettings.md): Represents a constraint allowing two bodies to turn about one axis: a door, a wheel.
+  - [IgnoreMultipleBodiesFilter](IgnoreMultipleBodiesFilter.md): Represents every body but a list of them.
+  - [IgnoreSingleBodyFilter](IgnoreSingleBodyFilter.md): Represents every body but one: a ray cast from a body that skips the body casting it.
+  - [IndexedTriangle](IndexedTriangle.md): Represents a mesh's triangle, by the indices of its three vertices, counterclockwise seen from the front.
+  - [IndexedTriangleList](IndexedTriangleList.md): Represents a mesh's triangles.
+  - [Jolt](Jolt.md): Provides the Jolt Physics module: loading the module, and destroying what an application created in it.
+  - [JoltInterface](JoltInterface.md): Represents a physics world: a `PhysicsSystem` with the memory and the thread it steps on.
+  - [JoltSettings](JoltSettings.md): Represents the settings a `JoltInterface` is constructed with: its limits and its collision layers.
+  - [MassProperties](MassProperties.md): Represents a body's mass and inertia, set in `BodyCreationSettings.mMassPropertiesOverride`.
+  - [Mat44](Mat44.md): Represents Jolt's `Mat44`: a transform.
+  - [MeshShapeSettings](MeshShapeSettings.md): Represents what a mesh shape is built from: triangles, for a static body such as a level's floors and walls.
+  - [MotorSettings](MotorSettings.md): Represents a constraint's motor: how hard it drives, and how its target is reached.
+  - [NarrowPhaseQuery](NarrowPhaseQuery.md): Provides the queries against the bodies as they are after the last step: rays, points, overlapping shapes and swept shapes.
+  - [ObjectLayerFilter](ObjectLayerFilter.md): Represents which object layers a query tests.
+  - [ObjectLayerPairFilter](ObjectLayerPairFilter.md): Represents which object layers collide, set as `JoltSettings.mObjectLayerPairFilter`.
+  - [ObjectLayerPairFilterTable](ObjectLayerPairFilterTable.md): Represents which object layers collide, set in a table.
+  - [ObjectVsBroadPhaseLayerFilter](ObjectVsBroadPhaseLayerFilter.md): Represents which broad phase layers each object layer meets, set as `JoltSettings.mObjectVsBroadPhaseLayerFilter`.
+  - [ObjectVsBroadPhaseLayerFilterTable](ObjectVsBroadPhaseLayerFilterTable.md): Represents which broad phase layers each object layer meets, worked out from the object layers that collide and the broad phase layer each is in.
+  - [OffsetCenterOfMassShape](OffsetCenterOfMassShape.md): Represents another shape with its center of mass moved: a car's, low, so it doesn't roll.
+  - [PhysicsSettings](PhysicsSettings.md): Represents a `PhysicsSystem`'s solver and sleep settings.
+  - [PhysicsSystem](PhysicsSystem.md): Represents the simulation inside a `JoltInterface`: its gravity, its bodies, its constraints and its queries.
+  - [Plane](Plane.md): Represents a plane, by its normal and its distance from the origin.
+  - [PlaneShape](PlaneShape.md): Represents a plane, solid below it, for the ground of a static body.
+  - [PointConstraintSettings](PointConstraintSettings.md): Represents a constraint attaching a point of one body to a point of another, the bodies free to turn: a ball joint.
+  - [Quat](Quat.md): Represents Jolt's `Quat`: a rotation.
+  - [RMat44](RMat44.md): Represents Jolt's `RMat44`: a transform in the world.
+  - [RRayCast](RRayCast.md): Represents a ray: an origin and a direction whose length is how far the ray reaches.
+  - [RShapeCast](RShapeCast.md): Represents a shape swept along a line: a sphere for a thick ray, a character's capsule for where it would stop.
+  - [RVec3](RVec3.md): Represents Jolt's `RVec3`: a position in the world.
+  - [RayCastResult](RayCastResult.md): Represents a ray cast's hit.
+  - [RayCastSettings](RayCastSettings.md): Represents how a ray cast treats faces and solids.
+  - [RotatedTranslatedShapeSettings](RotatedTranslatedShapeSettings.md): Represents what a moved and turned shape is built from: another shape, away from its body's origin.
+  - [ScaledShape](ScaledShape.md): Represents another shape scaled.
+  - [Shape](Shape.md): Represents a shape, which bodies share: created directly (`BoxShape`, `SphereShape`) or by a settings object's `Create`.
+  - [ShapeCastResult](ShapeCastResult.md): Represents a shape cast's hit: where the swept shape first touches a body.
+  - [ShapeCastSettings](ShapeCastSettings.md): Represents how a shape cast treats faces.
+  - [ShapeFilter](ShapeFilter.md): Represents which parts of shapes a query tests: every part.
+  - [ShapeResult](ShapeResult.md): Represents the outcome of `ShapeSettings.Create`: the shape, or why it couldn't be built.
+  - [ShapeSettings](ShapeSettings.md): Represents what a shape is built from: a hull's points, a mesh's triangles, a compound's parts.
+  - [SixDOFConstraint](SixDOFConstraint.md): Represents a six degrees of freedom constraint, created by `SixDOFConstraintSettings`.
+  - [SixDOFConstraintSettings](SixDOFConstraintSettings.md): Represents a constraint whose six axes (three of moving, three of turning) are each free, fixed or limited, with a motor each.
+  - [SixDOFConstraintSettings_EAxis](SixDOFConstraintSettings_EAxis.md): Specifies one of a six degrees of freedom constraint's axes.
+  - [SliderConstraint](SliderConstraint.md): Represents a slider, created by `SliderConstraintSettings`.
+  - [SliderConstraintSettings](SliderConstraintSettings.md): Represents a constraint allowing two bodies to move apart along one axis, without turning: a drawer, a piston.
+  - [SpecifiedBroadPhaseLayerFilter](SpecifiedBroadPhaseLayerFilter.md): Represents one broad phase layer, the only one a query tests.
+  - [SpecifiedObjectLayerFilter](SpecifiedObjectLayerFilter.md): Represents one object layer, the only one a query tests.
+  - [SphereShape](SphereShape.md): Represents a sphere, centered on its body.
+  - [SpringSettings](SpringSettings.md): Represents a spring: how a constraint's limit or motor pulls back, soft rather than at once.
+  - [StaticCompoundShapeSettings](StaticCompoundShapeSettings.md): Represents what a static compound shape is built from: parts that don't change after the shape is built, such as a table's top and legs.
+  - [SubShapeID](SubShapeID.md): Represents the part of a shape a query hit: a compound's child, a mesh's triangle.
+  - [TaperedCapsuleShapeSettings](TaperedCapsuleShapeSettings.md): Represents what a tapered capsule is built from: a capsule along y whose ends are spheres of different radii.
+  - [TransformedShape](TransformedShape.md): Represents a body's shape where the body is, returned by `BodyInterface.GetTransformedShape`, for querying a query's hit.
+  - [TwoBodyConstraint](TwoBodyConstraint.md): Represents a constraint between two bodies.
+  - [TwoBodyConstraintSettings](TwoBodyConstraintSettings.md): Represents what a constraint between two bodies is created from, passed to `BodyInterface.CreateConstraint`, which returns the constraint as `T`.
+  - [Vec3](Vec3.md): Represents Jolt's `Vec3`: a direction, a velocity or a size.
+  - [VertexList](VertexList.md): Represents a mesh's vertices.
