@@ -139,7 +139,7 @@ class GltfFile {
 					number(pbr, "metallicFactor", 1), number(pbr, "roughnessFactor", 1), image(field(pbr, "metallicRoughnessTexture")),
 					image(field(m, "normalTexture")), image(field(m, "occlusionTexture")), numbers(field(m, "emissiveFactor"), [0, 0, 0]),
 					image(field(m, "emissiveTexture")), field(field(m, "extensions"), "KHR_materials_unlit") != null,
-					field(m, "alphaMode") == null ? "OPAQUE" : text(m, "alphaMode"), number(m, "alphaCutoff", 0.5));
+					field(m, "alphaMode") == null ? "OPAQUE" : text(m, "alphaMode"), number(m, "alphaCutoff", 0.5), GltfExtras.read(m));
 			}
 		];
 		nodes = [
@@ -148,7 +148,7 @@ class GltfFile {
 				var skin:Null<Int> = field(n, "skin");
 				var transform = local(n);
 				new GltfNode(text(n, "name"), mesh == null ? -1 : mesh, integers(field(n, "children")), transform, parts(n, transform),
-					skin == null ? -1 : skin);
+					skin == null ? -1 : skin, GltfExtras.read(n));
 			}
 		];
 		var scenes = list(document, "scenes");
@@ -227,7 +227,7 @@ class GltfFile {
 		if (readMeshes == null)
 			readMeshes = [
 				for (m in list(document, "meshes"))
-					new GltfMesh(text(m, "name"), [for (p in (list(m, "primitives") : Array<Dynamic>)) primitive(p)])
+					new GltfMesh(text(m, "name"), [for (p in (list(m, "primitives") : Array<Dynamic>)) primitive(p)], GltfExtras.read(m))
 			];
 		return readMeshes;
 	}

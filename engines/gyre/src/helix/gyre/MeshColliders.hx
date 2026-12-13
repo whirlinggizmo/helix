@@ -4,8 +4,8 @@ import helix.math.Matrix4;
 import helix.math.Quaternion;
 import helix.math.Vector3;
 
-/** The colliders of a model's parts' triangles (`Model3d.createMeshColliders`), of the parts a glTF file marks `-col` or `-colonly`
-	when it marks any (ModelParts.marked). Linked by the call alone. */
+/** The colliders of a model's parts' triangles (`Model3d.createMeshColliders`), of the parts a file marks as colliders when it marks
+	any (ModelParts.isCollider), nav meshes left out. Linked by the call alone. */
 @:noCompletion
 @:allow(helix.gyre)
 @:access(helix.gyre.ModelParts)
@@ -18,13 +18,13 @@ class MeshColliders {
 		var from = data != null ? ModelParts.of(data) : null;
 		var marks = [
 			for (i in 0...parts.length)
-				from != null && (from.marked(i, "-col") || from.marked(i, "-colonly"))
+				from != null && from.isCollider(i)
 		];
 		var marked = marks.indexOf(true) >= 0;
 		if (from != null && from.meshShapes == null)
 			from.meshShapes = [];
 		for (i in 0...parts.length) {
-			if (marked && !marks[i])
+			if (marked && !marks[i] || from != null && from.isNavMesh(i))
 				continue;
 			var part = parts[i];
 			// The data's shape of the mesh, shared with the other models of the data, unless the part's mesh was replaced.

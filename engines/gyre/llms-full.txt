@@ -69,7 +69,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
-- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`.
+- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`, `-navmesh` is a nav mesh (`MeshPart3d.isNavMesh`), not drawn. Blender's custom properties (glTF extras) mark parts too: `import: false`, `collider: true`, `visible: false`, `navmesh: true`; read any property with `MeshPart3d.extras.getFloat("speed")`, a material's with `Material3d.extras`, and the extras as written with `extras.raw`.
 - [MeshPart3d](api/MeshPart3d.md): one mesh and its material, and its `name` in the file.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
@@ -118,7 +118,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
 | Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
-| Godot's import suffixes -col, -colonly, -noimp | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`: `getString`, `getFloat`, `getBool`, `getFloats`, `getMembers`, `raw`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |
@@ -1372,7 +1373,7 @@ var closed:Bool
 ## Material3d
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
-Types of other libraries it names: [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector3;`](../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../libs/services/api/Shader.md).
 
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
@@ -1422,6 +1423,7 @@ var roughness(default, set):Float
 var emissive:Int
 var lit:Bool
 var blend(default, set):BlendMode
+var extras(default, null):GltfExtras
 function setFloat(name:String, value:Float):Void
 function getFloat(name:String):Float
 function setVector(name:String, x:Float, y:Float, z:Float):Void
@@ -1443,6 +1445,7 @@ function getColor(name:String):Int
 - `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
+- `extras`: Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy (`Resources.cloneMaterial3d`) has the same.
 - `setFloat`: Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A uniform the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
   - `value`: The value.
@@ -1468,7 +1471,7 @@ function getColor(name:String):Int
 ## MeshPart3d
 
 *class* in [`engines/gyre/src/helix/gyre/MeshPart3d.hx`](src/helix/gyre/MeshPart3d.hx), `import helix.gyre.MeshPart3d;`
-Types of other libraries it names: [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../libs/formats/api/GltfExtras.md), [`import helix.geometry.Mesh3d;`](../../libs/geometry/api/Mesh3d.md).
 
 
 Represents one part of a `Model3d`: a mesh drawn with a material.
@@ -1477,13 +1480,17 @@ Represents one part of a `Model3d`: a mesh drawn with a material.
 var meshHandle(default, set):ResourceHandle<Mesh3d>
 var materialHandle(default, set):ResourceHandle<Material3d>
 var name(default, null):String
+var extras(default, null):GltfExtras
+var isNavMesh(default, null):Bool
 var visible:Bool
 ```
 
 - `meshHandle`: Gets or sets the mesh drawn, a shared resource. Assigning another mesh changes this model alone. The part retains it.
 - `materialHandle`: Gets or sets the material the mesh is drawn with. A file's material is shared with the other models created with the same file's data, until another material is assigned to this part (`Resources.cloneMaterial3d` for a copy). When the file changes in development, the part is assigned its mesh's material in the changed file, unless another material was assigned to it. The part retains it.
 - `name`: Gets the part's name in its file: its glTF node's, or its mesh's when its node doesn't have one (an OBJ file's object's, or its group's), as written, its ending included (`"SpawnZone-hidden"`). Empty for a part of `Model3d.fromMesh`.
-- `visible`: Gets or sets a value indicating whether the part is drawn. True by default, false for a part a glTF file marks `-hidden` or `-colonly` (`Model3d`).
+- `extras`: Gets the part's custom properties in its glTF file: its node's (a Blender object's custom properties), or its mesh's when its node doesn't have any. Empty for a part of an OBJ file or of `Model3d.fromMesh`.
+- `isNavMesh`: Gets a value indicating whether the part is a nav mesh, the walkable area of a level: a part its file marks `-navmesh` or `navmesh: true` (`Model3d`). A nav mesh isn't drawn and doesn't have a mesh collider.
+- `visible`: Gets or sets a value indicating whether the part is drawn. True by default, false for a part its file marks `-hidden`, `-colonly`, `visible: false` or as a nav mesh (`Model3d`).
 
 ## MeshShape3d
 
@@ -1524,12 +1531,15 @@ Models with the same mesh and material are drawn as one instanced draw, so 200 o
 
 A skinned model is posed by animations, played by its layers (`base`, `createLayer`). The animations in its own data are played by name, and those of another file are added (`addAnimations`). A character built from several files, each a model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
 
-A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them:
+A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them, and a glTF node's or mesh's custom properties (`MeshPart3d.extras`, Blender's custom properties) mark them too:
 
-- `-noimp`: the part isn't created.
-- `-col`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
-- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false).
-- `-hidden`, Gyre's own: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a trigger's volume, a spawn area, a camera's path.
+- `-noimp`, or `import: false`: the part isn't created.
+- `-col`, or `collider: true`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
+- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false); `collider: true` with `visible: false`.
+- `-hidden`, Gyre's own, or `visible: false`: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a trigger's volume, a spawn area, a camera's path.
+- `-navmesh`, or `navmesh: true`: the part is the level's walkable area (`MeshPart3d.isNavMesh`). It isn't drawn and doesn't have a mesh collider.
+
+A node's property is read before its mesh's, so a node's `visible: true` draws a mesh marked `visible: false`. An ending marks the part whatever the properties.
 
 A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone, a frame or two after the skeleton is first read.
 
@@ -1604,7 +1614,7 @@ function getColor(name:String):Int
 - `createMeshColliders`: Creates a collider of the triangles of each part (`MeshShape3d`), placed where the part is drawn at rest, as a child of the model, so it moves with it: a level, a building. Each is a `Collider3d` as any other, of group 1 and solid, named for its part's node.
   - returns: The colliders, in the parts' order; empty when the model's data isn't ready.
 
-  When any part is marked `-col` or `-colonly` (the model's class states the endings), only those parts have colliders. Without a marked part, every part has a collider. Models created with the same data share the shapes, so each mesh's triangles are read once.
+  When any part is marked `-col`, `-colonly` or `collider: true` (the model's class states the marks), only those parts have colliders. Without a marked part, every part has a collider. A nav mesh (`MeshPart3d.isNavMesh`) doesn't have one. Models created with the same data share the shapes, so each mesh's triangles are read once.
 - `posedInSteps`: Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move that step, rather than once a frame after `Scene.update`. False by default.
   Set it for a model whose bones are followed by colliders (`createBoneColliders`, `createBoneNode`), so the bodies meet them where the pose is in that step, and the result doesn't depend on the frame rate. At several steps a frame it is posed at each; at a frame without a step it isn't posed. It is drawn between its last two steps' poses, each bone's place blended, as a node moved in the fixed steps is. The nodes following its bones are placed at each step, and drawn between their last two steps too. `computeBoneWorld` returns the last step's place in `fixedUpdate` and `update`. While the scene is paused it advances only when its mode is `Always`, on the real clock's steps, as a body does. A model bound to another's skeleton (`bindSkeleton`) follows that one's pose.
 - `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.

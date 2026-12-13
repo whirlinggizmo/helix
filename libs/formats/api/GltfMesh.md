@@ -11,7 +11,9 @@ A mesh is read from the file's `meshes`, as `GltfFile.meshes` lists them; nodes 
 ```haxe
 final name:String
 final primitives:Array<GltfPrimitive>
+final extras:GltfExtras
 ```
 
 - `name`: Gets the mesh's name: empty when the file doesn't have one.
 - `primitives`: Gets the mesh's primitives, in the file's order.
+- `extras`: Gets the mesh's custom properties, its `extras`: a Blender mesh's custom properties. Empty when it doesn't have any.

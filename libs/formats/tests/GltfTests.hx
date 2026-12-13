@@ -1,5 +1,6 @@
 import haxe.io.Bytes;
 import haxe.io.BytesOutput;
+import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfFile;
 
 /** Checks GltfFile with the library alone, on models created here: a GLB containing its buffer and an image, a .gltf containing its
@@ -73,6 +74,7 @@ class GltfTests {
 		dataUri();
 		external();
 		refused();
+		extras();
 		var report = haxe.Json.stringify({passed: true, checks: checks});
 		#if js
 		js.Syntax.code("console.log({0})", report);
@@ -324,5 +326,32 @@ class GltfTests {
 			"accessors":[{"componentType":5126,"count":3,"type":"VEC3","sparse":{"count":1}}]}';
 		var model = GltfFile.read(Bytes.ofString(sparse), "x.gltf");
 		check(thrown(() -> model.meshes) != null, "a sparse accessor throws when its mesh is read");
+	}
+
+	// Custom properties: a node's, a mesh's and a material's extras, each kind of value, and what doesn't have any.
+	static function extras():Void {
+		var json = '{"asset":{"version":"2.0"},'
+			+ '"nodes":[{"name":"door","extras":{"speed":2.5,"locked":true,"old":1,"label":"Front","color":[1,0.5,0],"mixed":[1,"a"],'
+			+ '"lock":{"key":"red","depth":3}}},{"name":"bare"},{"extras":"text"}],'
+			+ '"meshes":[{"name":"m","primitives":[],"extras":{"navmesh":true}}],'
+			+ '"materials":[{"name":"mud","extras":{"footsteps":"squelch"}}]}';
+		var model = GltfFile.read(Bytes.ofString(json), "door.gltf");
+		var door = model.nodes[0].extras;
+		check(door.names.join(",") == "color,label,lock,locked,mixed,old,speed", 'extras: the names, sorted: ${door.names}');
+		check(door.getFloat("speed") == 2.5 && door.getInt("speed") == 2 && door.getString("label") == "Front", "extras: a number, text");
+		check(door.getBool("locked") && door.getBool("old") && door.getFloat("locked") == 1, "extras: true, and 1 read as true");
+		check(door.getFloat("label", -1) == -1 && door.getString("speed", "x") == "x" && door.getBool("missing", true), "extras: the fallbacks");
+		var out = [9.];
+		check(door.getFloats("color", out) == out && same(out, [1, .5, 0]), "extras: an array of numbers, into out");
+		check(door.getFloats("mixed").length == 0 && door.getFloats("label").length == 0, "extras: an array that isn't numbers is empty");
+		var lock = door.getMembers("lock");
+		check(lock != null && lock.getString("key") == "red" && lock.getInt("depth") == 3 && door.getMembers("label") == null, "extras: an object's members");
+		check(door.hasProperty("speed") && !door.hasProperty("Speed"), "extras: hasProperty");
+		check(model.nodes[1].extras == GltfExtras.empty && model.nodes[1].extras.raw == "", "extras: absent, empty");
+		check(model.nodes[2].extras.names.length == 0 && model.nodes[2].extras.raw == "text", "extras: text, its raw text alone");
+		check(StringTools.startsWith(model.meshes[0].extras.raw, "{") && model.meshes[0].extras.raw.indexOf('"navmesh":true') > 0,
+			'extras: an object\'s raw JSON: ${model.meshes[0].extras.raw}');
+		check(model.meshes[0].extras.getBool("navmesh")
+			&& model.materials[0].extras.getString("footsteps") == "squelch", "extras: a mesh's and a material's");
 	}
 }

@@ -23,6 +23,7 @@ final emissiveImageIndex:Int
 final unlit:Bool
 final alphaMode:String
 final alphaCutoff:Float
+final extras:GltfExtras
 ```
 
 - `name`: Gets the material's name: empty when the file doesn't have one.
@@ -39,3 +40,4 @@ final alphaCutoff:Float
 - `unlit`: Gets whether the material is unlit, the `KHR_materials_unlit` extension: its base color is what it displays, and the rest is unused.
 - `alphaMode`: Gets how the base color's alpha is read, glTF's `alphaMode`: `OPAQUE` (alpha ignored), `MASK` (cut out below `alphaCutoff`) or `BLEND` (blended). Defaults to `OPAQUE`.
 - `alphaCutoff`: Gets the alpha below which a `MASK` material is cut out, 0 to 1. Defaults to 0.5; read only when `alphaMode` is `MASK`.
+- `extras`: Gets the material's custom properties, its `extras`: a Blender material's custom properties. Empty when it doesn't have any.

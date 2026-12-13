@@ -17,6 +17,7 @@ final childIndices:Array<Int>
 final transform:Matrix4
 final local:Transform3d
 final skinIndex:Int
+final extras:GltfExtras
 ```
 
 - `name`: Gets the node's name: empty when the file doesn't have one.
@@ -25,3 +26,4 @@ final skinIndex:Int
 - `transform`: Gets the node's transform relative to its parent: its `matrix`, or its scale, then rotation, then translation, applied in that order. Identity when the file doesn't have one.
 - `local`: Gets the node's translation, rotation and scale relative to its parent: as the file writes them, or its matrix decomposed; an animation's channels replace these.
 - `skinIndex`: Gets the index of the node's skin in `GltfFile.skins`, or -1 when it doesn't have one.
+- `extras`: Gets the node's custom properties, its `extras`: a Blender object's custom properties. Empty when it doesn't have any.

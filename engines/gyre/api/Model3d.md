@@ -14,12 +14,15 @@ Models with the same mesh and material are drawn as one instanced draw, so 200 o
 
 A skinned model is posed by animations, played by its layers (`base`, `createLayer`). The animations in its own data are played by name, and those of another file are added (`addAnimations`). A character built from several files, each a model of the same skeleton, is posed by one of them: the others are bound to it (`bindSkeleton`) and added under it. A weapon file of that skeleton, its mesh placed under the hand's bone, is bound in the same way.
 
-A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them:
+A glTF file's node and mesh names, and an OBJ file's object and group names, mark parts by their endings, as Godot's import reads them, and a glTF node's or mesh's custom properties (`MeshPart3d.extras`, Blender's custom properties) mark them too:
 
-- `-noimp`: the part isn't created.
-- `-col`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
-- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false).
-- `-hidden`, Gyre's own: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a trigger's volume, a spawn area, a camera's path.
+- `-noimp`, or `import: false`: the part isn't created.
+- `-col`, or `collider: true`: the part is drawn, and `createMeshColliders` creates colliders for the marked parts alone.
+- `-colonly`: as `-col`, and the part isn't drawn (`MeshPart3d.visible` is false); `collider: true` with `visible: false`.
+- `-hidden`, Gyre's own, or `visible: false`: the part isn't drawn, and is there to be found by its name (`MeshPart3d.name`): a trigger's volume, a spawn area, a camera's path.
+- `-navmesh`, or `navmesh: true`: the part is the level's walkable area (`MeshPart3d.isNavMesh`). It isn't drawn and doesn't have a mesh collider.
+
+A node's property is read before its mesh's, so a node's `visible: true` draws a mesh marked `visible: false`. An ending marks the part whatever the properties.
 
 A skinned model is drawn in its file's bind pose until one of its skeleton's members is first read, which includes the skinning in the application. A mesh its file places under a bone is drawn at that bone from the frame its file has been read for the bone, a frame or two after the skeleton is first read.
 
@@ -94,7 +97,7 @@ function getColor(name:String):Int
 - `createMeshColliders`: Creates a collider of the triangles of each part (`MeshShape3d`), placed where the part is drawn at rest, as a child of the model, so it moves with it: a level, a building. Each is a `Collider3d` as any other, of group 1 and solid, named for its part's node.
   - returns: The colliders, in the parts' order; empty when the model's data isn't ready.
 
-  When any part is marked `-col` or `-colonly` (the model's class states the endings), only those parts have colliders. Without a marked part, every part has a collider. Models created with the same data share the shapes, so each mesh's triangles are read once.
+  When any part is marked `-col`, `-colonly` or `collider: true` (the model's class states the marks), only those parts have colliders. Without a marked part, every part has a collider. A nav mesh (`MeshPart3d.isNavMesh`) doesn't have one. Models created with the same data share the shapes, so each mesh's triangles are read once.
 - `posedInSteps`: Gets or sets a value indicating whether the model's animations advance and pose it in each fixed step, before the bodies move that step, rather than once a frame after `Scene.update`. False by default.
   Set it for a model whose bones are followed by colliders (`createBoneColliders`, `createBoneNode`), so the bodies meet them where the pose is in that step, and the result doesn't depend on the frame rate. At several steps a frame it is posed at each; at a frame without a step it isn't posed. It is drawn between its last two steps' poses, each bone's place blended, as a node moved in the fixed steps is. The nodes following its bones are placed at each step, and drawn between their last two steps too. `computeBoneWorld` returns the last step's place in `fixedUpdate` and `update`. While the scene is paused it advances only when its mode is `Always`, on the real clock's steps, as a body does. A model bound to another's skeleton (`bindSkeleton`) follows that one's pose.
 - `computeBoneWorld`: Computes a bone's world transform in the current pose, as a matrix.

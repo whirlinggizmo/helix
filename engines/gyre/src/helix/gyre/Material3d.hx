@@ -1,6 +1,7 @@
 package helix.gyre;
 
 #if !macro
+import helix.formats.gltf.GltfExtras;
 import helix.gyre.renderer.ModelPass;
 import helix.math.Vector3;
 import helix.services.models.ModelImage;
@@ -114,6 +115,12 @@ class Material3d {
 		surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw. */
 	public var blend(default, set):BlendMode = Opaque;
 
+	/** Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom
+		properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy
+		(`Resources.cloneMaterial3d`) has the same. */
+	@:allow(helix.gyre)
+	public var extras(default, null):GltfExtras = GltfExtras.empty;
+
 	/** Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A
 		uniform the shader doesn't declare is ignored.
 
@@ -211,6 +218,7 @@ class Material3d {
 		other.blendState = blendState;
 		other.fileImageHandle = fileImageHandle;
 		other.fileImageFailed = fileImageFailed;
+		other.extras = extras;
 		if (shaderHandle != ResourceHandle.none)
 			other.useShader(shaderHandle);
 		if (values != null)

@@ -20,6 +20,7 @@ Generated from the doc comments by `tools/gen_apidoc.py`.
 - `helix.formats.gltf`
   - [GltfAnimation](GltfAnimation.md): Represents a glTF animation: channels, each moving one property of one node by a sampler's keys.
   - [GltfChannel](GltfChannel.md): Represents one channel of a glTF animation: which node's property it moves, by which sampler.
+  - [GltfExtras](GltfExtras.md): Represents the custom properties of a glTF node, mesh or material, its `extras` object: each a name and a JSON value, read by name.
   - [GltfFile](GltfFile.md): Represents a glTF 2.0 model read from a .gltf or GLB file: its nodes, its scene, its meshes, materials and images, as plain data.
   - [GltfImage](GltfImage.md): Represents one image of a glTF model: its encoded file's bytes when the model contains them, or the path of its own file.
   - [GltfMaterial](GltfMaterial.md): Represents one material of a glTF model: its metallic-roughness factors and the images its textures sample.

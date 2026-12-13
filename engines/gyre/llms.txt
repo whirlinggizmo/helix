@@ -69,7 +69,7 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 
 - [Layer3d](api/Layer3d.md): `root`, `camera`, `pick(x, y, ?out)`, `pickRay(ray, ?out)`, `castRay`, `findColliders`.
 - [Node3d](api/Node3d.md): `transform`, `add`, `remove`, `findChild`, `computeWorldPosition`, `pickable`, `dispose()`.
-- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`.
+- [Model3d](api/Model3d.md): `new Model3d(modelDataHandle)` or `Model3d.fromMesh`; `parts`, `tint`, `base`, `createLayer(?bone)`, `addAnimations`, `bindSkeleton`, `createBoneNode`, `createBoneColliders`, `createMeshColliders` (a collider for each part, or the parts named `-col` and `-colonly`). A glTF node or mesh name's ending, or an OBJ object or group name's, marks its part: `-noimp` isn't created, `-col` has a collider, `-colonly` has one and isn't drawn, `-hidden` (Gyre's own) isn't drawn and is found by its `MeshPart3d.name`, `-navmesh` is a nav mesh (`MeshPart3d.isNavMesh`), not drawn. Blender's custom properties (glTF extras) mark parts too: `import: false`, `collider: true`, `visible: false`, `navmesh: true`; read any property with `MeshPart3d.extras.getFloat("speed")`, a material's with `Material3d.extras`, and the extras as written with `extras.raw`.
 - [MeshPart3d](api/MeshPart3d.md): one mesh and its material, and its `name` in the file.
 - [AnimationLayer3d](api/AnimationLayer3d.md): `play(animationName, blendSeconds = 0.2, loop = true)`, `setBone`, `weight`, `speed`, `onComplete`.
 - [Camera3d](api/Camera3d.md): `follow`, `fieldOfView`, `project`, `computeRay`, `isInView`.
@@ -118,7 +118,8 @@ A resource requested in `preload` is ready in `enter`. A transform changed in `f
 | Godot's StaticBody, Unity's static collider | `Collider2d`, `Collider3d` |
 | Godot's CollisionShape3D and Shape3D, Unity's BoxCollider, SphereCollider, CapsuleCollider | a `Collider3d` of a `BoxShape`, `SphereShape` or `CapsuleShape3d`, which colliders may share |
 | Godot's ConcavePolygonShape3D, Unity's MeshCollider | `MeshShape3d`, `Model3d.createMeshColliders` |
-| Godot's import suffixes -col, -colonly, -noimp | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Godot's import suffixes -col, -colonly, -noimp, -navmesh | the same endings on a glTF node or mesh name (`Model3d`); `-hidden` is Gyre's own: a part not drawn, found by `MeshPart3d.name` |
+| Godot's glTF extras as node metadata (`get_meta`) | `MeshPart3d.extras` and `Material3d.extras` (`GltfExtras`: `getString`, `getFloat`, `getBool`, `getFloats`, `getMembers`, `raw`) |
 | Unity's isTrigger, Godot's Area3D | `Collider3d.isTrigger` |
 | Godot's Area and body_entered, Unity's OnTriggerEnter | a collider with `isTrigger = true`, `onEnter` |
 | Godot's RayCast, Unity's Physics.Raycast | `Layer3d.castRay`, `Layer2d.castRay` |

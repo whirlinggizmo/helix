@@ -1,6 +1,7 @@
 package helix.services.models;
 
 import haxe.io.Bytes;
+import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfFile;
 import helix.formats.gltf.GltfMaterial;
 import helix.formats.obj.MtlFile;
@@ -102,8 +103,8 @@ class Models {
 					return;
 				}
 				finished = true;
-				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.transforms, found.nodeNames, found.meshNames, found.skeleton,
-					found.madeSkins, found.animations, file.materials, decoded));
+				loaded(new ModelData(path, found.meshes, found.materials, found.skins, found.transforms, found.nodeNames, found.meshNames, found.nodeExtras,
+					found.meshExtras, found.skeleton, found.madeSkins, found.animations, file.materials, decoded));
 			}
 			function decode():Void {
 				var list = file.images;
@@ -222,8 +223,8 @@ class Models {
 						nodeNames.push(part.objectName);
 						meshNames.push(part.groupName);
 					}
-					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], nodeNames, meshNames, null, [], [],
-						made, decoded));
+					loaded(new ModelData(path, meshes, indices, [for (_ in meshes) -1], [for (_ in meshes) new Matrix4()], nodeNames, meshNames,
+						[for (_ in meshes) GltfExtras.empty], [for (_ in meshes) GltfExtras.empty], null, [], [], made, decoded));
 				}
 				decoded.resize(imagePaths.length);
 				for (i => texture in imagePaths)
@@ -299,7 +300,7 @@ class Models {
 		if (emissive >= 0 && emission[0] == 0 && emission[1] == 0 && emission[2] == 0)
 			emission = [1, 1, 1];
 		return new GltfMaterial(m.name, true, [diffuse[0], diffuse[1], diffuse[2], m.computeOpacity()], base, m.computeMetalness(), m.computeRoughness(), -1,
-			normal, -1, emission, emissive, false, "OPAQUE", 0.5);
+			normal, -1, emission, emissive, false, "OPAQUE", 0.5, GltfExtras.empty);
 	}
 
 	// A part's triangles as a mesh: a vertex for each corner whose position, texture coordinate and normal differ, the triangles indexing
@@ -363,9 +364,10 @@ class Models {
 
 	// What a model has: the scene's meshes, each node's transform, after its parents', in its positions, normals and tangents (a
 	// mirroring one turning its triangles round, as glTF has it), a skinned mesh's remaining unchanged; triangles alone; each one's
-	// material, skin, node's transform, node's name and mesh's name; and the skeleton, its skins and its animations.
+	// material, skin, node's transform, node's and mesh's names and extras; and the skeleton, its skins and its animations.
 	static function contents(file:GltfFile, path:String) {
-		var meshes = [], materials = [], skins = [], transforms = [], nodeNames = [], meshNames = [], all = file.meshes, nodes = file.nodes;
+		var meshes = [], materials = [], skins = [], transforms = [], nodeNames = [], meshNames = [], nodeExtras = [], meshExtras = [], all = file.meshes,
+			nodes = file.nodes;
 		// The skeleton: every joint and the nodes above it, parents first, in the scene's order.
 		var fileSkins = file.skins,
 			wanted = new Map<Int, Bool>(),
@@ -411,6 +413,8 @@ class Models {
 						transforms.push(world);
 						nodeNames.push(node.name);
 						meshNames.push(all[node.meshIndex].name);
+						nodeExtras.push(node.extras);
+						meshExtras.push(all[node.meshIndex].extras);
 					}
 			for (child in node.childIndices)
 				visit(child, world, bone);
@@ -455,6 +459,8 @@ class Models {
 			transforms: transforms,
 			nodeNames: nodeNames,
 			meshNames: meshNames,
+			nodeExtras: nodeExtras,
+			meshExtras: meshExtras,
 			skeleton: skeleton,
 			madeSkins: madeSkins,
 			animations: animations

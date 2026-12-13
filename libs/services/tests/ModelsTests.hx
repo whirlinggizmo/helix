@@ -52,6 +52,7 @@ class ModelsTests {
 				{name: "knee", translation: [0, 1, 0]},
 				{
 					name: "body",
+					extras: {speed: 3},
 					mesh: 0,
 					skin: 0,
 					translation: [7, 0, 0]
@@ -60,7 +61,7 @@ class ModelsTests {
 			] : Array<Dynamic>),
 			skins: [{joints: [2, 1]}],
 			meshes: [
-				{name: "bodyMesh", primitives: [({attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}} : Dynamic)]}
+				{name: "bodyMesh", extras: {navmesh: true}, primitives: [({attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}} : Dynamic)]}
 			],
 			animations: [
 				{
@@ -157,6 +158,7 @@ class ModelsTests {
 			"without a skeleton; identity transforms");
 		check(house.meshNodeNames.join(",") == ",,," && house.meshNames.join(",") == ",a,b,b",
 			'each mesh\'s object\'s and group\'s names: ${house.meshNodeNames}, ${house.meshNames}');
+		check(house.meshNodeExtras.length == 4 && house.meshExtras[0].names.length == 0, "an OBJ file's extras: empty");
 		var quad = house.meshes[1];
 		check(quad.vertexCount == 4 && quad.indices.join(",") == "0,1,2,0,2,3", "a quad: a vertex a corner, two triangles indexing them");
 		check(quad.texCoords.join(",") == "0,1,1,1,1,0.75,0,0", "texture coordinates' v flipped to run down the image");
@@ -376,6 +378,8 @@ class ModelsTests {
 			&& rigged.skins[0].boneIndices.join(",") == "2,1", "the skin's joints as the skeleton's bones, in its order");
 		var body = rigged.meshes[0];
 		check(rigged.meshNodeNames.join(",") == "body" && rigged.meshNames.join(",") == "bodyMesh", "each mesh's node's and mesh's names");
+		check(rigged.meshNodeExtras[0].getFloat("speed") == 3
+			&& rigged.meshExtras[0].getBool("navmesh"), "each mesh's node's and mesh's extras");
 		check(rigged.meshSkinIndices.join(",") == "0"
 			&& near(body.positions[3], 1)
 			&& body.jointIndices.join(",") == "0,1,0,0,1,0,0,0,0,1,0,0"

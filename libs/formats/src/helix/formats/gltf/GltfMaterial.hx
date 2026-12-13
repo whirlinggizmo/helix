@@ -52,10 +52,14 @@ class GltfMaterial {
 	/** Gets the alpha below which a `MASK` material is cut out, 0 to 1. Defaults to 0.5; read only when `alphaMode` is `MASK`. */
 	public final alphaCutoff:Float;
 
+	/** Gets the material's custom properties, its `extras`: a Blender material's custom properties. Empty when it doesn't have any. */
+	public final extras:GltfExtras;
+
 	@:allow(helix.formats.gltf)
 	function new(name:String, hasPbrMetallicRoughness:Bool, baseColorFactor:Array<Float>, baseColorImageIndex:Int, metallic:Float, roughness:Float,
 			metallicRoughnessImageIndex:Int, normalImageIndex:Int, occlusionImageIndex:Int, emissiveFactor:Array<Float>, emissiveImageIndex:Int, unlit:Bool,
-			alphaMode:String, alphaCutoff:Float) {
+			alphaMode:String, alphaCutoff:Float, extras:GltfExtras) {
+		this.extras = extras;
 		this.name = name;
 		this.unlit = unlit;
 		this.alphaMode = alphaMode;

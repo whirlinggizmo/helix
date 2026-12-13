@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`engines/gyre/src/helix/gyre/Material3d.hx`](../src/helix/gyre/Material3d.hx), `import helix.gyre.Material3d;`
-Types of other libraries it names: [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../../libs/services/api/Shader.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../../libs/formats/api/GltfExtras.md), [`import helix.math.Vector3;`](../../../libs/math/api/Vector3.md), [`import helix.services.images.ImageData;`](../../../libs/services/api/ImageData.md), [`import helix.services.shaders.Shader;`](../../../libs/services/api/Shader.md).
 
 
 Represents how a surface is shaded: its color, its metallic and rough values, its texture, or a surface shader the application provides.
@@ -53,6 +53,7 @@ var roughness(default, set):Float
 var emissive:Int
 var lit:Bool
 var blend(default, set):BlendMode
+var extras(default, null):GltfExtras
 function setFloat(name:String, value:Float):Void
 function getFloat(name:String):Float
 function setVector(name:String, x:Float, y:Float, z:Float):Void
@@ -74,6 +75,7 @@ function getColor(name:String):Int
 - `lit`: Gets or sets a value indicating whether the surface is lit by the scene's lights. True by default. When false, the surface is drawn at its color times its texture, without the lights or the tone mapping.
 - `blend`: Gets or sets how the surface is combined with what's behind it. `Opaque` by default.
   An `Alpha` or `Add` surface is drawn after the opaque ones, depth tested against them without writing the depth. `Alpha` surfaces are drawn back to front with the sprites, each by the middle of its box, so the halves of two crossing surfaces aren't sorted against each other. `Add` surfaces are drawn last. Models of one mesh and one material next to each other in that order are one instanced draw.
+- `extras`: Gets the custom properties of the file's material it was created from, its glTF `extras` (a Blender material's custom properties): a footstep's sound, a surface's friction. Empty for a material of an OBJ file or one the application created. A copy (`Resources.cloneMaterial3d`) has the same.
 - `setFloat`: Sets a float uniform of the material's shader. An instance uniform of that name is set for each model that doesn't set its own. A uniform the shader doesn't declare is ignored.
   - `name`: The uniform's name in the shader.
   - `value`: The value.

@@ -1,5 +1,6 @@
 package helix.services.models;
 
+import helix.formats.gltf.GltfExtras;
 import helix.formats.gltf.GltfMaterial;
 import helix.geometry.Animation3d;
 import helix.geometry.Mesh3d;
@@ -40,6 +41,13 @@ class ModelData {
 		are its groups' names (`ObjPart.groupName`). */
 	public final meshNames:Array<String>;
 
+	/** Gets the custom properties of each mesh's node (`GltfNode.extras`), beside it in `meshes`. An OBJ file's are empty. */
+	public final meshNodeExtras:Array<GltfExtras>;
+
+	/** Gets the custom properties of the file's mesh each mesh is a primitive of (`GltfMesh.extras`), beside it in `meshes`. An OBJ
+		file's are empty. */
+	public final meshExtras:Array<GltfExtras>;
+
 	/** Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a
 		bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins. */
 	public final skeleton:Null<Skeleton3d>;
@@ -68,8 +76,8 @@ class ModelData {
 
 	@:allow(helix.services.models)
 	function new(path:String, meshes:Array<Mesh3d>, meshMaterialIndices:Array<Int>, meshSkinIndices:Array<Int>, meshTransforms:Array<Matrix4>,
-			meshNodeNames:Array<String>, meshNames:Array<String>, skeleton:Null<Skeleton3d>, skins:Array<Skin3d>, animations:Array<Animation3d>,
-			materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
+			meshNodeNames:Array<String>, meshNames:Array<String>, meshNodeExtras:Array<GltfExtras>, meshExtras:Array<GltfExtras>, skeleton:Null<Skeleton3d>,
+			skins:Array<Skin3d>, animations:Array<Animation3d>, materials:Array<GltfMaterial>, images:Array<Null<ModelImage>>) {
 		this.path = path;
 		this.meshes = meshes;
 		this.meshMaterialIndices = meshMaterialIndices;
@@ -77,6 +85,8 @@ class ModelData {
 		this.meshTransforms = meshTransforms;
 		this.meshNodeNames = meshNodeNames;
 		this.meshNames = meshNames;
+		this.meshNodeExtras = meshNodeExtras;
+		this.meshExtras = meshExtras;
 		this.skeleton = skeleton;
 		this.skins = skins;
 		this.animations = animations;

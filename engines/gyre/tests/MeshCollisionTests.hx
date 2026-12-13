@@ -1,3 +1,4 @@
+import helix.formats.gltf.GltfExtras;
 import Collision3dTests.Scene3d;
 import haxe.io.Bytes;
 import helix.geometry.Mesh3d;
@@ -333,7 +334,14 @@ class MeshCollisionTests {
 	}
 
 	// A glTF file of named parts, each a quad at its own height, embedded.
-	static function gltf(parts:Array<{node:String, mesh:String, y:Float}>):Bytes {
+	static function gltf(parts:Array<{
+		node:String,
+		mesh:String,
+		y:Float,
+		?nodeExtras:String,
+		?meshExtras:String,
+		?materialExtras:String
+	}>):Bytes {
 		var data = new haxe.io.BytesOutput();
 		for (part in parts)
 			for (corner in [[-2, part.y, -2], [-2, part.y, 2], [2, part.y, 2], [2, part.y, -2]])
@@ -344,16 +352,23 @@ class MeshCollisionTests {
 				data.writeUInt16(i);
 		var bytes = data.getBytes();
 		var indexStart = parts.length * 48;
-		var accessors = [], meshes = [], nodes = [];
+		var accessors = [], meshes = [], nodes = [], materials = [];
 		for (i in 0...parts.length) {
 			var part = parts[i];
 			accessors.push('{"bufferView":0,"byteOffset":${i * 48},"componentType":5126,"count":4,"type":"VEC3","min":[-2,${part.y},-2],"max":[2,${part.y},2]}');
 			accessors.push('{"bufferView":1,"byteOffset":${i * 12},"componentType":5123,"count":6,"type":"SCALAR"}');
-			meshes.push('{"name":"${part.mesh}","primitives":[{"attributes":{"POSITION":${i * 2}},"indices":${i * 2 + 1}}]}');
-			nodes.push('{"name":"${part.node}","mesh":$i}');
+			var material = "";
+			if (part.materialExtras != null) {
+				material = ',"material":${materials.length}';
+				materials.push('{"extras":${part.materialExtras}}');
+			}
+			var meshExtras = part.meshExtras != null ? ',"extras":${part.meshExtras}' : "";
+			var nodeExtras = part.nodeExtras != null ? ',"extras":${part.nodeExtras}' : "";
+			meshes.push('{"name":"${part.mesh}","primitives":[{"attributes":{"POSITION":${i * 2}},"indices":${i * 2 + 1}$material}]$meshExtras}');
+			nodes.push('{"name":"${part.node}","mesh":$i$nodeExtras}');
 		}
 		var json = '{"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[${[for (i in 0...parts.length) i].join(",")}]}],'
-			+ '"nodes":[${nodes.join(",")}],"meshes":[${meshes.join(",")}],"accessors":[${accessors.join(",")}],'
+			+ '"nodes":[${nodes.join(",")}],"meshes":[${meshes.join(",")}],"materials":[${materials.join(",")}],"accessors":[${accessors.join(",")}],'
 			+ '"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":$indexStart},{"buffer":0,"byteOffset":$indexStart,"byteLength":${parts.length * 12}}],'
 			+ '"buffers":[{"byteLength":${bytes.length},"uri":"data:application/octet-stream;base64,${haxe.crypto.Base64.encode(bytes)}"}]}';
 		return Bytes.ofString(json);
@@ -405,6 +420,82 @@ class MeshCollisionTests {
 		var again = scene.world.root.add(new Model3d(marked)).createMeshColliders();
 		check(again[0].shape == markedColliders[0].shape
 			&& again[1].shape == markedColliders[1].shape, "models of the same data share the shapes");
+
+		// The same marks as custom properties, a node's read before its mesh's, and nav meshes.
+		files.set("extras.gltf", gltf([
+			{
+				node: "Ground",
+				mesh: "GroundMesh",
+				y: 0,
+				nodeExtras: '{"footsteps":"grass"}',
+				materialExtras: '"mud"'
+			},
+			{
+				node: "Ramp",
+				mesh: "RampMesh",
+				y: 1,
+				meshExtras: '{"collider":true}'
+			},
+			{
+				node: "Barrier",
+				mesh: "BarrierMesh",
+				y: 2,
+				nodeExtras: '{"collider":1,"visible":false}'
+			},
+			{
+				node: "Scaffold",
+				mesh: "ScaffoldMesh",
+				y: 3,
+				nodeExtras: '{"import":false}'
+			},
+			{
+				node: "Spawn",
+				mesh: "SpawnMesh",
+				y: 5,
+				meshExtras: '{"visible":false}'
+			},
+			{
+				node: "Shown",
+				mesh: "ShownMesh",
+				y: 6,
+				nodeExtras: '{"visible":true}',
+				meshExtras: '{"visible":false,"tint":[1,0,0]}'
+			},
+			{
+				node: "Walk",
+				mesh: "WalkMesh",
+				y: 7,
+				meshExtras: '{"navmesh":true}'
+			},
+			{node: "Path-navmesh", mesh: "PathMesh", y: 8}
+		]));
+		files.set("navonly.gltf", gltf([
+			{node: "Floor", mesh: "FloorMesh", y: 0},
+			{node: "Floor-navmesh", mesh: "NavMesh", y: 0}
+		]));
+		var extras = Layer2dTests.app.resources.loadModelData("extras.gltf");
+		var navOnly = Layer2dTests.app.resources.loadModelData("navonly.gltf");
+		for (_ in 0...8)
+			Layer2dTests.frame();
+		var e = scene.world.root.add(new Model3d(extras));
+		var parts = e.parts;
+		check([for (p in parts) p.name].join(",") == "Ground,Ramp,Barrier,Spawn,Shown,Walk,Path-navmesh",
+			'import: false isn\'t created: ${[for (p in parts) p.name]}');
+		check(parts[0].extras.getString("footsteps") == "grass"
+			&& parts[1].extras.getBool("collider"), "a part's extras: its node's, or its mesh's");
+		check(parts[4].extras.getBool("visible") && parts[4].extras.getFloats("tint").length == 0, "a node with extras: its own alone");
+		var mud = parts[0].materialHandle.resource;
+		check(mud.extras.raw == "mud"
+			&& parts[1].materialHandle.resource.extras == GltfExtras.empty, "a file's material's extras, its raw text");
+		check(Layer2dTests.app.resources.cloneMaterial3d(parts[0].materialHandle).resource.extras == mud.extras, "a copy has the same extras");
+		check(parts[0].visible && parts[1].visible && !parts[2].visible && !parts[3].visible && parts[4].visible,
+			"visible: false isn't drawn; a node's visible: true over its mesh's false");
+		check(!parts[0].isNavMesh && parts[5].isNavMesh && parts[6].isNavMesh && !parts[5].visible && !parts[6].visible,
+			"navmesh: true and -navmesh are nav meshes, not drawn");
+		var extraColliders = e.createMeshColliders();
+		check([for (c in extraColliders) c.name].join(",") == "Ramp,Barrier", 'collider: true marks the colliders: ${[for (c in extraColliders) c.name]}');
+		var floor = scene.world.root.add(new Model3d(navOnly)).createMeshColliders();
+		check(floor.length == 1 && floor[0].name == "Floor", "without marked colliders, every part but the nav mesh has one");
 	}
 
 	// A level of triangles, hills at random, crossed by bodies at random: their places and velocities, the same to the bit on every

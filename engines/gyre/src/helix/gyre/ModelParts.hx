@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.formats.gltf.GltfExtras;
 import helix.geometry.Mesh3d;
 import helix.services.models.ModelData;
 import helix.services.models.ModelImage;
@@ -33,6 +34,10 @@ class ModelParts {
 	// meshNames).
 	final nodeNames:Array<String> = [];
 	final meshNames:Array<String> = [];
+	// The custom properties of each mesh's node and of the file's mesh, beside it in the data's meshes (ModelData.meshNodeExtras and
+	// meshExtras).
+	final nodeExtras:Array<GltfExtras> = [];
+	final meshExtras:Array<GltfExtras> = [];
 
 	// The shape of each mesh, by its index, shared by the mesh colliders of every model of the data (MeshColliders): created by the first
 	// such call. Typed Any, so an application that doesn't create mesh colliders doesn't link them.
@@ -119,13 +124,17 @@ class ModelParts {
 		parts.version++;
 	}
 
-	// The names of the data's meshes.
+	// The names and custom properties of the data's meshes.
 	function readNames(data:ModelData):Void {
 		nodeNames.resize(0);
 		meshNames.resize(0);
+		nodeExtras.resize(0);
+		meshExtras.resize(0);
 		for (i in 0...data.meshes.length) {
-			nodeNames.push(i < data.meshNodeNames.length ? data.meshNodeNames[i] : "");
-			meshNames.push(i < data.meshNames.length ? data.meshNames[i] : "");
+			nodeNames.push(data.meshNodeNames[i]);
+			meshNames.push(data.meshNames[i]);
+			nodeExtras.push(data.meshNodeExtras[i]);
+			meshExtras.push(data.meshExtras[i]);
 		}
 	}
 
@@ -133,22 +142,48 @@ class ModelParts {
 	function partName(index:Int):String
 		return index >= nodeNames.length ? "" : nodeNames[index] != "" ? nodeNames[index] : meshNames[index];
 
-	// Whether a part's node's or mesh's name ends in a suffix (Model3d's suffixes).
-	function marked(index:Int, suffix:String):Bool
-		return index < nodeNames.length
-			&& (StringTools.endsWith(nodeNames[index], suffix) || StringTools.endsWith(meshNames[index], suffix));
+	// The custom properties of a part, by its index: its node's, or its mesh's when its node doesn't have any.
+	function partExtras(index:Int):GltfExtras
+		return index >= nodeExtras.length ? GltfExtras.empty : nodeExtras[index].names.length > 0 ? nodeExtras[index] : meshExtras[index];
 
-	// Leaves out of a model's data, as it arrives, the meshes whose node's or mesh's name ends in -noimp, with what lies beside them.
+	// Whether a part is marked by a name's ending or a property (Model3d's marks): an ending on its node's or mesh's name, or a property
+	// of its node's, or of its mesh's when its node doesn't have the property, of the value it marks with.
+	static function isMarked(nodeName:String, meshName:String, node:GltfExtras, mesh:GltfExtras, suffix:String, property:String, value:Bool):Bool {
+		if (StringTools.endsWith(nodeName, suffix) || StringTools.endsWith(meshName, suffix))
+			return true;
+		var extras = node.hasProperty(property) ? node : mesh;
+		return extras.hasProperty(property) && extras.getBool(property, !value) == value;
+	}
+
+	function marked(index:Int, suffix:String, property:String, value:Bool):Bool
+		return index < nodeNames.length
+			&& isMarked(nodeNames[index], meshNames[index], nodeExtras[index], meshExtras[index], suffix, property, value);
+
+	// Whether a part has a mesh collider when its model's parts are marked: -col, -colonly or collider: true.
+	function isCollider(index:Int):Bool
+		return marked(index, "-col", "collider", true) || marked(index, "-colonly", "collider", true);
+
+	// Whether a part is a nav mesh: -navmesh or navmesh: true.
+	function isNavMesh(index:Int):Bool
+		return marked(index, "-navmesh", "navmesh", true);
+
+	// Whether a part is drawn: not when it's -hidden, -colonly, a nav mesh or visible: false.
+	function isDrawn(index:Int):Bool
+		return !marked(index, "-hidden", "visible", false) && !marked(index, "-colonly", "visible", false) && !isNavMesh(index);
+
+	// Leaves out of a model's data, as it arrives, the meshes marked -noimp or import: false, with what lies beside them.
 	static function leaveOutUnimported(data:ModelData):Void {
 		var i = data.meshes.length;
 		while (i-- > 0)
-			if (StringTools.endsWith(data.meshNodeNames[i], "-noimp") || StringTools.endsWith(data.meshNames[i], "-noimp")) {
+			if (isMarked(data.meshNodeNames[i], data.meshNames[i], data.meshNodeExtras[i], data.meshExtras[i], "-noimp", "import", false)) {
 				data.meshes.splice(i, 1);
 				data.meshMaterialIndices.splice(i, 1);
 				data.meshSkinIndices.splice(i, 1);
 				data.meshTransforms.splice(i, 1);
 				data.meshNodeNames.splice(i, 1);
 				data.meshNames.splice(i, 1);
+				data.meshNodeExtras.splice(i, 1);
+				data.meshExtras.splice(i, 1);
 			}
 	}
 
@@ -164,6 +199,7 @@ class ModelParts {
 		var e = m.emissiveFactor;
 		material.emissive = 0xff000000 | encoded(e[0]) << 16 | encoded(e[1]) << 8 | encoded(e[2]);
 		material.lit = !m.unlit;
+		material.extras = m.extras;
 		var index = m.baseColorImageIndex;
 		material.fileImageHandle = index >= 0 && index < imageHandles.length ? imageHandles[index] : ResourceHandle.none;
 		material.fileImageFailed = material.fileImageHandle == ResourceHandle.none && index >= 0;

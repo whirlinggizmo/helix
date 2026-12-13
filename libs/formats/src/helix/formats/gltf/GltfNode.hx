@@ -28,8 +28,12 @@ class GltfNode {
 	/** Gets the index of the node's skin in `GltfFile.skins`, or -1 when it doesn't have one. */
 	public final skinIndex:Int;
 
+	/** Gets the node's custom properties, its `extras`: a Blender object's custom properties. Empty when it doesn't have any. */
+	public final extras:GltfExtras;
+
 	@:allow(helix.formats.gltf)
-	function new(name:String, meshIndex:Int, childIndices:Array<Int>, transform:Matrix4, local:Transform3d, skinIndex:Int) {
+	function new(name:String, meshIndex:Int, childIndices:Array<Int>, transform:Matrix4, local:Transform3d, skinIndex:Int, extras:GltfExtras) {
+		this.extras = extras;
 		this.name = name;
 		this.meshIndex = meshIndex;
 		this.childIndices = childIndices;

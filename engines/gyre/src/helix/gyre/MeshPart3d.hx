@@ -1,5 +1,6 @@
 package helix.gyre;
 
+import helix.formats.gltf.GltfExtras;
 import helix.geometry.Mesh3d;
 
 /** Represents one part of a `Model3d`: a mesh drawn with a material. */
@@ -18,8 +19,18 @@ class MeshPart3d {
 	@:allow(helix.gyre)
 	public var name(default, null):String = "";
 
-	/** Gets or sets a value indicating whether the part is drawn. True by default, false for a part a glTF file marks `-hidden` or
-		`-colonly` (`Model3d`). */
+	/** Gets the part's custom properties in its glTF file: its node's (a Blender object's custom properties), or its mesh's when its
+		node doesn't have any. Empty for a part of an OBJ file or of `Model3d.fromMesh`. */
+	@:allow(helix.gyre)
+	public var extras(default, null):GltfExtras = GltfExtras.empty;
+
+	/** Gets a value indicating whether the part is a nav mesh, the walkable area of a level: a part its file marks `-navmesh` or
+		`navmesh: true` (`Model3d`). A nav mesh isn't drawn and doesn't have a mesh collider. */
+	@:allow(helix.gyre)
+	public var isNavMesh(default, null):Bool = false;
+
+	/** Gets or sets a value indicating whether the part is drawn. True by default, false for a part its file marks `-hidden`,
+		`-colonly`, `visible: false` or as a nav mesh (`Model3d`). */
 	public var visible:Bool = true;
 
 	// Created by its model, which retains the mesh and the material through it.

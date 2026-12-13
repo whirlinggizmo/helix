@@ -3,7 +3,7 @@
 [Back to the library](README.md)
 
 *class* in [`libs/services/src/helix/services/models/ModelData.hx`](../src/helix/services/models/ModelData.hx), `import helix.services.models.ModelData;`
-Types of other libraries it names: [`import helix.formats.gltf.GltfMaterial;`](../../formats/api/GltfMaterial.md), [`import helix.geometry.Animation3d;`](../../geometry/api/Animation3d.md), [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.geometry.Skeleton3d;`](../../geometry/api/Skeleton3d.md), [`import helix.geometry.Skin3d;`](../../geometry/api/Skin3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
+Types of other libraries it names: [`import helix.formats.gltf.GltfExtras;`](../../formats/api/GltfExtras.md), [`import helix.formats.gltf.GltfMaterial;`](../../formats/api/GltfMaterial.md), [`import helix.geometry.Animation3d;`](../../geometry/api/Animation3d.md), [`import helix.geometry.Mesh3d;`](../../geometry/api/Mesh3d.md), [`import helix.geometry.Skeleton3d;`](../../geometry/api/Skeleton3d.md), [`import helix.geometry.Skin3d;`](../../geometry/api/Skin3d.md), [`import helix.math.Matrix4;`](../../math/api/Matrix4.md).
 
 
 Represents a model as `Models` reads it: its meshes, with their nodes' transforms applied to them, its materials, and its images decoded for the GPU (`ModelImage`). A glTF file and an OBJ file produce the same kinds: an OBJ file's materials are converted to glTF materials (`materials`), and it doesn't have a skeleton, skins or animations.
@@ -16,6 +16,8 @@ final meshSkinIndices:Array<Int>
 final meshTransforms:Array<Matrix4>
 final meshNodeNames:Array<String>
 final meshNames:Array<String>
+final meshNodeExtras:Array<GltfExtras>
+final meshExtras:Array<GltfExtras>
 final skeleton:Null<Skeleton3d>
 final skins:Array<Skin3d>
 final animations:Array<Animation3d>
@@ -32,6 +34,8 @@ function dispose():Void
 - `meshTransforms`: Gets each mesh's node's transform in the model, beside it in `meshes`. A mesh without a skin has it in its vertices already; a skinned one hasn't, and doesn't require it: its skin's matrices place it in the model. It is retained for an engine that places skinned meshes by their nodes anyway, as raylib does. An OBJ file's are identities.
 - `meshNodeNames`: Gets the name of each mesh's node, beside it in `meshes`: empty for a node without one. An OBJ file's are its objects' names (`ObjPart.objectName`).
 - `meshNames`: Gets the name of the file's mesh each mesh is a primitive of, beside it in `meshes`: empty for a mesh without one. An OBJ file's are its groups' names (`ObjPart.groupName`).
+- `meshNodeExtras`: Gets the custom properties of each mesh's node (`GltfNode.extras`), beside it in `meshes`. An OBJ file's are empty.
+- `meshExtras`: Gets the custom properties of the file's mesh each mesh is a primitive of (`GltfMesh.extras`), beside it in `meshes`. An OBJ file's are empty.
 - `skeleton`: Gets the skeleton its skinned meshes follow: every node any of the file's skins names as a joint, and the nodes above them, each a bone (its node's name, its parent, its node's own transform at rest), parents first; null for a model without skins.
 - `skins`: Gets the skins, as the file has them, their bones the skeleton's.
 - `animations`: Gets the animations of the skeleton's bones, each the file's animation's channels that move them (translation, rotation, scale); a channel moving another node, or morph weights, is omitted. Empty without a skeleton.

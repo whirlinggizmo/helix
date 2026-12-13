@@ -10,8 +10,12 @@ class GltfMesh {
 	/** Gets the mesh's primitives, in the file's order. */
 	public final primitives:Array<GltfPrimitive>;
 
+	/** Gets the mesh's custom properties, its `extras`: a Blender mesh's custom properties. Empty when it doesn't have any. */
+	public final extras:GltfExtras;
+
 	@:allow(helix.formats.gltf)
-	function new(name:String, primitives:Array<GltfPrimitive>) {
+	function new(name:String, primitives:Array<GltfPrimitive>, extras:GltfExtras) {
+		this.extras = extras;
 		this.name = name;
 		this.primitives = primitives;
 	}
