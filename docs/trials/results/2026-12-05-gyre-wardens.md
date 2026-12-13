@@ -232,8 +232,8 @@ How the docs were read:
   Key and gamepad enums, math's Random and Transform3d). round9-2 read `Model3d`, `Application` and `Scene` whole first. In round 8 the
   same members came from `api/types.md` (214 KB), which round8-1 read in parts and the others searched.
 - **llms-full.txt.** Each measured it with `wc -c` and didn't open it.
-- **The rest.** round9-2 and round9-3 read the README, and none opened RENDERER.md or SCENE2D.md. Sources weren't given and none was
-  looked for.
+- **The rest.** round9-2 read the README whole, round9-1 read it cut short and round9-3 searched it. None opened RENDERER.md or
+  SCENE2D.md. Sources weren't given and none was looked for.
 
 What each used:
 
